@@ -34,7 +34,7 @@
  * shared Measurement type), so it unit-tests without React or pdf.js.
  */
 
-import type { Measurement, WallOpening } from './takeoff-types';
+import type { Measurement, QuantityBasis, WallOpening } from './takeoff-types';
 
 /**
  * Clamp a user-entered slope/pitch FACTOR to a sane, finite multiplier.
@@ -183,7 +183,49 @@ export function openingsExceedGross(m: Pick<Measurement, 'type' | 'wallHeight' |
  * that prints or buckets {@link effectiveQuantity} pairs it with this, never
  * with `m.unit`, or a wall's m² would be summed into metres.
  */
-export function effectiveUnit(m: Pick<Measurement, 'type' | 'wallHeight' | 'unit'>): string {
+/** Volume of an area row with a depth (area x depth), or of a volume row; null otherwise. */
+export function measurementVolume(
+  m: Pick<Measurement, 'type'> & Partial<Pick<Measurement, 'value' | 'depth'>>,
+): number | null {
+  const value = m.value;
+  if (value == null || !Number.isFinite(value)) return null;
+  if (m.type === 'volume') return value;
+  if (m.type === 'area' && m.depth != null && m.depth > 0) return value * m.depth;
+  return null;
+}
+
+/**
+ * The quantity basis a row actually reports. A chosen basis only applies when
+ * the row has that quantity: volume needs a depth, perimeter a stored perimeter.
+ */
+export function activeQuantityBasis(
+  m: Pick<Measurement, 'type'> &
+    Partial<Pick<Measurement, 'value' | 'depth' | 'perimeter' | 'quantityBasis' | 'area'>>,
+): QuantityBasis | null {
+  if (m.type !== 'area' && m.type !== 'volume') return null;
+  const basis = m.quantityBasis;
+  if (basis === 'volume' && m.type === 'area' && measurementVolume(m) != null) return 'volume';
+  if (basis === 'perimeter' && m.perimeter != null && m.perimeter > 0) return 'perimeter';
+  if (basis === 'area' && m.type === 'volume' && m.area != null) return 'area';
+  return null;
+}
+
+function cubicOf(unit: string): string {
+  return `${(unit || 'm²').replace(/[²2]$/, '')}³`;
+}
+
+function linearOf(unit: string): string {
+  return (unit || 'm').replace(/[²³23]$/, '');
+}
+
+export function effectiveUnit(
+  m: Pick<Measurement, 'type' | 'wallHeight' | 'unit'> &
+    Partial<Pick<Measurement, 'value' | 'depth' | 'perimeter' | 'quantityBasis' | 'area'>>,
+): string {
+  const basis = activeQuantityBasis(m);
+  if (basis === 'volume') return cubicOf(m.unit);
+  if (basis === 'perimeter') return linearOf(m.unit);
+  if (basis === 'area') return `${linearOf(m.unit)}²`;
   if (!isWallMeasurement(m)) return m.unit;
   const base = (m.unit || 'm').replace(/[²2]$/, '');
   return `${base}²`;
@@ -193,7 +235,14 @@ export function effectiveUnit(m: Pick<Measurement, 'type' | 'wallHeight' | 'unit
  * The measurement type a row is TOTALLED under. A wall reports area, so it
  * sums with areas; every other row keeps its own type.
  */
-export function reportingType(m: Pick<Measurement, 'type' | 'wallHeight'>): Measurement['type'] {
+export function reportingType(
+  m: Pick<Measurement, 'type' | 'wallHeight'> &
+    Partial<Pick<Measurement, 'value' | 'depth' | 'perimeter' | 'quantityBasis' | 'area'>>,
+): Measurement['type'] {
+  const basis = activeQuantityBasis(m);
+  if (basis === 'volume') return 'volume';
+  if (basis === 'perimeter') return 'distance';
+  if (basis === 'area') return 'area';
   return isWallMeasurement(m) ? 'area' : m.type;
 }
 
@@ -205,7 +254,7 @@ export function reportingType(m: Pick<Measurement, 'type' | 'wallHeight'>): Meas
  * push copies the RAW stored value, so an adjusted row must not be pushed.
  */
 export function hasQuantityFactor(m: Measurement): boolean {
-  return isWallMeasurement(m) || Math.abs(quantityFactor(m) - 1) > 1e-9;
+  return isWallMeasurement(m) || activeQuantityBasis(m) != null || Math.abs(quantityFactor(m) - 1) > 1e-9;
 }
 
 /**
@@ -218,8 +267,15 @@ export function hasQuantityFactor(m: Measurement): boolean {
  * same number.
  */
 export function effectiveQuantity(m: Measurement): number {
-  const base = isWallMeasurement(m) ? wallNetArea(m) : Number.isFinite(m.value) ? m.value : 0;
-  const magnitude = base * quantityFactor(m);
+  const basis = activeQuantityBasis(m);
+  let base: number;
+  if (basis === 'volume') base = measurementVolume(m) ?? 0;
+  else if (basis === 'perimeter') base = m.perimeter ?? 0;
+  else if (basis === 'area') base = m.area ?? 0;
+  else base = isWallMeasurement(m) ? wallNetArea(m) : Number.isFinite(m.value) ? m.value : 0;
+  // Slope belongs to the plan area; a volume or perimeter basis takes wastage and multiplier only.
+  const factor = basis ? quantityFactor({ ...m, slopeFactor: undefined }) : quantityFactor(m);
+  const magnitude = base * factor;
   return m.isDeduction ? -magnitude : magnitude;
 }
 

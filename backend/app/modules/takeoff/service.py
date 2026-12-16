@@ -541,6 +541,69 @@ def recompute_measurement_value(
     return client_value
 
 
+# Metres per linear unit, for depths typed in a unit other than the area's own.
+_LENGTH_TO_M: dict[str, float] = {
+    "mm": 0.001,
+    "cm": 0.01,
+    "m": 1.0,
+    "in": 0.0254,
+    "inch": 0.0254,
+    "ft": 0.3048,
+    "yd": 0.9144,
+}
+
+# Area unit spelling -> its linear unit (the unit a matching depth is stated in).
+_AREA_LINEAR_UNIT: dict[str, str] = {
+    "m2": "m",
+    "sqm": "m",
+    "ft2": "ft",
+    "sf": "ft",
+    "sqft": "ft",
+    "sq ft": "ft",
+    "yd2": "yd",
+    "sy": "yd",
+    "cm2": "cm",
+    "mm2": "mm",
+}
+
+_LINEAR_TO_VOLUME_UNIT: dict[str, str] = {"m": "m3", "ft": "ft3", "yd": "yd3", "cm": "cm3", "mm": "mm3"}
+
+
+def _fold_unit(unit: str | None) -> str:
+    return (unit or "").strip().lower().replace("²", "2").replace("³", "3")
+
+
+def area_linear_unit(area_unit: str | None) -> str:
+    """Linear unit behind an area unit (``ft2`` -> ``ft``); metric ``m`` when unknown."""
+    return _AREA_LINEAR_UNIT.get(_fold_unit(area_unit), "m")
+
+
+def volume_unit_for_area(area_unit: str | None) -> str:
+    """Cubic unit an area x depth volume is stated in (``ft2`` -> ``ft3``, ``m2`` -> ``m3``)."""
+    return _LINEAR_TO_VOLUME_UNIT.get(area_linear_unit(area_unit), "m3")
+
+
+def depth_in_area_units(depth: float, depth_unit: str | None, area_unit: str | None) -> float:
+    """Restate a depth in the linear unit of the area it extrudes.
+
+    ``depth_unit`` None means the depth is already in the area's linear unit,
+    which keeps every existing row (metric-canonical m2 x m) unchanged.
+    """
+    src = _LENGTH_TO_M.get(_fold_unit(depth_unit))
+    if src is None:
+        return depth
+    dst = _LENGTH_TO_M[area_linear_unit(area_unit)]
+    return depth * src / dst
+
+
+def _depth_unit(meta: Any) -> str | None:
+    """The ``depth_unit`` a client recorded in the metadata blob, if any."""
+    if not isinstance(meta, dict):
+        return None
+    raw = meta.get("depth_unit")
+    return raw if isinstance(raw, str) and raw.strip() else None
+
+
 def recompute_volume_value(
     *,
     measurement_type: str | None,
@@ -549,6 +612,9 @@ def recompute_volume_value(
     depth: float | None,
     client_volume: float | None,
     holes: list[list[tuple[float, float]]] | None = None,
+    area_unit: str | None = None,
+    depth_unit: str | None = None,
+    base_area: float | None = None,
 ) -> float | None:
     """Recompute a ``volume`` measurement's ``volume`` column server-side.
 
@@ -574,14 +640,27 @@ def recompute_volume_value(
             recomputed; any other type echoes ``client_volume``).
         points: Raw polygon vertices (``PointSchema`` or dicts).
         scale_pixels_per_unit: Pixels per linear unit for this page.
-        depth: Extrusion depth in the same linear unit as the area.
+        depth: Extrusion depth, in ``depth_unit`` or else the area's linear unit.
         client_volume: The volume the client sent (fallback only).
+        holes: Cut-outs subtracted from the polygon.
+        area_unit: Unit of the base area (``m2``, ``ft2``, ``sf``); the volume
+            comes out in its cubic unit.
+        depth_unit: Unit the depth was typed in (``in``, ``ft``, ``cm``, ``m``).
+        base_area: Stored area of an ``area`` row, used when the geometry
+            cannot be recomputed (no scale on an API-created row).
+
+    An ``area`` measurement that carries a positive depth (base course, slab,
+    mulch, topsoil) gets a volume too; without a depth it has none.
 
     Returns:
         Server-derived ``base_area * depth`` when computable, otherwise the
         sanitised ``client_volume`` echo, or ``None`` when nothing usable.
     """
-    if (measurement_type or "").strip().lower() != "volume":
+    mtype = (measurement_type or "").strip().lower()
+    if mtype == "area":
+        if depth is None or float(depth) <= 0:
+            return None
+    elif mtype != "volume":
         return client_volume
 
     xy = _points_to_xy(points or [])
@@ -591,7 +670,12 @@ def recompute_volume_value(
     # to reconstruct the volume; otherwise fall back to the client echo.
     if scale > 0 and len(xy) >= 3 and depth is not None and depth >= 0:
         base_area = _net_area(xy, holes) / (scale * scale)
-        return base_area * float(depth)
+        return base_area * depth_in_area_units(float(depth), depth_unit, area_unit)
+
+    if mtype == "area" and depth is not None:
+        if base_area is None or float(base_area) < 0:
+            return None
+        return float(base_area) * depth_in_area_units(float(depth), depth_unit, area_unit)
 
     # Not recomputable - trust the client value but never let a negative
     # volume through into a BOQ quantity.
@@ -691,7 +775,42 @@ def _opening_area(opening: Any) -> float:
 _WALL_AREA_UNIT: dict[str, str] = {"m": "m2", "lm": "m2", "ml": "m2", "ft": "ft2", "lf": "ft2"}
 
 
-def effective_takeoff_quantity(measurement: Any) -> tuple[float | None, str | None]:
+QUANTITY_BASES = ("area", "volume", "perimeter")
+
+
+def quantity_basis(measurement: Any, requested: str | None = None) -> str | None:
+    """Which stored quantity a measurement reports: ``area``, ``volume`` or ``perimeter``.
+
+    ``requested`` (the caller's choice) wins, then ``metadata.quantity_basis``.
+    ``None`` means the type's own value (the historic behaviour).
+    """
+    meta = getattr(measurement, "metadata_", None)
+    stored = meta.get("quantity_basis") if isinstance(meta, dict) else None
+    for candidate in (requested, stored):
+        if isinstance(candidate, str) and candidate.strip().lower() in QUANTITY_BASES:
+            return candidate.strip().lower()
+    return None
+
+
+def _basis_value(measurement: Any, basis: str | None) -> tuple[float | None, str | None, str | None]:
+    """``(raw value, unit, dimension)`` for a quantity basis, or ``None`` value when absent."""
+    mtype = (getattr(measurement, "type", None) or "").strip().lower()
+    unit = getattr(measurement, "measurement_unit", None)
+    if basis == "volume" and mtype in {"area", "volume"}:
+        raw = getattr(measurement, "volume", None)
+        vol_unit = unit if mtype == "volume" else volume_unit_for_area(unit)
+        return (_measure_to_float(raw) if raw is not None else None), vol_unit, "volume"
+    if basis == "perimeter" and mtype in {"area", "volume"}:
+        raw = getattr(measurement, "perimeter", None)
+        lin_unit = area_linear_unit(unit) if mtype == "area" else "m"
+        return (_measure_to_float(raw) if raw is not None else None), lin_unit, "length"
+    if basis == "area" and mtype == "volume":
+        area_unit = (unit or "m3").replace("3", "2").replace("³", "²")
+        return _measure_to_float(getattr(measurement, "measurement_value", None)), area_unit, "area"
+    return None, None, None
+
+
+def effective_takeoff_quantity(measurement: Any, basis: str | None = None) -> tuple[float | None, str | None]:
     """The quantity a measurement REPORTS, with the unit it is stated in.
 
     The server-side mirror of ``effectiveQuantity`` / ``effectiveUnit`` in
@@ -716,11 +835,22 @@ def effective_takeoff_quantity(measurement: Any) -> tuple[float | None, str | No
         ``(value, unit)``, or ``(None, None)`` when there is no usable value.
         The value is rounded half-up to 4 decimals like the BOQ quantity.
     """
-    raw = _pick_takeoff_value(measurement)
+    chosen = quantity_basis(measurement, basis)
+    basis_raw, basis_unit, _dim = _basis_value(measurement, chosen)
+    if basis_unit is not None:
+        if basis_raw is None or bool(getattr(measurement, "is_deduction", False)):
+            return None, None
+        raw: float | None = basis_raw
+    else:
+        raw = _pick_takeoff_value(measurement)
     if raw is None:
         return None, None
     mtype = (getattr(measurement, "type", None) or "").strip().lower()
-    unit = getattr(measurement, "measurement_unit", None) or ""
+    unit = basis_unit or getattr(measurement, "measurement_unit", None) or ""
+    if basis_unit is not None:
+        # Wall height and slope belong to the type's own value; a chosen basis only
+        # takes wastage and the multiplier.
+        mtype = "basis"
     meta_raw = getattr(measurement, "metadata_", None)
     meta: dict[str, Any] = meta_raw if isinstance(meta_raw, dict) else {}
 
@@ -755,6 +885,15 @@ _UNIT_DIMENSION: dict[str, str] = {
     "ml": "length",
     "m2": "area",
     "m3": "volume",
+    "ft": "length",
+    "lf": "length",
+    "ft2": "area",
+    "sf": "area",
+    "sqft": "area",
+    "ft3": "volume",
+    "cf": "volume",
+    "cy": "volume",
+    "yd3": "volume",
     "kg": "mass",
     "t": "mass",
     "pcs": "count",
@@ -2168,7 +2307,7 @@ class TakeoffService:
                 client_value=row.measurement_value,
                 holes=holes,
             )
-            if row.type == "volume":
+            if row.type in {"volume", "area"}:
                 row.volume = recompute_volume_value(  # type: ignore[assignment]
                     measurement_type=row.type,
                     points=row.points or [],
@@ -2176,6 +2315,9 @@ class TakeoffService:
                     depth=row.depth,
                     client_volume=row.volume,
                     holes=holes,
+                    area_unit=row.measurement_unit,
+                    depth_unit=_depth_unit(row.metadata_),
+                    base_area=row.measurement_value,
                 )
             xy = _points_to_xy(row.points or [])
             if row.type in {"area", "volume"} and len(xy) >= 2:
@@ -2496,6 +2638,9 @@ class TakeoffService:
             depth=data.depth,
             client_volume=data.volume,
             holes=holes,
+            area_unit=data.measurement_unit,
+            depth_unit=_depth_unit(data.metadata),
+            base_area=recomputed,
         )
         measurement = TakeoffMeasurement(
             project_id=data.project_id,
@@ -3391,7 +3536,16 @@ class TakeoffService:
         # used to slip an arbitrary client volume into a BOQ quantity. This
         # runs independently of the measurement_value block above because a
         # ``depth``/``volume`` patch alone must still re-derive the volume.
-        volume_triggers = {"points", "scale_pixels_per_unit", "type", "depth", "volume", "metadata_"}
+        volume_triggers = {
+            "points",
+            "scale_pixels_per_unit",
+            "type",
+            "depth",
+            "volume",
+            "metadata_",
+            "measurement_unit",
+            "measurement_value",
+        }
         if volume_triggers & fields.keys():
             effective_type = fields.get("type") if "type" in fields else item.type
             effective_points = fields.get("points") if "points" in fields else (item.points or [])
@@ -3404,7 +3558,11 @@ class TakeoffService:
             # BOQ quantity. Treat a ``None`` depth as "not provided" and fall
             # back to the stored value so server volume validation still runs.
             effective_depth = fields.get("depth") if fields.get("depth") is not None else item.depth
+            if (effective_type or "").strip().lower() == "area" and "depth" in fields:
+                # An area has no client volume to trust, so a cleared depth clears its volume.
+                effective_depth = fields["depth"]
             client_volume = fields.get("volume", item.volume)
+            effective_meta = fields.get("metadata_") if "metadata_" in fields else item.metadata_
             fields["volume"] = recompute_volume_value(
                 measurement_type=effective_type,
                 points=effective_points,
@@ -3412,6 +3570,9 @@ class TakeoffService:
                 depth=effective_depth,
                 client_volume=client_volume,
                 holes=effective_holes,
+                area_unit=fields.get("measurement_unit", item.measurement_unit),
+                depth_unit=_depth_unit(effective_meta),
+                base_area=fields.get("measurement_value", item.measurement_value),
             )
 
         if "scale_pixels_per_unit" in fields:
@@ -3545,6 +3706,9 @@ class TakeoffService:
                         depth=data.depth,
                         client_volume=data.volume,
                         holes=holes,
+                        area_unit=data.measurement_unit,
+                        depth_unit=_depth_unit(data.metadata),
+                        base_area=data.measurement_value,
                     ),
                     perimeter=data.perimeter,
                     count_value=data.count_value,
@@ -3740,7 +3904,10 @@ class TakeoffService:
         garbage measurement) is a no-op - we never zero an existing BOQ
         quantity from a measurement that carries no usable number.
         """
-        value = _pick_takeoff_value(measurement)
+        basis_value, basis_unit, basis_dim = _basis_value(measurement, quantity_basis(measurement))
+        value = basis_value if basis_unit is not None else _pick_takeoff_value(measurement)
+        if bool(getattr(measurement, "is_deduction", False)):
+            value = None
         if value is None:
             logger.info(
                 "push_quantity: measurement %s has no usable value - leaving BOQ position %s untouched",
@@ -3771,7 +3938,7 @@ class TakeoffService:
         # existing BOQ quantity untouched. Unknown units on either side stay
         # permissive (no dimension to compare) so custom/legacy units are not
         # blocked.
-        measurement_dim = _measurement_dimension(measurement)
+        measurement_dim = basis_dim or _measurement_dimension(measurement)
         position_dim = _unit_dimension(getattr(position, "unit", None))
         if measurement_dim is not None and position_dim is not None and measurement_dim != position_dim:
             logger.warning(
@@ -3796,7 +3963,7 @@ class TakeoffService:
         # passes the value through untouched.
         from app.core.unit_conversion import convert_between  # noqa: PLC0415
 
-        measurement_unit = getattr(measurement, "measurement_unit", None)
+        measurement_unit = basis_unit or getattr(measurement, "measurement_unit", None)
         position_unit = getattr(position, "unit", None)
         converted = convert_between(value, measurement_unit, position_unit)
         if converted is None:
@@ -3861,7 +4028,12 @@ class TakeoffService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="An opening deduction subtracts from its group and cannot become a bill position on its own",
             )
-        value, unit = effective_takeoff_quantity(measurement)
+        basis = data.quantity_basis
+        if basis is None and quantity_basis(measurement) is None:
+            # No explicit choice: the bill unit decides (an area priced per m3 / cy
+            # sends its volume, one priced per m / lf its perimeter).
+            basis = {"volume": "volume", "length": "perimeter"}.get(_unit_dimension(data.unit) or "")
+        value, unit = effective_takeoff_quantity(measurement, basis)
         if value is None or not unit:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

@@ -215,6 +215,7 @@ import {
   hasQuantityFactor,
   isLinearMeasurement,
   isWallMeasurement,
+  measurementVolume,
   reportedMagnitude,
   reportingType,
   slopeFactorFromDegrees,
@@ -462,8 +463,10 @@ interface Measurement {
   group: string; // Measurement group (e.g. "General", "Structural")
   /** Mirrored copy of the group's band (issue #393); see takeoff-types.ts. */
   groupBand?: number;
-  depth?: number; // Depth in real units, only for volume type
+  depth?: number; // Depth in metres: always on a volume, optional on an area (area x depth)
   area?: number; // Area in real units, only for volume type
+  perimeter?: number; // Server-derived boundary length in metres (area rows)
+  quantityBasis?: 'area' | 'volume' | 'perimeter'; // Quantity the row reports and bills
   text?: string; // Text content for text annotations
   color?: string; // Color for annotation tools
   width?: number; // Width for rectangle/highlight
@@ -8182,6 +8185,86 @@ export default function TakeoffViewerModule({
                       </div>
                     )}
 
+                    {/* Depth on an area (base course, slab, mulch, topsoil): the
+                        row then also reports a volume, and the quantity sent to
+                        the bill can be the area, the volume or the perimeter. */}
+                    {selectedMeasurement.type === 'area' && !selectedMeasurement.isDeduction && (
+                      <div className="space-y-1" data-testid="prop-area-depth">
+                        <label className="text-2xs font-semibold text-content-tertiary flex items-center justify-between mb-0.5">
+                          <span>{t('takeoff_viewer.prop_depth', { defaultValue: 'Depth / thickness' })}</span>
+                          {selectedMeasurement.depth != null && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSelectedMeasurement({
+                                  depth: undefined,
+                                  quantityBasis:
+                                    selectedMeasurement.quantityBasis === 'volume' ? undefined : selectedMeasurement.quantityBasis,
+                                })
+                              }
+                              className="text-2xs text-content-tertiary hover:text-content-primary underline"
+                              data-testid="prop-depth-reset"
+                            >
+                              {t('takeoff_viewer.reset', { defaultValue: 'Reset' })}
+                            </button>
+                          )}
+                        </label>
+                        <input
+                          key={`${selectedMeasurement.id}:${selectedMeasurement.depth ?? ''}:${measurementSystem}`}
+                          type="text"
+                          defaultValue={
+                            selectedMeasurement.depth != null
+                              ? formatQuantity(selectedMeasurement.depth, 'm', measurementSystem)
+                              : ''
+                          }
+                          placeholder={measurementSystem === 'imperial' ? '8"' : '20 cm'}
+                          onBlur={(e) => {
+                            const raw = e.target.value.trim();
+                            if (!raw) {
+                              if (selectedMeasurement.depth != null) updateSelectedMeasurement({ depth: undefined });
+                              return;
+                            }
+                            const metres = parseLengthInput(raw, measurementSystem === 'imperial' ? 'ft' : 'm');
+                            if (metres != null) updateSelectedMeasurement({ depth: metres });
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                          }}
+                          className="oe-input-sm w-full tabular-nums"
+                          aria-label={t('takeoff_viewer.prop_depth', { defaultValue: 'Depth / thickness' })}
+                          data-testid="prop-depth"
+                        />
+                        {measurementVolume(selectedMeasurement) != null && (
+                          <div className="text-2xs text-content-secondary tabular-nums" data-testid="prop-area-volume">
+                            {t('takeoff_viewer.prop_volume', { defaultValue: 'Volume' })}:{' '}
+                            {formatQuantity(measurementVolume(selectedMeasurement) ?? 0, 'm³', measurementSystem)}
+                          </div>
+                        )}
+                        <label className="block text-2xs font-semibold text-content-tertiary mt-1">
+                          {t('takeoff_viewer.prop_quantity_basis', { defaultValue: 'Quantity for the bill' })}
+                          <select
+                            value={selectedMeasurement.quantityBasis ?? 'area'}
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              updateSelectedMeasurement({
+                                quantityBasis: v === 'volume' || v === 'perimeter' ? v : undefined,
+                              });
+                            }}
+                            className="oe-input-sm w-full mt-0.5"
+                            data-testid="prop-quantity-basis"
+                          >
+                            <option value="area">{t('takeoff_viewer.basis_area', { defaultValue: 'Area' })}</option>
+                            <option value="volume" disabled={measurementVolume(selectedMeasurement) == null}>
+                              {t('takeoff_viewer.basis_volume', { defaultValue: 'Volume (area x depth)' })}
+                            </option>
+                            <option value="perimeter" disabled={!(selectedMeasurement.perimeter && selectedMeasurement.perimeter > 0)}>
+                              {t('takeoff_viewer.basis_perimeter', { defaultValue: 'Perimeter' })}
+                            </option>
+                          </select>
+                        </label>
+                      </div>
+                    )}
+
                     {/* Wastage / allowance % (all measurable types). */}
                     <div>
                       <label className="text-2xs font-semibold text-content-tertiary flex items-center justify-between mb-0.5">
@@ -8211,6 +8294,23 @@ export default function TakeoffViewerModule({
                         className="oe-input-sm w-full tabular-nums"
                         data-testid="prop-wastage"
                       />
+                      {selectedMeasurement.wastagePct != null && selectedMeasurement.wastagePct > 0 && (
+                        <div className="mt-0.5 text-2xs text-content-secondary tabular-nums" data-testid="prop-net-gross">
+                          {t('takeoff_viewer.prop_net', { defaultValue: 'Net' })}:{' '}
+                          {formatQuantity(
+                            Math.abs(effectiveQuantity({ ...selectedMeasurement, wastagePct: undefined })),
+                            effectiveUnit(selectedMeasurement),
+                            measurementSystem,
+                          )}
+                          {' · '}
+                          {t('takeoff_viewer.prop_gross', { defaultValue: 'Gross' })}:{' '}
+                          {formatQuantity(
+                            reportedMagnitude(selectedMeasurement),
+                            effectiveUnit(selectedMeasurement),
+                            measurementSystem,
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {/* Typical multiplier (all measurable types): this shape

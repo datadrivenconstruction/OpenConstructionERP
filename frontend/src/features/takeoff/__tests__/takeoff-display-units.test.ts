@@ -8,7 +8,7 @@
  *   - metric is a strict pass-through (value bit-identical, unit normalised
  *     only to its display form), so a metric user sees no change;
  *   - imperial scales the value and relabels the unit (m -> ft, m² -> ft²,
- *     m³ -> ft³);
+ *     m³ -> yd³);
  *   - countable / unmapped units pass through unchanged in both systems;
  *   - `measurementLabel` reproduces the stored metric label verbatim for a
  *     metric user and the converted equivalent for an imperial user.
@@ -67,10 +67,10 @@ describe('convertQuantity - imperial', () => {
     expect(r.unit).toBe('ft²');
   });
 
-  it('converts volume m³ -> ft³', () => {
+  it('converts volume m³ -> yd³', () => {
     const r = convertQuantity(10, 'm³', 'imperial');
-    expect(r.value).toBeCloseTo(353.147, 3);
-    expect(r.unit).toBe('ft³');
+    expect(r.value).toBeCloseTo(13.0795, 3);
+    expect(r.unit).toBe('yd³');
   });
 
   it('leaves pcs unchanged (no imperial mapping)', () => {
@@ -113,7 +113,7 @@ describe('formatQuantity', () => {
     // 134.5, not 134.55: the shared precision ladder drops to one decimal
     // above 100. That it still applies here is the assertion.
     expect(formatQuantity(12.5, 'm²', 'imperial')).toBe('134.5 ft²');
-    expect(formatQuantity(2, 'm³', 'imperial')).toBe('70.63 ft³');
+    expect(formatQuantity(2, 'm³', 'imperial')).toBe('2.62 yd³');
   });
 
   it('imperial passes an unconvertible unit through untouched', () => {
@@ -216,7 +216,7 @@ describe('measurementLabel - imperial converts every component', () => {
     expect(label).toBe(`10.76 ft² (P: 13'-1 1/2")`);
   });
 
-  it('volume shows ft³ / ft² / ft', () => {
+  it('volume shows yd³ / ft² / ft', () => {
     const mv = m({
       id: 'v',
       type: 'volume',
@@ -231,7 +231,7 @@ describe('measurementLabel - imperial converts every component', () => {
       ],
     });
     const label = measurementLabel(mv, scale, 'imperial');
-    expect(label).toContain('ft³');
+    expect(label).toContain('yd³');
     expect(label).toContain('ft²');
     expect(label).not.toContain('m³');
     expect(label).not.toContain('m²');

@@ -59,6 +59,8 @@ interface Measurement {
   groupBand?: number;
   depth?: number;
   area?: number;
+  perimeter?: number;
+  quantityBasis?: 'area' | 'volume' | 'perimeter';
   text?: string;
   color?: string;
   width?: number;
@@ -291,6 +293,10 @@ function writePendingDeletes(localKey: string | null, ids: Set<string>): void {
  * and {@link displayUnit} restores the glyph on round-trip so the UI is
  * unchanged.
  */
+function readQuantityBasis(raw: unknown): Measurement['quantityBasis'] {
+  return raw === 'area' || raw === 'volume' || raw === 'perimeter' ? raw : undefined;
+}
+
 function canonicalUnit(unit: string): string {
   switch (unit) {
     case 'm²':
@@ -423,6 +429,7 @@ function toApiFormat(
       slope_factor: m.slopeFactor,
       wastage_pct: m.wastagePct,
       multiplier: m.multiplier,
+      quantity_basis: m.quantityBasis,
       // Wall area on a linear measurement: height and openings ride the same
       // blob, so the reported wall area is reproduced after a server sync.
       wall_height: m.wallHeight,
@@ -502,6 +509,7 @@ export function syncSignature(m: Measurement): string {
     sf: m.slopeFactor ?? null,
     wp: m.wastagePct ?? null,
     mul: m.multiplier ?? null,
+    qb: m.quantityBasis ?? null,
     // Wall height / openings change the reported quantity (length -> area).
     wh: m.wallHeight ?? null,
     op: m.openings ?? null,
@@ -589,6 +597,7 @@ function toApiUpdate(
     slope_factor: m.slopeFactor ?? null,
     wastage_pct: m.wastagePct ?? null,
     multiplier: m.multiplier ?? null,
+    quantity_basis: m.quantityBasis ?? null,
     // Wall height / openings: NULL on clear for the same merge reason.
     wall_height: m.wallHeight ?? null,
     openings: m.openings ?? null,
@@ -715,6 +724,8 @@ export function fromApiFormat(r: MeasurementResponse): Measurement {
     page: r.page,
     group: r.group_name,
     depth: r.depth ?? undefined,
+    perimeter: r.type === 'area' && r.perimeter != null ? Number(r.perimeter) : undefined,
+    quantityBasis: readQuantityBasis(meta.quantity_basis),
     // Prefer the dedicated metadata.area; fall back to the canonical
     // server `volume`/`measurement_value` so an area survives even when
     // it was persisted before the dedicated field existed (D-TKC-031).

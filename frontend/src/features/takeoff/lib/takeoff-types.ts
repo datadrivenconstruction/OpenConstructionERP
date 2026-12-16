@@ -55,6 +55,8 @@ export interface WallOpening {
   count: number;
 }
 
+export type QuantityBasis = 'area' | 'volume' | 'perimeter';
+
 export interface Measurement {
   id: string;
   type: MeasurementType;
@@ -73,8 +75,16 @@ export interface Measurement {
    *  rehydrating a document. Undefined means the group was never pinned and its
    *  band is derived from first appearance. */
   groupBand?: number;
+  /** Depth in canonical metres. A volume row always has one; an AREA row may
+   *  carry one too (base course, slab, mulch, topsoil) and then also reports a
+   *  volume = area x depth. */
   depth?: number;
   area?: number;
+  /** Closed-boundary perimeter in canonical metres, as the server last derived it. */
+  perimeter?: number;
+  /** Which quantity the row reports and sends to the bill: area, volume or
+   *  perimeter. Undefined = the type's own quantity. */
+  quantityBasis?: QuantityBasis;
   text?: string;
   color?: string;
   width?: number;
