@@ -5037,6 +5037,9 @@ def _measurement_to_response(item: object) -> TakeoffMeasurementResponse:
         drawing_number=getattr(item, "drawing_number", None),
         drawing_title=getattr(item, "drawing_title", None),
         drawing_revision=getattr(item, "drawing_revision", None),
+        source=getattr(item, "source", None),
+        review_status=getattr(item, "review_status", None),
+        confidence=getattr(item, "confidence", None),
         metadata=getattr(item, "metadata_", {}),  # type: ignore[attr-defined]
         created_by=item.created_by,  # type: ignore[attr-defined]
         created_at=item.created_at,  # type: ignore[attr-defined]
