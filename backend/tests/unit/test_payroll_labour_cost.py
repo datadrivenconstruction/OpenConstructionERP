@@ -203,6 +203,15 @@ async def test_apply_labour_event_is_idempotent(monkeypatch) -> None:
             line.metadata_ = fields["metadata_"]
 
     monkeypatch.setattr(svc, "_get_or_create_labour_line", _get_or_create)
+
+    locked: list[object] = []
+
+    async def _lock(row):
+        # The row lock is a database call; the fake line stands in for the re-read row.
+        locked.append(row)
+        return row
+
+    monkeypatch.setattr(svc, "_lock_labour_line", _lock)
     monkeypatch.setattr(svc.budget_repo, "update_fields", _update_fields)
 
     rows = [{"worker_type": "carpenter", "hours": 8, "cost_rate": "50"}]  # 400 EUR
@@ -222,6 +231,8 @@ async def test_apply_labour_event_is_idempotent(monkeypatch) -> None:
     third = await svc.apply_labour_event(project_id=PROJECT_ID, report_id="R1", status_value="approved", rows=rows)
     assert third == Decimal("400")
     assert line.actual_amount == "800.00"
+    # Every event, replayed or not, takes the row lock before it reads the replay keys.
+    assert locked == [line, line, line]
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────
