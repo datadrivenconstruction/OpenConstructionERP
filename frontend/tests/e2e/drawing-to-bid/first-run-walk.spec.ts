@@ -58,6 +58,8 @@ test('a first-time US user can open every step of the guided route', async ({ pa
 
   const projectUrl = `/projects/${project.id}`;
   await page.goto(projectUrl, { waitUntil: 'domcontentloaded' });
+  // The one-off background-services choice a fresh server offers: a first-time user picks "Later".
+  await page.getByRole('button', { name: 'Later', exact: true }).click({ timeout: 8_000 }).catch(() => undefined);
   const route = page.getByTestId('guided-route');
   await expect(route).toBeVisible({ timeout: 30_000 });
   const keys = await route.locator('[data-testid^="guided-step-"]').evaluateAll((els) =>

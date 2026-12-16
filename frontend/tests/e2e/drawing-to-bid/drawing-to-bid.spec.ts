@@ -21,6 +21,7 @@ import {
   DRIVEWAY_PT,
   DRIVEWAY_SQFT,
   PPU_QUARTER_INCH,
+  SHEET,
   SQ_FT_IN_SQ_M,
 } from './plan-pdf';
 
@@ -81,6 +82,11 @@ async function openWithSession(page: Page, path: string): Promise<void> {
     },
   );
   await page.goto(path, { waitUntil: 'domcontentloaded' });
+  // A server with no first-run answer on record offers the background-services choice once; a person picks "Later".
+  await page
+    .getByRole('button', { name: 'Later', exact: true })
+    .click({ timeout: 8_000 })
+    .catch(() => undefined);
 }
 
 const sqFt = (squareMetres: number): number => squareMetres / SQ_FT_IN_SQ_M;
@@ -180,6 +186,74 @@ test.describe('RFC 38 T15: drawing to bid on an imperial project', () => {
     expect(await stored()).toBeCloseTo(first / 4, 6);
     await calibrate(PPU_QUARTER_INCH);
     expect(await stored()).toBeCloseTo(first, 6);
+  });
+
+  test('a person calibrates 20 ft and draws the rectangle with real clicks on the canvas', async ({ page }) => {
+    test.setTimeout(240_000);
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    // A second copy of the sheet, never calibrated, so the clicks below are the only calibration.
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(buildPlanPdf())], { type: 'application/pdf' }), 'driveway-by-hand.pdf');
+    const up = await fetch(`${API}/api/v1/takeoff/documents/upload/?project_id=${state.projectId}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${state.session.token}` },
+      body: form,
+    });
+    expect(up.status).toBe(201);
+    const handDoc: string = (await up.json()).id;
+
+    await openWithSession(page, `/takeoff?tab=measurements&doc=${handDoc}&name=driveway-by-hand.pdf`);
+    const overlay = page.locator('canvas').nth(1);
+    await expect(overlay).toBeVisible({ timeout: 60_000 });
+    // Fit the whole sheet in the window so every click below lands on screen.
+    await page.getByText('Measure lengths, areas and counts directly on a PDF drawing.').click();
+    await page.keyboard.press('Shift+Digit2');
+    await page.waitForTimeout(1_000);
+    // The sheet is drawn at some zoom; map PDF points to screen pixels from the box it occupies.
+    const toScreen = async (px: number, py: number) => {
+      const box = (await overlay.boundingBox())!;
+      const k = box.width / SHEET.width;
+      return { x: box.x + px * k, y: box.y + (SHEET.height - py) * k };
+    };
+    const { x, y, w, h } = DRIVEWAY_PT;
+
+    // Two clicks on the two ends of the 20 ft side, then the length the plan states.
+    // The viewer proposes the scale from the title block; this person measures instead.
+    await page.getByTestId('scale-suggestion-dismiss').click({ timeout: 10_000 }).catch(() => undefined);
+    await page.getByTestId('calibrate-button').dispatchEvent('click');
+    const left = await toScreen(x, y + h);
+    const right = await toScreen(x + w, y + h);
+    await page.mouse.click(left.x, left.y);
+    await page.mouse.click(right.x, right.y);
+    await page.getByTestId('calibration-length-input').fill("20'");
+    await page.getByTestId('calibration-confirm').click();
+    await expect(page.getByTestId('calibration-dialog')).toHaveCount(0);
+
+    // Rectangle-area tool: two opposite corners.
+    await page.locator('[data-tool="rectarea"]').dispatchEvent('click');
+    const c1 = await toScreen(x, y + h);
+    const c2 = await toScreen(x + w, y);
+    await page.mouse.click(c1.x, c1.y);
+    await page.mouse.click(c2.x, c2.y);
+
+    // Clicks land on whole screen pixels, so the area is held to 3 %, not the 0.1 % of the API step.
+    await expect
+      .poll(
+        async () => {
+          const rows = await api('GET', `/takeoff/measurements/?project_id=${state.projectId}&document_id=${handDoc}`);
+          const list: any[] = Array.isArray(rows) ? rows : rows.items ?? [];
+          const area = list.find((m) => m.type === 'area' || m.type === 'rectarea');
+          return area ? sqFt(area.measurement_value) : 0;
+        },
+        { timeout: 30_000, message: 'the drawn rectangle is saved with an area in sq ft' },
+      )
+      .toBeGreaterThan(DRIVEWAY_SQFT * 0.97);
+    const rows = await api('GET', `/takeoff/measurements/?project_id=${state.projectId}&document_id=${handDoc}`);
+    const drawn = (Array.isArray(rows) ? rows : rows.items ?? []).find((m: any) => m.type === 'area' || m.type === 'rectarea');
+    expect(sqFt(drawn.measurement_value)).toBeLessThan(DRIVEWAY_SQFT * 1.03);
+    const doc = await api('GET', `/takeoff/documents/${handDoc}`);
+    const stored = doc.page_scales?.byPage?.['1']?.pixelsPerUnit;
+    expect(Math.abs(stored - PPU_QUARTER_INCH) / PPU_QUARTER_INCH).toBeLessThan(0.03);
   });
 
   test('the measurement becomes a bill position in sq ft and is priced', async () => {
