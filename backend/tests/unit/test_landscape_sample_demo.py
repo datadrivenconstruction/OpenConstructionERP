@@ -31,6 +31,6 @@ def test_the_sample_driveway_is_the_375_sf_the_drawing_states() -> None:
 
 def test_the_sample_covers_the_landscape_trade_sections() -> None:
     titles = " ".join(t for _s, t, _c, _r in _tpl().sections).lower()
-    for word in ("demolition", "earthwork", "exterior", "lighting"):
+    for word in ("demolition", "excavation", "landscaping", "lighting"):
         assert word in titles
     assert len(_tpl().tender_companies) >= 2

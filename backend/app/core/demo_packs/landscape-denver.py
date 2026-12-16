@@ -46,7 +46,7 @@ TEMPLATE = DemoTemplate(
     sections=[
         (
             "02",
-            "02 - Demolition and site clearing",
+            "02 - Demolition, site assessment and existing structures",
             {"masterformat": "02"},
             [
                 (
@@ -93,7 +93,7 @@ TEMPLATE = DemoTemplate(
         ),
         (
             "31",
-            "31 - Earthwork",
+            "31 - Excavation, grading and earth support",
             {"masterformat": "31"},
             [
                 (
@@ -124,7 +124,7 @@ TEMPLATE = DemoTemplate(
         ),
         (
             "32",
-            "32 - Exterior improvements (hardscape and softscape)",
+            "32 - Paving, landscaping and site amenities",
             {"masterformat": "32"},
             [
                 (
@@ -181,7 +181,7 @@ TEMPLATE = DemoTemplate(
         ),
         (
             "26",
-            "26 - Site lighting",
+            "26 - Power distribution and lighting systems",
             {"masterformat": "26"},
             [
                 (
