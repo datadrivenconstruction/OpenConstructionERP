@@ -306,6 +306,8 @@ const EXTRA_ROUTE_ICONS: Record<string, LucideIcon> = {
   '/ai-agents': Bot,
   '/ai-agents/catalogue': Bot,
   '/document-assistant': MessageSquare,
+  '/ai-agents/document': MessageSquare,
+  '/ai-agents/rules': Bot,
   '/project-skills': BookCheck,
   '/advisor': MessageSquare,
   '/chat': MessageSquare,

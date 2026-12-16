@@ -545,11 +545,16 @@ def write_oz_body(
     _write(body, root, [])
 
 
-def append_gaeb_info(root: ET.Element, today: date | None = None) -> None:
+#: The quantity-determination schema (X31) was re-issued in 2023-01 and its
+#: ``VersDate`` enumeration holds only that value.
+GAEB_VERS_DATE_X31 = "2023-01"
+
+
+def append_gaeb_info(root: ET.Element, today: date | None = None, *, vers_date: str = GAEB_VERS_DATE) -> None:
     """Append the ``GAEBInfo`` block every 3.3 document opens with."""
     info = ET.SubElement(root, "GAEBInfo")
     ET.SubElement(info, "Version").text = GAEB_VERSION
-    ET.SubElement(info, "VersDate").text = GAEB_VERS_DATE
+    ET.SubElement(info, "VersDate").text = vers_date
     ET.SubElement(info, "Date").text = (today or date.today()).isoformat()
     ET.SubElement(info, "ProgSystem").text = PROGRAM_NAME
     ET.SubElement(info, "ProgName").text = PROGRAM_NAME
@@ -601,6 +606,7 @@ def serialize(root: ET.Element) -> str:
 __all__ = [
     "GAEB_VERSION",
     "GAEB_VERS_DATE",
+    "GAEB_VERS_DATE_X31",
     "MAX_OZ_DEPTH",
     "FileItem",
     "OzLayout",

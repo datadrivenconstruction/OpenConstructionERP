@@ -30,6 +30,8 @@ TITLES: dict[str, str] = {
     "punch.create_item": "Add punch item",
     "schedule.update_progress": "Update schedule progress",
     "schedule.shift_activity": "Move schedule activity",
+    "takeoff.add_measurement": "Add takeoff measurement",
+    "boq.model_pricing": "Bill lines from model",
     "schedule.add_link": "Link schedule activities",
     "boq.add_markup": "Add markup to BOQ",
     "changeorder.draft": "Draft change order",
@@ -39,6 +41,21 @@ TITLES: dict[str, str] = {
 }
 
 FIELDS: dict[str, str] = {
+    # boq.model_pricing
+    "lines": "Lines",
+    "priced_lines": "Priced lines",
+    "coverage": "Elements priced",
+    # takeoff.add_measurement
+    "sheet": "Sheet",
+    "page": "Page",
+    "measurement_type": "Measurement",
+    "group_name": "Group",
+    "measured_value": "Measured value",
+    "count_value": "Count",
+    "depth": "Depth",
+    "is_deduction": "Opening deduction",
+    "scale": "Sheet scale",
+    "annotation": "Label",
     "description": "Description",
     "quantity": "Quantity",
     "unit": "Unit",
@@ -98,7 +115,6 @@ FIELDS: dict[str, str] = {
     "block_counts": "Blocks counted",
     # takeoff.propose_shapes
     "document": "Document",
-    "page": "Page",
     "shape_count": "Shapes",
     "shape_total": "Total measured",
 }
@@ -211,6 +227,14 @@ OPTIONS: dict[str, dict[str, str]] = {
 }
 
 NOTES: dict[str, str] = {
+    "unpriced_lines": (
+        "Some lines have no rate: the cost row is missing or its unit or currency does not fit. They are added "
+        "with a zero rate for you to price."
+    ),
+    "scale_from_agent": (
+        "The scale was read by the agent, not taken from a calibrated sheet. Check it against a known dimension."
+    ),
+    "scale_from_sheet": "The value uses the scale stored for this sheet.",
     "elements_without_quantity": "{{count}} matching elements carry no {{kind}} value and are not in the sum.",
     "co_number_assigned": "The change order number is assigned when it is created.",
     "markup_whole_bill": "No section was named, so the markup applies to the whole bill.",
@@ -251,6 +275,7 @@ NOTES: dict[str, str] = {
 }
 
 REVERT_HINTS: dict[str, str] = {
+    "measurement_linked": "Undo removes the measurement but any bill quantity already taken from it stays as it is.",
     "task_notifications": (
         "The assignee has already been notified. Undo deletes the task but cannot take that notification back."
     ),
@@ -283,6 +308,12 @@ REVERT_HINTS: dict[str, str] = {
 }
 
 ERRORS: dict[str, str] = {
+    "sheet_not_found": "That sheet was not found in this project.",
+    "scale_missing": (
+        "This sheet has no scale yet, so a length or area cannot be measured. Calibrate the sheet first, "
+        "or give the scale you read from it."
+    ),
+    "bad_geometry": "The points do not make a valid shape for this kind of measurement.",
     "model_not_found": "That BIM model was not found in this project.",
     "no_elements": "No BIM element matches those filters.",
     "no_quantity": "The matching elements carry no value for that quantity.",
@@ -359,6 +390,7 @@ FIELD_ERRORS: dict[str, str] = {
     "end_before_start": "The finish cannot be before the start.",
     "shift_required": "Say how many days to move it, or the new start date.",
     "shift_range": "Move it by at most five years.",
+    "bad_geometry": "These points do not make a valid shape for this measurement.",
 }
 
 BLOCKED: dict[str, str] = {

@@ -1,0 +1,10 @@
+{
+  "about": "Baseline: one line per IFC class with the unit's default quantity, no thickness split, no quantity names.",
+  "mappings": [
+    {"code": "ext_walls", "select": {"ifc_class": ["IfcWall"]}, "unit": "m2", "cost_item_id": "fx-wall-ext"},
+    {"code": "slabs", "select": {"ifc_class": ["IfcSlab"]}, "unit": "m3", "cost_item_id": "fx-slab"},
+    {"code": "columns", "select": {"ifc_class": ["IfcColumn"]}, "unit": "m3", "cost_item_id": "fx-column"},
+    {"code": "doors", "select": {"ifc_class": ["IfcDoor"]}, "unit": "pcs", "cost_item_id": "fx-door"},
+    {"code": "windows", "select": {"ifc_class": ["IfcWindow"]}, "unit": "pcs", "cost_item_id": "fx-window"}
+  ]
+}

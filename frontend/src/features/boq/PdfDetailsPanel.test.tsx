@@ -9,9 +9,11 @@ const t = (key: string, options?: Record<string, string | number>) => String(opt
 const stored: PdfDetails = {
   client_name: 'Acme',
   client_address: '1 Main St',
+  client_tax_id: '',
   project_number: 'P-7',
   site_address: '',
   payment_terms: '30 days net',
+  footer_note: '',
   hidden_columns: [],
 };
 

@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useGanttTablePrefsStore } from '@/stores/useGanttTablePrefsStore';
 import { GanttTablePanel } from './GanttTablePanel';
 import type { GanttActivity } from './ganttUtils';
@@ -23,15 +23,16 @@ const ROWS: GanttActivity[] = [
   },
 ];
 
-function renderPanel() {
+function renderPanel(onActivityDuration?: (id: string, days: number) => void, rows: GanttActivity[] = ROWS) {
   return render(
     <GanttTablePanel
-      activities={ROWS}
+      activities={rows}
       rowHeight={44}
       headerHeight={52}
       showCriticalPath
       dateColWidth={70}
       formatDate={(iso) => iso}
+      onActivityDuration={onActivityDuration}
       bodyRef={() => {}}
       onBodyScroll={() => {}}
     />,
@@ -61,11 +62,62 @@ describe('GanttTablePanel', () => {
     expect(screen.getByTestId('gantt-col-resources-a1').textContent).toBe('Labour ×4');
   });
 
+  it('shows the Days column by default and again after the columns are reset', () => {
+    renderPanel();
+    expect(screen.getByTestId('gantt-col-duration-a1').textContent).toBe('5');
+    fireEvent.click(screen.getByTestId('gantt-columns-button'));
+    fireEvent.click(screen.getByTestId('gantt-column-toggle-duration'));
+    expect(screen.queryByTestId('gantt-col-duration-a1')).toBeNull();
+    fireEvent.click(screen.getByText('Reset columns and widths'));
+    expect(screen.getByTestId('gantt-col-duration-a1')).toBeTruthy();
+  });
+
+  it('edits the duration in place: Enter saves a whole number of days, Escape and bad input revert', () => {
+    const onDuration = vi.fn();
+    renderPanel(onDuration);
+    const input = screen.getByTestId('gantt-duration-input-a1') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '8' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.blur(input);
+    expect(onDuration).toHaveBeenCalledWith('a1', 8);
+
+    onDuration.mockClear();
+    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(input.value).toBe('5');
+    expect(onDuration).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: '2.5' } });
+    fireEvent.blur(input);
+    expect(input.value).toBe('5');
+    expect(onDuration).not.toHaveBeenCalled();
+  });
+
+  it('keeps the duration read-only without an edit handler and for a summary', () => {
+    renderPanel();
+    expect(screen.queryByTestId('gantt-duration-input-a1')).toBeNull();
+    cleanup();
+    renderPanel(vi.fn(), ROWS.map((r) => ({ ...r, isGroup: true })));
+    expect(screen.queryByTestId('gantt-duration-input-a1')).toBeNull();
+    expect(screen.getByTestId('gantt-col-duration-a1').textContent).toBe('5');
+    cleanup();
+    renderPanel(vi.fn(), ROWS.map((r) => ({ ...r, durationReadOnly: true })));
+    expect(screen.queryByTestId('gantt-duration-input-a1')).toBeNull();
+  });
+
+  it('puts the old duration back when the save is refused', async () => {
+    renderPanel(() => Promise.reject(new Error('refused')));
+    const input = screen.getByTestId('gantt-duration-input-a1') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '9' } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(input.value).toBe('5'));
+  });
+
   it('picks a column from the menu', () => {
     renderPanel();
     fireEvent.click(screen.getByTestId('gantt-columns-button'));
-    fireEvent.click(screen.getByTestId('gantt-column-toggle-duration'));
-    expect(useGanttTablePrefsStore.getState().columns).toContain('duration');
+    fireEvent.click(screen.getByTestId('gantt-column-toggle-wbs'));
+    expect(useGanttTablePrefsStore.getState().columns).toContain('wbs');
     expect((screen.getByTestId('gantt-column-toggle-name') as HTMLInputElement).disabled).toBe(true);
   });
 

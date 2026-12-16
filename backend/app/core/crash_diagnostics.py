@@ -14,7 +14,7 @@ This module makes the next one diagnosable and gives the vector layer a way to
 back off before it walks into the same wall:
 
 * :func:`enable_crash_log` turns on :mod:`faulthandler` for every thread,
-  writing to ``<data_dir>/logs/backend-crash.log``. The desktop launcher reads
+  writing to ``<data_dir>/logs/backend-starts.log``. The desktop launcher reads
   the tail of that file when the backend dies and copies it into its own log.
 * :func:`start_loop_stall_watchdog` dumps every thread's stack plus a memory
   snapshot to the same file when the event loop stops turning, because the
@@ -43,7 +43,7 @@ from typing import IO, Any
 
 logger = logging.getLogger(__name__)
 
-CRASH_LOG_NAME = "backend-crash.log"
+CRASH_LOG_NAME = "backend-starts.log"
 # Rotated once past this size so a machine that crashes daily does not grow a
 # file nobody reads. One previous generation is kept.
 _MAX_LOG_BYTES = 1024 * 1024

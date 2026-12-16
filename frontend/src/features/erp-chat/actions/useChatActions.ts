@@ -41,10 +41,17 @@ import {
   listChatActions,
   patchChatAction,
   rejectChatAction,
+  rejectChatActionsBatch,
   revertChatAction,
 } from './api';
 import { toActionRequestError, type ActionRequestError } from './actionErrors';
-import { actionDomain, type ActionOp, type ChatAction, type ChatActionListFilters } from './types';
+import {
+  actionDomain,
+  type ActionOp,
+  type ChatAction,
+  type ChatActionBatchResponse,
+  type ChatActionListFilters,
+} from './types';
 
 // ── Query keys ──────────────────────────────────────────────────────────────
 
@@ -310,16 +317,16 @@ export async function performActionOp(
 /** Most ids the server takes in one apply-batch request (ChatActionBatchRequest). */
 export const BATCH_APPLY_LIMIT = 50;
 
-/**
- * Apply several actions at once; ids with a request in flight are skipped.
- * More than BATCH_APPLY_LIMIT ids go out as consecutive requests. Resolves to
- * every action the server returned; rejects only when no request got through.
- */
-export async function performBatchApply(qc: QueryClient, ids: readonly string[]): Promise<ChatAction[]> {
+async function runBatch(
+  qc: QueryClient,
+  ids: readonly string[],
+  op: 'apply' | 'reject',
+  send: (chunk: string[]) => Promise<ChatActionBatchResponse>,
+): Promise<ChatAction[]> {
   const store = useChatActionStore.getState();
   const free = Array.from(new Set(ids)).filter((id) => !store.pending[id]);
   if (free.length === 0) return [];
-  store.setPending(free, 'apply');
+  store.setPending(free, op);
   store.setError(free, null);
   const returned: ChatAction[] = [];
   let failedChunks = 0;
@@ -329,13 +336,13 @@ export async function performBatchApply(qc: QueryClient, ids: readonly string[])
     const chunk = free.slice(start, start + BATCH_APPLY_LIMIT);
     chunkCount += 1;
     try {
-      const { items, errors } = await applyChatActionsBatch(chunk);
+      const { items, errors } = await send(chunk);
       useChatActionStore.getState().upsertMany(items, { force: true });
       for (const item of items) qc.setQueryData(chatActionKeys.detail(item.id), item);
-      // A refused id keeps its card and says why, exactly as a single apply would.
+      // A refused id keeps its card and says why, exactly as a single request would.
       for (const e of errors ?? []) {
         useChatActionStore.getState().setError([e.id], {
-          op: 'apply',
+          op,
           status: e.status_code,
           code: e.code,
           messageKey: e.message_key,
@@ -349,14 +356,28 @@ export async function performBatchApply(qc: QueryClient, ids: readonly string[])
     } catch (err) {
       failedChunks += 1;
       lastError = err;
-      useChatActionStore.getState().setError(chunk, toActionRequestError(err, 'apply'));
+      useChatActionStore.getState().setError(chunk, toActionRequestError(err, op));
     } finally {
       useChatActionStore.getState().setPending(chunk, null);
     }
   }
-  refreshAfterWrite(qc, returned, 'apply');
+  refreshAfterWrite(qc, returned, op);
   if (failedChunks === chunkCount) throw lastError;
   return returned;
+}
+
+/**
+ * Apply several actions at once; ids with a request in flight are skipped.
+ * More than BATCH_APPLY_LIMIT ids go out as consecutive requests. Resolves to
+ * every action the server returned; rejects only when no request got through.
+ */
+export function performBatchApply(qc: QueryClient, ids: readonly string[]): Promise<ChatAction[]> {
+  return runBatch(qc, ids, 'apply', (chunk) => applyChatActionsBatch(chunk));
+}
+
+/** Decline several actions at once, with one shared note; same rules as performBatchApply. */
+export function performBatchReject(qc: QueryClient, ids: readonly string[], note?: string): Promise<ChatAction[]> {
+  return runBatch(qc, ids, 'reject', (chunk) => rejectChatActionsBatch(chunk, note));
 }
 
 /**
@@ -410,6 +431,15 @@ export function useApplyChatActionsBatch() {
   return useMutation({
     meta: INLINE_ERRORS,
     mutationFn: (ids: readonly string[]) => performBatchApply(qc, ids),
+  });
+}
+
+/** Decline several proposals, each independently. */
+export function useRejectChatActionsBatch() {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: INLINE_ERRORS,
+    mutationFn: ({ ids, note }: { ids: readonly string[]; note?: string }) => performBatchReject(qc, ids, note),
   });
 }
 

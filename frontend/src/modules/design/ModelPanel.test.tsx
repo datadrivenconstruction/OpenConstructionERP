@@ -292,7 +292,7 @@ describe('ModelPanel', () => {
     await user.clear(floors);
     await user.type(floors, '5');
     // debounced: the dry-run brief for the last value only goes to the worker
-    await waitFor(() => expect(api.preview).toHaveBeenLastCalledWith('p1', 4, { '/massing/floors_above': 5 }));
+    await waitFor(() => expect(api.preview).toHaveBeenLastCalledWith('p1', 4, { '/massing/floors_above': 5 }, expect.any(AbortSignal)));
     await waitFor(() => expect(screen.getByTestId('model-preview-counts')).toHaveTextContent('IfcWall 2'));
     expect(screen.getByTestId('model-preview-counts')).toHaveTextContent('IfcFooting 1');
     expect(JSON.parse(seen.filter((m) => m.type === 'gen').at(-1)!.brief!)).toEqual({ values: { '/massing/floors_above': 5 } });

@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 
 from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jwt import PyJWTError
+from jwt import ExpiredSignatureError, PyJWTError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import HTTPConnection
@@ -131,7 +131,9 @@ def decode_access_token(
         from app.middleware.request_id import get_request_id
 
         request_id = get_request_id()
-        logger.warning("JWT decode rejected (request_id=%s): %s", request_id or "-", exc)
+        # An expired token is routine (the client refreshes it), not a security signal.
+        level = logging.DEBUG if isinstance(exc, ExpiredSignatureError) else logging.WARNING
+        logger.log(level, "JWT decode rejected (request_id=%s): %s", request_id or "-", exc)
         detail = "Invalid or expired token"
         if request_id:
             detail = f"{detail} (request_id: {request_id})"
