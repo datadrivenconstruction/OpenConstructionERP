@@ -2730,6 +2730,8 @@ class TakeoffService:
         page: int | None = None,
         human_ratio: float | None = None,
         vision_call: Any | None = None,
+        vision_requested: bool = False,
+        vision_skip_note: str | None = None,
     ) -> dict[str, Any]:
         """Detect an explicit drawing scale from a document's text layer.
 
@@ -2758,20 +2760,20 @@ class TakeoffService:
         )
         vision: dict[str, Any] | None = None
         notes: list[str] = []
-        # The vision model is the last, paid layer: one page, only when the
-        # cheaper signals did not settle it, only with a configured provider.
-        if page is not None and decision.decision != "apply":
-            if vision_call is None:
-                notes.append("no_ai_provider")
+        # The vision model is the last, paid layer: an explicit user request for
+        # one page, only when the cheaper signals did not settle it. A reading
+        # is cached per page and file hash in ``doc.analysis`` so it is paid once.
+        if vision_requested and page is not None and decision.decision != "apply":
+            reading, extra, cached = await self._vision_scale(doc, doc_id, page, vision_call)
+            if reading is not None:
+                vision = dict(reading, cached=cached)
+                decision, _page_ranked, _signals = _scale_detect.analyze_document(
+                    doc.page_data or [], page=page, human_ratio=human_ratio, extra_signals=extra
+                )
+            elif vision_call is None:
+                notes.append(vision_skip_note or "no_ai_provider")
             else:
-                reading, extra = await self._vision_scale(doc_id, page, vision_call)
-                if reading is None:
-                    notes.append("ai_vision_unavailable")
-                else:
-                    vision = dataclasses.asdict(reading)
-                    decision, _page_ranked, _signals = _scale_detect.analyze_document(
-                        doc.page_data or [], page=page, human_ratio=human_ratio, extra_signals=extra
-                    )
+                notes.append("ai_vision_unavailable")
 
         def _as_dict(c: _scale_detect.ScaleCandidate) -> dict[str, Any]:
             return {
@@ -2793,26 +2795,46 @@ class TakeoffService:
             "notes": notes,
         }
 
-    @staticmethod
-    async def _vision_scale(doc_id: str, page: int, call: Any) -> tuple[Any, list[Any]]:
-        """Render ``page`` and ask the vision model for its scale (see scale_vision)."""
+    async def _vision_scale(
+        self, doc: Any, doc_id: str, page: int, call: Any | None
+    ) -> tuple[dict[str, Any] | None, list[Any], bool]:
+        """Cached or fresh vision reading of ``page`` as ``(reading, signals, cached)``."""
+        import hashlib
+
         from app.core import pdf_reader
         from app.modules.takeoff import scale_vision
 
         path = _find_existing_takeoff_pdf(doc_id)
         if path is None:
-            return None, []
+            return None, [], False
+        data = path.read_bytes()
+        key = f"{page}:{hashlib.sha256(data).hexdigest()[:16]}"
+        store = dict((doc.analysis or {}).get("scale_vision") or {})
+        if key in store:
+            reading = scale_vision.reading_from_dict(store[key])
+            return store[key], scale_vision.signals_from_reading(reading, page), True
+        if call is None:
+            return None, [], False
         try:
-            pdf = pdf_reader.open_pdf(path.read_bytes())
+            pdf = pdf_reader.open_pdf(data)
         except Exception:  # noqa: BLE001 - an unreadable file leaves the text decision as is
-            return None, []
+            return None, [], False
         try:
             if page > len(pdf):
-                return None, []
+                return None, [], False
             image = scale_vision.page_image_b64(pdf[page - 1])
         finally:
             pdf.close()
-        return await scale_vision.read_page_scale(image, call, page)
+        reading, signals = await scale_vision.read_page_scale(image, call, page)
+        if reading is None:
+            return None, [], False
+        as_dict = dataclasses.asdict(reading)
+        store[key] = as_dict
+        analysis = dict(doc.analysis or {})
+        analysis["scale_vision"] = store
+        await self.repo.update_fields(doc.id, analysis=analysis)
+        doc.analysis = analysis
+        return as_dict, signals, False
 
     async def _persist_proposals(
         self,

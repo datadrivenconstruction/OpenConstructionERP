@@ -30,6 +30,8 @@ KIND = "ai_vision"
 # A vision answer is a hint: kept below the 0.85 single-signal prefill bar.
 MAX_CONFIDENCE = 0.7
 FULL_PAGE_MAX_PX = 1400
+# Image plus prompt and a short JSON answer, for the cost-cap preflight.
+PREFLIGHT_TOKENS = 3000
 TITLE_BLOCK_FRACTION = 0.35  # right / bottom share of the sheet that holds the title block
 
 SYSTEM = "You read the drawing scale of one construction sheet. Reply with one JSON object only, no prose."
@@ -148,6 +150,23 @@ def parse_reply(data: Any) -> VisionReading | None:
         st = d.get("scale_text") if isinstance(d.get("scale_text"), str) else ""
         reading.details.append(VisionDetail(label[:60], st[:80], ratio, bbox, f"ai_detail_{i + 1}"))
     return reading
+
+
+def reading_from_dict(data: dict[str, Any]) -> VisionReading:
+    """Rebuild a cached reading (already validated when it was stored)."""
+    details = [
+        VisionDetail(d["label"], d["scale_text"], float(d["ratio"]), tuple(d["bbox"]), d["region"])  # type: ignore[arg-type]
+        for d in data.get("details") or []
+    ]
+    return VisionReading(
+        scale_text=data.get("scale_text"),
+        ratio=data.get("ratio"),
+        unit_system=data.get("unit_system"),
+        nts=bool(data.get("nts")),
+        scale_bar=bool(data.get("scale_bar")),
+        confidence=float(data.get("confidence") or 0.0),
+        details=details,
+    )
 
 
 def signals_from_reading(reading: VisionReading, page: int) -> list[ScaleSignal]:

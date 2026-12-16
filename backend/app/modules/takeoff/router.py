@@ -4761,6 +4761,7 @@ async def detect_scale(
     service: TakeoffService = Depends(_get_service),
     page: int | None = Query(None, ge=1, le=100_000, description="Decide for this 1-based page only"),
     human_ratio: float | None = Query(None, gt=0, le=100_000, description="Ratio of an existing manual calibration"),
+    ai: bool = Query(False, description="Also ask the configured vision model for this page (explicit user action)"),
 ) -> ScaleDetectionResponse:
     """Detect an explicit drawing scale from the document's text layer.
 
@@ -4779,17 +4780,35 @@ async def detect_scale(
     await _verify_takeoff_doc_access(doc, str(user_id) if user_id else "", session)
 
     vision_call = None
-    if page is not None:
+    skip_note: str | None = None
+    if ai and page is not None:
+        from app.core.ai.pricing import estimate_cost_usd
         from app.modules.ai import tenant_settings as _ai_settings
         from app.modules.takeoff import scale_vision
+        from app.modules.takeoff.repository import AiTakeoffRunRepository
+        from app.modules.takeoff.service import _takeoff_ai_max_cost_usd
 
         try:
             resolved = await _ai_settings.resolve_for_user(session, str(user_id))
         except Exception:  # noqa: BLE001 - no provider is a normal state; the vision layer is skipped
             resolved = None
         if resolved is not None:
-            vision_call = scale_vision.make_call(resolved)
-    result = await service.detect_scale_from_text(doc_id, page=page, human_ratio=human_ratio, vision_call=vision_call)
+            # Same budget as AI takeoff runs: the provider cap, else the takeoff AI env cap.
+            cap = resolved.cost_cap_usd if resolved.cost_cap_usd is not None else _takeoff_ai_max_cost_usd()
+            spent = await AiTakeoffRunRepository(session).rolling_spend_usd(_uuid.UUID(str(user_id)))
+            est = float(estimate_cost_usd(resolved.model, scale_vision.PREFLIGHT_TOKENS))
+            if spent + est > cap:
+                skip_note = "cost_cap"
+            else:
+                vision_call = scale_vision.make_call(resolved)
+    result = await service.detect_scale_from_text(
+        doc_id,
+        page=page,
+        human_ratio=human_ratio,
+        vision_call=vision_call,
+        vision_requested=ai,
+        vision_skip_note=skip_note,
+    )
     return ScaleDetectionResponse(**result)
 
 
