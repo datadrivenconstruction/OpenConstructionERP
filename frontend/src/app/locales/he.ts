@@ -41521,6 +41521,7 @@ const resource = {
     "takeoff.ai_scale_error": "קריאת קנה המידה נכשלה. כיילו ידנית.",
     "takeoff.ai_scale_found": "הבינה המלאכותית קוראת את קנה המידה כ-{{label}} ({{confidence}}% ודאות)",
     "takeoff.ai_scale_sources": "מקורות: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "קריאת קנה המידה של עמוד זה באמצעות בינה מלאכותית",
     "takeoff_compare.change_added": "נוסף",
     "takeoff_compare.change_modified": "שונה",
     "takeoff_compare.change_removed": "הוסר",

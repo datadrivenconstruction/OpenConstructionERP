@@ -42203,6 +42203,7 @@ const resource = {
     "takeoff.ai_scale_error": "Đọc tỷ lệ bằng AI thất bại. Hãy hiệu chỉnh thủ công.",
     "takeoff.ai_scale_found": "AI đọc tỷ lệ là {{label}} (chắc chắn {{confidence}}%)",
     "takeoff.ai_scale_sources": "Nguồn: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Đọc tỷ lệ của trang này bằng AI",
     "takeoff_compare.change_added": "Đã Thêm",
     "takeoff_compare.change_modified": "Đã Sửa Đổi",
     "takeoff_compare.change_removed": "Đã Xóa",

@@ -43304,6 +43304,7 @@ const resource = {
     "takeoff.ai_scale_error": "Odczyt skali przez AI nie powiódł się. Skalibruj ręcznie.",
     "takeoff.ai_scale_found": "AI odczytuje skalę jako {{label}} (pewność {{confidence}}%)",
     "takeoff.ai_scale_sources": "Źródła: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Odczytaj skalę tej strony za pomocą AI",
     "takeoff_compare.change_added": "Dodane",
     "takeoff_compare.change_modified": "Zmodyfikowane",
     "takeoff_compare.change_removed": "Usunięte",

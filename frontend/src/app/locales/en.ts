@@ -40824,6 +40824,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI scale reading failed. Calibrate manually.",
     "takeoff.ai_scale_found": "AI reads the scale as {{label}} ({{confidence}}% sure)",
     "takeoff.ai_scale_sources": "Sources: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Read the scale on this page with AI",
     "tendering.addendum.body_label": "Body",
     "tendering.addendum.create": "Create Addendum",
     "tendering.addendum.draft": "Draft",

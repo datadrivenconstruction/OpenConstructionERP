@@ -41225,6 +41225,7 @@ const resource = {
     "takeoff.ai_scale_error": "Nabigo ang pagbasa ng scale gamit ang AI. Mag-calibrate nang manwal.",
     "takeoff.ai_scale_found": "Binabasa ng AI ang scale bilang {{label}} ({{confidence}}% sigurado)",
     "takeoff.ai_scale_sources": "Mga pinagmulan: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Basahin ang scale ng pahinang ito gamit ang AI",
     "takeoff_compare.change_added": "Idinagdag",
     "takeoff_compare.change_modified": "Binago",
     "takeoff_compare.change_removed": "Tinanggal",

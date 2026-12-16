@@ -41184,6 +41184,7 @@ const resource = {
     "takeoff.ai_scale_error": "ЖИ масштабты оқи алмады. Қолмен калибрлеңіз.",
     "takeoff.ai_scale_found": "ЖИ масштабты {{label}} деп оқиды ({{confidence}}% сенімді)",
     "takeoff.ai_scale_sources": "Дереккөздер: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Осы беттің масштабын ЖИ арқылы оқу",
     "takeoff_compare.change_added": "Қосылды",
     "takeoff_compare.change_modified": "Өзгертілді",
     "takeoff_compare.change_removed": "Алынып тасталды",

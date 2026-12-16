@@ -42077,6 +42077,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI 축척 읽기에 실패했습니다. 수동으로 보정하세요.",
     "takeoff.ai_scale_found": "AI가 읽은 축척: {{label}} (확신도 {{confidence}}%)",
     "takeoff.ai_scale_sources": "출처: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "AI로 이 페이지의 축척 읽기",
     "takeoff_compare.change_added": "추가됨",
     "takeoff_compare.change_modified": "수정됨",
     "takeoff_compare.change_removed": "제거됨",

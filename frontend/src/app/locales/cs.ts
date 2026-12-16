@@ -42819,6 +42819,7 @@ const resource = {
     "takeoff.ai_scale_error": "Čtení měřítka pomocí AI selhalo. Kalibrujte ručně.",
     "takeoff.ai_scale_found": "AI čte měřítko jako {{label}} (jistota {{confidence}} %)",
     "takeoff.ai_scale_sources": "Zdroje: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Přečíst měřítko této stránky pomocí AI",
     "takeoff_compare.change_added": "Přidáno",
     "takeoff_compare.change_modified": "Změněno",
     "takeoff_compare.change_removed": "Odebráno",

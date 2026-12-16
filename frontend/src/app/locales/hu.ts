@@ -42175,6 +42175,7 @@ const resource = {
     "takeoff.ai_scale_error": "A lépték MI-s olvasása sikertelen. Kalibráljon kézzel.",
     "takeoff.ai_scale_found": "Az MI szerint a lépték {{label}} ({{confidence}}% biztos)",
     "takeoff.ai_scale_sources": "Források: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "A lap méretarányának leolvasása MI-vel",
     "takeoff_compare.change_added": "Hozzáadva",
     "takeoff_compare.change_modified": "Módosítva",
     "takeoff_compare.change_removed": "Eltávolítva",

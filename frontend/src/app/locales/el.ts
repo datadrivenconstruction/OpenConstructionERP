@@ -41215,6 +41215,7 @@ const resource = {
     "takeoff.ai_scale_error": "Η ανάγνωση κλίμακας με ΤΝ απέτυχε. Βαθμονομήστε χειροκίνητα.",
     "takeoff.ai_scale_found": "Η ΤΝ διαβάζει την κλίμακα ως {{label}} (βεβαιότητα {{confidence}}%)",
     "takeoff.ai_scale_sources": "Πηγές: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Ανάγνωση της κλίμακας αυτής της σελίδας με ΤΝ",
     "takeoff_compare.change_added": "Προστέθηκε",
     "takeoff_compare.change_modified": "Τροποποιήθηκε",
     "takeoff_compare.change_removed": "Αφαιρέθηκε",

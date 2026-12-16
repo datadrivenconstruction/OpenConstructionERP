@@ -42290,6 +42290,7 @@ const resource = {
     "takeoff.ai_scale_error": "Mittakaavan luku tekoälyllä epäonnistui. Kalibroi käsin.",
     "takeoff.ai_scale_found": "Tekoäly lukee mittakaavaksi {{label}} ({{confidence}} % varma)",
     "takeoff.ai_scale_sources": "Lähteet: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Lue tämän sivun mittakaava tekoälyllä",
     "takeoff_compare.change_added": "Lisätty",
     "takeoff_compare.change_modified": "Muokattu",
     "takeoff_compare.change_removed": "Poistettu",

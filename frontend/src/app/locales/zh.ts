@@ -42333,6 +42333,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI 读取比例失败，请手动校准。",
     "takeoff.ai_scale_found": "AI 读取的比例为 {{label}}（置信度 {{confidence}}%）",
     "takeoff.ai_scale_sources": "来源：{{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "用 AI 读取本页比例",
     "takeoff_compare.change_added": "已添加",
     "takeoff_compare.change_modified": "已修改",
     "takeoff_compare.change_removed": "已删除",
