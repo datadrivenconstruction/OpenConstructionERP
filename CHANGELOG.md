@@ -57,7 +57,7 @@ From drawing to bid in one flow: takeoff gets reliable scales and an AI pipeline
 - Project setup: a guided project route and a notice when e-mail is not configured.
 - Client portal: handover package of manuals and warranties, and an overview across projects.
 - Imperial and metric: carbon, weather, fuel, haul volume and BOQ PDF follow the project unit system.
-- The desktop app is also built for Intel Macs, next to Apple Silicon.
+- Desktop installers for Windows, Linux and macOS (Apple Silicon). The Intel macOS build is not attached to this release and comes in 20.10.1; on an Intel Mac, install with pip or Docker.
 - Several modules leave beta (clash detection, pipelines, coordination and others) and export their registers to CSV or Excel.
 
 ### Changed

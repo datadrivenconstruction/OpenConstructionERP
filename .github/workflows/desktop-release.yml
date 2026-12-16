@@ -1083,11 +1083,48 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # A leg whose sidecar did not build is skipped here instead of failing inside
+  # build-tauri or, worse, bundling without it. Every other release gate stays
+  # as it was: the legs that do have a sidecar build, sign and publish as before.
+  sidecar-legs:
+    name: Pick the installer legs that have a sidecar
+    needs: build-sidecar
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - name: Keep the legs whose sidecar artifact exists
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALL_LEGS: ${{ inputs.build_only_windows && '[{"os":"windows-latest","target":"x86_64-pc-windows-msvc","bundles":"--bundles nsis"}]' || '[{"os":"windows-latest","target":"x86_64-pc-windows-msvc","bundles":"--bundles nsis"},{"os":"macos-latest","target":"aarch64-apple-darwin","bundles":""},{"os":"macos-15-intel","target":"x86_64-apple-darwin","bundles":""},{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu","bundles":"--bundles deb"}]' }}
+          DIAGNOSTIC: ${{ inputs.build_only_windows }}
+          SUFFIX: ${{ github.sha }}-${{ github.run_attempt }}
+        run: |
+          names=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" --jq '.artifacts[].name')
+          keep='[]'
+          for row in $(echo "$ALL_LEGS" | jq -c '.[]' | tr ' ' '~'); do
+            leg=$(echo "$row" | tr '~' ' ')
+            target=$(echo "$leg" | jq -r .target)
+            want="sidecar-$target"
+            if [ "$DIAGNOSTIC" = "true" ]; then want="sidecar-$target-$SUFFIX"; fi
+            if echo "$names" | grep -qx "$want"; then
+              keep=$(echo "$keep" | jq -c --argjson l "$leg" '. + [$l]')
+            else
+              echo "::warning::No sidecar artifact $want, so the $target installer is skipped for this run."
+            fi
+          done
+          echo "matrix=$keep" >> "$GITHUB_OUTPUT"
+
   build-tauri:
     permissions:
       contents: write
     name: Build Desktop (${{ matrix.os }})
-    needs: build-sidecar
+    needs: [build-sidecar, sidecar-legs]
     # Normal bundling publishes and requires a version tag. Diagnostic mode
     # uses a separate CLI step and uploads only an Actions artifact.
     #
@@ -1109,7 +1146,7 @@ jobs:
     # here at all: the release is looked up by id in "Find the release" below,
     # and a branch name finds none. The guard stays because it stops the job
     # before the frontend build rather than after it.
-    if: inputs.build_only_windows || github.event_name != 'workflow_dispatch' || startsWith(inputs.tag, 'v')
+    if: ${{ always() && !cancelled() && needs.sidecar-legs.result == 'success' && needs.sidecar-legs.outputs.matrix != '[]' && (inputs.build_only_windows || github.event_name != 'workflow_dispatch' || startsWith(inputs.tag, 'v')) }}
     runs-on: ${{ matrix.os }}
     # Windows 27.8 to 33.2 min, macOS 26.4 to 52.9, Linux 26.5 once the rpm is
     # out of this job. The earlier reading of 119 to 123 min for Linux was read
@@ -1125,7 +1162,7 @@ jobs:
       # cancels the others and we still ship the installers that did build.
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.build_only_windows && '[{"os":"windows-latest","target":"x86_64-pc-windows-msvc","bundles":"--bundles nsis"}]' || '[{"os":"windows-latest","target":"x86_64-pc-windows-msvc","bundles":"--bundles nsis"},{"os":"macos-latest","target":"aarch64-apple-darwin","bundles":""},{"os":"macos-15-intel","target":"x86_64-apple-darwin","bundles":""},{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu","bundles":"--bundles deb"}]') }}
+        include: ${{ fromJSON(needs.sidecar-legs.outputs.matrix) }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1875,11 +1912,11 @@ jobs:
     permissions:
       contents: write
     name: Build Linux RPM
-    needs: build-sidecar
+    needs: [build-sidecar, sidecar-legs]
     # Same condition as build-tauri, and for the same reason: this job also
     # attaches a package to the tag's release, and a run started from a branch
     # has no release to find.
-    if: ${{ !inputs.build_only_windows && (github.event_name != 'workflow_dispatch' || startsWith(inputs.tag, 'v')) }}
+    if: ${{ always() && !cancelled() && needs.sidecar-legs.result == 'success' && contains(needs.sidecar-legs.outputs.matrix, 'x86_64-unknown-linux-gnu') && !inputs.build_only_windows && (github.event_name != 'workflow_dispatch' || startsWith(inputs.tag, 'v')) }}
     runs-on: ubuntu-22.04
     # Twice the v15.0.0 payload at the measured rate, plus the half hour the
     # rest of the job takes. A cap above six hours is not available.
