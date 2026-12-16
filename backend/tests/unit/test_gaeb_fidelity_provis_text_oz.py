@@ -240,7 +240,7 @@ def test_x84_header_answers_under_the_issuer_project(imported: Any, x84: str) ->
     assert _find_all(ET.fromstring(x83), "OpenDate")[0].text == "2026-12-01"
 
 
-def test_x84_reimport_is_identical(imported: Any, x84: str) -> None:
+def test_x84_reimport_keeps_ordinals_structure_and_prices(imported: Any, x84: str) -> None:
     again = _parse(x84.encode("utf-8"))
     first, second = _by_oz(imported), _by_oz(again)
     assert sorted(second) == sorted(first)

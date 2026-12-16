@@ -65,8 +65,14 @@ def _ensure_builtins() -> None:
     from app.modules.erp_chat.actions.schedule_link import ScheduleAddLinkSpec
     from app.modules.erp_chat.actions.schedule_progress import ScheduleUpdateProgressSpec
     from app.modules.erp_chat.actions.schedule_shift import ScheduleShiftActivitySpec
+    from app.modules.erp_chat.actions.takeoff_add_measurement import TakeoffAddMeasurementSpec
     from app.modules.erp_chat.actions.takeoff_propose_shapes import TakeoffProposeShapesSpec
     from app.modules.erp_chat.actions.task_create import TaskCreateSpec
+
+    try:  # the design rules are optional; without them the model pricing proposal is not offered
+        from app.modules.design.mcp_pricing import ModelPricingSpec
+    except ImportError:
+        ModelPricingSpec = None  # noqa: N806
 
     builtins = (
         BOQAddPositionSpec(),
@@ -77,6 +83,8 @@ def _ensure_builtins() -> None:
         PunchCreateItemSpec(),
         ScheduleUpdateProgressSpec(),
         ScheduleShiftActivitySpec(),
+        TakeoffAddMeasurementSpec(),
+        *((ModelPricingSpec(),) if ModelPricingSpec is not None else ()),
         ScheduleAddLinkSpec(),
         BOQAddMarkupSpec(),
         ChangeOrderDraftSpec(),

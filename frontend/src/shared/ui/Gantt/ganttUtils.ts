@@ -411,6 +411,8 @@ export interface GanttActivity {
   isCritical?: boolean;
   isMilestone?: boolean;
   isGroup?: boolean;
+  /** A row whose length is derived (it has activities under it): the Days cell is not editable. */
+  durationReadOnly?: boolean;
   parentId?: string | null;
   dependencies?: string[];
   /**

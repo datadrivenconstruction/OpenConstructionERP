@@ -9,8 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Planned for 20.10.1.
+
+### Added
+
+- Agents: no-code agent rules, a document agent that answers with citations, and a proposals review page that shows who made each proposal and on what evidence; the pages live under `/ai-agents/rules`, `/ai-agents/document` and `/ai-agents/proposals` (#650, #632).
+- Model pricing for agents: deterministic pricing of bill lines from a BIM model with a source for every line, and an open quantities-to-cost benchmark (#648).
+- Takeoff: on-device OCR for scanned sheets (#629), symbol search with a review step (#631), sheet revisions with change detection and a delta ledger (#633), import of measurements made elsewhere and export to XLSX, PDF and DXF (#634), a schedule reader with tag matching (#635), and materials order quantities with sheet stitching (#628).
+- Requirements: a specification per engineering article with source profiles, targets, releases and verification records (#697).
+- Interface register: entries can be limited to teams (#674).
+- Schedule: start, finish and duration can be edited in the task window; MSPDI import keeps the critical flag and total float (#652, #674).
+- CWICR: national cost bases are vectorised for search (#680).
+- Documentation: install and security FAQ, and the accounting, time-tracking and CDE exchange contract (#672, #675).
+
+### Changed
+
+- Compliance exports: XRechnung, ZUGFeRD, GAEB and ZATCA output is validated and hardened; an e-invoice carries the buyer's electronic address (#649).
+- Design: faster edit loop and geometry benchmarks (#668, #684).
+
 ### Fixed
 
+- A stale session is cleared after an update and the 401 noise at start-up is quiet (#670).
+- A decimal comma inside parentheses is read in quantity formulas (#673).
+- The last first-run wizard step offers a test e-mail (#671).
 - Server start no longer logs a warning for every old tender package whose project was deleted; such packages are skipped quietly.
 - Two field labour reports for a project with no labour budget line yet no longer create two labour lines.
 - The Intel Mac desktop build installs again: it uses the last vector store release made for Intel Macs, and runs without the local search encoder, which no longer ships for that platform.

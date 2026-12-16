@@ -96,7 +96,7 @@ def test_formula_error_vectors() -> None:
         "sqrt(4)",  # non-allow-listed function call
         "abs(-1)",
         "pow(2, 3)",
-        "floor(1.5)",
+        "trunc(1.5)",
         "min(a, b, c=1)",  # keyword argument to an allow-listed function
         "round(1, 2, 3)",  # wrong arity for round
         "round()",  # too few arguments

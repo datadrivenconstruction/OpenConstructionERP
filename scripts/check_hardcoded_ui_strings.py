@@ -331,7 +331,6 @@ def main(argv=None) -> int:
         print("NEW English HTTP error details in backend (use app.core.i18n):")
         for f, (was, now) in sorted(grew.items()):
             print(f"  backend/app/{f}: {was} -> {now}")
-        new = new or [None]
     if new:
         print(
             "NEW hardcoded user-visible strings (wrap in t('key', { defaultValue })"
@@ -345,7 +344,7 @@ def main(argv=None) -> int:
             print(f"  {f} [{k}] {s!r}")
         if len(stale) > 50:
             print(f"  ... and {len(stale) - 50} more")
-    if new or stale:
+    if new or stale or grew:
         return 1
     print(f"ok: {sum(cur.values())} declared findings, no new ones")
     return 0
