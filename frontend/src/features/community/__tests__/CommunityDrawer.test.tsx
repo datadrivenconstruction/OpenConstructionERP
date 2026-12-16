@@ -26,13 +26,14 @@ function item(over: Partial<CommunityItem>): CommunityItem {
     closed: null,
     release_version: null,
     release_url: null,
+    key: null,
     ...over,
   };
 }
 
 const ITEMS: CommunityItem[] = [
   item({ id: 'a', title: 'GAEB X84 export', votes: 2, module: 'BOQ' }),
-  item({ id: 'b', title: 'Dark PDF theme', votes: 9 }),
+  item({ id: 'b', title: 'Dark PDF theme', votes: 9, key: 'OpenConstructionERP-d9' }),
   item({ id: 'c', title: 'Old idea', status: 'shipped', closed: '2026-12-10T00:00:00Z', release_version: '20.6.0' }),
   item({ id: 'd', type: 'question', title: 'How to import CSV?', comments: 3 }),
   item({ id: 'e', type: 'bug', status: 'shipped', title: 'Fixed crash', closed: '2026-12-12T00:00:00Z' }),
@@ -85,10 +86,9 @@ describe('CommunityDrawer', () => {
     const rows = await screen.findAllByTestId('community-row');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent('Dark PDF theme');
-    expect(screen.getAllByTestId('community-vote-link')[0]).toHaveAttribute(
-      'href',
-      'https://github.com/datadrivenconstruction/OpenConstructionERP/issues/1',
-    );
+    const votes = screen.getAllByTestId('community-vote-link');
+    expect(votes[0]).toHaveAttribute('href', 'https://openconstructionerp.com/community?t=OpenConstructionERP-d9');
+    expect(votes[1]).toHaveAttribute('href', 'https://github.com/datadrivenconstruction/OpenConstructionERP/issues/1');
     fireEvent.keyDown(screen.getByTestId('community-tab-ideas'), { key: 'ArrowRight' });
     await waitFor(() => expect(screen.getByTestId('community-tab-questions')).toHaveAttribute('aria-selected', 'true'));
     expect(screen.getByText('How to import CSV?')).toBeInTheDocument();

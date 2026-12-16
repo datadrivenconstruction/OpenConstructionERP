@@ -27,6 +27,8 @@ export interface CommunityItem {
   closed: string | null;
   release_version: string | null;
   release_url: string | null;
+  /** Site topic key; the community page opens it at `?t=<key>`. */
+  key: string | null;
 }
 
 export interface CommunityFeed {
@@ -73,11 +75,9 @@ export function selectTab(items: CommunityItem[], tab: CommunityTab, query = '')
     .slice(0, SHIPPED_LIMIT);
 }
 
-/**
- * Where a user votes or replies. Topic pages on the community site are not
- * live yet, so this is the item's own public page; switch here once they are.
- */
+/** Where a user votes or replies: the topic on the community page, else its source page. */
 export function topicUrl(item: CommunityItem): string {
+  if (item.key) return `${COMMUNITY_URL}?${new URLSearchParams({ t: item.key })}`;
   return item.url ?? `${COMMUNITY_URL}?product=erp`;
 }
 

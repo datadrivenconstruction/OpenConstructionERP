@@ -18,6 +18,8 @@ import httpx
 from app.core.app_branding import read_branding
 
 FEED_URL = "https://openconstructionerp.com/community/feed.json"
+#: Topics with site votes and the key the community page opens a topic by.
+TOPICS_URL = "https://openconstructionerp.com/api/community/topics?product=erp&sort=wanted&limit=500"
 COMMUNITY_URL = "https://openconstructionerp.com/community"
 #: Administrator switch that keeps this feature off the network.
 DISABLE_ENV = "OE_DISABLE_COMMUNITY_FEED"
@@ -80,6 +82,7 @@ def normalise_item(raw: Any) -> dict[str, Any] | None:
         "closed": _text(raw.get("closed"), 40) or None,
         "release_version": _text(release.get("version"), 20) or None,
         "release_url": _safe_url(release.get("url")),
+        "key": None,
     }
 
 
@@ -92,12 +95,28 @@ def normalise_feed(raw: Any) -> list[dict[str, Any]]:
     return out[:MAX_ITEMS]
 
 
+def merge_topics(items: list[dict[str, Any]], raw: Any) -> None:
+    """Attach the site key and combined votes (site + GitHub) to feed items, matched by url."""
+    topics = raw.get("topics") if isinstance(raw, dict) else None
+    if not isinstance(topics, list):
+        return
+    by_url = {t.get("url"): t for t in topics if isinstance(t, dict) and isinstance(t.get("url"), str)}
+    for item in items:
+        topic = by_url.get(item["url"]) if item["url"] else None
+        if topic is None:
+            continue
+        key = _text(topic.get("key"), 120)
+        if key:
+            item["key"] = key
+        item["votes"] = max(item["votes"], _count(topic.get("votes")))
+
+
 def _answer(state: str, items: list[dict[str, Any]], generated: str | None = None) -> dict[str, Any]:
     return {
         "state": state,
         "generated": generated,
         "community_url": COMMUNITY_URL,
-        # In-app voting arrives with the site's vote API; until then the drawer links out.
+        # Site votes need a session on an allowlisted origin; customer installs vote on the site.
         "vote_in_app": False,
         "items": items,
     }
@@ -115,20 +134,32 @@ async def get_feed(*, client: httpx.AsyncClient | None = None, now: float | None
     cached = _cache.get("data")
     if cached and t - _cache.get("at", 0.0) < CACHE_TTL_S:
         return cached
+    if client is None:
+        async with httpx.AsyncClient(timeout=TIMEOUT_S, follow_redirects=False) as own:
+            return await _refresh(own, t, cached)
+    return await _refresh(client, t, cached)
+
+
+async def _get_json(client: httpx.AsyncClient, url: str) -> Any:
+    resp = await client.get(url, timeout=TIMEOUT_S)
+    resp.raise_for_status()
+    return resp.json()
+
+
+async def _refresh(client: httpx.AsyncClient, t: float, cached: dict[str, Any] | None) -> dict[str, Any]:
     try:
-        if client is None:
-            async with httpx.AsyncClient(timeout=TIMEOUT_S, follow_redirects=False) as own:
-                resp = await own.get(FEED_URL)
-        else:
-            resp = await client.get(FEED_URL, timeout=TIMEOUT_S)
-        resp.raise_for_status()
-        doc = resp.json()
+        doc = await _get_json(client, FEED_URL)
     except (httpx.HTTPError, ValueError):
         if cached:
             return {**cached, "state": "stale"}
         return _answer("offline", [])
+    items = normalise_feed(doc)
+    try:
+        merge_topics(items, await _get_json(client, TOPICS_URL))
+    except (httpx.HTTPError, ValueError):
+        pass  # feed alone is still useful; links fall back to the topic url
     generated = doc.get("generated") if isinstance(doc, dict) and isinstance(doc.get("generated"), str) else None
-    data = _answer("ok", normalise_feed(doc), generated)
+    data = _answer("ok", items, generated)
     _cache.update(data=data, at=t)
     return data
 

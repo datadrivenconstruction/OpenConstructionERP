@@ -43,6 +43,29 @@ FEED = {
 }
 
 
+TOPICS = {
+    "topics": [
+        {
+            "key": "OpenConstructionERP-i700",
+            "url": "https://github.com/datadrivenconstruction/OpenConstructionERP/issues/700",
+            "votes": 11,
+        },
+        "junk",
+    ]
+}
+
+
+async def test_topics_failure_keeps_feed() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503) if str(request.url) == cf.TOPICS_URL else httpx.Response(200, json=FEED)
+
+    async with _client(handler) as client:
+        res = await cf.get_feed(client=client, now=0.0)
+    assert res["state"] == "ok"
+    assert res["items"][0]["votes"] == 7
+    assert res["items"][0]["key"] is None
+
+
 @pytest.fixture(autouse=True)
 def _reset(monkeypatch: pytest.MonkeyPatch) -> None:
     cf.clear_cache()
@@ -80,6 +103,8 @@ async def test_fetch_ok_then_cached() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         nonlocal calls
         calls += 1
+        if str(request.url) == cf.TOPICS_URL:
+            return httpx.Response(200, json=TOPICS)
         assert str(request.url) == cf.FEED_URL
         return httpx.Response(200, json=FEED)
 
@@ -90,8 +115,11 @@ async def test_fetch_ok_then_cached() -> None:
     assert first["generated"] == "2026-12-16T17:24:53Z"
     assert first["vote_in_app"] is False
     assert len(first["items"]) == 2
+    assert first["items"][0]["key"] == "OpenConstructionERP-i700"
+    assert first["items"][0]["votes"] == 11
+    assert first["items"][1]["key"] is None
     assert second is first
-    assert calls == 1
+    assert calls == 2
 
 
 async def test_offline_without_cache_degrades() -> None:
