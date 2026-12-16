@@ -362345,6 +362345,13 @@
       "total_files": 28
     },
     {
+      "name": "community",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 3
+    },
+    {
       "name": "compliance",
       "ts_files": 9,
       "css_files": 0,
@@ -366172,8 +366179,8 @@
     "total_routes": 5853,
     "total_schemas": 5522,
     "total_python_files": 4324,
-    "frontend_features": 261,
-    "frontend_ts_files": 4916,
+    "frontend_features": 262,
+    "frontend_ts_files": 4919,
     "frontend_backend_mapped": 232
   },
   "frontend_backend_mapping": {
@@ -366221,6 +366228,7 @@
     "collab_locks": null,
     "commissioning": "commissioning",
     "commitment_release": "commitment_release",
+    "community": null,
     "compliance": "compliance",
     "compliance-docs": "compliance_docs",
     "condition": "condition",

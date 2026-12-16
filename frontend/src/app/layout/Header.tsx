@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation, useMatch } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { openAiPanel } from '@/shared/lib/actions/askAi';
-import { Search, ChevronDown, ChevronRight, LogOut, User, Settings, Menu, MessageSquarePlus, FolderOpen, CheckCircle2, XCircle, Bug, BookOpen, Loader2, Upload, HelpCircle, GraduationCap, Mail, ExternalLink, Github, Sun, Moon, Monitor, Globe, Sparkles, Clock, MessageCircleQuestion, MessageSquareWarning, Lightbulb, MessagesSquare } from 'lucide-react';
+import { Search, ChevronDown, ChevronRight, LogOut, User, Settings, Menu, MessageSquarePlus, FolderOpen, CheckCircle2, XCircle, Bug, BookOpen, Loader2, Upload, HelpCircle, GraduationCap, Mail, ExternalLink, Github, Sun, Moon, Monitor, Globe, Sparkles, Clock, MessageCircleQuestion, MessageSquareWarning, Lightbulb, MessagesSquare, TrendingUp } from 'lucide-react';
 import clsx from 'clsx';
 import { SUPPORTED_LANGUAGES, getLanguageByCode, changeLanguage } from '../i18n';
 import { sortLanguagesByName } from '@/shared/lib/languageOrder';
@@ -37,6 +37,8 @@ import {
 } from '@/shared/lib/errorLogger';
 import { APP_VERSION, APP_BUILD_FINGERPRINT } from '@/shared/lib/version';
 import { communityUrl, useCommunityLinksEnabled } from '@/shared/lib/community';
+import { CommunityDrawerHost } from '@/features/community/CommunityDrawer';
+import { useCommunityDrawer } from '@/features/community/api';
 import { useToastStore } from '@/stores/useToastStore';
 import { useI18nReady } from '@/shared/lib/useI18nReady';
 import { isTauri, openAppInBrowser, openLink } from '@/shared/lib/desktop';
@@ -669,6 +671,7 @@ export function Header({ title, onMenuClick }: HeaderProps) {
         {!bar.subscribe && <div className="hidden 2xl:block"><SubscribeButton /></div>}
         {!bar.bugReport && <BugReportMenu />}
         <HelpMenu />
+        <CommunityDrawerHost />
 
         {/* Hairline divider between Zone 3 and Zone 4. */}
         <div className="hidden sm:block h-4 w-px bg-border-light/70" aria-hidden />
@@ -1327,6 +1330,7 @@ function HelpMenu() {
 /** Community page entries: three deep links to the composer plus all topics. */
 function HelpMenuCommunitySection({ onPick }: { onPick: () => void }) {
   const { t } = useTranslation();
+  const showDrawer = useCommunityDrawer((st) => st.show);
   const items: { key: string; href: string; icon: typeof HelpCircle; label: string; hint: string }[] = [
     {
       key: 'question',
@@ -1365,6 +1369,24 @@ function HelpMenuCommunitySection({ onPick }: { onPick: () => void }) {
       >
         {t('community.section_title', { defaultValue: 'Community' })}
       </p>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          onPick();
+          showDrawer('ideas');
+        }}
+        data-testid="help-menu-community-drawer"
+        className="group flex w-full items-start gap-2.5 px-3 py-1.5 text-left hover:bg-surface-secondary focus:bg-surface-secondary focus:outline-none transition-colors"
+      >
+        <TrendingUp size={14} strokeWidth={1.75} aria-hidden className="mt-[3px] shrink-0 text-content-tertiary group-hover:text-oe-blue" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm text-content-primary">{t('community.drawer_title', { defaultValue: 'What others ask for' })}</span>
+          <span className="block text-2xs leading-snug text-content-tertiary">
+            {t('community.drawer_menu_hint', { defaultValue: 'Top ideas, open questions and what shipped recently' })}
+          </span>
+        </span>
+      </button>
       {items.map(({ key, href, icon: Icon, label, hint }) => (
         <a
           key={key}

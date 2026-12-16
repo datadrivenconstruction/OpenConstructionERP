@@ -1,48 +1,44 @@
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, MessagesSquare, MessageSquareWarning } from 'lucide-react';
 import clsx from 'clsx';
-import { communityUrl, problemReportUrl, useCommunityLinksEnabled } from '@/shared/lib/community';
+import { problemReportUrl, useCommunityLinksEnabled } from '@/shared/lib/community';
+import { useCommunityDrawer } from '@/shared/lib/communityDrawer';
 
-/** Quiet sidebar row to the community page; `compact` is the icon-only rail variant. */
+/** Quiet sidebar row that opens the in-app Community drawer; `compact` is the icon-only rail variant. */
 export function SidebarCommunityLink({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const enabled = useCommunityLinksEnabled();
+  const openDrawer = useCommunityDrawer((st) => st.show);
   if (!enabled) return null;
   const label = t('community.sidebar_label', { defaultValue: 'Community · Feedback' });
   const hint = t('community.sidebar_hint', { defaultValue: 'Ask, report a problem or suggest an idea' });
   if (compact) {
     return (
-      <a
-        href={communityUrl()}
-        target="_blank"
-        rel="noopener noreferrer"
+      <button
+        type="button"
+        onClick={() => openDrawer()}
+        aria-haspopup="dialog"
         title={`${label}: ${hint}`}
         aria-label={label}
         data-testid="sidebar-community-link"
         className="flex h-8 w-8 items-center justify-center rounded-md text-content-tertiary hover:bg-surface-secondary hover:text-content-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40"
       >
         <MessagesSquare size={14} strokeWidth={1.75} aria-hidden />
-      </a>
+      </button>
     );
   }
   return (
-    <a
-      href={communityUrl()}
-      target="_blank"
-      rel="noopener noreferrer"
+    <button
+      type="button"
+      onClick={() => openDrawer()}
+      aria-haspopup="dialog"
       title={hint}
       data-testid="sidebar-community-link"
       className="group flex h-7 w-full items-center gap-1.5 rounded-md px-2 text-2xs font-medium text-content-tertiary hover:bg-surface-secondary hover:text-content-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40"
     >
       <MessagesSquare size={13} strokeWidth={1.75} aria-hidden className="shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      <ExternalLink
-        size={11}
-        strokeWidth={1.75}
-        aria-hidden
-        className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-      />
-    </a>
+      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+    </button>
   );
 }
 
