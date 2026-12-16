@@ -76,6 +76,19 @@ def test_quarter_inch_equals_one_foot() -> None:
     assert best.source == "imperial"
 
 
+def test_symbol_font_equals_sign_still_reads_as_a_scale() -> None:
+    # Title blocks set in a symbol font export "=" as "!" or U+FFFD.
+    for raw in ('Residence 1/4" ! 1\'- 0"', 'SCALE 1/8" � 1\'-0"'):
+        best, _all = scale_detect.detect_best_scale([{"page": 1, "text": raw}])
+        assert best is not None, raw
+        assert best.ratio in (48, 96), raw
+
+
+def test_exclamation_without_a_foot_mark_is_not_a_scale() -> None:
+    best, _all = scale_detect.detect_best_scale([{"page": 1, "text": 'Note 2" ! check 3 places'}])
+    assert best is None or best.source != "imperial"
+
+
 def test_three_eighths_inch_equals_one_foot() -> None:
     # 3/8" = 1'-0"  ->  12 / 0.375 = 32
     best, _all = scale_detect.detect_best_scale([{"page": 1, "text": '3/8" = 1\'-0"'}])
