@@ -55,7 +55,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 
 from app.core.i18n import t
 from app.core.rate_limiter import client_identifier, registration_limiter, upload_limiter
-from app.dependencies import CurrentUserId, RequirePermission, SessionDep
+from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.bim_hub import file_storage as bim_file_storage
 from app.modules.bim_hub.models import NON_3D_MODEL_FORMATS, BIMModel
 from app.modules.bim_hub.schemas import BIMElementListResponse, BIMElementResponse
@@ -472,6 +472,7 @@ async def admin_publish_handover(
     _perm: None = Depends(RequirePermission("portal.admin.access_rules.manage")),
 ) -> HandoverPublishResult:
     """Publish existing project documents to the project's end client as a handover package."""
+    await verify_project_access(project_id, str(user_id), session)
     try:
         result = await handover_svc.publish_items(
             session, project_id, [i.model_dump() for i in data.items], granted_by=user_id
@@ -487,9 +488,11 @@ async def admin_publish_handover(
 async def admin_unpublish_handover(
     project_id: uuid.UUID,
     document_id: uuid.UUID,
+    user_id: CurrentUserId,
     session: SessionDep,
     _perm: None = Depends(RequirePermission("portal.admin.access_rules.manage")),
 ) -> None:
+    await verify_project_access(project_id, str(user_id), session)
     if not await handover_svc.unpublish_item(session, project_id, document_id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("portal.errors.handover_item_not_found"))
 
