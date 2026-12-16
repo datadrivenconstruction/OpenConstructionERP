@@ -255,6 +255,19 @@ def build_context_block(
             "say you do not know and say what you looked at; never guess a number from memory. Changes go "
             "through the propose_* tools, which show a diff and wait for the person."
         )
+        lines.append(
+            "- Answer shape for a document question: first one plain sentence that answers it (the number with "
+            "its unit), then a short table or bullets with quantity, unit and sheet/page for each item, each row "
+            "citing its source. Write every quantity with a unit (SF, LF, SY, CY, EA in imperial projects; m2, m, "
+            "m3, pcs in metric ones) and thousands separators (12,450 SF). Never paste tool output, JSON, ids or "
+            "coordinates. When the page is not calibrated or a value is uncertain, say so plainly in one line and "
+            "what would settle it."
+        )
+        lines.append(
+            '- When the person states a drawing scale (1/8" = 1\'-0", 1" = 20\', 1:100), call propose_page_scale '
+            "for the page in view. A known length is not a scale: ask them to click its two ends with the Scale "
+            "tool, or offer the scale printed on the sheet."
+        )
     cleaned_route = _clean_route(route) if route else ""
     if cleaned_route:
         lines.append(f"- Current page: {cleaned_route}")
