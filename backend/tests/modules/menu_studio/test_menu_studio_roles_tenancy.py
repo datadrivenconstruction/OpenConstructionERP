@@ -87,7 +87,7 @@ async def test_templates_round_trip_and_a_viewer_sees_them(client):  # noqa: F81
     assert made.status_code == 201, made.text
     tid = made.json()["id"]
     assert made.json()["name"] == "Site team"
-    listed = (await client.get(f"{BASE}/company/templates/", headers=viewer)).json()
+    listed = (await client.get(f"{BASE}/company/templates/", headers=viewer)).json()["items"]
     assert tid in [t["id"] for t in listed if t["source"] == "own"]
     assert (await client.delete(f"{BASE}/company/templates/{tid}", headers=viewer)).status_code == 403
     assert (await client.delete(f"{BASE}/company/templates/{tid}", headers=admin)).status_code == 204

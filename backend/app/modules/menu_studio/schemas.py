@@ -186,3 +186,21 @@ class PackMenuData(BaseModel):
     menu_recommendations: list[dict[str, Any]] = Field(default_factory=list)
     menu_templates: list[dict[str, Any]] = Field(default_factory=list)
     menu_labels: dict[str, dict[str, str]] = Field(default_factory=dict)
+
+
+class MenuVersionListResponse(BaseModel):
+    """Page of menu versions, newest first."""
+
+    items: list[MenuVersionResponse]
+    total: int
+    offset: int = 0
+    limit: int = 50
+
+
+class TemplateListResponse(BaseModel):
+    """Own templates followed by the ones the active country pack ships."""
+
+    items: list[TemplateResponse]
+    total: int
+    offset: int = 0
+    limit: int = 50

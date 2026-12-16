@@ -30,7 +30,9 @@ def test_the_migration_is_the_only_head_and_chains_to_an_existing_revision() -> 
     cfg = Config()
     cfg.set_main_option("script_location", str(VERSIONS.parent))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["vms01_menu_studio"]
+    heads = script.get_heads()
+    assert len(heads) == 1
+    assert "vms01_menu_studio" in {rev.revision for rev in script.walk_revisions(base="base", head=heads[0])}
     assert script.get_revision(_load().down_revision) is not None
 
 

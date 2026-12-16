@@ -35,12 +35,14 @@ from app.modules.menu_studio.schemas import (
     CompanyMenuResponse,
     ImportResponse,
     MenuDiff,
+    MenuVersionListResponse,
     MenuVersionResponse,
     PackMenuData,
     PersonalMenu,
     PublishRequest,
     PublishResponse,
     TemplateCreate,
+    TemplateListResponse,
     TemplateResponse,
 )
 from app.modules.menu_studio.service import MenuStudioError, MenuStudioService, effective_menu
@@ -110,15 +112,16 @@ async def get_company_menu(
 
 @router.get(
     "/company/versions/",
-    response_model=list[MenuVersionResponse],
+    response_model=MenuVersionListResponse,
     dependencies=[Depends(RequirePermission("menu_studio.read"))],
 )
 async def list_versions(
     session: SessionDep, user_id: CurrentUserId, user_payload: CurrentUserPayload
-) -> list[MenuVersionResponse]:
+) -> MenuVersionListResponse:
     """Published versions, newest first, each with rows added and removed."""
     service = _service(session, user_id, user_payload)
-    return [_version(row, diff) for row, diff in await service.versions()]
+    items = [_version(row, diff) for row, diff in await service.versions()]
+    return MenuVersionListResponse(items=items, total=len(items), limit=max(len(items), 1))
 
 
 @router.post(
@@ -212,12 +215,12 @@ async def import_menu(
 
 @router.get(
     "/company/templates/",
-    response_model=list[TemplateResponse],
+    response_model=TemplateListResponse,
     dependencies=[Depends(RequirePermission("menu_studio.read"))],
 )
 async def list_templates(
     session: SessionDep, user_id: CurrentUserId, user_payload: CurrentUserPayload
-) -> list[TemplateResponse]:
+) -> TemplateListResponse:
     """Own templates, then those the active country pack ships."""
     own = [
         TemplateResponse(id=str(t.id), name=t.name, source="own", payload=t.payload)
@@ -236,7 +239,8 @@ async def list_templates(
         )
         for t in pack.menu_templates
     ]
-    return own + shipped
+    items = own + shipped
+    return TemplateListResponse(items=items, total=len(items), limit=max(len(items), 1))
 
 
 @router.post(

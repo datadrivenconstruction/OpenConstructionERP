@@ -108,7 +108,7 @@ export function useCompanyMenu() {
 export function useMenuVersions(enabled = true) {
   return useQuery({
     queryKey: MENU_VERSIONS_KEY,
-    queryFn: () => apiGet<MenuVersion[]>(`/v1/menu-studio/company/versions/`),
+    queryFn: async () => (await apiGet<{ items: MenuVersion[] }>(`/v1/menu-studio/company/versions/`)).items,
     enabled,
   });
 }

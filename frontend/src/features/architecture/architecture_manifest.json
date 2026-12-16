@@ -192717,17 +192717,6 @@
       ]
     },
     {
-      "module_id": "mcp_server",
-      "module_label": "Mcp Server",
-      "module_category": "core",
-      "files": [],
-      "manifest": null,
-      "models": [],
-      "routes": [],
-      "schemas": [],
-      "import_dependencies": []
-    },
-    {
       "module_id": "measurement",
       "module_label": "Measurement",
       "module_category": "core",
@@ -195851,7 +195840,7 @@
           "method": "GET",
           "path": "/company/versions/",
           "handler": "list_versions",
-          "response_model": "list[MenuVersionResponse]"
+          "response_model": "MenuVersionListResponse"
         },
         {
           "method": "POST",
@@ -195886,7 +195875,7 @@
           "method": "GET",
           "path": "/company/templates/",
           "handler": "list_templates",
-          "response_model": "list[TemplateResponse]"
+          "response_model": "TemplateListResponse"
         },
         {
           "method": "POST",
@@ -196340,6 +196329,60 @@
             {
               "name": "menu_labels",
               "type": "dict[str, dict[str, str]]"
+            }
+          ]
+        },
+        {
+          "class_name": "MenuVersionListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Page of menu versions, newest first.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[MenuVersionResponse]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "50"
+            }
+          ]
+        },
+        {
+          "class_name": "TemplateListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Own templates followed by the ones the active country pack ships.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[TemplateResponse]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "50"
             }
           ]
         }
@@ -365906,7 +365949,6 @@
       "submittals",
       "users"
     ],
-    "mcp_server": [],
     "measurement": [],
     "measurement_book": [
       "boq",
@@ -366908,13 +366950,13 @@
     ]
   },
   "statistics": {
-    "backend_modules": 273,
+    "backend_modules": 272,
     "modules_with_manifests": 272,
     "total_models": 1033,
     "total_columns": 12135,
     "total_relationships": 266,
     "total_routes": 5868,
-    "total_schemas": 5539,
+    "total_schemas": 5541,
     "total_python_files": 4335,
     "frontend_features": 262,
     "frontend_ts_files": 4956,

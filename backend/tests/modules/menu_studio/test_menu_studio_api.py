@@ -91,7 +91,7 @@ async def test_publish_history_restore_and_role_view(client):
     assert second.status_code == 201, second.text
     assert second.json()["diff"]["added"] == ["/rfi"]
 
-    history = (await client.get(f"{BASE}/company/versions/", headers=editor)).json()
+    history = (await client.get(f"{BASE}/company/versions/", headers=editor)).json()["items"]
     assert [h["version"] for h in history][:2] == [v1["version"] + 1, v1["version"]]
 
     restored = await client.post(f"{BASE}/company/versions/{v1['id']}/restore/", headers=admin)
