@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react';
 import { presetScale, type ScaleConfig } from '../../../modules/pdf-takeoff/data/scale-helpers';
 import { Button } from '@/shared/ui';
+import { AiScaleRead } from './AiScaleRead';
 import { takeoffApi, type ScaleDetectionCandidate, type ScaleDetectionResponse } from '../api';
 import type { SheetScaleAnalysis } from '../lib/scale/engine';
 import type { Box } from '../lib/scale/regions';
@@ -143,8 +144,16 @@ export function ScaleAutoDetect({
   // (issue #387). The `t` calls above for these copies are now unused here
   // but the translation keys stay registered for any other future surface.
   if (clientMode) {
-    if (!analysis) return null;
+    // Nothing confident from the sheet itself: offer the paid vision read as an
+    // explicit action for this page.
+    const confident = !!analysis && analysis.decision.decision === 'apply';
+    const aiOffer =
+      documentId && !confident ? (
+        <AiScaleRead documentId={documentId} pageNumber={pageNumber} onApply={onApply} />
+      ) : null;
+    if (!analysis) return aiOffer;
     return (
+      <>
       <ScaleSuggestion
         analysis={analysis}
         onApply={(scale) => onApply(scale)}
@@ -153,6 +162,8 @@ export function ScaleAutoDetect({
         onHighlight={onHighlight}
         className={className}
       />
+      {aiOffer}
+      </>
     );
   }
 
