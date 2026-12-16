@@ -340,8 +340,13 @@ def recognize_candidates(
     scale_pixels_per_unit: float | None = None,
     *,
     max_candidates: int = _MAX_CANDIDATES,
+    words: list[tuple[float, float, float, float, str]] | None = None,
 ) -> list[dict[str, Any]]:
     """Run all detectors over a page's drawings and rank the candidates.
+
+    Hatched areas drawn as loose parallel strokes (no closed outline) come from
+    :mod:`app.modules.takeoff.hatch_regions`; ``words`` (same space as the
+    drawings) lets those carry the callout label that names them.
 
     ``scale_pixels_per_unit`` is used only to fill in a real-world ``value``
     preview; when it is missing or non-positive the geometry is still
@@ -351,6 +356,12 @@ def recognize_candidates(
     scale = float(scale_pixels_per_unit or 0.0)
     prims = primitives_from_drawings(drawings)
     candidates = detect_areas(prims, scale) + detect_lengths(prims, scale) + detect_counts(prims)
+    try:
+        from app.modules.takeoff.hatch_regions import hatch_area_candidates  # noqa: PLC0415
+
+        candidates += hatch_area_candidates(drawings, words, scale)
+    except ImportError:  # OpenCV is a base dependency; a broken wheel only loses the hatch detector
+        pass
     candidates.sort(key=lambda c: c.get("confidence", 0.0), reverse=True)
     return candidates[:max_candidates]
 
