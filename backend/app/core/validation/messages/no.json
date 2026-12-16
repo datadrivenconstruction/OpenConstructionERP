@@ -1099,6 +1099,7 @@
     "boq_not_found": "Mengdefortegnelsen ble ikke funnet",
     "session_not_found": "Økten ble ikke funnet",
     "document_not_found": "Dokumentet ble ikke funnet",
+    "carbon_activity_not_found": "Aktiviteten ble ikke funnet",
     "invalid_user": "Ugyldig bruker",
     "interface_not_found_in_project": "Grensesnitt ikke funnet i dette prosjektet",
     "interface_action_not_found": "Grensesnitthandling ikke funnet i dette prosjektet",

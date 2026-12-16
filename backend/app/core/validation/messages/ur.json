@@ -1099,6 +1099,7 @@
     "boq_not_found": "مقداروں کا بل نہیں ملا",
     "session_not_found": "سیشن نہیں ملا",
     "document_not_found": "دستاویز نہیں ملی",
+    "carbon_activity_not_found": "سرگرمی نہیں ملی",
     "invalid_user": "غلط صارف",
     "interface_not_found_in_project": "اس پروجیکٹ میں انٹرفیس نہیں ملا",
     "interface_action_not_found": "اس پروجیکٹ میں انٹرفیس ایکشن نہیں ملا",

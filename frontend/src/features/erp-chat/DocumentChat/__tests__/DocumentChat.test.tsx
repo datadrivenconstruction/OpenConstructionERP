@@ -248,6 +248,14 @@ describe('the panel', () => {
     expect(screen.queryByRole('separator')).toBeNull();
   });
 
+  it('does not reopen over the screen on a phone, leaving the open button reachable', () => {
+    localStorage.setItem('oe_doc_chat_open_v1', '1');
+    setViewport(true);
+    mount({ floating: true });
+    expect(screen.queryByTestId('document-chat-panel')).toBeNull();
+    expect(screen.getByRole('button', { name: /open the document chat/i })).toBeTruthy();
+  });
+
   it('offers the prompts of its kind and sends one on click', async () => {
     const fetchMock = vi.fn().mockResolvedValue(sseResponse([frame('done', {})]));
     vi.stubGlobal('fetch', fetchMock);

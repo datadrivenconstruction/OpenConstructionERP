@@ -43,7 +43,7 @@ const UNIT_MM: Record<string, number> = { mm: 1, cm: 10, m: 1000, km: 1_000_000 
 const METRIC_EQ_RE =
   /(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(mm|cm|m)\s*=\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m|km)\b/gi;
 const IMPERIAL_RE =
-  /(?<![\d.])(\d+(?:\s+\d+)?(?:\s*\/\s*\d+)?)\s*("|''|\u2033|in\b\.?|inch\b\.?|inches\b\.?)\s*=\s*(?:(\d+(?:\.\d+)?)\s*(?:'|ft\b|foot\b|feet\b|\u2032))?(?:\s*[-\u2013]?\s*(\d+(?:\.\d+)?)\s*(?:"|''|\u2033)?)?/gi;
+  /(?<![\d.])(\d+(?:\s+\d+)?(?:\s*\/\s*\d+)?)\s*("|''|\u2033|\u201d|in\b\.?|inch\b\.?|inches\b\.?)\s*=\s*(?:(\d+(?:\.\d+)?)\s*(?:'|\u2019|\u2018|ft\b|foot\b|feet\b|\u2032))?(?:\s*[-\u2013]?\s*(\d+(?:\.\d+)?)\s*(?:"|''|\u2033|\u201d)?)?/gi;
 
 export const PAPER_MM: Readonly<Record<string, readonly [number, number]>> = {
   A0: [841, 1189], A1: [594, 841], A2: [420, 594], A3: [297, 420], A4: [210, 297],

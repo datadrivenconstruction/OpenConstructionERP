@@ -1099,6 +1099,7 @@
     "boq_not_found": "Keşif bulunamadı",
     "session_not_found": "Oturum bulunamadı",
     "document_not_found": "Belge bulunamadı",
+    "carbon_activity_not_found": "Etkinlik bulunamadı",
     "invalid_user": "Geçersiz kullanıcı",
     "interface_not_found_in_project": "Arayüz bu projede bulunamadı",
     "interface_action_not_found": "Arayüz eylemi bu projede bulunamadı",

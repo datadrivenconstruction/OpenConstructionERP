@@ -1099,6 +1099,7 @@
     "boq_not_found": "Lista de cantități nu a fost găsită",
     "session_not_found": "Sesiunea nu a fost găsită",
     "document_not_found": "Documentul nu a fost găsit",
+    "carbon_activity_not_found": "Activitatea nu a fost găsită",
     "invalid_user": "Utilizator invalid",
     "interface_not_found_in_project": "Interfața nu a fost găsită în acest proiect",
     "interface_action_not_found": "Acțiunea interfeței nu a fost găsită în acest proiect",

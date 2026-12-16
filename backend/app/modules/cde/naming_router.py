@@ -114,7 +114,10 @@ async def delete_folder_naming(
 
 @router.post("/test/", dependencies=[READ])
 async def test_naming(
-    data: NamingTestRequest, user_id: CurrentUserId, session: SessionDep, project_id: uuid.UUID = Query(...)
+    data: NamingTestRequest,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),  # noqa: PT028 - route handler, not a test
 ) -> dict[str, Any]:
     await verify_project_access(project_id, user_id, session)
     return await svc.try_name(

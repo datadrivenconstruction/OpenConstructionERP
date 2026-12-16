@@ -1099,6 +1099,7 @@
     "boq_not_found": "Hindi nakita ang BOQ",
     "session_not_found": "Hindi nakita ang session",
     "document_not_found": "Hindi nakita ang dokumento",
+    "carbon_activity_not_found": "Hindi nahanap ang aktibidad",
     "invalid_user": "Di-wastong user",
     "interface_not_found_in_project": "Hindi nahanap ang interface sa proyektong ito",
     "interface_action_not_found": "Hindi nahanap ang aksyon ng interface sa proyektong ito",

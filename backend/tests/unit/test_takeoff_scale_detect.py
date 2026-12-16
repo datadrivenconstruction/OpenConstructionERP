@@ -335,3 +335,13 @@ def test_fullwidth_colon_ratio_matches() -> None:
     text = "scale 1" + _FW_COLON + "100"
     best, _all = scale_detect.detect_best_scale([{"page": 1, "text": text}])
     assert best is not None and best.ratio == 100
+
+
+def test_typographic_foot_and_inch_marks_read_as_feet_and_inches() -> None:
+    # A PDF text layer returns a typed apostrophe as U+2019 and a quote as U+201D; the sheet
+    # still says 1/4" = 1'-0", and reading the 1 as residual inches gave 1:4.
+    for text in ("SCALE: 1/4\u201d = 1\u2019-0\u201d", 'SCALE: 1/4" = 1\u2019-0"', "1/8\u201d = 1\u2018-0\u201d"):
+        best, _all = scale_detect.detect_best_scale([{"page": 1, "text": text}])
+        assert best is not None, text
+        assert best.ratio == (96 if "1/8" in text else 48), text
+        assert best.source == "imperial"

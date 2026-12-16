@@ -339,6 +339,8 @@ BUNDLE_MAP: dict[str, str] = {
     "hk-gov-office-fitout": "commercial_rvt",
     "hk-residential-tuen-mun": "residential_ifc",
     "infrastructure-capetown": "commercial_rvt",
+    "bruecke-instandsetzung-suedwest": "commercial_rvt",
+    "kanalsanierung-suedwest": "commercial_rvt",
     "it-park-bangalore": "commercial_rvt",
     "mixed-use-barcelona": "commercial_rvt",
     "mixed-use-istanbul": "commercial_rvt",

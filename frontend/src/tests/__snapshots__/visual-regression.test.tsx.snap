@@ -1639,6 +1639,75 @@ exports[`Visual Regression - DashboardPage > renders loading/skeleton state 1`] 
       </div>
     </div>
     <div
+      class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border-light bg-oe-blue-subtle px-3 py-2"
+      data-testid="next-step-strip"
+      role="status"
+    >
+      <span
+        class="shrink-0 text-xs font-medium uppercase tracking-wide text-oe-blue"
+      >
+        Next step
+      </span>
+      <span
+        class="min-w-0 flex-1 basis-40 truncate text-sm font-medium text-content-primary"
+      >
+        Load Cost Database
+      </span>
+      <button
+        class="inline-flex shrink-0 items-center gap-1 rounded-md bg-oe-blue px-2.5 py-1 text-xs font-medium text-white hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-oe-blue"
+        type="button"
+      >
+        Import Database
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-arrow-right rtl:rotate-180"
+          fill="none"
+          height="12"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="12"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M5 12h14"
+          />
+          <path
+            d="m12 5 7 7-7 7"
+          />
+        </svg>
+      </button>
+      <button
+        aria-label="Dismiss"
+        class="shrink-0 rounded p-1 text-content-tertiary hover:bg-surface-secondary hover:text-content-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-oe-blue"
+        title="Dismiss"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-x"
+          fill="none"
+          height="14"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="14"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M18 6 6 18"
+          />
+          <path
+            d="m6 6 12 12"
+          />
+        </svg>
+      </button>
+    </div>
+    <div
       class="grid grid-cols-1 gap-5 lg:grid-cols-6 lg:grid-flow-row-dense"
     >
       <div

@@ -1099,6 +1099,7 @@
     "boq_not_found": "Кошторис не знайдено",
     "session_not_found": "Сеанс не знайдено",
     "document_not_found": "Документ не знайдено",
+    "carbon_activity_not_found": "Активність не знайдено",
     "invalid_user": "Недійсний користувач",
     "interface_not_found_in_project": "Інтерфейс не знайдено в цьому проєкті",
     "interface_action_not_found": "Дію інтерфейсу не знайдено в цьому проєкті",
