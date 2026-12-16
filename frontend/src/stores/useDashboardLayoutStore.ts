@@ -157,7 +157,7 @@ export function reconcileOrder(
   if (saved.length === 0) return [...registry];
 
   const known = new Set(registry);
-  const result = saved.filter((id) => known.has(id));
+  const result = saved.filter((id, i) => known.has(id) && saved.indexOf(id) === i);
   const present = new Set(result);
 
   registry.forEach((id, idx) => {

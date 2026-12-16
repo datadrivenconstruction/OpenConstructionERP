@@ -55,4 +55,17 @@ describe('per-user display override', () => {
     render(<Probe />);
     expect(usePreferencesStore.getState().measurementSystem).toBe('metric');
   });
+
+  it('a late account-preference sync does not undo the project system', () => {
+    render(<Probe />);
+    usePreferencesStore.setState({ measurementSystem: 'metric' });
+    expect(usePreferencesStore.getState().measurementSystem).toBe('imperial');
+  });
+
+  it('closing the project restores the previous display system', () => {
+    const { unmount } = render(<Probe />);
+    expect(usePreferencesStore.getState().measurementSystem).toBe('imperial');
+    unmount();
+    expect(usePreferencesStore.getState().measurementSystem).toBe('metric');
+  });
 });

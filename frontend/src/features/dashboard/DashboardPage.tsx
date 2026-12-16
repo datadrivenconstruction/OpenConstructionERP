@@ -1094,7 +1094,7 @@ function KpiRibbon({
         const TileTag = clickable ? 'button' : 'div';
         return (
           <TileTag
-            key={card.label}
+            key={`${card.label}-${i}`}
             type={clickable ? 'button' : undefined}
             onClick={clickable ? card.onClick : undefined}
             className={`group flex w-full items-center gap-3 rounded-xl border border-border-light bg-surface-elevated/90 p-4 text-left shadow-xs transition-shadow duration-normal ease-oe hover:shadow-sm animate-stagger-in ${
@@ -1190,9 +1190,12 @@ function PortfolioOverview() {
     currency: row.currency,
   }));
 
-  const overBudgetProjects = (analytics.projects || []).filter(
-    (p) => p.status === 'over_budget',
-  );
+  const overBudgetSeen = new Set<string>();
+  const overBudgetProjects = (analytics.projects || []).filter((p) => {
+    if (p.status !== 'over_budget' || overBudgetSeen.has(p.id)) return false;
+    overBudgetSeen.add(p.id);
+    return true;
+  });
 
   return (
     <div
@@ -1395,12 +1398,12 @@ function TodaySnapshot({ cards }: { cards?: ProjectCardMetrics[] }) {
         </span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {items.map((it) => {
+        {items.map((it, itIdx) => {
           const s = toneStyles[it.tone];
           const hasItems = it.value > 0;
           return (
             <button
-              key={it.id}
+              key={`${it.id}-${itIdx}`}
               onClick={() => navigate(it.url)}
               className="group flex items-center gap-3 rounded-xl border border-border-light bg-surface-elevated/90 px-3.5 py-3 text-left shadow-xs transition-all duration-normal ease-oe hover:border-oe-blue/40 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-oe-blue/30"
             >
@@ -1599,7 +1602,7 @@ function NextSteps({
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {suggestions.map((s, i) => (
           <button
-            key={s.id}
+            key={`${s.id}-${i}`}
             onClick={() => navigate(s.url)}
             className="group flex flex-col items-start gap-2 rounded-xl border border-border-light bg-surface-primary p-4 text-left transition-all duration-normal ease-oe hover:border-oe-blue/30 hover:bg-oe-blue-subtle/20 hover:shadow-sm animate-stagger-in"
             style={{ animationDelay: `${100 + i * 60}ms` }}
@@ -1855,9 +1858,9 @@ function SystemStatusSummary({
       className="flex flex-wrap items-center gap-2 animate-card-in"
       style={{ animationDelay: '40ms' }}
     >
-      {badges.map((b) => (
+      {badges.map((b, bi) => (
         <button
-          key={b.label}
+          key={`${b.label}-${bi}`}
           type="button"
           onClick={() => navigate(b.to)}
           className={`inline-flex items-center gap-1.5 rounded-lg ${b.bg} px-2.5 py-1.5 transition-colors hover:brightness-95 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40 cursor-pointer`}
@@ -3533,9 +3536,9 @@ function SystemStatus() {
   return (
     <div className="space-y-3">
       {/* Service indicators */}
-      {services.map((svc) => (
+      {services.map((svc, si) => (
         <div
-          key={svc.name}
+          key={`${svc.name}-${si}`}
           className="flex items-center justify-between animate-stagger-in"
           style={{ animationDelay: `${svc.delay}ms` }}
         >

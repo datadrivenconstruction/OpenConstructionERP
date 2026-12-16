@@ -207,6 +207,8 @@ export function DocumentChatPanel({
   const [openState, setOpenState] = useState<boolean>(() => {
     try {
       const stored = localStorage.getItem(OPEN_KEY);
+      // A remembered 'open' must not cover a phone screen on arrival.
+      if (fullScreen && stored === '1') return false;
       return stored === null ? defaultOpen : stored === '1';
     } catch {
       return defaultOpen;

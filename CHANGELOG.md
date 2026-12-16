@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [Unreleased]
+
+### Fixed
+
+- Takeoff measurements follow the open project's unit system (ft/ft² or m/m²); a late account-preference sync no longer overrides it and it does not leak into the next project.
+- Phone: the BOQ grid keeps the price column rendered, and a remembered open document chat no longer covers the whole screen on arrival.
+- Dashboard: duplicate React keys (repeated saved widget ids, repeated cards) no longer warn.
+
 ## [20.10.0] - 2026-12-16
 
 From drawing to bid in one flow: takeoff gets reliable scales and an AI pipeline, bills get subcontractor pricing rounds, documents get a chat with citations, and the whole team sees changes live.

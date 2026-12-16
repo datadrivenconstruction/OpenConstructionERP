@@ -3395,6 +3395,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       >
         <AgGridReact
           ref={gridRef}
+          suppressColumnVirtualisation
           rowData={rowData as Record<string, unknown>[]}
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
