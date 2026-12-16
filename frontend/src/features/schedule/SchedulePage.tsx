@@ -75,7 +75,6 @@ import { SchedulingProfilesPanel } from './SchedulingProfilesPanel';
 import { ImportSourcePanel } from './ImportSourcePanel';
 import { DependencyEditor } from './DependencyEditor';
 import { ActivityStartFloor } from './ActivityStartFloor';
-import { ActivityDatesEditor } from './ActivityDatesEditor';
 import { startFloorPatch, type StartFloorPatch } from './ganttFloor';
 import { MilestoneClientToggle } from './MilestoneClientToggle';
 import { BoqLinkEditor } from './BoqLinkEditor';
