@@ -30805,6 +30805,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} Personen sehen sich an",
     "collab_locks.live_viewers_aria": "Gerade hier: {{names}}",
     "collab_locks.live_reconnecting": "Live-Aktualisierung wird neu verbunden",
+    "collab_locks.live_polling": "Live-Aktualisierung offline, Abgleich alle 10 s",
+    "collab_locks.live_polling_hint": "Die Live-Verbindung ist nicht verfügbar. Änderungen anderer werden alle 10 Sekunden geladen, solange dieser Tab geöffnet ist.",
     "command_palette.boqs": "Leistungsverzeichnisse",
     "command_palette.searching": "Suche in allen Modulen …",
     "comments.create_failed": "Kommentar konnte nicht veröffentlicht werden",

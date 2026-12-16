@@ -29635,6 +29635,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} نفر در حال مشاهده",
     "collab_locks.live_viewers_aria": "اکنون اینجا هستند: {{names}}",
     "collab_locks.live_reconnecting": "در حال اتصال مجدد به به‌روزرسانی‌های زنده",
+    "collab_locks.live_polling": "به‌روزرسانی زنده آفلاین است، تازه‌سازی هر ۱۰ ثانیه",
+    "collab_locks.live_polling_hint": "اتصال زنده در دسترس نیست. تغییرات دیگران هر ۱۰ ثانیه بارگیری می‌شود تا وقتی این زبانه باز است.",
     "command_palette.boqs": "صورت‌وضعیت‌ها",
     "command_palette.searching": "در حال جست‌وجو در همه ماژول‌ها...",
     "comments.create_failed": "ارسال نظر ناموفق بود",

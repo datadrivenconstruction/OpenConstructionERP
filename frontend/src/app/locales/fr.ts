@@ -30860,6 +30860,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} personnes en visualisation",
     "collab_locks.live_viewers_aria": "Présents en ce moment : {{names}}",
     "collab_locks.live_reconnecting": "Reconnexion aux mises à jour en direct",
+    "collab_locks.live_polling": "Mises à jour en direct hors ligne, actualisation toutes les 10 s",
+    "collab_locks.live_polling_hint": "La connexion en direct est indisponible. Les modifications des autres sont chargées toutes les 10 secondes tant que cet onglet est ouvert.",
     "command_palette.boqs": "Devis quantitatifs",
     "command_palette.searching": "Recherche dans tous les modules...",
     "comments.create_failed": "Impossible de publier le commentaire",

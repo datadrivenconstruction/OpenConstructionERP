@@ -30382,6 +30382,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}}명이 시청 중",
     "collab_locks.live_viewers_aria": "현재 접속 중: {{names}}",
     "collab_locks.live_reconnecting": "실시간 업데이트에 다시 연결하는 중",
+    "collab_locks.live_polling": "실시간 업데이트 오프라인, 10초마다 새로 고침",
+    "collab_locks.live_polling_hint": "실시간 연결을 사용할 수 없습니다. 이 탭이 열려 있는 동안 다른 사람의 변경 사항을 10초마다 불러옵니다.",
     "command_palette.boqs": "내역서",
     "command_palette.searching": "모든 모듈 검색 중...",
     "comments.create_failed": "댓글 게시 실패",

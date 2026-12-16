@@ -3436,11 +3436,19 @@ class TakeoffService:
         # resolves to SQLAlchemy's own MetaData on the declarative class and
         # blows up inside the update compiler rather than writing the column.
         fields["metadata_"] = meta
+        fields["version"] = int(item.version or 1) + 1
 
         await self.measurement_repo.update_fields(measurement_id, **fields)
         updated = await self.measurement_repo.get_by_id(measurement_id)
         if updated is None:  # pragma: no cover - the row was just written
             raise HTTPException(status_code=404, detail="Measurement not found")
+        self._publish_live(
+            "takeoff.measurement.updated",
+            measurement_id=str(measurement_id),
+            project_id=str(updated.project_id),
+            document_id=updated.document_id,
+            version=int(updated.version or 1),
+        )
         return updated
 
     async def update_measurement(
@@ -5094,6 +5102,7 @@ class TakeoffService:
         wanted = {str(m) for m in measurement_ids} if measurement_ids else None
 
         confirmed_ids: list[str] = []
+        confirmed_docs: set[str | None] = set()
         skipped = 0
         blocked = 0
         for prop in proposals:
@@ -5112,8 +5121,11 @@ class TakeoffService:
             # The DB write is identical for every confirmed row; flip the row to
             # confirmed via the repository, which keeps the ORM identity cache
             # coherent and matches the access pattern the unit tests mock.
-            await self.measurement_repo.update_fields(prop.id, review_status="confirmed")
+            await self.measurement_repo.update_fields(
+                prop.id, review_status="confirmed", version=int(getattr(prop, "version", None) or 1) + 1
+            )
             confirmed_ids.append(mid)
+            confirmed_docs.add(getattr(prop, "document_id", None))
 
         if confirmed_ids:
             run = await self.plan_read_repo.get_by_id(run_id)
@@ -5122,6 +5134,14 @@ class TakeoffService:
                     run_id,
                     accepted_count=int(run.accepted_count or 0) + len(confirmed_ids),
                     status="applied",
+                )
+            project_id = next((str(getattr(p, "project_id", "")) for p in proposals), "")
+            for doc_id in confirmed_docs:
+                self._publish_live(
+                    "takeoff.measurement.bulk_created",
+                    measurement_ids=list(confirmed_ids),
+                    project_id=project_id,
+                    document_id=doc_id,
                 )
         return {
             "confirmed": len(confirmed_ids),

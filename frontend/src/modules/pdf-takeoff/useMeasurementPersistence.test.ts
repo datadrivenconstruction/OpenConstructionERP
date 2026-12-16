@@ -12,6 +12,12 @@ import { useAuthStore } from '@/stores/useAuthStore';
 // Keep these unit tests hermetic: the hook now calls the server (gated on a
 // project + document UUID), so stub the API to return no rows. Each test then
 // exercises the localStorage path deterministically.
+// The 10 s polling fallback is an interval: run-all-timers would spin it forever. Own tests cover it.
+vi.mock('./useLiveFallbackPolling', async (orig) => ({
+  ...(await orig<typeof import('./useLiveFallbackPolling')>()),
+  useLiveFallbackPolling: () => undefined,
+}));
+
 vi.mock('@/features/takeoff/api', () => ({
   takeoffApi: {
     list: vi.fn().mockResolvedValue([]),

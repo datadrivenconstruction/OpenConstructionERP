@@ -29478,6 +29478,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} জন দেখছেন",
     "collab_locks.live_viewers_aria": "এখন এখানে আছেন: {{names}}",
     "collab_locks.live_reconnecting": "লাইভ আপডেটে পুনরায় সংযোগ করা হচ্ছে",
+    "collab_locks.live_polling": "লাইভ আপডেট অফলাইন, প্রতি ১০ সেকেন্ডে রিফ্রেশ",
+    "collab_locks.live_polling_hint": "লাইভ সংযোগ উপলব্ধ নয়। এই ট্যাব খোলা থাকা পর্যন্ত অন্যদের পরিবর্তন প্রতি ১০ সেকেন্ডে লোড হয়।",
     "command_palette.boqs": "বিল অব কোয়ান্টিটি",
     "command_palette.searching": "সব মডিউলজুড়ে খোঁজা হচ্ছে...",
     "comments.create_failed": "মন্তব্য পোস্ট করতে ব্যর্থ",

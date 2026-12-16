@@ -30592,6 +30592,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} хора гледащи",
     "collab_locks.live_viewers_aria": "Тук в момента: {{names}}",
     "collab_locks.live_reconnecting": "Повторно свързване с живите актуализации",
+    "collab_locks.live_polling": "Живите актуализации са офлайн, опресняване на всеки 10 с",
+    "collab_locks.live_polling_hint": "Живата връзка не е налична. Промените на другите се зареждат на всеки 10 секунди, докато този раздел е отворен.",
     "command_palette.boqs": "Сметки на количества",
     "command_palette.searching": "Търсене във всички модули...",
     "comments.create_failed": "Неудачно публикуване на коментар",

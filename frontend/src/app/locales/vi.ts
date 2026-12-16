@@ -30436,6 +30436,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} người đang xem",
     "collab_locks.live_viewers_aria": "Đang có mặt: {{names}}",
     "collab_locks.live_reconnecting": "Đang kết nối lại với cập nhật trực tiếp",
+    "collab_locks.live_polling": "Cập nhật trực tiếp ngoại tuyến, làm mới mỗi 10 giây",
+    "collab_locks.live_polling_hint": "Kết nối trực tiếp không khả dụng. Thay đổi của người khác được tải mỗi 10 giây khi tab này đang mở.",
     "command_palette.boqs": "Bảng tính khối lượng",
     "command_palette.searching": "Đang tìm kiếm trên tất cả các mô-đun...",
     "comments.create_failed": "Không thể đăng bình luận",

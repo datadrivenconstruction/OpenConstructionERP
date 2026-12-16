@@ -30287,6 +30287,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} orang sedang menonton",
     "collab_locks.live_viewers_aria": "Sedang berada di sini: {{names}}",
     "collab_locks.live_reconnecting": "Menyambungkan ulang ke pembaruan langsung",
+    "collab_locks.live_polling": "Pembaruan langsung offline, menyegarkan setiap 10 dtk",
+    "collab_locks.live_polling_hint": "Koneksi langsung tidak tersedia. Perubahan orang lain dimuat setiap 10 detik selama tab ini terbuka.",
     "command_palette.boqs": "Daftar Perhitungan",
     "command_palette.searching": "Mencari di semua modul...",
     "comments.create_failed": "Gagal memposting komentar",

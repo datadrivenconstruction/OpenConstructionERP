@@ -30435,6 +30435,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} fő tekinti meg",
     "collab_locks.live_viewers_aria": "Jelenleg itt: {{names}}",
     "collab_locks.live_reconnecting": "Újracsatlakozás az élő frissítésekhez",
+    "collab_locks.live_polling": "Élő frissítés offline, frissítés 10 mp-enként",
+    "collab_locks.live_polling_hint": "Az élő kapcsolat nem érhető el. Mások módosításai 10 másodpercenként töltődnek be, amíg ez a lap nyitva van.",
     "command_palette.boqs": "Tételes költségvetések",
     "command_palette.searching": "Keresés az összes modulban...",
     "comments.create_failed": "A hozzászólás közzététele sikertelen",

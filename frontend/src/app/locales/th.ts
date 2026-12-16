@@ -30430,6 +30430,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} คนกำลังดู",
     "collab_locks.live_viewers_aria": "ผู้ที่อยู่ที่นี่ตอนนี้: {{names}}",
     "collab_locks.live_reconnecting": "กำลังเชื่อมต่อการอัปเดตแบบสดอีกครั้ง",
+    "collab_locks.live_polling": "การอัปเดตสดออฟไลน์ รีเฟรชทุก 10 วินาที",
+    "collab_locks.live_polling_hint": "การเชื่อมต่อสดไม่พร้อมใช้งาน การเปลี่ยนแปลงของผู้อื่นจะโหลดทุก 10 วินาทีขณะที่แท็บนี้เปิดอยู่",
     "command_palette.boqs": "บิลของปริมาณ",
     "command_palette.searching": "ค้นหาในทุกโมดูล...",
     "comments.create_failed": "ไม่สามารถโพสต์ความเห็น",

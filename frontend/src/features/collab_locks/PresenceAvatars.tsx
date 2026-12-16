@@ -35,9 +35,11 @@ export interface PresenceAvatarsProps {
   status?: PresenceStatus;
   /** Avatars shown before the "+N" chip. */
   max?: number;
+  /** The host refetches on a timer while the socket is down: say so instead of "reconnecting". */
+  pollingFallback?: boolean;
 }
 
-export function PresenceAvatars({ users, status, max = 4 }: PresenceAvatarsProps): JSX.Element | null {
+export function PresenceAvatars({ users, status, max = 4, pollingFallback = false }: PresenceAvatarsProps): JSX.Element | null {
   const { t } = useTranslation();
   if (users.length === 0 && status !== 'closed' && status !== 'error') return null;
   const shown = users.slice(0, max);
@@ -68,7 +70,12 @@ export function PresenceAvatars({ users, status, max = 4 }: PresenceAvatarsProps
           +{rest}
         </span>
       )}
-      {(status === 'closed' || status === 'error') && (
+      {(status === 'closed' || status === 'error') && pollingFallback && (
+        <span className="ml-2 text-2xs text-semantic-warning" data-testid="presence-polling" title={t('collab_locks.live_polling_hint', { defaultValue: 'The live connection is unavailable. Changes by others are loaded every 10 seconds while this tab is open.' })}>
+          {t('collab_locks.live_polling', { defaultValue: 'Live updates offline, refreshing every 10 s' })}
+        </span>
+      )}
+      {(status === 'closed' || status === 'error') && !pollingFallback && (
         <span className="ml-2 text-2xs text-semantic-warning" data-testid="presence-reconnecting">
           {t('collab_locks.live_reconnecting', { defaultValue: 'Reconnecting to live updates' })}
         </span>

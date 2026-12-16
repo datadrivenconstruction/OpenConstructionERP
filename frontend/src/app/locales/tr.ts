@@ -31137,6 +31137,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} kişi izliyor",
     "collab_locks.live_viewers_aria": "Şu anda burada: {{names}}",
     "collab_locks.live_reconnecting": "Canlı güncellemelere yeniden bağlanılıyor",
+    "collab_locks.live_polling": "Canlı güncellemeler çevrimdışı, her 10 sn'de yenileniyor",
+    "collab_locks.live_polling_hint": "Canlı bağlantı kullanılamıyor. Bu sekme açıkken başkalarının değişiklikleri her 10 saniyede yüklenir.",
     "command_palette.boqs": "Miktar Cetvelleri",
     "command_palette.searching": "Tüm modüllerde aranıyor...",
     "comments.create_failed": "Yorum gönderme başarısız",

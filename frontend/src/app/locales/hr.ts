@@ -30691,6 +30691,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} osoba pregledava",
     "collab_locks.live_viewers_aria": "Trenutno ovdje: {{names}}",
     "collab_locks.live_reconnecting": "Ponovno povezivanje s ažuriranjima uživo",
+    "collab_locks.live_polling": "Ažuriranja uživo izvan mreže, osvježavanje svakih 10 s",
+    "collab_locks.live_polling_hint": "Veza uživo nije dostupna. Promjene drugih učitavaju se svakih 10 sekundi dok je ova kartica otvorena.",
     "command_palette.boqs": "Preračune količina",
     "command_palette.searching": "Pretraga kroz sve module...",
     "comments.create_failed": "Nije moguće objaviti komentar",

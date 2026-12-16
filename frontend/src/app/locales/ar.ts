@@ -31455,6 +31455,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} شخص يشاهد",
     "collab_locks.live_viewers_aria": "الموجودون الآن: {{names}}",
     "collab_locks.live_reconnecting": "جارٍ إعادة الاتصال بالتحديثات المباشرة",
+    "collab_locks.live_polling": "التحديثات المباشرة غير متصلة، تحديث كل 10 ثوانٍ",
+    "collab_locks.live_polling_hint": "الاتصال المباشر غير متاح. تُحمَّل تغييرات الآخرين كل 10 ثوانٍ ما دامت علامة التبويب هذه مفتوحة.",
     "command_palette.boqs": "جداول الكميات",
     "command_palette.searching": "البحث عبر جميع الوحدات...",
     "comments.create_failed": "فشل نشر التعليق",

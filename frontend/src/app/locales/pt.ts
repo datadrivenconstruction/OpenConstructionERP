@@ -30805,6 +30805,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} pessoas visualizando",
     "collab_locks.live_viewers_aria": "Presentes agora: {{names}}",
     "collab_locks.live_reconnecting": "A restabelecer a ligação às atualizações em direto",
+    "collab_locks.live_polling": "Atualizações ao vivo offline, a atualizar a cada 10 s",
+    "collab_locks.live_polling_hint": "A ligação em direto não está disponível. As alterações de outros são carregadas a cada 10 segundos enquanto este separador estiver aberto.",
     "command_palette.boqs": "Faturas de quantidades",
     "command_palette.searching": "Pesquisando em todos os módulos...",
     "comments.create_failed": "Falha ao postar comentário",

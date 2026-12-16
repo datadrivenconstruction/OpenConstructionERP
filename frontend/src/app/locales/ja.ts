@@ -30380,6 +30380,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}}人が表示中",
     "collab_locks.live_viewers_aria": "現在ここにいる人: {{names}}",
     "collab_locks.live_reconnecting": "ライブ更新に再接続しています",
+    "collab_locks.live_polling": "ライブ更新はオフライン、10秒ごとに更新",
+    "collab_locks.live_polling_hint": "ライブ接続を利用できません。このタブが開いている間、他のユーザーの変更は10秒ごとに読み込まれます。",
     "command_palette.boqs": "内訳書（BOQ）",
     "command_palette.searching": "すべてのモジュールを検索中...",
     "comments.create_failed": "コメント投稿に失敗しました",

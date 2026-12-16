@@ -30714,6 +30714,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} persoane vizionând",
     "collab_locks.live_viewers_aria": "Prezenți acum: {{names}}",
     "collab_locks.live_reconnecting": "Se reconectează la actualizările în timp real",
+    "collab_locks.live_polling": "Actualizări live offline, reîmprospătare la fiecare 10 s",
+    "collab_locks.live_polling_hint": "Conexiunea live nu este disponibilă. Modificările altora se încarcă la fiecare 10 secunde cât timp această filă este deschisă.",
     "command_palette.boqs": "Rapoarte de cantități",
     "command_palette.searching": "Căutare în toate modulele...",
     "comments.create_failed": "Postarea comentariului a eșuat",

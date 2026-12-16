@@ -30471,6 +30471,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} henkilöä katselee",
     "collab_locks.live_viewers_aria": "Täällä nyt: {{names}}",
     "collab_locks.live_reconnecting": "Yhdistetään uudelleen reaaliaikaisiin päivityksiin",
+    "collab_locks.live_polling": "Reaaliaikaiset päivitykset offline-tilassa, päivitys 10 s välein",
+    "collab_locks.live_polling_hint": "Reaaliaikainen yhteys ei ole käytettävissä. Muiden muutokset ladataan 10 sekunnin välein, kun välilehti on auki.",
     "command_palette.boqs": "Määräluettelot",
     "command_palette.searching": "Haetaan kaikista moduuleista...",
     "comments.create_failed": "Kommentin lähettäminen epäonnistui",

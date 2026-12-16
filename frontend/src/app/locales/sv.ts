@@ -30540,6 +30540,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} personer visar",
     "collab_locks.live_viewers_aria": "Här just nu: {{names}}",
     "collab_locks.live_reconnecting": "Återansluter till liveuppdateringar",
+    "collab_locks.live_polling": "Liveuppdateringar offline, uppdaterar var 10:e s",
+    "collab_locks.live_polling_hint": "Liveanslutningen är inte tillgänglig. Andras ändringar läses in var 10:e sekund medan fliken är öppen.",
     "command_palette.boqs": "Räkningar av mängder",
     "command_palette.searching": "Söker i alla moduler...",
     "comments.create_failed": "Misslyckades att posta kommentar",

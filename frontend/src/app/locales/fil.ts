@@ -29478,6 +29478,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} tao ang tumitingin",
     "collab_locks.live_viewers_aria": "Mga narito ngayon: {{names}}",
     "collab_locks.live_reconnecting": "Muling kumokonekta sa mga live update",
+    "collab_locks.live_polling": "Offline ang live na update, nagre-refresh bawat 10 s",
+    "collab_locks.live_polling_hint": "Hindi available ang live na koneksyon. Nilo-load ang mga pagbabago ng iba bawat 10 segundo habang bukas ang tab na ito.",
     "command_palette.boqs": "Mga Bill of Quantities",
     "command_palette.searching": "Naghahanap sa lahat ng module...",
     "comments.create_failed": "Nabigong i-post ang komento",

@@ -185,3 +185,20 @@ async def test_accept_nothing_selected_is_a_clean_no_op() -> None:
     # there must be no crash and no block.
     assert result["blocked"] == 0
     assert isinstance(result["confirmed"], int)
+
+
+@pytest.mark.asyncio
+async def test_accept_bumps_version_and_tells_live_sync() -> None:
+    """Accepting proposals is a change other viewers of the document must see."""
+    p = _proposal(conf=0.9)
+    p.version, p.document_id, p.project_id = 3, "doc-1", uuid.uuid4()
+    svc = _make_accept_service([p])
+    published: list[tuple[str, dict]] = []
+    svc._publish_live = lambda name, **data: published.append((name, data))
+
+    await svc.accept_plan_read(uuid.uuid4(), measurement_ids=None, min_confidence=None)
+
+    assert svc.measurement_repo.updated[p.id]["version"] == 4
+    assert [n for n, _ in published] == ["takeoff.measurement.bulk_created"]
+    assert published[0][1]["document_id"] == "doc-1"
+    assert published[0][1]["measurement_ids"] == [str(p.id)]

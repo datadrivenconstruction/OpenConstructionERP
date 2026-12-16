@@ -31434,6 +31434,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} osób przeglądających",
     "collab_locks.live_viewers_aria": "Obecnie tutaj: {{names}}",
     "collab_locks.live_reconnecting": "Ponowne łączenie z aktualizacjami na żywo",
+    "collab_locks.live_polling": "Aktualizacje na żywo offline, odświeżanie co 10 s",
+    "collab_locks.live_polling_hint": "Połączenie na żywo jest niedostępne. Zmiany innych są wczytywane co 10 sekund, gdy ta karta jest otwarta.",
     "command_palette.boqs": "Zestawienia ilościowe",
     "command_palette.searching": "Wyszukiwanie we wszystkich modułach…",
     "comments.create_failed": "Nie udało się opublikować komentarza",

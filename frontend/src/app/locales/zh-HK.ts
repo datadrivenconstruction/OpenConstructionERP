@@ -30614,6 +30614,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} 人查看中",
     "collab_locks.live_viewers_aria": "目前在線：{{names}}",
     "collab_locks.live_reconnecting": "正在重新連線至即時更新",
+    "collab_locks.live_polling": "即時更新離線，每 10 秒重新整理",
+    "collab_locks.live_polling_hint": "即時連線無法使用。此分頁開啟期間，每 10 秒載入一次他人的變更。",
     "command_palette.boqs": "數量清單",
     "command_palette.searching": "在所有模組中搜尋...",
     "comments.create_failed": "發佈評論失敗",
