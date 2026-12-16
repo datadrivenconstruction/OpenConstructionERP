@@ -3,6 +3,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ChatAction } from '../actions/types';
 import { usePatchChatAction } from '../actions/useChatActions';
+import { useDocumentChatStore } from './useDocumentChatStore';
 
 /**
  * The shapes of a takeoff proposal, each with a switch. The viewer draws them
@@ -13,7 +14,23 @@ import { usePatchChatAction } from '../actions/useChatActions';
 export function ShapesReview({ action }: { action: ChatAction }) {
   const { t } = useTranslation();
   const patch = usePatchChatAction();
+  const linkHost = useDocumentChatStore((s) => s.linkHost);
+  const requestLink = useDocumentChatStore((s) => s.requestLink);
   const shapes = action.shapes ?? [];
+  // Once accepted, the shapes are measurements: offer the viewer's own BOQ link flow.
+  const measurementId = action.result?.entity_type === 'measurement' ? action.result.entity_id : '';
+  if (action.status === 'applied' && measurementId && linkHost) {
+    return (
+      <button
+        type="button"
+        onClick={() => requestLink(measurementId)}
+        data-testid="chat-link-to-boq"
+        className="mt-2 inline-flex items-center rounded-md border border-oe-blue px-2 py-1 text-xs text-oe-blue hover:bg-surface-primary"
+      >
+        {t('document_chat.shapes.link_boq', { defaultValue: 'Link to a BOQ position' })}
+      </button>
+    );
+  }
   if (action.preview_kind !== 'shapes' || shapes.length === 0) return null;
   const waiting = action.status === 'proposed' && action.can_edit;
   const excluded = new Set(

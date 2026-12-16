@@ -15,6 +15,8 @@ const common: SuggestedPrompt[] = [
 const byKind: Record<DocumentKind, SuggestedPrompt[]> = {
   pdf: [
     { key: 'document_chat.prompt.pdf.measure', text: 'Measure areas on this page' },
+    { key: 'document_chat.prompt.pdf.paved', text: 'Find the driveway, patio and lawn areas on this page' },
+    { key: 'document_chat.prompt.pdf.link_boq', text: 'Which measurements on this page are not linked to the BOQ?' },
     { key: 'document_chat.prompt.pdf.scale', text: 'Check the scale of this page' },
     { key: 'document_chat.prompt.pdf.spec', text: 'What does the spec say about this?' },
   ],

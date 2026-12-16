@@ -975,6 +975,8 @@ interface UseMeasurementPersistenceResult {
   /** Other people on this document right now (live sync, RFC 38 R10). */
   presenceUsers: PresenceUser[];
   liveStatus: PresenceStatus;
+  /** Re-read the document's measurements now (e.g. after the chat stored some). */
+  refreshFromServer: () => Promise<void>;
 }
 
 export function useMeasurementPersistence({
@@ -1824,5 +1826,6 @@ export function useMeasurementPersistence({
     hasUnsavedChanges,
     conflicts,
     resolveConflict,
+    refreshFromServer,
   };
 }

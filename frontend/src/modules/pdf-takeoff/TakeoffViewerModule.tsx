@@ -53,6 +53,7 @@ import {
   Scan,
   FileText,
   Sparkles,
+  MessageSquare,
   Layers,
   List,
   PanelRight,
@@ -187,6 +188,7 @@ import {
 } from '../../features/takeoff/lib/measurement-format';
 import { localizedUnitCode } from '@/shared/lib/unitLabels';
 import { useDocumentChatStore } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 import {
   groupColorCommit,
   groupColorIdentity,
@@ -755,6 +757,17 @@ export default function TakeoffViewerModule({
   useEffect(() => {
     try { localStorage.setItem('takeoff.showSidebar', String(showSidebar)); } catch { /* ignore */ }
   }, [showSidebar]);
+  /** Document chat docked beside the measurements panel; persisted like the panel. */
+  const [showChat, setShowChat] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('takeoff.showChat') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('takeoff.showChat', String(showChat)); } catch { /* ignore */ }
+  }, [showChat]);
   /** Mirror of showSidebar so the keydown handler can tell whether the panel is
    *  collapsed (#315) without joining the handler's dependency array. */
   const showSidebarRef = useRef(showSidebar);
@@ -1279,7 +1292,7 @@ export default function TakeoffViewerModule({
   // PDF / Excel export in-flight flags (drive button spinner state).
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
-  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges, conflicts, resolveConflict, presenceUsers, liveStatus } = useMeasurementPersistence({
+  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges, conflicts, resolveConflict, presenceUsers, liveStatus, refreshFromServer } = useMeasurementPersistence({
     fileName,
     // Stable document UUID drives both the localStorage key and server sync
     // (issue #238); a null id (fresh local drop) keeps everything local.
@@ -6687,6 +6700,29 @@ export default function TakeoffViewerModule({
     void handleOpenLinkToBoq(m.id);
   }, [handleLedgerRowClick, handleOpenLinkToBoq]);
 
+  // Shapes accepted in the chat are stored server-side: re-read them, then open the
+  // same BOQ link flow a measurement drawn by hand gets.
+  const chatLinkRequest = useDocumentChatStore((s) => s.linkRequest);
+  const [pendingChatLink, setPendingChatLink] = useState<string | null>(null);
+  useEffect(() => {
+    useDocumentChatStore.getState().setLinkHost(true);
+    return () => useDocumentChatStore.getState().setLinkHost(false);
+  }, []);
+  useEffect(() => {
+    if (!chatLinkRequest) return;
+    useDocumentChatStore.getState().clearLinkRequest();
+    setPendingChatLink(chatLinkRequest.measurementId);
+    void refreshFromServer();
+  }, [chatLinkRequest, refreshFromServer]);
+  useEffect(() => {
+    if (!pendingChatLink) return;
+    const target = measurements.find((m) => m.serverId === pendingChatLink || m.id === pendingChatLink);
+    if (!target) return;
+    setPendingChatLink(null);
+    setSelectedMeasurementId(target.id);
+    void handleOpenLinkToBoq(target.id);
+  }, [pendingChatLink, measurements, handleOpenLinkToBoq]);
+
   /** Bulk "Add all to BOQ" from the Ledger tab: stage the eligible rows
    *  and open the target-BOQ panel above the ledger. The ledger already
    *  filtered to linkable rows (measurable type, human-confirmed); here
@@ -8928,7 +8964,7 @@ export default function TakeoffViewerModule({
               </div>
               {documentId && (
                 <button
-                  onClick={() => setAiScaleOpen((v) => !v)}
+                  onClick={() => { setSettingScale(false); setScaleCheckMode(false); setScalePoints([]); setAiScaleOpen((v) => !v); }}
                   className={`${tbBtn(aiScaleOpen)} relative`}
                   title={t('takeoff.ai_scale_run', { defaultValue: 'Read scale with AI' })}
                   aria-label={t('takeoff.ai_scale_run', { defaultValue: 'Read scale with AI' })}
@@ -9313,6 +9349,21 @@ export default function TakeoffViewerModule({
                 </div>
               </details>
 
+              {documentId && (
+                <button
+                  type="button"
+                  onClick={() => setShowChat((v) => !v)}
+                  aria-pressed={showChat}
+                  aria-keyshortcuts="Alt+A"
+                  title={`${t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat about this drawing' })} (Alt+A)`}
+                  aria-label={t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat about this drawing' })}
+                  data-testid="chat-toggle"
+                  className={clsx('flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-surface-secondary', showChat ? 'text-oe-blue' : 'text-content-secondary')}
+                >
+                  <MessageSquare size={16} />
+                </button>
+              )}
+
               {/* View: what the sheet and the workspace show. */}
               <details className="relative shrink-0" data-tb-menu data-testid="view-menu">
                 <summary
@@ -9488,14 +9539,14 @@ export default function TakeoffViewerModule({
                 hideAiRead={aiScaleOpen}
               />
             )}
-            {documentId && aiScaleOpen && (
+            {documentId && aiScaleOpen && !calibrationMode && (
               <div className="mb-2">
                 <AiScaleRead
                   key={`ai-scale-${currentPage}`}
                   documentId={documentId}
                   pageNumber={currentPage}
                   idleHint={t('takeoff.ai_scale_toolbar_hint', { defaultValue: 'Read the scale on this page with AI' })}
-                  onApply={(next) => { setScale(next); setScaleHighlight(null); setAiScaleOpen(false); }}
+                  onApply={(next) => { setSettingScale(false); setScaleCheckMode(false); setScalePoints([]); setScale(next); setScaleHighlight(null); setAiScaleOpen(false); }}
                 />
               </div>
             )}
@@ -11259,6 +11310,14 @@ export default function TakeoffViewerModule({
               </div>
             </div>
           </aside>
+          {documentId && (
+            <DocumentChatPanel
+              document={{ kind: 'pdf', id: documentId, page: currentPage, title: fileName ?? undefined }}
+              open={showChat}
+              onOpenChange={setShowChat}
+              className={clsx('min-h-0', showChat && 'flex')}
+            />
+          )}
           </div>
         </div>
       )}
