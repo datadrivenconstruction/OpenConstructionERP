@@ -4778,7 +4778,18 @@ async def detect_scale(
     # Audit B5 - IDOR: a document's text layer is as sensitive as its content.
     await _verify_takeoff_doc_access(doc, str(user_id) if user_id else "", session)
 
-    result = await service.detect_scale_from_text(doc_id, page=page, human_ratio=human_ratio)
+    vision_call = None
+    if page is not None:
+        from app.modules.ai import tenant_settings as _ai_settings
+        from app.modules.takeoff import scale_vision
+
+        try:
+            resolved = await _ai_settings.resolve_for_user(session, str(user_id))
+        except Exception:  # noqa: BLE001 - no provider is a normal state; the vision layer is skipped
+            resolved = None
+        if resolved is not None:
+            vision_call = scale_vision.make_call(resolved)
+    result = await service.detect_scale_from_text(doc_id, page=page, human_ratio=human_ratio, vision_call=vision_call)
     return ScaleDetectionResponse(**result)
 
 

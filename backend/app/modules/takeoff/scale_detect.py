@@ -573,7 +573,7 @@ def detect_best_scale(
 # back as ``ScaleSignal`` objects, so one function decides for both. Policy
 # (confirm-before-apply rule): the result is only ever a suggestion the human confirms.
 
-SIGNAL_KINDS = ("printed_note", "title_block", "dimension", "scale_bar")
+SIGNAL_KINDS = ("printed_note", "title_block", "dimension", "scale_bar", "ai_vision")
 
 # Preferred metric ratios; a measured ratio within ``_SNAP_TOL`` of one is snapped.
 STANDARD_RATIOS: tuple[int, ...] = (
