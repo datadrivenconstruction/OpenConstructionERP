@@ -1498,6 +1498,7 @@
         "tax_included_in_prices": "{tax} inkludert i prisene",
         "client": "Kunde",
         "client_address": "Kundens adresse",
+        "client_tax_id": "Kundens skatte-ID",
         "project_number": "Prosjektnummer",
         "payment_terms": "Betalingsbetingelser"
       }

@@ -225,11 +225,14 @@ async def _order(session: AsyncSession, project_id: uuid.UUID, net: str = "10000
     from app.modules.procurement.models import PurchaseOrder
 
     fields: dict[str, object] = {"status": "issued", **over}
+    # The whole id, not a slice of it: four hex digits let two orders in one project draw the same
+    # number once in 65,536 pairs, and the (project, number) unique constraint then failed the test.
+    po_id = uuid.uuid4()
     po = PurchaseOrder(
-        id=uuid.uuid4(),
+        id=po_id,
         project_id=project_id,
         vendor_contact_id=VENDOR,
-        po_number=f"PO-{uuid.uuid4().hex[:4]}",
+        po_number=f"PO-{po_id.hex}",
         currency_code="USD",
         amount_subtotal=net,
         tax_amount="0",
@@ -701,6 +704,16 @@ async def test_invoice_lines_bill_order_lines_and_stop_at_each_line_balance(sess
     )
     await session.flush()
     assert (await service.approve_invoice(second)).status == "approved"
+
+
+@pytest.mark.asyncio
+async def test_two_orders_in_one_project_never_draw_the_same_number(session: AsyncSession, monkeypatch) -> None:
+    # Ids that share their first hex digits, which is the draw that used to collide.
+    ids = iter(uuid.UUID(f"abcd{n:028x}") for n in range(1, 50))
+    project_id = await _project(session)
+    monkeypatch.setattr(uuid, "uuid4", lambda: next(ids))
+    await _order(session, project_id)
+    await _order(session, project_id)
 
 
 @pytest.mark.asyncio

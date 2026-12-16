@@ -101,6 +101,7 @@ from app.modules.takeoff.manifest_verifier import (
     verify_downloaded_file,
 )
 from app.modules.takeoff.models import CadExtractionSession
+from app.modules.takeoff.ocr_router import router as ocr_router
 from app.modules.takeoff.schemas import (
     AiTakeoffRunResponse,
     CarryOverRequest,
@@ -148,6 +149,7 @@ logger = logging.getLogger(__name__)
 maybe_warn_disabled()
 
 router = APIRouter(tags=["takeoff"])
+router.include_router(ocr_router)
 
 # AI takeoff pipeline (profiles, runs, review): own file, mounted here.
 from app.modules.takeoff.ai_pipeline_router import router as _ai_pipeline_router  # noqa: E402
@@ -5082,6 +5084,7 @@ async def carry_over_measurements(
         measurement_ids=body.measurement_ids,
         align=body.align,
         page_map=body.page_map,
+        use_geometry=body.use_geometry,
     )
     return CarryOverResponse(**result)
 
@@ -5108,6 +5111,7 @@ async def preview_carry_over(
         body.to_document_id,
         align=body.align,
         page_map=body.page_map,
+        use_geometry=body.use_geometry,
     )
     return CarryPreviewResponse(**result)
 
@@ -5533,3 +5537,27 @@ async def create_boq_position_from_measurement(
         quantity=quantity,
         measurement=_measurement_to_response(existing),
     )
+
+
+from app.modules.takeoff.materials_router import router as _materials_router  # noqa: E402
+
+router.include_router(_materials_router, prefix="/materials")
+
+# Symbol search lives in its own router file; included last so the shared helpers above exist.
+from app.modules.takeoff.vector_router import router as _vector_router  # noqa: E402
+
+router.include_router(_vector_router)
+
+from app.modules.takeoff.revision_router import router as _revision_router  # noqa: E402
+
+router.include_router(_revision_router)
+
+# Import / export endpoints live in their own module; this is the single mount point.
+from app.modules.takeoff.io_router import io_router as _io_router  # noqa: E402
+
+router.include_router(_io_router)
+
+# Schedule reader routes live in their own file; mounted here so they share the module prefix.
+from app.modules.takeoff.schedules.router import router as _schedules_router  # noqa: E402
+
+router.include_router(_schedules_router)

@@ -4,7 +4,6 @@
 
 import { API_BASE, apiGet, apiPost, apiPut, extractErrorMessageFromBody, fetchWithAuth } from '@/shared/lib/api';
 
-const PACKAGES = '/v1/bid-management/tenders/main-contract/packages';
 
 export interface ReminderPlan {
   package_id: string;
@@ -65,23 +64,23 @@ export interface PackageExcerpt {
 }
 
 export const priceRoundApi = {
-  reminderPlan: (packageId: string) => apiGet<ReminderPlan>(`${PACKAGES}/${packageId}/reminders/`),
+  reminderPlan: (packageId: string) => apiGet<ReminderPlan>(`/v1/bid-management/tenders/main-contract/packages/${packageId}/reminders/`),
   sendReminder: (packageId: string, force = false) =>
-    apiPost<ReminderResult>(`${PACKAGES}/${packageId}/reminders/send/${force ? '?force=true' : ''}`, {}),
-  sectionAwards: (packageId: string) => apiGet<SectionAwardStatus>(`${PACKAGES}/${packageId}/section-awards/`),
+    apiPost<ReminderResult>(`/v1/bid-management/tenders/main-contract/packages/${packageId}/reminders/send/${force ? '?force=true' : ''}`, {}),
+  sectionAwards: (packageId: string) => apiGet<SectionAwardStatus>(`/v1/bid-management/tenders/main-contract/packages/${packageId}/section-awards/`),
   awardSections: (packageId: string, awards: { section_id: string; bid_id: string }[]) =>
-    apiPost<unknown>(`${PACKAGES}/${packageId}/section-awards/`, { awards }),
+    apiPost<unknown>(`/v1/bid-management/tenders/main-contract/packages/${packageId}/section-awards/`, { awards }),
   excerpts: (packageId: string) =>
-    apiGet<{ items: PackageExcerpt[]; total: number }>(`${PACKAGES}/${packageId}/excerpts/`),
+    apiGet<{ items: PackageExcerpt[]; total: number }>(`/v1/bid-management/tenders/main-contract/packages/${packageId}/excerpts/`),
   setExcerpts: (packageId: string, items: PackageExcerpt[]) =>
-    apiPut<{ items: PackageExcerpt[]; total: number }>(`${PACKAGES}/${packageId}/excerpts/`, { items }),
+    apiPut<{ items: PackageExcerpt[]; total: number }>(`/v1/bid-management/tenders/main-contract/packages/${packageId}/excerpts/`, { items }),
   createFromPositions: (body: {
     project_id: string;
     boq_id: string;
     package_name: string;
     position_ids: string[];
     excerpts?: PackageExcerpt[];
-  }) => apiPost<{ id: string; name: string }>(`${PACKAGES}/from-boq/`, body),
+  }) => apiPost<{ id: string; name: string }>(`/v1/bid-management/tenders/main-contract/packages/from-boq/`, body),
 };
 
 /** Check a returned workbook (`company` omitted) or add it as a bid (`company` given). */
@@ -96,7 +95,7 @@ export async function sendBidderWorkbook<T extends XlsxImportPreview | { id: str
     body.append('company_name', company.name);
     body.append('contact_email', company.email ?? '');
   }
-  const url = `${API_BASE}${PACKAGES}/${packageId}/bids/import-xlsx/${company ? '' : 'preview/'}`;
+  const url = `${API_BASE}/v1/bid-management/tenders/main-contract/packages/${packageId}/bids/import-xlsx/${company ? '' : 'preview/'}`;
   const response = await fetchWithAuth(url, { method: 'POST', body });
   const payload = await response.json().catch(() => null);
   if (!response.ok) throw new Error(extractErrorMessageFromBody(payload) ?? `HTTP ${response.status}`);

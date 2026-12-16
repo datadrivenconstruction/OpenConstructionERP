@@ -637,6 +637,7 @@ async def test_gantt_data_generation() -> None:
     # Unfinished activities whose planned end is already past are reported as
     # "delayed" (effective status), so keep the open tasks in the future to
     # pin the plain status mapping here. The delay derivation has its own test.
+    today = datetime.now(UTC).date()
     svc = _make_service()
     schedule = await _create_schedule(svc)
     await _create_activity(svc, schedule.id, name="Task A", status="completed")
@@ -645,16 +646,16 @@ async def test_gantt_data_generation() -> None:
         schedule.id,
         name="Task B",
         status="in_progress",
-        start_date="2026-12-01",
-        end_date="2026-12-15",
+        start_date=(today - timedelta(days=14)).isoformat(),
+        end_date=(today + timedelta(days=30)).isoformat(),
     )
     await _create_activity(
         svc,
         schedule.id,
         name="Task C",
         status="not_started",
-        start_date="2027-01-04",
-        end_date="2027-01-15",
+        start_date=(today + timedelta(days=45)).isoformat(),
+        end_date=(today + timedelta(days=60)).isoformat(),
     )
 
     gantt = await svc.get_gantt_data(schedule.id)

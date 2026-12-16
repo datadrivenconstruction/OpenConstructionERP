@@ -60,6 +60,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Logo, Button, CountryFlag, Badge } from '@/shared/ui';
+import { SendTestEmail } from './SendTestEmail';
 import { APP_VERSION } from '@/shared/lib/version';
 import {
   detectCountry,
@@ -4844,6 +4845,8 @@ export function StepFinish({
           onLeave={markOnboardingCompleted}
         />
       )}
+
+      <SendTestEmail />
 
       <StepNav onBack={onBack}>
         <Button

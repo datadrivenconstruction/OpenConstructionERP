@@ -1312,12 +1312,14 @@ export function ProductTour({ steps, defaultTourId = 'global' }: ProductTourProp
       } catch {
         /* ignore */
       }
-      if (defaultTourId === 'global') {
-        void persistTourState('welcome', {
-          dismissed_at: null,
-          completed_at: new Date().toISOString(),
-        });
-      }
+      // Stamp the server the moment the tour first opens: a window closed
+      // mid-tour never reaches completeTour, and a wiped localStorage (new
+      // origin, reset profile) would otherwise bring the tour back on the
+      // next start.
+      void persistTourState(defaultTourId, {
+        dismissed_at: new Date().toISOString(),
+        completed_at: null,
+      });
       warnedRef.current.clear();
       setActiveTourId(defaultTourId);
       setCurrentStep(0);

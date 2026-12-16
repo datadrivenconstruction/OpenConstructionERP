@@ -1,7 +1,7 @@
 {
   "name": "openconstructionerp-frontend",
   "private": true,
-  "version": "20.9.0",
+  "version": "20.10.0",
   "type": "module",
   "scripts": {
     "dev": "node --max-old-space-size=8192 ./node_modules/vite/bin/vite.js",
@@ -44,6 +44,7 @@
     "jspdf-autotable": "^5.0.9",
     "lucide-react": "^0.460.0",
     "maplibre-gl": "^6.20.0",
+    "onnxruntime-web": "1.31.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

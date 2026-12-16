@@ -28,7 +28,7 @@ from dataclasses import dataclass
 # --- guideline / customization identifiers --------------------------------
 
 EN16931 = "urn:cen.eu:en16931:2017"  # plain EN 16931 (CII or UBL)
-XRECHNUNG = "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_3.0"
+XRECHNUNG = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
 PEPPOL_CUSTOMIZATION = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
 PEPPOL_PROFILE = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
 
@@ -95,6 +95,7 @@ PROFILES: dict[str, Profile] = {
         "xrechnung",
         "cii",
         XRECHNUNG,
+        profile_id=PEPPOL_PROFILE,
         buyer_ref_required=True,
         region="DE",
         label="XRechnung 3.0",

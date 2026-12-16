@@ -634,6 +634,7 @@ def _catalog_resource_from_row(row: dict[str, Any], region: str, source: str) ->
     does not parse, which the callers count as skipped.
     """
     from app.modules.catalog.models import CatalogResource
+    from app.modules.costs.region_currency import REGION_CURRENCY
 
     resource_code = (row.get("resource_code") or "").strip()
     if not resource_code:
@@ -664,7 +665,7 @@ def _catalog_resource_from_row(row: dict[str, Any], region: str, source: str) ->
         base_price=_fmt_price(_b),
         min_price=_fmt_price(_lo),
         max_price=_fmt_price(_hi),
-        currency=(row.get("currency") or "").strip(),
+        currency=(row.get("currency") or "").strip().upper() or REGION_CURRENCY.get(region, ""),
         usage_count=int(float(row.get("usage_count") or 0)),
         source=source,
         region=region,

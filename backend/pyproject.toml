@@ -1,6 +1,6 @@
 [project]
 name = "openconstructionerp"
-version = "20.9.0"
+version = "20.10.0"
 description = "Open-source construction ERP: BOQ, CAD/BIM takeoff, AI cost matching. 44 languages, 190+ modules, AGPL-3.0"
 license = "AGPL-3.0-or-later"
 # The verbatim AGPL-3.0 text, so the wheel conveys the licence it declares.
@@ -241,7 +241,9 @@ server = [
 # Embedded vector search (LanceDB)
 # pyarrow is now in base deps (was here before v1.3.13).
 vector = [
-    "lancedb>=0.17.0,<0.40",
+    # No lancedb after 0.25.3 ships a macOS x86_64 wheel; Intel Macs stay on that line.
+    "lancedb>=0.17.0,<0.40; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+    "lancedb>=0.17.0,<0.26; sys_platform == 'darwin' and platform_machine == 'x86_64'",
 ]
 # The vector-store client, without any embedding model. qdrant-client talks to
 # the CWICR match store (app/modules/costs/qdrant_adapter.py) and was reachable
@@ -296,7 +298,9 @@ vector = [
 # moves the failure from build time to the user's first query.
 semantic-clients = [
     "qdrant-client>=1.12.0,<2",
-    "lancedb>=0.17.0,<0.40",
+    # No lancedb after 0.25.3 ships a macOS x86_64 wheel; Intel Macs stay on that line.
+    "lancedb>=0.17.0,<0.40; sys_platform != 'darwin' or platform_machine != 'x86_64'",
+    "lancedb>=0.17.0,<0.26; sys_platform == 'darwin' and platform_machine == 'x86_64'",
 ]
 # The vector-store client plus a local encoder, and nothing else. This is what
 # the desktop build installs, and it exists because the encoder download became
@@ -322,7 +326,9 @@ semantic-clients = [
 semantic-encoder = [
     "openconstructionerp[semantic-clients]",
     # 5.6.0 is the first release past the known advisory.
-    "sentence-transformers>=5.6.0,<7",
+    # torch has no macOS x86_64 wheel after 2.2.2, so Intel Macs run without the local
+    # encoder; core/vector.py turns semantic search off when the import fails.
+    "sentence-transformers>=5.6.0,<7; sys_platform != 'darwin' or platform_machine != 'x86_64'",
 ]
 # Semantic search: Qdrant vector DB + sentence-transformers embeddings.
 # Used by the cost-database semantic-match endpoints and the RAG layer.

@@ -63,6 +63,7 @@ VISIBILITY_ENTITY_TYPES: tuple[VisibilityEntityType, ...] = (
     VisibilityEntityType("daily_diary", "Daily diary entry", "oe_daily_diary"),
     VisibilityEntityType("punch_item", "Punch item", "oe_punchlist"),
     VisibilityEntityType("inspection", "Inspection", "oe_inspections"),
+    VisibilityEntityType("interface", "Interface register entry", "oe_interface_management", enforced=True),
 )
 
 _BY_KEY: dict[str, VisibilityEntityType] = {et.key: et for et in VISIBILITY_ENTITY_TYPES}

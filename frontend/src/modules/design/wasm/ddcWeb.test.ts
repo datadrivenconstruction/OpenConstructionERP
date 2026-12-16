@@ -48,6 +48,14 @@ describe('ddc_web.wasm', () => {
     expect(two.result.ok ? '' : two.result.error).not.toBe('');
   });
 
+  it('drops a queued brief a newer one has overtaken', async () => {
+    const out: WorkerOut[] = [];
+    const handle = createHandler(async () => wasm(), (m) => out.push(m));
+    await Promise.all([1, 2, 3].map((id) => handle({ type: 'gen', id, brief: brief() })));
+    expect(out.filter((m) => m.type === 'result').map((m) => (m as { id: number }).id)).toEqual([3]);
+    expect(out.filter((m) => m.type === 'superseded').map((m) => (m as { id: number }).id)).toEqual([1, 2]);
+  });
+
   it('says failed when the wasm cannot be loaded', async () => {
     const out: WorkerOut[] = [];
     createHandler(async () => new Uint8Array([0, 1, 2, 3]), (m) => out.push(m));

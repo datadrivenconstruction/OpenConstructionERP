@@ -30,6 +30,7 @@ import type { GanttActivity } from './ganttUtils';
 const KEY_STEP = 8;
 const KEY_STEP_BIG = 32;
 const PICKER_WIDTH = 28;
+const MAX_DURATION_DAYS = 36_500;
 
 function isRtl(el: Element | null): boolean {
   return el != null && getComputedStyle(el).direction === 'rtl';
@@ -171,6 +172,52 @@ function ColumnPicker({ selected }: { selected: readonly GanttColumnId[] }) {
   );
 }
 
+/** A whole number of working days typed in place; Enter or leaving the cell saves, Escape puts the old value back. */
+function DurationCell({
+  value,
+  label,
+  testId,
+  onCommit,
+}: {
+  value: number;
+  label: string;
+  testId: string;
+  onCommit: (days: number) => void | Promise<unknown>;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  const commit = () => {
+    if (draft === String(value)) return;
+    if (/^\d+$/.test(draft) && Number(draft) <= MAX_DURATION_DAYS) {
+      // A refused save puts the old value back; a saved one arrives as the new `value`.
+      void Promise.resolve(onCommit(Number(draft))).catch(() => setDraft(String(value)));
+    } else setDraft(String(value));
+  };
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={0}
+      max={MAX_DURATION_DAYS}
+      step={1}
+      value={draft}
+      aria-label={label}
+      data-testid={testId}
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') e.currentTarget.blur();
+        else if (e.key === 'Escape') {
+          setDraft(String(value));
+          e.currentTarget.blur();
+        }
+      }}
+      className="h-6 w-full rounded border border-transparent bg-transparent px-1 text-end text-2xs tabular-nums text-content-secondary hover:border-border-light focus:border-oe-blue focus:bg-surface-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+    />
+  );
+}
+
 export interface GanttTablePanelProps {
   activities: GanttActivity[];
   rowHeight: number;
@@ -180,6 +227,8 @@ export interface GanttTablePanelProps {
   dateColWidth: number;
   formatDate: (iso: string) => string;
   onActivityClick?: (id: string) => void;
+  /** Makes the duration cell of a task or milestone editable; the value is whole working days. */
+  onActivityDuration?: (id: string, days: number) => void | Promise<unknown>;
   bodyRef: Ref<HTMLDivElement>;
   onBodyScroll: UIEventHandler<HTMLDivElement>;
 }
@@ -192,6 +241,7 @@ export function GanttTablePanel({
   dateColWidth,
   formatDate,
   onActivityClick,
+  onActivityDuration,
   bodyRef,
   onBodyScroll,
 }: GanttTablePanelProps) {
@@ -287,6 +337,23 @@ export function GanttTablePanel({
           </div>
         );
       default: {
+        if (c.id === 'duration' && onActivityDuration && !a.isGroup && !a.durationReadOnly && a.durationDays != null) {
+          return (
+            <div key={c.id} className={`${base} !px-1`} data-testid={testId} style={style}>
+              <DurationCell
+                // A fresh cell once the stored value changes, so a rejected edit shows the real one.
+                key={`${a.id}-${a.durationDays}`}
+                value={a.durationDays}
+                label={t('gantt.edit_duration', {
+                  defaultValue: 'Duration of {{name}} in working days',
+                  name: a.name,
+                })}
+                testId={`gantt-duration-input-${a.id}`}
+                onCommit={(days) => onActivityDuration(a.id, days)}
+              />
+            </div>
+          );
+        }
         const text =
           c.id === 'wbs'
             ? (a.wbs ?? '')

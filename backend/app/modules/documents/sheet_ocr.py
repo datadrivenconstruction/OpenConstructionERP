@@ -162,3 +162,89 @@ def ocr_title_block(
 def ocr_enabled() -> bool:
     """Operators can switch OCR off (``OE_SHEET_OCR=0``) on a server that has tesseract but no spare RAM."""
     return os.environ.get("OE_SHEET_OCR", "1").strip().lower() not in {"0", "false", "no", "off"}
+
+
+# Longest side, in pixels, of a full-page read. A huge sheet is read at a lower resolution rather than
+# rendered whole, so a worker's memory stays bounded.
+PAGE_OCR_MAX_SIDE = 6000
+
+
+def ocr_page_words(
+    pdf_path: str | Path,
+    page_index: int,
+    langs: list[str] | None = None,
+    render_lock: Any = None,
+) -> dict[str, Any]:
+    """OCR a whole page: words with boxes in raster pixels plus the scale to PDF units.
+
+    Returns ``{"width", "height", "px_per_unit", "languages", "words": [{"text", "conf", "bbox", "line"}]}``.
+    The on-device reader is the first choice; this is the server read it falls back to.
+
+    Raises:
+        OcrUnavailable: pytesseract or the tesseract binary is missing, the page is past
+            ``MAX_OCR_PAGES`` or cannot be rendered.
+    """
+    if page_index >= MAX_OCR_PAGES:
+        raise OcrUnavailable("page is past the OCR page cap")
+    try:
+        import pytesseract  # type: ignore[import-not-found]  # noqa: PLC0415
+    except Exception as exc:  # noqa: BLE001 - optional dependency
+        raise OcrUnavailable("pytesseract is not installed") from exc
+
+    from app.core import pdf_reader  # noqa: PLC0415
+
+    image = None
+    try:
+        with pdf_reader.open_pdf(Path(pdf_path)) as doc:
+            if not 0 <= page_index < doc.page_count:
+                raise OcrUnavailable("page not found")
+            page = doc[page_index]
+            try:
+                rect = page.rect
+                longest_pt = max(rect.x1 - rect.x0, rect.y1 - rect.y0, 1.0)
+                dpi = max(36, min(OCR_DPI, int(PAGE_OCR_MAX_SIDE / longest_pt * 72)))
+                if render_lock is not None:
+                    with render_lock:
+                        rendered = page.render(dpi=dpi)
+                else:
+                    rendered = page.render(dpi=dpi)
+            finally:
+                page.close()
+            image = rendered.pil()
+        del rendered
+        used = _installed(pytesseract, langs or ocr_languages())
+        data = pytesseract.image_to_data(image, lang="+".join(used), output_type=pytesseract.Output.DICT)
+        width, height = image.size
+    except OcrUnavailable:
+        raise
+    except Exception as exc:  # noqa: BLE001 - missing binary, bad render
+        logger.warning("page OCR failed on page %d of %s", page_index + 1, pdf_path, exc_info=True)
+        raise OcrUnavailable(str(exc)) from exc
+    finally:
+        if image is not None:
+            image.close()
+
+    line_ids: dict[tuple[Any, Any, Any], int] = {}
+    words: list[dict[str, Any]] = []
+    for i, raw in enumerate(data.get("text", [])):
+        text = (raw or "").strip()
+        try:
+            conf = float(data["conf"][i])
+            left, top = int(data["left"][i]), int(data["top"][i])
+            w, h = int(data["width"][i]), int(data["height"][i])
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+        if not text or conf < 0 or w <= 0 or h <= 0:
+            continue
+        key = (data["block_num"][i], data["par_num"][i], data["line_num"][i])
+        line = line_ids.setdefault(key, len(line_ids))
+        words.append(
+            {"text": text, "conf": round(conf / 100.0, 4), "bbox": [left, top, left + w, top + h], "line": line}
+        )
+    return {
+        "width": width,
+        "height": height,
+        "px_per_unit": dpi / 72.0,
+        "languages": used,
+        "words": words,
+    }

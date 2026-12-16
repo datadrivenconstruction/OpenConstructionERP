@@ -94,40 +94,38 @@ export interface DecisionBody {
   acknowledge_unsure?: boolean;
 }
 
-const BASE = '/v1/takeoff/ai-takeoff';
-
 export const aiTakeoffApi = {
   meta: async (): Promise<AiMeta | null> => {
     if (!(await isModuleLoaded('oe_takeoff'))) return null;
-    return apiGet<AiMeta>(`${BASE}/meta/`);
+    return apiGet<AiMeta>(`/v1/takeoff/ai-takeoff/meta/`);
   },
-  profiles: () => apiGet<{ profiles: AiProfile[]; geometries: AiGeometry[] }>(`${BASE}/profiles/`),
-  saveProfile: (p: AiProfile) => apiPut<AiProfile, AiProfile>(`${BASE}/profiles/${encodeURIComponent(p.key)}`, p),
-  deleteProfile: (key: string) => apiDelete<{ removed: boolean }>(`${BASE}/profiles/${encodeURIComponent(key)}`),
-  exportProfiles: () => apiGet<unknown>(`${BASE}/profiles/export/`),
+  profiles: () => apiGet<{ profiles: AiProfile[]; geometries: AiGeometry[] }>(`/v1/takeoff/ai-takeoff/profiles/`),
+  saveProfile: (p: AiProfile) => apiPut<AiProfile, AiProfile>(`/v1/takeoff/ai-takeoff/profiles/${encodeURIComponent(p.key)}`, p),
+  deleteProfile: (key: string) => apiDelete<{ removed: boolean }>(`/v1/takeoff/ai-takeoff/profiles/${encodeURIComponent(key)}`),
+  exportProfiles: () => apiGet<unknown>(`/v1/takeoff/ai-takeoff/profiles/export/`),
   importProfiles: (doc: unknown) =>
-    apiPost<{ imported: string[]; rejected: Record<string, string[]> }>(`${BASE}/profiles/import/`, doc),
+    apiPost<{ imported: string[]; rejected: Record<string, string[]> }>(`/v1/takeoff/ai-takeoff/profiles/import/`, doc),
   start: (body: {
     project_id: string;
     document_id: string;
     page: number;
     profile_key: string;
     scale_pixels_per_unit?: number | null;
-  }) => apiPost<AiRun>(`${BASE}/runs/`, body),
-  run: (id: string) => apiGet<AiRun>(`${BASE}/runs/${encodeURIComponent(id)}`),
+  }) => apiPost<AiRun>(`/v1/takeoff/ai-takeoff/runs/`, body),
+  run: (id: string) => apiGet<AiRun>(`/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}`),
   candidates: (id: string) =>
-    apiGet<{ candidates: AiCandidate[] }>(`${BASE}/runs/${encodeURIComponent(id)}/candidates/`),
+    apiGet<{ candidates: AiCandidate[] }>(`/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}/candidates/`),
   accept: (id: string, body: DecisionBody) =>
     apiPost<{ confirmed: number; skipped: number; unsure_skipped: number; blocked: number; measurement_ids: string[] }>(
-      `${BASE}/runs/${encodeURIComponent(id)}/accept`,
+      `/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}/accept`,
       body,
     ),
   reject: (id: string, body: DecisionBody) =>
-    apiPost<{ rejected: number }>(`${BASE}/runs/${encodeURIComponent(id)}/reject`, body),
-  undo: (id: string) => apiPost<{ undone: number; kept_linked: number }>(`${BASE}/runs/${encodeURIComponent(id)}/undo`, {}),
+    apiPost<{ rejected: number }>(`/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}/reject`, body),
+  undo: (id: string) => apiPost<{ undone: number; kept_linked: number }>(`/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}/undo`, {}),
   editCandidate: (runId: string, id: string, body: { class_key?: string | null; annotation?: string | null }) =>
     apiPatch<{ id: string; class_key: string | null; unsure: boolean }>(
-      `${BASE}/runs/${encodeURIComponent(runId)}/candidates/${encodeURIComponent(id)}`,
+      `/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(runId)}/candidates/${encodeURIComponent(id)}`,
       body,
     ),
 };

@@ -6,7 +6,7 @@
  * Quantities and money are strings, as everywhere in the bill.
  */
 
-import { apiDelete, apiGet, apiPost } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPost, type Page } from '@/shared/lib/api';
 
 export interface TradeSubsection {
   ordinal: string;
@@ -82,7 +82,7 @@ export interface ClientViewRow {
 
 export const estimateToolsApi = {
   tradeTemplates: (country?: string | null) =>
-    apiGet<TradeTemplate[]>(
+    apiGet<Page<TradeTemplate>>(
       `/v1/boq/boqs/trade-templates/${country ? `?country=${encodeURIComponent(country)}` : ''}`,
     ),
   createFromTradeTemplate: (
@@ -98,14 +98,14 @@ export const estimateToolsApi = {
   syncMeasurementLinks: (boqId: string) =>
     apiPost<MeasurementSyncResult>(`/v1/boq/boqs/${boqId}/measurement-links/sync/`, {}),
   quantityHistory: (positionId: string) =>
-    apiGet<QuantityHistoryEntry[]>(`/v1/boq/positions/${positionId}/quantity-history/`),
+    apiGet<Page<QuantityHistoryEntry>>(`/v1/boq/positions/${positionId}/quantity-history/`),
   setPricingMode: (
     positionId: string,
     body: { mode: PricingMode; unit_rate?: string; source?: Record<string, unknown> },
   ) => apiPost<PricingModeResult>(`/v1/boq/positions/${positionId}/pricing-mode/`, body),
   clientView: (boqId: string) =>
     apiGet<{ boq_id: string; name: string; positions: ClientViewRow[] }>(`/v1/boq/boqs/${boqId}/client-view/`),
-  layouts: () => apiGet<BOQLayout[]>('/v1/boq/boq-layouts/'),
+  layouts: () => apiGet<Page<BOQLayout>>('/v1/boq/boq-layouts/'),
   saveLayout: (body: { name: string; boq_id: string; description?: string; shared?: boolean }) =>
     apiPost<BOQLayout>('/v1/boq/boq-layouts/', body),
   applyLayout: (layoutId: string, body: { boq_id: string; replace?: boolean }) =>

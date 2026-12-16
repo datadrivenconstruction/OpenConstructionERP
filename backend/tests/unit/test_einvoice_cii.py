@@ -45,12 +45,15 @@ def _invoice() -> dict:
                     "contact_name": "Anke Reimann",
                     "contact_phone": "+49 30 1234560",
                     "contact_email": "rechnung@baugmbh.example",
+                    "electronic_address": "rechnung@baugmbh.example",
                 },
                 "buyer": {
                     "name": "Stadt Beispiel",
                     "postcode": "12345",
                     "city": "Beispielstadt",
                     "country_code": "DE",
+                    "electronic_address": "04011000-1234512345-06",
+                    "electronic_address_scheme": "0204",
                 },
                 "buyer_reference": "04011000-1234512345-06",
             }
@@ -115,7 +118,7 @@ def test_totals_reconcile_and_no_validation_problems():
         ("facturx", "urn:cen.eu:en16931:2017"),
         (
             "xrechnung",
-            "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_3.0",
+            "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
         ),
     ],
 )

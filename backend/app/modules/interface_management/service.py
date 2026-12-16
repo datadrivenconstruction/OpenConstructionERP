@@ -38,6 +38,8 @@ from sqlalchemy import func, or_, select
 
 from app.core.audit_log import log_activity
 from app.core.events import publish_after_commit
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.interface_management import register
 from app.modules.interface_management.models import (
     InterfaceAction,
@@ -124,6 +126,44 @@ class InterfaceManagementService:
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
+        self.hidden_interface_ids: set[uuid.UUID] = set()
+
+    async def scope_to_viewer(self, project_id: uuid.UUID, user_id: str | uuid.UUID | None) -> None:
+        """Hide the interfaces a team restriction takes away from ``user_id``.
+
+        Every read below then behaves as if those interfaces did not exist, so
+        the register, health and validation views never count them. The project
+        owner and admins are never restricted.
+        """
+        from app.modules.projects.repository import ProjectRepository
+        from app.modules.teams.access import hidden_entity_ids
+        from app.modules.users.repository import UserRepository
+
+        ids = [
+            str(i)
+            for i in (
+                await self.session.execute(select(InterfaceRecord.id).where(InterfaceRecord.project_id == project_id))
+            ).scalars()
+        ]
+        project = await ProjectRepository(self.session).get_by_id(project_id)
+        is_owner = project is not None and str(getattr(project, "owner_id", "")) == str(user_id)
+        is_admin = False
+        if user_id is not None and not is_owner:
+            try:
+                user = await UserRepository(self.session).get_by_id(uuid.UUID(str(user_id)))
+                is_admin = getattr(user, "role", "") == "admin"
+            except (ValueError, TypeError):
+                is_admin = False
+        hidden = await hidden_entity_ids(
+            self.session,
+            project_id=project_id,
+            entity_type="interface",
+            entity_ids=ids,
+            user_id=user_id,
+            is_project_owner=is_owner,
+            is_system_admin=is_admin,
+        )
+        self.hidden_interface_ids = {uuid.UUID(h) for h in hidden}
 
     # -- Interfaces ---------------------------------------------------------
 
@@ -211,6 +251,8 @@ class InterfaceManagementService:
         pull every interface a package is involved in with one query.
         """
         stmt = select(InterfaceRecord).where(InterfaceRecord.project_id == project_id)
+        if self.hidden_interface_ids:
+            stmt = stmt.where(InterfaceRecord.id.not_in(self.hidden_interface_ids))
         if interface_status is not None:
             stmt = stmt.where(InterfaceRecord.status == interface_status)
         if owner_subcontractor_id is not None:
@@ -230,7 +272,9 @@ class InterfaceManagementService:
         return list((await self.session.execute(stmt)).scalars().all())
 
     async def get_interface(self, project_id: uuid.UUID, interface_id: uuid.UUID) -> InterfaceRecord | None:
-        """Load one interface, scoped to the project (``None`` if foreign/absent)."""
+        """Load one interface, scoped to the project (``None`` if foreign/absent/restricted)."""
+        if interface_id in self.hidden_interface_ids:
+            return None
         stmt = select(InterfaceRecord).where(
             InterfaceRecord.id == interface_id,
             InterfaceRecord.project_id == project_id,
@@ -243,7 +287,7 @@ class InterfaceManagementService:
         if interface is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Interface not found in this project",
+                detail=translate("errors.interface_not_found_in_project", locale=get_locale()),
             )
         return interface
 
@@ -376,6 +420,8 @@ class InterfaceManagementService:
         if interface_id is not None:
             await self._require_interface_in_project(project_id, interface_id)
         stmt = select(InterfaceAction).where(InterfaceAction.project_id == project_id)
+        if self.hidden_interface_ids:
+            stmt = stmt.where(InterfaceAction.interface_id.not_in(self.hidden_interface_ids))
         if interface_id is not None:
             stmt = stmt.where(InterfaceAction.interface_id == interface_id)
         if action_status is not None:
@@ -389,6 +435,8 @@ class InterfaceManagementService:
             InterfaceAction.id == action_id,
             InterfaceAction.project_id == project_id,
         )
+        if self.hidden_interface_ids:
+            stmt = stmt.where(InterfaceAction.interface_id.not_in(self.hidden_interface_ids))
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
     async def require_action(self, project_id: uuid.UUID, action_id: uuid.UUID) -> InterfaceAction:
@@ -397,7 +445,7 @@ class InterfaceManagementService:
         if action is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Interface action not found in this project",
+                detail=translate("errors.interface_action_not_found", locale=get_locale()),
             )
         return action
 
@@ -827,6 +875,11 @@ class InterfaceManagementService:
         project, so a foreign interface id smuggled onto a create / list is
         rejected even though the caller passed the project access gate.
         """
+        if interface_id in self.hidden_interface_ids:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=translate("errors.interface_not_found_in_project", locale=get_locale()),
+            )
         stmt = select(InterfaceRecord).where(
             InterfaceRecord.id == interface_id,
             InterfaceRecord.project_id == project_id,
@@ -835,7 +888,7 @@ class InterfaceManagementService:
         if interface is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Interface not found in this project",
+                detail=translate("errors.interface_not_found_in_project", locale=get_locale()),
             )
         return interface
 
@@ -861,5 +914,5 @@ class InterfaceManagementService:
         if (await self.session.execute(stmt)).first() is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=f"An interface with reference {reference!r} already exists in this project",
+                detail=translate("errors.interface_reference_exists", locale=get_locale(), reference=repr(reference)),
             )

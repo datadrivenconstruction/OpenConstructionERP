@@ -53,7 +53,13 @@ interface ChangelogEntry {
  * claims to be, so anything numeric-looking here would be read as a release
  * that nothing else in the tree has been bumped to.
  */
-const UNRELEASED: ChangelogEntry | null = null;
+const UNRELEASED: ChangelogEntry | null = {
+  version: 'Unreleased',
+  date: '2026-12-17',
+  tag: 'NEW',
+  summary:
+    'Agent rules, a cited document agent and a proposals review page; takeoff gets on-device OCR, symbol search, revisions and import and export of measurements. Requirement specifications per article, and hardened e-invoice and GAEB output. Also fixed: start-up warnings for tenders of deleted projects, duplicate labour lines when two reports arrive at once, and the Intel Mac desktop build.',
+};
 
 // Sorted newest to oldest. Sort is enforced at runtime below (semver-aware) so
 // out-of-order entries here still display correctly.
@@ -66,6 +72,13 @@ const UNRELEASED: ChangelogEntry | null = null;
 // The entries from 15.3.0 up read at the new length; the older ones below still
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '20.10.0',
+    date: '2026-12-16',
+    tag: 'NEW',
+    summary:
+      'From drawing to bid in one flow: reliable takeoff scales, an AI takeoff pipeline, subcontractor price rounds and a document chat with citations. Teams see edits live, 4D compares plan with actual, and native e-signature arrives.',
+  },
   {
     version: '20.9.0',
     date: '2026-12-10',
