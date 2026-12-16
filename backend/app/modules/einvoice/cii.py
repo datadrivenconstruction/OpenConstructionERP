@@ -26,7 +26,7 @@ References:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from xml.etree import ElementTree as ET  # noqa: N817 - trusted, we build not parse
 
@@ -39,8 +39,9 @@ from app.modules.einvoice.rules import FATAL, RuleViolation, check, check_profil
 RSM = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
 RAM = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
 UDT = "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"
+QDT = "urn:un:unece:uncefact:data:standard:QualifiedDataType:100"
 
-_NS = {"rsm": RSM, "ram": RAM, "udt": UDT}
+_NS = {"rsm": RSM, "ram": RAM, "udt": UDT, "qdt": QDT}
 for _p, _u in _NS.items():
     ET.register_namespace(_p, _u)
 
@@ -169,6 +170,14 @@ class TaxSubtotal:
 
 
 @dataclass
+class PrecedingInvoice:
+    """A reference to an earlier invoice (BG-3): number BT-25, issue date BT-26."""
+
+    number: str
+    date: str | None = None
+
+
+@dataclass
 class EInvoice:
     """The full EN 16931 invoice, ready to render as CII."""
 
@@ -216,6 +225,7 @@ class EInvoice:
     # is an inference rather than a statement. Defaults to True so a
     # hand-assembled invoice is taken at its word.
     vat_declared: bool = True
+    preceding_invoices: list[PrecedingInvoice] = field(default_factory=list)  # BG-3
 
 
 # --- formatting helpers ---------------------------------------------------
@@ -274,9 +284,9 @@ def _sub(parent: ET.Element, prefix: str, local: str, text: str | None = None) -
     return el
 
 
-def _date_el(parent: ET.Element, prefix: str, local: str, iso: str) -> None:
+def _date_el(parent: ET.Element, prefix: str, local: str, iso: str, *, qualified: bool = False) -> None:
     wrap = _sub(parent, prefix, local)
-    ds = _sub(wrap, "udt", "DateTimeString", _cii_date(iso))
+    ds = _sub(wrap, "qdt" if qualified else "udt", "DateTimeString", _cii_date(iso))
     ds.set("format", "102")
 
 
@@ -412,6 +422,10 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     if inv.note:
         note = _sub(doc, "ram", "IncludedNote")
         _sub(note, "ram", "Content", inv.note)
+    if len(inv.preceding_invoices) > 1:
+        listing = ", ".join(f"{r.number} ({r.date})" if r.date else r.number for r in inv.preceding_invoices)
+        note = _sub(doc, "ram", "IncludedNote")
+        _sub(note, "ram", "Content", f"Preceding invoices / Vorherige Rechnungen: {listing}")
 
     # 3. SupplyChainTradeTransaction
     tx = _sub(root, "rsm", "SupplyChainTradeTransaction")
@@ -473,9 +487,9 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
 
     # 3d. Header settlement (currency, tax breakdown, payment, totals)
     stl = _sub(tx, "ram", "ApplicableHeaderTradeSettlement")
-    _sub(stl, "ram", "InvoiceCurrencyCode", inv.currency)
     if inv.tax_currency:
         _sub(stl, "ram", "TaxCurrencyCode", inv.tax_currency)
+    _sub(stl, "ram", "InvoiceCurrencyCode", inv.currency)
 
     if inv.payment_means_code:
         pm = _sub(stl, "ram", "SpecifiedTradeSettlementPaymentMeans")
@@ -550,6 +564,17 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     if inv.prepaid_amount:
         _sub(summ, "ram", "TotalPrepaidAmount", _money(inv.prepaid_amount, inv.currency))
     _sub(summ, "ram", "DuePayableAmount", _money(inv.due_payable, inv.currency))
+
+    # BG-3 preceding invoices: the partial invoices a final invoice deducts, or
+    # the invoice a credit note corrects.
+    # The CII binding holds one such reference, so the most recent is written
+    # there and the full list travels in the invoice note above.
+    if inv.preceding_invoices:
+        ref = inv.preceding_invoices[-1]
+        doc_ref = _sub(stl, "ram", "InvoiceReferencedDocument")
+        _sub(doc_ref, "ram", "IssuerAssignedID", ref.number)
+        if ref.date:
+            _date_el(doc_ref, "ram", "FormattedIssueDateTime", ref.date, qualified=True)
 
     ET.indent(root, space="  ")
     return b'<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="utf-8")

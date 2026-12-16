@@ -2580,9 +2580,29 @@ class ScheduleService:
                     fields["activity_type"] = "task"
 
         new_start = fields.get("start_date", activity.start_date)
+        effective_type = fields.get("activity_type", activity.activity_type)
+        # A milestone has no length: moving its start moves the whole point.
+        if (
+            effective_type == "milestone"
+            and "start_date" in fields
+            and "end_date" not in fields
+            and not typed_milestone
+        ):
+            fields["end_date"] = new_start
         new_end = fields.get("end_date", activity.end_date)
         if "start_date" not in fields and "end_date" not in fields:
             return False, None
+        if new_start and new_end:
+            if new_end[:10] < new_start[:10]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=f"end_date ({new_end[:10]}) must be on or after start_date ({new_start[:10]})",
+                )
+            if effective_type == "milestone" and new_end[:10] != new_start[:10]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="A milestone has no duration: its end date must equal its start date",
+                )
         schedule = await self.get_schedule(schedule_id)
         if not typed_milestone:
             fields["duration_days"] = await self.working_duration(

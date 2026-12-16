@@ -89,6 +89,11 @@
     "note": "drawing revision label, the letter v plus a number placeholder, identical in every locale including ru",
     "reason_category": "template_placeholder"
   },
+  "menu_studio.title": {
+    "en_value": "Menu Studio",
+    "note": "product name of the menu customisation module, written the same way in every locale",
+    "reason_category": "product_name"
+  },
   "takeoff_viewer.export_csv_short": {
     "en_value": "CSV",
     "note": "file format name on a short export button, identical in every locale including ru",
@@ -622,6 +627,11 @@
   "einvoice.profile.peppol": {
     "en_value": "Peppol BIS Billing 3.0",
     "note": "Peppol business interoperability specification name and version, see einvoice.profile.en16931",
+    "reason_category": "standard_code"
+  },
+  "einvoice.profile.xrechnung_ubl": {
+    "en_value": "XRechnung 3.0 (UBL)",
+    "note": "German e-invoicing standard name and version plus its syntax in brackets, same shape as einvoice.profile.ubl",
     "reason_category": "standard_code"
   },
   "einvoice.profile.ubl": {

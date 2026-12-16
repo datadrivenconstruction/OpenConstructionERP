@@ -336,6 +336,7 @@ _COMMUNITY_PACKS = (
     "russia-gesn",
     "saudi-vision2030",
     "singapore-sg",
+    "senegal-sn",
     "south-africa",
     "spain-es",
     "sweden-se",

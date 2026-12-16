@@ -81,9 +81,16 @@ def _invoice(**over: object) -> EInvoice:
         "profile": XRECHNUNG,
         "invoice_number": "RE-2026-001",
         "issue_date": "2026-08-12",
+        "delivery_date": "2026-08-12",
         "currency": "EUR",
         "seller": _party(),
-        "buyer": _party(name="Stadtwerke Muenster AG", vat_id=None, city="Muenster", postcode="48143"),
+        "buyer": _party(
+            name="Stadtwerke Muenster AG",
+            vat_id=None,
+            city="Muenster",
+            postcode="48143",
+            electronic_address="einkauf@stadtwerke.example",
+        ),
         "lines": lines,
         "tax_subtotals": [
             TaxSubtotal(category="S", rate=Decimal("19"), basis=Decimal("1000"), tax_amount=Decimal("190"))

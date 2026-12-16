@@ -1183,7 +1183,11 @@
     "boq_locked": "Das Leistungsverzeichnis ist gesperrt und kann nicht geändert werden. Legen Sie eine Revision an, um Änderungen vorzunehmen.",
     "boq_link_owner_locked": "Der Code '{code}' ist durch eine Position im gesperrten Leistungsverzeichnis '{bill}' definiert, und eine Verknüpfung würde dieses Leistungsverzeichnis ändern. Entsperren Sie es zuerst oder erfassen Sie die Position unter einem neuen Code.",
     "levy_code_taken": "Eine Umlage mit diesem Kürzel steht bereits im Katalog.",
-    "role_required": "Für diese Aktion ist mindestens die Rolle {role} erforderlich"
+    "role_required": "Für diese Aktion ist mindestens die Rolle {role} erforderlich",
+    "file_type_not_allowed": "Dieser Dateityp ist nicht zulässig.",
+    "unknown_role": "Unbekannte Rolle {role}.",
+    "menu_not_found": "Das Unternehmen hat noch kein Menü.",
+    "menu_file_too_large": "Die Datei ist zu groß für ein Menü."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -3187,6 +3191,24 @@
     "rate_limited": "Sie haben in kurzer Zeit zu viele KI-Anfragen gesendet. Warten Sie etwa eine Minute und versuchen Sie es erneut.",
     "provider_limit": "Der KI-Dienst hat sein Nutzungslimit vorerst erreicht. Versuchen Sie es in einigen Minuten erneut; wenn das weiter passiert, informieren Sie Ihren ERP-Administrator.",
     "key_refused": "Der KI-Anbieter hat den in Ihren Einstellungen gespeicherten API-Schlüssel abgelehnt. Öffnen Sie Einstellungen > KI und prüfen Sie den Schlüssel."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Die Rechnung enthält keine TVA-Zeile",
+      "suggestion": "TVA als eigene Zeile nach der Zwischensumme ergänzen, 18 % für Bauleistungen"
+    },
+    "tva_rate_known": {
+      "fail": "Die TVA-Zeile berechnet {percent} %, das ist weder der Regelsatz von 18 % noch der ermäßigte Satz von 10 %",
+      "suggestion": "TVA-Zeile auf 18 % setzen, oder auf 10 %, wo der Code general des impots den ermäßigten Satz erlaubt"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: Der Betrag {amount} hat Nachkommastellen, aber der CFA-Franc hat keine Untereinheit",
+      "suggestion": "Betrag auf ganze Franc runden"
+    },
+    "dqe_item_numbering": {
+      "fail": "Position {ordinal} ist nicht nach Kapitel.Position nummeriert (z. B. 1.1 oder 2.3.1)",
+      "suggestion": "Jede bepreiste Zeile nach Kapitel und Position nummerieren, wie ein DQE seine Preise aufführt, z. B. 2.3"
+    }
   },
   "boq_pricing": {
     "buildup_has_resources": {

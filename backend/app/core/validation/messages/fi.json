@@ -1165,7 +1165,11 @@
     "boq_budget_no_positions": "Määräluettelossa ei ole nimikkeitä: ei mitään budjetoitavaa.",
     "boq_fix_unit_rate_required": "Ei-negatiivinen parametri 'unit_rate' vaaditaan",
     "levy_code_taken": "Luettelossa on jo maksu tällä koodilla.",
-    "role_required": "Tämä toiminto vaatii roolin {role} tai korkeamman"
+    "role_required": "Tämä toiminto vaatii roolin {role} tai korkeamman",
+    "file_type_not_allowed": "Tiedostotyyppi ei ole sallittu.",
+    "unknown_role": "Tuntematon rooli {role}.",
+    "menu_not_found": "Yrityksellä ei ole vielä valikkoa.",
+    "menu_file_too_large": "Tiedosto on liian suuri valikoksi."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -3187,6 +3191,24 @@
     "rate_limited": "Olet lähettänyt liian monta tekoälypyyntöä lyhyessä ajassa. Odota noin minuutti ja yritä uudelleen.",
     "provider_limit": "Tekoälypalvelu on toistaiseksi saavuttanut käyttörajansa. Yritä uudelleen muutaman minuutin kuluttua; jos tämä toistuu, ilmoita ERP-ylläpitäjälle.",
     "key_refused": "Tekoälypalvelu hylkäsi asetuksiisi tallennetun API-avaimen. Avaa Asetukset > Tekoäly ja tarkista avain."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Laskulla ei ole TVA-riviä",
+      "suggestion": "Lisää TVA omana rivinään välisumman jälkeen, rakennustöissä 18 %"
+    },
+    "tva_rate_known": {
+      "fail": "TVA-rivi veloittaa {percent} %, mikä ei ole 18 %:n yleinen eikä 10 %:n alennettu verokanta",
+      "suggestion": "Aseta TVA-rivi 18 %:iin tai 10 %:iin, jos Code general des impots sallii alennetun verokannan"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: summassa {amount} on desimaaliosa, mutta CFA-frangilla ei ole alayksikköä",
+      "suggestion": "Pyöristä summa kokonaisiin frangeihin"
+    },
+    "dqe_item_numbering": {
+      "fail": "Nimike {ordinal} ei ole numeroitu muodossa luku.nimike (esim. 1.1 tai 2.3.1)",
+      "suggestion": "Numeroi jokainen hinnoiteltu rivi luvulla ja nimikkeellä, kuten DQE luettelee hintansa, esim. 2.3"
+    }
   },
   "boq_pricing": {
     "buildup_has_resources": {

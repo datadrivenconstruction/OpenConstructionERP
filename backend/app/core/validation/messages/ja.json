@@ -1165,7 +1165,11 @@
     "boq_budget_no_positions": "数量表に項目がありません。予算化するものがありません。",
     "boq_fix_unit_rate_required": "負でない 'unit_rate' パラメータが必要です",
     "levy_code_taken": "このコードの賦課金はすでにカタログにあります。",
-    "role_required": "この操作には {role} 以上のロールが必要です"
+    "role_required": "この操作には {role} 以上のロールが必要です",
+    "file_type_not_allowed": "このファイル形式は許可されていません。",
+    "unknown_role": "不明なロール {role}。",
+    "menu_not_found": "会社にはまだメニューがありません。",
+    "menu_file_too_large": "ファイルが大きすぎるためメニューとして扱えません。"
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -3187,6 +3191,24 @@
     "rate_limited": "短時間に AI へのリクエストが多すぎます。1 分ほど待ってから、もう一度お試しください。",
     "provider_limit": "AI サービスは現在、利用上限に達しています。数分後にもう一度お試しください。繰り返し発生する場合は ERP 管理者にお知らせください。",
     "key_refused": "AI プロバイダーが設定に保存された API キーを拒否しました。設定 > AI を開き、キーを確認してください。"
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "請求書にTVAの行がありません",
+      "suggestion": "小計の後にTVAを独立した行として追加してください。建設工事は18 %です"
+    },
+    "tva_rate_known": {
+      "fail": "TVA行は{percent} %を課していますが、標準税率18 %でも軽減税率10 %でもありません",
+      "suggestion": "TVA行を18 %にしてください。Code general des impotsが軽減税率を認める場合は10 %にします"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: 金額{amount}に小数部がありますが、CFAフランには補助単位がありません",
+      "suggestion": "金額をフランの整数に丸めてください"
+    },
+    "dqe_item_numbering": {
+      "fail": "項目{ordinal}が章.項目の形式で番号付けされていません(例: 1.1 や 2.3.1)",
+      "suggestion": "DQEが単価を並べる形式に従い、単価付きの各行に章と項目で番号を付けてください(例: 2.3)"
+    }
   },
   "boq_pricing": {
     "buildup_has_resources": {

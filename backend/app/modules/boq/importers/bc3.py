@@ -698,6 +698,22 @@ class BC3Importer:
                 is_section=True,
             )
 
+        def note_sheet_mismatch(ref: str, file_total: float, lines: list[dict[str, Any]]) -> None:
+            """The file's ~M total stays the quantity; a sheet that sums differently is flagged."""
+            total = _sheet_total(lines, decimals)
+            tolerance = 0.51 * 10 ** -(decimals if decimals is not None else 2)
+            if abs(total - file_total) > tolerance:
+                result.fidelity.append(
+                    {
+                        "severity": "warning",
+                        "kind": "parser_warning",
+                        "field": "measurement",
+                        "position_ref": ref,
+                        "original": _num(file_total),
+                        "written": _num(total),
+                    }
+                )
+
         def item_row(
             code: str, quantity: float | None, measured: dict[str, Any] | None, section: str | None
         ) -> ImportedPosition | None:
@@ -731,6 +747,19 @@ class BC3Importer:
             if ext_text and ext_text != description:
                 metadata["bc3_extended_text"] = ext_text
             resources = _component_resources(components.get(code, []), concepts)
+            for child_code, res_m in measured_children.get(code, []):
+                res_lines = _measurement_lines(res_m["blob"])
+                target = next((r for r in resources if r["code"] == child_code), None)
+                if target is None:
+                    continue
+                target["measurement"] = {
+                    "quantity": res_m["qty"],
+                    "lines": [{k: v for k, v in ln.items() if k != "has_dimensions"} for ln in res_lines],
+                    "source": "bc3",
+                }
+                attached_components.add((code, child_code))
+                if res_lines:
+                    note_sheet_mismatch(f"{code}\\{child_code}", res_m["qty"], res_lines)
             if resources:
                 metadata["resources"] = resources
             if lines:
@@ -738,18 +767,7 @@ class BC3Importer:
                 metadata["measurement"] = {"unit": unit, "lines": sheet, "source": "bc3"}
                 if decimals is not None:
                     metadata["measurement"]["row_decimals"] = decimals
-                total = _sheet_total(lines, decimals)
-                if abs(total - qty) > max(0.05, 0.001 * abs(qty)):
-                    result.fidelity.append(
-                        {
-                            "severity": "warning",
-                            "kind": "parser_warning",
-                            "field": "measurement",
-                            "position_ref": code,
-                            "original": _num(qty),
-                            "written": _num(total),
-                        }
-                    )
+                note_sheet_mismatch(code, qty, lines)
             return ImportedPosition(
                 description=description,
                 ordinal=code,
@@ -762,6 +780,11 @@ class BC3Importer:
             )
 
         measured_pair = {(resolve(p), resolve(c)): m for (p, c), m in measurements.items()}
+        measured_children: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+        for (mp, mc), m in measured_pair.items():
+            if mp in concepts and not is_section(mp) and not is_root(mp):
+                measured_children.setdefault(mp, []).append((mc, m))
+        attached_components: set[tuple[str, str]] = set()
         by_parent: dict[str, list[tuple[str, float, float]]] = {}
         for parent_code, kids in components.items():
             by_parent.setdefault(resolve(parent_code), []).extend(kids)
@@ -847,7 +870,11 @@ class BC3Importer:
                     "written": None,
                 }
             )
-        nested = sum(1 for (p, c) in measured_pair if p in concepts and not is_section(p) and not is_root(p))
+        nested = sum(
+            1
+            for (p, c) in measured_pair
+            if p in concepts and not is_section(p) and not is_root(p) and (p, c) not in attached_components
+        )
         if nested:
             result.fidelity.append(
                 {

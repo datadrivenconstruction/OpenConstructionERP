@@ -1,0 +1,27 @@
+# Senegal Construction Pack - first-login onboarding wizard.
+version: 2
+locale: fr
+title: "Bienvenue dans OpenConstructionERP - Sénégal"
+subtitle: "Trois étapes pour aligner l'espace de travail sur la pratique sénégalaise : identification de l'entreprise, type de client, monnaie et TVA."
+
+steps:
+  - id: company_profile
+    title: "Votre entreprise"
+    body: "Ces mentions figurent sur les bordereaux, les décomptes et les factures."
+    fields:
+      - { key: company_name, label: "Raison sociale", type: text, required: true }
+      - { key: ninea, label: "NINEA", type: text, required: false, placeholder: "0012345672G3", help: "Numéro d'identification national des entreprises et associations, mentionné sur les factures." }
+      - { key: rccm, label: "RCCM", type: text, required: false, placeholder: "SN-DKR-2015-B-1234", help: "Registre du commerce et du crédit mobilier (OHADA)." }
+
+  - id: contract_type
+    title: "Type de client"
+    body: "Un marché public suit le Code des marchés publics : DQE, BPU, décomptes provisoires. Un marché privé suit ses propres clauses."
+    fields:
+      - { key: works_in_public_procurement, label: "Nous réalisons des travaux publics", type: checkbox, default: false, help: "Affiche les références du Code des marchés publics. Aucun chiffre n'est imposé." }
+      - { key: monthly_statements, label: "Décompte provisoire mensuel", type: checkbox, default: true }
+
+  - id: money
+    title: "Monnaie et TVA"
+    body: "Franc CFA (XOF), sans décimales. La TVA est de 18 % et figure sur une ligne distincte du bordereau."
+    fields:
+      - { key: currency, label: "Monnaie", type: select, required: true, default: "XOF (F CFA)", options: ["XOF (F CFA)", "EUR (€) - parité fixe 655,957", "USD ($) - contrats libellés en dollars"] }

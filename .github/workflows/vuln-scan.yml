@@ -1,0 +1,67 @@
+name: Daily vulnerability scan
+
+# Looks up the locked dependencies of the three shipped components in the OSV
+# database and writes what it finds to the job summary. It opens no issue, no pull
+# request and no advisory: the result is for the maintainers only. A finding turns
+# the run red so it shows in the Actions list; Dependabot keeps doing the updates.
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  osv:
+    name: OSV scan of lockfiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+
+      - name: Install osv-scanner (pinned)
+        run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
+
+      - name: Scan
+        run: |
+          set +e
+          # backend: the lock the desktop sidecar ships; frontend and desktop:
+          # their lockfiles. The npm production-only view follows in the next step.
+          "$(go env GOPATH)/bin/osv-scanner" scan source \
+            --lockfile requirements.txt:backend/requirements-desktop.lock \
+            --lockfile package-lock.json:frontend/package-lock.json \
+            --lockfile Cargo.lock:desktop/src-tauri/Cargo.lock \
+            --format markdown --output-file osv.md
+          code=$?
+          {
+            echo "### Dependency vulnerabilities on main, $(date -u +%F)"
+            echo
+            if [ "$code" -eq 0 ]; then
+              echo "No known vulnerabilities in the locked dependencies."
+            elif [ "$code" -eq 1 ]; then
+              cat osv.md
+            else
+              echo "osv-scanner failed with exit code $code, see the step log."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+
+      - name: Production npm dependencies
+        if: always()
+        working-directory: frontend
+        run: |
+          set +e
+          npm audit --package-lock-only --omit=dev --audit-level=low > ../npm-audit.txt 2>&1
+          code=$?
+          {
+            echo
+            echo "### npm audit, production dependencies"
+            echo
+            echo '```'
+            cat ../npm-audit.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"

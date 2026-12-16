@@ -41,6 +41,7 @@ const NO_MODULE: Record<string, string> = {
   '/templates/:templateId': 'BOQ template editor',
   '/settings': 'user and platform settings',
   '/about': 'product information',
+  '/about/ai': 'product information',
   '/how-it-works': 'product information',
   '/inside': 'product information',
   '/courses': 'learning area',

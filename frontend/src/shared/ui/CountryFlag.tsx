@@ -243,6 +243,9 @@ const FLAGS: Record<string, string> = {
   // NG — Nigeria (green-white-green vertical)
   ng: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6 3"><rect width="2" height="3" fill="#008753"/><rect x="2" width="2" height="3" fill="#fff"/><rect x="4" width="2" height="3" fill="#008753"/></svg>`,
 
+  // SN — Senegal (green-yellow-red vertical with a green star)
+  sn: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 6"><rect width="3" height="6" fill="#00853F"/><rect x="3" width="3" height="6" fill="#FDEF42"/><rect x="6" width="3" height="6" fill="#E31B23"/><polygon points="4.50,2.05 4.72,2.69 5.40,2.71 4.86,3.12 5.06,3.77 4.50,3.38 3.94,3.77 4.14,3.12 3.60,2.71 4.28,2.69" fill="#00853F"/></svg>`,
+
   // EG — Egypt (red-white-black horizontal, gold eagle emblem simplified)
   eg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 6"><rect width="9" height="2" fill="#CE1126"/><rect y="2" width="9" height="2" fill="#fff"/><rect y="4" width="9" height="2" fill="#000"/><ellipse cx="4.5" cy="3" rx="0.6" ry="0.75" fill="#C09300"/></svg>`,
 

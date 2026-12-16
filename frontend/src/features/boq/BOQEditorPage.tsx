@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { resourceTypeOf } from '@/features/costs/resourceTypes';
 import { useProjectUnitSystem } from '../projects/ProjectUnitSystemCard';
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -4152,6 +4153,7 @@ export function BOQEditorPage() {
       // ambiguity. Variant marker travels on the resource entry so the
       // backend `_stamp_resource_variant_snapshots` freezes the rate.
       const components = item.components || [];
+      const itemResourceType = resourceTypeOf(item) || undefined;
       let newResources: Array<Record<string, unknown>>;
 
       // Cache the full variant catalog on the resource so the BOQ row's
@@ -4252,7 +4254,7 @@ export function BOQEditorPage() {
               return {
                 name: c.name,
                 code: c.code || '',
-                type: c.type || 'other',
+                type: c.type || itemResourceType || 'other',
                 unit: c.unit,
                 quantity: c.quantity,
                 unit_rate: c.unit_rate,
@@ -4268,7 +4270,7 @@ export function BOQEditorPage() {
               };
             })
           : [{
-              name: item.description, code: item.code, type: 'material',
+              name: item.description, code: item.code, type: itemResourceType ?? 'material',
               unit: item.unit, quantity: 1, unit_rate: item.rate,
               total: item.rate,
               // No variant marker here, but we still cache the variants if
@@ -5088,10 +5090,19 @@ export function BOQEditorPage() {
       const pos = boq?.positions.find((p) => p.id === positionId);
       if (!pos) return;
       const components = item.components || [];
+      const itemResourceType = resourceTypeOf(item) || undefined;
       const resources = components.map((c) => ({
-        name: c.name, code: c.code || '', type: c.type || 'other',
+        name: c.name, code: c.code || '', type: c.type || itemResourceType || 'other',
         unit: c.unit, ...catalogComponentAmounts(c),
       }));
+      // A typed single-line item (no breakdown) keeps its labour / material /
+      // equipment type as one resource at its rate.
+      if (resources.length === 0 && itemResourceType) {
+        resources.push({
+          name: item.description, code: item.code, type: itemResourceType,
+          unit: item.unit, quantity: 1, unit_rate: Number(item.rate) || 0, total: Number(item.rate) || 0,
+        });
+      }
       // Picked from another item, the old link and price-list block go; the
       // server copies the new item's block from the link.
       const newMeta = repointedMetadata(pos.metadata, item);

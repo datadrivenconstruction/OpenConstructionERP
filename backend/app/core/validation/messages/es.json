@@ -1183,7 +1183,11 @@
     "boq_budget_no_positions": "El presupuesto no tiene partidas: nada que presupuestar.",
     "boq_fix_unit_rate_required": "Se requiere un parámetro 'unit_rate' no negativo",
     "levy_code_taken": "Ya existe en el catálogo un cargo con este código.",
-    "role_required": "Esta acción requiere el rol {role} o superior"
+    "role_required": "Esta acción requiere el rol {role} o superior",
+    "file_type_not_allowed": "El tipo de archivo no está permitido.",
+    "unknown_role": "Rol desconocido {role}.",
+    "menu_not_found": "La empresa aún no tiene menú.",
+    "menu_file_too_large": "El archivo es demasiado grande para ser un menú."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -3187,6 +3191,24 @@
     "rate_limited": "Ha enviado demasiadas solicitudes de IA en poco tiempo. Espere aproximadamente un minuto y vuelva a intentarlo.",
     "provider_limit": "El servicio de IA ha alcanzado su límite de uso por ahora. Vuelva a intentarlo en unos minutos; si sigue ocurriendo, avise a su administrador del ERP.",
     "key_refused": "El proveedor de IA rechazó la clave de API guardada en sus ajustes. Abra Ajustes > IA y compruebe la clave."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "La factura no incluye línea de TVA",
+      "suggestion": "Añada el TVA como línea propia tras el subtotal, al 18 % para obras de construcción"
+    },
+    "tva_rate_known": {
+      "fail": "La línea de TVA aplica {percent} %, que no es ni el tipo general del 18 % ni el reducido del 10 %",
+      "suggestion": "Fije la línea de TVA en 18 %, o en 10 % donde el Code general des impots permita el tipo reducido"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: el importe {amount} tiene parte decimal, pero el franco CFA no tiene subunidad",
+      "suggestion": "Redondee el importe a un número entero de francos"
+    },
+    "dqe_item_numbering": {
+      "fail": "La partida {ordinal} no está numerada capítulo.partida (como 1.1 o 2.3.1)",
+      "suggestion": "Numere cada línea valorada por capítulo y partida, como un DQE lista sus precios, por ejemplo 2.3"
+    }
   },
   "boq_pricing": {
     "buildup_has_resources": {

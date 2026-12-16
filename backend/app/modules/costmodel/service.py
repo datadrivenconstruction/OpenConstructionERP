@@ -50,6 +50,7 @@ from app.modules.costmodel.schemas import (
     BudgetLineCreate,
     BudgetLineUpdate,
     BudgetSummary,
+    BudgetSyncStatus,
     CashFlowCreate,
     CashFlowData,
     CashFlowPeriod,
@@ -1617,6 +1618,15 @@ class CostModelService:
             earned,
         )
         return await self.budget_repo.get_by_id(line_id)
+
+    async def budget_sync_status(self, project_id: uuid.UUID, boq_id: uuid.UUID) -> BudgetSyncStatus:
+        """Count the bill's positions with and without a budget line, without writing anything."""
+        from app.modules.boq.repository import PositionRepository
+
+        positions, _ = await PositionRepository(self.session).list_for_boq(boq_id, limit=10000)
+        existing = await self.budget_repo.existing_position_ids(project_id)
+        wired = sum(1 for pos in positions if pos.id in existing)
+        return BudgetSyncStatus(boq_id=boq_id, positions=len(positions), wired=wired, unwired=len(positions) - wired)
 
     async def generate_budget_from_boq(self, project_id: uuid.UUID, boq_id: uuid.UUID) -> list[BudgetLine]:
         """Auto-generate budget lines from BOQ positions.

@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation, useMatch } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { openAiPanel } from '@/shared/lib/actions/askAi';
-import { Search, ChevronDown, ChevronRight, LogOut, User, Settings, Menu, MessageSquarePlus, FolderOpen, CheckCircle2, XCircle, Bug, BookOpen, Loader2, Upload, HelpCircle, GraduationCap, Mail, ExternalLink, Github, Sun, Moon, Monitor, Globe, Sparkles, Clock } from 'lucide-react';
+import { Search, ChevronDown, ChevronRight, LogOut, User, Settings, Menu, MessageSquarePlus, FolderOpen, CheckCircle2, XCircle, Bug, BookOpen, Loader2, Upload, HelpCircle, GraduationCap, Mail, ExternalLink, Github, Sun, Moon, Monitor, Globe, Sparkles, Clock, SlidersHorizontal } from 'lucide-react';
+import { useMenuStudioStore } from '@/features/menu-studio/useMenuStudioStore';
+import { normalizeRole } from '@/shared/lib/roles';
 import clsx from 'clsx';
 import { SUPPORTED_LANGUAGES, getLanguageByCode, changeLanguage } from '../i18n';
 import { sortLanguagesByName } from '@/shared/lib/languageOrder';
@@ -231,6 +233,7 @@ export const TITLE_I18N_MAP: Record<string, string> = {
   'E-invoice Clearance': 'nav.einvoice_clearance',
   'Settings': 'nav.settings',
   'About': 'nav.about',
+  'AI in this product': 'ai_transparency.title',
   'Not Found': 'error.not_found',
 
   /* The map had grown to cover about half the routes, and the half it missed
@@ -1659,6 +1662,8 @@ function UserMenu() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
+  const isAdminRole = normalizeRole(useAuthStore((s) => s.userRole)) === 'admin';
+  const openMenuStudio = useMenuStudioStore((s) => s.openStudio);
   const userEmail = useAuthStore((s) => s.userEmail);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -1755,6 +1760,15 @@ function UserMenu() {
           >
             <Settings size={14} className="text-content-tertiary" />
             {t('nav.settings', 'Settings')}
+          </button>
+          <button
+            role="menuitem"
+            data-testid="profile-customize-menu"
+            onClick={() => { setOpen(false); openMenuStudio(isAdminRole ? 'company' : 'mine'); }}
+            className="flex w-full items-center gap-2 px-3 py-2 text-sm text-content-primary hover:bg-surface-secondary transition-colors"
+          >
+            <SlidersHorizontal size={14} className="text-content-tertiary" />
+            {t('menu_studio.customize', 'Customize menu')}
           </button>
           <div className="my-1 border-t border-border-light" role="separator" />
           <button

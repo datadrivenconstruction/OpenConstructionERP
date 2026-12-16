@@ -931,6 +931,7 @@ class FinanceService:
                 },
                 exclude_invoice_id=None,
             )
+        await self._require_project_documents(data.project_id, data.document_ids)
         actor = _actor_uuid(user_id)
         now = _utcnow_iso()
 
@@ -957,6 +958,8 @@ class FinanceService:
             status=data.status,
             payment_terms_days=data.payment_terms_days,
             notes=data.notes,
+            category=data.category,
+            document_ids=[str(d) for d in data.document_ids],
             created_by=uuid.UUID(user_id) if user_id else None,
             metadata_=data.metadata,
         )
@@ -1056,6 +1059,7 @@ class FinanceService:
         project_ids: set[uuid.UUID] | None = None,
         direction: str | None = None,
         invoice_status: str | None = None,
+        category: str | None = None,
         legal_entity_id: uuid.UUID | None = None,
         limit: int = 50,
         offset: int = 0,
@@ -1080,9 +1084,33 @@ class FinanceService:
             project_ids=project_ids,
             direction=direction,
             status=invoice_status,
+            category=category,
             limit=limit,
             offset=offset,
         )
+
+    async def _require_project_documents(self, project_id: uuid.UUID, document_ids: Sequence[Any]) -> None:
+        """Refuse attachments that are not documents of the invoice's own project."""
+        wanted = {uuid.UUID(str(d)) for d in document_ids}
+        if not wanted:
+            return
+        from app.modules.documents.models import Document
+
+        found = set(
+            (
+                await self.session.execute(
+                    select(Document.id).where(Document.id.in_(wanted), Document.project_id == project_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        missing = sorted(str(d) for d in wanted - found)
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"document_ids reference documents that do not belong to this project: {missing}",
+            )
 
     async def update_invoice(
         self,
@@ -1257,6 +1285,12 @@ class FinanceService:
             elif new_status == "pending":
                 fields["submitted_by"] = _actor_uuid(actor_id)
                 fields["submitted_at"] = _utcnow_iso()
+
+        if fields.get("document_ids") is not None:
+            await self._require_project_documents(invoice.project_id, fields["document_ids"])
+            fields["document_ids"] = [str(d) for d in fields["document_ids"]]
+        elif "document_ids" in fields:
+            del fields["document_ids"]  # null means "unchanged"; [] detaches
 
         if fields:
             await self.invoices.update(invoice_id, **fields)

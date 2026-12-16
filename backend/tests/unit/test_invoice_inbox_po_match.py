@@ -164,6 +164,9 @@ class _FakeSession:
     async def execute(self, _stmt: Any) -> _Rows:
         return _Rows(list(self.cost_lines.items()))
 
+    async def scalar(self, _stmt: Any) -> Any:
+        return next(iter(self.cost_lines.values()), None)
+
     @asynccontextmanager
     async def begin_nested(self):
         yield
@@ -185,6 +188,7 @@ def _row(**kw: Any) -> SimpleNamespace:
         "invoice_number": "R-118",
         "currency_code": "EUR",
         "booking_cost_code": "03.10",
+        "booking_project_id": None,
         "line_items": [],
         "metadata_": {},
         "purchase_order_id": None,
