@@ -6,6 +6,7 @@ import json
 import re
 import uuid
 from datetime import datetime
+from typing import Any
 
 SYSTEM_PROMPT = """\
 You are the **OpenConstructionERP AI Assistant** - an expert construction-cost \
@@ -265,3 +266,21 @@ def build_context_block(
             "honest confidence; the person confirms before it runs."
         )
     return "\n".join(lines) + "\n"
+
+
+_LEVEL_TEXT = {
+    "read_only": "Answer and explain only: do not call any propose_* tool.",
+    "measure": "You may propose measurements only; do not propose any other change.",
+    "measure_and_boq": "You may propose measurements and bill of quantities positions only.",
+}
+
+
+def company_prompt_block(cfg: dict[str, Any]) -> str:
+    """The company's standing chat instructions and the change level it allows."""
+    from app.modules.ai.assistant_settings import instructions_block  # noqa: PLC0415 - optional module
+
+    text = instructions_block(cfg, "document_chat")
+    level = (cfg.get("document_chat") or {}).get("allowed_actions", "all")
+    if level in _LEVEL_TEXT:
+        text += f"\n{_LEVEL_TEXT[level]}\n"
+    return text

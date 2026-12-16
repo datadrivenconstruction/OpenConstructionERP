@@ -42,7 +42,12 @@ from app.modules.erp_chat.context_providers import (
     resolve_document,
 )
 from app.modules.erp_chat.models import ChatMessage, ChatSession, ChatTurnFeedback
-from app.modules.erp_chat.prompts import SYSTEM_PROMPT, SYSTEM_PROMPT_NO_TOOLS, build_context_block
+from app.modules.erp_chat.prompts import (
+    SYSTEM_PROMPT,
+    SYSTEM_PROMPT_NO_TOOLS,
+    build_context_block,
+    company_prompt_block,
+)
 from app.modules.erp_chat.schemas import ChatDocumentContext, StreamChatRequest
 from app.modules.erp_chat.tools import (
     TOOL_DEFINITIONS,
@@ -333,6 +338,7 @@ class ERPChatService:
         # provider call made outside a turn sends the bare prompts.
         self._system_prompt = SYSTEM_PROMPT
         self._system_prompt_no_tools = SYSTEM_PROMPT_NO_TOOLS
+        self._company_cfg: dict[str, Any] | None = None
 
     def _record_turn_metrics(
         self,
@@ -513,6 +519,14 @@ class ERPChatService:
 
     # ── Request context and mid-turn commits ─────────────────────────────
 
+    async def _company_block(self) -> str:
+        """Company instructions and the allowed change level, appended to the system prompt."""
+        from app.modules.ai import assistant_settings  # noqa: PLC0415 - optional module
+
+        cfg = await assistant_settings.load(self.session)
+        self._company_cfg = cfg["document_chat"]
+        return company_prompt_block(cfg)
+
     async def _resolve_turn_context(self, user_id: str, request: StreamChatRequest) -> _TurnContext:
         """The page, language and open project of this request, the project checked against access.
 
@@ -639,6 +653,7 @@ class ERPChatService:
                     else None
                 ),
             )
+            context_block += await self._company_block()
             self._system_prompt = SYSTEM_PROMPT + context_block
             self._system_prompt_no_tools = SYSTEM_PROMPT_NO_TOOLS + context_block
             # One batch per user turn: the proposals of this turn share it, so
@@ -685,6 +700,8 @@ class ERPChatService:
             # 3. Resolve AI provider
             try:
                 provider, api_key, preferred_model = await self._resolve_ai(user_id)
+                # A person's own model wins; otherwise the company's document chat model.
+                preferred_model = preferred_model or (self._company_cfg or {}).get("model") or None
             except ValueError as exc:
                 yield _sse("error", {"message": str(exc)})
                 yield _sse("done", {})

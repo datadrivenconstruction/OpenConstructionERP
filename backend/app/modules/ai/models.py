@@ -152,3 +152,18 @@ class AITenantSettings(Base):
 
     def __repr__(self) -> str:
         return f"<AITenantSettings {self.provider}/{self.model}>"
+
+
+class AIAssistantSettings(Base):
+    """Company behaviour of the document chat and the AI takeoff (one row, ``scope='default'``).
+
+    ``config`` holds the two blocks (``document_chat``, ``ai_takeoff``) as a document so the
+    shape can grow without a migration; ``history`` keeps earlier versions for undo.
+    """
+
+    __tablename__ = "oe_ai_assistant_settings"
+
+    scope: Mapped[str] = mapped_column(String(32), nullable=False, unique=True, default="default")
+    config: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    history: Mapped[list[Any]] = mapped_column(JSON, nullable=False, default=list)
+    updated_by: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
