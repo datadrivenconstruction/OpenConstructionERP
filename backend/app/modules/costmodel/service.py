@@ -3647,6 +3647,26 @@ class LabourActualsService:
                 return line
         return None
 
+    async def _lock_labour_line(self, line: BudgetLine) -> BudgetLine:
+        """Take the line's row lock for the rest of the transaction and re-read it.
+
+        Posting and reversal both read ``metadata_`` (the replay keys, the
+        reversed-before-posted memory), change it and write the whole value
+        back. Two handlers on one project run as concurrent tasks, so without
+        the lock the second one writes over the first one's keys. The lock
+        makes the second wait for the first to commit and read what it left.
+        SQLite has no row locks and ignores it; PostgreSQL honours it.
+        """
+        from sqlalchemy import select
+
+        stmt = (
+            select(BudgetLine)
+            .where(BudgetLine.id == line.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return (await self.session.execute(stmt)).scalar_one()
+
     async def _get_or_create_labour_line(self, project_id: uuid.UUID) -> BudgetLine:
         """Find (or create) the single auto-maintained labour budget line."""
         existing = await self._find_labour_line(project_id)
@@ -3851,6 +3871,7 @@ class LabourActualsService:
         line = await self._find_labour_line(project_id)
         if line is None:
             return Decimal("0")  # nothing was ever posted here
+        line = await self._lock_labour_line(line)
 
         md = dict(line.metadata_) if isinstance(line.metadata_, dict) else {}
         applied = md.get("applied_events")
@@ -3858,6 +3879,27 @@ class LabourActualsService:
             applied = []
         event_key = f"{report_id}:reversed"
         if event_key in applied:
+            return Decimal("0")
+
+        if not any(str(key).startswith(f"{reverses_id}:") for key in applied):
+            # The original's event has not reached the line. Handlers run as
+            # separate tasks, so a reversal published right after its approval
+            # can win the race. Crediting now would take money off other
+            # documents (floored at zero), and the original would then post in
+            # full; instead remember the pair, so the original is dropped when
+            # it arrives and the two net to nothing.
+            tombstones = md.get("reversed_before_posted")
+            tombstones = tombstones if isinstance(tombstones, list) else []
+            md["reversed_before_posted"] = [*tombstones, reverses_id]
+            md["applied_events"] = [*applied, event_key]
+            await self.budget_repo.update_fields(line.id, metadata_=md)
+            logger.info(
+                "Labour reversal: project=%s reversal=%s of=%s arrived before the original posted, "
+                "the original will be dropped",
+                project_id,
+                report_id,
+                reverses_id,
+            )
             return Decimal("0")
 
         refundable, foreign = await self._release_worker_days(
@@ -3968,7 +4010,7 @@ class LabourActualsService:
         if amount <= 0:
             return Decimal("0")
 
-        line = await self._get_or_create_labour_line(project_id)
+        line = await self._lock_labour_line(await self._get_or_create_labour_line(project_id))
         md = dict(line.metadata_) if isinstance(line.metadata_, dict) else {}
         applied = md.get("applied_events")
         if not isinstance(applied, list):
@@ -3976,6 +4018,15 @@ class LabourActualsService:
         event_key = f"{report_id}:{status_value}"
         if event_key in applied:
             return Decimal("0")  # already counted
+        if report_id in (md.get("reversed_before_posted") or []):
+            # Its reversal got here first and is already on the line: posting it now
+            # would leave a cost that nothing reverses.
+            md["applied_events"] = [*applied, event_key]
+            await self.budget_repo.update_fields(line.id, metadata_=md)
+            logger.info(
+                "Labour actuals: project=%s report=%s was reversed before it posted, dropped", project_id, report_id
+            )
+            return Decimal("0")
 
         countable, skipped = await self._claim_worker_days(
             project_id,

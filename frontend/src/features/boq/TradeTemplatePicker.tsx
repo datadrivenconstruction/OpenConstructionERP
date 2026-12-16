@@ -26,10 +26,11 @@ export function TradeTemplatePicker({ projectId, country, onCreated }: TradeTemp
   const [selected, setSelected] = useState<TradeTemplate | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const { data: templates = [], isLoading } = useQuery({
+  const { data: templatePage, isLoading } = useQuery({
     queryKey: ['boq-trade-templates', country ?? ''],
     queryFn: () => estimateToolsApi.tradeTemplates(country),
   });
+  const templates = templatePage?.items ?? [];
 
   const create = async () => {
     if (!selected || busy) return;

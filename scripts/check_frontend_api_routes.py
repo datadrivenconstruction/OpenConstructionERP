@@ -94,8 +94,20 @@ HELPER_METHODS = {
 }
 # Callees that send the URL exactly as given, without request()'s "/api".
 RAW_URL_CALLEES = frozenset(
-    {"fetch", "fetchWithAuth", "downloadWithAuth", "window.open", "EventSource", "WebSocket", "href", "src"}
+    {
+        "fetch",
+        "fetchWithAuth",
+        "downloadWithAuth",
+        "window.open",
+        "EventSource",
+        "WebSocket",
+        "href",
+        "src",
+        "trackedUpload",
+    }
 )
+# Raw-URL callees that always send one method; the URL is their ``url`` option, not their first argument.
+RAW_URL_METHODS = {"trackedUpload": "POST"}
 # Of those, the ones the browser requests on its own: no code runs to add an
 # Authorization header, so a route that reads only the bearer header answers
 # 401 to every user. Verdict AUTH.
@@ -120,10 +132,7 @@ NAVIGATION_CALLEES = frozenset({"href", "src", "window.open", "EventSource"})
 # the revision file URL in data/workspace.ts handed to the viewer; every call built on them is checked in full.
 # 264: the BOQ image URL builder (boq/positionImageApi.ts) returns a string for an AuthImage src; there is no call
 # to hand it to, and the route it names exists.
-# 270: the upload routes of the shared tracked upload (documents, file manager, CAD columns, takeoff PDF) are
-# passed as the `url` option of trackedUpload(), not as a call argument, and the AI takeoff and price round
-# clients keep their route base in a const; every route they reach exists.
-MAX_PREFIX_ONLY = 270
+MAX_PREFIX_ONLY = 264
 
 # Known unmatched calls that are right as they are. Key format:
 #   "<VERDICT> <METHOD|*> <path as written> @ <file under frontend/src>"
@@ -290,6 +299,38 @@ def _callee_at(text: str, paren: int) -> str | None:
     return m.group(1) if m else None
 
 
+_URL_OPTION_RE = re.compile(r"\burl\s*:\s*(?:[\w.]+\s*\?\?\s*)?$")
+
+
+def _url_option_callee(text: str, start: int) -> str | None:
+    """``trackedUpload`` when the literal at ``start`` is the ``url:`` option of its options object."""
+    if not _URL_OPTION_RE.search(text[max(0, start - 40) : start]):
+        return None
+    depth: list[str] = []
+    j = start - 1
+    lowest = max(0, start - 2000)
+    while j >= lowest:
+        c = text[j]
+        if c in _CLOSERS:
+            depth.append(_CLOSERS[c])
+        elif c in "([{":
+            if depth:
+                if depth.pop() != c:
+                    return None
+            elif c == "{":
+                k = j - 1
+                while k >= 0 and text[k].isspace():
+                    k -= 1
+                if k >= 0 and text[k] == "(":
+                    callee = _callee_at(text, k)
+                    return callee if callee in RAW_URL_METHODS else None
+                return None
+            else:
+                return None
+        j -= 1
+    return None
+
+
 def _enclosing_call(text: str, start: int) -> str | None:
     """The callee a literal at ``start`` is the first argument of, or None.
 
@@ -416,7 +457,7 @@ def extract_calls(text: str, rel: str) -> tuple[list[Call], int]:
                 merged.append((k, v))
         before = text[max(0, start - 160) : start]
         attr = _ATTR_RE.search(before)
-        callee = attr.group(1) if attr else _enclosing_call(text, start)
+        callee = attr.group(1) if attr else _enclosing_call(text, start) or _url_option_callee(text, start)
         head = merged[0][1]
         # A versioned path anywhere, an unversioned one under /api/ (/api/system/status),
         # or any path handed to a request helper, which puts /api in front of it.
@@ -438,7 +479,7 @@ def extract_calls(text: str, rel: str) -> tuple[list[Call], int]:
                 Call(
                     file=rel,
                     line=line,
-                    method=HELPER_METHODS.get(user) if user else None,
+                    method=(HELPER_METHODS.get(user) or RAW_URL_METHODS.get(user)) if user else None,
                     callee=user,
                     parts=merged,
                     concat=concat,
