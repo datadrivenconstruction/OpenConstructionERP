@@ -549,6 +549,11 @@ class TakeoffMeasurementResponse(BaseModel):
     drawing_title: str | None = None
     drawing_revision: str | None = None
     is_deduction: bool = False
+    # AI proposals stay "proposed" until a human accepts them; the viewer keeps
+    # them off totals, legend and BOQ export while they are.
+    source: str | None = None
+    review_status: str | None = None
+    confidence: float | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_by: str = ""
     created_at: datetime
