@@ -143,6 +143,32 @@ class TestVectorDensityGuard:
         assert result["pages"][0]["text"] == "DENSE PAGE TEXT"
         assert result["pages"][0]["tables"] == []
 
+    def test_drawing_sheet_text_comes_from_pdfium_without_layout_pass(self, monkeypatch, tmp_path):
+        """A sheet above the drawing object limit is read by PDFium, never laid out by pdfminer."""
+        import pypdfium2 as pdfium
+
+        from app.modules.takeoff import pdf_extract_worker as worker
+
+        doc = pdfium.PdfDocument.new()
+        page = doc.new_page(612, 792)
+        page.close()
+        pdf = tmp_path / "sheet.pdf"
+        doc.save(str(pdf))
+        doc.close()
+
+        monkeypatch.setattr(worker, "scan_pages_with_pdfium", lambda _p, _n: [(9_999, 'SCALE: 1/4" = 1\'-0"')])
+        monkeypatch.setattr(worker, "page_object_count", lambda _page: pytest.fail("layout pass must be skipped"))
+
+        result = extract_pdf_data(str(pdf), None)
+
+        assert result["pages"][0]["text"] == 'SCALE: 1/4" = 1\'-0"'
+        assert result["pages"][0]["tables"] == []
+
+    def test_pdfium_scan_counts_objects_and_reads_text(self, tmp_path):
+        from app.modules.takeoff.pdf_extract_worker import scan_pages_with_pdfium
+
+        assert scan_pages_with_pdfium(str(tmp_path / "missing.pdf"), 1) is None
+
     def test_extract_uses_tables_on_sparse_page(self, monkeypatch, tmp_path):
         """A sparse page still runs extract_tables and preserves the result."""
         import sys

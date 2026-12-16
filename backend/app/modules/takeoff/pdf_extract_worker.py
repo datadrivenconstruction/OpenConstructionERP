@@ -65,6 +65,7 @@ logger = logging.getLogger(__name__)
 # allocation spike that OOM-killed the API process. Text extraction on the
 # same page is cheap and safe, so a dense page still yields its text.
 VECTOR_DENSITY_LIMIT = 50_000
+DRAWING_OBJECT_LIMIT = 5_000
 
 _DEFAULT_PARSE_MEM_MB = 1536
 _MIN_PARSE_MEM_MB = 256
@@ -148,6 +149,65 @@ def page_object_count(page: object) -> int:
         except TypeError:
             continue
     return total
+
+
+def _drawing_object_limit() -> int:
+    """PDFium page-object count above which a page is treated as a drawing sheet.
+
+    Reads ``OE_TAKEOFF_DRAWING_OBJECTS`` (default 5000). A drawing sheet's text
+    is read through PDFium, because pdfminer's layout pass over tens of
+    thousands of path segments takes minutes per sheet; its tables stay
+    available on demand through the extract-tables endpoint.
+    """
+    raw = os.environ.get("OE_TAKEOFF_DRAWING_OBJECTS", "").strip()
+    try:
+        value = int(raw) if raw else DRAWING_OBJECT_LIMIT
+    except ValueError:
+        return DRAWING_OBJECT_LIMIT
+    return value if value > 0 else DRAWING_OBJECT_LIMIT
+
+
+def scan_pages_with_pdfium(pdf_path: str, limit: int) -> list[tuple[int, str]] | None:
+    """Count objects and read text of the first ``limit`` pages with PDFium.
+
+    PDFium does both in C, in well under a second for a ten-sheet set of
+    drawings, so the density decision no longer costs a full layout pass.
+
+    Args:
+        pdf_path: Path to the PDF file on disk.
+        limit: Number of leading pages to scan.
+
+    Returns:
+        One ``(object_count, text)`` pair per scanned page, or ``None`` when
+        PDFium cannot read the file (the caller then keeps the pdfplumber path).
+    """
+    try:
+        import pypdfium2 as pdfium
+        import pypdfium2.raw as pdfium_raw
+
+        doc = pdfium.PdfDocument(pdf_path)
+    except Exception:
+        return None
+    out: list[tuple[int, str]] = []
+    try:
+        for i in range(min(limit, len(doc))):
+            page = doc[i]
+            try:
+                count = int(pdfium_raw.FPDFPage_CountObjects(page.raw))
+                textpage = page.get_textpage()
+                try:
+                    text = textpage.get_text_range() or ""
+                finally:
+                    textpage.close()
+            finally:
+                page.close()
+            out.append((count, text.replace("\r\n", "\n")))
+    except Exception:
+        logger.warning("pdf_extract_worker: PDFium page scan failed", exc_info=True)
+        return None
+    finally:
+        doc.close()
+    return out
 
 
 def is_vector_dense(object_count: int, *, threshold: int = VECTOR_DENSITY_LIMIT) -> bool:
@@ -307,6 +367,8 @@ def extract_pdf_data(pdf_path: str, max_pages: int | None = None, *, filename: s
             all_pages = pdf.pages
             total = len(all_pages)
             limit = _resolve_page_limit(total, max_pages)
+            scan = scan_pages_with_pdfium(pdf_path, limit)
+            drawing_limit = _drawing_object_limit()
             pages: list[dict] = []
             empty = 0
             for i in range(limit):
@@ -314,7 +376,9 @@ def extract_pdf_data(pdf_path: str, max_pages: int | None = None, *, filename: s
                 page_text = ""
                 page_tables: list[list[list[str]]] = []
 
-                if is_vector_dense(page_object_count(page)):
+                if scan is not None and i < len(scan) and scan[i][0] > drawing_limit:
+                    page_text = scan[i][1]
+                elif is_vector_dense(page_object_count(page)):
                     # Dense CAD sheet: skip the table finder, keep the text.
                     text = page.extract_text()
                     if text:
