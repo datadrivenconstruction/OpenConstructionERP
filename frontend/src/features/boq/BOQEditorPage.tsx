@@ -105,7 +105,7 @@ import { levyAdjusted } from './markupLevy';
 import BOQGrid from './BOQGrid';
 import type { BOQGridHandle } from './BOQGrid';
 import { allResourcesExpanded, type ResourceExpansionState } from './resourceExpansion';
-import { BatchActionBar } from './BatchActionBar';
+import { BatchActionBar, type BatchFactorKind } from './BatchActionBar';
 import { planBatchDelete, withoutSections } from './batchSelection';
 import { ScenarioDialog } from './ScenarioDialog';
 import { BranchControls } from './branches/BranchControls';
@@ -1927,12 +1927,16 @@ export function BOQEditorPage() {
    * recomputed totals land immediately.
    */
   const handleBatchFactor = useCallback(
-    async (ids: string[], kind: 'rate' | 'quantity', factor: number) => {
+    async (ids: string[], kind: BatchFactorKind, factor: number, note?: string) => {
       if (!boqId || ids.length === 0) return;
       try {
         const result = await boqApi.bulkUpdatePositions(boqId, {
           ids,
-          ...(kind === 'rate' ? { rate_factor: factor } : { quantity_factor: factor }),
+          ...(kind === 'rate'
+            ? { rate_factor: factor }
+            : kind === 'set_factor'
+              ? { updates: { quantity_factor: String(factor), ...(note ? { quantity_factor_note: note } : {}) } }
+              : { quantity_factor: factor }),
         });
         queryClient.invalidateQueries({ queryKey: ['boq', boqId] });
         queryClient.invalidateQueries({ queryKey: ['boq-activity', boqId] });
@@ -6093,6 +6097,7 @@ export function BOQEditorPage() {
           costAllocations={costAllocations}
           onOpenCostAllocation={setAllocationPositionId}
           showDrawingRefs={showDrawingRefs}
+          boqQuantityFactor={(boq?.metadata?.quantity_factor as string | null | undefined) ?? null}
           drawingRefs={drawingRefs}
           onOpenDrawingRef={openDrawingRef}
           onCompareDrawingRef={compareDrawingRef}

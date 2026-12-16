@@ -3267,5 +3267,15 @@
       "fail": "Beregnet kolonne {column} har ingen formel",
       "suggestion": "Indtast formlen, eller skift kolonnetypen"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Post {ordinal}: mængdefaktor {factor} ligger uden for intervallet 0 til 10",
+      "suggestion": "Angiv en faktor større end 0 og højst 10"
+    },
+    "no_reason": {
+      "fail": "Post {ordinal}: mængdefaktor {factor} har ingen begrundelse",
+      "suggestion": "Tilføj en note om årsagen: spild, opfyldning, overlæg eller merudgravning"
+    }
   }
 }

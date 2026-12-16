@@ -3267,5 +3267,15 @@
       "fail": "Walang formula ang calculated column na {column}",
       "suggestion": "Ilagay ang formula o palitan ang type ng column"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Item {ordinal}: ang quantity factor na {factor} ay labas sa saklaw na 0 hanggang 10",
+      "suggestion": "Maglagay ng factor na higit sa 0 at hindi lalampas sa 10"
+    },
+    "no_reason": {
+      "fail": "Item {ordinal}: walang tala ng dahilan ang quantity factor na {factor}",
+      "suggestion": "Magdagdag ng tala ng dahilan, halimbawa sayang, pag-alsa ng lupa, laps o sobrang hukay"
+    }
   }
 }

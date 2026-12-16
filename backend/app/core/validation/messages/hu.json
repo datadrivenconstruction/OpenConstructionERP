@@ -3267,5 +3267,15 @@
       "fail": "A(z) {column} számított oszlopnak nincs képlete",
       "suggestion": "Adja meg a képletet, vagy módosítsa az oszlop típusát"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "{ordinal}. tétel: a {factor} mennyiségi szorzó kívül esik a 0–10 tartományon",
+      "suggestion": "Adjon meg 0-nál nagyobb, legfeljebb 10 értékű szorzót"
+    },
+    "no_reason": {
+      "fail": "{ordinal}. tétel: a {factor} mennyiségi szorzóhoz nincs indoklás",
+      "suggestion": "Adjon meg megjegyzést az okkal: hulladék, fellazulás, átfedés vagy túlfejtés"
+    }
   }
 }

@@ -3267,5 +3267,15 @@
       "fail": "Vypočítaný sloupec {column} nemá vzorec",
       "suggestion": "Zadejte vzorec, nebo změňte typ sloupce"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Položka {ordinal}: koeficient množství {factor} je mimo rozsah 0 až 10",
+      "suggestion": "Zadejte koeficient větší než 0 a nejvýše 10"
+    },
+    "no_reason": {
+      "fail": "Položka {ordinal}: koeficient množství {factor} nemá zdůvodnění",
+      "suggestion": "Doplňte poznámku s důvodem: prořez, nakypření, přesahy nebo nadvýlom"
+    }
   }
 }

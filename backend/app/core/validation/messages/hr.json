@@ -3267,5 +3267,15 @@
       "fail": "Izračunati stupac {column} nema formulu",
       "suggestion": "Unesite formulu ili promijenite vrstu stupca"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Stavka {ordinal}: faktor količine {factor} izvan je raspona 0 do 10",
+      "suggestion": "Unesite faktor veći od 0 i najviše 10"
+    },
+    "no_reason": {
+      "fail": "Stavka {ordinal}: faktor količine {factor} nema obrazloženje",
+      "suggestion": "Dodajte napomenu s razlogom: otpad, rastresitost, preklopi ili prekop"
+    }
   }
 }

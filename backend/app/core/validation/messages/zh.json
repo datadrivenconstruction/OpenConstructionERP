@@ -3267,5 +3267,15 @@
       "fail": "计算列 {column} 没有公式",
       "suggestion": "输入公式或更改列类型"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "项目 {ordinal}：数量系数 {factor} 超出 0 到 10 的范围",
+      "suggestion": "请输入大于 0 且不超过 10 的系数"
+    },
+    "no_reason": {
+      "fail": "项目 {ordinal}：数量系数 {factor} 没有说明理由",
+      "suggestion": "请添加理由说明，例如损耗、松散系数、搭接或超挖"
+    }
   }
 }

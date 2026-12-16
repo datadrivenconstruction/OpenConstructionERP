@@ -3267,5 +3267,15 @@
       "fail": "Kolumna obliczeniowa {column} nie ma formuły",
       "suggestion": "Wpisz formułę albo zmień typ kolumny"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Pozycja {ordinal}: współczynnik ilości {factor} jest poza zakresem od 0 do 10",
+      "suggestion": "Wpisz współczynnik większy od 0 i nie większy niż 10"
+    },
+    "no_reason": {
+      "fail": "Pozycja {ordinal}: współczynnik ilości {factor} nie ma uzasadnienia",
+      "suggestion": "Dodaj notatkę z powodem: odpady, spulchnienie, zakłady lub nadwyłom"
+    }
   }
 }

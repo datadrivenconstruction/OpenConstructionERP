@@ -3267,5 +3267,15 @@
       "fail": "Kolom terhitung {column} tidak memiliki rumus",
       "suggestion": "Masukkan rumus atau ubah tipe kolom"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Item {ordinal}: faktor kuantitas {factor} di luar rentang 0 sampai 10",
+      "suggestion": "Masukkan faktor lebih dari 0 dan paling banyak 10"
+    },
+    "no_reason": {
+      "fail": "Item {ordinal}: faktor kuantitas {factor} tidak memiliki catatan alasan",
+      "suggestion": "Tambahkan catatan alasan, misalnya susut, pengembangan tanah, overlap, atau galian berlebih"
+    }
   }
 }

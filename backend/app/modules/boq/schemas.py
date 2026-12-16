@@ -522,6 +522,13 @@ class PositionCreate(BaseModel):
     # 0.0, so an Excel import with a blank quantity cell silently zero-filled
     # the line and rolled up as €0 instead of being flagged as missing data.
     quantity: float = Field(..., ge=0.0, description="Measured quantity", examples=[125.5])
+    # Quantity factor: when ``net_quantity`` is given the stored quantity is
+    # net x effective factor (position > section > bill > 1).
+    net_quantity: FiniteDecimal | None = Field(default=None, ge=0, description="Measured net quantity")
+    quantity_factor: FiniteDecimal | None = Field(
+        default=None, gt=0, le=10, description="Waste / bulking factor; None inherits section or bill default"
+    )
+    quantity_factor_note: str | None = Field(default=None, max_length=500)
     # v3 §10 - money is Decimal-in / Decimal-as-string out. Pydantic v2
     # coerces int/float/str inputs to Decimal so legacy clients still work.
     unit_rate: FiniteDecimal = Field(
@@ -699,6 +706,9 @@ class PositionUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=5000)
     unit: str | None = Field(default=None, min_length=1, max_length=20)
     quantity: float | None = Field(default=None, ge=0.0)
+    net_quantity: FiniteDecimal | None = Field(default=None, ge=0)
+    quantity_factor: FiniteDecimal | None = Field(default=None, gt=0, le=10)
+    quantity_factor_note: str | None = Field(default=None, max_length=500)
     # v3 §10 - money is Decimal-in / Decimal-as-string out.
     unit_rate: FiniteDecimal | None = Field(default=None, ge=0)
     net_cost_rate: FiniteDecimal | None = Field(default=None, ge=0)
@@ -900,6 +910,19 @@ class FindReplaceSpec(BaseModel):
     )
 
 
+class BOQQuantityFactorUpdate(BaseModel):
+    """Default quantity factor of a bill; null clears it."""
+
+    quantity_factor: FiniteDecimal | None = Field(default=None, gt=0, le=10)
+
+
+class BOQQuantityFactorResult(BaseModel):
+    """Outcome of setting a bill's default quantity factor."""
+
+    quantity_factor: str | None
+    repriced: int
+
+
 class BulkPositionUpdate(BaseModel):
     """Atomic bulk update for a set of positions within a BOQ.
 
@@ -935,7 +958,8 @@ class BulkPositionUpdate(BaseModel):
         default=None,
         description=(
             "Optional direct-set payload. Allowed keys: 'unit', "
-            "'classification', 'validation_status', 'source'. Other keys "
+            "'classification', 'validation_status', 'source', 'quantity_factor', "
+            "'quantity_factor_note'. Other keys "
             "are rejected with 422."
         ),
     )
@@ -984,7 +1008,16 @@ class BulkPositionUpdate(BaseModel):
             # Tight allowlist - bulk operations must not silently rewrite
             # quantity / unit_rate / metadata blobs (those have dedicated
             # factor paths and per-row endpoints).
-            allowed = {"unit", "classification", "validation_status", "source"}
+            # quantity_factor here SETS the line factor (net x factor); the top-level
+            # ``quantity_factor`` style multiplies the stored quantity once.
+            allowed = {
+                "unit",
+                "classification",
+                "validation_status",
+                "source",
+                "quantity_factor",
+                "quantity_factor_note",
+            }
             bad = set(self.updates) - allowed
             if bad:
                 raise ValueError(
@@ -1172,6 +1205,9 @@ class PositionResponse(BaseModel):
     # round-trip exactly and stay locale-neutral (per the architecture guide). Accepts
     # str / float / Decimal on input via Pydantic's Decimal coercion.
     quantity: Decimal
+    net_quantity: Decimal | None = None
+    quantity_factor: Decimal | None = None
+    quantity_factor_note: str | None = None
     unit_rate: Decimal
     total: Decimal
     net_cost_rate: Decimal | None = None
@@ -1251,6 +1287,13 @@ class PositionResponse(BaseModel):
         if not v.is_finite():
             return "0"
         return format(v, "f")
+
+    @field_serializer("net_quantity", "quantity_factor", when_used="json")
+    @classmethod
+    def _serialise_optional_decimal(cls, v: Decimal | None) -> str | None:
+        if v is None:
+            return None
+        return format(Decimal(str(v)), "f")
 
 
 # ── Markup schemas ────────────────────────────────────────────────────────────

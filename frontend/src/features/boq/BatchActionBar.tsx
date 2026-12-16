@@ -17,7 +17,8 @@ const UNITS = getUnitsForLocale();
  * `factor` is the multiplier (e.g. 1.10 for +10 %).
  * `code` is the classification code string for the "set classification" action.
  */
-export type BatchFactorKind = 'rate' | 'quantity';
+/** `set_factor` sets the line's quantity factor (net x factor), it does not multiply the stored quantity. */
+export type BatchFactorKind = 'rate' | 'quantity' | 'set_factor';
 export type BatchClassificationStandard = 'din276' | 'nrm' | 'masterformat';
 
 export interface BatchActionBarProps {
@@ -33,7 +34,7 @@ export interface BatchActionBarProps {
    * v3.12.0 — multiply each selected row's unit_rate / quantity by a factor.
    * Optional: caller may omit if the bulk-update endpoint is unavailable.
    */
-  onBatchFactor?: (ids: string[], kind: BatchFactorKind, factor: number) => void;
+  onBatchFactor?: (ids: string[], kind: BatchFactorKind, factor: number, note?: string) => void;
   /** v3.12.0 — set the classification code on all selected positions. */
   onBatchSetClassification?: (
     ids: string[],
@@ -58,6 +59,7 @@ export interface BatchActionBarProps {
 interface FactorDialogState {
   kind: BatchFactorKind;
   value: string;
+  note?: string;
 }
 
 interface ClassificationDialogState {
@@ -181,6 +183,12 @@ export function BatchActionBar({
     if (!factorDialog || !onBatchFactor) return;
     const parsed = parseDecimalInput(factorDialog.value);
     if (parsed === null || parsed <= 0) return;
+    if (factorDialog.kind === 'set_factor') {
+      if (parsed > 10) return;
+      onBatchFactor(selectedIds, 'set_factor', parsed, factorDialog.note?.trim() || undefined);
+      setFactorDialog(null);
+      return;
+    }
     onBatchFactor(selectedIds, factorDialog.kind, parsed);
     setFactorDialog(null);
   };
@@ -309,6 +317,20 @@ export function BatchActionBar({
             >
               <Hash size={14} />
               {t('boq.batch_qty_factor', { defaultValue: 'Multiply qty' })}
+            </button>
+          )}
+
+          {/* Quantity factor on the selection: net x factor = priced quantity */}
+          {onBatchFactor && (
+            <button
+              type="button"
+              onClick={() => setFactorDialog({ kind: 'set_factor', value: '1.05', note: '' })}
+              aria-label={t('boq.batch_set_qty_factor', { defaultValue: 'Set quantity factor' })}
+              data-testid="batch-set-qty-factor"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-oe-blue/10 px-3 py-1.5 text-xs font-medium text-oe-blue hover:bg-oe-blue/20 transition-colors"
+            >
+              <Percent size={14} />
+              {t('boq.batch_set_qty_factor', { defaultValue: 'Set quantity factor' })}
             </button>
           )}
 
@@ -456,7 +478,9 @@ export function BatchActionBar({
             aria-label={
               factorDialog.kind === 'rate'
                 ? t('boq.batch_rate_factor_title', { defaultValue: 'Multiply rate by factor' })
-                : t('boq.batch_qty_factor_title', { defaultValue: 'Multiply quantity by factor' })
+                : factorDialog.kind === 'set_factor'
+                  ? t('boq.batch_set_qty_factor', { defaultValue: 'Set quantity factor' })
+                  : t('boq.batch_qty_factor_title', { defaultValue: 'Multiply quantity by factor' })
             }
             className="relative z-10 w-full max-w-sm mx-4 rounded-2xl border border-border-light bg-surface-elevated shadow-xl animate-scale-in focus:outline-none"
           >
@@ -464,13 +488,21 @@ export function BatchActionBar({
               <h2 className="oe-section-title">
                 {factorDialog.kind === 'rate'
                   ? t('boq.batch_rate_factor_title', { defaultValue: 'Multiply rate by factor' })
-                  : t('boq.batch_qty_factor_title', { defaultValue: 'Multiply quantity by factor' })}
+                  : factorDialog.kind === 'set_factor'
+                    ? t('boq.batch_set_qty_factor', { defaultValue: 'Set quantity factor' })
+                    : t('boq.batch_qty_factor_title', { defaultValue: 'Multiply quantity by factor' })}
               </h2>
               <p className="mt-1 text-xs text-content-secondary">
-                {t('boq.batch_factor_hint', {
-                  defaultValue: 'Applied to {{count}} selected positions. Example: 1.10 = +10%.',
-                  count,
-                })}
+                {factorDialog.kind === 'set_factor'
+                  ? t('boq.batch_set_qty_factor_hint', {
+                      defaultValue:
+                        'Priced quantity = net quantity x factor on {{count}} selected positions (waste, bulking, laps). Between 0 and 10.',
+                      count,
+                    })
+                  : t('boq.batch_factor_hint', {
+                      defaultValue: 'Applied to {{count}} selected positions. Example: 1.10 = +10%.',
+                      count,
+                    })}
               </p>
               <label className="mt-4 block">
                 <span className="text-xs font-medium text-content-secondary">
@@ -491,6 +523,25 @@ export function BatchActionBar({
                   aria-label={t('boq.batch_factor_label', { defaultValue: 'Factor (> 0)' })}
                 />
               </label>
+              {factorDialog.kind === 'set_factor' && (
+                <label className="mt-3 block">
+                  <span className="text-xs font-medium text-content-secondary">
+                    {t('boq.qty_factor_note', { defaultValue: 'Reason' })}
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={500}
+                    value={factorDialog.note ?? ''}
+                    onChange={(e) => setFactorDialog({ ...factorDialog, note: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleConfirmFactor();
+                    }}
+                    placeholder={t('boq.qty_factor_note_placeholder', { defaultValue: 'e.g. 5% waste' })}
+                    className="oe-input mt-1 w-full"
+                    aria-label={t('boq.qty_factor_note', { defaultValue: 'Reason' })}
+                  />
+                </label>
+              )}
             </div>
             <div className="flex gap-3 px-6 pb-6">
               <button

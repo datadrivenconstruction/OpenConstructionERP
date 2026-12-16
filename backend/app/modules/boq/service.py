@@ -336,6 +336,7 @@ from app.modules.boq.peer_lines import (
 )
 from app.modules.boq.price_list_carry import PRICE_LIST_KEY, carry_from_link, linked_cost_item_id
 from app.modules.boq.pricing_mode import MODE_UNIT_PRICE, pricing_mode_of
+from app.modules.boq.quantity_factor import BOQ_FACTOR_KEY, parse_factor, priced_quantity, resolve_factor, section_chain
 from app.modules.boq.repository import (
     ActivityLogRepository,
     BOQRepository,
@@ -599,6 +600,12 @@ def _is_zero(value: object) -> bool:
         return Decimal(str(value if value not in (None, "") else "0")) == 0
     except (InvalidOperation, ValueError):
         return False
+
+
+def _factor_str(value: Any) -> str | None:
+    """Store a quantity factor as a plain decimal string; None stays None."""
+    factor = parse_factor(value)
+    return None if factor is None else format(factor.normalize(), "f")
 
 
 def _is_section(position: Position) -> bool:
@@ -3805,6 +3812,10 @@ class BOQService:
         # resources list so the BOQ grid split columns / pill never go stale.
         _stamp_resource_breakdown(merged_metadata)
 
+        if data.net_quantity is not None:
+            factor = await self._effective_quantity_factor(data.boq_id, data.parent_id, data.quantity_factor)
+            data = data.model_copy(update={"quantity": priced_quantity(data.net_quantity, factor)})
+
         total = _compute_total(data.quantity, data.unit_rate)
         max_order = await self.position_repo.get_max_sort_order(data.boq_id)
 
@@ -3878,6 +3889,9 @@ class BOQService:
             unit=data.unit,
             # BUG-MATH01: quantise inputs to 4 dp at the storage boundary.
             quantity=_quantize_money_str(data.quantity),
+            net_quantity=(_quantize_money_str(data.net_quantity) if data.net_quantity is not None else None),
+            quantity_factor=_factor_str(data.quantity_factor),
+            quantity_factor_note=data.quantity_factor_note or None,
             unit_rate=_quantize_money_str(data.unit_rate),
             total=total,
             classification=data.classification,
@@ -4498,6 +4512,96 @@ class BOQService:
         logger.info("Section created: %s in BOQ %s", data.ordinal, boq_id)
         return section
 
+    # ── Quantity factor ───────────────────────────────────────────────────
+
+    async def _effective_quantity_factor(
+        self, boq_id: uuid.UUID, parent_id: uuid.UUID | None, own_factor: Any
+    ) -> Decimal:
+        """Effective factor of a line: own > nearest section > bill default > 1."""
+        if parse_factor(own_factor) is not None:
+            return resolve_factor(own_factor)[0]
+        by_id = {p.id: p for p in await self.position_repo.list_all_for_boq(boq_id)}
+        boq = await self.boq_repo.get_by_id(boq_id)
+        meta = boq.metadata_ if boq is not None and isinstance(boq.metadata_, dict) else {}
+        chain = section_chain(SimpleNamespace(parent_id=parent_id), by_id)
+        return resolve_factor(None, chain, meta.get(BOQ_FACTOR_KEY))[0]
+
+    async def _apply_quantity_factor_fields(self, position: Position, fields: dict[str, Any]) -> bool:
+        """Turn net quantity / factor edits into the priced ``quantity`` in ``fields``.
+
+        A direct ``quantity`` write leaves factor mode, unless it carries a
+        takeoff link source and the line is in factor mode: a linked
+        measurement is a net quantity. Returns True when only the factor
+        changed, so the write is not treated as a manual quantity override.
+        """
+        if _is_section(position):
+            if "quantity_factor" in fields:
+                fields["quantity_factor"] = _factor_str(fields["quantity_factor"])
+            return True
+        meta = fields.get("metadata") if isinstance(fields.get("metadata"), dict) else {}
+        from_link = any(k in meta for k in ("bim_qty_source", "pdf_measurement_source", "dwg_annotation_source"))
+        if "quantity" in fields and "net_quantity" not in fields:
+            if position.net_quantity is not None and from_link:
+                fields["net_quantity"] = fields.pop("quantity")
+            elif "quantity_factor" not in fields:
+                fields["net_quantity"] = None
+                return False
+        if "quantity_factor" in fields:
+            fields["quantity_factor"] = _factor_str(fields["quantity_factor"])
+        if "quantity_factor_note" in fields:
+            fields["quantity_factor_note"] = fields["quantity_factor_note"] or None
+        if "net_quantity" not in fields and "quantity_factor" not in fields:
+            return False
+        factor_only = "net_quantity" not in fields and "quantity" not in fields
+        net = fields.get("net_quantity", position.net_quantity)
+        if net is None and "quantity_factor" in fields and fields["quantity_factor"] is not None:
+            net = fields.get("quantity", position.quantity)
+        if net is None:
+            return False
+        fields["net_quantity"] = _quantize_money_str(net)
+        factor = await self._effective_quantity_factor(
+            position.boq_id,
+            fields.get("parent_id", position.parent_id),
+            fields.get("quantity_factor", position.quantity_factor),
+        )
+        fields["quantity"] = priced_quantity(fields["net_quantity"], factor)
+        return factor_only
+
+    async def recompute_factored_quantities(self, boq_id: uuid.UUID) -> int:
+        """Re-price every factor-mode line of a bill after a section or bill default changed.
+
+        Returns:
+            Number of lines whose quantity changed.
+        """
+        positions = await self.position_repo.list_all_for_boq(boq_id)
+        by_id = {p.id: p for p in positions}
+        boq = await self.boq_repo.get_by_id(boq_id)
+        meta = boq.metadata_ if boq is not None and isinstance(boq.metadata_, dict) else {}
+        rows: list[dict[str, object]] = []
+        for p in positions:
+            if p.net_quantity is None or _is_section(p):
+                continue
+            factor, _src = resolve_factor(p.quantity_factor, section_chain(p, by_id), meta.get(BOQ_FACTOR_KEY))
+            qty = priced_quantity(p.net_quantity, factor)
+            if _to_decimal(qty) != _to_decimal(p.quantity):
+                rows.append({"id": p.id, "quantity": qty, "total": _compute_total(qty, p.unit_rate)})
+        await self.position_repo.update_many(rows)
+        return len(rows)
+
+    async def set_boq_quantity_factor(self, boq_id: uuid.UUID, factor: Decimal | None) -> int:
+        """Set or clear the bill's default quantity factor and re-price factor-mode lines."""
+        await self._ensure_boq_writable(boq_id)
+        boq = await self.boq_repo.get_by_id(boq_id)
+        if boq is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BOQ not found")
+        meta = dict(boq.metadata_) if isinstance(boq.metadata_, dict) else {}
+        if factor is None:
+            meta.pop(BOQ_FACTOR_KEY, None)
+        else:
+            meta[BOQ_FACTOR_KEY] = _factor_str(factor)
+        await self.boq_repo.update_fields(boq_id, metadata_=meta)
+        return await self.recompute_factored_quantities(boq_id)
+
     async def update_position(
         self,
         position_id: uuid.UUID,
@@ -4556,6 +4660,7 @@ class BOQService:
         # update (PositionUpdate documents it as ignored). Drop it before it
         # reaches the column writer.
         fields.pop("link_mode", None)
+        factor_only = await self._apply_quantity_factor_fields(position, fields)
         if "image_document_id" in fields:
             fields["image_document_id"] = await self._checked_image(position.boq_id, fields["image_document_id"])
         # Langtext lives in ``metadata.gaeb_long_text`` (GAEB export, bid portal
@@ -4811,7 +4916,7 @@ class BOQService:
         # does NOT overwrite a manual unit_rate with a 0 sum: such a line is
         # treated as resource-less and stays directly price-editable, exactly
         # like the frontend editable predicate.
-        triggered_by_qty = "quantity" in fields
+        triggered_by_qty = "quantity" in fields and not factor_only
         triggered_by_resources = False
         if meta and isinstance(meta, dict) and isinstance(meta.get("resources"), list):
             existing_meta = position.metadata_ if isinstance(position.metadata_, dict) else {}
@@ -5772,6 +5877,9 @@ class BOQService:
                 position._fx_warnings = fx_warnings  # type: ignore[attr-defined]
         except Exception:  # noqa: BLE001 - warning is best-effort
             logger.debug("FX warning detection failed", exc_info=True)
+
+        if "quantity_factor" in fields and _is_section(position):
+            await self.recompute_factored_quantities(position.boq_id)
 
         return position
 

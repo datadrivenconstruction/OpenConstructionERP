@@ -3267,5 +3267,15 @@
       "fail": "計算列{column}に数式がありません",
       "suggestion": "数式を入力するか、列の型を変更してください"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "項目 {ordinal}: 数量係数 {factor} が 0 から 10 の範囲外です",
+      "suggestion": "0 より大きく 10 以下の係数を入力してください"
+    },
+    "no_reason": {
+      "fail": "項目 {ordinal}: 数量係数 {factor} に理由の注記がありません",
+      "suggestion": "理由を注記してください（ロス、ほぐし、重ね継手、余掘りなど）"
+    }
   }
 }

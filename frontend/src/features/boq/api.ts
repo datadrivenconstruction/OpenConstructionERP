@@ -120,6 +120,11 @@ export interface Position {
   description: string;
   unit: string;
   quantity: number;
+  /** Measured net quantity; null = quantity entered directly, no factor applied. */
+  net_quantity?: string | null;
+  /** The line's own factor; null inherits section, then bill default, then 1. */
+  quantity_factor?: string | null;
+  quantity_factor_note?: string | null;
   unit_rate: number;
   total: number;
   net_cost_rate?: string | null;
@@ -532,6 +537,9 @@ export interface UpdatePositionData {
   description?: string;
   unit?: string;
   quantity?: number;
+  net_quantity?: string | null;
+  quantity_factor?: string | null;
+  quantity_factor_note?: string | null;
   unit_rate?: number;
   classification?: Record<string, string>;
   parent_id?: string | null;
@@ -569,7 +577,7 @@ export interface FindReplaceSpec {
  */
 export interface BulkPositionUpdateData {
   ids: string[];
-  /** Allow-listed keys only: 'unit' | 'classification' | 'validation_status' | 'source'. */
+  /** Allow-listed keys only: 'unit' | 'classification' | 'validation_status' | 'source' | 'quantity_factor' | 'quantity_factor_note'. */
   updates?: Record<string, unknown>;
   rate_factor?: number;
   quantity_factor?: number;
@@ -2197,6 +2205,13 @@ export const boqApi = {
    * applies the same direct-set / rate-factor / quantity-factor mutation
    * to every row and writes a single umbrella activity-log entry.
    */
+  /** Set or clear the bill's default quantity factor; lines with a net quantity are re-priced. */
+  setQuantityFactor: (boqId: string, quantityFactor: string | null) =>
+    apiPut<{ quantity_factor: string | null; repriced: number }, { quantity_factor: string | null }>(
+      `/v1/boq/boqs/${boqId}/quantity-factor/`,
+      { quantity_factor: quantityFactor },
+    ),
+
   bulkUpdatePositions: (boqId: string, data: BulkPositionUpdateData) =>
     apiPatch<BulkUpdateResult, BulkPositionUpdateData>(
       `/v1/boq/boqs/${boqId}/positions/bulk-update/`,

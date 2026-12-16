@@ -3267,5 +3267,15 @@
       "fail": "{column} hisoblanadigan ustunida formula yo’q",
       "suggestion": "Formulani kiriting yoki ustun turini o’zgartiring"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "{ordinal}-pozitsiya: {factor} miqdor koeffitsienti 0 dan 10 gacha oraliqdan tashqarida",
+      "suggestion": "0 dan katta va ko'pi bilan 10 bo'lgan koeffitsient kiriting"
+    },
+    "no_reason": {
+      "fail": "{ordinal}-pozitsiya: {factor} miqdor koeffitsientining asosi yo'q",
+      "suggestion": "Sababini ko'rsatuvchi izoh qo'shing: chiqindi, yumshash, ustma-ust qo'yish yoki ortiqcha qazish"
+    }
   }
 }

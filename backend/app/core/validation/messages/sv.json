@@ -3267,5 +3267,15 @@
       "fail": "Den beräknade kolumnen {column} saknar formel",
       "suggestion": "Ange formeln eller ändra kolumntypen"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Post {ordinal}: mängdfaktor {factor} ligger utanför intervallet 0 till 10",
+      "suggestion": "Ange en faktor större än 0 och högst 10"
+    },
+    "no_reason": {
+      "fail": "Post {ordinal}: mängdfaktor {factor} saknar motivering",
+      "suggestion": "Lägg till en anteckning om orsaken: spill, svällning, omlott eller överberg"
+    }
   }
 }
