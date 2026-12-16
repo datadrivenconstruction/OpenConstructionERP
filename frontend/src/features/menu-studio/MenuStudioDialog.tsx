@@ -15,7 +15,7 @@ import { Download, History, Pencil, RotateCcw, Upload } from 'lucide-react';
 import { apiGet, downloadWithAuth } from '@/shared/lib/api';
 import { Button, Skeleton } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
-import { getIntlLocale } from '@/shared/lib/formatters';
+import { getIntlLocale, fmtList } from '@/shared/lib/formatters';
 import type { CompanyPresetAPI } from '@/features/modules/companyProfiles';
 import { MENU_ROLES, quickRoutes, type Density } from './composeMenu';
 import { docFromDraft, draftFromDoc, draftFromRoutes, type MenuDraft } from './menuDraft';
@@ -376,7 +376,7 @@ function ImportExport({ hasMenu, onApplyDraft }: { hasMenu: boolean; onApplyDraf
     routes.length > 0 && (
       <div>
         <div className={clsx('text-xs font-semibold', tone)}>{t(titleKey, { defaultValue: def, n: routes.length })}</div>
-        <div className="mt-0.5 text-xs text-content-secondary">{routes.join(', ')}</div>
+        <div className="mt-0.5 text-xs text-content-secondary">{fmtList(routes)}</div>
       </div>
     );
 

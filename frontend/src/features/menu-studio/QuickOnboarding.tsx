@@ -70,6 +70,7 @@ import { useCompanyMenu, usePackMenuData, usePublishMenu } from './menuStudioApi
 import { applyAnswers, defaultAnswer, questionModules, visibleQuestions, type Answer } from './quickQuestions';
 import { routesForModules } from './routesForModules';
 import { StepHeading, StudioShell } from './StudioShell';
+import { fmtList } from '@/shared/lib/formatters';
 
 const DRAFT_KEY = 'oe_quick_onboarding_v1';
 export const ONBOARDING_MODE_KEY = 'oe_onboarding_mode';
@@ -476,7 +477,7 @@ export function QuickOnboarding({ onAdvanced }: { onAdvanced: () => void }) {
             </li>
             <li className="rounded-lg bg-surface-secondary px-3 py-2" data-testid="quick-summary-costs">
               {summary.costRegions.length
-                ? t('onboarding.quick_summary_costs', { defaultValue: 'Cost databases loading: {{list}}', list: summary.costRegions.join(', ') })
+                ? t('onboarding.quick_summary_costs', { defaultValue: 'Cost databases loading: {{list}}', list: fmtList(summary.costRegions) })
                 : t('onboarding.quick_summary_no_costs', { defaultValue: 'No cost database yet. Load one any time in Costs.' })}
             </li>
           </ul>
@@ -910,10 +911,11 @@ function StepCountry({
             ) : (
               <ul className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
                 {shown.map((c) => {
-                  const std = ((c.pack?.metadata?.regulator_refs as string[] | undefined) ?? [])
-                    .slice(0, 2)
-                    .map((r) => r.split(/[(,]/)[0]!.trim())
-                    .join(', ');
+                  const std = fmtList(
+                    ((c.pack?.metadata?.regulator_refs as string[] | undefined) ?? [])
+                      .slice(0, 2)
+                      .map((r) => r.split(/[(,]/)[0]!.trim()),
+                  );
                   return (
                     <li key={c.code}>
                       <button
@@ -1134,10 +1136,10 @@ function StepCompany({
                       : adds.length > 3
                         ? t('onboarding.quick_adds_more', {
                             defaultValue: 'Adds {{names}} +{{n}}',
-                            names: names.join(', '),
+                            names: fmtList(names),
                             n: adds.length - 3,
                           })
-                        : t('onboarding.quick_adds', { defaultValue: 'Adds {{names}}', names: names.join(', ') })}
+                        : t('onboarding.quick_adds', { defaultValue: 'Adds {{names}}', names: fmtList(names) })}
                   </span>
                   <span
                     className={clsx(
@@ -1240,7 +1242,7 @@ function StepQuestions({
                 <div className="text-sm text-content-secondary">{t(dk, { defaultValue: dd })}</div>
                 {rows.length > 0 && (
                   <div className="mt-0.5 truncate text-xs text-content-tertiary">
-                    + {rows.map((r) => { const i = NAV_ITEM(r); return i ? t(i.labelKey, { defaultValue: i.defaultLabel ?? i.labelKey }) : r; }).join(', ')}
+                    + {fmtList(rows.map((r) => { const i = NAV_ITEM(r); return i ? t(i.labelKey, { defaultValue: i.defaultLabel ?? i.labelKey }) : r; }))}
                   </div>
                 )}
                 {preset && chosen.size > 0 && (

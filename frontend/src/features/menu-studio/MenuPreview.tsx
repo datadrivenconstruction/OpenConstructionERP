@@ -19,6 +19,7 @@ import { NAV_ITEM_BY_ROUTE } from '@/app/layout/workspaces';
 import { LogoWithText } from '@/shared/ui';
 import { catalogRow, type Density } from './composeMenu';
 import { rowDescription } from './rowDescription';
+import { fmtList } from '@/shared/lib/formatters';
 
 const GROUP_BY_ID = new Map(navGroups.map((g) => [g.id, g]));
 
@@ -396,13 +397,12 @@ export function ChangeSummary({
   const removed = before.filter((r) => !a.has(r));
   if (added.length === 0 && removed.length === 0) return <div className="h-9" aria-hidden />;
   const groups = [...new Set(added.map((r) => catalogRow(r)?.group).filter(Boolean))] as string[];
-  const names = groups
-    .slice(0, 3)
-    .map((g) => {
+  const names = fmtList(
+    groups.slice(0, 3).map((g) => {
       const grp = GROUP_BY_ID.get(g);
       return grp ? t(grp.labelKey, { defaultValue: grp.defaultLabel ?? g }) : g;
-    })
-    .join(', ');
+    }),
+  );
   return (
     <div
       className="flex h-9 items-center gap-2 rounded-lg bg-content-primary px-3 text-xs text-surface-primary"
