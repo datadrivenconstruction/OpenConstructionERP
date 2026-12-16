@@ -208,3 +208,27 @@ def test_candidates_group_by_item_with_totals_and_flags() -> None:
     )
     lawn = next(g for g in groups if g["key"] == "lawn")
     assert (lawn["total"], lawn["flagged"], len(lawn["items"])) == (150.5, 1, 2)
+
+
+_TRADES = (
+    "demolition", "earthworks", "roads_paving", "concrete", "masonry", "steel", "roofing", "facades_openings",
+    "drywall", "flooring", "painting", "electrical", "plumbing", "hvac", "fire_protection", "site_utilities",
+    "irrigation", "fencing", "pools_water", "solar_pv", "low_voltage", "fit_out", "landscape", "building",
+)  # fmt: skip
+
+
+@pytest.mark.parametrize("key", _TRADES)
+def test_every_trade_profile_validates_and_reports_in_both_unit_systems(key: str) -> None:
+    prof = pm.BUILTIN_PROFILES[key]
+    assert pm.validate_profile(prof) == []
+    assert prof.discipline
+    for cls in prof.classes:
+        metric, imperial = cls.target_unit("metric"), cls.target_unit("imperial")
+        assert metric in ("m2", "m", "m3", "pcs"), (key, cls.key)
+        assert imperial in ("SF", "LF", "CY", "EA"), (key, cls.key)
+
+
+def test_volume_classes_report_cubic_units() -> None:
+    slab = pm.BUILTIN_PROFILES["concrete"].class_by_key("slab")
+    assert (slab.target_unit("metric"), slab.target_unit("imperial")) == ("m3", "CY")
+    assert pm.BUILTIN_PROFILES["electrical"].class_by_key("fixture").symbol == "L"

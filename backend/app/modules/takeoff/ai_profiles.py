@@ -20,6 +20,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from app.modules.takeoff.ai_trade_profiles import TRADES
+
 EXPORT_SCHEMA = "oe.takeoff.recognition_profiles"
 EXPORT_VERSION = 1
 
@@ -118,6 +120,8 @@ class RecognitionProfile:
     # CAD layer or legend words that mark relevant geometry, and patterns to leave out.
     layer_keywords: list[str] = field(default_factory=list)
     ignore_patterns: list[str] = field(default_factory=list)
+    # Discipline the selector groups the profile under (site, structure, envelope, interiors, mep...).
+    discipline: str = ""
 
     def class_by_key(self, key: str | None) -> ProfileClass | None:
         return next((c for c in self.classes if c.key == key), None)
@@ -194,62 +198,28 @@ BUILDING = RecognitionProfile(
     ],
 )
 
-CONCRETE = _trade(
-    "concrete",
-    "Concrete",
-    [
-        _cls("slab", "Slab on grade", "area", ["slab", "sog", "concrete slab"], 0.15),
-        _cls("footing", "Strip footing", "length", ["footing", "strip footing", "foundation"], None),
-        _cls("pad", "Pad footing", "count", ["pad", "pier", "spread footing"], None),
-    ],
-    ["foundation plan", "general notes"],
-)
-ROOFING = _trade(
-    "roofing",
-    "Roofing",
-    [
-        _cls("roof_area", "Roof area", "area", ["roof", "membrane", "shingle", "tile", "roofing"], None),
-        _cls("ridge", "Ridge and hip", "length", ["ridge", "hip"], None),
-        _cls("gutter", "Gutter and eave", "length", ["gutter", "eave", "fascia"], None),
-        _cls("penetration", "Penetrations", "count", ["vent", "drain", "penetration", "skylight"], None),
-    ],
-    ["roof plan"],
-)
-FLOORING = _trade(
-    "flooring",
-    "Flooring",
-    [
-        _cls("tile", "Tile", "area", ["tile", "porcelain", "ceramic"], None),
-        _cls("carpet", "Carpet", "area", ["carpet", "cpt"], None),
-        _cls("resilient", "Resilient", "area", ["vinyl", "lvt", "linoleum", "resilient"], None),
-        _cls("base", "Base / skirting", "length", ["base", "skirting", "cove"], None),
-    ],
-    ["finish schedule", "floor finish plan"],
-)
-DRYWALL = _trade(
-    "drywall",
-    "Drywall",
-    [
-        _cls("partition", "Partitions", "length", ["partition", "stud wall", "drywall", "gypsum"], None),
-        _cls("ceiling", "Ceilings", "area", ["ceiling", "soffit", "act"], None),
-        _cls("opening", "Openings", "count", ["door", "opening", "window"], None),
-    ],
-    ["partition types", "reflected ceiling plan"],
-)
-ELECTRICAL = _trade(
-    "electrical",
-    "Electrical counts",
-    [
-        _cls("receptacle", "Receptacles", "count", ["receptacle", "outlet", "socket", "duplex"], None),
-        _cls("switch", "Switches", "count", ["switch"], None),
-        _cls("fixture", "Light fixtures", "count", ["fixture", "luminaire", "light", "downlight"], None),
-        _cls("conduit", "Conduit runs", "length", ["conduit", "cable tray", "homerun"], None),
-    ],
-    ["symbol legend", "lighting fixture schedule", "panel schedule"],
-)
+
+def _from_trade(key: str, spec: tuple[Any, ...]) -> RecognitionProfile:
+    name, discipline, min_area, hints, guidance, rows = spec
+    classes = []
+    for ckey, label, kind, words, depth, hatch, symbol, section in rows:
+        cls = _cls(ckey, label, "area" if kind == "volume" else kind, list(words), depth)
+        cls.hatch_patterns, cls.symbol, cls.boq_section = list(hatch), symbol, section
+        classes.append(cls)
+    prof = _trade(key, name, classes, list(hints))
+    prof.prompt = f"{prof.prompt} {guidance}"
+    prof.discipline, prof.min_area_m2 = discipline, float(min_area)
+    prof.extract = ["area", "length", "count", "volume"]
+    return prof
+
+
+LANDSCAPE.discipline = "site"
+BUILDING.discipline = "buildings"
 
 BUILTIN_PROFILES: dict[str, RecognitionProfile] = {
-    p.key: p for p in (LANDSCAPE, BUILDING, CONCRETE, ROOFING, FLOORING, DRYWALL, ELECTRICAL)
+    "landscape": LANDSCAPE,
+    "building": BUILDING,
+    **{k: _from_trade(k, v) for k, v in TRADES.items()},
 }
 
 
@@ -334,6 +304,7 @@ def profile_from_dict(raw: dict[str, Any]) -> RecognitionProfile:
         default_boq_group=str(raw.get("default_boq_group", "") or "")[:200],
         layer_keywords=_strs(raw.get("layer_keywords")),
         ignore_patterns=_strs(raw.get("ignore_patterns")),
+        discipline=str(raw.get("discipline", "") or "")[:40],
     )
 
 

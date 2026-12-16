@@ -24,6 +24,8 @@ import {
   droppedReasons,
   filterCandidates,
   groupCandidates,
+  groupProfiles,
+  profileNameKey,
   isTerminalRun,
   overridesSummary,
   parsePagesInput,
@@ -71,6 +73,7 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
   const [pagesText, setPagesText] = useState('');
   const [printed, setPrinted] = useState<boolean | null>(null);
   const [boqId, setBoqId] = useState('');
+  const [profileQuery, setProfileQuery] = useState('');
   const [filter, setFilter] = useState<CandidateFilter>('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [profilesOpen, setProfilesOpen] = useState(false);
@@ -97,6 +100,10 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
     enabled: !!runId && ready,
   });
   const all = useMemo(() => candQ.data?.candidates ?? [], [candQ.data]);
+  const profileLabel = (x: { key: string; name: string; origin?: string; classes: unknown[]; enabled: boolean }) => {
+    const key = profileNameKey(x as never);
+    return key ? t(key, { defaultValue: x.name }) : x.name;
+  };
   const profile = profilesQ.data?.profiles.find((x) => x.key === (run?.profile_key ?? activeProfile));
   const groups = useMemo(() => groupCandidates(filterCandidates(all, filter)), [all, filter]);
   const shown = useMemo(() => filterCandidates(all, filter), [all, filter]);
@@ -241,9 +248,14 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
         <div className="flex items-end gap-2">
           <label className="flex-1 text-2xs font-semibold text-content-tertiary">
             {t('takeoff_ai.profile', { defaultValue: 'Trade profile' })}
+            <input value={profileQuery} onChange={(e) => setProfileQuery(e.target.value)} placeholder={t('takeoff_ai.profile_search', { defaultValue: 'Search trades' })} className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" data-testid="ai-profile-search" />
             <select value={activeProfile} onChange={(e) => setProfileKey(e.target.value)} className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" data-testid="ai-profile-select">
-              {(profilesQ.data?.profiles ?? []).filter((x) => x.enabled).map((x) => (
-                <option key={x.key} value={x.key}>{x.name}</option>
+              {groupProfiles(profilesQ.data?.profiles ?? [], profileQuery, profileLabel).map((g) => (
+                <optgroup key={g.discipline} label={t(`takeoff_ai.discipline.${g.discipline}`, { defaultValue: g.discipline })}>
+                  {g.profiles.map((x) => (
+                    <option key={x.key} value={x.key}>{profileLabel(x)}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
