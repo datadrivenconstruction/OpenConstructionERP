@@ -740,22 +740,31 @@ class AgentService:
         try:
             from app.modules.notifications.service import NotificationService
 
-            await NotificationService(self.session).create(
-                user_id=user_id,
-                notification_type="ai_agent_run_failed",
-                title_key="notifications.ai_agent.run_failed.title",
-                body_key="notifications.ai_agent.run_failed.body",
-                body_context={
-                    "agent": _humanize_agent(agent_name),
-                    "reason": failure_reason or "unknown",
-                    "trigger": trigger_source,
-                },
-                entity_type="ai_agent_run",
-                entity_id=str(run_id),
-                action_url=f"/ai-agents?run={run_id}",
-            )
+            # A savepoint: when the insert is refused (the user row is gone, for
+            # instance) only the notification rolls back, never the run record.
+            async with self.session.begin_nested():
+                await NotificationService(self.session).create(
+                    user_id=user_id,
+                    notification_type="ai_agent_run_failed",
+                    title_key="notifications.ai_agent.run_failed.title",
+                    body_key="notifications.ai_agent.run_failed.body",
+                    body_context={
+                        "agent": _humanize_agent(agent_name),
+                        "reason": failure_reason or "unknown",
+                        "trigger": trigger_source,
+                    },
+                    entity_type="ai_agent_run",
+                    entity_id=str(run_id),
+                    action_url=f"/ai-agents?run={run_id}",
+                )
         except Exception:  # noqa: BLE001 - notification is best-effort
-            logger.warning("Failed to notify automated-run failure for run %s", run_id, exc_info=True)
+            logger.warning(
+                "Failed to notify automated-run failure for run %s (agent %s, user %s)",
+                run_id,
+                agent_name,
+                user_id,
+                exc_info=True,
+            )
 
     # ── Read ─────────────────────────────────────────────────────────────
 
