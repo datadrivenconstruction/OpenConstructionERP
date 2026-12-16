@@ -223,6 +223,8 @@ import type { WallOpening } from '../../features/takeoff/lib/takeoff-types';
 import { WallAreaPanel } from '../../features/takeoff/components/WallAreaPanel';
 import { AiTakeoffPanel } from '../../features/takeoff/ai/AiTakeoffPanel';
 import { committedOnly, PROPOSALS_BUCKET, sidebarBucket } from '../../features/takeoff/lib/takeoff-proposals';
+import { TagCountPanel } from './TagCountPanel';
+import { suggestionsFromTagCounts } from './tagCounts';
 import {
   defaultSectionId,
   positionQuantityFor,
@@ -5530,6 +5532,7 @@ export default function TakeoffViewerModule({
 
   const [planReadBusy, setPlanReadBusy] = useState(false);
   const [aiTakeoffOpen, setAiTakeoffOpen] = useState(false);
+  const [tagCountOpen, setTagCountOpen] = useState(false);
   /** Null until /plan-read/meta resolves; false hides the action when no
    *  vision-capable AI key is configured (graceful degradation). */
   const [planReadVision, setPlanReadVision] = useState<{ available: boolean; reason: string | null } | null>(
@@ -8900,6 +8903,20 @@ export default function TakeoffViewerModule({
                   </button>
                   <button
                     type="button"
+                    onClick={(e) => { closeTbMenu(e.currentTarget); setTagCountOpen(true); }}
+                    className={TB_MENU_ITEM}
+                    data-testid="tag-count-open-button"
+                  >
+                    <Hash size={14} className="text-semantic-success" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block">{t('takeoff_viewer.tag_count.title', { defaultValue: 'Count by tag' })}</span>
+                      <span className="block text-xs text-content-tertiary">
+                        {t('takeoff_viewer.tag_count.menu_hint', { defaultValue: 'Count symbol codes like AC-3 and check them against the schedule' })}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={(e) => { closeTbMenu(e.currentTarget); setAiTakeoffOpen(true); }}
                     className={TB_MENU_ITEM}
                     data-testid="ai-takeoff-open-button"
@@ -11044,6 +11061,31 @@ export default function TakeoffViewerModule({
           </div>
         </div>
       )}
+
+      <TagCountPanel
+        open={tagCountOpen}
+        onClose={() => setTagCountOpen(false)}
+        documentId={documentId || ''}
+        page={currentPage}
+        pageCount={totalPages}
+        onStored={(result) => {
+          const list: Measurement[] = suggestionsFromTagCounts(result).map((sg) => ({
+            id: `sug_tag_${sg.serverId}`,
+            serverId: sg.serverId,
+            type: 'count',
+            points: sg.points,
+            value: sg.points.length,
+            unit: 'pcs',
+            label: String(sg.points.length),
+            annotation: sg.tag,
+            page: sg.page,
+            group: activeGroup,
+            suggested: true,
+            confidence: 0.9,
+          }));
+          setMeasurements((prev) => [...prev.filter((m) => !list.some((n) => n.serverId === m.serverId)), ...list]);
+        }}
+      />
 
       <AiTakeoffPanel
         open={aiTakeoffOpen}

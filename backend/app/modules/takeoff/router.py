@@ -45,7 +45,7 @@ from pathlib import Path
 from statistics import mean as _mean
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
@@ -124,6 +124,7 @@ from app.modules.takeoff.schemas import (
     RecognizeResponse,
     ScaleDetectionResponse,
     SimilarSymbolsResponse,
+    TagCountsResponse,
     TakeoffCompareResponse,
     TakeoffMeasurementBulkCreate,
     TakeoffMeasurementCreate,
@@ -4568,6 +4569,7 @@ async def similar_symbols(
     seed_x: float = Query(..., description="X of the clicked point, in PDF points"),
     seed_y: float = Query(..., description="Y of the clicked point, in PDF points"),
     page: int = Query(1, ge=1, description="1-indexed page to search"),
+    all_pages: bool = Query(False, description="Also match the clicked symbol on every other page"),
     service: TakeoffService = Depends(_get_service),
 ) -> SimilarSymbolsResponse:
     """Find every symbol matching the one under the clicked point (count by example).
@@ -4585,8 +4587,90 @@ async def similar_symbols(
     # Same IDOR gate as recognize - a document's geometry is as sensitive as its text.
     await _verify_takeoff_doc_access(doc, str(user_id) if user_id else "", session)
 
-    result = await service.find_similar_symbols(doc_id, page, seed_x, seed_y, user_id=str(user_id) if user_id else "")
+    result = await service.find_similar_symbols(
+        doc_id, page, seed_x, seed_y, user_id=str(user_id) if user_id else "", all_pages=all_pages
+    )
     return SimilarSymbolsResponse(**result)
+
+
+_MAX_SCHEDULE_BYTES = 10 * 1024 * 1024
+
+
+def _schedule_rows_from_upload(filename: str, data: bytes) -> list[list[object]]:
+    """Rows of the first sheet of an .xlsx, or of a .csv schedule."""
+    name = filename.lower()
+    if name.endswith(".csv"):
+        import csv  # noqa: PLC0415
+        import io  # noqa: PLC0415
+
+        text = data.decode("utf-8-sig", errors="replace")
+        return [list(r) for r in csv.reader(io.StringIO(text))]
+    if name.endswith(".xlsx"):
+        import io  # noqa: PLC0415
+
+        from openpyxl import load_workbook  # noqa: PLC0415
+
+        wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
+        try:
+            ws = wb.worksheets[0]
+            return [list(r) for _, r in zip(range(5000), ws.iter_rows(values_only=True), strict=False)]
+        finally:
+            wb.close()
+    raise HTTPException(status_code=422, detail="Schedule must be an .xlsx or .csv file")
+
+
+@router.post(
+    "/documents/{doc_id}/tag-counts/",
+    response_model=TagCountsResponse,
+    # With persist=true each tag is stored as a proposal, so it is gated as a create.
+    dependencies=[Depends(RequirePermission("takeoff.create"))],
+)
+async def tag_counts(
+    doc_id: str,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    pattern: str = Form("", max_length=200, description="Tag text, or a regular expression when regex is true"),
+    regex: bool = Form(False),
+    pages: str = Form("", description="Comma-separated 1-indexed pages; empty searches every page"),
+    schedule_page: int | None = Form(None, ge=1, description="Page holding the schedule table"),
+    persist: bool = Form(False, description="Store each tag as a proposed count measurement"),
+    schedule_file: UploadFile | None = File(None, description="Schedule as .xlsx or .csv"),
+    service: TakeoffService = Depends(_get_service),
+) -> TagCountsResponse:
+    """Count text tags (e.g. plant or fixture codes) and reconcile them with a schedule.
+
+    Reads the PDF text layer, counts every tag with a per-tag subtotal, reads
+    the schedule from a page of the PDF or an uploaded spreadsheet and flags
+    every code whose drawing count differs from the scheduled quantity.
+    """
+    doc = await service.get_document(doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail=translate("errors.document_not_found", locale=get_locale()))
+    await _verify_takeoff_doc_access(doc, str(user_id) if user_id else "", session)
+
+    try:
+        page_list = sorted({int(p) for p in pages.split(",") if p.strip()}) or None
+    except ValueError:
+        raise HTTPException(status_code=422, detail="pages must be comma-separated page numbers") from None
+
+    rows = None
+    if schedule_file is not None and schedule_file.filename:
+        data = await schedule_file.read(_MAX_SCHEDULE_BYTES + 1)
+        if len(data) > _MAX_SCHEDULE_BYTES:
+            raise HTTPException(status_code=413, detail="Schedule file is too large")
+        rows = _schedule_rows_from_upload(schedule_file.filename, data)
+
+    result = await service.count_text_tags(
+        doc_id,
+        pattern=pattern,
+        regex=regex,
+        pages=page_list,
+        schedule_page=schedule_page,
+        schedule_rows=rows,
+        persist=persist,
+        user_id=str(user_id) if user_id else "",
+    )
+    return TagCountsResponse(**result)
 
 
 # ── Proposal review queue ──────────────────────────────────────────────────

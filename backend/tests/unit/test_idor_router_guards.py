@@ -566,6 +566,7 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
         "recognize_document",
         "review_measurement",
         "similar_symbols",
+        "tag_counts",
         "update_document_page_scales",
     ],
     # v2.6.44 sweep
