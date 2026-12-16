@@ -4496,11 +4496,13 @@ export default function TakeoffViewerModule({
     [orderedMeasurements, currentPage],
   );
 
+  /** The ledger totals committed work only; proposals stay on the review layer. */
+  const committedMeasurements = useMemo(() => committedOnly(measurements), [measurements]);
   /** Measurement count per 1-indexed page, for the thumbnail badge and the
    *  page-jump dropdown (both read the same memo so they never disagree). */
   const countsByPage = useMemo(
-    () => countMeasurementsByPage(committedOnly(measurements)),
-    [measurements],
+    () => countMeasurementsByPage(committedMeasurements),
+    [committedMeasurements],
   );
 
   /** Group page measurements by their group name.
@@ -9928,7 +9930,7 @@ export default function TakeoffViewerModule({
                 />
               )}
 
-              {showLegend && pageMeasurements.length > 0 && (
+              {showLegend && committedOnly(pageMeasurements).length > 0 && (
                 <div
                   ref={attachLegend}
                   className={clsx(
@@ -9973,7 +9975,8 @@ export default function TakeoffViewerModule({
                         individually hidden) can still be restored (#359). */}
                     {(() => {
                       const allGroupsOnPage = new Set<string>();
-                      for (const m of pageMeasurements) allGroupsOnPage.add(m.group || 'General');
+                      // Proposals never make a legend row or add to its total.
+                      for (const m of committedOnly(pageMeasurements)) allGroupsOnPage.add(m.group || 'General');
                       const visible = new Map(legendSummaries.map((s) => [s.name, s]));
                       const rows: Array<{ name: string; color: string; count: number; total: number; unit: string; isCount: boolean; hidden: boolean }> = [];
                       for (const name of Array.from(allGroupsOnPage).sort()) {
@@ -9994,7 +9997,7 @@ export default function TakeoffViewerModule({
                           // can be restored; a visible-but-all-hidden group reads
                           // as present with nothing visible in it. Filter by
                           // hiddenMeasurements only when the group is not hidden.
-                          const items = pageMeasurements.filter(
+                          const items = committedOnly(pageMeasurements).filter(
                             (m) =>
                               (m.group || 'General') === name &&
                               (groupHidden || !hiddenMeasurements.has(m.id)),
@@ -10344,7 +10347,7 @@ export default function TakeoffViewerModule({
                   </div>
                 )}
                 <MeasurementLedger
-                  measurements={measurements}
+                  measurements={committedMeasurements}
                   groupColorMap={groupColorMap}
                   onRowClick={handleLedgerRowClick}
                   selectedMeasurementId={selectedMeasurementId}
@@ -10365,8 +10368,8 @@ export default function TakeoffViewerModule({
             {sidebarTab === 'properties' && (
             <div>
               {(() => {
-                const onPage = pageMeasurements.filter((m) => !isAnnotationType(m.type)).length;
-                const total = measurements.filter((m) => !isAnnotationType(m.type)).length;
+                const onPage = committedOnly(pageMeasurements).filter((m) => !isAnnotationType(m.type)).length;
+                const total = committedOnly(measurements).filter((m) => !isAnnotationType(m.type)).length;
                 // "5 on page · 31 total" reads as "yes your data is still there".
                 return total > onPage && onPage > 0 ? (
                   <p className="px-1 pb-1 text-xs tabular-nums text-content-tertiary">
