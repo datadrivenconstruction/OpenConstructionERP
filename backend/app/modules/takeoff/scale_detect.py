@@ -95,7 +95,9 @@ _IMPERIAL_RE = re.compile(
     (?<![\d.])
     (?P<lmeas>\d+(?:\s+\d+)?(?:\s*/\s*\d+)?)   # 1 | 1/4 | 1 1/2
     \s*(?P<lunit>"|''|\u2033|in\b\.?|inch\b\.?|inches\b\.?)  # inch mark on the left
-    \s*=\s*
+    # Title blocks set in symbol fonts often map "=" to "!" or U+FFFD in the
+    # text layer; those count only when a foot mark follows.
+    \s*(?:=|[!\ufffd](?=\s*\d+(?:\.\d+)?\s*(?:'|\u2032)))\s*
     (?:(?P<rf>\d+(?:\.\d+)?)\s*(?:'|ft\b|foot\b|feet\b|\u2032))?   # feet
     # Separator before residual inches may be a hyphen or a unicode en-dash
     # (some sheets render 1'-6" with an en-dash); both are matched via escape
