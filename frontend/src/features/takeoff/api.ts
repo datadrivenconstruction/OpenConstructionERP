@@ -171,6 +171,10 @@ export interface ScaleDetectionResponse {
   /** Agreement verdict across detectors; ``choices[].pages`` lists the pages
    *  each printed scale was read on. */
   decision?: ScaleDecision | null;
+  /** Vision-model reading of the requested page, when one ran or was cached. */
+  vision?: { scale_text?: string | null; ratio?: number | null; confidence?: number; cached?: boolean } | null;
+  /** Why a requested layer was skipped: no_ai_provider, cost_cap, ai_vision_unavailable. */
+  notes?: string[];
 }
 
 /** One printed scale the detectors agreed on, with the pages it appears on. */
@@ -708,10 +712,17 @@ export const takeoffApi = {
    *  dialog can offer a one-click "Use this". Returns null when the optional
    *  `oe_takeoff` module is disabled so the caller can degrade silently;
    *  `best` is null in the payload when no explicit scale was found. */
-  detectScale: async (docId: string): Promise<ScaleDetectionResponse | null> => {
+  detectScale: async (
+    docId: string,
+    opts?: { page?: number; ai?: boolean },
+  ): Promise<ScaleDetectionResponse | null> => {
     if (!(await isModuleLoaded('oe_takeoff'))) return null;
+    const q = new URLSearchParams();
+    if (opts?.page) q.set('page', String(opts.page));
+    if (opts?.ai) q.set('ai', 'true');
+    const qs = q.toString();
     return apiGet<ScaleDetectionResponse>(
-      `/v1/takeoff/documents/${encodeURIComponent(docId)}/detect-scale/`,
+      `/v1/takeoff/documents/${encodeURIComponent(docId)}/detect-scale/${qs ? `?${qs}` : ''}`,
     );
   },
 
