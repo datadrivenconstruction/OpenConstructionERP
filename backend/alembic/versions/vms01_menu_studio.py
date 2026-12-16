@@ -7,7 +7,7 @@ highest version is live) and ``oe_menu_studio_template`` (saved menus). Both
 are new tables, so the boot heal builds them on an existing install too.
 
 Revision ID: vms01_menu_studio
-Revises: merge_e1bfa179
+Revises: merge_0d64c8c4
 Create Date: 2026-12-13
 """
 
@@ -19,7 +19,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vms01_menu_studio"
-down_revision: str | Sequence[str] | None = "merge_e1bfa179"
+down_revision: str | Sequence[str] | None = "merge_0d64c8c4"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
