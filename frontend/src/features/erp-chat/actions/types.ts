@@ -226,6 +226,14 @@ function str(v: unknown): string | null {
   return typeof v === 'string' && v.length > 0 ? v : null;
 }
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'" };
+
+/** Display text from the server: some sources arrive HTML-escaped ("Clearing &amp; Grubbing"). */
+export function plainText(v: unknown): string | null {
+  const s = str(v);
+  return s && s.replace(/&(amp|lt|gt|quot|#39|apos);/g, (_, e: string) => ENTITIES[e] ?? _);
+}
+
 function userRef(v: unknown): ActionUserRef | null {
   if (!isRecord(v)) return null;
   const id = str(v.id) ?? (typeof v.id === 'number' ? String(v.id) : null);
@@ -339,10 +347,10 @@ export function normalizeChatAction(raw: ChatAction | Record<string, unknown>): 
     project_name: str(r.project_name),
     action_type: str(r.action_type) ?? 'unknown',
     status,
-    title: str(r.title) ?? str(r.action_type) ?? '',
+    title: plainText(r.title) ?? str(r.action_type) ?? '',
     title_key: str(r.title_key),
-    summary: str(r.summary),
-    subtitle: str(r.subtitle),
+    summary: plainText(r.summary),
+    subtitle: plainText(r.subtitle),
     fields: Array.isArray(r.fields)
       ? r.fields.map(normalizeField).filter((f): f is ActionField => f !== null)
       : [],
