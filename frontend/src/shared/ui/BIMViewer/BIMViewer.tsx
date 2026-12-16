@@ -142,6 +142,13 @@ import { HeavyGate } from '@/shared/ui/DemoHeavyGate';
  * prettifyCategoryName, so this localises the count and the separator around a
  * label that has not been translated yet.
  */
+/** User-timing mark for the geometry benchmark (frontend/bench); no effect on behaviour. */
+function perfMark(name: string, modelId: string): void {
+  try {
+    performance.mark(name, { detail: { modelId } });
+  } catch { /* no User Timing */ }
+}
+
 function selectionPartLabel(part: { count: number; category: string }): string {
   return `${part.count.toLocaleString(getNumberLocale())} ${prettifyCategoryName(part.category)}`;
 }
@@ -200,6 +207,9 @@ export interface BIMViewerProps {
   error?: string | null;
   /** URL to DAE/COLLADA geometry file (served from backend). */
   geometryUrl?: string | null;
+  /** A new `geometryUrl` replaces the loaded geometry in place: the old frame stays until the new one is parsed, the
+   *  camera and the progress overlay are left alone. For a model that is edited live (design preview). */
+  swapGeometry?: boolean;
   /**
    * Optional visibility predicate. When set, the viewer calls
    * ElementManager.applyFilter(predicate) so only matching elements stay
@@ -781,6 +791,7 @@ function BIMViewerInner({
   isLoading = false,
   error = null,
   geometryUrl = null,
+  swapGeometry = false,
   showBoundingBoxes = false,
   filterPredicate = null,
   colorByMode = 'default',
@@ -1736,6 +1747,7 @@ function BIMViewerInner({
   // meshes.  In-place data updates remain for non-identity changes (link
   // updates, validation refresh).
   const lastLoadedModelIdRef = useRef<string | null>(null);
+  const loadedUrlRef = useRef<string | null>(null);
   useEffect(() => {
     if (!elementMgrRef.current || !elements) return;
     const modelChanged = lastLoadedModelIdRef.current !== modelId;
@@ -1783,28 +1795,34 @@ function BIMViewerInner({
     if (!elementMgrRef.current || !geometryUrl || !elements?.length) return;
     const mgr = elementMgrRef.current;
     mgr.setGlbUpAxis(glbUpAxis);
+    const swapping = swapGeometry && mgr.hasLoadedGeometry() && loadedUrlRef.current !== geometryUrl;
     // Only load if not already loaded for this URL
-    if (!mgr.hasLoadedGeometry()) {
+    if (!mgr.hasLoadedGeometry() || swapping) {
+      loadedUrlRef.current = geometryUrl;
       // Reset progress + error state at the start of every load.
-      setGeometryProgress(0);
-      setGeometryError(null);
-      setGeometryErrorStack(null);
-      setGeometryErrorDiagnostic(null);
-      setGeometryErrorStatus(null);
-      setGeometryErrorRequestId(null);
+      if (!swapping) {
+        setGeometryProgress(0);
+        setGeometryError(null);
+        setGeometryErrorStack(null);
+        setGeometryErrorDiagnostic(null);
+        setGeometryErrorStatus(null);
+        setGeometryErrorRequestId(null);
+      }
       // Per-modelId geometry cache (RFC 19 §UX-1). Hits skip the network
       // round-trip entirely; misses populate the cache for the next mount.
       const cacheStore = useBIMGeometryCache.getState();
+      perfMark('oe:geometry-start', modelId);
       mgr
         .loadGeometry(
           geometryUrl,
           (fraction) => {
+            if (swapping) return;
             // ColladaLoader fires this on every XHR progress event,
             // typically every few KB.  We clamp to [0, 1] defensively
             // and let the React render schedule batch updates.
             setGeometryProgress(Math.max(0, Math.min(1, fraction)));
           },
-          {
+          swapping ? undefined : {
             lookup: (url) => {
               const hit = cacheStore.get(modelId, url);
               if (!hit) return null;
@@ -1824,14 +1842,18 @@ function BIMViewerInner({
           // Final 100% tick is emitted by ElementManager itself
           // (after parsing finishes); hide the overlay one frame
           // later so the bar fully fills before disappearing.
-          setGeometryProgress(1);
-          if (geometryProgressTimeoutRef.current !== null) {
-            clearTimeout(geometryProgressTimeoutRef.current);
+          if (!swapping) {
+            setGeometryProgress(1);
+            if (geometryProgressTimeoutRef.current !== null) {
+              clearTimeout(geometryProgressTimeoutRef.current);
+            }
+            geometryProgressTimeoutRef.current = setTimeout(() => {
+              setGeometryProgress(null);
+              geometryProgressTimeoutRef.current = null;
+            }, 200);
           }
-          geometryProgressTimeoutRef.current = setTimeout(() => {
-            setGeometryProgress(null);
-            geometryProgressTimeoutRef.current = null;
-          }, 200);
+          perfMark('oe:geometry-loaded', modelId);
+          requestAnimationFrame(() => perfMark('oe:first-frame', modelId));
           onGeometryLoadedRef.current?.(mgr.getMeshMatchRatio());
           // Signal that the meshMap is now populated so any deep-link
           // isolate / clash-highlight / clash-focus that arrived before the
@@ -1855,7 +1877,7 @@ function BIMViewerInner({
             // focus. The corresponding effect frames the right subset/point
             // instead (re-triggered by geometryReadyNonce). Without this the
             // post-load fit would yank the camera back to the whole model.
-            if (narrowingActiveRef.current) return;
+            if (narrowingActiveRef.current || swapping) return;
             sceneRef.current?.zoomToFit();
           };
           fit();

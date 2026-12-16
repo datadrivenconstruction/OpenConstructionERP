@@ -1,0 +1,14 @@
+{
+  "name": "openconstructionerp-mcp",
+  "version": "0.1.0",
+  "description": "Connect any stdio MCP client to a running OpenConstructionERP server (token auth, proposals only).",
+  "mcpName": "io.github.datadrivenconstruction/openconstructionerp",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "bin": { "openconstructionerp-mcp": "bin/openconstructionerp-mcp.js" },
+  "files": ["bin/", "README.md", "server.json"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test test/bridge.test.mjs" },
+  "keywords": ["mcp", "model-context-protocol", "construction", "erp", "boq"],
+  "repository": { "type": "git", "url": "https://github.com/datadrivenconstruction/OpenConstructionERP.git", "directory": "packages/mcp-client" }
+}

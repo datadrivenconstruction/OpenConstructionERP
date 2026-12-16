@@ -184,7 +184,15 @@ def _coerce_party(value: Party | dict | None, *, fallback_name: str = "") -> Par
         # here rather than left pointing at a field that no longer exists.
         contact_email=(d.get("contact_email") or d.get("email") or None),
         contact_id_scheme=(d.get("electronic_address_scheme") or None),
-        electronic_address=(d.get("electronic_address") or None),
+        # BT-34 / BT-49 is where a network routes the document. A party that
+        # states no endpoint but states an email is reachable at that email
+        # (scheme EM, the default the writers apply), so it is used rather than
+        # leaving the mandatory term empty.
+        electronic_address=(
+            d.get("electronic_address")
+            or (None if d.get("electronic_address_scheme") else (d.get("contact_email") or d.get("email")))
+            or None
+        ),
     )
 
 
@@ -410,6 +418,9 @@ def build_einvoice(
         project_name=_clean(ei.get("project_name")),
         delivery_address=(ei.get("site_address") if isinstance(ei.get("site_address"), dict) else None),
         due_date=(invoice.get("due_date") or None),
+        delivery_date=_clean(ei.get("delivery_date")),
+        period_start=_clean(ei.get("period_start")),
+        period_end=_clean(ei.get("period_end")),
         payment_terms=(ei.get("payment_terms") or None),
         prepaid_amount=prepaid,
         note=(invoice.get("notes") or None),

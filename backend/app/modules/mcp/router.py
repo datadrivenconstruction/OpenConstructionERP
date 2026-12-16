@@ -35,6 +35,7 @@ from app.modules.mcp.protocol import (
     SUPPORTED_PROTOCOL_VERSIONS,
     error_message,
 )
+from app.modules.mcp.registry import parse_stages
 from app.modules.mcp.schemas import (
     McpSettingsResponse,
     McpSettingsUpdate,
@@ -115,7 +116,7 @@ async def mcp_endpoint(request: Request, session: SessionDep) -> Response:
     owned_by_middleware = cost_scope.in_request()
     cost_token = cost_scope.bind_caller(principal.user_id)
     try:
-        dispatcher = McpServer(session, principal).dispatcher()
+        dispatcher = McpServer(session, principal, parse_stages(request.query_params.get("stages"))).dispatcher()
         answer = await dispatcher.handle_body(body)
     finally:
         if not owned_by_middleware:

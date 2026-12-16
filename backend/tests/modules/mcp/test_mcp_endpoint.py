@@ -33,6 +33,7 @@ from tests.modules.mcp.conftest import (
 )
 
 URL = f"{API_PREFIX}/"
+ALL_STAGES = f"{URL}?stages=all"
 
 
 async def _owner_with_token(session, *, role: str = "editor", can_propose: bool = True):
@@ -168,16 +169,16 @@ async def test_tools_list_shows_read_tools_and_proposals_only_to_a_proposing_tok
     _user, token, _ = await _owner_with_token(session, can_propose=True)
     _reader, read_token, _ = await _owner_with_token(session, can_propose=False)
     async with http_client(build_app(session)) as client:
-        full = _tool_names(await client.post(URL, json=rpc("tools/list"), headers=auth(token)))
+        full = _tool_names(await client.post(ALL_STAGES, json=rpc("tools/list"), headers=auth(token)))
         assert {"list_projects", "get_boq", "get_schedule", "search_cost_database", "list_documents"} <= full
         assert {"get_validation_results", "get_site_issues_summary"} <= full
         assert "propose_create_task" in full
 
-        read_only = _tool_names(await client.post(URL, json=rpc("tools/list"), headers=auth(read_token)))
+        read_only = _tool_names(await client.post(ALL_STAGES, json=rpc("tools/list"), headers=auth(read_token)))
         assert "list_projects" in read_only
         assert not any(name.startswith("propose_") for name in read_only)
 
-        tools = (await client.post(URL, json=rpc("tools/list"), headers=auth(token))).json()["result"]["tools"]
+        tools = (await client.post(ALL_STAGES, json=rpc("tools/list"), headers=auth(token))).json()["result"]["tools"]
         task = next(t for t in tools if t["name"] == "propose_create_task")
         assert {"confidence", "rationale", "title"} <= set(task["inputSchema"]["required"])
         assert task["annotations"]["readOnlyHint"] is False
@@ -188,7 +189,7 @@ async def test_tools_list_shows_read_tools_and_proposals_only_to_a_proposing_tok
 async def test_a_role_without_the_read_permission_sees_no_tool_and_is_denied(session) -> None:
     _user, token, _ = await _owner_with_token(session, role="nobody")
     async with http_client(build_app(session)) as client:
-        names = _tool_names(await client.post(URL, json=rpc("tools/list"), headers=auth(token)))
+        names = _tool_names(await client.post(ALL_STAGES, json=rpc("tools/list"), headers=auth(token)))
         assert "get_boq" not in names
         call = await client.post(
             URL,

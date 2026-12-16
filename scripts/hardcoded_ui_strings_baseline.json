@@ -198,7 +198,6 @@
   "modules/inspections/service.py": 9,
   "modules/integrations/router.py": 13,
   "modules/interface_management/router.py": 1,
-  "modules/interface_management/service.py": 4,
   "modules/issue_anchors/router.py": 4,
   "modules/issues/guest.py": 4,
   "modules/issues/router.py": 5,
@@ -253,7 +252,7 @@
   "modules/pointcloud/service.py": 7,
   "modules/portal/deliveries.py": 2,
   "modules/portal/dependencies.py": 3,
-  "modules/portal/router.py": 18,
+  "modules/portal/router.py": 17,
   "modules/portal/service.py": 11,
   "modules/postcalc/router.py": 1,
   "modules/prefab/service.py": 6,
@@ -432,6 +431,11 @@
    "jsx_text": {
     "Active · never fired": 1,
     "Inactive": 1
+   }
+  },
+  "features/agent-rules/AgentRulesPage.tsx": {
+   "data_label": {
+    "Follow up {{label}}": 1
    }
   },
   "features/ai-agents/components/AccuracyScoreboard.tsx": {
@@ -783,9 +787,7 @@
   "features/costs/ImportDatabasePage.tsx": {
    "jsx_text": {
     "FastEmbed ONNX": 1,
-    "LanceDB (384d)": 1,
     "Qdrant": 1,
-    "Qdrant (3072d)": 1,
     "docker run -p 6333:6333 qdrant/qdrant": 1,
     "pip install lancedb sentence-transformers": 1
    }
@@ -1748,5 +1750,5 @@
    }
   }
  },
- "total": 854
+ "total": 853
 }

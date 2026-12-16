@@ -64,6 +64,30 @@ def is_transient_accept_error(exc: BaseException) -> bool:
     return isinstance(exc, OSError) and getattr(exc, "winerror", None) in TRANSIENT_ACCEPT_ERRORS
 
 
+#: Codes of a client that dropped the connection mid-close; same set as accepts.
+_QUIET_CLOSE_CALLBACK = "_call_connection_lost"
+
+
+def quiet_connection_lost_handler(loop: asyncio.AbstractEventLoop, context: dict[str, Any]) -> None:
+    """Loop exception handler: log a reset client at debug, everything else as stock.
+
+    The proactor transport runs ``_call_connection_lost`` when a connection
+    ends; if the peer already reset it, ``socket.shutdown`` raises
+    ``ConnectionResetError`` (WinError 10054) and asyncio prints a full
+    traceback per connection, harmless but noisy.
+    """
+    exc = context.get("exception")
+    handle = str(context.get("handle", "")) + str(context.get("message", ""))
+    if (
+        _QUIET_CLOSE_CALLBACK in handle
+        and isinstance(exc, ConnectionError | OSError)
+        and (isinstance(exc, ConnectionResetError) or getattr(exc, "winerror", None) in TRANSIENT_ACCEPT_ERRORS)
+    ):
+        logger.debug("Client reset the connection while it was closing: %s", exc)
+        return
+    loop.default_exception_handler(context)
+
+
 if sys.platform == "win32":
     import _overlapped
     import socket
@@ -170,7 +194,9 @@ def server_loop_factory() -> asyncio.AbstractEventLoop:
     Returns:
         A proactor event loop built on :class:`AcceptRetryingProactor`.
     """
-    return asyncio.ProactorEventLoop(proactor=AcceptRetryingProactor())
+    loop = asyncio.ProactorEventLoop(proactor=AcceptRetryingProactor())
+    loop.set_exception_handler(quiet_connection_lost_handler)
+    return loop
 
 
 def uvicorn_loop_option() -> str:

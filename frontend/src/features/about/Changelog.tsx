@@ -55,9 +55,10 @@ interface ChangelogEntry {
  */
 const UNRELEASED: ChangelogEntry | null = {
   version: 'Unreleased',
-  date: '',
+  date: '2026-12-17',
+  tag: 'NEW',
   summary:
-    'Fixes: no start-up warnings for tenders of deleted projects, one labour budget line even when two reports arrive at once, and the Intel Mac desktop build installs again.',
+    'Agent rules, a cited document agent and a proposals review page; takeoff gets on-device OCR, symbol search, revisions and import and export of measurements. Requirement specifications per article, and hardened e-invoice and GAEB output. Also fixed: start-up warnings for tenders of deleted projects, duplicate labour lines when two reports arrive at once, and the Intel Mac desktop build.',
 };
 
 // Sorted newest to oldest. Sort is enforced at runtime below (semver-aware) so

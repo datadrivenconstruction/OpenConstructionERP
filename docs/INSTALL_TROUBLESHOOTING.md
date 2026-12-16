@@ -13,7 +13,7 @@ When something goes wrong, the app writes what happened to a log file. If you wr
 | File | Where it is | What it holds |
 |---|---|---|
 | `desktop-launcher.log` | Windows: `C:\Users\<your name>\.openestimate\`<br>macOS and Linux: `~/.openestimate/` | Everything the desktop app did while starting. It stays in your home folder even when `OE_DATA_DIR` moves the data |
-| `backend-crash.log` | the `logs` folder inside your data folder, which is the same `.openestimate` folder unless you set `OE_DATA_DIR` | Details of an unexpected stop. It moves with `OE_DATA_DIR` |
+| `backend-starts.log` | the `logs` folder inside your data folder, which is the same `.openestimate` folder unless you set `OE_DATA_DIR` | Written at every start; holds the details of an unexpected stop. It moves with `OE_DATA_DIR` |
 | database `log` folder | `pgdata\log` inside your data folder, so `.openestimate\pgdata\log` by default. If `pgdata.location` exists in `.openestimate`, the `log` folder inside the folder it names | Why the built-in database did not start |
 | `OpenConstructionERP-install-error.log` | Windows: `%TEMP%` (type `%TEMP%` into the Explorer address bar) | Why the installer refused to install |
 
@@ -93,7 +93,7 @@ If you installed with pip, run `openconstructionerp doctor` in a terminal. It ch
 
 **You see:** "The application backend stopped, restarting" and the window reloads.
 **It means:** the background part of the app stopped unexpectedly and the app restarted it. Your saved work is kept. It does this at most twice in 30 minutes.
-**Do:** carry on. If it happens again and again, or you then see "The application backend has stopped", send us `desktop-launcher.log` and `logs\backend-crash.log`.
+**Do:** carry on. If it happens again and again, or you then see "The application backend has stopped", send us `desktop-launcher.log` and `logs\backend-starts.log`.
 
 **You see:** every time you start the app you are signed out and the language is back to English.
 **It means:** another program holds port 8732, the port the app normally uses. Version 18.5.0 then picks a random free port on each start, and the app window treats every new port as a new site, so it does not find your sign-in and language. Your projects are not affected.

@@ -186,6 +186,9 @@ describe('auditRowTooltip', () => {
 type Excluded = { file: string; sites: number; why: string };
 
 const KEPT_AS_PLAIN_COMMAS: readonly Excluded[] = [
+  // Agent rules: a list value shown in a text input and parsed back on save.
+  { file: 'features/agent-rules/RuleEditor.tsx', sites: 1, why: 'round-trip form field' },
+  { file: 'features/agent-rules/lib.ts', sites: 1, why: 'round-trip form field' },
   // Design: a list value shown in a text input and parsed back on save, and enum choices in contract errors.
   { file: 'modules/design/data/briefModel.ts', sites: 1, why: 'round-trip form field' },
   { file: 'modules/design/bridge/protocol.ts', sites: 1, why: 'bridge contract error parameter' },
@@ -267,7 +270,7 @@ describe('the rest of the product', () => {
     // root, or a regex that quietly stopped matching, returns an empty map and
     // every assertion after this one passes while checking nothing at all.
     expect(files.length).toBeGreaterThan(2000);
-    expect([...found.values()].reduce((a, b) => a + b, 0)).toBe(43);
+    expect([...found.values()].reduce((a, b) => a + b, 0)).toBe(45);
   });
 
   it('routes every list a reader sees through the helper, except the recorded ones', () => {
