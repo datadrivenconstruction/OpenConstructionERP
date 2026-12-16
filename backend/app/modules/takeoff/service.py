@@ -2367,10 +2367,12 @@ class TakeoffService:
         self,
         owner_id: str,
         project_id: str | None = None,
+        visible_project_ids: set[uuid.UUID] | None = None,
     ) -> list[TakeoffDocument]:
         return await self.repo.list_for_user(
             uuid.UUID(owner_id),
             project_id=uuid.UUID(project_id) if project_id else None,
+            visible_project_ids=visible_project_ids,
         )
 
     async def extract_tables(self, doc_id: str) -> dict:

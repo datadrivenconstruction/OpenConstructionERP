@@ -5,7 +5,7 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
@@ -30,12 +30,20 @@ class TakeoffRepository:
         project_id: uuid.UUID | None = None,
         offset: int = 0,
         limit: int = 50,
+        visible_project_ids: set[uuid.UUID] | None = None,
     ) -> list[TakeoffDocument]:
         # A project listing is shared by every project member (the caller has
-        # already passed the project access check); only the cross-project
-        # listing is scoped to the creator.
+        # already passed the project access check). The cross-project listing
+        # shows the caller's own uploads plus every document of a project they can reach.
         if project_id:
             stmt = select(TakeoffDocument).where(TakeoffDocument.project_id == project_id)
+        elif visible_project_ids:
+            stmt = select(TakeoffDocument).where(
+                or_(
+                    TakeoffDocument.owner_id == owner_id,
+                    TakeoffDocument.project_id.in_(visible_project_ids),
+                )
+            )
         else:
             stmt = select(TakeoffDocument).where(TakeoffDocument.owner_id == owner_id)
         stmt = stmt.order_by(TakeoffDocument.created_at.desc()).offset(offset).limit(limit)
