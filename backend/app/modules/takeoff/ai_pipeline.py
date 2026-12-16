@@ -41,6 +41,7 @@ CONF_KEYNOTE = 0.82
 CONF_HATCH = 0.8
 CONF_MODEL_LABEL_CAP = 0.7
 CONF_UNCLASSIFIED = 0.3
+CONF_CALLOUT = 0.5
 CONF_POOR_CAP = 0.6
 CONF_RASTER_CAP = 0.55
 
@@ -228,6 +229,26 @@ def extract_geometry(drawings: list[Any]) -> tuple[list[Region], list[Stroke]]:
                 )
             )
     return regions, strokes
+
+
+def _add_hatch_regions(regions: list[Region], drawings: list[Any], words: list[Any]) -> dict[int, Any]:
+    """Append regions rebuilt from loose hatch strokes; returns their callouts by region id."""
+    try:
+        from app.modules.takeoff import hatch_regions  # noqa: PLC0415
+    except ImportError:  # OpenCV is a base dependency; a broken wheel only loses this detector
+        return {}
+    found = hatch_regions.find_hatch_regions(drawings, words)
+    hatch_regions.attach_labels(found, drawings, words or [])
+    callouts: dict[int, Any] = {}
+    for h in found:
+        rid = len(regions)
+        regions.append(
+            Region(
+                id=rid, points=h.points, fill=None, stroke=None, dashes="hatch", layer="", area=h.area_pt2, bbox=h.bbox
+            )
+        )
+        callouts[rid] = h
+    return callouts
 
 
 # ── quality class (R17) ─────────────────────────────────────────────────────
@@ -647,12 +668,15 @@ async def run_pipeline(
 
     if drawings:
         regions, strokes = extract_geometry(drawings)
+        callouts = _add_hatch_regions(regions, drawings, words)
         entries, block, swatch_ids = find_legend(regions, strokes, words, profile)
         res.legend = [
             {"label": e.label, "keynote": e.keynote, "class_key": e.class_key, "shape": e.shape} for e in entries
         ]
         cands, unmatched = match_legend(regions, strokes, words, entries, block, swatch_ids, profile, scale)
         res.stages.append({"name": "vector", "status": "done", "count": len(cands), "legend_rows": len(entries)})
+        # Regions a callout names go first: the unclassified tail is capped.
+        unmatched.sort(key=lambda r: not (r.id in callouts and callouts[r.id].label))
         res.pipeline = "vector"
 
         if unmatched and label_fn is not None and extract_json is not None:
@@ -682,9 +706,17 @@ async def run_pipeline(
                 labelled.add(r.id)
             unmatched = [r for r in unmatched if r.id not in labelled]
         for r in unmatched[:_MAX_UNCLASSIFIED]:
-            fake = LegendEntry("", None, r.fill, r.stroke, r.dashes, "area", r.bbox, None)
-            cand = _area_candidate(r, fake, None, "none", CONF_UNCLASSIFIED, scale)
-            cand["reason"] = "closed region with no legend match"
+            callout = callouts.get(r.id)
+            if callout is not None and callout.label:
+                fake = LegendEntry(callout.label, None, r.fill, r.stroke, r.dashes, "area", r.bbox, None)
+                cand = _area_candidate(r, fake, None, "callout", CONF_CALLOUT, scale)
+                cand["reason"] = f"hatched region named by the callout '{callout.label}'"
+                if callout.stated:
+                    cand["stated_quantity"] = callout.stated
+            else:
+                fake = LegendEntry("", None, r.fill, r.stroke, r.dashes, "area", r.bbox, None)
+                cand = _area_candidate(r, fake, None, "none", CONF_UNCLASSIFIED, scale)
+                cand["reason"] = "closed region with no legend match"
             cands.append(cand)
         res.candidates = cands
     elif raster_fn is not None:

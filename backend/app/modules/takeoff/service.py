@@ -2986,6 +2986,7 @@ class TakeoffService:
             try:
                 pg = pdf[page - 1]
                 drawings = pg.drawings(displayed=True)
+                words = pg.words(displayed=True) if drawings else []
                 page_w_pt = float(pg.rect.width)
                 page_h_pt = float(pg.rect.height)
                 # No vector layer => scanned/raster page. Rasterise it so the
@@ -3010,7 +3011,7 @@ class TakeoffService:
 
         # Vector layer present -> deterministic vector detector.
         if drawings:
-            candidates = _recognize.recognize_candidates(drawings, scale_pixels_per_unit)
+            candidates = _recognize.recognize_candidates(drawings, scale_pixels_per_unit, words=words)
             if persist:
                 candidates = await self._persist_proposals(
                     doc,
