@@ -167,9 +167,11 @@ async def test_service_skips_vision_without_provider_and_says_so(monkeypatch) ->
     from app.modules.takeoff.service import TakeoffService
 
     svc = TakeoffService.__new__(TakeoffService)
-    doc = SimpleNamespace(page_data=[{"page": 1, "text": "no scale here"}])
+    doc = SimpleNamespace(id=uuid.uuid4(), analysis={}, page_data=[{"page": 1, "text": "no scale here"}])
     svc.repo = SimpleNamespace(get_by_id=AsyncMock(return_value=doc))
-    out = await svc.detect_scale_from_text(str(uuid.uuid4()), page=1)
+    quiet = await svc.detect_scale_from_text(str(uuid.uuid4()), page=1)
+    assert quiet["notes"] == []
+    out = await svc.detect_scale_from_text(str(uuid.uuid4()), page=1, vision_requested=True)
     assert out["notes"] == ["no_ai_provider"]
     assert out["vision"] is None
 
@@ -183,13 +185,25 @@ async def test_service_merges_the_vision_reading(monkeypatch, tmp_path) -> None:
     pdf_path.write_bytes(_sheet(270))
     monkeypatch.setattr(service_mod, "_find_existing_takeoff_pdf", lambda _doc_id: pdf_path)
     svc = TakeoffService.__new__(TakeoffService)
-    doc = SimpleNamespace(page_data=[{"page": 1, "text": ""}])
-    svc.repo = SimpleNamespace(get_by_id=AsyncMock(return_value=doc))
+    doc = SimpleNamespace(id=uuid.uuid4(), analysis={}, page_data=[{"page": 1, "text": ""}])
+    svc.repo = SimpleNamespace(get_by_id=AsyncMock(return_value=doc), update_fields=AsyncMock())
     reply = {"scale_text": '1/8" = 1\'-0"', "ratio": 96, "unit_system": "imperial", "confidence": 0.8, "details": []}
     call = AsyncMock(return_value=(json.dumps(reply), 90))
-    out = await svc.detect_scale_from_text(str(uuid.uuid4()), page=1, vision_call=call)
+    out = await svc.detect_scale_from_text(str(uuid.uuid4()), page=1, vision_call=call, vision_requested=True)
     assert out["vision"]["ratio"] == 96
     assert out["decision"]["choices"][0]["kinds"] == ["ai_vision"]
     assert out["decision"]["decision"] == "ask"
     image_arg = call.await_args.args[2]
     assert Image.open(io.BytesIO(base64.b64decode(image_arg))).height > scale_vision.FULL_PAGE_MAX_PX
+
+    assert out["vision"]["cached"] is False
+    # Paid once: the second request reads the stored reading, even without a provider.
+    again = await svc.detect_scale_from_text(str(uuid.uuid4()), page=1, vision_call=None, vision_requested=True)
+    assert call.await_count == 1
+    assert again["vision"]["cached"] is True
+    assert again["decision"]["choices"][0]["kinds"] == ["ai_vision"]
+    # A changed file is a different key.
+    pdf_path.write_bytes(_sheet(0))
+    fresh = await svc.detect_scale_from_text(str(uuid.uuid4()), page=1, vision_call=call, vision_requested=True)
+    assert call.await_count == 2
+    assert fresh["vision"]["cached"] is False
