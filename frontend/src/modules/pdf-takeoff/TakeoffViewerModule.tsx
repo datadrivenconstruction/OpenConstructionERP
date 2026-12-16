@@ -9474,7 +9474,8 @@ export default function TakeoffViewerModule({
                 calibration is persisted per page so it stays hidden on reopen
                 (issue #387). Nothing auto-applies - the user confirms via
                 "Use this" (CLAUDE.md rule 7). */}
-            {documentId && !calibrationMode && !settingScale && (
+            {/* Once the page has a scale the strip goes away; the AI ruler in the toolbar re-reads on demand. */}
+            {documentId && !calibrationMode && !settingScale && !isCalibrated && (
               <ScaleAutoDetect
                 key={currentPage}
                 documentId={documentId}
