@@ -1028,3 +1028,32 @@ class PlanReadMetaResponse(BaseModel):
     @field_serializer("max_cost_usd", "rolling_spend_usd", when_used="json")
     def _ser_usd(self, v: Decimal | None) -> str | None:
         return _serialise_money(v)
+
+
+# ── Quantities written on the drawing ──────────────────────────────────────
+
+
+class QuantityNoteResponse(BaseModel):
+    """A ``<number> <unit>`` note printed on a sheet, with the text beside it."""
+
+    page: int
+    description: str
+    quantity: float
+    unit: str = Field(description="Platform unit code (m2, ft2, m, ft, m3, yd3, pcs)")
+    kind: str = Field(description="area | length | volume | count")
+    si_value: float = Field(description="Quantity in m, m2, m3 or pieces, for comparison with measurements")
+    text: str
+    bbox: list[float] = Field(description="[x0, y0, x1, y1] in displayed page points, top-left origin")
+    confidence: float
+
+
+class QuantityNotesPage(BaseModel):
+    page: int
+    width: float
+    height: float
+    notes: list[QuantityNoteResponse]
+
+
+class QuantityNotesResponse(BaseModel):
+    document_id: str
+    pages: list[QuantityNotesPage]
