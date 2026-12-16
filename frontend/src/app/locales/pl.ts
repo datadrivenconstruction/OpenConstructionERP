@@ -46125,6 +46125,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Zachowaj moją",
   "takeoff_viewer.conflict_stored": "Zapisana",
   "takeoff_viewer.conflict_mine": "Moja",
+  "takeoff_viewer.scales_metric": "Metryczne",
     "insights.agg_min": "Min",
     "insights.agg_max": "Max",
     "insights.by_join": "{{measure}} wg {{dimension}}",

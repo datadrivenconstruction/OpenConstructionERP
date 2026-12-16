@@ -42825,6 +42825,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Conservar la mía",
   "takeoff_viewer.conflict_stored": "Guardada",
   "takeoff_viewer.conflict_mine": "Mía",
+  "takeoff_viewer.scales_metric": "Métricas",
     "viewerTools.walk_hint_overlay": "Mantenga presionado el botón izquierdo del mouse y arrastre para mirar · WASD/flechas para moverse · Espacio/Shift arriba/abajo · Esc para salir",
     "viewerTools.walk_joystick": "Joystick de caminata",
     "bim.install_status_legend_title": "Estado de instalación",

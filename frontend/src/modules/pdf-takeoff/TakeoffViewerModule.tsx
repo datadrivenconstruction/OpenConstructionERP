@@ -114,6 +114,7 @@ import {
   formatMeasurement,
   deriveScale,
   presetScale,
+  presetSectionOrder,
   formatScaleRatio,
   ratioFromScale,
   toMeters,
@@ -8805,38 +8806,32 @@ export default function TakeoffViewerModule({
                   <p className="oe-overline px-2 pb-1 pt-1.5">
                     {t('takeoff_viewer.scale_presets', { defaultValue: 'Preset scales' })}
                   </p>
-                  <div className="grid grid-cols-3 gap-1 px-1 pb-1">
-                    {COMMON_SCALES.map((sc) => (
-                      <button
-                        key={sc.label}
-                        type="button"
-                        onClick={(e) => { setScale(presetScale(sc.ratio)); closeTbMenu(e.currentTarget); }}
-                        className="h-7 rounded-sm bg-surface-secondary px-1.5 text-xs font-medium tabular-nums text-content-secondary transition-colors hover:bg-oe-blue hover:text-content-inverse"
-                      >
-                        {sc.label}
-                      </button>
-                    ))}
-                  </div>
-                  {([
-                    ['architectural', t('takeoff_viewer.scales_architectural', { defaultValue: 'Architectural' }), ARCHITECTURAL_SCALES],
-                    ['engineering', t('takeoff_viewer.scales_engineering', { defaultValue: 'Engineering' }), ENGINEERING_SCALES],
-                  ] as const).map(([key, heading, list]) => (
-                    <div key={key} data-testid={`scale-presets-${key}`}>
-                      <p className="oe-overline border-t border-border-light px-2 pb-1 pt-1.5">{heading}</p>
-                      <div className="grid grid-cols-2 gap-1 px-1 pb-1">
-                        {list.map((sc) => (
-                          <button
-                            key={sc.label}
-                            type="button"
-                            onClick={(e) => { setScale(presetScale(sc.ratio)); closeTbMenu(e.currentTarget); }}
-                            className="h-7 rounded-sm bg-surface-secondary px-1.5 text-xs font-medium tabular-nums text-content-secondary transition-colors hover:bg-oe-blue hover:text-content-inverse"
-                          >
-                            {sc.label}
-                          </button>
-                        ))}
+                  {presetSectionOrder(measurementSystem).map((key, i) => {
+                    const heading =
+                      key === 'metric'
+                        ? t('takeoff_viewer.scales_metric', { defaultValue: 'Metric' })
+                        : key === 'architectural'
+                          ? t('takeoff_viewer.scales_architectural', { defaultValue: 'Architectural' })
+                          : t('takeoff_viewer.scales_engineering', { defaultValue: 'Engineering' });
+                    const list = key === 'metric' ? COMMON_SCALES : key === 'architectural' ? ARCHITECTURAL_SCALES : ENGINEERING_SCALES;
+                    return (
+                      <div key={key} data-testid={`scale-presets-${key}`}>
+                        <p className={`oe-overline px-2 pb-1 pt-1.5 ${i > 0 ? 'border-t border-border-light' : ''}`}>{heading}</p>
+                        <div className={`grid ${key === 'metric' ? 'grid-cols-3' : 'grid-cols-2'} gap-1 px-1 pb-1`}>
+                          {list.map((sc) => (
+                            <button
+                              key={sc.label}
+                              type="button"
+                              onClick={(e) => { setScale(presetScale(sc.ratio)); closeTbMenu(e.currentTarget); }}
+                              className="h-7 rounded-sm bg-surface-secondary px-1.5 text-xs font-medium tabular-nums text-content-secondary transition-colors hover:bg-oe-blue hover:text-content-inverse"
+                            >
+                              {sc.label}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                   <p className="border-t border-border-light px-2 pb-1 pt-1.5 text-xs tabular-nums text-content-tertiary">
                     {(() => {
                       // Stored scale is pixels-per-metre (D-TKC-016); show the

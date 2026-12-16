@@ -45175,6 +45175,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Mijn versie houden",
   "takeoff_viewer.conflict_stored": "Opgeslagen",
   "takeoff_viewer.conflict_mine": "Mijn",
+  "takeoff_viewer.scales_metric": "Metrisch",
     "viewerTools.walk_joystick": "Loop joystick",
     "rfi.insights.f_age": "Dagen open",
     "rfi.insights.f_open": "Open",

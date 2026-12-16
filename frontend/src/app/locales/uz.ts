@@ -45124,6 +45124,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "Meniki qolsin",
     "takeoff_viewer.conflict_stored": "Saqlangan",
     "takeoff_viewer.conflict_mine": "Meniki",
+    "takeoff_viewer.scales_metric": "Metrik",
     "viewerTools.walk_joystick": "Yurish dastagi",
     "bim.install_status_legend_title": "Oʻrnatish holati",
     "bim.install_status_installed": "Oʻrnatilgan",

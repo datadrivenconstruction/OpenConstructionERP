@@ -45219,6 +45219,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Behold min",
   "takeoff_viewer.conflict_stored": "Lagret",
   "takeoff_viewer.conflict_mine": "Min",
+  "takeoff_viewer.scales_metric": "Metrisk",
     "rfi.insights.f_age": "Dager åpne",
     "rfi.insights.f_open": "Åpen",
     "rfi.insights.f_overdue": "Forfalt",

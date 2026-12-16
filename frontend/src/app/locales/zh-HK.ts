@@ -44711,6 +44711,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "保留我的",
     "takeoff_viewer.conflict_stored": "已儲存",
     "takeoff_viewer.conflict_mine": "我的",
+    "takeoff_viewer.scales_metric": "公制",
     "site_supervision.no_date": "未設定日期",
     "site_supervision.conduct": "進行",
     "site_supervision.report": "報告",

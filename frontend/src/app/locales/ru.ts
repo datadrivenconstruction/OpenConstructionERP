@@ -45310,6 +45310,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Оставить моё",
   "takeoff_viewer.conflict_stored": "Сохранённое",
   "takeoff_viewer.conflict_mine": "Моё",
+  "takeoff_viewer.scales_metric": "Метрические",
     "site_supervision.no_date": "Дата не установлена",
     "site_supervision.conduct": "Провести",
     "site_supervision.report": "Зарегистрировать",

@@ -43964,6 +43964,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "Менікін қалдыру",
     "takeoff_viewer.conflict_stored": "Сақталған",
     "takeoff_viewer.conflict_mine": "Менікі",
+    "takeoff_viewer.scales_metric": "Метрлік",
     "viewerTools.walk_joystick": "Жүру джойстигі",
     "bim.install_status_legend_title": "Орнату мәртебесі",
     "bim.install_status_installed": "Орнатылды",

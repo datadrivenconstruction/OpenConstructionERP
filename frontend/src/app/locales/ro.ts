@@ -45450,6 +45450,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Păstrează varianta mea",
   "takeoff_viewer.conflict_stored": "Salvată",
   "takeoff_viewer.conflict_mine": "A mea",
+  "takeoff_viewer.scales_metric": "Metrice",
     "viewerTools.walk_joystick": "Joystick de mers",
     "rfi.insights.f_age": "Zile deschise",
     "rfi.insights.f_open": "Deschis",

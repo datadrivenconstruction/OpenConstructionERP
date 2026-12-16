@@ -44756,6 +44756,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Минийхийг үлдээх",
   "takeoff_viewer.conflict_stored": "Хадгалагдсан",
   "takeoff_viewer.conflict_mine": "Миний",
+  "takeoff_viewer.scales_metric": "Метрийн",
     "bim.ctx_multi_header": "{{count}} элемент сонгогдсон",
     "bim.ctx_zoom": "Элемент рүү томруулах",
     "bim.ctx_copy_props": "Өмчийг хуулах",

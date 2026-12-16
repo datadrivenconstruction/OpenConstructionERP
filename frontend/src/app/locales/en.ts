@@ -39555,6 +39555,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Keep mine",
   "takeoff_viewer.conflict_stored": "Stored",
   "takeoff_viewer.conflict_mine": "Mine",
+  "takeoff_viewer.scales_metric": "Metric",
     "regional.preview": "Preview",
     "regional.positions": "positions",
     "regional.show_less": "Show less",

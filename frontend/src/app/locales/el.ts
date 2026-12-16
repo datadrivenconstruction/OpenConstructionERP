@@ -43995,6 +43995,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "Κράτηση της δικής μου",
     "takeoff_viewer.conflict_stored": "Αποθηκευμένη",
     "takeoff_viewer.conflict_mine": "Δική μου",
+    "takeoff_viewer.scales_metric": "Μετρικές",
     "viewerTools.walk_joystick": "Χειριστήριο βάδισης",
     "bim.install_status_legend_title": "Κατάσταση εγκατάστασης",
     "bim.install_status_installed": "Εγκαταστάθηκε",

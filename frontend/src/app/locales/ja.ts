@@ -44942,6 +44942,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "自分のものを残す",
   "takeoff_viewer.conflict_stored": "保存済み",
   "takeoff_viewer.conflict_mine": "自分の編集",
+  "takeoff_viewer.scales_metric": "メートル法",
     "subcontractors.insights.status_pending": "保留",
     "subcontractors.insights.status_approved": "承認済",
     "subcontractors.insights.status_suspended": "一時停止",

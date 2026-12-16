@@ -356,3 +356,11 @@ export function cutHole<
     label: `${formatMeasurement(realArea, scale.unitLabel + '\u00B2')} (P: ${formatMeasurement(realPerim, scale.unitLabel)})`,
   };
 }
+
+export type PresetSection = 'metric' | 'architectural' | 'engineering';
+
+/** Order of the preset-scale menu: an imperial project reads its US plan
+ *  scales first, a metric one keeps the 1:N list on top. */
+export function presetSectionOrder(system: 'metric' | 'imperial'): PresetSection[] {
+  return system === 'imperial' ? ['architectural', 'engineering', 'metric'] : ['metric', 'architectural', 'engineering'];
+}

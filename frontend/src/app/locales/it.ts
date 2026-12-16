@@ -45504,6 +45504,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Mantieni la mia",
   "takeoff_viewer.conflict_stored": "Salvata",
   "takeoff_viewer.conflict_mine": "Mia",
+  "takeoff_viewer.scales_metric": "Metriche",
     "subcontractors.insights.status_pending": "In attesa",
     "subcontractors.insights.status_approved": "Approvato",
     "subcontractors.insights.status_suspended": "Sospeso",

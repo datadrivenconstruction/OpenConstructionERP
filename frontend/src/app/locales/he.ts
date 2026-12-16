@@ -44315,6 +44315,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "שמור את שלי",
     "takeoff_viewer.conflict_stored": "שמורה",
     "takeoff_viewer.conflict_mine": "שלי",
+    "takeoff_viewer.scales_metric": "מטרי",
     "viewerTools.walk_joystick": "ג'ויסטיק הליכה",
     "bim.install_status_legend_title": "סטטוס התקנה",
     "bim.install_status_installed": "מותקן",
