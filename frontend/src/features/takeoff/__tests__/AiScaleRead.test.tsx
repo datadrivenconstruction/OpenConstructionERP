@@ -71,3 +71,48 @@ describe('ScaleAutoDetect offers the AI read only when the sheet found nothing c
     expect(screen.queryByTestId('ai-scale-run')).toBeNull();
   });
 });
+
+describe('ScaleAutoDetect falls back to the server read for the open page', () => {
+  const unsure = {
+    decision: { decision: 'ask', reason: 'none', ratio: null, label: null, confidence: 0, agreeing: [], choices: [], nts: false },
+    signals: [],
+    regions: [],
+  };
+  const titleBlock = {
+    ...base,
+    decision: {
+      decision: 'ask',
+      reason: 'per_page',
+      choices: [{ ratio: 48, label: '1/4" = 1\'-0"', confidence: 0.9, kinds: ['printed_note'], pages: [2], evidence: ['1/4"=1\'-0"'] }],
+    },
+  };
+
+  it('offers the per-page server choice when the sheet analysis is not confident', async () => {
+    const spy = vi.spyOn(takeoffApi, 'detectScale').mockResolvedValue(titleBlock);
+    const onApply = vi.fn();
+    wrap(<ScaleAutoDetect documentId="d1" pageNumber={2} onApply={onApply} analysis={unsure} />);
+    fireEvent.click(await screen.findByTestId('scale-autodetect-use'));
+    expect(spy).toHaveBeenCalledWith('d1');
+    expect(onApply.mock.calls[0][0].pixelsPerUnit).toBeCloseTo(presetScale(48).pixelsPerUnit, 6);
+    expect(screen.getByTestId('ai-scale-message').textContent).toMatch(/Read the scale/);
+  });
+
+  it('does not offer a choice printed on another page', async () => {
+    vi.spyOn(takeoffApi, 'detectScale').mockResolvedValue(titleBlock);
+    wrap(<ScaleAutoDetect documentId="d1" pageNumber={3} onApply={vi.fn()} analysis={unsure} />);
+    await screen.findByTestId('ai-scale-run');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByTestId('scale-autodetect-use')).toBeNull();
+  });
+
+  it('paints no second AI strip while the toolbar strip is open', () => {
+    vi.spyOn(takeoffApi, 'detectScale').mockReturnValue(new Promise(() => {}));
+    wrap(<ScaleAutoDetect documentId="d1" pageNumber={1} onApply={vi.fn()} analysis={unsure} hideAiRead />);
+    expect(screen.queryByTestId('ai-scale-run')).toBeNull();
+  });
+
+  it('takes an idle hint for the toolbar strip', () => {
+    wrap(<AiScaleRead documentId="d1" pageNumber={1} onApply={vi.fn()} idleHint="Read the scale on this page with AI" />);
+    expect(screen.getByTestId('ai-scale-message').textContent).toBe('Read the scale on this page with AI');
+  });
+});
