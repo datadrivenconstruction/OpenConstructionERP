@@ -53,7 +53,7 @@ jobs:
     # import the app and the match service can reach the DB.
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: oe
           POSTGRES_PASSWORD: oe
@@ -125,7 +125,7 @@ jobs:
     # quick job so importing app.database and reaching the match DB works.
     services:
       postgres:
-        image: postgres:16
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: oe
           POSTGRES_PASSWORD: oe
