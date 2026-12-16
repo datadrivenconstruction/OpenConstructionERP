@@ -35,6 +35,14 @@ export interface AiQuality {
   signals: Record<string, number | boolean>;
 }
 
+/** What the pipeline dropped before storing proposals, and why. */
+export interface AiRunFilter {
+  total: number;
+  kept: number;
+  dropped: Record<string, number>;
+  unit_system?: 'metric' | 'imperial';
+}
+
 export interface AiRun {
   id: string;
   status: string;
@@ -48,6 +56,7 @@ export interface AiRun {
   legend: { label: string; keynote: string | null; class_key: string | null; shape: string }[];
   notes: string[];
   unsure_count: number;
+  filter?: AiRunFilter | null;
   provider: string | null;
   model_used: string | null;
   provider_source: 'user' | 'tenant' | null;

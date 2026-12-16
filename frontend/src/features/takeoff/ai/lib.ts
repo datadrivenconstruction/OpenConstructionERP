@@ -2,7 +2,9 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Pure helpers of the AI takeoff review panel. */
 import { fmtFixed } from '@/shared/lib/formatters';
-import type { AiCandidate, AiProfile } from './aiTakeoffApi';
+import type { MeasurementSystem } from '@/stores/usePreferencesStore';
+import { convertQuantity } from '../lib/takeoff-display-units';
+import type { AiCandidate, AiProfile, AiRunFilter } from './aiTakeoffApi';
 
 export type CandidateFilter = 'all' | 'confident' | 'unsure' | 'decided';
 
@@ -62,7 +64,37 @@ export interface ViewerSuggestion {
   confidence?: number;
 }
 
-export function toSuggestion(c: AiCandidate, runId: string, group: string): ViewerSuggestion & { group: string } {
+/** A candidate's quantity in the unit system the canvas uses; stored values stay metric. */
+export function candidateQuantity(c: Pick<AiCandidate, 'value' | 'unit'>, system: MeasurementSystem, digits = 2): string | null {
+  if (c.value == null) return null;
+  const d = convertQuantity(Number(c.value), c.unit, system);
+  return `${fmtFixed(d.value, digits)} ${d.unit}`;
+}
+
+/** Proposed candidates bucketed by class, for accept or reject per class. */
+export function proposedByClass(list: AiCandidate[]): { key: string; label: string; ids: string[] }[] {
+  const out = new Map<string, { key: string; label: string; ids: string[] }>();
+  for (const c of list) {
+    if (c.review_status !== 'proposed') continue;
+    const key = c.class_key ?? '';
+    const row = out.get(key) ?? { key, label: c.group_name, ids: [] };
+    row.ids.push(c.id);
+    out.set(key, row);
+  }
+  return [...out.values()];
+}
+
+/** Dropped-candidate reasons, largest first. */
+export function droppedReasons(f: AiRunFilter | null | undefined): [string, number][] {
+  return Object.entries(f?.dropped ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+}
+
+export function toSuggestion(
+  c: AiCandidate,
+  runId: string,
+  group: string,
+  system: MeasurementSystem = 'metric',
+): ViewerSuggestion & { group: string } {
   const value = c.type === 'count' ? (c.count ?? c.points.length) : (c.value ?? 0);
   return {
     id: `aip_${runId}_${c.id}`,
@@ -71,7 +103,12 @@ export function toSuggestion(c: AiCandidate, runId: string, group: string): View
     points: c.points.map((p) => ({ x: p.x, y: p.y })),
     value: Number(value) || 0,
     unit: c.unit,
-    label: c.value == null && c.type !== 'count' ? '' : `${fmtFixed(Number(value), c.type === 'count' ? 0 : 2)} ${c.unit}`,
+    label:
+      c.value == null && c.type !== 'count'
+        ? ''
+        : c.type === 'count'
+          ? `${fmtFixed(Number(value), 0)} ${c.unit}`
+          : (candidateQuantity(c, system) ?? ''),
     annotation: c.annotation || c.group_name,
     page: c.page,
     group,

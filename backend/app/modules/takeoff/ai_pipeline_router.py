@@ -71,6 +71,8 @@ def _run_view(run: Any) -> dict[str, Any]:
         "legend": meta.get("legend") or [],
         "notes": meta.get("notes") or [],
         "unsure_count": meta.get("unsure_count", 0),
+        "filter": meta.get("filter"),
+        "unit_system": (meta.get("filter") or {}).get("unit_system", "metric"),
         "provider": run.provider,
         "model_used": run.model_used,
         "provider_source": meta.get("provider_source"),

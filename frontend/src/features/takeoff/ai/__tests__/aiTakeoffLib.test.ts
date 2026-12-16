@@ -61,7 +61,7 @@ describe('ai takeoff review helpers', () => {
     expect(s.serverId).toBe('xyz');
     expect(s.suggested).toBe(true);
     expect(s.group).toBe('AI');
-    expect(s.label).toBe('12.50 m2');
+    expect(s.label).toBe('12.50 m²');
     expect(toSuggestion(cand({ type: 'count', count: 5, value: 5, unit: 'pcs' }), 'r', 'g').label).toBe('5 pcs');
     expect(toSuggestion(cand({ value: null }), 'r', 'g').label).toBe('');
   });

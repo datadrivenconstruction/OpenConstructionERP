@@ -2720,7 +2720,7 @@ class TakeoffService:
             pdf = pdf_reader.open_pdf(content)
             try:
                 pg = pdf[page - 1]
-                drawings = pg.drawings()
+                drawings = pg.drawings(displayed=True)
                 page_w_pt = float(pg.rect.width)
                 page_h_pt = float(pg.rect.height)
                 # No vector layer => scanned/raster page. Rasterise it so the
@@ -2874,7 +2874,7 @@ class TakeoffService:
             pdf = pdf_reader.open_pdf(content)
             try:
                 pg = pdf[page - 1]
-                drawings = pg.drawings()
+                drawings = pg.drawings(displayed=True)
             finally:
                 pdf.close()
         except HTTPException:
