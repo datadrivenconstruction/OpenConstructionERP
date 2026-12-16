@@ -38,6 +38,7 @@ TITLES: dict[str, str] = {
     "bim.sum_to_boq": "Add BIM quantity to BOQ",
     "dwg.count_blocks": "Count drawing blocks into BOQ",
     "takeoff.propose_shapes": "Add measured shapes",
+    "takeoff.set_page_scale": "Set drawing scale",
     "ai_settings.update": "Change AI settings",
 }
 
@@ -122,6 +123,8 @@ FIELDS: dict[str, str] = {
     "profile": "Takeoff profile",
     "shape_count": "Shapes",
     "shape_total": "Total measured",
+    # takeoff.set_page_scale
+    "scale": "Scale",
 }
 
 OPTIONS: dict[str, dict[str, str]] = {
@@ -251,6 +254,8 @@ NOTES: dict[str, str] = {
     "co_number_assigned": "The change order number is assigned when it is created.",
     "markup_whole_bill": "No section was named, so the markup applies to the whole bill.",
     "shapes_uncalibrated": "This page has no calibrated scale, so the values stay empty until you calibrate it.",
+    "scale_bare_ratio": "Read as 1:{{ratio}} without a unit. Check it against the scale printed on the sheet.",
+    "scale_all_pages": "Applies to all {{count}} pages of the document.",
     "shapes_low_confidence": "{{count}} shapes have a confidence below 60 %. Check them on the page before you accept.",
     "link_recalculate": "Dates do not move until the schedule is recalculated.",
     "link_exists": "These activities are already linked ({{type}}, lag {{lag}} days); applying changes that link.",
@@ -338,6 +343,10 @@ ERRORS: dict[str, str] = {
     "no_blocks": "No block matches those filters in the drawing.",
     "document_not_found": "That document was not found in this project.",
     "no_shapes": "Nothing measurable was found on that page.",
+    "scale_unclear": (
+        'That is not a drawing scale. Write it like 1/8" = 1\'-0", 1" = 20\' or 1:100. For a known length, '
+        "click its two ends with the Scale tool."
+    ),
     "page_out_of_range": "That page does not exist in the document.",
     "markup_not_found": "That markup no longer exists.",
     "order_not_found": "That change order no longer exists.",

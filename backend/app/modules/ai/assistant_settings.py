@@ -30,7 +30,7 @@ MAX_HISTORY = 20
 
 # Levels of what the document chat may propose; each includes the ones before it.
 ACTION_LEVELS = ("read_only", "measure", "measure_and_boq", "all")
-MEASURE_ACTIONS = frozenset({"takeoff.propose_shapes", "dwg.count_blocks"})
+MEASURE_ACTIONS = frozenset({"takeoff.propose_shapes", "takeoff.set_page_scale", "dwg.count_blocks"})
 BOQ_ACTIONS = frozenset({"boq.add_position", "boq.update_position", "boq.add_markup", "bim.sum_to_boq"})
 # The settings action itself is gated by role, not by the level it would change.
 ALWAYS_ALLOWED = frozenset({"ai_settings.update"})

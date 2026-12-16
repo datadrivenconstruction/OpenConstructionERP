@@ -68,6 +68,7 @@ def _ensure_builtins() -> None:
     from app.modules.erp_chat.actions.schedule_shift import ScheduleShiftActivitySpec
     from app.modules.erp_chat.actions.takeoff_add_measurement import TakeoffAddMeasurementSpec
     from app.modules.erp_chat.actions.takeoff_propose_shapes import TakeoffProposeShapesSpec
+    from app.modules.erp_chat.actions.takeoff_set_page_scale import TakeoffSetPageScaleSpec
     from app.modules.erp_chat.actions.task_create import TaskCreateSpec
 
     try:  # the design rules are optional; without them the model pricing proposal is not offered
@@ -92,6 +93,7 @@ def _ensure_builtins() -> None:
         BIMSumToBOQSpec(),
         DwgCountBlocksSpec(),
         TakeoffProposeShapesSpec(),
+        TakeoffSetPageScaleSpec(),
         AISettingsUpdateSpec(),
     )
     for spec in builtins:
