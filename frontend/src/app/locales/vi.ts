@@ -1265,6 +1265,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Ghi ngày giao hàng (BT-72) hoặc kỳ thực hiện (BG-14) trên hóa đơn này; luật VAT của Đức yêu cầu trên mọi hóa đơn.",
     "einvoice.rule.BR-DE-26": "Hóa đơn điều chỉnh phải nêu hóa đơn được điều chỉnh (BG-3) trên hóa đơn này.",
     "einvoice.rule.BR-DE-19": "Tài khoản {{iban}} giống IBAN nhưng chữ số kiểm tra không khớp (BT-84). Hãy kiểm tra lỗi gõ trong cài đặt hóa đơn điện tử.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Thêm địa chỉ điện tử của người bán (BT-34), thường là địa chỉ email, trong cài đặt hóa đơn điện tử.",
     "einvoice.tr.fields.title": "Trường e-Fatura",
     "einvoice.tr.fields.profile_id": "Kịch bản",
     "einvoice.tr.fields.invoice_type": "Loại hóa đơn",

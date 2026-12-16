@@ -1281,6 +1281,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Vermeld op deze factuur de leveringsdatum (BT-72) of de prestatieperiode (BG-14); de Duitse btw-wet vraagt dit op elke factuur.",
     "einvoice.rule.BR-DE-26": "Een gecorrigeerde factuur moet op deze factuur de gecorrigeerde factuur (BG-3) noemen.",
     "einvoice.rule.BR-DE-19": "Rekening {{iban}} lijkt op een IBAN maar de controlecijfers kloppen niet (BT-84). Controleer op een typefout in de instellingen voor e-facturen.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Voeg het elektronische adres van de verkoper (BT-34), meestal een e-mailadres, toe in de instellingen voor e-facturen.",
     "einvoice.tr.fields.title": "e-Fatura-velden",
     "einvoice.tr.fields.profile_id": "Scenario",
     "einvoice.tr.fields.invoice_type": "Factuurtype",

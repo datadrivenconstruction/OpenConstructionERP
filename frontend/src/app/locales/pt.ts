@@ -1299,6 +1299,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Indique nesta fatura a data de entrega (BT-72) ou o período da prestação (BG-14); a lei alemã do IVA exige-o em todas as faturas.",
     "einvoice.rule.BR-DE-26": "Uma fatura retificativa deve indicar a fatura que corrige (BG-3) nesta fatura.",
     "einvoice.rule.BR-DE-19": "A conta {{iban}} parece um IBAN mas os dígitos de controlo não coincidem (BT-84). Verifique um erro de escrita nas definições de fatura eletrónica.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Adicione o endereço eletrónico do vendedor (BT-34), normalmente um endereço de e-mail, nas definições da fatura eletrónica.",
     "einvoice.tr.fields.title": "Campos da e-Fatura",
     "einvoice.tr.fields.profile_id": "Cenário",
     "einvoice.tr.fields.invoice_type": "Tipo de fatura",

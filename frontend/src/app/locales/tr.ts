@@ -1281,6 +1281,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Bu faturada teslim tarihini (BT-72) veya ifa dönemini (BG-14) belirtin; Alman KDV hukuku bunu her faturada ister.",
     "einvoice.rule.BR-DE-26": "Düzeltme faturası, bu faturada düzelttiği faturayı (BG-3) belirtmelidir.",
     "einvoice.rule.BR-DE-19": "{{iban}} hesabı bir IBAN'a benziyor ancak kontrol basamakları uyuşmuyor (BT-84). E-fatura ayarlarında yazım hatası olup olmadığını kontrol edin.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "E-fatura ayarlarına satıcının elektronik adresini (BT-34), genellikle bir e-posta adresini, ekleyin.",
     "einvoice.tr.fields.title": "e-Fatura alanları",
     "einvoice.tr.fields.profile_id": "Senaryo",
     "einvoice.tr.fields.invoice_type": "Fatura tipi",

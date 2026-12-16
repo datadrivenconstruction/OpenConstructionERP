@@ -1299,6 +1299,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Navedite na računu datum isporuke (BT-72) ili razdoblje izvršenja (BG-14); njemački zakon o PDV-u to traži na svakom računu.",
     "einvoice.rule.BR-DE-26": "Ispravljeni račun mora na ovom računu navesti račun koji ispravlja (BG-3).",
     "einvoice.rule.BR-DE-19": "Račun {{iban}} izgleda kao IBAN, ali kontrolne znamenke se ne slažu (BT-84). Provjerite tipfeler u postavkama e-računa.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Dodajte elektroničku adresu prodavatelja (BT-34), obično adresu e-pošte, u postavkama e-računa.",
     "einvoice.tr.fields.title": "Polja e-Fatura",
     "einvoice.tr.fields.profile_id": "Scenarij",
     "einvoice.tr.fields.invoice_type": "Vrsta računa",

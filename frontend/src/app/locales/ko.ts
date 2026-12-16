@@ -1265,6 +1265,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "이 송장에 인도일(BT-72) 또는 이행 기간(BG-14)을 기재하세요. 독일 부가가치세법은 모든 송장에 이를 요구합니다.",
     "einvoice.rule.BR-DE-26": "정정 송장은 이 송장에 정정 대상 송장(BG-3)을 명시해야 합니다.",
     "einvoice.rule.BR-DE-19": "계좌 {{iban}}은(는) IBAN처럼 보이지만 검증 숫자가 일치하지 않습니다(BT-84). 전자송장 설정에서 오타를 확인하세요.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "전자세금계산서 설정에 판매자의 전자 주소(BT-34, 보통 이메일 주소)를 추가하세요.",
     "einvoice.tr.fields.title": "e-Fatura 항목",
     "einvoice.tr.fields.profile_id": "시나리오",
     "einvoice.tr.fields.invoice_type": "인보이스 유형",

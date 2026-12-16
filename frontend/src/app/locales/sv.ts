@@ -1281,6 +1281,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Ange leveransdatum (BT-72) eller prestationsperiod (BG-14) på fakturan; tysk momslag kräver det på varje faktura.",
     "einvoice.rule.BR-DE-26": "En korrigerad faktura måste ange vilken faktura den korrigerar (BG-3) på fakturan.",
     "einvoice.rule.BR-DE-19": "Kontot {{iban}} ser ut som ett IBAN men kontrollsiffrorna stämmer inte (BT-84). Kontrollera om det är ett skrivfel i inställningarna för e-faktura.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Lägg till säljarens elektroniska adress (BT-34), vanligtvis en e-postadress, i inställningarna för e-faktura.",
     "einvoice.tr.fields.title": "e-Fatura-fält",
     "einvoice.tr.fields.profile_id": "Scenario",
     "einvoice.tr.fields.invoice_type": "Fakturatyp",

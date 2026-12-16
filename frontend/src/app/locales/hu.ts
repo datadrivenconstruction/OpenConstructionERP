@@ -1281,6 +1281,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Tüntesse fel a számlán a teljesítés dátumát (BT-72) vagy a teljesítési időszakot (BG-14); a német áfatörvény minden számlán megköveteli.",
     "einvoice.rule.BR-DE-26": "A helyesbítő számlának meg kell neveznie a helyesbített számlát (BG-3) ezen a számlán.",
     "einvoice.rule.BR-DE-19": "A(z) {{iban}} számla IBAN-nak tűnik, de az ellenőrző számjegyek nem egyeznek (BT-84). Ellenőrizze elírás miatt az e-számla beállításokban.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Adja meg az eladó elektronikus címét (BT-34), általában e-mail-címet, az e-számla beállításaiban.",
     "einvoice.tr.fields.title": "e-Fatura mezők",
     "einvoice.tr.fields.profile_id": "Forgatókönyv",
     "einvoice.tr.fields.invoice_type": "Számlatípus",

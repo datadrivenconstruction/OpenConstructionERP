@@ -1265,6 +1265,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "この請求書に納品日（BT-72）または履行期間（BG-14）を記載してください。ドイツの付加価値税法はすべての請求書で求めています。",
     "einvoice.rule.BR-DE-26": "訂正請求書には、この請求書上で訂正対象の請求書（BG-3）を明記する必要があります。",
     "einvoice.rule.BR-DE-19": "口座 {{iban}} はIBANに見えますが、チェックディジットが一致しません（BT-84）。電子請求書の設定で入力ミスを確認してください。",
+    "einvoice.rule.PEPPOL-EN16931-R020": "電子請求書の設定に、売り手の電子アドレス（BT-34、通常はメールアドレス）を追加してください。",
     "einvoice.tr.fields.title": "e-Fatura 項目",
     "einvoice.tr.fields.profile_id": "シナリオ",
     "einvoice.tr.fields.invoice_type": "インボイス種別",

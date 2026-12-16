@@ -48143,6 +48143,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Ilagay sa invoice na ito ang petsa ng paghahatid (BT-72) o panahon ng pagganap (BG-14); hinihingi ito ng batas sa VAT ng Germany sa bawat invoice.",
     "einvoice.rule.BR-DE-26": "Ang naitamang invoice ay dapat pangalanan sa invoice na ito ang itinatama nitong invoice (BG-3).",
     "einvoice.rule.BR-DE-19": "Ang account na {{iban}} ay mukhang IBAN ngunit hindi tugma ang check digits (BT-84). Tingnan kung may typo sa mga setting ng e-invoice.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Idagdag ang electronic address ng nagbebenta (BT-34), karaniwang email address, sa mga setting ng e-invoice.",
     "einvoice.tr.fields.title": "Mga field ng e-Fatura",
     "einvoice.tr.fields.profile_id": "Senaryo",
     "einvoice.tr.fields.invoice_type": "Uri ng invoice",

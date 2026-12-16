@@ -1299,6 +1299,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Indica su questa fattura la data di consegna (BT-72) o il periodo della prestazione (BG-14); la legge tedesca sull'IVA lo richiede su ogni fattura.",
     "einvoice.rule.BR-DE-26": "Una fattura rettificativa deve indicare la fattura che corregge (BG-3) su questa fattura.",
     "einvoice.rule.BR-DE-19": "Il conto {{iban}} sembra un IBAN ma le cifre di controllo non coincidono (BT-84). Verifica un errore di battitura nelle impostazioni della fattura elettronica.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Aggiungete l'indirizzo elettronico del venditore (BT-34), di solito un indirizzo e-mail, nelle impostazioni della fattura elettronica.",
     "einvoice.tr.fields.title": "Campi e-Fatura",
     "einvoice.tr.fields.profile_id": "Scenario",
     "einvoice.tr.fields.invoice_type": "Tipo di fattura",

@@ -1278,6 +1278,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "请在本发票上注明交付日期（BT-72）或履约期间（BG-14）；德国增值税法要求每张发票都注明。",
     "einvoice.rule.BR-DE-26": "更正发票必须在本发票上注明其更正的发票（BG-3）。",
     "einvoice.rule.BR-DE-19": "账户 {{iban}} 看起来是 IBAN，但校验位不一致（BT-84）。请在电子发票设置中检查是否输入有误。",
+    "einvoice.rule.PEPPOL-EN16931-R020": "请在电子发票设置中添加卖方电子地址（BT-34，通常为电子邮箱）。",
     "einvoice.tr.fields.title": "e-Fatura 字段",
     "einvoice.tr.fields.profile_id": "场景",
     "einvoice.tr.fields.invoice_type": "发票类型",

@@ -1265,6 +1265,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Cantumkan tanggal pengiriman (BT-72) atau periode pelaksanaan (BG-14) pada faktur ini; hukum PPN Jerman mewajibkannya di setiap faktur.",
     "einvoice.rule.BR-DE-26": "Faktur koreksi harus menyebut faktur yang dikoreksi (BG-3) pada faktur ini.",
     "einvoice.rule.BR-DE-19": "Rekening {{iban}} tampak seperti IBAN tetapi digit pemeriksanya tidak cocok (BT-84). Periksa salah ketik di pengaturan faktur elektronik.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Tambahkan alamat elektronik penjual (BT-34), biasanya alamat email, di pengaturan e-faktur.",
     "einvoice.tr.fields.title": "Kolom e-Fatura",
     "einvoice.tr.fields.profile_id": "Skenario",
     "einvoice.tr.fields.invoice_type": "Jenis faktur",

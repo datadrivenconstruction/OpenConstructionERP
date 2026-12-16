@@ -1317,6 +1317,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Podaj na tej fakturze datę dostawy (BT-72) lub okres świadczenia (BG-14); niemieckie prawo VAT wymaga tego na każdej fakturze.",
     "einvoice.rule.BR-DE-26": "Faktura korygująca musi wskazywać korygowaną fakturę (BG-3) na tej fakturze.",
     "einvoice.rule.BR-DE-19": "Rachunek {{iban}} wygląda jak IBAN, ale cyfry kontrolne się nie zgadzają (BT-84). Sprawdź literówkę w ustawieniach faktury elektronicznej.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Dodaj adres elektroniczny sprzedawcy (BT-34), zwykle adres e-mail, w ustawieniach e-faktury.",
     "einvoice.tr.fields.title": "Pola e-Fatura",
     "einvoice.tr.fields.profile_id": "Scenariusz",
     "einvoice.tr.fields.invoice_type": "Typ faktury",

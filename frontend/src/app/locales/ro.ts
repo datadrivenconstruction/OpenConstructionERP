@@ -1299,6 +1299,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Indicați pe această factură data livrării (BT-72) sau perioada prestării (BG-14); legea germană a TVA o cere pe fiecare factură.",
     "einvoice.rule.BR-DE-26": "O factură corectată trebuie să menționeze factura pe care o corectează (BG-3) pe această factură.",
     "einvoice.rule.BR-DE-19": "Contul {{iban}} pare un IBAN, dar cifrele de control nu se potrivesc (BT-84). Verificați o greșeală de tastare în setările facturii electronice.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Adăugați adresa electronică a vânzătorului (BT-34), de obicei o adresă de e-mail, în setările e-facturii.",
     "einvoice.tr.fields.title": "Câmpuri e-Fatura",
     "einvoice.tr.fields.profile_id": "Scenariu",
     "einvoice.tr.fields.invoice_type": "Tip de factură",

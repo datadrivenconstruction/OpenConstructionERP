@@ -1194,6 +1194,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Ushbu hisob-fakturada yetkazib berish sanasini (BT-72) yoki bajarilish davrini (BG-14) koʻrsating; Germaniya QQS qonuni buni har bir hisob-fakturada talab qiladi.",
     "einvoice.rule.BR-DE-26": "Tuzatilgan hisob-faktura ushbu hisob-fakturada oʻzi tuzatayotgan hisob-fakturani (BG-3) koʻrsatishi kerak.",
     "einvoice.rule.BR-DE-19": "{{iban}} hisobi IBANʼga oʻxshaydi, lekin nazorat raqamlari mos kelmaydi (BT-84). Elektron hisob-faktura sozlamalarida yozuv xatosini tekshiring.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Elektron hisob-faktura sozlamalariga sotuvchining elektron manzilini (BT-34), odatda elektron pochta manzilini, qoʻshing.",
     "einvoice.tr.fields.title": "e-Fatura maydonlari",
     "einvoice.tr.fields.profile_id": "Stsenariy",
     "einvoice.tr.fields.invoice_type": "Hisob-faktura turi",

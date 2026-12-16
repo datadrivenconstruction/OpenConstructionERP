@@ -1299,6 +1299,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Indiquez sur cette facture la date de livraison (BT-72) ou la période de prestation (BG-14) ; la loi allemande sur la TVA l'exige sur chaque facture.",
     "einvoice.rule.BR-DE-26": "Une facture rectificative doit citer la facture qu'elle corrige (BG-3) sur cette facture.",
     "einvoice.rule.BR-DE-19": "Le compte {{iban}} ressemble à un IBAN mais ses chiffres de contrôle ne concordent pas (BT-84). Vérifiez une faute de frappe dans les paramètres de facture électronique.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Ajoutez l'adresse électronique du vendeur (BT-34), généralement une adresse e-mail, dans les paramètres de facture électronique.",
     "einvoice.tr.fields.title": "Champs e-Fatura",
     "einvoice.tr.fields.profile_id": "Scénario",
     "einvoice.tr.fields.invoice_type": "Type de facture",

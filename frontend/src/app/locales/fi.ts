@@ -1007,6 +1007,7 @@ const resource = {
     "einvoice.rule.BR-DE-TMP-32": "Ilmoita laskulla toimituspäivä (BT-72) tai suoritusaika (BG-14); Saksan arvonlisäverolaki vaatii sen jokaiselta laskulta.",
     "einvoice.rule.BR-DE-26": "Oikaisulaskun on mainittava laskulla oikaistava lasku (BG-3).",
     "einvoice.rule.BR-DE-19": "Tili {{iban}} näyttää IBAN-tilinumerolta, mutta tarkistenumerot eivät täsmää (BT-84). Tarkista kirjoitusvirhe verkkolaskun asetuksista.",
+    "einvoice.rule.PEPPOL-EN16931-R020": "Lisää myyjän sähköinen osoite (BT-34), yleensä sähköpostiosoite, sähkölaskun asetuksiin.",
     "einvoice.tr.fields.title": "e-Fatura-kentät",
     "einvoice.tr.fields.profile_id": "Skenaario",
     "einvoice.tr.fields.invoice_type": "Laskutyyppi",
