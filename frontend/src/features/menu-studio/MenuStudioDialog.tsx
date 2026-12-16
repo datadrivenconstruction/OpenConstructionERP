@@ -353,6 +353,7 @@ function Versions() {
 
 function ImportExport({ hasMenu, onApplyDraft }: { hasMenu: boolean; onApplyDraft: (doc: NonNullable<ImportResponse['payload']>) => void }) {
   const { t } = useTranslation();
+  const addToast = useToastStore((s) => s.addToast);
   const importMenu = useImportMenu();
   const fileRef = useRef<HTMLInputElement>(null);
   const [result, setResult] = useState<ImportResponse | null>(null);
