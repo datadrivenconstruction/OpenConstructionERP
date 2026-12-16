@@ -9220,6 +9220,21 @@ export default function TakeoffViewerModule({
                   )}
                 </div>
               </details>
+              {documentId && (
+                <button
+                  type="button"
+                  onClick={() => setShowChat((v) => !v)}
+                  aria-pressed={showChat}
+                  aria-keyshortcuts="Alt+A"
+                  title={`${t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat with this drawing' })} (Alt+A)`}
+                  aria-label={t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat with this drawing' })}
+                  data-testid="chat-toggle"
+                  className={`${tbBtn(showChat, 'blue')} shrink-0 px-2 ${showChat ? '' : 'bg-violet-500/10 text-violet-700 hover:bg-violet-500/20 dark:text-violet-300'}`}
+                >
+                  <MessageSquare size={14} className={showChat ? undefined : 'text-violet-500'} />
+                  <span>{t('takeoff_viewer.chat_short', { defaultValue: 'Chat' })}</span>
+                </button>
+              )}
 
               <span className={TB_SEP} aria-hidden />
 
@@ -9411,20 +9426,6 @@ export default function TakeoffViewerModule({
                 </div>
               </details>
 
-              {documentId && (
-                <button
-                  type="button"
-                  onClick={() => setShowChat((v) => !v)}
-                  aria-pressed={showChat}
-                  aria-keyshortcuts="Alt+A"
-                  title={`${t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat about this drawing' })} (Alt+A)`}
-                  aria-label={t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat about this drawing' })}
-                  data-testid="chat-toggle"
-                  className={clsx('flex h-8 w-8 shrink-0 items-center justify-center rounded-md hover:bg-surface-secondary', showChat ? 'text-oe-blue' : 'text-content-secondary')}
-                >
-                  <MessageSquare size={16} />
-                </button>
-              )}
 
               {/* View: what the sheet and the workspace show. */}
               <details className="relative shrink-0" data-tb-menu data-testid="view-menu">

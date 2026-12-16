@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Download, MessageSquare, PanelRightClose, Send, Settings2, Square, Undo2, X } from 'lucide-react';
+import { Download, MessageSquare, PanelRightClose, Plus, Send, Settings2, Square, Undo2, X } from 'lucide-react';
 import { AiAssistantSettings } from '@/features/takeoff/ai/AiAssistantSettings';
 import { useToastStore } from '@/stores/useToastStore';
 import { ActionProposalCard } from '../actions/ActionProposalCard';
@@ -30,11 +30,12 @@ import {
   widthFromDrag,
   widthFromKey,
 } from '../useFloatingChat';
+import { ChatHistoryMenu } from './ChatHistoryMenu';
 import { docChatHtml } from './docChatMarkdown';
 import { ShapesReview } from './ShapesReview';
 import { suggestedPrompts } from './suggestedPrompts';
 import type { ChatUsage, Citation, DocChatMessage, DocumentRef } from './types';
-import { useDocumentChat } from './useDocumentChat';
+import { historyOf, useDocumentChat } from './useDocumentChat';
 import { useDocumentChatStore } from './useDocumentChatStore';
 
 const WIDTH_KEY = 'oe_doc_chat_width_v1';
@@ -205,7 +206,9 @@ export function DocumentChatPanel({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const addToast = useToastStore((s) => s.addToast);
-  const { messages, isStreaming, sessionId, usage, send, stop, undoBatch, exportChat } = useDocumentChat(doc);
+  const { messages, isStreaming, sessionId, usage, sessions, version, send, stop, undoBatch, exportChat, newChat, openSession } =
+    useDocumentChat(doc);
+  const history = useMemo(() => historyOf(sessions, version, sessionId), [sessions, version, sessionId]);
   const setHighlight = useDocumentChatStore((s) => s.setHighlight);
   const fullScreen = useIsMobileViewport(DOCK_FULL_WIDTH_BELOW);
   const [configOpen, setConfigOpen] = useState(false);
@@ -361,6 +364,19 @@ export function DocumentChatPanel({
           <p className="truncate text-sm font-semibold text-content-primary">{title}</p>
           <UsageMeter usage={usage} />
         </div>
+        <button
+          type="button"
+          onClick={() => void newChat()}
+          disabled={isStreaming || messages.length === 0}
+          aria-label={t('document_chat.new_chat', { defaultValue: 'New chat' })}
+          title={t('document_chat.new_chat', { defaultValue: 'New chat' })}
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1.5 text-xs font-medium text-oe-blue hover:bg-surface-secondary disabled:opacity-40"
+          data-testid="document-chat-new"
+        >
+          <Plus size={14} />
+          {t('document_chat.new_chat', { defaultValue: 'New chat' })}
+        </button>
+        <ChatHistoryMenu items={history} onOpen={(id) => void openSession(id)} />
         <button
           type="button"
           onClick={() => setConfigOpen(true)}
