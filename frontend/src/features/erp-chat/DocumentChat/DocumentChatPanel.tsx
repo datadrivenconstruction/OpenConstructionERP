@@ -13,7 +13,8 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Download, MessageSquare, PanelRightClose, Plus, Send, Settings2, Square, Undo2, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Download, MessageSquare, PanelRightClose, Plus, Send, Settings2, Sparkles, Square, Undo2, X } from 'lucide-react';
 import { AiAssistantSettings } from '@/features/takeoff/ai/AiAssistantSettings';
 import { useToastStore } from '@/stores/useToastStore';
 import { ActionProposalCard } from '../actions/ActionProposalCard';
@@ -356,10 +357,20 @@ export function DocumentChatPanel({
           className="absolute inset-y-0 start-0 z-10 w-1.5 -translate-x-1/2 cursor-col-resize hover:bg-oe-blue/40 focus-visible:bg-oe-blue/60 focus-visible:outline-none"
         />
       )}
-      <header className="flex items-center gap-2 border-b border-border-light px-3 py-2">
-        <MessageSquare size={16} className="shrink-0 text-oe-blue" />
+      <header className="flex items-center gap-2 border-b border-violet-500/20 bg-gradient-to-r from-violet-500/10 via-fuchsia-500/5 to-transparent px-3 py-2">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white shadow-sm" aria-hidden>
+          <Sparkles size={15} />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-content-primary">{title}</p>
+          <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-content-primary">
+            <span className="rounded bg-violet-600 px-1 py-px text-2xs font-bold uppercase tracking-wide text-white">
+              {t('document_chat.ai_badge', { defaultValue: 'AI' })}
+            </span>
+            <span className="truncate">{title}</span>
+          </p>
+          <p className="truncate text-2xs text-content-tertiary">
+            {t('document_chat.subtitle', { defaultValue: 'Ask the AI about this drawing: quantities, areas, notes' })}
+          </p>
           <UsageMeter usage={usage} />
         </div>
         <button
@@ -406,16 +417,37 @@ export function DocumentChatPanel({
           <PanelRightClose size={16} />
         </button>
       </header>
-      {configOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t('document_chat.configure', { defaultValue: 'Configure the AI' })}>
-          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-surface-primary shadow-2xl">
-            <button type="button" onClick={() => setConfigOpen(false)} aria-label={t('common.close', { defaultValue: 'Close' })} className="absolute end-2 top-2 rounded p-1 hover:bg-surface-secondary">
-              <X size={15} />
-            </button>
-            <AiAssistantSettings compact />
-          </div>
-        </div>
-      )}
+      {configOpen &&
+        createPortal(
+          // Portalled to <body>: inside the docked panel a transformed ancestor clipped the overlay.
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('document_chat.configure', { defaultValue: 'Configure the AI' })}
+            data-testid="document-chat-configure-dialog"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setConfigOpen(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setConfigOpen(false);
+            }}
+          >
+            <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-surface-primary p-1 shadow-2xl">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setConfigOpen(false)}
+                aria-label={t('common.close', { defaultValue: 'Close' })}
+                className="absolute end-2 top-2 z-10 rounded-md p-1.5 hover:bg-surface-secondary"
+              >
+                <X size={18} />
+              </button>
+              <AiAssistantSettings compact />
+            </div>
+          </div>,
+          document.body,
+        )}
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
         {messages.length === 0 && (

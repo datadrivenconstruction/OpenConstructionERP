@@ -53,7 +53,6 @@ import {
   Scan,
   FileText,
   Sparkles,
-  MessageSquare,
   Layers,
   List,
   PanelRight,
@@ -9167,10 +9166,10 @@ export default function TakeoffViewerModule({
                   title={`${t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat with this drawing' })} (Alt+A)`}
                   aria-label={t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat with this drawing' })}
                   data-testid="chat-toggle"
-                  className={`${tbBtn(showChat, 'blue')} shrink-0 px-2 ${showChat ? '' : 'bg-violet-500/10 text-violet-700 hover:bg-violet-500/20 dark:text-violet-300'}`}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-gradient-to-r from-violet-600 to-fuchsia-500 px-2.5 text-xs font-semibold text-white shadow-sm transition hover:brightness-110 ${showChat ? 'ring-2 ring-violet-300 ring-offset-1' : ''}`}
                 >
-                  <MessageSquare size={14} className={showChat ? undefined : 'text-violet-500'} />
-                  <span>{t('takeoff_viewer.chat_short', { defaultValue: 'Chat' })}</span>
+                  <Sparkles size={14} />
+                  <span>{t('takeoff_viewer.chat_short_ai', { defaultValue: 'AI Chat' })}</span>
                 </button>
               )}
 

@@ -41,6 +41,9 @@ import {
   Palette,
   RotateCcw,
   type LucideIcon,
+  AppWindow,
+  ExternalLink,
+  Link2,
 } from 'lucide-react';
 import {
   LEARN_GROUP_ID,
@@ -2333,6 +2336,20 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
         <RowIconMenu
           x={rowMenu.x}
           y={rowMenu.y}
+          route={rowMenu.route}
+          isPinned={pinned.includes(rowMenu.route)}
+          onTogglePin={() => {
+            togglePin(rowMenu.route);
+            setRowMenu(null);
+          }}
+          onHide={
+            hiddenModules.includes(rowMenu.route)
+              ? undefined
+              : () => {
+                  setHiddenModules([...hiddenModules, rowMenu.route]);
+                  setRowMenu(null);
+                }
+          }
           hasOverride={Boolean(iconOverrides[rowMenu.route])}
           onCustomise={() => {
             setIconTarget({ route: rowMenu.route, label: rowMenu.label, icon: rowMenu.icon });
@@ -2366,6 +2383,10 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
 function RowIconMenu({
   x,
   y,
+  route,
+  isPinned,
+  onTogglePin,
+  onHide,
   hasOverride,
   onCustomise,
   onReset,
@@ -2373,6 +2394,11 @@ function RowIconMenu({
 }: {
   x: number;
   y: number;
+  route: string;
+  isPinned: boolean;
+  onTogglePin: () => void;
+  /** Absent when the row cannot be hidden (already hidden). */
+  onHide?: () => void;
   hasOverride: boolean;
   onCustomise: () => void;
   onReset: () => void;
@@ -2406,18 +2432,68 @@ function RowIconMenu({
     };
   }, [onClose]);
 
-  const left = Math.max(8, Math.min(x, window.innerWidth - 228));
-  const top = Math.max(8, Math.min(y, window.innerHeight - 96));
+  const url = new URL(route, window.location.origin).toString();
+  const addToast = useToastStore((st) => st.addToast);
+  const openTab = () => {
+    window.open(url, '_blank', 'noopener');
+    onClose();
+  };
+  // A sized popup is a separate browser window, handy beside the main one on a second screen.
+  const openWindow = () => {
+    const w = Math.min(1440, window.screen.availWidth);
+    const h = Math.min(960, window.screen.availHeight);
+    window.open(url, '_blank', `noopener,popup,width=${w},height=${h}`);
+    onClose();
+  };
+  const copyLink = () => {
+    void navigator.clipboard?.writeText(url).then(
+      () => addToast({ type: 'success', title: t('sidebar.row_link_copied', { defaultValue: 'Link copied' }) }),
+      () => undefined,
+    );
+    onClose();
+  };
+  const left = Math.max(8, Math.min(x, window.innerWidth - 236));
+  const top = Math.max(8, Math.min(y, window.innerHeight - 300));
   const itemClass =
     'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start text-sm text-content-primary hover:bg-surface-secondary focus-visible:bg-surface-secondary focus-visible:outline-none';
   return createPortal(
     <div
       ref={ref}
       role="menu"
-      aria-label={t('settings.menu_icons_row_menu', { defaultValue: 'Menu item icon' })}
-      className="fixed z-popover w-52 rounded-lg border border-border-light bg-surface-elevated p-1 shadow-lg animate-fade-in"
+      aria-label={t('sidebar.row_menu', { defaultValue: 'Menu item actions' })}
+      className="fixed z-popover w-56 rounded-lg border border-border-light bg-surface-elevated p-1 shadow-lg animate-fade-in"
       style={{ left, top }}
     >
+      <button type="button" role="menuitem" onClick={openTab} className={itemClass}>
+        <ExternalLink size={14} aria-hidden className="shrink-0 text-content-tertiary" />
+        {t('sidebar.row_open_tab', { defaultValue: 'Open in new tab' })}
+      </button>
+      <button type="button" role="menuitem" onClick={openWindow} className={itemClass}>
+        <AppWindow size={14} aria-hidden className="shrink-0 text-content-tertiary" />
+        {t('sidebar.row_open_window', { defaultValue: 'Open in new window' })}
+      </button>
+      <button type="button" role="menuitem" onClick={copyLink} className={itemClass}>
+        <Link2 size={14} aria-hidden className="shrink-0 text-content-tertiary" />
+        {t('sidebar.row_copy_link', { defaultValue: 'Copy link' })}
+      </button>
+      <div className="my-1 h-px bg-border-light" role="separator" />
+      <button type="button" role="menuitem" onClick={onTogglePin} className={itemClass}>
+        {isPinned ? (
+          <PinOff size={14} aria-hidden className="shrink-0 text-content-tertiary" />
+        ) : (
+          <Pin size={14} aria-hidden className="shrink-0 text-content-tertiary" />
+        )}
+        {isPinned
+          ? t('sidebar.row_unpin', { defaultValue: 'Unpin from top' })
+          : t('sidebar.row_pin', { defaultValue: 'Pin to top' })}
+      </button>
+      {onHide && (
+        <button type="button" role="menuitem" onClick={onHide} className={itemClass}>
+          <EyeOff size={14} aria-hidden className="shrink-0 text-content-tertiary" />
+          {t('sidebar.row_hide', { defaultValue: 'Hide from menu' })}
+        </button>
+      )}
+      <div className="my-1 h-px bg-border-light" role="separator" />
       <button type="button" role="menuitem" onClick={onCustomise} className={itemClass}>
         <Palette size={14} aria-hidden className="shrink-0 text-content-tertiary" />
         {t('settings.menu_icons_customise', { defaultValue: 'Customise icon…' })}
