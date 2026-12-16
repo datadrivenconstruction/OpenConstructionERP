@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [Unreleased]
+
+### Added
+
+- Schedule: edit duration, start and finish in the activity dialog.
+- Bill of quantities: BC3 measurements stay attached to decomposition resources, and sheets that do not add up are flagged.
+- Finance: invoice documents, supplier picked from contacts, budget line, category and approval from the invoice inbox.
+- Menu Studio: company menu versions, role views and quick onboarding.
+- Security: CRA readiness with release SBOMs, a vulnerability policy and a daily scan.
+- E-invoice: valid XRechnung and ZUGFeRD for the German 2027 mandate.
+- AI: AI Act transparency marks, an "AI in this product" page and a global AI switch.
+- Country pack for Senegal with shared UEMOA and OHADA data.
+- Costs: resource type on cost items, typed import and budget sync from a bid schedule.
+- A preflight script that runs the repository hygiene guards locally before a push.
+
 ## [20.10.0] - 2026-12-16
 
 From drawing to bid in one flow: takeoff gets reliable scales and an AI pipeline, bills get subcontractor pricing rounds, documents get a chat with citations, and the whole team sees changes live.

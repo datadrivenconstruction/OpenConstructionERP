@@ -53,7 +53,13 @@ interface ChangelogEntry {
  * claims to be, so anything numeric-looking here would be read as a release
  * that nothing else in the tree has been bumped to.
  */
-const UNRELEASED: ChangelogEntry | null = null;
+const UNRELEASED: ChangelogEntry | null = {
+  version: 'Unreleased',
+  date: '',
+  tag: 'NEW',
+  summary:
+    'Edit schedule dates in the activity dialog, price BC3 resources with their measurements, capture invoices with documents and categories, and shape the menu per company in Menu Studio. Also CRA readiness with SBOMs, XRechnung for 2027, AI Act marks, a Senegal pack and resource types on costs.',
+};
 
 // Sorted newest to oldest. Sort is enforced at runtime below (semver-aware) so
 // out-of-order entries here still display correctly.
