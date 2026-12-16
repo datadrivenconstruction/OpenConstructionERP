@@ -140,6 +140,29 @@ _METRIC_DISPLAY: Final[dict[str, str]] = {
 }
 
 
+# Display labels for imperial tokens, mirroring IMPERIAL_DISPLAY in
+# unitConversion.ts, so a stored "ft2" prints as "sq ft" like the editor shows it.
+_IMPERIAL_DISPLAY: Final[dict[str, str]] = {
+    "ft": "ft",
+    "ft2": "sq ft",
+    "ft3": "cu ft",
+    "lb": "lb",
+    "mi": "mi",
+    "in": "in",
+    "in2": "sq in",
+    "ton": "ton",
+    "ton_us": "ton",
+    "lft": "l.ft",
+    "ac": "ac",
+    "gal": "gal",
+    "cy": "cu yd",
+    "yd3": "cu yd",
+    "bdft": "bd ft",
+    "yd2": "sq yd",
+    "sq": "sq",
+}
+
+
 class ConversionResult(NamedTuple):
     """A converted quantity: numeric value + the unit label to show beside it."""
 
@@ -178,7 +201,13 @@ def display_unit_for(metric_unit: str | None, system: str = "metric") -> str:
             return entry.display
         # Fall through to the metric label so an already-imperial or unmapped
         # unit still renders tidily rather than empty.
-    return _METRIC_DISPLAY.get(key) or _METRIC_DISPLAY.get(key.lower()) or key
+    return (
+        _METRIC_DISPLAY.get(key)
+        or _METRIC_DISPLAY.get(key.lower())
+        or _IMPERIAL_DISPLAY.get(key)
+        or _IMPERIAL_DISPLAY.get(key.lower())
+        or key
+    )
 
 
 def convert(
