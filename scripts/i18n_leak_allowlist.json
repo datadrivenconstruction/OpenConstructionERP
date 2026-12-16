@@ -1074,6 +1074,16 @@
     "note": "entirely template variables and an equals sign, no literal word",
     "reason_category": "template_placeholder"
   },
+  "project_files.group_cad": {
+    "en_value": "DWG",
+    "note": "file-format code shown as a group heading, written the same way in every locale",
+    "reason_category": "standard_code"
+  },
+  "project_files.group_pdf": {
+    "en_value": "PDF",
+    "note": "file-format code shown as a group heading, written the same way in every locale",
+    "reason_category": "standard_code"
+  },
   "project_intelligence.forecast.tcpi": {
     "en_value": "TCPI",
     "note": "bare technical/business acronym or initialism",
