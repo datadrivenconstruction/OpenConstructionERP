@@ -58,7 +58,7 @@ const UNRELEASED: ChangelogEntry | null = {
   date: '',
   tag: 'NEW',
   summary:
-    'Edit schedule dates in the activity dialog, price BC3 resources with their measurements, capture invoices with documents and categories, and shape the menu per company in Menu Studio. Also CRA readiness with SBOMs, XRechnung for 2027, AI Act marks, a Senegal pack and resource types on costs.',
+    'Edit schedule dates in the activity dialog, price BC3 resources with their measurements, capture invoices with documents and categories, and shape the menu per company in Menu Studio. Also CRA readiness with SBOMs, XRechnung for 2027, AI Act marks, a Senegal pack and resource types on costs. Also fixed: no start-up warnings for tenders of deleted projects, one labour budget line when two reports arrive at once, and the Intel Mac desktop build installs again.',
 };
 
 // Sorted newest to oldest. Sort is enforced at runtime below (semver-aware) so

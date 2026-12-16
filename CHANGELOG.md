@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Costs: resource type on cost items, typed import and budget sync from a bid schedule.
 - A preflight script that runs the repository hygiene guards locally before a push.
 
+### Fixed
+
+- Server start no longer logs a warning for every old tender package whose project was deleted; such packages are skipped quietly.
+- Two field labour reports for a project with no labour budget line yet no longer create two labour lines.
+- The Intel Mac desktop build installs again: it uses the last vector store release made for Intel Macs, and runs without the local search encoder, which no longer ships for that platform.
+
 ## [20.10.0] - 2026-12-16
 
 From drawing to bid in one flow: takeoff gets reliable scales and an AI pipeline, bills get subcontractor pricing rounds, documents get a chat with citations, and the whole team sees changes live.
