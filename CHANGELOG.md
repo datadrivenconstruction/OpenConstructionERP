@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [Unreleased]
+
+### Fixed
+
+- Server start no longer logs a warning for every old tender package whose project was deleted; such packages are skipped quietly.
+- Two field labour reports for a project with no labour budget line yet no longer create two labour lines.
+- The Intel Mac desktop build installs again: it uses the last vector store release made for Intel Macs, and runs without the local search encoder, which no longer ships for that platform.
+
 ## [20.10.0] - 2026-12-16
 
 From drawing to bid in one flow: takeoff gets reliable scales and an AI pipeline, bills get subcontractor pricing rounds, documents get a chat with citations, and the whole team sees changes live.

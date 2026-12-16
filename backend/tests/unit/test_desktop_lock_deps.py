@@ -241,7 +241,14 @@ def test_torch_is_pinned_to_its_cpu_build() -> None:
 
     torch_pins = [line for line in _LOCK.read_text(encoding="utf-8").splitlines() if re.match(r"^torch==", line)]
     assert torch_pins, "torch missing from requirements-desktop.lock"
-    non_darwin = [line for line in torch_pins if "darwin" not in line or "!=" in line]
+    from packaging.markers import Marker
+
+    others = [{"sys_platform": p, "platform_machine": "x86_64", "python_version": "3.12"} for p in ("win32", "linux")]
+    non_darwin = [
+        line
+        for line in torch_pins
+        if ";" not in line or any(Marker(line.split(";", 1)[1]).evaluate(env) for env in others)
+    ]
     assert non_darwin and all("+cpu" in line for line in non_darwin), (
         f"torch is pinned as {torch_pins} but the Windows and Linux pins must carry the +cpu "
         f"local version. Regenerate with: {_REGEN}"
@@ -309,3 +316,29 @@ def test_no_locked_dependency_is_excluded_by_the_spec() -> None:
         "drop the name from the spec's excludes list or drop the dependency that pulls it into "
         "the lock, but do not do both."
     )
+
+
+# The newest release of each that still publishes a macOS x86_64 wheel. The
+# macos-15-intel sidecar leg installs this lock and fails on any pin above them.
+_INTEL_MAC_CEILINGS = {"lancedb": "0.25.3", "torch": "2.2.2"}
+
+
+def test_intel_mac_pins_have_wheels() -> None:
+    from packaging.markers import Marker
+    from packaging.version import Version
+
+    env = {"sys_platform": "darwin", "platform_machine": "x86_64", "python_version": "3.12"}
+    seen: dict[str, list[str]] = {}
+    for line in _LOCK.read_text(encoding="utf-8").splitlines():
+        match = re.match(r"^([A-Za-z0-9._-]+)==([^\s;]+)\s*(?:;\s*(.+))?$", line)
+        if not match or match.group(1).lower() not in _INTEL_MAC_CEILINGS:
+            continue
+        if match.group(3) and not Marker(match.group(3)).evaluate(env):
+            continue
+        seen.setdefault(match.group(1).lower(), []).append(match.group(2))
+    assert "lancedb" in seen, "no lancedb pin applies to Intel macOS; the vector store would be missing there"
+    for name, pins in seen.items():
+        for pin in pins:
+            assert Version(pin.split("+")[0]) <= Version(_INTEL_MAC_CEILINGS[name]), (
+                f"{name}=={pin} applies to macOS x86_64, which has no wheel above {_INTEL_MAC_CEILINGS[name]}"
+            )
