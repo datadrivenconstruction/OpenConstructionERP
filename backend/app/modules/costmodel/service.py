@@ -3647,6 +3647,26 @@ class LabourActualsService:
                 return line
         return None
 
+    async def _lock_labour_line(self, line: BudgetLine) -> BudgetLine:
+        """Take the line's row lock for the rest of the transaction and re-read it.
+
+        Posting and reversal both read ``metadata_`` (the replay keys, the
+        reversed-before-posted memory), change it and write the whole value
+        back. Two handlers on one project run as concurrent tasks, so without
+        the lock the second one writes over the first one's keys. The lock
+        makes the second wait for the first to commit and read what it left.
+        SQLite has no row locks and ignores it; PostgreSQL honours it.
+        """
+        from sqlalchemy import select
+
+        stmt = (
+            select(BudgetLine)
+            .where(BudgetLine.id == line.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return (await self.session.execute(stmt)).scalar_one()
+
     async def _get_or_create_labour_line(self, project_id: uuid.UUID) -> BudgetLine:
         """Find (or create) the single auto-maintained labour budget line."""
         existing = await self._find_labour_line(project_id)
@@ -3851,6 +3871,7 @@ class LabourActualsService:
         line = await self._find_labour_line(project_id)
         if line is None:
             return Decimal("0")  # nothing was ever posted here
+        line = await self._lock_labour_line(line)
 
         md = dict(line.metadata_) if isinstance(line.metadata_, dict) else {}
         applied = md.get("applied_events")
@@ -3989,7 +4010,7 @@ class LabourActualsService:
         if amount <= 0:
             return Decimal("0")
 
-        line = await self._get_or_create_labour_line(project_id)
+        line = await self._lock_labour_line(await self._get_or_create_labour_line(project_id))
         md = dict(line.metadata_) if isinstance(line.metadata_, dict) else {}
         applied = md.get("applied_events")
         if not isinstance(applied, list):
