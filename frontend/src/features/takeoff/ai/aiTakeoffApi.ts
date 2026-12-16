@@ -41,6 +41,7 @@ export interface AiProfile {
   default_boq_group?: string;
   layer_keywords?: string[];
   ignore_patterns?: string[];
+  discipline?: string;
 }
 
 export interface AiQuality {

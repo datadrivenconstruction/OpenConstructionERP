@@ -176,3 +176,31 @@ export function overridesSummary(o: Record<string, unknown> | undefined | null):
   }
   return parts.join(' · ');
 }
+
+export const DISCIPLINE_ORDER = ['site', 'structure', 'envelope', 'interiors', 'mep', 'energy', 'buildings'];
+
+/** i18n key of a built-in profile name; custom profiles keep the name an admin typed. */
+export function profileNameKey(p: AiProfile): string | null {
+  return p.origin === 'custom' ? null : `takeoff_ai.trade.${p.key}`;
+}
+
+/** Enabled profiles grouped by discipline in a fixed order, filtered by a search on name, key or class. */
+export function groupProfiles(
+  profiles: AiProfile[],
+  query: string,
+  label: (p: AiProfile) => string = (p) => p.name,
+): { discipline: string; profiles: AiProfile[] }[] {
+  const q = query.trim().toLowerCase();
+  const hit = (p: AiProfile) =>
+    !q || [label(p), p.name, p.key, ...p.classes.map((c) => c.label)].some((s) => s.toLowerCase().includes(q));
+  const map = new Map<string, AiProfile[]>();
+  for (const p of profiles) {
+    if (!p.enabled || !hit(p)) continue;
+    const d = p.discipline || 'other';
+    map.set(d, [...(map.get(d) ?? []), p]);
+  }
+  const rank = (d: string) => (DISCIPLINE_ORDER.indexOf(d) + 1 || 99);
+  return [...map.entries()]
+    .sort((a, b) => rank(a[0]) - rank(b[0]))
+    .map(([discipline, list]) => ({ discipline, profiles: list.sort((a, b) => label(a).localeCompare(label(b))) }));
+}
