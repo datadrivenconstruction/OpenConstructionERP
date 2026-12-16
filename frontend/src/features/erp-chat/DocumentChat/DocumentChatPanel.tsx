@@ -30,6 +30,7 @@ import {
   widthFromDrag,
   widthFromKey,
 } from '../useFloatingChat';
+import { docChatHtml } from './docChatMarkdown';
 import { ShapesReview } from './ShapesReview';
 import { suggestedPrompts } from './suggestedPrompts';
 import type { ChatUsage, Citation, DocChatMessage, DocumentRef } from './types';
@@ -118,7 +119,9 @@ function MessageView({
             {t('document_chat.working', { defaultValue: 'Working on it...' })}
           </p>
         )}
-        {message.content && <p className="whitespace-pre-wrap break-words">{message.content}</p>}
+        {message.content && (mine
+          ? <p className="whitespace-pre-wrap break-words">{message.content}</p>
+          : <div className="break-words [&_table]:w-full [&_td]:align-top" dangerouslySetInnerHTML={{ __html: docChatHtml(message.content) }} />)}
         {message.error && (
           <p role="alert" className="text-semantic-error">
             {message.error}
