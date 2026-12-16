@@ -56,6 +56,10 @@ function serve(overrides: Record<string, unknown> = {}) {
         { rule_id: 'mcp.token_unused', severity: 'warning', key: 'mcp.validation.token_unused', message: "Token 'Laptop' has not been used for 40 days.", params: { name: 'Laptop', days: 40 }, element_ref: 't-1' },
       ],
     },
+    '/v1/mcp/tools/': [
+      { name: 'list_rfis', kind: 'read', description: 'RFIs', permission: 'rfi.read', available: true, stage: 'handoff' },
+      { name: 'propose_create_rfi', kind: 'propose', description: 'RFI', permission: null, available: false, stage: 'handoff' },
+    ],
     ...overrides,
   };
   apiGet.mockImplementation(async (path: string) => {
@@ -82,6 +86,16 @@ beforeEach(() => {
 });
 
 describe('McpSettingsPanel', () => {
+  it('lists the tools with their kind and marks a tool whose module is off', async () => {
+    serve();
+    renderPanel();
+    const list = await screen.findByTestId('mcp-tools');
+    await waitFor(() => expect(list).toHaveTextContent('list_rfis'));
+    expect(list).toHaveTextContent('propose_create_rfi');
+    expect(list).toHaveTextContent('Proposal');
+    expect(list).toHaveTextContent('Module off');
+  });
+
   it('shows tokens, findings, recent calls and the waiting proposals of external clients', async () => {
     serve();
     renderPanel();

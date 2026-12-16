@@ -42,8 +42,10 @@ def _mcp_module_registered() -> None:
     """Register the permissions the tools check and the module's validation rules."""
     from app.modules.bim_hub.permissions import register_bim_hub_permissions
     from app.modules.boq.permissions import register_boq_permissions
+    from app.modules.changeorders.permissions import register_changeorder_permissions
     from app.modules.costs.permissions import register_cost_permissions
     from app.modules.documents.permissions import register_document_permissions
+    from app.modules.finance.permissions import register_finance_permissions
     from app.modules.mcp.permissions import register_mcp_permissions
     from app.modules.mcp.validators import register_mcp_rules
     from app.modules.projects.permissions import register_project_permissions
@@ -58,6 +60,8 @@ def _mcp_module_registered() -> None:
 
     for register in (
         register_boq_permissions,
+        register_changeorder_permissions,
+        register_finance_permissions,
         register_cost_permissions,
         register_document_permissions,
         register_mcp_permissions,
