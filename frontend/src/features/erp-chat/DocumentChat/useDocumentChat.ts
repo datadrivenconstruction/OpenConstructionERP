@@ -14,10 +14,20 @@ import type { ChatUsage, Citation, DocChatMessage, DocumentRef, PreviewShape } f
 import { useDocumentChatContext } from './useDocumentChatContext';
 import { useDocumentChatStore } from './useDocumentChatStore';
 
-interface SessionRow {
+export interface SessionRow {
   id: string;
+  title?: string;
+  message_count?: number | null;
   document_version: string | null;
+  created_at?: string;
   updated_at: string;
+}
+
+/** Earlier conversations of this document version that hold at least one message, newest first. */
+export function historyOf(rows: readonly SessionRow[], version: string | null, activeId: string | null): SessionRow[] {
+  return rows
+    .filter((s) => (s.document_version ?? null) === version && (s.message_count ?? 1) > 0 && s.id !== activeId)
+    .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
 }
 
 const CITATION_KINDS = ['page', 'element', 'cell', 'layer', 'shape'];
@@ -136,6 +146,7 @@ export function useDocumentChat(doc: DocumentRef) {
   const [isStreaming, setStreaming] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [usage, setUsage] = useState<ChatUsage | null>(null);
+  const [sessions, setSessions] = useState<SessionRow[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const setPreviewShapes = useDocumentChatStore((s) => s.setPreviewShapes);
   const version = doc.version ? String(doc.version) : null;
@@ -148,6 +159,17 @@ export function useDocumentChat(doc: DocumentRef) {
     }
   }, []);
 
+  const refreshSessions = useCallback(async () => {
+    try {
+      const qs = new URLSearchParams({ document_kind: doc.kind, document_id: doc.id });
+      const page = await apiGet<{ items: SessionRow[] }>(`/v1/erp_chat/sessions/?${qs.toString()}`);
+      setSessions(page.items);
+      return page.items;
+    } catch {
+      return [];
+    }
+  }, [doc.kind, doc.id]);
+
   // History of this document version, and the usage line.
   useEffect(() => {
     let cancelled = false;
@@ -155,9 +177,8 @@ export function useDocumentChat(doc: DocumentRef) {
     setSessionId(null);
     (async () => {
       try {
-        const qs = new URLSearchParams({ document_kind: doc.kind, document_id: doc.id });
-        const page = await apiGet<{ items: SessionRow[] }>(`/v1/erp_chat/sessions/?${qs.toString()}`);
-        const match = page.items.find((s) => (s.document_version ?? null) === version);
+        const items = await refreshSessions();
+        const match = items.find((s) => (s.document_version ?? null) === version);
         if (!match || cancelled) return;
         const rows = await fetchSessionMessages(match.id);
         if (cancelled) return;
@@ -173,7 +194,7 @@ export function useDocumentChat(doc: DocumentRef) {
     return () => {
       cancelled = true;
     };
-  }, [doc.kind, doc.id, version, refreshUsage]);
+  }, [doc.kind, doc.id, version, refreshUsage, refreshSessions]);
 
   // The viewer draws the shapes of proposals that wait for an accept.
   const byId = useChatActionStore((s) => s.byId);
@@ -277,9 +298,10 @@ export function useDocumentChat(doc: DocumentRef) {
       } finally {
         setStreaming(false);
         abortRef.current = null;
+        void refreshSessions();
       }
     },
-    [getContext, i18n.language, isStreaming, sessionId],
+    [getContext, i18n.language, isStreaming, sessionId, refreshSessions],
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
@@ -294,6 +316,36 @@ export function useDocumentChat(doc: DocumentRef) {
     return { reverted: items.length, refused: res.errors };
   }, []);
 
+  /** Start an empty conversation about the same document; the previous one stays in the history. */
+  const newChat = useCallback(async () => {
+    if (isStreaming || messages.length === 0) return;
+    try {
+      const created = await apiPost<SessionRow>('/v1/erp_chat/sessions/', {
+        project_id: getContext().project_id ?? null,
+        document_kind: doc.kind,
+        document_id: doc.id,
+        document_version: version,
+      });
+      setSessionId(created.id);
+    } catch {
+      setSessionId(null);
+    }
+    setMessages([]);
+    void refreshSessions();
+  }, [doc.id, doc.kind, getContext, isStreaming, messages.length, refreshSessions, version]);
+
+  /** Reopen an earlier conversation of this document. */
+  const openSession = useCallback(
+    async (id: string) => {
+      if (isStreaming || id === sessionId) return;
+      const restored = messagesFromPersisted(await fetchSessionMessages(id));
+      useChatActionStore.getState().upsertMany(restored.flatMap((m) => m.actions));
+      setSessionId(id);
+      setMessages(restored);
+    },
+    [isStreaming, sessionId],
+  );
+
   const exportChat = useCallback(async () => {
     if (!sessionId) return;
     const data = await apiGet<unknown>(`/v1/erp_chat/sessions/${sessionId}/export/`);
@@ -305,5 +357,5 @@ export function useDocumentChat(doc: DocumentRef) {
     URL.revokeObjectURL(url);
   }, [doc.id, doc.kind, sessionId]);
 
-  return { messages, isStreaming, sessionId, usage, send, stop, undoBatch, exportChat };
+  return { messages, isStreaming, sessionId, usage, sessions, version, send, stop, undoBatch, exportChat, newChat, openSession };
 }

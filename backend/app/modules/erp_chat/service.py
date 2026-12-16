@@ -445,6 +445,17 @@ class ERPChatService:
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
+    async def message_counts(self, session_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+        """Number of stored messages per session id."""
+        if not session_ids:
+            return {}
+        stmt = (
+            select(ChatMessage.session_id, func.count())
+            .where(ChatMessage.session_id.in_(session_ids))
+            .group_by(ChatMessage.session_id)
+        )
+        return {sid: int(n) for sid, n in (await self.session.execute(stmt)).all()}
+
     async def get_session_messages(self, session_id: uuid.UUID, user_id: str) -> list[ChatMessage]:
         """Get all messages for a session."""
         stmt = (

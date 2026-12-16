@@ -167,6 +167,7 @@ class ChatSessionResponse(BaseModel):
     document_kind: str | None = None
     document_id: str | None = None
     document_version: str | None = None
+    message_count: int | None = None
     created_at: datetime
     updated_at: datetime
 

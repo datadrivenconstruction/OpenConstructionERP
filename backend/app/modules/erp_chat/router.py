@@ -123,7 +123,13 @@ async def list_sessions(
     sessions, total = await service.list_sessions(
         user_id, limit=20, document_kind=document_kind, document_id=document_id
     )
-    return SessionListResponse(items=[_session_dto(s) for s in sessions], total=total)
+    counts = await service.message_counts([s.id for s in sessions])
+    items = []
+    for s in sessions:
+        dto = _session_dto(s)
+        dto.message_count = counts.get(s.id, 0)
+        items.append(dto)
+    return SessionListResponse(items=items, total=total)
 
 
 def _session_dto(s: ChatSession) -> ChatSessionResponse:

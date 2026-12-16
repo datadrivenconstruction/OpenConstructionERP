@@ -27,7 +27,8 @@ vi.mock('../../actions/api', () => ({
 import { DocumentChatPanel } from '../DocumentChatPanel';
 import { suggestedPrompts } from '../suggestedPrompts';
 import { buildDocumentClientContext } from '../useDocumentChatContext';
-import { citationsOf, messagesFromPersisted, previewShapesOf, sseFrames } from '../useDocumentChat';
+import { fetchSessionMessages } from '../../api';
+import { citationsOf, historyOf, messagesFromPersisted, previewShapesOf, sseFrames } from '../useDocumentChat';
 import { useDocumentChatStore } from '../useDocumentChatStore';
 import { makeAction } from '../../actions/__tests__/fixtures';
 import type { DocumentRef } from '../types';
@@ -270,5 +271,67 @@ describe('what a viewer reports', () => {
     expect(doc.selection).toEqual(['m1']);
     expect(doc.calibration).toMatchObject({ unit: 'm', calibrated: true });
     useDocumentChatStore.setState({ viewer: {} });
+  });
+});
+
+describe('chat history and new chat', () => {
+  const row = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    title: `Question ${id}`,
+    message_count: 2,
+    document_version: '2',
+    updated_at: '2026-12-10T10:00:00Z',
+    ...over,
+  });
+  const stored = (id: string, text: string) => [
+    { id: `${id}-u`, role: 'user', content: text, created_at: '2026-12-10T10:00:00Z', tool_results: null },
+    { id: `${id}-a`, role: 'assistant', content: `Answer to ${text}`, created_at: '2026-12-10T10:00:01Z', tool_results: null },
+  ];
+
+  function serve(items: unknown[]) {
+    api.apiGet.mockImplementation((url: string) =>
+      Promise.resolve(url.startsWith('/v1/erp_chat/usage') ? null : { items, total: items.length }),
+    );
+  }
+
+  it('lists other conversations of this version, newest first, without empty ones or the open one', () => {
+    const rows = [
+      row('old', { updated_at: '2026-12-01T10:00:00Z' }),
+      row('new', { updated_at: '2026-12-09T10:00:00Z' }),
+      row('empty', { message_count: 0 }),
+      row('other-version', { document_version: '1' }),
+      row('open'),
+    ];
+    expect(historyOf(rows, '2', 'open').map((r) => r.id)).toEqual(['new', 'old']);
+  });
+
+  it('opens an earlier conversation from the history menu', async () => {
+    serve([row('s-new', { updated_at: '2026-12-10T10:00:00Z' }), row('s-old', { title: 'Old depth question', updated_at: '2026-12-01T10:00:00Z' })]);
+    vi.mocked(fetchSessionMessages).mockImplementation(async (id: string) => stored(id, id === 's-old' ? 'old depth' : 'latest') as never);
+    mount();
+    await screen.findByText('Answer to latest');
+    fireEvent.click(screen.getByTestId('document-chat-history'));
+    expect(screen.getByText('Old depth question')).toBeTruthy();
+    expect(screen.getByText(/Messages: 2/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Old depth question'));
+    await screen.findByText('Answer to old depth');
+    expect(screen.queryByText('Answer to latest')).toBeNull();
+  });
+
+  it('starts an empty conversation on New chat and keeps the previous one in the history', async () => {
+    serve([row('s-1', { title: 'Latest question' })]);
+    vi.mocked(fetchSessionMessages).mockImplementation(async (id: string) => stored(id, 'latest') as never);
+    api.apiPost.mockResolvedValue(row('s-fresh', { message_count: 0 }));
+    mount();
+    await screen.findByText('Answer to latest');
+    fireEvent.click(screen.getByTestId('document-chat-new'));
+    await waitFor(() => expect(screen.queryByText('Answer to latest')).toBeNull());
+    expect(api.apiPost).toHaveBeenCalledWith(
+      '/v1/erp_chat/sessions/',
+      expect.objectContaining({ document_kind: 'pdf', document_id: 'doc-1', document_version: '2' }),
+    );
+    fireEvent.click(screen.getByTestId('document-chat-history'));
+    expect(await screen.findByText('Latest question')).toBeTruthy();
+    expect((screen.getByTestId('document-chat-new') as HTMLButtonElement).disabled).toBe(true);
   });
 });
