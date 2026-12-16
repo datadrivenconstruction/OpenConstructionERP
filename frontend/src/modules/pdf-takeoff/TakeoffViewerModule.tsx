@@ -70,6 +70,7 @@ import {
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useToastStore } from '../../stores/useToastStore';
+import { clickPagePoint, pagePointFromClient, type PressAnchor } from './data/pointer-map';
 import { useProjectContextStore } from '../../stores/useProjectContextStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { uploadTakeoffPdf } from './uploadTakeoffPdf';
@@ -2884,6 +2885,7 @@ export default function TakeoffViewerModule({
           clientX: touch.clientX,
           clientY: touch.clientY,
         } as React.MouseEvent<HTMLCanvasElement>;
+        pressAnchorRef.current = null;
         // Reuse handleCanvasClick logic
         handleCanvasClickRef.current?.(syntheticEvent);
       }
@@ -2892,6 +2894,7 @@ export default function TakeoffViewerModule({
   );
 
   // Ref to allow touch handler to call the latest click handler without circular deps
+  const pressAnchorRef = useRef<PressAnchor | null>(null);
   const handleCanvasClickRef = useRef<((e: React.MouseEvent<HTMLCanvasElement>) => void) | null>(null);
 
   // Count-by-example ("Count similar") seed plumbing. The arm latch and the
@@ -2946,8 +2949,9 @@ export default function TakeoffViewerModule({
       }
       const rect = overlayRef.current?.getBoundingClientRect();
       if (!rect) return;
-      const x = (e.clientX - rect.left) / zoom;
-      const y = (e.clientY - rect.top) / zoom;
+      const press = pressAnchorRef.current;
+      pressAnchorRef.current = null;
+      const { x, y } = clickPagePoint(press, e, rect, zoom);
       let point: Point = { x, y };
 
       // Snap precedence (issue #303, then ortho): when vertex snap is on and a
@@ -3585,6 +3589,12 @@ export default function TakeoffViewerModule({
       if (e.button === 0) {
         pressActiveRef.current = true;
         suppressNextClickRef.current = false;
+        // Anchor the click to where the press landed, read before anything
+        // this press mounts can shift the sheet (see data/pointer-map.ts).
+        const r = overlayRef.current?.getBoundingClientRect();
+        pressAnchorRef.current = r
+          ? { clientX: e.clientX, clientY: e.clientY, point: pagePointFromClient(e, r, zoomRef.current || 1) }
+          : null;
       }
       // Pan gesture: middle mouse (button 1) anywhere, or left-drag while the
       // Space bar is held. Works in any tool and is captured before tool logic
