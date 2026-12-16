@@ -646,7 +646,7 @@ async def test_gantt_data_generation() -> None:
         name="Task B",
         status="in_progress",
         start_date="2026-12-01",
-        end_date="2026-12-15",
+        end_date="2099-12-15",
     )
     await _create_activity(
         svc,
