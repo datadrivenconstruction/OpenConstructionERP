@@ -9,13 +9,13 @@ import { fmtList } from '@/shared/lib/formatters';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCheck, Loader2, Settings2, Sparkles, Undo2, X } from 'lucide-react';
+import { AlertTriangle, CheckCheck, FileSpreadsheet, Loader2, Settings2, Sparkles, Undo2, X } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { confidenceBand, FALLBACK_CONFIDENCE_THRESHOLDS } from '../lib/confidenceBand';
 import { AiProfilesDialog } from './AiProfilesDialog';
-import { aiTakeoffApi, type AiCandidate } from './aiTakeoffApi';
+import { aiTakeoffApi, assistantApi, type AiCandidate, type PageScope } from './aiTakeoffApi';
 import {
   candidateQuantity,
   classesFor,
@@ -23,9 +23,13 @@ import {
   countByStatus,
   droppedReasons,
   filterCandidates,
+  groupCandidates,
   isTerminalRun,
+  overridesSummary,
+  parsePagesInput,
   proposedByClass,
   safeAcceptIds,
+  sendableIds,
   toSuggestion,
   type CandidateFilter,
   type ViewerSuggestion,
@@ -60,8 +64,13 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const system = usePreferencesStore((s) => s.measurementSystem);
-  const [profileKey, setProfileKey] = useState('landscape');
+  const [profileKey, setProfileKey] = useState('');
+  const [runIds, setRunIds] = useState<{ id: string; page: number }[]>([]);
   const [runId, setRunId] = useState<string | null>(null);
+  const [scope, setScope] = useState<PageScope | ''>('');
+  const [pagesText, setPagesText] = useState('');
+  const [printed, setPrinted] = useState<boolean | null>(null);
+  const [boqId, setBoqId] = useState('');
   const [filter, setFilter] = useState<CandidateFilter>('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [profilesOpen, setProfilesOpen] = useState(false);
@@ -69,6 +78,11 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
 
   const profilesQ = useQuery({ queryKey: ['ai-takeoff-profiles'], queryFn: aiTakeoffApi.profiles, enabled: p.open });
   const metaQ = useQuery({ queryKey: ['ai-takeoff-meta'], queryFn: aiTakeoffApi.meta, enabled: p.open });
+  const settingsQ = useQuery({ queryKey: ['ai-assistant-settings'], queryFn: assistantApi.get, enabled: p.open });
+  const boqsQ = useQuery({ queryKey: ['ai-takeoff-boqs', p.projectId], queryFn: () => aiTakeoffApi.boqs(p.projectId), enabled: p.open });
+  const companyTakeoff = settingsQ.data?.ai_takeoff;
+  const activeProfile = profileKey || companyTakeoff?.default_profile_key || 'landscape';
+  const activeScope: PageScope = scope || companyTakeoff?.page_scope || 'current';
   const runQ = useQuery({
     queryKey: ['ai-takeoff-run', runId],
     queryFn: () => aiTakeoffApi.run(runId as string),
@@ -83,7 +97,8 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
     enabled: !!runId && ready,
   });
   const all = useMemo(() => candQ.data?.candidates ?? [], [candQ.data]);
-  const profile = profilesQ.data?.profiles.find((x) => x.key === (run?.profile_key ?? profileKey));
+  const profile = profilesQ.data?.profiles.find((x) => x.key === (run?.profile_key ?? activeProfile));
+  const groups = useMemo(() => groupCandidates(filterCandidates(all, filter)), [all, filter]);
   const shown = useMemo(() => filterCandidates(all, filter), [all, filter]);
   const counts = useMemo(() => countByStatus(all), [all]);
 
@@ -108,17 +123,33 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
 
   const start = useMutation({
     mutationFn: () =>
-      aiTakeoffApi.start({
+      aiTakeoffApi.startBatch({
         project_id: p.projectId,
         document_id: p.documentId,
-        page: p.page,
-        profile_key: profileKey,
-        scale_pixels_per_unit: p.scalePixelsPerUnit,
+        profile_key: activeProfile,
+        page_scope: activeScope,
+        current_page: p.page,
+        pages: activeScope === 'selected' ? parsePagesInput(pagesText) : null,
+        page_scales: p.scalePixelsPerUnit ? { [String(p.page)]: p.scalePixelsPerUnit } : {},
+        use_printed_scale: printed,
       }),
     onSuccess: (r) => {
       dropped.current = null;
       setSelected(new Set());
-      setRunId(r.id);
+      setRunIds(r.runs.map((x) => ({ id: x.id, page: x.page })));
+      setRunId(r.runs[0]?.id ?? null);
+    },
+    onError: fail,
+  });
+  const toBoq = useMutation({
+    mutationFn: () => aiTakeoffApi.sendToBoq(runId as string, { boq_id: boqId }),
+    onSuccess: (r) => {
+      addToast({
+        type: r.skipped.length ? 'warning' : 'success',
+        title: t('takeoff_ai.sent_to_boq', { defaultValue: '{{n}} BOQ positions created, each linked to its measurement', n: r.created.length }),
+        message: r.skipped.length ? t('takeoff_ai.sent_skipped', { defaultValue: '{{n}} could not be added', n: r.skipped.length }) : '',
+      });
+      refresh();
     },
     onError: fail,
   });
@@ -210,7 +241,7 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
         <div className="flex items-end gap-2">
           <label className="flex-1 text-2xs font-semibold text-content-tertiary">
             {t('takeoff_ai.profile', { defaultValue: 'Trade profile' })}
-            <select value={profileKey} onChange={(e) => setProfileKey(e.target.value)} className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" data-testid="ai-profile-select">
+            <select value={activeProfile} onChange={(e) => setProfileKey(e.target.value)} className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" data-testid="ai-profile-select">
               {(profilesQ.data?.profiles ?? []).filter((x) => x.enabled).map((x) => (
                 <option key={x.key} value={x.key}>{x.name}</option>
               ))}
@@ -220,6 +251,26 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
             {busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
             {t('takeoff_ai.run', { defaultValue: 'Analyse page' })}
           </Button>
+        </div>
+        <div className="flex flex-wrap items-end gap-2" data-testid="ai-run-scope">
+          <label className="text-2xs font-semibold text-content-tertiary">
+            {t('takeoff_ai.scope', { defaultValue: 'Pages' })}
+            <select value={activeScope} onChange={(e) => setScope(e.target.value as PageScope)} className="mt-0.5 block rounded border border-border bg-surface-primary px-2 py-1 text-sm" data-testid="ai-scope-select">
+              {(['current', 'selected', 'all'] as PageScope[]).map((s) => (
+                <option key={s} value={s}>{t(`ai_settings.scope_${s}`, { defaultValue: s })}</option>
+              ))}
+            </select>
+          </label>
+          {activeScope === 'selected' && (
+            <label className="text-2xs font-semibold text-content-tertiary">
+              {t('takeoff_ai.pages_input', { defaultValue: 'e.g. 3-5, 8' })}
+              <input value={pagesText} onChange={(e) => setPagesText(e.target.value)} className="mt-0.5 block w-28 rounded border border-border bg-surface-primary px-2 py-1 text-sm" data-testid="ai-pages-input" />
+            </label>
+          )}
+          <label className="flex items-center gap-1 pb-1 text-2xs text-content-secondary">
+            <input type="checkbox" checked={printed ?? companyTakeoff?.use_printed_scale ?? true} onChange={(e) => setPrinted(e.target.checked)} />
+            {t('takeoff_ai.use_printed', { defaultValue: 'Use printed scale' })}
+          </label>
         </div>
         <p className="text-2xs text-content-tertiary">
           {aiState?.configured
@@ -232,8 +283,22 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
         </p>
       </div>
 
+      {runIds.length > 1 && (
+        <div className="flex flex-wrap gap-1 border-b border-border px-3 py-1.5 text-2xs" data-testid="ai-run-pages">
+          {runIds.map((r) => (
+            <button key={r.id} type="button" aria-pressed={runId === r.id} onClick={() => { dropped.current = null; setRunId(r.id); }} className={`rounded-full px-2 py-0.5 ${runId === r.id ? 'bg-oe-blue text-white' : 'bg-surface-secondary'}`}>
+              {t('takeoff_ai.page_n', { defaultValue: 'Page {{n}}', n: r.page })}
+            </button>
+          ))}
+        </div>
+      )}
       {run && (
         <div className="space-y-1 border-b border-border px-3 py-2 text-xs" data-testid="ai-run-summary">
+          <p className="text-2xs text-content-tertiary" data-testid="ai-provenance">
+            {t('takeoff_ai.provenance', { defaultValue: 'Profile {{profile}}', profile: run.profile_key ?? '' })}
+            {overridesSummary(run.overrides) && ` + ${overridesSummary(run.overrides)}`}
+            {run.scale_source === 'printed' && ` · ${t('takeoff_ai.scale_printed', { defaultValue: 'scale read from the sheet' })}`}
+          </p>
           {run.status === 'failed' && (
             <p className="flex items-center gap-1 text-semantic-error">
               <AlertTriangle size={13} />
@@ -340,7 +405,18 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
               </p>
             ) : (
               <ul className="divide-y divide-border">
-                {shown.map((c) => {
+                {groups.map((g) => (
+                  <li key={g.key} data-testid="ai-group">
+                    <div className="flex items-center gap-2 bg-surface-secondary px-3 py-1 text-2xs font-semibold">
+                      <span className="flex-1 truncate">{g.label} ({g.items.length})</span>
+                      <span>{fmtQuantity(g.total, 2)} {g.unit}</span>
+                      {g.flagged > 0 && <span className="text-semantic-warning">{t('takeoff_ai.group_flagged', { defaultValue: '{{n}} differ from the drawing', n: g.flagged })}</span>}
+                      <button type="button" className="underline" onClick={() => setSelected(new Set(g.items.filter((c) => c.review_status === 'proposed').map((c) => c.id)))}>
+                        {t('takeoff_ai.select_group', { defaultValue: 'Select item' })}
+                      </button>
+                    </div>
+                    <ul className="divide-y divide-border">
+                {g.items.map((c) => {
                   const band = confidenceBand(c.confidence, FALLBACK_CONFIDENCE_THRESHOLDS);
                   const decided = c.review_status !== 'proposed';
                   return (
@@ -358,7 +434,17 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
                         <span className="block text-content-secondary">
                           {c.value == null
                             ? t('takeoff_ai.no_quantity', { defaultValue: 'No quantity: calibrate the scale' })
-                            : `${candidateQuantity(c, system)}${c.volume_m3 != null ? ` · ${candidateQuantity({ value: c.volume_m3, unit: 'm3' }, system)}` : ''}`}
+                            : c.review?.quantity != null
+                              ? `${fmtQuantity(c.review.quantity, 2)} ${c.review.unit}`
+                              : `${candidateQuantity(c, system)}${c.volume_m3 != null ? ` · ${candidateQuantity({ value: c.volume_m3, unit: 'm3' }, system)}` : ''}`}
+                          {' · '}
+                          {Math.round((c.confidence ?? 0) * 100)} %
+                          {c.review?.drawing_label && (
+                            <span className={c.review.label_flag ? 'ms-1 font-semibold text-semantic-warning' : 'ms-1 text-content-tertiary'} data-testid="ai-drawing-label">
+                              {t('takeoff_ai.drawing_label', { defaultValue: 'drawing: {{label}}', label: c.review.drawing_label })}
+                              {c.review.label_flag && c.review.label_diff_pct != null && ` (${fmtQuantity(c.review.label_diff_pct, 1)} %)`}
+                            </span>
+                          )}
                         </span>
                         {c.reason && <span className="block text-2xs text-content-tertiary">{c.reason}</span>}
                       </button>
@@ -378,9 +464,24 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
                     </li>
                   );
                 })}
+                    </ul>
+                  </li>
+                ))}
               </ul>
             )}
           </div>
+          {sendableIds(all).length > 0 && (
+            <div className="flex items-center gap-2 border-t border-border px-3 py-1.5 text-xs" data-testid="ai-send-boq">
+              <select value={boqId} onChange={(e) => setBoqId(e.target.value)} className="min-w-0 flex-1 rounded border border-border bg-surface-primary px-1 py-0.5 text-xs" aria-label={t('takeoff_ai.boq', { defaultValue: 'Bill of quantities' })}>
+                <option value="">{t('takeoff_ai.choose_boq', { defaultValue: 'Choose a BOQ' })}</option>
+                {(boqsQ.data ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+              <Button size="sm" disabled={!boqId || toBoq.isPending} onClick={() => toBoq.mutate()} data-testid="ai-send-boq-button">
+                <FileSpreadsheet size={13} />
+                {t('takeoff_ai.send_to_boq', { defaultValue: 'Send {{n}} accepted to BOQ', n: sendableIds(all).length })}
+              </Button>
+            </div>
+          )}
           {proposedShown.length > 0 && (
             <footer className="border-t border-border px-3 py-1.5 text-right">
               <button type="button" className="text-2xs text-content-tertiary underline" onClick={() => setSelected(new Set(proposedShown.map((c) => c.id)))}>

@@ -116,3 +116,63 @@ export function toSuggestion(
     confidence: c.confidence ?? undefined,
   };
 }
+
+/** One item of the review: its candidates, the summed quantity and how many disagree with the drawing. */
+export interface CandidateGroup {
+  key: string;
+  label: string;
+  unit: string;
+  total: number;
+  flagged: number;
+  items: AiCandidate[];
+}
+
+export function groupCandidates(list: AiCandidate[]): CandidateGroup[] {
+  const map = new Map<string, CandidateGroup>();
+  for (const c of list) {
+    const key = c.class_key || c.group_name || 'unclassified';
+    let g = map.get(key);
+    if (!g) {
+      g = { key, label: c.group_name || key, unit: c.review?.unit || c.unit, total: 0, flagged: 0, items: [] };
+      map.set(key, g);
+    }
+    g.items.push(c);
+    const q = c.review?.quantity ?? (c.type === 'count' ? c.count : c.value);
+    if (q != null && c.review_status !== 'rejected') g.total = Math.round((g.total + Number(q)) * 1000) / 1000;
+    if (c.review?.label_flag) g.flagged += 1;
+  }
+  return [...map.values()];
+}
+
+/** "3-5, 8" -> [3, 4, 5, 8]; anything that is not a page number is ignored. */
+export function parsePagesInput(text: string): number[] {
+  const out = new Set<number>();
+  for (const part of text.split(',')) {
+    const m = part.trim().match(/^(\d+)\s*(?:-|–)\s*(\d+)$|^(\d+)$/);
+    if (!m) continue;
+    const lo = Number(m[1] ?? m[3]);
+    const hi = Number(m[2] ?? m[3]);
+    for (let n = Math.min(lo, hi); n <= Math.max(lo, hi) && n - lo < 200; n += 1) if (n > 0) out.add(n);
+  }
+  return [...out].sort((a, b) => a - b);
+}
+
+/** Accepted candidates not yet in a bill: what "send to BOQ" will create positions for. */
+export function sendableIds(list: AiCandidate[]): string[] {
+  return list.filter((c) => c.review_status === 'confirmed' && !c.linked_boq_position_id).map((c) => c.id);
+}
+
+/** Short text of a run's overrides, e.g. "only: path lights · ignore: existing hardscape". */
+export function overridesSummary(o: Record<string, unknown> | undefined | null): string {
+  if (!o) return '';
+  const parts: string[] = [];
+  for (const [k, v] of Object.entries(o)) {
+    if (v == null || (Array.isArray(v) && v.length === 0)) continue;
+    if (k === 'classes' && typeof v === 'object') {
+      for (const [name, change] of Object.entries(v as Record<string, Record<string, unknown>>)) {
+        parts.push(`${name}: ${Object.entries(change).map(([a, b]) => `${a} ${String(b)}`).join(', ')}`);
+      }
+    } else parts.push(`${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`);
+  }
+  return parts.join(' · ');
+}

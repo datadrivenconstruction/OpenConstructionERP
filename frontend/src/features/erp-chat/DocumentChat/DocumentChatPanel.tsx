@@ -13,7 +13,8 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Download, MessageSquare, PanelRightClose, Send, Square, Undo2 } from 'lucide-react';
+import { Download, MessageSquare, PanelRightClose, Send, Settings2, Square, Undo2, X } from 'lucide-react';
+import { AiAssistantSettings } from '@/features/takeoff/ai/AiAssistantSettings';
 import { useToastStore } from '@/stores/useToastStore';
 import { ActionProposalCard } from '../actions/ActionProposalCard';
 import { useLiveChatActions } from '../actions/useChatActions';
@@ -204,6 +205,7 @@ export function DocumentChatPanel({
   const { messages, isStreaming, sessionId, usage, send, stop, undoBatch, exportChat } = useDocumentChat(doc);
   const setHighlight = useDocumentChatStore((s) => s.setHighlight);
   const fullScreen = useIsMobileViewport(DOCK_FULL_WIDTH_BELOW);
+  const [configOpen, setConfigOpen] = useState(false);
   const [openState, setOpenState] = useState<boolean>(() => {
     try {
       const stored = localStorage.getItem(OPEN_KEY);
@@ -358,6 +360,16 @@ export function DocumentChatPanel({
         </div>
         <button
           type="button"
+          onClick={() => setConfigOpen(true)}
+          aria-label={t('document_chat.configure', { defaultValue: 'Configure the AI' })}
+          title={t('document_chat.configure', { defaultValue: 'Configure the AI' })}
+          className="rounded-md p-1.5 text-content-secondary hover:bg-surface-secondary"
+          data-testid="document-chat-configure"
+        >
+          <Settings2 size={16} />
+        </button>
+        <button
+          type="button"
           onClick={() => void exportChat()}
           disabled={!sessionId}
           aria-label={t('document_chat.export', { defaultValue: 'Export this chat' })}
@@ -377,6 +389,16 @@ export function DocumentChatPanel({
           <PanelRightClose size={16} />
         </button>
       </header>
+      {configOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t('document_chat.configure', { defaultValue: 'Configure the AI' })}>
+          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg bg-surface-primary shadow-2xl">
+            <button type="button" onClick={() => setConfigOpen(false)} aria-label={t('common.close', { defaultValue: 'Close' })} className="absolute end-2 top-2 rounded p-1 hover:bg-surface-secondary">
+              <X size={15} />
+            </button>
+            <AiAssistantSettings compact />
+          </div>
+        </div>
+      )}
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
         {messages.length === 0 && (

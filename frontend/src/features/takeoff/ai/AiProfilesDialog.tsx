@@ -8,9 +8,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus, Trash2, Upload, X } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
-import { aiTakeoffApi, type AiGeometry, type AiProfile, type AiProfileClass } from './aiTakeoffApi';
+import { aiTakeoffApi, type AiExtract, type AiGeometry, type AiProfile, type AiProfileClass } from './aiTakeoffApi';
 
 const GEOMS: AiGeometry[] = ['area', 'length', 'count'];
+const EXTRACTS: AiExtract[] = ['area', 'length', 'count', 'volume'];
+/** Units a class may report in; empty follows the profile's unit system. */
+export const CLASS_UNITS = ['', 'SF', 'SY', 'LF', 'CY', 'EA', 'm2', 'm', 'm3', 'pcs'];
 
 export function synonymsToText(list: string[]): string {
   return list.join(', ');
@@ -19,7 +22,14 @@ export function textToSynonyms(text: string): string[] {
   return text.split(',').map((s) => s.trim()).filter(Boolean);
 }
 export function emptyClass(): AiProfileClass {
-  return { key: '', label: '', geometry: 'area', unit: '', default_depth_m: null, synonyms: [], colour_hint: null };
+  return { key: '', label: '', geometry: 'area', unit: '', default_depth_m: null, synonyms: [], colour_hint: null, hatch_patterns: [], symbol: '', boq_section: '' };
+}
+
+/** Toggle one quantity kind in a profile's extract list, never leaving it empty. */
+export function toggleExtract(list: AiExtract[] | undefined, kind: AiExtract): AiExtract[] {
+  const cur = list ?? ['area', 'length', 'count'];
+  const next = cur.includes(kind) ? cur.filter((k) => k !== kind) : [...cur, kind];
+  return next.length ? next : cur;
 }
 
 export function AiProfilesDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -79,7 +89,7 @@ export function AiProfilesDialog({ open, onClose }: { open: boolean; onClose: ()
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-label={t('takeoff_ai.profiles', { defaultValue: 'Recognition profiles' })} data-testid="ai-profiles-dialog">
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-lg border border-border bg-surface-elevated shadow-2xl">
+      <div className="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-lg border border-border bg-surface-elevated shadow-2xl">
         <header className="flex items-center gap-2 border-b border-border px-4 py-3">
           <h2 className="flex-1 text-sm font-semibold">{t('takeoff_ai.profiles', { defaultValue: 'Recognition profiles' })}</h2>
           <Button size="sm" variant="secondary" onClick={() => void exportAll()}>
@@ -134,6 +144,49 @@ export function AiProfilesDialog({ open, onClose }: { open: boolean; onClose: ()
                 {t('takeoff_ai.profile_legend_hints', { defaultValue: 'Words that mark a legend or keynote block' })}
                 <input className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" value={synonymsToText(draft.legend_hints)} onChange={(e) => setDraft({ ...draft, legend_hints: textToSynonyms(e.target.value) })} />
               </label>
+              <div className="grid gap-2 sm:grid-cols-3" data-testid="ai-profile-options">
+                <label className="block text-2xs font-semibold text-content-tertiary">
+                  {t('takeoff_ai.profile_model', { defaultValue: 'Model (empty = AI takeoff setting)' })}
+                  <input className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" value={draft.model ?? ''} onChange={(e) => setDraft({ ...draft, model: e.target.value })} />
+                </label>
+                <label className="block text-2xs font-semibold text-content-tertiary">
+                  {t('takeoff_ai.profile_units', { defaultValue: 'Units' })}
+                  <select className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" value={draft.unit_system ?? ''} onChange={(e) => setDraft({ ...draft, unit_system: e.target.value as AiProfile['unit_system'] })} data-testid="ai-profile-units">
+                    <option value="">{t('takeoff_ai.units_project', { defaultValue: 'As the project' })}</option>
+                    <option value="imperial">{t('takeoff_ai.units_imperial', { defaultValue: 'SF / LF / CY / EA' })}</option>
+                    <option value="metric">{t('takeoff_ai.units_metric', { defaultValue: 'm2 / m / m3 / pcs' })}</option>
+                  </select>
+                </label>
+                <label className="block text-2xs font-semibold text-content-tertiary">
+                  {t('takeoff_ai.profile_min_area', { defaultValue: 'Ignore areas smaller than (m2)' })}
+                  <input type="number" min={0} step={0.1} className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" value={draft.min_area_m2 ?? 0} onChange={(e) => setDraft({ ...draft, min_area_m2: Number(e.target.value) })} />
+                </label>
+                <label className="block text-2xs font-semibold text-content-tertiary">
+                  {t('takeoff_ai.profile_boq_group', { defaultValue: 'Default BOQ section' })}
+                  <input className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" value={draft.default_boq_group ?? ''} onChange={(e) => setDraft({ ...draft, default_boq_group: e.target.value })} />
+                </label>
+                <label className="block text-2xs font-semibold text-content-tertiary sm:col-span-2">
+                  {t('takeoff_ai.profile_layers', { defaultValue: 'Layer and legend keywords' })}
+                  <input className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" value={synonymsToText(draft.layer_keywords ?? [])} onChange={(e) => setDraft({ ...draft, layer_keywords: textToSynonyms(e.target.value) })} />
+                </label>
+                <label className="block text-2xs font-semibold text-content-tertiary sm:col-span-3">
+                  {t('takeoff_ai.profile_ignore', { defaultValue: 'Leave out (hatch, layer or label words, e.g. existing)' })}
+                  <input className="mt-0.5 w-full rounded border border-border bg-surface-primary px-2 py-1 text-sm" value={synonymsToText(draft.ignore_patterns ?? [])} onChange={(e) => setDraft({ ...draft, ignore_patterns: textToSynonyms(e.target.value) })} data-testid="ai-profile-ignore" />
+                </label>
+                <div className="flex flex-wrap items-center gap-3 text-xs sm:col-span-3">
+                  <span className="text-2xs font-semibold text-content-tertiary">{t('takeoff_ai.profile_extract', { defaultValue: 'Extract' })}</span>
+                  {EXTRACTS.map((k) => (
+                    <label key={k} className="flex items-center gap-1">
+                      <input type="checkbox" checked={(draft.extract ?? ['area', 'length', 'count']).includes(k)} onChange={() => setDraft({ ...draft, extract: toggleExtract(draft.extract, k) })} />
+                      {t(`takeoff_ai.extract_${k}`, { defaultValue: k })}
+                    </label>
+                  ))}
+                  <label className="flex items-center gap-1">
+                    <input type="checkbox" checked={draft.deductions ?? true} onChange={(e) => setDraft({ ...draft, deductions: e.target.checked })} />
+                    {t('takeoff_ai.profile_deductions', { defaultValue: 'Deduct holes and openings' })}
+                  </label>
+                </div>
+              </div>
               <div>
                 <p className="mb-1 text-2xs font-semibold text-content-tertiary">{t('takeoff_ai.profile_classes', { defaultValue: 'Classes' })}</p>
                 <table className="w-full text-xs">
@@ -143,7 +196,11 @@ export function AiProfilesDialog({ open, onClose }: { open: boolean; onClose: ()
                       <th>{t('takeoff_ai.col_label', { defaultValue: 'Label' })}</th>
                       <th>{t('takeoff_ai.col_geometry', { defaultValue: 'Measures' })}</th>
                       <th>{t('takeoff_ai.col_depth', { defaultValue: 'Depth (m)' })}</th>
+                      <th>{t('takeoff_ai.col_unit', { defaultValue: 'Unit' })}</th>
                       <th>{t('takeoff_ai.col_synonyms', { defaultValue: 'Legend words' })}</th>
+                      <th>{t('takeoff_ai.col_hatch', { defaultValue: 'Hatch / colour' })}</th>
+                      <th>{t('takeoff_ai.col_symbol', { defaultValue: 'Symbol' })}</th>
+                      <th>{t('takeoff_ai.col_boq', { defaultValue: 'BOQ section' })}</th>
                       <th />
                     </tr>
                   </thead>
@@ -158,7 +215,18 @@ export function AiProfilesDialog({ open, onClose }: { open: boolean; onClose: ()
                           </select>
                         </td>
                         <td><input type="number" min={0} step={0.01} className="w-16 rounded border border-border px-1 py-0.5" value={c.default_depth_m ?? ''} onChange={(e) => setClass(i, { default_depth_m: e.target.value === '' ? null : Number(e.target.value) })} /></td>
+                        <td>
+                          <select className="rounded border border-border px-1 py-0.5" value={c.unit} onChange={(e) => setClass(i, { unit: e.target.value })} aria-label={t('takeoff_ai.col_unit', { defaultValue: 'Unit' })}>
+                            {CLASS_UNITS.map((u) => <option key={u} value={u}>{u || t('takeoff_ai.unit_auto', { defaultValue: 'auto' })}</option>)}
+                          </select>
+                        </td>
                         <td><input className="w-40 rounded border border-border px-1 py-0.5" value={synonymsToText(c.synonyms)} onChange={(e) => setClass(i, { synonyms: textToSynonyms(e.target.value) })} /></td>
+                        <td>
+                          <input className="w-24 rounded border border-border px-1 py-0.5" value={synonymsToText(c.hatch_patterns ?? [])} onChange={(e) => setClass(i, { hatch_patterns: textToSynonyms(e.target.value) })} />
+                          <input type="color" className="ms-1 h-5 w-6 align-middle" value={c.colour_hint ?? '#000000'} onChange={(e) => setClass(i, { colour_hint: e.target.value })} aria-label={t('takeoff_ai.col_colour', { defaultValue: 'Fill colour' })} />
+                        </td>
+                        <td><input className="w-14 rounded border border-border px-1 py-0.5" value={c.symbol ?? ''} onChange={(e) => setClass(i, { symbol: e.target.value })} /></td>
+                        <td><input className="w-24 rounded border border-border px-1 py-0.5" value={c.boq_section ?? ''} onChange={(e) => setClass(i, { boq_section: e.target.value })} /></td>
                         <td>
                           <button type="button" aria-label={t('takeoff_ai.remove_class', { defaultValue: 'Remove class' })} onClick={() => setDraft({ ...draft, classes: draft.classes.filter((_, j) => j !== i) })}>
                             <Trash2 size={13} />
