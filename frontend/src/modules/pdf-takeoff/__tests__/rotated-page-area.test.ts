@@ -101,8 +101,8 @@ describe('area polygon on a rotated page', () => {
     // A 25 ft dimension calibrated on the sheet: the pixel length is rotation-free.
     const [a, b] = roomInPdfSpace(ARCH_QUARTER);
     for (const rotation of [90, 180, 270]) {
-      const [p, q] = await storedPoints([a, b], rotation, 2);
-      const ppu = Math.hypot(q.x - p.x, q.y - p.y) / (25 * 0.3048);
+      const [p, q] = await storedPoints([a!, b!], rotation, 2);
+      const ppu = Math.hypot(q!.x - p!.x, q!.y - p!.y) / (25 * 0.3048);
       expect(ppu).toBeCloseTo(presetScale(ARCH_QUARTER).pixelsPerUnit, 6);
     }
   });
