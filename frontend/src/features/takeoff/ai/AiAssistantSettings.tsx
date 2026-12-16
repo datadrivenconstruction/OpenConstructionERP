@@ -60,7 +60,26 @@ export function AiAssistantSettings({ compact = false }: { compact?: boolean }) 
   });
   const undo = useMutation({ mutationFn: assistantApi.undo, onSuccess: onSaved, onError: fail });
 
-  if (!form) return null;
+  if (!form) {
+    return (
+      <section className="rounded-lg border border-border bg-surface-elevated p-4 text-sm" data-testid="ai-assistant-settings">
+        {q.isError ? (
+          <div role="alert" className="space-y-2">
+            <p className="text-semantic-error">
+              {t('ai_settings.load_failed', { defaultValue: 'The AI settings could not be loaded.' })}
+            </p>
+            <button type="button" onClick={() => void q.refetch()} className="rounded-md border border-border px-2 py-1 text-xs hover:bg-surface-secondary">
+              {t('common.retry', { defaultValue: 'Retry' })}
+            </button>
+          </div>
+        ) : (
+          <p className="text-content-tertiary" aria-live="polite">
+            {t('ai_settings.loading', { defaultValue: 'Loading the AI settings...' })}
+          </p>
+        )}
+      </section>
+    );
+  }
   const errors = assistantFormErrors(form);
   const chat = (patch: Partial<AssistantSettings['document_chat']>) => setForm({ ...form, document_chat: { ...form.document_chat, ...patch } });
   const take = (patch: Partial<AssistantSettings['ai_takeoff']>) => setForm({ ...form, ai_takeoff: { ...form.ai_takeoff, ...patch } });
