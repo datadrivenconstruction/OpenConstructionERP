@@ -22,9 +22,11 @@ export interface AiScaleReadProps {
   documentId: string;
   pageNumber: number;
   onApply: (scale: ScaleConfig) => void;
+  /** Idle line; the banner says nothing confident was found, the toolbar strip invites a read. */
+  idleHint?: string;
 }
 
-export function AiScaleRead({ documentId, pageNumber, onApply }: AiScaleReadProps) {
+export function AiScaleRead({ documentId, pageNumber, onApply, idleHint }: AiScaleReadProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<AiState>({ status: 'idle' });
 
@@ -93,7 +95,7 @@ export function AiScaleRead({ documentId, pageNumber, onApply }: AiScaleReadProp
   return (
     <div className={box} data-testid="ai-scale-read">
       <span className="min-w-0 text-content-secondary" data-testid="ai-scale-message">
-        {message ?? t('takeoff.ai_scale_hint', { defaultValue: 'No confident scale found on this page.' })}
+        {message ?? idleHint ?? t('takeoff.ai_scale_hint', { defaultValue: 'No confident scale found on this page.' })}
         {state.status === 'no_provider' && (
           <>
             {' '}
