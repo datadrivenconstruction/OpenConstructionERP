@@ -273845,6 +273845,7 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "data_paths.py",
         "errors.py",
         "manifest.py",
         "messages/__init__.py",
@@ -368084,7 +368085,7 @@
     "total_relationships": 266,
     "total_routes": 5892,
     "total_schemas": 5546,
-    "total_python_files": 4424,
+    "total_python_files": 4425,
     "frontend_features": 264,
     "frontend_ts_files": 5026,
     "frontend_backend_mapped": 233
