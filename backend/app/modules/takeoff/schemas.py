@@ -794,6 +794,13 @@ class CreateBoqPositionFromMeasurementRequest(BaseModel):
             "converted into it; None keeps the measurement's own unit."
         ),
     )
+    quantity_basis: Literal["area", "volume", "perimeter"] | None = Field(
+        default=None,
+        description=(
+            "Which quantity of an area or volume measurement goes into the position. "
+            "None = the measurement's stored choice, else derived from ``unit`` (a volume unit sends the volume)."
+        ),
+    )
     cost_item_id: UUID | None = Field(default=None, description="Cost database item to price the position from")
     unit_rate: FiniteDecimal | None = Field(default=None, ge=0, description="Unit rate; None = 0 (to be priced)")
 

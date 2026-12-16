@@ -15,7 +15,7 @@
  * unit labels stay consistent across the whole app:
  *   - `metric`   : value + unit are returned unchanged (so a metric user
  *                  sees byte-identical output to before this seam existed).
- *   - `imperial` : m -> ft, m2/m² -> ft², m3/m³ -> ft³.
+ *   - `imperial` : m -> ft, m2/m² -> ft², m3/m³ -> yd³.
  *
  * The conversion is done here; the *formatting* (precision rules) is left
  * to each caller's existing formatter so that the metric path is provably
@@ -26,7 +26,7 @@
 import type { MeasurementSystem } from '@/stores/usePreferencesStore';
 import { convertUnit, getDisplayUnit } from '@/shared/lib/unitConversion';
 import type { Measurement } from './takeoff-types';
-import { effectiveQuantity, effectiveUnit, isWallMeasurement, wallGrossArea } from './takeoff-quantity';
+import { effectiveQuantity, effectiveUnit, isWallMeasurement, measurementVolume, wallGrossArea } from './takeoff-quantity';
 import {
   type ScaleConfig,
   formatFeetInches,
@@ -61,9 +61,16 @@ export function convertQuantity(
     // unit label so "m2"/"m3" render as "m²"/"m³" like the rest of the UI.
     return { value, unit: getDisplayUnit(metricUnit) };
   }
+  // Earthwork, aggregate, concrete and mulch are bought by the cubic yard, so
+  // takeoff volumes read in yd³ rather than ft³.
+  if (metricUnit === 'm3' || metricUnit === 'm³') {
+    return { value: value * M3_TO_YD3, unit: 'yd³' };
+  }
   const result = convertUnit(value, metricUnit, 'imperial');
   return { value: result.value, unit: result.displayUnit };
 }
+
+const M3_TO_YD3 = 1 / 0.764554857984;
 
 /**
  * The display unit label a metric unit resolves to in the target system,
@@ -171,7 +178,10 @@ export function measurementLabel(
         scale,
       );
       const perimStr = formatQuantity(perimMetres, 'm', system);
-      return `${areaStr} (P: ${perimStr})`;
+      const vol = measurementVolume(m);
+      if (vol == null) return `${areaStr} (P: ${perimStr})`;
+      const depthStr = formatQuantity(m.depth ?? 0, 'm', system);
+      return `${areaStr} (P: ${perimStr}) × ${depthStr} = ${formatQuantity(vol, 'm³', system)}`;
     }
 
     case 'volume': {
