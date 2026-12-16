@@ -336,9 +336,22 @@ export function ratioFromScale(scale: ScaleConfig): number {
 }
 
 /** Format a derived scale as "1:50" for a status badge. */
-export function formatScaleRatio(scale: ScaleConfig): string {
+const ARCH_SCALES: Record<number, string> = {
+  192: '1/16"', 128: '3/32"', 96: '1/8"', 64: '3/16"', 48: '1/4"', 32: '3/8"',
+  24: '1/2"', 16: '3/4"', 12: '1"', 8: '1 1/2"', 4: '3"',
+};
+
+/** Scale as the drawing states it: 1:N in metric, 1/4" = 1'-0" or 1" = 20' in imperial. */
+export function formatScaleRatio(scale: ScaleConfig, system: 'metric' | 'imperial' = 'metric'): string {
   const ratio = ratioFromScale(scale);
-  return ratio > 0 ? `1:${ratio}` : '—';
+  if (!(ratio > 0)) return '—';
+  if (system !== 'imperial') return `1:${ratio}`;
+  const arch = ARCH_SCALES[ratio];
+  if (arch) return `${arch} = 1'-0"`;
+  const inches = Math.round(ratio);
+  const ft = Math.floor(inches / 12);
+  const inch = inches % 12;
+  return inch === 0 ? `1" = ${ft}'` : `1" = ${ft}'-${inch}" (1:${ratio})`;
 }
 
 /** Subtract a drawn opening from an area measurement: stores the hole and restates value and label. */

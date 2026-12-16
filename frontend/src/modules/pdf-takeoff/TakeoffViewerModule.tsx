@@ -4068,7 +4068,7 @@ export default function TakeoffViewerModule({
       addToast({
         type: 'success',
         title: t('takeoff_viewer.calibrated', { defaultValue: 'Scale calibrated' }),
-        message: `${formatScaleRatio(nextScale)} · ${formatMaxDigits(badge.realLength, 3)} ${badge.unit}${metricSuffix} · ${t('takeoff_viewer.calibrated_page', { defaultValue: 'page {{page}}', page })}`,
+        message: `${formatScaleRatio(nextScale, measurementSystem)} · ${formatMaxDigits(badge.realLength, 3)} ${badge.unit}${metricSuffix} · ${t('takeoff_viewer.calibrated_page', { defaultValue: 'page {{page}}', page })}`,
       });
     },
     [addToast, t, calibrationPixels, currentPage, setScale],
@@ -9007,7 +9007,7 @@ export default function TakeoffViewerModule({
                   className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border-light px-2.5 text-xs font-medium text-content-primary transition-colors hover:bg-surface-secondary"
                   title={t('takeoff_viewer.calibrated_tooltip', {
                     defaultValue: 'Calibrated · {{ratio}}{{atLen}} - click to recalibrate',
-                    ratio: formatScaleRatio(scale),
+                    ratio: formatScaleRatio(scale, measurementSystem),
                     atLen: lastCalibration
                       ? ` @ ${lastCalibration.realLength} ${lastCalibration.unit}`
                       : '',
@@ -9016,7 +9016,7 @@ export default function TakeoffViewerModule({
                 >
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-semantic-success" aria-hidden />
                   {t('takeoff_viewer.scale', { defaultValue: 'Scale' })}
-                  <span className="font-semibold tabular-nums">{formatScaleRatio(scale)}</span>
+                  <span className="font-semibold tabular-nums">{formatScaleRatio(scale, measurementSystem)}</span>
                   {lastCalibration && (
                     <span className="tabular-nums text-content-tertiary">{lastCalibration.realLength} {lastCalibration.unit}</span>
                   )}
@@ -11391,7 +11391,7 @@ export default function TakeoffViewerModule({
             addToast({
               type: 'success',
               title: t('takeoff.check_dim_applied', { defaultValue: 'Scale corrected' }),
-              message: formatScaleRatio(next),
+              message: formatScaleRatio(next, measurementSystem),
             });
           }}
           onClose={() => setScaleCheckPixels(0)}
