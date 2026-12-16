@@ -1459,6 +1459,8 @@ def cmd_serve(args: argparse.Namespace) -> None:
             # conversion keeps the loop busy for seconds the close wins and the
             # client sees "server disconnected". Also above common proxy keep-alives.
             timeout_keep_alive=75,
+            # Open SSE/WebSocket connections would otherwise block the shutdown handler forever.
+            timeout_graceful_shutdown=5,
         )
     except KeyboardInterrupt:
         print()

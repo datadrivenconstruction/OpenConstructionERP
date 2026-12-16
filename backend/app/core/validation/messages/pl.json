@@ -1099,6 +1099,7 @@
     "boq_not_found": "Nie znaleziono przedmiaru",
     "session_not_found": "Nie znaleziono sesji",
     "document_not_found": "Nie znaleziono dokumentu",
+    "carbon_activity_not_found": "Nie znaleziono aktywności",
     "invalid_user": "Nieprawidłowy użytkownik",
     "interface_not_found_in_project": "Nie znaleziono interfejsu w tym projekcie",
     "interface_action_not_found": "Nie znaleziono akcji interfejsu w tym projekcie",

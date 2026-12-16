@@ -1099,6 +1099,7 @@
     "boq_not_found": "صورت مقادیر یافت نشد",
     "session_not_found": "نشست یافت نشد",
     "document_not_found": "سند یافت نشد",
+    "carbon_activity_not_found": "فعالیت یافت نشد",
     "invalid_user": "کاربر نامعتبر",
     "interface_not_found_in_project": "رابط در این پروژه یافت نشد",
     "interface_action_not_found": "عملیات رابط در این پروژه یافت نشد",

@@ -252,3 +252,82 @@ async def test_route_is_mounted_at_the_path_the_launcher_calls() -> None:
         await asyncio.wait_for(fired.wait(), timeout=5.0)
     finally:
         signal.signal(signal.SIGTERM, previous)
+
+
+# -- bounded shutdown and unconditional database stop ---------------------
+
+
+class _FakePidList:
+    def __init__(self) -> None:
+        self.removed: list[int] = []
+
+    def get_and_remove(self, pid: int) -> None:
+        self.removed.append(pid)
+
+
+class _FakeServer:
+    def __init__(self, pgdata) -> None:
+        self.pgdata = pgdata
+        self.global_process_id_list = _FakePidList()
+
+
+def _desktop_stop_env(monkeypatch, tmp_path, *, stops_on: str | None):
+    """Pretend a postmaster is alive until pg_ctl is run with mode ``stops_on``."""
+    from app.core import embedded_pg
+
+    alive = {"v": True}
+    calls: list[str] = []
+
+    def fake_run(cmd, **_kw):
+        mode = cmd[cmd.index("-m") + 1]
+        calls.append(mode)
+        if mode == stops_on:
+            alive["v"] = False
+
+    monkeypatch.setattr("app.config.desktop_mode", lambda: True)
+    monkeypatch.setattr(embedded_pg, "_read_pidfile_pid", lambda _p: 4242)
+    monkeypatch.setattr(embedded_pg, "_pid_alive", lambda _pid: alive["v"])
+    monkeypatch.setattr(embedded_pg, "_pg_ctl_path", lambda: tmp_path / "pg_ctl")
+    monkeypatch.setattr(embedded_pg.subprocess, "run", fake_run)
+    return embedded_pg, calls
+
+
+def test_desktop_stop_ignores_foreign_holders_and_uses_fast(monkeypatch, tmp_path) -> None:
+    pg, calls = _desktop_stop_env(monkeypatch, tmp_path, stops_on="fast")
+    server = _FakeServer(tmp_path)
+    assert pg._stop_for_desktop(server) is True
+    assert calls == ["fast"]
+    assert server.global_process_id_list.removed
+
+
+def test_desktop_stop_falls_back_to_immediate(monkeypatch, tmp_path) -> None:
+    pg, calls = _desktop_stop_env(monkeypatch, tmp_path, stops_on="immediate")
+    assert pg._stop_for_desktop(_FakeServer(tmp_path)) is True
+    assert calls == ["fast", "immediate"]
+
+
+def test_desktop_stop_reports_failure_when_postmaster_survives(monkeypatch, tmp_path) -> None:
+    pg, calls = _desktop_stop_env(monkeypatch, tmp_path, stops_on=None)
+    assert pg._stop_for_desktop(_FakeServer(tmp_path)) is False
+    assert calls == ["fast", "immediate"]
+
+
+def test_desktop_stop_is_skipped_outside_desktop_mode(monkeypatch, tmp_path) -> None:
+    pg, calls = _desktop_stop_env(monkeypatch, tmp_path, stops_on="fast")
+    monkeypatch.setattr("app.config.desktop_mode", lambda: False)
+    assert pg._stop_for_desktop(_FakeServer(tmp_path)) is False
+    assert calls == []
+
+
+async def test_shutdown_timer_logs_each_step(caplog, monkeypatch) -> None:
+    import logging
+
+    from app.core.desktop_shutdown import ShutdownTimer
+
+    monkeypatch.delenv("OE_DESKTOP_SHUTDOWN_TOKEN", raising=False)
+    caplog.set_level(logging.INFO, logger="app.core.desktop_shutdown")
+    timer = ShutdownTimer()
+    async with timer.step("demo"):
+        pass
+    timer.finish()
+    assert any("'demo' took" in r.getMessage() for r in caplog.records)

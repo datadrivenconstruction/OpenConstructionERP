@@ -1099,6 +1099,7 @@
     "boq_not_found": "Mængdefortegnelsen blev ikke fundet",
     "session_not_found": "Sessionen blev ikke fundet",
     "document_not_found": "Dokumentet blev ikke fundet",
+    "carbon_activity_not_found": "Aktiviteten blev ikke fundet",
     "invalid_user": "Ugyldig bruger",
     "interface_not_found_in_project": "Grænseflade ikke fundet i dette projekt",
     "interface_action_not_found": "Grænsefladehandling ikke fundet i dette projekt",

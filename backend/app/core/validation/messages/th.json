@@ -1099,6 +1099,7 @@
     "boq_not_found": "ไม่พบบัญชีปริมาณงาน",
     "session_not_found": "ไม่พบเซสชัน",
     "document_not_found": "ไม่พบเอกสาร",
+    "carbon_activity_not_found": "ไม่พบกิจกรรม",
     "invalid_user": "ผู้ใช้ไม่ถูกต้อง",
     "interface_not_found_in_project": "ไม่พบอินเทอร์เฟซในโครงการนี้",
     "interface_action_not_found": "ไม่พบการดำเนินการของอินเทอร์เฟซในโครงการนี้",

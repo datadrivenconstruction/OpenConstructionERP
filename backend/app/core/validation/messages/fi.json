@@ -1099,6 +1099,7 @@
     "boq_not_found": "Määräluetteloa ei löytynyt",
     "session_not_found": "Istuntoa ei löytynyt",
     "document_not_found": "Asiakirjaa ei löytynyt",
+    "carbon_activity_not_found": "Toimintoa ei löytynyt",
     "invalid_user": "Virheellinen käyttäjä",
     "interface_not_found_in_project": "Rajapintaa ei löytynyt tästä projektista",
     "interface_action_not_found": "Rajapinnan toimintoa ei löytynyt tästä projektista",

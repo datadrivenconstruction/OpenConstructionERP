@@ -1099,6 +1099,7 @@
     "boq_not_found": "Ο προϋπολογισμός δεν βρέθηκε",
     "session_not_found": "Η συνεδρία δεν βρέθηκε",
     "document_not_found": "Το έγγραφο δεν βρέθηκε",
+    "carbon_activity_not_found": "Η δραστηριότητα δεν βρέθηκε",
     "invalid_user": "Μη έγκυρος χρήστης",
     "interface_not_found_in_project": "Η διεπαφή δεν βρέθηκε σε αυτό το έργο",
     "interface_action_not_found": "Η ενέργεια διεπαφής δεν βρέθηκε σε αυτό το έργο",

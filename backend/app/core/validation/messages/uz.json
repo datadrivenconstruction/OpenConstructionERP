@@ -1099,6 +1099,7 @@
     "boq_not_found": "Ish hajmlari qaydnomasi topilmadi",
     "session_not_found": "Seans topilmadi",
     "document_not_found": "Hujjat topilmadi",
+    "carbon_activity_not_found": "Faoliyat topilmadi",
     "invalid_user": "Yaroqsiz foydalanuvchi",
     "interface_not_found_in_project": "Interfeys bu loyihada topilmadi",
     "interface_action_not_found": "Interfeys amali bu loyihada topilmadi",

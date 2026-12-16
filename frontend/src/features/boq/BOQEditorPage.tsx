@@ -122,7 +122,7 @@ import { LineProvenanceDrawer } from './LineProvenanceDrawer';
 import { BOQOutline } from './BOQOutline';
 import { EstimateCheckBadge } from '@/features/estimate-checks/EstimateCheckBadge';
 import { SeenOnBadge } from '@/features/lessons-learned/SeenOnBadge';
-import type { TenderPackageRef } from './api';
+import type { CostSearchPage, TenderPackageRef } from './api';
 import { BOQSheetMode, SheetModeToggle, useSheetMode } from './sheet/SheetMode';
 import { boqGuide } from './boqGuide';
 import { isTextEntryElement, resolveBoqShortcut } from './boqShortcuts';
@@ -1624,6 +1624,7 @@ export function BOQEditorPage() {
             queryClient.prefetchInfiniteQuery({
               queryKey: ['cost-search', firstRegion, '', ''],
               initialPageParam: null as string | null,
+              getNextPageParam: (last: CostSearchPage) => last.next_cursor,
               queryFn: () =>
                 fetchCostSearch({
                   region: firstRegion,

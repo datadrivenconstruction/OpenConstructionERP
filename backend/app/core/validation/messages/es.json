@@ -1117,6 +1117,7 @@
     "boq_not_found": "BOQ no encontrado",
     "session_not_found": "Sesión no encontrada",
     "document_not_found": "Documento no encontrado",
+    "carbon_activity_not_found": "Actividad no encontrada",
     "invalid_user": "Usuario no válido",
     "interface_not_found_in_project": "Interfaz no encontrada en este proyecto",
     "interface_action_not_found": "Acción de interfaz no encontrada en este proyecto",

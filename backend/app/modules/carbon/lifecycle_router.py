@@ -16,7 +16,10 @@ Endpoints (under ``/api/v1/carbon``):
     GET  /embodied/{id}/swap                  - CO2 and cost delta of a material swap
     POST /bid-carbon                          - Carbon per bid line (tender comparison)
     GET  /limits                              - National embodied-carbon limit lookup
-    GET/POST/DELETE /company/activities       - Company scope 1/2/3 activities
+    GET/POST/DELETE /company/activities       - Company scope 1/2/3 activities (site, carrier, period)
+    POST /company/activities/from-invoice     - Invoice -> suggested activity (needs confirmation)
+    POST /company/activities/{id}/confirm     - Human confirmation, optional corrections
+    GET  /company/energy-balance              - Energy and CO2e per site and carrier
     POST /company/activities/fleet-fuel       - Fleet fuel as scope 1 activities
     GET/POST /company/reports                 - Company E1 / SECR / US reports
     GET  /company/reports/{id}/export         - xlsx | pdf | xbrl_csv
@@ -118,6 +121,9 @@ class ActivityIn(BaseModel):
     renewable_share_pct: Decimal = Field(default=Decimal("0"), ge=0, le=100)
     market_based_co2e_kg: Decimal | None = Field(default=None, ge=0)
     data_quality: str = Field(default="calculated", pattern=_DQ)
+    project_id: uuid.UUID | None = None
+    carrier: str = Field(default="", max_length=24)
+    period: str = Field(default="", pattern=r"^(20\d{2}-(0[1-9]|1[0-2]))?$")
 
 
 class ActivityOut(ActivityIn):
@@ -126,6 +132,37 @@ class ActivityOut(ActivityIn):
     id: uuid.UUID
     co2e_kg: Decimal
     source_module: str
+    status: str = "confirmed"
+    confidence: Decimal | None = None
+    document_ref: str = ""
+
+
+class InvoiceIn(BaseModel):
+    """An energy invoice for one site. Paste the text and/or give the fields; fields win."""
+
+    project_id: uuid.UUID
+    text: str = Field(default="", max_length=50000)
+    carrier: str = Field(default="", max_length=24)
+    amount: Decimal | None = Field(default=None, ge=0)
+    unit: str = Field(default="", max_length=20)
+    period: str = Field(default="", pattern=r"^(20\d{2}-(0[1-9]|1[0-2]))?$")
+    reporting_year: int | None = Field(default=None, ge=1990, le=2100)
+    document_ref: str = Field(default="", max_length=255)
+    source_ref: uuid.UUID | None = None
+    emission_factor: Decimal | None = Field(default=None, ge=0)
+    factor_source: str = Field(default="", max_length=255)
+
+
+class ConfirmIn(BaseModel):
+    """Optional corrections applied when a person confirms a suggestion."""
+
+    project_id: uuid.UUID | None = None
+    carrier: str | None = Field(default=None, max_length=24)
+    amount: Decimal | None = Field(default=None, ge=0)
+    unit: str | None = Field(default=None, max_length=20)
+    period: str | None = Field(default=None, pattern=r"^(20\d{2}-(0[1-9]|1[0-2]))?$")
+    emission_factor: Decimal | None = Field(default=None, ge=0)
+    factor_source: str = Field(default="", max_length=255)
 
 
 class ReportIn(BaseModel):
@@ -384,12 +421,13 @@ async def list_activities(
     user_id: CurrentUserId,
     session: SessionDep,
     year: int = Query(..., ge=1990, le=2100),
+    status: str | None = Query(default=None, pattern="^(suggested|confirmed)$"),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
     svc: CarbonLifecycleService = Depends(_svc),
 ) -> Any:
     _, admin = await _admin(session, user_id)
-    rows = await svc.list_activities(year, user_id, admin)
+    rows = await svc.list_activities(year, user_id, admin, status_filter=status)
     return {"items": rows[offset : offset + limit], "total": len(rows), "offset": offset, "limit": limit}
 
 
@@ -401,6 +439,51 @@ async def create_activity(
     svc: CarbonLifecycleService = Depends(_svc),
 ) -> Any:
     return await svc.create_activity(body.model_dump(), user_id)
+
+
+@router.post("/company/activities/from-invoice", response_model=ActivityOut, status_code=201)
+async def activity_from_invoice(
+    body: InvoiceIn,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("carbon.create")),
+    svc: CarbonLifecycleService = Depends(_svc),
+) -> Any:
+    return await svc.suggest_from_invoice(body.model_dump(), user_id)
+
+
+@router.post("/company/activities/{activity_id}/confirm", response_model=ActivityOut)
+async def confirm_activity(
+    activity_id: uuid.UUID,
+    body: ConfirmIn,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("carbon.update")),
+    svc: CarbonLifecycleService = Depends(_svc),
+) -> Any:
+    _, admin = await _admin(session, user_id)
+    return await svc.confirm_activity(activity_id, body.model_dump(exclude_none=True), user_id, admin)
+
+
+@router.get("/company/energy-balance")
+async def energy_balance(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    year: int = Query(..., ge=1990, le=2100),
+    svc: CarbonLifecycleService = Depends(_svc),
+) -> Any:
+    _, admin = await _admin(session, user_id)
+    return await svc.energy_balance(year, user_id, admin)
+
+
+@router.get("/company/branch-report")
+async def branch_report(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    year: int = Query(..., ge=1990, le=2100),
+    svc: CarbonLifecycleService = Depends(_svc),
+) -> Any:
+    ids, admin = await _admin(session, user_id)
+    return await svc.branch_report(year, user_id, admin, ids)
 
 
 @router.post("/company/activities/fleet-fuel", response_model=list[ActivityOut], status_code=201)

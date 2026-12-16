@@ -38715,6 +38715,7 @@
         "schemas.py",
         "seed.py",
         "service.py",
+        "site_energy.py",
         "validators.py"
       ],
       "manifest": {
@@ -39911,6 +39912,50 @@
               "name": "source_ref",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "carrier",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "period",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "confidence",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "document_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "confirmed_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
               "nullable": true
             },
             {
@@ -364123,10 +364168,10 @@
     },
     {
       "name": "carbon",
-      "ts_files": 13,
+      "ts_files": 14,
       "css_files": 0,
       "test_files": 3,
-      "total_files": 13
+      "total_files": 14
     },
     {
       "name": "cases",
@@ -365054,10 +365099,10 @@
     },
     {
       "name": "onboarding",
-      "ts_files": 47,
+      "ts_files": 50,
       "css_files": 0,
-      "test_files": 24,
-      "total_files": 47
+      "test_files": 25,
+      "total_files": 50
     },
     {
       "name": "openings",
@@ -368081,13 +368126,13 @@
     "backend_modules": 273,
     "modules_with_manifests": 273,
     "total_models": 1041,
-    "total_columns": 12217,
+    "total_columns": 12224,
     "total_relationships": 266,
     "total_routes": 5892,
     "total_schemas": 5546,
-    "total_python_files": 4425,
+    "total_python_files": 4426,
     "frontend_features": 264,
-    "frontend_ts_files": 5026,
+    "frontend_ts_files": 5030,
     "frontend_backend_mapped": 233
   },
   "frontend_backend_mapping": {

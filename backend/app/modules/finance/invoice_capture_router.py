@@ -210,8 +210,8 @@ async def test_mailbox(
     data: MailboxTest,
     session: SessionDep,
     user_id: CurrentUserId,
-    project_id: uuid.UUID = Query(...),
-    _perm: None = Depends(RequirePermission("finance.capture.configure")),
+    project_id: uuid.UUID = Query(...),  # noqa: PT028 - route handler, not a test
+    _perm: None = Depends(RequirePermission("finance.capture.configure")),  # noqa: PT028 - route handler, not a test
 ) -> MailboxTestResult:
     await _require_project_access(session, project_id, user_id)
     return MailboxTestResult(**await InvoiceMailboxService(session).test(project_id, data))
