@@ -27,7 +27,7 @@ describe('PortalBrandHeader theme', () => {
       mode: 'logo',
       logoDataUrl: LIGHT,
       companyName: 'Builder Co',
-      options: { logoDarkDataUrl: DARK, showLogoEdit: false, showCompanyName: false },
+      options: { logoDarkDataUrl: DARK, showLogoEdit: false, showCompanyName: false, showCommunityLinks: true },
       hydrateFromServer: async () => {},
     });
   });

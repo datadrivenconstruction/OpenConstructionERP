@@ -1189,7 +1189,7 @@ function HelpMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-1.5 w-72 rounded-xl border border-border-light bg-surface-elevated shadow-lg animate-scale-in py-1 z-dropdown"
+          className="absolute right-0 top-full mt-1.5 w-80 rounded-xl border border-border-light bg-surface-elevated shadow-lg animate-scale-in py-1 z-dropdown"
         >
           {/* In-app guided explanation of every module - the "How it works"
               hub. Lives first so it is the most discoverable help action. */}
@@ -1340,7 +1340,7 @@ function HelpMenuCommunitySection({ onPick }: { onPick: () => void }) {
       href: communityUrl('bug'),
       icon: MessageSquareWarning,
       label: t('community.report_bug', { defaultValue: 'Report a problem' }),
-      hint: t('community.report_bug_hint', { defaultValue: 'Something broken or wrong? Tell us what happened' }),
+      hint: t('community.report_bug_hint', { defaultValue: 'Something broken? Tell us what happened' }),
     },
     {
       key: 'idea',
@@ -1379,7 +1379,7 @@ function HelpMenuCommunitySection({ onPick }: { onPick: () => void }) {
           <Icon size={14} strokeWidth={1.75} aria-hidden className="mt-[3px] shrink-0 text-content-tertiary group-hover:text-oe-blue" />
           <span className="min-w-0 flex-1">
             <span className="block text-sm text-content-primary">{label}</span>
-            <span className="block truncate text-2xs leading-snug text-content-tertiary">{hint}</span>
+            <span className="block text-2xs leading-snug text-content-tertiary">{hint}</span>
           </span>
           <ExternalLink size={11} aria-hidden className="mt-1 shrink-0 text-content-quaternary opacity-0 group-hover:opacity-100 group-focus:opacity-100" />
         </a>

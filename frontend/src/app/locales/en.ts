@@ -67089,7 +67089,7 @@ const resource = {
     "community.ask_question": "Ask a question",
     "community.ask_question_hint": "Other users and the team answer in public",
     "community.report_bug": "Report a problem",
-    "community.report_bug_hint": "Something broken or wrong? Tell us what happened",
+    "community.report_bug_hint": "Something broken? Tell us what happened",
     "community.suggest_idea": "Suggest an idea",
     "community.suggest_idea_hint": "Propose a feature, others can vote for it",
     "community.all_topics": "All topics",
