@@ -54061,6 +54061,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-mail is niet ingesteld",
     "settings.mail_not_configured_body": "De server kan geen e-mail verzenden: wachtwoordresets, uitnodigingen en meldingen worden niet bezorgd. Stel in de serveromgeving in en herstart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Gebruik in plaats daarvan het eenhedenstelsel van elk project",
+    "settings.brand_show_community": "Links naar de openbare community",
+    "settings.brand_show_community_hint": "Items om te vragen, melden en voor te stellen in het helpmenu, de zijbalk en foutschermen. Uitschakelen voor een privé- of white-label-installatie.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Wijzigingsopdracht",
     "approvalRoutes.kind_contract": "Contract",
@@ -73668,6 +73670,19 @@ const resource = {
     "schedule.carry.dropped": "Vervallen",
     "schedule.carry.apply": "Koppelingen overzetten",
     "schedule.carry.applied": "{{n}} koppelingen overgezet naar het nieuwe model",
+    "community.section_title": "Community",
+    "community.ask_question": "Stel een vraag",
+    "community.ask_question_hint": "Andere gebruikers en het team antwoorden openbaar",
+    "community.report_bug": "Meld een probleem",
+    "community.report_bug_hint": "Iets kapot of fout? Vertel ons wat er gebeurde",
+    "community.suggest_idea": "Stel een idee voor",
+    "community.suggest_idea_hint": "Stel een functie voor, anderen kunnen erop stemmen",
+    "community.all_topics": "Alle onderwerpen",
+    "community.all_topics_hint": "Vragen, antwoorden, ideeën en roadmap",
+    "community.sidebar_label": "Community · Feedback",
+    "community.sidebar_hint": "Vraag, meld een probleem of stel een idee voor",
+    "community.report_problem": "Meld dit probleem",
+    "community.report_problem_hint": "Opent de communitypagina met de foutgegevens ingevuld. U controleert alles voor het plaatsen.",
   }
 } as { translation: Record<string, string> };
 

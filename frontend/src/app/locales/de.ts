@@ -55605,6 +55605,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-Mail ist nicht konfiguriert",
     "settings.mail_not_configured_body": "Dieser Server kann keine E-Mails senden: Passwort-Resets, Einladungen und Benachrichtigungen werden nicht zugestellt. Setzen Sie EMAIL_BACKEND=smtp und SMTP_HOST (sowie SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) in der Serverumgebung und starten Sie neu. Siehe docs/email-setup.md.",
     "settings.measurement_follow_project": "Stattdessen das Einheitensystem des jeweiligen Projekts verwenden",
+    "settings.brand_show_community": "Links zur öffentlichen Community",
+    "settings.brand_show_community_hint": "Einträge zum Fragen, Melden und Vorschlagen im Hilfemenü, in der Seitenleiste und auf Fehlerseiten. Für private oder White-Label-Instanzen ausschalten.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Änderungsauftrag",
     "approvalRoutes.kind_contract": "Vertrag",
@@ -75458,6 +75460,19 @@ const resource = {
     "schedule.carry.dropped": "Verworfen",
     "schedule.carry.apply": "Verknüpfungen übernehmen",
     "schedule.carry.applied": "{{n}} Verknüpfungen ins neue Modell übernommen",
+    "community.section_title": "Community",
+    "community.ask_question": "Frage stellen",
+    "community.ask_question_hint": "Andere Nutzer und das Team antworten öffentlich",
+    "community.report_bug": "Problem melden",
+    "community.report_bug_hint": "Etwas defekt oder falsch? Beschreiben Sie, was passiert ist",
+    "community.suggest_idea": "Idee vorschlagen",
+    "community.suggest_idea_hint": "Funktion vorschlagen, andere können dafür stimmen",
+    "community.all_topics": "Alle Themen",
+    "community.all_topics_hint": "Fragen, Antworten, Ideen und die Roadmap",
+    "community.sidebar_label": "Community · Feedback",
+    "community.sidebar_hint": "Fragen, Problem melden oder Idee vorschlagen",
+    "community.report_problem": "Dieses Problem melden",
+    "community.report_problem_hint": "Öffnet die Community-Seite mit vorausgefüllten Fehlerdetails. Sie prüfen vor dem Absenden.",
   }
 } as { translation: Record<string, string> };
 

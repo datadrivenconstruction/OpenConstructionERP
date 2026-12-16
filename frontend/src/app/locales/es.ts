@@ -56050,6 +56050,8 @@ const resource = {
     "settings.mail_not_configured_title": "El correo no está configurado",
     "settings.mail_not_configured_body": "Este servidor no puede enviar correos: restablecimientos, invitaciones y notificaciones no se entregarán. Defina EMAIL_BACKEND=smtp y SMTP_HOST (además de SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) en el entorno del servidor y reinicie. Vea docs/email-setup.md.",
     "settings.measurement_follow_project": "Usar en su lugar el sistema de unidades de cada proyecto",
+    "settings.brand_show_community": "Enlaces a la comunidad pública",
+    "settings.brand_show_community_hint": "Opciones para preguntar, informar y proponer en el menú de ayuda, la barra lateral y las pantallas de error. Desactívalo en una instalación privada o de marca blanca.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Orden de cambio",
     "approvalRoutes.kind_contract": "Contrato",
@@ -75759,6 +75761,19 @@ const resource = {
     "schedule.carry.dropped": "Descartados",
     "schedule.carry.apply": "Trasladar vínculos",
     "schedule.carry.applied": "{{n}} vínculos trasladados al nuevo modelo",
+    "community.section_title": "Comunidad",
+    "community.ask_question": "Hacer una pregunta",
+    "community.ask_question_hint": "Otros usuarios y el equipo responden en público",
+    "community.report_bug": "Informar de un problema",
+    "community.report_bug_hint": "¿Algo falla o está mal? Cuéntanos qué ha pasado",
+    "community.suggest_idea": "Proponer una idea",
+    "community.suggest_idea_hint": "Propón una función, otros pueden votarla",
+    "community.all_topics": "Todos los temas",
+    "community.all_topics_hint": "Preguntas, respuestas, ideas y hoja de ruta",
+    "community.sidebar_label": "Comunidad · Comentarios",
+    "community.sidebar_hint": "Pregunta, informa de un problema o propón una idea",
+    "community.report_problem": "Informar de este problema",
+    "community.report_problem_hint": "Abre la página de la comunidad con los detalles del error ya rellenados. Los revisas antes de publicar.",
   }
 } as { translation: Record<string, string> };
 

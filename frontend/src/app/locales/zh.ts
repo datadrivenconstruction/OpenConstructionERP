@@ -55692,6 +55692,8 @@ const resource = {
     "settings.demo_leftovers_kept_one": "{{count}} 条演示记录因之后有人处理过而保留：",
     "settings.demo_leftovers_confirm_message_one": "所列的 {{count}} 条演示记录将从您的项目中永久删除，您自己的记录不受影响。此操作无法撤销。",
     "settings.demo_leftovers_removed_message_one": "已从您的项目中移除 {{count}} 条演示记录。",
+    "settings.brand_show_community": "公共社区链接",
+    "settings.brand_show_community_hint": "帮助菜单、侧边栏和错误页面中的提问、报告和建议入口。私有部署或白标实例请关闭。",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "变更单",
     "approvalRoutes.kind_contract": "合同",
@@ -75485,6 +75487,19 @@ const resource = {
     "schedule.carry.dropped": "已舍弃",
     "schedule.carry.apply": "转移链接",
     "schedule.carry.applied": "已将 {{n}} 个链接转移到新模型",
+    "community.section_title": "社区",
+    "community.ask_question": "提问",
+    "community.ask_question_hint": "其他用户和团队公开回答",
+    "community.report_bug": "报告问题",
+    "community.report_bug_hint": "有功能损坏或出错？告诉我们发生了什么",
+    "community.suggest_idea": "提出想法",
+    "community.suggest_idea_hint": "提出功能建议，其他人可以投票",
+    "community.all_topics": "全部主题",
+    "community.all_topics_hint": "问题、解答、想法和路线图",
+    "community.sidebar_label": "社区 · 反馈",
+    "community.sidebar_hint": "提问、报告问题或提出想法",
+    "community.report_problem": "报告此问题",
+    "community.report_problem_hint": "打开社区页面并预填错误详情。发布前由您检查。",
   }
 } as { translation: Record<string, string> };
 

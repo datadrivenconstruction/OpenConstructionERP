@@ -53410,6 +53410,8 @@ const resource = {
     "settings.mail_not_configured_title": "ইমেল কনফিগার করা নেই",
     "settings.mail_not_configured_body": "সার্ভার ইমেল পাঠাতে পারে না: পাসওয়ার্ড রিসেট, আমন্ত্রণ ও বিজ্ঞপ্তি পৌঁছাবে না। সার্ভার পরিবেশে সেট করে পুনরায় চালু করুন: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "এর পরিবর্তে প্রতিটি প্রকল্পের এককব্যবস্থা ব্যবহার করুন",
+    "settings.brand_show_community": "পাবলিক কমিউনিটির লিংক",
+    "settings.brand_show_community_hint": "সহায়তা মেনু, সাইডবার ও ত্রুটি স্ক্রিনে প্রশ্ন, রিপোর্ট ও প্রস্তাবের বিকল্প। ব্যক্তিগত বা white-label ইনস্টলেশনের জন্য বন্ধ করুন।",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "পরিবর্তন আদেশ",
     "approvalRoutes.kind_contract": "চুক্তি",
@@ -73047,6 +73049,19 @@ const resource = {
     "schedule.carry.dropped": "বাদ পড়েছে",
     "schedule.carry.apply": "লিঙ্ক স্থানান্তর করুন",
     "schedule.carry.applied": "{{n}}টি লিঙ্ক নতুন মডেলে নেওয়া হয়েছে",
+    "community.section_title": "কমিউনিটি",
+    "community.ask_question": "প্রশ্ন করুন",
+    "community.ask_question_hint": "অন্য ব্যবহারকারী ও টিম প্রকাশ্যে উত্তর দেয়",
+    "community.report_bug": "সমস্যা জানান",
+    "community.report_bug_hint": "কিছু ভাঙা বা ভুল? কী হয়েছে জানান",
+    "community.suggest_idea": "ধারণা প্রস্তাব করুন",
+    "community.suggest_idea_hint": "একটি ফিচার প্রস্তাব করুন, অন্যরা ভোট দিতে পারে",
+    "community.all_topics": "সব বিষয়",
+    "community.all_topics_hint": "প্রশ্ন, উত্তর, ধারণা ও রোডম্যাপ",
+    "community.sidebar_label": "কমিউনিটি · মতামত",
+    "community.sidebar_hint": "প্রশ্ন করুন, সমস্যা জানান বা ধারণা প্রস্তাব করুন",
+    "community.report_problem": "এই সমস্যাটি জানান",
+    "community.report_problem_hint": "ত্রুটির বিবরণ পূরণ করা অবস্থায় কমিউনিটি পেজ খোলে। পোস্ট করার আগে আপনি দেখে নেন।",
   }
 } as { translation: Record<string, string> };
 

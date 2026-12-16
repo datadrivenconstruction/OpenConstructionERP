@@ -67,6 +67,7 @@ import { useGlobalSearchStore } from '@/stores/useGlobalSearchStore';
 import { getModuleNavItems, navItemModuleId } from '@/modules/_registry';
 import { RUNTIME_MODULE_ICONS, runtimeModuleRoute, useRuntimeUiEntries } from '@/features/modules/runtimeModules';
 import { APP_VERSION } from '@/shared/lib/version';
+import { SidebarCommunityLink } from '@/shared/ui/CommunityLinks';
 import { useSidebarBadges } from '@/shared/hooks/useSidebarBadges';
 import { useHiddenModules } from '@/shared/hooks/useHiddenModules';
 import { useFooterPrefs } from '@/shared/lib/footerPrefs';
@@ -2216,6 +2217,11 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
             The GitHub link uses Lucide's Github mark — keeps the row aligned
             with the rest of the sidebar's lucide icons and gives a clear
             visual entry point to the source repo. */}
+        {iconified && (
+          <div className="pt-1 flex justify-center">
+            <SidebarCommunityLink compact />
+          </div>
+        )}
         {iconified ? (
           // Icon-only footer: GitHub + Telegram stacked. The expand
           // toggle lives on the floating edge-pill, not down here, so
@@ -2305,6 +2311,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
                 )}
               </div>
             )}
+            <SidebarCommunityLink />
             <div className="flex items-center justify-center gap-1.5 min-w-0">
               <span className="text-2xs text-content-tertiary">v{APP_VERSION}</span>
               <span className="text-2xs text-content-quaternary/40">·</span>

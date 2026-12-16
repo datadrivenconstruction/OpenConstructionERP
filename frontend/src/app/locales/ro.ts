@@ -53463,6 +53463,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-mailul nu este configurat",
     "settings.mail_not_configured_body": "Serverul nu poate trimite e-mailuri: resetările de parolă, invitațiile și notificările nu vor fi livrate. Setați în mediul serverului și reporniți: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Folosește în schimb sistemul de unități al fiecărui proiect",
+    "settings.brand_show_community": "Linkuri către comunitatea publică",
+    "settings.brand_show_community_hint": "Opțiuni de întrebare, raportare și propunere în meniul de ajutor, bara laterală și ecranele de eroare. Dezactivează pentru o instalare privată sau white-label.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Dispoziție de modificare",
     "approvalRoutes.kind_contract": "Contract",
@@ -73166,6 +73168,19 @@ const resource = {
     "schedule.carry.dropped": "Abandonate",
     "schedule.carry.apply": "Mută legăturile",
     "schedule.carry.applied": "{{n}} legături mutate în noul model",
+    "community.section_title": "Comunitate",
+    "community.ask_question": "Pune o întrebare",
+    "community.ask_question_hint": "Alți utilizatori și echipa răspund public",
+    "community.report_bug": "Raportează o problemă",
+    "community.report_bug_hint": "Ceva nu merge sau e greșit? Spune-ne ce s-a întâmplat",
+    "community.suggest_idea": "Propune o idee",
+    "community.suggest_idea_hint": "Propune o funcție, alții pot vota pentru ea",
+    "community.all_topics": "Toate subiectele",
+    "community.all_topics_hint": "Întrebări, răspunsuri, idei și plan de dezvoltare",
+    "community.sidebar_label": "Comunitate · Feedback",
+    "community.sidebar_hint": "Întreabă, raportează o problemă sau propune o idee",
+    "community.report_problem": "Raportează această problemă",
+    "community.report_problem_hint": "Deschide pagina comunității cu detaliile erorii completate. Verifici înainte de publicare.",
   }
 } as { translation: Record<string, string> };
 

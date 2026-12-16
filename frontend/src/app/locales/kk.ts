@@ -53135,6 +53135,8 @@ const resource = {
     "settings.mail_not_configured_title": "Электрондық пошта бапталмаған",
     "settings.mail_not_configured_body": "Сервер хат жібере алмайды: құпиясөзді қалпына келтіру, шақырулар және хабарландырулар жеткізілмейді. Сервер ортасында орнатып, қайта іске қосыңыз: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Орнына әр жобаның өлшем жүйесін пайдалану",
+    "settings.brand_show_community": "Ашық қауымдастыққа сілтемелер",
+    "settings.brand_show_community_hint": "Анықтама мәзірінде, бүйірлік тақтада және қате экрандарында сұрау, хабарлау және ұсыну тармақтары. Жеке немесе white-label орнату үшін өшіріңіз.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Өзгеріс бұйрығы",
     "approvalRoutes.kind_contract": "Келісімшарт",
@@ -72738,6 +72740,19 @@ const resource = {
     "schedule.carry.dropped": "Тасталды",
     "schedule.carry.apply": "Байланыстарды көшіру",
     "schedule.carry.applied": "{{n}} байланыс жаңа модельге көшірілді",
+    "community.section_title": "Қауымдастық",
+    "community.ask_question": "Сұрақ қою",
+    "community.ask_question_hint": "Басқа пайдаланушылар мен команда ашық жауап береді",
+    "community.report_bug": "Мәселе туралы хабарлау",
+    "community.report_bug_hint": "Бірдеңе бұзылды ма немесе қате ме? Не болғанын айтыңыз",
+    "community.suggest_idea": "Идея ұсыну",
+    "community.suggest_idea_hint": "Функция ұсыныңыз, басқалар оған дауыс бере алады",
+    "community.all_topics": "Барлық тақырыптар",
+    "community.all_topics_hint": "Сұрақтар, жауаптар, идеялар және жол картасы",
+    "community.sidebar_label": "Қауымдастық · Пікір",
+    "community.sidebar_hint": "Сұрау, мәселе туралы хабарлау немесе идея ұсыну",
+    "community.report_problem": "Осы мәселе туралы хабарлау",
+    "community.report_problem_hint": "Қате мәліметтері толтырылған қауымдастық бетін ашады. Жарияламас бұрын өзіңіз тексересіз.",
   }
 } as { translation: Record<string, string> };
 

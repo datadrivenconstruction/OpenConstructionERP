@@ -55162,6 +55162,8 @@ const resource = {
     "settings.mail_not_configured_title": "Пошту не налаштовано",
     "settings.mail_not_configured_body": "Сервер не може надсилати пошту: скидання пароля, запрошення та сповіщення не будуть доставлені. Задайте в середовищі сервера та перезапустіть: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Натомість використовувати систему одиниць кожного проєкту",
+    "settings.brand_show_community": "Посилання на публічну спільноту",
+    "settings.brand_show_community_hint": "Пункти «запитати», «повідомити» та «запропонувати» в меню довідки, бічній панелі та на екранах помилок. Вимкніть для приватної або white-label інсталяції.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Розпорядження про зміни",
     "approvalRoutes.kind_contract": "Договір",
@@ -74960,6 +74962,19 @@ const resource = {
     "schedule.carry.dropped": "Відкинуто",
     "schedule.carry.apply": "Перенести зв'язки",
     "schedule.carry.applied": "{{n}} зв'язків перенесено до нової моделі",
+    "community.section_title": "Спільнота",
+    "community.ask_question": "Поставити запитання",
+    "community.ask_question_hint": "Користувачі та команда відповідають публічно",
+    "community.report_bug": "Повідомити про проблему",
+    "community.report_bug_hint": "Щось зламалося чи працює не так? Розкажіть, що сталося",
+    "community.suggest_idea": "Запропонувати ідею",
+    "community.suggest_idea_hint": "Запропонуйте функцію, інші зможуть за неї проголосувати",
+    "community.all_topics": "Усі теми",
+    "community.all_topics_hint": "Запитання, відповіді, ідеї та дорожня карта",
+    "community.sidebar_label": "Спільнота · Відгуки",
+    "community.sidebar_hint": "Запитати, повідомити про проблему або запропонувати ідею",
+    "community.report_problem": "Повідомити про цю проблему",
+    "community.report_problem_hint": "Відкриє сторінку спільноти із заповненими даними про помилку. Ви перевірите текст перед надсиланням.",
   }
 } as { translation: Record<string, string> };
 

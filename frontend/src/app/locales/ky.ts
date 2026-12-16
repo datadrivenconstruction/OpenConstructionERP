@@ -53291,6 +53291,8 @@ const resource = {
     "settings.mail_not_configured_title": "Электрондук почта жөндөлгөн эмес",
     "settings.mail_not_configured_body": "Сервер кат жөнөтө албайт: сырсөздү калыбына келтирүү, чакыруулар жана билдирүүлөр жеткирилбейт. Сервердин чөйрөсүндө коюп, кайра иштетиңиз: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Анын ордуна ар бир долбоордун өлчөм системасын колдонуу",
+    "settings.brand_show_community": "Ачык коомчулукка шилтемелер",
+    "settings.brand_show_community_hint": "Жардам менюсунда, каптал тилкеде жана ката экрандарында суроо, билдирүү жана сунуштоо пункттары. Жеке же white-label орнотуу үчүн өчүрүңүз.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Өзгөртүү буйругу",
     "approvalRoutes.kind_contract": "Келишим",
@@ -72894,6 +72896,19 @@ const resource = {
     "schedule.carry.dropped": "Ташталды",
     "schedule.carry.apply": "Байланыштарды өткөрүү",
     "schedule.carry.applied": "{{n}} байланыш жаңы моделге өткөрүлдү",
+    "community.section_title": "Коомчулук",
+    "community.ask_question": "Суроо берүү",
+    "community.ask_question_hint": "Башка колдонуучулар жана команда ачык жооп беришет",
+    "community.report_bug": "Көйгөй тууралуу билдирүү",
+    "community.report_bug_hint": "Бир нерсе бузулдубу же туура эмесби? Эмне болгонун айтыңыз",
+    "community.suggest_idea": "Идея сунуштоо",
+    "community.suggest_idea_hint": "Функция сунуштаңыз, башкалар ага добуш бере алат",
+    "community.all_topics": "Бардык темалар",
+    "community.all_topics_hint": "Суроолор, жооптор, идеялар жана жол картасы",
+    "community.sidebar_label": "Коомчулук · Пикир",
+    "community.sidebar_hint": "Суроо, көйгөй тууралуу билдирүү же идея сунуштоо",
+    "community.report_problem": "Бул көйгөй тууралуу билдирүү",
+    "community.report_problem_hint": "Ката маалыматтары толтурулган коомчулук барагын ачат. Жарыялоодон мурун өзүңүз текшересиз.",
   }
 } as { translation: Record<string, string> };
 

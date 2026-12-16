@@ -314,6 +314,16 @@ export function WorkspaceBrandCard() {
                 </>
               }
             />
+            <Toggle
+              checked={options.showCommunityLinks}
+              disabled={busy}
+              onChange={(v) => void saveOptions({ show_community_links: v })}
+              label={t('settings.brand_show_community', { defaultValue: 'Links to the public community' })}
+              hint={t('settings.brand_show_community_hint', {
+                defaultValue:
+                  'Ask, report and suggest entries in the help menu, the sidebar and error screens. Turn off for a private or white-label instance.',
+              })}
+            />
             {(logoDataUrl || companyName) && (
               <div>
                 <Button

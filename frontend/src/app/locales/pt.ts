@@ -56034,6 +56034,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-mail não configurado",
     "settings.mail_not_configured_body": "O servidor não consegue enviar e-mails: redefinições de senha, convites e notificações não serão entregues. Defina no ambiente do servidor e reinicie: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Usar antes o sistema de unidades de cada projeto",
+    "settings.brand_show_community": "Ligações para a comunidade pública",
+    "settings.brand_show_community_hint": "Entradas para perguntar, comunicar e sugerir no menu de ajuda, na barra lateral e nos ecrãs de erro. Desative numa instalação privada ou white-label.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordem de alteração",
     "approvalRoutes.kind_contract": "Contrato",
@@ -75747,6 +75749,19 @@ const resource = {
     "schedule.carry.dropped": "Descartadas",
     "schedule.carry.apply": "Transferir ligações",
     "schedule.carry.applied": "{{n}} ligações transferidas para o novo modelo",
+    "community.section_title": "Comunidade",
+    "community.ask_question": "Fazer uma pergunta",
+    "community.ask_question_hint": "Outros utilizadores e a equipa respondem publicamente",
+    "community.report_bug": "Comunicar um problema",
+    "community.report_bug_hint": "Algo avariado ou errado? Conte-nos o que aconteceu",
+    "community.suggest_idea": "Sugerir uma ideia",
+    "community.suggest_idea_hint": "Proponha uma funcionalidade, outros podem votar nela",
+    "community.all_topics": "Todos os tópicos",
+    "community.all_topics_hint": "Perguntas, respostas, ideias e roteiro",
+    "community.sidebar_label": "Comunidade · Feedback",
+    "community.sidebar_hint": "Pergunte, comunique um problema ou sugira uma ideia",
+    "community.report_problem": "Comunicar este problema",
+    "community.report_problem_hint": "Abre a página da comunidade com os detalhes do erro preenchidos. Revê antes de publicar.",
   }
 } as { translation: Record<string, string> };
 

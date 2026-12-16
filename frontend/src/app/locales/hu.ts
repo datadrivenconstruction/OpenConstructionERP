@@ -56800,6 +56800,8 @@ const resource = {
     "settings.mail_not_configured_title": "Az e-mail nincs beállítva",
     "settings.mail_not_configured_body": "A kiszolgáló nem tud e-mailt küldeni: a jelszó-visszaállítások, meghívók és értesítések nem kerülnek kézbesítésre. Állítsa be a kiszolgáló környezetében, majd indítsa újra: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Inkább az egyes projektek mértékegység-rendszerét használja",
+    "settings.brand_show_community": "Hivatkozások a nyilvános közösséghez",
+    "settings.brand_show_community_hint": "Kérdezés, bejelentés és javaslat menüpontok a súgó menüben, az oldalsávon és a hibaképernyőkön. Kapcsolja ki privát vagy white-label telepítésnél.",
     "boq.import_preview.back": "Vissza",
     "boq.import_preview.cancel": "Mégse",
     "boq.import_preview.col_description": "Leírás",
@@ -75342,6 +75344,19 @@ const resource = {
     "schedule.carry.dropped": "Elvetett",
     "schedule.carry.apply": "Kapcsolatok átvitele",
     "schedule.carry.applied": "{{n}} kapcsolat átkerült az új modellbe",
+    "community.section_title": "Közösség",
+    "community.ask_question": "Kérdés feltevése",
+    "community.ask_question_hint": "Más felhasználók és a csapat nyilvánosan válaszolnak",
+    "community.report_bug": "Probléma bejelentése",
+    "community.report_bug_hint": "Valami hibás vagy nem működik? Írja le, mi történt",
+    "community.suggest_idea": "Ötlet javaslása",
+    "community.suggest_idea_hint": "Javasoljon funkciót, mások szavazhatnak rá",
+    "community.all_topics": "Minden téma",
+    "community.all_topics_hint": "Kérdések, válaszok, ötletek és ütemterv",
+    "community.sidebar_label": "Közösség · Visszajelzés",
+    "community.sidebar_hint": "Kérdezzen, jelentsen hibát vagy javasoljon ötletet",
+    "community.report_problem": "A probléma bejelentése",
+    "community.report_problem_hint": "Megnyitja a közösségi oldalt kitöltött hibaadatokkal. Közzététel előtt átnézheti.",
   }
 } as { translation: Record<string, string> };
 

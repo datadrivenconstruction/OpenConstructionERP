@@ -53178,6 +53178,8 @@ const resource = {
     "settings.mail_not_configured_title": "Sähköpostia ei ole määritetty",
     "settings.mail_not_configured_body": "Palvelin ei voi lähettää sähköpostia: salasanan palautukset, kutsut ja ilmoitukset eivät perille. Aseta palvelimen ympäristöön ja käynnistä uudelleen: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Käytä sen sijaan kunkin projektin yksikköjärjestelmää",
+    "settings.brand_show_community": "Linkit julkiseen yhteisöön",
+    "settings.brand_show_community_hint": "Kysy-, ilmoita- ja ehdota-kohdat ohjevalikossa, sivupalkissa ja virhenäkymissä. Poista käytöstä yksityisessä tai white-label-asennuksessa.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Muutostilaus",
     "approvalRoutes.kind_contract": "Sopimus",
@@ -72791,6 +72793,19 @@ const resource = {
     "schedule.carry.dropped": "Hylätty",
     "schedule.carry.apply": "Siirrä linkit",
     "schedule.carry.applied": "{{n}} linkkiä siirrettiin uuteen malliin",
+    "community.section_title": "Yhteisö",
+    "community.ask_question": "Kysy kysymys",
+    "community.ask_question_hint": "Muut käyttäjät ja tiimi vastaavat julkisesti",
+    "community.report_bug": "Ilmoita ongelmasta",
+    "community.report_bug_hint": "Onko jokin rikki tai väärin? Kerro, mitä tapahtui",
+    "community.suggest_idea": "Ehdota ideaa",
+    "community.suggest_idea_hint": "Ehdota toimintoa, muut voivat äänestää sitä",
+    "community.all_topics": "Kaikki aiheet",
+    "community.all_topics_hint": "Kysymykset, vastaukset, ideat ja tiekartta",
+    "community.sidebar_label": "Yhteisö · Palaute",
+    "community.sidebar_hint": "Kysy, ilmoita ongelmasta tai ehdota ideaa",
+    "community.report_problem": "Ilmoita tästä ongelmasta",
+    "community.report_problem_hint": "Avaa yhteisösivun valmiiksi täytetyillä virhetiedoilla. Tarkistat ne ennen lähettämistä.",
   }
 } as { translation: Record<string, string> };
 

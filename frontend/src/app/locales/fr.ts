@@ -56045,6 +56045,8 @@ const resource = {
     "settings.mail_not_configured_title": "L'e-mail n'est pas configuré",
     "settings.mail_not_configured_body": "Ce serveur ne peut pas envoyer d'e-mails : réinitialisations, invitations et notifications ne seront pas livrées. Définissez EMAIL_BACKEND=smtp et SMTP_HOST (ainsi que SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) dans l'environnement du serveur puis redémarrez. Voir docs/email-setup.md.",
     "settings.measurement_follow_project": "Utiliser plutôt le système d'unités de chaque projet",
+    "settings.brand_show_community": "Liens vers la communauté publique",
+    "settings.brand_show_community_hint": "Entrées pour demander, signaler et proposer dans le menu d'aide, la barre latérale et les écrans d'erreur. Désactivez pour une instance privée ou en marque blanche.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordre de modification",
     "approvalRoutes.kind_contract": "Contrat",
@@ -75754,6 +75756,19 @@ const resource = {
     "schedule.carry.dropped": "Abandonnés",
     "schedule.carry.apply": "Reporter les liens",
     "schedule.carry.applied": "{{n}} liens reportés sur le nouveau modèle",
+    "community.section_title": "Communauté",
+    "community.ask_question": "Poser une question",
+    "community.ask_question_hint": "Les autres utilisateurs et l'équipe répondent publiquement",
+    "community.report_bug": "Signaler un problème",
+    "community.report_bug_hint": "Quelque chose ne marche pas ? Dites-nous ce qui s'est passé",
+    "community.suggest_idea": "Proposer une idée",
+    "community.suggest_idea_hint": "Proposez une fonctionnalité, les autres peuvent voter",
+    "community.all_topics": "Tous les sujets",
+    "community.all_topics_hint": "Questions, réponses, idées et feuille de route",
+    "community.sidebar_label": "Communauté · Retours",
+    "community.sidebar_hint": "Poser une question, signaler un problème ou proposer une idée",
+    "community.report_problem": "Signaler ce problème",
+    "community.report_problem_hint": "Ouvre la page communauté avec les détails de l'erreur préremplis. Vous relisez avant de publier.",
   }
 } as { translation: Record<string, string> };
 

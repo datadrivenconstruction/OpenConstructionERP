@@ -54439,6 +54439,8 @@ const resource = {
     "settings.mail_not_configured_title": "メールが設定されていません",
     "settings.mail_not_configured_body": "サーバーがメールを送信できないため、パスワード再設定・招待・通知は配信されません。サーバー環境に設定して再起動してください: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "代わりに各プロジェクトの単位系を使用する",
+    "settings.brand_show_community": "公開コミュニティへのリンク",
+    "settings.brand_show_community_hint": "ヘルプメニュー、サイドバー、エラー画面に質問・報告・提案の項目を表示します。プライベートまたはホワイトラベルのインスタンスではオフにしてください。",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "変更指示",
     "approvalRoutes.kind_contract": "契約",
@@ -74029,6 +74031,19 @@ const resource = {
     "schedule.carry.dropped": "除外",
     "schedule.carry.apply": "リンクを引き継ぐ",
     "schedule.carry.applied": "{{n}}件のリンクを新しいモデルに引き継ぎました",
+    "community.section_title": "コミュニティ",
+    "community.ask_question": "質問する",
+    "community.ask_question_hint": "他のユーザーとチームが公開で回答します",
+    "community.report_bug": "問題を報告",
+    "community.report_bug_hint": "不具合や誤りがありましたか? 何が起きたか教えてください",
+    "community.suggest_idea": "アイデアを提案",
+    "community.suggest_idea_hint": "機能を提案すると、他の人が投票できます",
+    "community.all_topics": "すべてのトピック",
+    "community.all_topics_hint": "質問、回答、アイデア、ロードマップ",
+    "community.sidebar_label": "コミュニティ · フィードバック",
+    "community.sidebar_hint": "質問、問題の報告、アイデアの提案",
+    "community.report_problem": "この問題を報告",
+    "community.report_problem_hint": "エラーの詳細を入力済みの状態でコミュニティページを開きます。投稿前に内容を確認できます。",
   }
 } as { translation: Record<string, string> };
 

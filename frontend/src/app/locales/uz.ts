@@ -55155,6 +55155,8 @@ const resource = {
     "settings.mail_not_configured_title": "Elektron pochta sozlanmagan",
     "settings.mail_not_configured_body": "Server xat yubora olmaydi: parolni tiklash, taklifnomalar va bildirishnomalar yetkazilmaydi. Server muhitida oʻrnating va qayta ishga tushiring: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Buning oʻrniga har bir loyihaning birliklar tizimidan foydalanish",
+    "settings.brand_show_community": "Ochiq hamjamiyatga havolalar",
+    "settings.brand_show_community_hint": "Yordam menyusi, yon panel va xato ekranlaridagi soʻrash, xabar berish va taklif qilish bandlari. Xususiy yoki white-label oʻrnatish uchun oʻchiring.",
     // --- /Settings → Company & documents ---
     "boq.import_preview.back": "Orqaga",
     "boq.import_preview.cancel": "Bekor qilish",
@@ -73709,6 +73711,19 @@ const resource = {
     "schedule.carry.dropped": "Tashlandi",
     "schedule.carry.apply": "Bogʻlanishlarni oʻtkazish",
     "schedule.carry.applied": "{{n}} ta bogʻlanish yangi modelga oʻtkazildi",
+    "community.section_title": "Hamjamiyat",
+    "community.ask_question": "Savol berish",
+    "community.ask_question_hint": "Boshqa foydalanuvchilar va jamoa ochiq javob beradi",
+    "community.report_bug": "Muammo haqida xabar berish",
+    "community.report_bug_hint": "Biror narsa buzildimi yoki notoʻgʻrimi? Nima boʻlganini ayting",
+    "community.suggest_idea": "Gʻoya taklif qilish",
+    "community.suggest_idea_hint": "Funksiya taklif qiling, boshqalar unga ovoz bera oladi",
+    "community.all_topics": "Barcha mavzular",
+    "community.all_topics_hint": "Savollar, javoblar, gʻoyalar va yoʻl xaritasi",
+    "community.sidebar_label": "Hamjamiyat · Fikr-mulohaza",
+    "community.sidebar_hint": "Soʻrang, muammo haqida xabar bering yoki gʻoya taklif qiling",
+    "community.report_problem": "Bu muammo haqida xabar berish",
+    "community.report_problem_hint": "Xato tafsilotlari toʻldirilgan hamjamiyat sahifasini ochadi. Joylashdan oldin oʻzingiz tekshirasiz.",
   }
 } as { translation: Record<string, string> };
 

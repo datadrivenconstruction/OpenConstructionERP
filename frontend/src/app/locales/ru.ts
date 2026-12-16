@@ -56072,6 +56072,8 @@ const resource = {
     "settings.mail_not_configured_title": "Почта не настроена",
     "settings.mail_not_configured_body": "Сервер не может отправлять почту: сброс пароля, приглашения и уведомления не будут доставлены. Задайте EMAIL_BACKEND=smtp и SMTP_HOST (а также SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) в окружении сервера и перезапустите. См. docs/email-setup.md.",
     "settings.measurement_follow_project": "Использовать систему единиц каждого проекта",
+    "settings.brand_show_community": "Ссылки на публичное сообщество",
+    "settings.brand_show_community_hint": "Пункты «спросить», «сообщить» и «предложить» в меню помощи, боковой панели и на экранах ошибок. Отключите для частной или white-label установки.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Распоряжение об изменении",
     "approvalRoutes.kind_contract": "Договор",
@@ -76116,6 +76118,19 @@ const resource = {
     "schedule.carry.dropped": "Отброшено",
     "schedule.carry.apply": "Перенести связи",
     "schedule.carry.applied": "{{n}} связей перенесено в новую модель",
+    "community.section_title": "Сообщество",
+    "community.ask_question": "Задать вопрос",
+    "community.ask_question_hint": "Пользователи и команда отвечают публично",
+    "community.report_bug": "Сообщить о проблеме",
+    "community.report_bug_hint": "Что-то сломалось или работает не так? Расскажите, что произошло",
+    "community.suggest_idea": "Предложить идею",
+    "community.suggest_idea_hint": "Предложите функцию, другие смогут за неё проголосовать",
+    "community.all_topics": "Все темы",
+    "community.all_topics_hint": "Вопросы, ответы, идеи и дорожная карта",
+    "community.sidebar_label": "Сообщество · Отзывы",
+    "community.sidebar_hint": "Спросить, сообщить о проблеме или предложить идею",
+    "community.report_problem": "Сообщить об этой проблеме",
+    "community.report_problem_hint": "Откроет страницу сообщества с заполненными данными об ошибке. Вы проверите текст перед отправкой.",
   }
 } as { translation: Record<string, string> };
 

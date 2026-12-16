@@ -53178,6 +53178,8 @@ const resource = {
     "settings.mail_not_configured_title": "Имейлът не е настроен",
     "settings.mail_not_configured_body": "Сървърът не може да изпраща имейли: нулиране на парола, покани и известия няма да се доставят. Задайте в средата на сървъра и рестартирайте: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Използвай мерната система на всеки проект",
+    "settings.brand_show_community": "Връзки към публичната общност",
+    "settings.brand_show_community_hint": "Елементи за въпроси, доклади и предложения в менюто за помощ, страничната лента и екраните за грешки. Изключете за частна или white-label инсталация.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Заповед за промяна",
     "approvalRoutes.kind_contract": "Договор",
@@ -72785,6 +72787,19 @@ const resource = {
     "schedule.carry.dropped": "Отпаднали",
     "schedule.carry.apply": "Пренеси връзките",
     "schedule.carry.applied": "{{n}} връзки пренесени към новия модел",
+    "community.section_title": "Общност",
+    "community.ask_question": "Задайте въпрос",
+    "community.ask_question_hint": "Потребителите и екипът отговарят публично",
+    "community.report_bug": "Докладвайте проблем",
+    "community.report_bug_hint": "Нещо не работи или е грешно? Опишете какво се случи",
+    "community.suggest_idea": "Предложете идея",
+    "community.suggest_idea_hint": "Предложете функция, другите могат да гласуват за нея",
+    "community.all_topics": "Всички теми",
+    "community.all_topics_hint": "Въпроси, отговори, идеи и пътна карта",
+    "community.sidebar_label": "Общност · Обратна връзка",
+    "community.sidebar_hint": "Попитайте, докладвайте проблем или предложете идея",
+    "community.report_problem": "Докладвайте този проблем",
+    "community.report_problem_hint": "Отваря страницата на общността с попълнени данни за грешката. Преглеждате преди публикуване.",
   }
 } as { translation: Record<string, string> };
 

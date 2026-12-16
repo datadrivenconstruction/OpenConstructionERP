@@ -48349,6 +48349,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-mail is not configured",
     "settings.mail_not_configured_body": "This server cannot send e-mail: password resets, invitations and notifications will not be delivered. Set EMAIL_BACKEND=smtp and SMTP_HOST (plus SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM) in the server environment and restart. See docs/email-setup.md.",
     "settings.measurement_follow_project": "Use the unit system of each project instead",
+    "settings.brand_show_community": "Links to the public community",
+    "settings.brand_show_community_hint": "Ask, report and suggest entries in the help menu, the sidebar and error screens. Turn off for a private or white-label instance.",
     // --- /Settings → Company & documents ---
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "Choose a project",
@@ -67083,6 +67085,19 @@ const resource = {
     "schedule.carry.dropped": "Dropped",
     "schedule.carry.apply": "Carry links",
     "schedule.carry.applied": "{{n}} links carried to the new model",
+    "community.section_title": "Community",
+    "community.ask_question": "Ask a question",
+    "community.ask_question_hint": "Other users and the team answer in public",
+    "community.report_bug": "Report a problem",
+    "community.report_bug_hint": "Something broken or wrong? Tell us what happened",
+    "community.suggest_idea": "Suggest an idea",
+    "community.suggest_idea_hint": "Propose a feature, others can vote for it",
+    "community.all_topics": "All topics",
+    "community.all_topics_hint": "Questions, answers, ideas and the roadmap",
+    "community.sidebar_label": "Community · Feedback",
+    "community.sidebar_hint": "Ask, report a problem or suggest an idea",
+    "community.report_problem": "Report this problem",
+    "community.report_problem_hint": "Opens the community page with the error details filled in. You review before posting.",
   }
 } as { translation: Record<string, string> };
 

@@ -52907,6 +52907,8 @@ const resource = {
     "settings.mail_not_configured_title": "ยังไม่ได้ตั้งค่าอีเมล",
     "settings.mail_not_configured_body": "เซิร์ฟเวอร์ส่งอีเมลไม่ได้: การรีเซ็ตรหัสผ่าน คำเชิญ และการแจ้งเตือนจะไม่ถูกส่ง ตั้งค่าในสภาพแวดล้อมของเซิร์ฟเวอร์แล้วรีสตาร์ท: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "ใช้ระบบหน่วยของแต่ละโครงการแทน",
+    "settings.brand_show_community": "ลิงก์ไปยังชุมชนสาธารณะ",
+    "settings.brand_show_community_hint": "รายการถาม รายงาน และเสนอในเมนูช่วยเหลือ แถบด้านข้าง และหน้าข้อผิดพลาด ปิดสำหรับการติดตั้งส่วนตัวหรือ white-label",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "คำสั่งเปลี่ยนแปลง",
     "approvalRoutes.kind_contract": "สัญญา",
@@ -72497,6 +72499,19 @@ const resource = {
     "schedule.carry.dropped": "ตัดออก",
     "schedule.carry.apply": "ย้ายลิงก์",
     "schedule.carry.applied": "ย้ายลิงก์ไปยังโมเดลใหม่ {{n}} รายการ",
+    "community.section_title": "ชุมชน",
+    "community.ask_question": "ถามคำถาม",
+    "community.ask_question_hint": "ผู้ใช้อื่นและทีมงานตอบแบบสาธารณะ",
+    "community.report_bug": "รายงานปัญหา",
+    "community.report_bug_hint": "มีอะไรเสียหรือผิดพลาด? เล่าให้เราฟังว่าเกิดอะไรขึ้น",
+    "community.suggest_idea": "เสนอไอเดีย",
+    "community.suggest_idea_hint": "เสนอฟีเจอร์ ผู้อื่นโหวตได้",
+    "community.all_topics": "หัวข้อทั้งหมด",
+    "community.all_topics_hint": "คำถาม คำตอบ ไอเดีย และแผนงาน",
+    "community.sidebar_label": "ชุมชน · ข้อเสนอแนะ",
+    "community.sidebar_hint": "ถาม รายงานปัญหา หรือเสนอไอเดีย",
+    "community.report_problem": "รายงานปัญหานี้",
+    "community.report_problem_hint": "เปิดหน้าชุมชนพร้อมกรอกรายละเอียดข้อผิดพลาดไว้ คุณตรวจสอบก่อนโพสต์",
   }
 } as { translation: Record<string, string> };
 

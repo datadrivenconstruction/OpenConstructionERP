@@ -54346,6 +54346,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-mail non configurata",
     "settings.mail_not_configured_body": "Il server non può inviare e-mail: reimpostazioni password, inviti e notifiche non verranno consegnati. Imposta nell'ambiente del server e riavvia: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Usa invece il sistema di unità di ogni progetto",
+    "settings.brand_show_community": "Link alla community pubblica",
+    "settings.brand_show_community_hint": "Voci per chiedere, segnalare e proporre nel menu di aiuto, nella barra laterale e nelle schermate di errore. Disattiva per un'istanza privata o white label.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ordine di modifica",
     "approvalRoutes.kind_contract": "Contratto",
@@ -74055,6 +74057,19 @@ const resource = {
     "schedule.carry.dropped": "Scartati",
     "schedule.carry.apply": "Riporta i collegamenti",
     "schedule.carry.applied": "{{n}} collegamenti riportati sul nuovo modello",
+    "community.section_title": "Community",
+    "community.ask_question": "Fai una domanda",
+    "community.ask_question_hint": "Altri utenti e il team rispondono pubblicamente",
+    "community.report_bug": "Segnala un problema",
+    "community.report_bug_hint": "Qualcosa non funziona? Raccontaci cosa è successo",
+    "community.suggest_idea": "Proponi un'idea",
+    "community.suggest_idea_hint": "Proponi una funzione, gli altri possono votarla",
+    "community.all_topics": "Tutti gli argomenti",
+    "community.all_topics_hint": "Domande, risposte, idee e roadmap",
+    "community.sidebar_label": "Community · Feedback",
+    "community.sidebar_hint": "Chiedi, segnala un problema o proponi un'idea",
+    "community.report_problem": "Segnala questo problema",
+    "community.report_problem_hint": "Apre la pagina della community con i dettagli dell'errore già compilati. Li controlli prima di pubblicare.",
   }
 } as { translation: Record<string, string> };
 

@@ -54621,6 +54621,8 @@ const resource = {
     "settings.mail_not_configured_title": "Poczta e-mail nie jest skonfigurowana",
     "settings.mail_not_configured_body": "Serwer nie może wysyłać e-maili: resety haseł, zaproszenia i powiadomienia nie zostaną dostarczone. Ustaw w środowisku serwera i uruchom ponownie: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Użyj zamiast tego systemu jednostek każdego projektu",
+    "settings.brand_show_community": "Linki do publicznej społeczności",
+    "settings.brand_show_community_hint": "Pozycje pytań, zgłoszeń i propozycji w menu pomocy, pasku bocznym i na ekranach błędów. Wyłącz dla prywatnej lub white-label instalacji.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Zlecenie zmiany",
     "approvalRoutes.kind_contract": "Umowa",
@@ -74425,6 +74427,19 @@ const resource = {
     "schedule.carry.dropped": "Odrzucone",
     "schedule.carry.apply": "Przenieś powiązania",
     "schedule.carry.applied": "{{n}} powiązań przeniesiono do nowego modelu",
+    "community.section_title": "Społeczność",
+    "community.ask_question": "Zadaj pytanie",
+    "community.ask_question_hint": "Inni użytkownicy i zespół odpowiadają publicznie",
+    "community.report_bug": "Zgłoś problem",
+    "community.report_bug_hint": "Coś nie działa lub jest błędne? Opisz, co się stało",
+    "community.suggest_idea": "Zaproponuj pomysł",
+    "community.suggest_idea_hint": "Zaproponuj funkcję, inni mogą na nią głosować",
+    "community.all_topics": "Wszystkie tematy",
+    "community.all_topics_hint": "Pytania, odpowiedzi, pomysły i plan rozwoju",
+    "community.sidebar_label": "Społeczność · Opinie",
+    "community.sidebar_hint": "Zapytaj, zgłoś problem lub zaproponuj pomysł",
+    "community.report_problem": "Zgłoś ten problem",
+    "community.report_problem_hint": "Otwiera stronę społeczności z wypełnionymi szczegółami błędu. Sprawdzasz je przed publikacją.",
   }
 } as { translation: Record<string, string> };
 

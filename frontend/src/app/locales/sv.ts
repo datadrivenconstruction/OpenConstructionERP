@@ -53795,6 +53795,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-post är inte konfigurerad",
     "settings.mail_not_configured_body": "Servern kan inte skicka e-post: lösenordsåterställningar, inbjudningar och aviseringar levereras inte. Ange i servermiljön och starta om: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Använd i stället varje projekts enhetssystem",
+    "settings.brand_show_community": "Länkar till den offentliga communityn",
+    "settings.brand_show_community_hint": "Poster för att fråga, rapportera och föreslå i hjälpmenyn, sidofältet och på felskärmar. Stäng av för en privat eller white-label-installation.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ändringsorder",
     "approvalRoutes.kind_contract": "Kontrakt",
@@ -73400,6 +73402,19 @@ const resource = {
     "schedule.carry.dropped": "Avförda",
     "schedule.carry.apply": "För över länkar",
     "schedule.carry.applied": "{{n}} länkar flyttades till den nya modellen",
+    "community.section_title": "Community",
+    "community.ask_question": "Ställ en fråga",
+    "community.ask_question_hint": "Andra användare och teamet svarar offentligt",
+    "community.report_bug": "Rapportera ett problem",
+    "community.report_bug_hint": "Är något trasigt eller fel? Berätta vad som hände",
+    "community.suggest_idea": "Föreslå en idé",
+    "community.suggest_idea_hint": "Föreslå en funktion, andra kan rösta på den",
+    "community.all_topics": "Alla ämnen",
+    "community.all_topics_hint": "Frågor, svar, idéer och färdplan",
+    "community.sidebar_label": "Community · Feedback",
+    "community.sidebar_hint": "Fråga, rapportera ett problem eller föreslå en idé",
+    "community.report_problem": "Rapportera det här problemet",
+    "community.report_problem_hint": "Öppnar communitysidan med felinformationen ifylld. Du granskar innan du publicerar.",
   }
 } as { translation: Record<string, string> };
 

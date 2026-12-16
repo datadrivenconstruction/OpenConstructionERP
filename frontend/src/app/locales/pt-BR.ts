@@ -48214,6 +48214,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-mail não configurado",
     "settings.mail_not_configured_body": "O servidor não consegue enviar e-mails: redefinições de senha, convites e notificações não serão entregues. Defina no ambiente do servidor e reinicie: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Usar antes o sistema de unidades de cada projeto",
+    "settings.brand_show_community": "Links para a comunidade pública",
+    "settings.brand_show_community_hint": "Itens para perguntar, relatar e sugerir no menu de ajuda, na barra lateral e nas telas de erro. Desative em uma instalação privada ou white-label.",
     "cases.take_off_a_plan_in_feet_and_inches.title": "Medir um desenho em pés e polegadas",
     "cases.take_off_a_plan_in_feet_and_inches.desc": "Coloque a obra no sistema imperial, calibre uma folha PDF por uma cota nela impressa, meça em pés e polegadas e leve os pés quadrados e as jardas cúbicas para uma planilha orçamentária valorizada.",
     "cases.take_off_a_plan_in_feet_and_inches.longdesc": "Um desenho norte-americano é cotado em pés e polegadas e uma proposta norte-americana é valorizada por pé quadrado, por pé linear e por jarda cúbica. Isso não é uma preferência de visualização, é a unidade em que a quantidade é acordada, e uma medição que a arredonda passando por metros e voltando é uma medição que ninguém vai conferir contra o desenho. Aqui o sistema de medida é fixado uma vez na obra, a folha é calibrada por uma cota que o próprio desenho indica, e a partir daí toda quantidade é lida, introduzida e valorizada nas unidades que o desenho e a proposta já usam.",
@@ -65649,6 +65651,19 @@ const resource = {
     "schedule.carry.dropped": "Descartados",
     "schedule.carry.apply": "Transferir vínculos",
     "schedule.carry.applied": "{{n}} vínculos transferidos para o novo modelo",
+    "community.section_title": "Comunidade",
+    "community.ask_question": "Fazer uma pergunta",
+    "community.ask_question_hint": "Outros usuários e a equipe respondem publicamente",
+    "community.report_bug": "Relatar um problema",
+    "community.report_bug_hint": "Algo quebrado ou errado? Conte o que aconteceu",
+    "community.suggest_idea": "Sugerir uma ideia",
+    "community.suggest_idea_hint": "Proponha um recurso, outros podem votar nele",
+    "community.all_topics": "Todos os tópicos",
+    "community.all_topics_hint": "Perguntas, respostas, ideias e roadmap",
+    "community.sidebar_label": "Comunidade · Feedback",
+    "community.sidebar_hint": "Pergunte, relate um problema ou sugira uma ideia",
+    "community.report_problem": "Relatar este problema",
+    "community.report_problem_hint": "Abre a página da comunidade com os detalhes do erro preenchidos. Você revisa antes de publicar.",
   }
 } as { translation: Record<string, string> };
 

@@ -53180,6 +53180,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-mail er ikke sat op",
     "settings.mail_not_configured_body": "Serveren kan ikke sende e-mail: nulstilling af adgangskode, invitationer og notifikationer leveres ikke. Angiv i serverens miljø og genstart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Brug i stedet hvert projekts enhedssystem",
+    "settings.brand_show_community": "Links til det offentlige fællesskab",
+    "settings.brand_show_community_hint": "Punkter til at spørge, rapportere og foreslå i hjælpemenuen, sidepanelet og på fejlskærme. Slå fra for en privat eller white-label-installation.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Ændringsordre",
     "approvalRoutes.kind_contract": "Kontrakt",
@@ -72785,6 +72787,19 @@ const resource = {
     "schedule.carry.dropped": "Droppet",
     "schedule.carry.apply": "Overfør links",
     "schedule.carry.applied": "{{n}} links overført til den nye model",
+    "community.section_title": "Fællesskab",
+    "community.ask_question": "Stil et spørgsmål",
+    "community.ask_question_hint": "Andre brugere og teamet svarer offentligt",
+    "community.report_bug": "Rapportér et problem",
+    "community.report_bug_hint": "Er noget i stykker eller forkert? Fortæl os, hvad der skete",
+    "community.suggest_idea": "Foreslå en idé",
+    "community.suggest_idea_hint": "Foreslå en funktion, andre kan stemme på den",
+    "community.all_topics": "Alle emner",
+    "community.all_topics_hint": "Spørgsmål, svar, idéer og køreplan",
+    "community.sidebar_label": "Fællesskab · Feedback",
+    "community.sidebar_hint": "Spørg, rapportér et problem eller foreslå en idé",
+    "community.report_problem": "Rapportér dette problem",
+    "community.report_problem_hint": "Åbner fællesskabssiden med fejloplysningerne udfyldt. Du gennemgår dem, før du sender.",
   }
 } as { translation: Record<string, string> };
 

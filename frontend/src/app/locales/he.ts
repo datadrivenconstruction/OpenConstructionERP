@@ -53421,6 +53421,8 @@ const resource = {
     "settings.mail_not_configured_title": "הדוא\"ל אינו מוגדר",
     "settings.mail_not_configured_body": "השרת אינו יכול לשלוח דוא\"ל: איפוסי סיסמה, הזמנות והתראות לא יימסרו. הגדירו בסביבת השרת והפעילו מחדש: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "השתמש במקום זאת במערכת היחידות של כל פרויקט",
+    "settings.brand_show_community": "קישורים לקהילה הציבורית",
+    "settings.brand_show_community_hint": "פריטי שאלה, דיווח והצעה בתפריט העזרה, בסרגל הצד ובמסכי שגיאה. כבו עבור התקנה פרטית או white-label.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "צו שינוי",
     "approvalRoutes.kind_contract": "חוזה",
@@ -73128,6 +73130,19 @@ const resource = {
     "schedule.carry.dropped": "נזנחו",
     "schedule.carry.apply": "העבר קישורים",
     "schedule.carry.applied": "{{n}} קישורים הועברו למודל החדש",
+    "community.section_title": "קהילה",
+    "community.ask_question": "שאלו שאלה",
+    "community.ask_question_hint": "משתמשים אחרים והצוות עונים בפומבי",
+    "community.report_bug": "דווחו על בעיה",
+    "community.report_bug_hint": "משהו שבור או שגוי? ספרו לנו מה קרה",
+    "community.suggest_idea": "הציעו רעיון",
+    "community.suggest_idea_hint": "הציעו תכונה, אחרים יכולים להצביע עבורה",
+    "community.all_topics": "כל הנושאים",
+    "community.all_topics_hint": "שאלות, תשובות, רעיונות ומפת דרכים",
+    "community.sidebar_label": "קהילה · משוב",
+    "community.sidebar_hint": "שאלו, דווחו על בעיה או הציעו רעיון",
+    "community.report_problem": "דווחו על בעיה זו",
+    "community.report_problem_hint": "פותח את דף הקהילה עם פרטי השגיאה ממולאים. אתם בודקים לפני הפרסום.",
   }
 } as { translation: Record<string, string> };
 

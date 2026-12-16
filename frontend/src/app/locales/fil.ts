@@ -53098,6 +53098,8 @@ const resource = {
     "settings.mail_not_configured_title": "Hindi naka-configure ang email",
     "settings.mail_not_configured_body": "Hindi makapagpadala ng email ang server: hindi maihahatid ang password reset, imbitasyon at notipikasyon. Itakda sa kapaligiran ng server at i-restart: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Gamitin na lang ang sistema ng yunit ng bawat proyekto",
+    "settings.brand_show_community": "Mga link sa pampublikong komunidad",
+    "settings.brand_show_community_hint": "Mga opsyon sa pagtatanong, pag-uulat at pagmumungkahi sa help menu, sidebar at mga error screen. I-off para sa pribado o white-label na instance.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Change order",
     "approvalRoutes.kind_contract": "Kontrata",
@@ -72741,6 +72743,19 @@ const resource = {
     "schedule.carry.dropped": "Itinapon",
     "schedule.carry.apply": "Ilipat ang mga link",
     "schedule.carry.applied": "{{n}} link ang inilipat sa bagong modelo",
+    "community.section_title": "Komunidad",
+    "community.ask_question": "Magtanong",
+    "community.ask_question_hint": "Sumasagot nang publiko ang ibang user at ang team",
+    "community.report_bug": "Mag-ulat ng problema",
+    "community.report_bug_hint": "May sira o mali? Sabihin sa amin kung ano ang nangyari",
+    "community.suggest_idea": "Magmungkahi ng ideya",
+    "community.suggest_idea_hint": "Magmungkahi ng feature, puwedeng bumoto ang iba",
+    "community.all_topics": "Lahat ng paksa",
+    "community.all_topics_hint": "Mga tanong, sagot, ideya at roadmap",
+    "community.sidebar_label": "Komunidad · Feedback",
+    "community.sidebar_hint": "Magtanong, mag-ulat ng problema o magmungkahi ng ideya",
+    "community.report_problem": "I-ulat ang problemang ito",
+    "community.report_problem_hint": "Binubuksan ang pahina ng komunidad na may nakapunong detalye ng error. Susuriin mo bago i-post.",
   }
 } as { translation: Record<string, string> };
 

@@ -53134,6 +53134,8 @@ const resource = {
     "settings.mail_not_configured_title": "Το e-mail δεν έχει ρυθμιστεί",
     "settings.mail_not_configured_body": "Ο διακομιστής δεν μπορεί να στείλει e-mail: επαναφορές κωδικού, προσκλήσεις και ειδοποιήσεις δεν θα παραδοθούν. Ορίστε στο περιβάλλον του διακομιστή και κάντε επανεκκίνηση: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Χρήση του συστήματος μονάδων κάθε έργου",
+    "settings.brand_show_community": "Σύνδεσμοι προς τη δημόσια κοινότητα",
+    "settings.brand_show_community_hint": "Επιλογές ερώτησης, αναφοράς και πρότασης στο μενού βοήθειας, στην πλαϊνή στήλη και στις οθόνες σφαλμάτων. Απενεργοποιήστε για ιδιωτική ή white-label εγκατάσταση.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Εντολή αλλαγής",
     "approvalRoutes.kind_contract": "Σύμβαση",
@@ -72747,6 +72749,19 @@ const resource = {
     "schedule.carry.dropped": "Απορρίφθηκαν",
     "schedule.carry.apply": "Μεταφορά συνδέσμων",
     "schedule.carry.applied": "{{n}} σύνδεσμοι μεταφέρθηκαν στο νέο μοντέλο",
+    "community.section_title": "Κοινότητα",
+    "community.ask_question": "Κάντε μια ερώτηση",
+    "community.ask_question_hint": "Άλλοι χρήστες και η ομάδα απαντούν δημόσια",
+    "community.report_bug": "Αναφορά προβλήματος",
+    "community.report_bug_hint": "Κάτι δεν λειτουργεί ή είναι λάθος; Πείτε μας τι συνέβη",
+    "community.suggest_idea": "Προτείνετε μια ιδέα",
+    "community.suggest_idea_hint": "Προτείνετε μια λειτουργία, άλλοι μπορούν να την ψηφίσουν",
+    "community.all_topics": "Όλα τα θέματα",
+    "community.all_topics_hint": "Ερωτήσεις, απαντήσεις, ιδέες και οδικός χάρτης",
+    "community.sidebar_label": "Κοινότητα · Σχόλια",
+    "community.sidebar_hint": "Ρωτήστε, αναφέρετε πρόβλημα ή προτείνετε ιδέα",
+    "community.report_problem": "Αναφορά αυτού του προβλήματος",
+    "community.report_problem_hint": "Ανοίγει τη σελίδα της κοινότητας με συμπληρωμένα τα στοιχεία του σφάλματος. Τα ελέγχετε πριν τη δημοσίευση.",
   }
 } as { translation: Record<string, string> };
 

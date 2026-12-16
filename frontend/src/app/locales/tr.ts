@@ -54055,6 +54055,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-posta yapılandırılmamış",
     "settings.mail_not_configured_body": "Sunucu e-posta gönderemiyor: parola sıfırlama, davet ve bildirimler iletilmeyecek. Sunucu ortamında ayarlayıp yeniden başlatın: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Bunun yerine her projenin birim sistemini kullan",
+    "settings.brand_show_community": "Herkese açık topluluk bağlantıları",
+    "settings.brand_show_community_hint": "Yardım menüsünde, kenar çubuğunda ve hata ekranlarında sorma, bildirme ve önerme öğeleri. Özel veya white-label kurulum için kapatın.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Değişiklik emri",
     "approvalRoutes.kind_contract": "Sözleşme",
@@ -73658,6 +73660,19 @@ const resource = {
     "schedule.carry.dropped": "Bırakılan",
     "schedule.carry.apply": "Bağlantıları aktar",
     "schedule.carry.applied": "{{n}} bağlantı yeni modele aktarıldı",
+    "community.section_title": "Topluluk",
+    "community.ask_question": "Soru sorun",
+    "community.ask_question_hint": "Diğer kullanıcılar ve ekip herkese açık yanıt verir",
+    "community.report_bug": "Sorun bildirin",
+    "community.report_bug_hint": "Bir şey bozuk ya da yanlış mı? Ne olduğunu anlatın",
+    "community.suggest_idea": "Fikir önerin",
+    "community.suggest_idea_hint": "Bir özellik önerin, diğerleri oy verebilir",
+    "community.all_topics": "Tüm konular",
+    "community.all_topics_hint": "Sorular, yanıtlar, fikirler ve yol haritası",
+    "community.sidebar_label": "Topluluk · Geri bildirim",
+    "community.sidebar_hint": "Sorun, sorun bildirin veya fikir önerin",
+    "community.report_problem": "Bu sorunu bildirin",
+    "community.report_problem_hint": "Topluluk sayfasını hata ayrıntıları doldurulmuş olarak açar. Göndermeden önce siz kontrol edersiniz.",
   }
 } as { translation: Record<string, string> };
 

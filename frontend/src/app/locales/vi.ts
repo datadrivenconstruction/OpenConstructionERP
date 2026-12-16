@@ -52915,6 +52915,8 @@ const resource = {
     "settings.mail_not_configured_title": "Email chưa được cấu hình",
     "settings.mail_not_configured_body": "Máy chủ không thể gửi email: đặt lại mật khẩu, lời mời và thông báo sẽ không được gửi. Đặt trong môi trường máy chủ rồi khởi động lại: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Thay vào đó dùng hệ đơn vị của từng dự án",
+    "settings.brand_show_community": "Liên kết tới cộng đồng công khai",
+    "settings.brand_show_community_hint": "Các mục hỏi, báo cáo và đề xuất trong menu trợ giúp, thanh bên và màn hình lỗi. Tắt cho bản cài đặt riêng hoặc white-label.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Lệnh thay đổi",
     "approvalRoutes.kind_contract": "Hợp đồng",
@@ -72505,6 +72507,19 @@ const resource = {
     "schedule.carry.dropped": "Đã bỏ",
     "schedule.carry.apply": "Chuyển liên kết",
     "schedule.carry.applied": "Đã chuyển {{n}} liên kết sang mô hình mới",
+    "community.section_title": "Cộng đồng",
+    "community.ask_question": "Đặt câu hỏi",
+    "community.ask_question_hint": "Người dùng khác và nhóm phát triển trả lời công khai",
+    "community.report_bug": "Báo cáo sự cố",
+    "community.report_bug_hint": "Có gì hỏng hoặc sai? Hãy cho chúng tôi biết chuyện gì đã xảy ra",
+    "community.suggest_idea": "Đề xuất ý tưởng",
+    "community.suggest_idea_hint": "Đề xuất tính năng, người khác có thể bình chọn",
+    "community.all_topics": "Tất cả chủ đề",
+    "community.all_topics_hint": "Câu hỏi, câu trả lời, ý tưởng và lộ trình",
+    "community.sidebar_label": "Cộng đồng · Phản hồi",
+    "community.sidebar_hint": "Hỏi, báo cáo sự cố hoặc đề xuất ý tưởng",
+    "community.report_problem": "Báo cáo sự cố này",
+    "community.report_problem_hint": "Mở trang cộng đồng với chi tiết lỗi đã điền sẵn. Bạn xem lại trước khi đăng.",
   }
 } as { translation: Record<string, string> };
 

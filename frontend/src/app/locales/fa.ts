@@ -53142,6 +53142,8 @@ const resource = {
     "settings.mail_not_configured_title": "ایمیل پیکربندی نشده است",
     "settings.mail_not_configured_body": "سرور نمی‌تواند ایمیل بفرستد: بازنشانی گذرواژه، دعوت‌ها و اعلان‌ها تحویل داده نمی‌شوند. در محیط سرور تنظیم و راه‌اندازی مجدد کنید: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "به جای آن از سامانه واحد هر پروژه استفاده شود",
+    "settings.brand_show_community": "پیوندها به انجمن عمومی",
+    "settings.brand_show_community_hint": "گزینه‌های پرسش، گزارش و پیشنهاد در منوی راهنما، نوار کناری و صفحه‌های خطا. برای نصب خصوصی یا white-label خاموش کنید.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "دستور تغییر",
     "approvalRoutes.kind_contract": "قرارداد",
@@ -72737,6 +72739,19 @@ const resource = {
     "schedule.carry.dropped": "کنارگذاشته‌شده",
     "schedule.carry.apply": "انتقال پیوندها",
     "schedule.carry.applied": "{{n}} پیوند به مدل جدید منتقل شد",
+    "community.section_title": "انجمن",
+    "community.ask_question": "پرسیدن سؤال",
+    "community.ask_question_hint": "کاربران دیگر و تیم به‌صورت عمومی پاسخ می‌دهند",
+    "community.report_bug": "گزارش مشکل",
+    "community.report_bug_hint": "چیزی خراب یا نادرست است؟ بگویید چه اتفاقی افتاد",
+    "community.suggest_idea": "پیشنهاد ایده",
+    "community.suggest_idea_hint": "یک قابلیت پیشنهاد دهید، دیگران می‌توانند به آن رأی دهند",
+    "community.all_topics": "همه موضوعات",
+    "community.all_topics_hint": "پرسش‌ها، پاسخ‌ها، ایده‌ها و نقشه راه",
+    "community.sidebar_label": "انجمن · بازخورد",
+    "community.sidebar_hint": "بپرسید، مشکلی را گزارش دهید یا ایده‌ای پیشنهاد کنید",
+    "community.report_problem": "گزارش این مشکل",
+    "community.report_problem_hint": "صفحه انجمن را با جزئیات خطای پرشده باز می‌کند. پیش از ارسال آن را بررسی می‌کنید.",
   }
 } as { translation: Record<string, string> };
 

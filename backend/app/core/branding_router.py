@@ -152,6 +152,7 @@ class BrandingResponse(BaseModel):
     company_name: str = ""
     show_logo_edit: bool = True
     show_company_name: bool = False
+    show_community_links: bool = True
     appearance: WorkspaceAppearance | None = None
 
 
@@ -172,6 +173,7 @@ class BrandingUpdate(BaseModel):
     company_name: str | None = Field(default=None, max_length=MAX_COMPANY_NAME)
     show_logo_edit: bool | None = None
     show_company_name: bool | None = None
+    show_community_links: bool | None = None
     #: Omitted keeps the stored value, like every field here; ``null`` clears it.
     appearance: WorkspaceAppearance | None = None
 
@@ -216,7 +218,7 @@ async def put_branding(body: BrandingUpdate) -> BrandingResponse:
                     detail={"rule": exc.rule, "field": field, "message": exc.message},
                 ) from exc
     for field in body.model_fields_set:
-        if field in ("show_logo_edit", "show_company_name") and getattr(body, field) is None:
+        if field in ("show_logo_edit", "show_company_name", "show_community_links") and getattr(body, field) is None:
             continue
         if field == "appearance" and body.appearance is not None:
             payload["appearance"] = _merge_appearance(payload.get("appearance"), body.appearance)

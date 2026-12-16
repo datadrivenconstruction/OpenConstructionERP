@@ -53105,6 +53105,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-post pole seadistatud",
     "settings.mail_not_configured_body": "Server ei saa e-kirju saata: parooli lähtestamised, kutsed ja teavitused ei jõua kohale. Määrake serveri keskkonnas ja taaskäivitage: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Kasuta hoopis iga projekti ühikusüsteemi",
+    "settings.brand_show_community": "Lingid avalikku kogukonda",
+    "settings.brand_show_community_hint": "Küsimise, teatamise ja ettepanekute kirjed abimenüüs, külgribal ja veaekraanidel. Lülitage välja privaatse või white-label paigalduse jaoks.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Muudatuskorraldus",
     "approvalRoutes.kind_contract": "Leping",
@@ -72737,6 +72739,19 @@ const resource = {
     "schedule.carry.dropped": "Loobutud",
     "schedule.carry.apply": "Kanna lingid üle",
     "schedule.carry.applied": "{{n}} linki viidi uude mudelisse",
+    "community.section_title": "Kogukond",
+    "community.ask_question": "Esita küsimus",
+    "community.ask_question_hint": "Teised kasutajad ja meeskond vastavad avalikult",
+    "community.report_bug": "Teata probleemist",
+    "community.report_bug_hint": "Midagi on katki või valesti? Kirjeldage, mis juhtus",
+    "community.suggest_idea": "Paku idee",
+    "community.suggest_idea_hint": "Pakkuge funktsiooni, teised saavad selle poolt hääletada",
+    "community.all_topics": "Kõik teemad",
+    "community.all_topics_hint": "Küsimused, vastused, ideed ja tegevuskava",
+    "community.sidebar_label": "Kogukond · Tagasiside",
+    "community.sidebar_hint": "Küsi, teata probleemist või paku ideed",
+    "community.report_problem": "Teata sellest probleemist",
+    "community.report_problem_hint": "Avab kogukonna lehe, kus vea andmed on eeltäidetud. Vaatate need enne postitamist üle.",
   }
 } as { translation: Record<string, string> };
 

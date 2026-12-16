@@ -56064,6 +56064,8 @@ const resource = {
     "settings.mail_not_configured_title": "البريد الإلكتروني غير مُعدّ",
     "settings.mail_not_configured_body": "لا يستطيع الخادم إرسال البريد، ولن تُسلَّم رسائل إعادة التعيين والدعوات والإشعارات. عيّن في بيئة الخادم ثم أعد التشغيل: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "استخدم نظام وحدات كل مشروع بدلاً من ذلك",
+    "settings.brand_show_community": "روابط إلى المجتمع العام",
+    "settings.brand_show_community_hint": "عناصر السؤال والإبلاغ والاقتراح في قائمة المساعدة والشريط الجانبي وشاشات الأخطاء. أوقفها لنسخة خاصة أو بعلامة تجارية خاصة.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "أمر تغيير",
     "approvalRoutes.kind_contract": "عقد",
@@ -76055,6 +76057,19 @@ const resource = {
     "schedule.carry.dropped": "المُسقَط",
     "schedule.carry.apply": "نقل الروابط",
     "schedule.carry.applied": "تم نقل {{n}} روابط إلى النموذج الجديد",
+    "community.section_title": "المجتمع",
+    "community.ask_question": "اطرح سؤالًا",
+    "community.ask_question_hint": "يجيب المستخدمون الآخرون والفريق علنًا",
+    "community.report_bug": "أبلغ عن مشكلة",
+    "community.report_bug_hint": "هل هناك شيء معطل أو خاطئ؟ أخبرنا بما حدث",
+    "community.suggest_idea": "اقترح فكرة",
+    "community.suggest_idea_hint": "اقترح ميزة، ويمكن للآخرين التصويت لها",
+    "community.all_topics": "كل المواضيع",
+    "community.all_topics_hint": "أسئلة وإجابات وأفكار وخارطة الطريق",
+    "community.sidebar_label": "المجتمع · الملاحظات",
+    "community.sidebar_hint": "اسأل أو أبلغ عن مشكلة أو اقترح فكرة",
+    "community.report_problem": "أبلغ عن هذه المشكلة",
+    "community.report_problem_hint": "يفتح صفحة المجتمع مع تعبئة تفاصيل الخطأ مسبقًا. تراجعها قبل النشر.",
   }
 } as { translation: Record<string, string> };
 

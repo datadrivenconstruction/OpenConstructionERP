@@ -52900,6 +52900,8 @@ const resource = {
     "settings.mail_not_configured_title": "Email belum dikonfigurasi",
     "settings.mail_not_configured_body": "Server tidak dapat mengirim email: reset kata sandi, undangan, dan notifikasi tidak akan terkirim. Setel di lingkungan server lalu mulai ulang: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Gunakan sistem satuan setiap proyek",
+    "settings.brand_show_community": "Tautan ke komunitas publik",
+    "settings.brand_show_community_hint": "Entri bertanya, melapor, dan mengusulkan di menu bantuan, bilah samping, dan layar galat. Matikan untuk instalasi pribadi atau white-label.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Perintah perubahan",
     "approvalRoutes.kind_contract": "Kontrak",
@@ -72496,6 +72498,19 @@ const resource = {
     "schedule.carry.dropped": "Dibuang",
     "schedule.carry.apply": "Pindahkan tautan",
     "schedule.carry.applied": "{{n}} tautan dipindahkan ke model baru",
+    "community.section_title": "Komunitas",
+    "community.ask_question": "Ajukan pertanyaan",
+    "community.ask_question_hint": "Pengguna lain dan tim menjawab secara publik",
+    "community.report_bug": "Laporkan masalah",
+    "community.report_bug_hint": "Ada yang rusak atau salah? Ceritakan apa yang terjadi",
+    "community.suggest_idea": "Usulkan ide",
+    "community.suggest_idea_hint": "Usulkan fitur, orang lain bisa memberi suara",
+    "community.all_topics": "Semua topik",
+    "community.all_topics_hint": "Pertanyaan, jawaban, ide, dan peta jalan",
+    "community.sidebar_label": "Komunitas · Masukan",
+    "community.sidebar_hint": "Bertanya, laporkan masalah, atau usulkan ide",
+    "community.report_problem": "Laporkan masalah ini",
+    "community.report_problem_hint": "Membuka halaman komunitas dengan detail galat sudah terisi. Anda meninjau sebelum mengirim.",
   }
 } as { translation: Record<string, string> };
 

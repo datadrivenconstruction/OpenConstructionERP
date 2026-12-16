@@ -36,10 +36,12 @@ export interface BrandingOptions {
   showLogoEdit: boolean;
   /** Write the company name next to an uploaded logo. */
   showCompanyName: boolean;
+  /** Show links to the public community page (help menu, sidebar, error screens). */
+  showCommunityLinks: boolean;
 }
 
 const OPTIONS_KEY = 'oe_branding_options_v1';
-const DEFAULT_OPTIONS: BrandingOptions = { logoDarkDataUrl: null, showLogoEdit: true, showCompanyName: false };
+const DEFAULT_OPTIONS: BrandingOptions = { logoDarkDataUrl: null, showLogoEdit: true, showCompanyName: false, showCommunityLinks: true };
 
 function sanitizeOptions(raw: unknown): BrandingOptions {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
@@ -48,6 +50,7 @@ function sanitizeOptions(raw: unknown): BrandingOptions {
     logoDarkDataUrl: typeof dark === 'string' && dark.startsWith('data:image/') ? dark : null,
     showLogoEdit: (r.showLogoEdit ?? r.show_logo_edit) !== false,
     showCompanyName: (r.showCompanyName ?? r.show_company_name) === true,
+    showCommunityLinks: (r.showCommunityLinks ?? r.show_community_links) !== false,
   };
 }
 
@@ -143,6 +146,7 @@ interface ServerBranding {
   logo_dark_data_url?: string | null;
   show_logo_edit?: boolean;
   show_company_name?: boolean;
+  show_community_links?: boolean;
   /** Workspace default UI appearance (style axes plus `menu`); see useAppearanceStore. */
   appearance?: { menu?: unknown } | null;
 }

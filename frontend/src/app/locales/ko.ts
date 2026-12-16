@@ -53524,6 +53524,8 @@ const resource = {
     "settings.mail_not_configured_title": "이메일이 설정되지 않았습니다",
     "settings.mail_not_configured_body": "서버가 이메일을 보낼 수 없어 비밀번호 재설정, 초대, 알림이 전달되지 않습니다. 서버 환경에 설정하고 다시 시작하세요: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "대신 각 프로젝트의 단위 체계 사용",
+    "settings.brand_show_community": "공개 커뮤니티 링크",
+    "settings.brand_show_community_hint": "도움말 메뉴, 사이드바, 오류 화면의 질문·신고·제안 항목입니다. 비공개 또는 화이트 라벨 인스턴스에서는 끄세요.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "변경 지시",
     "approvalRoutes.kind_contract": "계약",
@@ -73113,6 +73115,19 @@ const resource = {
     "schedule.carry.dropped": "제외됨",
     "schedule.carry.apply": "링크 이전",
     "schedule.carry.applied": "링크 {{n}}개를 새 모델로 옮겼습니다",
+    "community.section_title": "커뮤니티",
+    "community.ask_question": "질문하기",
+    "community.ask_question_hint": "다른 사용자와 팀이 공개적으로 답변합니다",
+    "community.report_bug": "문제 신고",
+    "community.report_bug_hint": "고장 나거나 잘못된 것이 있나요? 무슨 일이 있었는지 알려 주세요",
+    "community.suggest_idea": "아이디어 제안",
+    "community.suggest_idea_hint": "기능을 제안하면 다른 사람이 투표할 수 있습니다",
+    "community.all_topics": "모든 주제",
+    "community.all_topics_hint": "질문, 답변, 아이디어 및 로드맵",
+    "community.sidebar_label": "커뮤니티 · 피드백",
+    "community.sidebar_hint": "질문, 문제 신고 또는 아이디어 제안",
+    "community.report_problem": "이 문제 신고",
+    "community.report_problem_hint": "오류 세부 정보가 채워진 커뮤니티 페이지를 엽니다. 게시 전에 직접 검토합니다.",
   }
 } as { translation: Record<string, string> };
 

@@ -53180,6 +53180,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-post er ikke satt opp",
     "settings.mail_not_configured_body": "Serveren kan ikke sende e-post: tilbakestilling av passord, invitasjoner og varsler leveres ikke. Sett i servermiljøet og start på nytt: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Bruk heller enhetssystemet til hvert prosjekt",
+    "settings.brand_show_community": "Lenker til det offentlige fellesskapet",
+    "settings.brand_show_community_hint": "Punkter for å spørre, rapportere og foreslå i hjelpemenyen, sidepanelet og på feilskjermer. Slå av for en privat eller white-label-installasjon.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Endringsordre",
     "approvalRoutes.kind_contract": "Kontrakt",
@@ -72785,6 +72787,19 @@ const resource = {
     "schedule.carry.dropped": "Droppet",
     "schedule.carry.apply": "Overfør lenker",
     "schedule.carry.applied": "{{n}} lenker overført til den nye modellen",
+    "community.section_title": "Fellesskap",
+    "community.ask_question": "Still et spørsmål",
+    "community.ask_question_hint": "Andre brukere og teamet svarer offentlig",
+    "community.report_bug": "Rapporter et problem",
+    "community.report_bug_hint": "Er noe ødelagt eller feil? Fortell oss hva som skjedde",
+    "community.suggest_idea": "Foreslå en idé",
+    "community.suggest_idea_hint": "Foreslå en funksjon, andre kan stemme på den",
+    "community.all_topics": "Alle emner",
+    "community.all_topics_hint": "Spørsmål, svar, idéer og veikart",
+    "community.sidebar_label": "Fellesskap · Tilbakemelding",
+    "community.sidebar_hint": "Spør, rapporter et problem eller foreslå en idé",
+    "community.report_problem": "Rapporter dette problemet",
+    "community.report_problem_hint": "Åpner fellesskapssiden med feildetaljene fylt ut. Du ser over før du publiserer.",
   }
 } as { translation: Record<string, string> };
 

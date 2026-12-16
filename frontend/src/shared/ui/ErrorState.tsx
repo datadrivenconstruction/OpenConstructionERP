@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { AlertTriangle, LifeBuoy, RefreshCw } from 'lucide-react';
 import { Button } from './Button';
+import { ReportProblemButton } from './CommunityLinks';
 
 export interface ErrorStateProps {
   /** Plain-language reason it failed (pre-translated). */
@@ -30,6 +31,11 @@ export interface ErrorStateProps {
   onRetry?: () => void;
   /** Optional support target (mailto: or URL). */
   supportHref?: string;
+  /**
+   * Offer "Report this problem" (community page, prefilled). Pass the raw
+   * error text; it is masked and truncated before it leaves the app.
+   */
+  report?: { message?: string | null; context?: string };
   /** Single-line dense variant for tight inline placement. */
   compact?: boolean;
   className?: string;
@@ -40,6 +46,7 @@ export function ErrorState({
   hint,
   onRetry,
   supportHref,
+  report,
   compact = false,
   className,
 }: ErrorStateProps) {
@@ -59,7 +66,7 @@ export function ErrorState({
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-content-primary">{title}</p>
           {hint && <p className="mt-0.5 break-words text-xs leading-relaxed text-content-secondary">{hint}</p>}
-          {(onRetry || supportHref) && (
+          {(onRetry || supportHref || report) && (
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               {onRetry && (
                 <Button
@@ -80,6 +87,7 @@ export function ErrorState({
                   {t('error_explain.contact_support', { defaultValue: 'Contact support' })}
                 </a>
               )}
+              {report && <ReportProblemButton message={report.message} context={report.context} size="sm" />}
             </div>
           )}
         </div>

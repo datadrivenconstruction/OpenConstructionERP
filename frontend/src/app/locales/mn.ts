@@ -53110,6 +53110,8 @@ const resource = {
     "settings.mail_not_configured_title": "И-мэйл тохируулаагүй",
     "settings.mail_not_configured_body": "Сервер и-мэйл илгээж чадахгүй: нууц үг сэргээх, урилга, мэдэгдэл хүрэхгүй. Серверийн орчинд тохируулж дахин эхлүүлнэ үү: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Оронд нь төсөл бүрийн нэгжийн системийг ашиглах",
+    "settings.brand_show_community": "Нийтийн нийгэмлэгийн холбоосууд",
+    "settings.brand_show_community_hint": "Тусламжийн цэс, хажуугийн самбар болон алдааны дэлгэцэн дэх асуух, мэдээлэх, санал болгох зүйлс. Хувийн эсвэл white-label суулгацад унтраана уу.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Өөрчлөлтийн тушаал",
     "approvalRoutes.kind_contract": "Гэрээ",
@@ -72796,6 +72798,19 @@ const resource = {
     "schedule.carry.dropped": "Хаясан",
     "schedule.carry.apply": "Холбоос шилжүүлэх",
     "schedule.carry.applied": "{{n}} холбоос шинэ загвар руу шилжлээ",
+    "community.section_title": "Нийгэмлэг",
+    "community.ask_question": "Асуулт асуух",
+    "community.ask_question_hint": "Бусад хэрэглэгчид болон баг нээлттэй хариулна",
+    "community.report_bug": "Асуудал мэдээлэх",
+    "community.report_bug_hint": "Ямар нэг зүйл эвдэрсэн эсвэл буруу байна уу? Юу болсныг хэлнэ үү",
+    "community.suggest_idea": "Санаа санал болгох",
+    "community.suggest_idea_hint": "Функц санал болгоно уу, бусад нь санал өгч болно",
+    "community.all_topics": "Бүх сэдэв",
+    "community.all_topics_hint": "Асуулт, хариулт, санаа болон замын зураг",
+    "community.sidebar_label": "Нийгэмлэг · Санал хүсэлт",
+    "community.sidebar_hint": "Асуух, асуудал мэдээлэх эсвэл санаа санал болгох",
+    "community.report_problem": "Энэ асуудлыг мэдээлэх",
+    "community.report_problem_hint": "Алдааны дэлгэрэнгүйг бөглөсөн нийгэмлэгийн хуудсыг нээнэ. Нийтлэхээс өмнө та шалгана.",
   }
 } as { translation: Record<string, string> };
 

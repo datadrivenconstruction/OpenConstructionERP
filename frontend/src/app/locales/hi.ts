@@ -53185,6 +53185,8 @@ const resource = {
     "settings.mail_not_configured_title": "ईमेल कॉन्फ़िगर नहीं है",
     "settings.mail_not_configured_body": "सर्वर ईमेल नहीं भेज सकता: पासवर्ड रीसेट, आमंत्रण और सूचनाएँ नहीं पहुँचेंगी। सर्वर परिवेश में सेट करें और पुनः आरंभ करें: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "इसके बजाय हर प्रोजेक्ट की इकाई प्रणाली का उपयोग करें",
+    "settings.brand_show_community": "सार्वजनिक समुदाय के लिंक",
+    "settings.brand_show_community_hint": "सहायता मेनू, साइडबार और त्रुटि स्क्रीन में पूछने, रिपोर्ट करने और सुझाव देने के विकल्प। निजी या white-label इंस्टॉलेशन के लिए बंद करें।",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "परिवर्तन आदेश",
     "approvalRoutes.kind_contract": "अनुबंध",
@@ -72780,6 +72782,19 @@ const resource = {
     "schedule.carry.dropped": "छोड़े गए",
     "schedule.carry.apply": "लिंक स्थानांतरित करें",
     "schedule.carry.applied": "{{n}} लिंक नए मॉडल में ले जाए गए",
+    "community.section_title": "समुदाय",
+    "community.ask_question": "प्रश्न पूछें",
+    "community.ask_question_hint": "अन्य उपयोगकर्ता और टीम सार्वजनिक रूप से जवाब देते हैं",
+    "community.report_bug": "समस्या रिपोर्ट करें",
+    "community.report_bug_hint": "कुछ टूटा या गलत है? बताइए क्या हुआ",
+    "community.suggest_idea": "विचार सुझाएँ",
+    "community.suggest_idea_hint": "कोई सुविधा सुझाएँ, अन्य लोग उसके लिए वोट कर सकते हैं",
+    "community.all_topics": "सभी विषय",
+    "community.all_topics_hint": "प्रश्न, उत्तर, विचार और रोडमैप",
+    "community.sidebar_label": "समुदाय · प्रतिक्रिया",
+    "community.sidebar_hint": "पूछें, समस्या रिपोर्ट करें या विचार सुझाएँ",
+    "community.report_problem": "इस समस्या की रिपोर्ट करें",
+    "community.report_problem_hint": "त्रुटि विवरण भरे हुए समुदाय पेज खोलता है। पोस्ट करने से पहले आप जाँच लेते हैं।",
   }
 } as { translation: Record<string, string> };
 

@@ -54360,6 +54360,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-mail není nastaven",
     "settings.mail_not_configured_body": "Server nemůže odesílat e-maily: obnovení hesla, pozvánky ani oznámení nebudou doručeny. Nastavte v prostředí serveru a restartujte: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Místo toho použít soustavu jednotek každého projektu",
+    "settings.brand_show_community": "Odkazy na veřejnou komunitu",
+    "settings.brand_show_community_hint": "Položky pro dotazy, hlášení a návrhy v nabídce nápovědy, postranním panelu a na chybových obrazovkách. Vypněte pro soukromou nebo white-label instanci.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Změnový příkaz",
     "approvalRoutes.kind_contract": "Smlouva",
@@ -74164,6 +74166,19 @@ const resource = {
     "schedule.carry.dropped": "Vyřazeno",
     "schedule.carry.apply": "Převést vazby",
     "schedule.carry.applied": "{{n}} vazeb převedeno na nový model",
+    "community.section_title": "Komunita",
+    "community.ask_question": "Položit otázku",
+    "community.ask_question_hint": "Ostatní uživatelé a tým odpovídají veřejně",
+    "community.report_bug": "Nahlásit problém",
+    "community.report_bug_hint": "Něco nefunguje nebo je špatně? Popište, co se stalo",
+    "community.suggest_idea": "Navrhnout nápad",
+    "community.suggest_idea_hint": "Navrhněte funkci, ostatní pro ni mohou hlasovat",
+    "community.all_topics": "Všechna témata",
+    "community.all_topics_hint": "Otázky, odpovědi, nápady a plán vývoje",
+    "community.sidebar_label": "Komunita · Zpětná vazba",
+    "community.sidebar_hint": "Zeptat se, nahlásit problém nebo navrhnout nápad",
+    "community.report_problem": "Nahlásit tento problém",
+    "community.report_problem_hint": "Otevře stránku komunity s vyplněnými údaji o chybě. Před odesláním vše zkontrolujete.",
   }
 } as { translation: Record<string, string> };
 

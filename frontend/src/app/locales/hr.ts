@@ -53467,6 +53467,8 @@ const resource = {
     "settings.mail_not_configured_title": "E-pošta nije postavljena",
     "settings.mail_not_configured_body": "Poslužitelj ne može slati e-poštu: poništavanje zaporke, pozivnice i obavijesti neće biti isporučeni. Postavite u okruženju poslužitelja i ponovno pokrenite: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "Umjesto toga koristi sustav jedinica svakog projekta",
+    "settings.brand_show_community": "Poveznice na javnu zajednicu",
+    "settings.brand_show_community_hint": "Stavke za pitanja, prijave i prijedloge u izborniku pomoći, bočnoj traci i na zaslonima pogrešaka. Isključite za privatnu ili white-label instalaciju.",
     // --- /Settings → Company & documents ---
     "approvalRoutes.kind_change_order": "Nalog za izmjenu",
     "approvalRoutes.kind_contract": "Ugovor",
@@ -73167,6 +73169,19 @@ const resource = {
     "schedule.carry.dropped": "Odbačeno",
     "schedule.carry.apply": "Prenesi veze",
     "schedule.carry.applied": "{{n}} veza preneseno u novi model",
+    "community.section_title": "Zajednica",
+    "community.ask_question": "Postavite pitanje",
+    "community.ask_question_hint": "Drugi korisnici i tim odgovaraju javno",
+    "community.report_bug": "Prijavite problem",
+    "community.report_bug_hint": "Nešto ne radi ili je pogrešno? Recite nam što se dogodilo",
+    "community.suggest_idea": "Predložite ideju",
+    "community.suggest_idea_hint": "Predložite značajku, drugi mogu glasati za nju",
+    "community.all_topics": "Sve teme",
+    "community.all_topics_hint": "Pitanja, odgovori, ideje i plan razvoja",
+    "community.sidebar_label": "Zajednica · Povratne informacije",
+    "community.sidebar_hint": "Pitajte, prijavite problem ili predložite ideju",
+    "community.report_problem": "Prijavite ovaj problem",
+    "community.report_problem_hint": "Otvara stranicu zajednice s ispunjenim podacima o pogrešci. Pregledate prije objave.",
   }
 } as { translation: Record<string, string> };
 

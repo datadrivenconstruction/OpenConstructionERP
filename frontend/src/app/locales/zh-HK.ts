@@ -55353,6 +55353,8 @@ const resource = {
     "settings.mail_not_configured_title": "未設定電子郵件",
     "settings.mail_not_configured_body": "伺服器無法發送電子郵件：密碼重設、邀請和通知都不會送達。請在伺服器環境中設定後重新啟動: EMAIL_BACKEND=smtp, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM (docs/email-setup.md)",
     "settings.measurement_follow_project": "改用各專案自己的單位制",
+    "settings.brand_show_community": "公開社群連結",
+    "settings.brand_show_community_hint": "說明選單、側邊欄及錯誤畫面中的提問、報告及建議項目。私人部署或白標實例請關閉。",
     "approvalRoutes.kind_change_order": "變更單",
     "approvalRoutes.kind_contract": "合約",
     "approvalRoutes.kind_invoice": "發票",
@@ -75388,6 +75390,19 @@ const resource = {
     "schedule.carry.dropped": "已捨棄",
     "schedule.carry.apply": "轉移連結",
     "schedule.carry.applied": "已將 {{n}} 個連結轉移到新模型",
+    "community.section_title": "社群",
+    "community.ask_question": "提問",
+    "community.ask_question_hint": "其他用戶和團隊會公開回答",
+    "community.report_bug": "報告問題",
+    "community.report_bug_hint": "有功能損壞或出錯？告訴我們發生了甚麼",
+    "community.suggest_idea": "提出構思",
+    "community.suggest_idea_hint": "提出功能建議，其他人可以投票",
+    "community.all_topics": "所有主題",
+    "community.all_topics_hint": "問題、解答、構思及路線圖",
+    "community.sidebar_label": "社群 · 意見",
+    "community.sidebar_hint": "提問、報告問題或提出構思",
+    "community.report_problem": "報告此問題",
+    "community.report_problem_hint": "開啟社群頁面並預先填寫錯誤詳情。發佈前由你檢查。",
   }
 } as { translation: Record<string, string> };
 
