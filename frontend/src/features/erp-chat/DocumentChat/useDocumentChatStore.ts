@@ -23,6 +23,13 @@ interface DocumentChatStoreState {
   previewShapes: PreviewShape[];
   setHighlight: (citation: Citation | null) => void;
   setPreviewShapes: (shapes: PreviewShape[]) => void;
+  /** True while a viewer that can link measurements to the BOQ is mounted. */
+  linkHost: boolean;
+  setLinkHost: (on: boolean) => void;
+  /** Measurements the person asked to link from the chat; the host opens its link flow and clears it. */
+  linkRequest: { measurementId: string; nonce: number } | null;
+  requestLink: (measurementId: string) => void;
+  clearLinkRequest: () => void;
 }
 
 export const useDocumentChatStore = create<DocumentChatStoreState>((set) => ({
@@ -32,6 +39,11 @@ export const useDocumentChatStore = create<DocumentChatStoreState>((set) => ({
   previewShapes: [],
   setHighlight: (highlight) => set({ highlight }),
   setPreviewShapes: (previewShapes) => set({ previewShapes }),
+  linkHost: false,
+  setLinkHost: (linkHost) => set({ linkHost }),
+  linkRequest: null,
+  requestLink: (measurementId) => set({ linkRequest: { measurementId, nonce: Date.now() } }),
+  clearLinkRequest: () => set({ linkRequest: null }),
 }));
 
 /** The citation to highlight in the viewer, or null. Hosts call this once. */

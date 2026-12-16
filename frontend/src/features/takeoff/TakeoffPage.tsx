@@ -54,7 +54,6 @@ import { aiApi } from '@/features/ai/api';
 import { hasLlmKey } from '@/features/ai-estimator/useAiReadiness';
 import { compareNames } from '@/shared/lib/collator';
 import { DesignOffer } from '@/modules/design/DesignOffer';
-import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 
 const TakeoffViewerModule = lazy(() => import('@/modules/pdf-takeoff/TakeoffViewerModule'));
 
@@ -2550,13 +2549,6 @@ export function TakeoffPage() {
           projectId={selectedProjectId}
           documents={serverDocuments ?? []}
           currentDocumentId={activeDocId}
-        />
-      )}
-      {activeDocId && (
-        <DocumentChatPanel
-          document={{ kind: 'pdf', id: activeDocId, page: Number(searchParams.get('page')) || 1 }}
-          floating
-          defaultOpen={false}
         />
       )}
       <ConfirmDialog {...confirmProps} />
