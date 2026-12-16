@@ -61,19 +61,25 @@ describe('useGanttTablePrefsStore', () => {
   it('persists and restores every preference', async () => {
     const first = await freshStore();
     const s = first.useGanttTablePrefsStore.getState();
-    s.toggleColumn('wbs');
+    s.toggleColumn('resources');
     s.setColumnWidth('name', 220);
     s.setTableWidth(480);
     expect(JSON.parse(localStorage.getItem(KEY) as string)).toEqual({
-      columns: ['wbs', 'name', 'start', 'end', 'duration', 'progress'],
+      columns: ['name', 'start', 'end', 'duration', 'progress', 'resources'],
       widths: { name: 220 },
       tableWidth: 480,
     });
     const second = await freshStore();
     const r = second.useGanttTablePrefsStore.getState();
-    expect(r.columns).toEqual(['wbs', 'name', 'start', 'end', 'duration', 'progress']);
+    expect(r.columns).toEqual(['name', 'start', 'end', 'duration', 'progress', 'resources']);
     expect(r.widths.name).toBe(220);
     expect(r.tableWidth).toBe(480);
+  });
+
+  it('leaves a column choice a person already saved as it is', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ columns: ['name', 'start', 'end', 'progress'], widths: {}, tableWidth: null }));
+    const { useGanttTablePrefsStore } = await freshStore();
+    expect(useGanttTablePrefsStore.getState().columns).toEqual(['name', 'start', 'end', 'progress']);
   });
 
   it('survives corrupt storage and unknown columns', async () => {

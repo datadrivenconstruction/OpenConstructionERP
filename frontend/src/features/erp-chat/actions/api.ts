@@ -87,12 +87,22 @@ export async function rejectChatAction(id: string, note?: string): Promise<ChatA
  * (a locked bill, a changed record) with the reason.
  */
 export async function applyChatActionsBatch(ids: string[]): Promise<ChatActionBatchResponse> {
-  const raw = await apiPost<{ items?: unknown[]; errors?: unknown[] }>(`/v1/erp_chat/actions/apply-batch/`, { ids });
-  const items = Array.isArray(raw?.items)
-    ? raw.items.filter(isChatAction).map((a) => normalizeChatAction(a))
-    : [];
+  const raw = await apiPost<unknown>(`/v1/erp_chat/actions/apply-batch/`, { ids });
+  return normalizeBatchResponse(raw);
+}
+
+/** Decline several proposals with one shared optional note; same response shape as apply-batch. */
+export async function rejectChatActionsBatch(ids: string[], note?: string): Promise<ChatActionBatchResponse> {
+  const trimmed = note?.trim();
+  const raw = await apiPost<unknown>(`/v1/erp_chat/actions/reject-batch/`, trimmed ? { ids, note: trimmed } : { ids });
+  return normalizeBatchResponse(raw);
+}
+
+function normalizeBatchResponse(rawIn: unknown): ChatActionBatchResponse {
+  const raw = (rawIn ?? {}) as { items?: unknown[]; errors?: unknown[] };
+  const items = Array.isArray(raw.items) ? raw.items.filter(isChatAction).map((a) => normalizeChatAction(a)) : [];
   const errors: ChatActionBatchError[] = [];
-  for (const e of Array.isArray(raw?.errors) ? raw.errors : []) {
+  for (const e of Array.isArray(raw.errors) ? raw.errors : []) {
     if (typeof e !== 'object' || e === null) continue;
     const r = e as Record<string, unknown>;
     if (typeof r.id !== 'string') continue;

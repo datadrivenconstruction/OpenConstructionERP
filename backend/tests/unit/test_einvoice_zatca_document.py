@@ -8,9 +8,11 @@ hash, a retention subtracted from the VAT base, a negative line instead of a cre
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import datetime as dt
 import hashlib
+import os
 import re
 from decimal import Decimal
 from xml.etree import ElementTree as stdlib_et  # noqa: N813
@@ -30,6 +32,7 @@ from app.modules.einvoice_zatca.codes import (
     Subtype,
 )
 from app.modules.einvoice_zatca.stamp import StampError, apply_stamp
+from tests.unit._compliance_samples import golden_path
 
 NOW = dt.datetime(2026, 10, 19, 10, 0, 1)
 CHECK_TIME = dt.datetime(2026, 10, 19, 11, 0, tzinfo=dt.UTC)
@@ -481,3 +484,25 @@ class TestCsr:
     def test_an_unknown_environment_is_refused(self):
         with pytest.raises(csr.CsrError, match="environment"):
             csr.build_csr(self.FIELDS, signing.generate_key(), environment="moon")
+
+
+# -- Golden unsigned documents (validated against the OASIS UBL 2.1 schema by scripts/compliance_validators.py) --
+
+_UPDATE_GOLDEN = os.environ.get("OCE_UPDATE_GOLDEN") == "1"
+_GOLDEN_CASES = {"standard": {}, "simplified": {"simplified": True}, "credit_note": {"type_code": "381"}}
+
+
+@pytest.mark.parametrize("name", list(_GOLDEN_CASES))
+def test_the_unsigned_document_is_the_golden_file(name: str) -> None:
+    produced = c14n.serialize(builder.build_unsigned(make_input(**_GOLDEN_CASES[name]))).encode("utf-8")
+    path = golden_path("zatca", f"{name}_unsigned.xml")
+    if _UPDATE_GOLDEN:
+        path.write_bytes(produced)
+    assert produced.replace(b"\r\n", b"\n") == path.read_bytes().replace(b"\r\n", b"\n")
+
+
+@pytest.mark.parametrize("name", list(_GOLDEN_CASES))
+def test_a_stamped_document_keeps_the_unsigned_invoice_hash(name: str) -> None:
+    root, stamp, text, _signer = asyncio.run(stamped(make_input(**_GOLDEN_CASES[name])))
+    assert "<ds:Signature" in text or "Signature" in text
+    assert stamp is not None

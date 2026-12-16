@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit_log import ActivityLog
-from app.modules.mcp.models import McpSettings
+from app.modules.mcp.models import McpSettings, McpTokenScope
 from app.modules.users.models import APIKey
 
 MCP_AUDIT_MODULE = "mcp"
@@ -36,6 +36,34 @@ class McpSettingsRepository:
             row = McpSettings(user_id=user_id)
             self.session.add(row)
             await self.session.flush()
+        return row
+
+
+class McpTokenScopeRepository:
+    """The role, project list and default stages of one token."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def get(self, token_id: uuid.UUID) -> McpTokenScope | None:
+        """The token's scope row, or None for a token issued before scopes existed."""
+        stmt = select(McpTokenScope).where(McpTokenScope.token_id == token_id)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def get_many(self, token_ids: list[uuid.UUID]) -> dict[uuid.UUID, McpTokenScope]:
+        """Scope rows for a set of tokens, by token id."""
+        if not token_ids:
+            return {}
+        stmt = select(McpTokenScope).where(McpTokenScope.token_id.in_(token_ids))
+        return {r.token_id: r for r in (await self.session.execute(stmt)).scalars().all()}
+
+    async def create(
+        self, token_id: uuid.UUID, *, agent_role: str, project_ids: list[str] | None, stages: list[str] | None
+    ) -> McpTokenScope:
+        """Store the scope of a freshly issued token."""
+        row = McpTokenScope(token_id=token_id, agent_role=agent_role, project_ids=project_ids, stages=stages)
+        self.session.add(row)
+        await self.session.flush()
         return row
 
 

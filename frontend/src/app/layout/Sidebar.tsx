@@ -285,6 +285,8 @@ export const ROUTE_BACKEND_MODULE: Record<string, string | readonly string[]> = 
   '/ai-agents': 'oe_ai_agents',
   '/ai-agents/catalogue': 'oe_ai_agents',
   '/document-assistant': 'oe_doc_assistant',
+  '/ai-agents/document': 'oe_doc_assistant',
+  '/ai-agents/rules': 'oe_agent_rules',
   '/project-skills': 'oe_project_skills',
   '/advisor': 'oe_ai',
   '/chat': 'oe_erp_chat',

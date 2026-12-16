@@ -948,35 +948,6 @@ def _check_de_type_code(inv: EInvoice) -> list[RuleViolation]:
     ]
 
 
-def _check_de_endpoints(inv: EInvoice) -> list[RuleViolation]:
-    """PEPPOL-EN16931-R010 and R020: BT-49 and BT-34, the electronic addresses.
-
-    XRechnung 3.0 inherits the Peppol rule that both parties name an endpoint,
-    and its validator refuses a document without them. The invoice email is the
-    usual one, so this asks for it where a person can type it.
-    """
-    out: list[RuleViolation] = []
-    if not (inv.buyer.endpoint or "").strip():
-        out.append(
-            RuleViolation(
-                "PEPPOL-EN16931-R010",
-                FATAL,
-                f"Add the buyer's electronic address (BT-49), usually an email address, {_BUYER_PARTY_HOME}.",
-                "BT-49",
-            )
-        )
-    if not (inv.seller.endpoint or "").strip():
-        out.append(
-            RuleViolation(
-                "PEPPOL-EN16931-R020",
-                FATAL,
-                f"Add the seller's electronic address (BT-34), usually an email address, {_SELLER_PARTY_HOME}.",
-                "BT-34",
-            )
-        )
-    return out
-
-
 def _check_de_iban(inv: EInvoice) -> list[RuleViolation]:
     """BR-DE-19: an account that is written as an IBAN must pass the mod-97 check, advisory.
 
@@ -1061,6 +1032,30 @@ def _check_de_preceding(inv: EInvoice) -> list[RuleViolation]:
 # are real gaps, not vacuous ones, and are tracked separately.
 
 
+def _check_endpoints(inv: EInvoice) -> list[RuleViolation]:
+    """PEPPOL-EN16931-R020 / R010: both parties need an electronic address.
+
+    XRechnung inherits the network rules, so BT-34 (seller) and BT-49 (buyer)
+    are mandatory. Nothing is guessed from the contact email: the address is a
+    routing endpoint the party has to state.
+    """
+    out: list[RuleViolation] = []
+    for rule, term, party, who, home in (
+        ("PEPPOL-EN16931-R020", "BT-34", inv.seller, "seller", _SELLER_PARTY_HOME),
+        ("PEPPOL-EN16931-R010", "BT-49", inv.buyer, "buyer", _BUYER_PARTY_HOME),
+    ):
+        if not (party.electronic_address or "").strip():
+            out.append(
+                RuleViolation(
+                    rule,
+                    FATAL,
+                    f"Add the {who} electronic address ({term}) {home}; the format requires it.",
+                    term,
+                )
+            )
+    return out
+
+
 def check_profile(inv: EInvoice, profile: Profile) -> list[RuleViolation]:
     """Rules a country or network flavour adds on top of EN 16931."""
     out: list[RuleViolation] = []
@@ -1074,7 +1069,7 @@ def check_profile(inv: EInvoice, profile: Profile) -> list[RuleViolation]:
         out += _check_de_payment_means(inv)
         out += _check_de_type_code(inv)
         out += _check_de_contact_shape(inv)
-        out += _check_de_endpoints(inv)
+        out += _check_endpoints(inv)
         out += _check_de_iban(inv)
         out += _check_de_service_date(inv)
         out += _check_de_preceding(inv)

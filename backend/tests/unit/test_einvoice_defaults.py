@@ -76,7 +76,7 @@ def _buyer() -> dict:
             "country_code": "DE",
             "postcode": "24103",
             "city": "Kiel",
-            "electronic_address": "einkauf@kiel.example",
+            "electronic_address": "einkauf@stadtwerke-kiel.example",
         },
         "buyer_reference": "991-01234-56",
     }

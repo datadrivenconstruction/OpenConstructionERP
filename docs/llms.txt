@@ -1,0 +1,25 @@
+# OpenConstructionERP documentation
+
+> Self-hosted open-source construction ERP (BOQ, takeoff, 4D schedule, 5D cost, tendering, documents). This file lists the documentation an AI agent needs to connect to a running server and work with it safely. Every write an agent makes is a proposal a person applies; agents act with exactly the user's permissions and project scope.
+
+## Connect an agent
+
+- [MCP endpoint](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/docs/api/mcp.md): streamable HTTP at `/api/v1/mcp`, token auth, tools, limits and audit
+- [npx bridge for stdio clients](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/packages/mcp-client/README.md): `npx -y openconstructionerp-mcp` with `OCERP_URL` and `OCERP_MCP_TOKEN`
+- [Partner REST API](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/docs/PARTNER_API.md)
+
+## Agents inside the ERP
+
+- Agent rules (`/agent-rules`): no-code trigger (event, schedule, manual) -> conditions on BOQ lines, RFIs, budget lines, submittals or change orders -> proposed tasks, risks, RFIs or BOQ updates. Versioned, dry run on the last N days, run history, whole-run rollback. API: `/api/v1/agent-rules/`.
+- Document agent (`/document-agent`): clauses (payment terms, retention, liquidated damages, change procedure, notice time bars, termination for convenience) and risk flags for one contract, specification or RFI. Every answer cites page + paragraph or table cell with a verified quote, otherwise it refuses. API: `/api/v1/doc-assistant/document-agent/{sources,analyze,ask}`.
+- Agent proposals (`/agent-proposals`): review queue for everything external agents propose, with provenance and evidence.
+
+## Install and run
+
+- [Install on Linux](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/docs/INSTALL_LINUX.md)
+- [Troubleshooting](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/docs/INSTALL_TROUBLESHOOTING.md)
+- [Full documentation page](https://openconstructionerp.com/docs)
+
+## Optional
+
+- [Repository overview for agents](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/llms.txt)

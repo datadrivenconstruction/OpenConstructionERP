@@ -45,13 +45,15 @@ def _invoice() -> dict:
                     "contact_name": "Anke Reimann",
                     "contact_phone": "+49 30 1234560",
                     "contact_email": "rechnung@baugmbh.example",
+                    "electronic_address": "rechnung@baugmbh.example",
                 },
                 "buyer": {
                     "name": "Stadt Beispiel",
                     "postcode": "12345",
                     "city": "Beispielstadt",
                     "country_code": "DE",
-                    "electronic_address": "einkauf@stadt.example",
+                    "electronic_address": "04011000-1234512345-06",
+                    "electronic_address_scheme": "0204",
                 },
                 "buyer_reference": "04011000-1234512345-06",
             }

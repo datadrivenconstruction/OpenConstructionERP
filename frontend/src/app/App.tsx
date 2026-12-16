@@ -136,6 +136,9 @@ const AdvisorPage = lazy(() =>
 const ERPChatPage = lazy(() =>
   import('@/features/erp-chat/full-page/ChatFullPage')
 );
+const AgentProposalsPage = lazy(() =>
+  import('@/features/agent-proposals/AgentProposalsPage')
+);
 const ERPChatAdminStatsPage = lazy(() =>
   import('@/features/erp-chat/AdminStatsPage')
 );
@@ -774,6 +777,12 @@ const AgentsPage = lazy(() =>
 );
 const ProjectAgentsPage = lazy(() =>
   import('@/features/ai-agents/ProjectAgentsPage').then((m) => ({ default: m.ProjectAgentsPage }))
+);
+const AgentRulesPage = lazy(() =>
+  import('@/features/agent-rules/AgentRulesPage').then((m) => ({ default: m.AgentRulesPage }))
+);
+const DocumentAgentPage = lazy(() =>
+  import('@/features/document-agent/DocumentAgentPage').then((m) => ({ default: m.DocumentAgentPage }))
 );
 const DocAssistantPage = lazy(() =>
   import('@/features/doc-assistant/DocAssistantPage').then((m) => ({ default: m.DocAssistantPage }))
@@ -1497,9 +1506,12 @@ export default function App() {
         <Route path="/ai-estimator" element={<P title="AI Estimate Builder"><AiEstimatorPage /></P>} />
         <Route path="/ai-agents" element={<P title="AI Agents"><AgentsPage /></P>} />
         <Route path="/ai-agents/catalogue" element={<P title="Project Agents"><ProjectAgentsPage /></P>} />
+        <Route path="/ai-agents/rules" element={<P title="Agent rules"><AgentRulesPage /></P>} />
+        <Route path="/ai-agents/document" element={<P title="Document agent"><DocumentAgentPage /></P>} />
         <Route path="/document-assistant" element={<P title="Document Assistant"><DocAssistantPage /></P>} />
         <Route path="/project-skills" element={<P title="Project Skills"><ProjectSkillsPage /></P>} />
         <Route path="/advisor" element={<P title="AI Cost Advisor"><AdvisorPage /></P>} />
+        <Route path="/ai-agents/proposals" element={<P title="Agent proposals"><AgentProposalsPage /></P>} />
         <Route path="/chat" element={<P title="AI Chat"><ERPChatPage /></P>} />
         <Route path="/chat/admin" element={<P title="Chat Observability"><ERPChatAdminStatsPage /></P>} />
         <Route path="/cad-takeoff" element={<Navigate to="/data-explorer" replace />} />

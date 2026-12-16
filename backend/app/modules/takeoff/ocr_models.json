@@ -1,0 +1,220 @@
+{
+ "license": "Apache-2.0",
+ "source": "PP-OCRv5 weights by the PaddleOCR authors (Apache-2.0); ONNX export by the RapidOCR project (Apache-2.0), release v3.10.0, hosted on ModelScope",
+ "models": [
+  {
+   "id": "det_ppocrv5_mobile",
+   "kind": "det",
+   "file": "det_ppocrv5_mobile.onnx",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx",
+   "sha256": "4d97c44a20d30a81aad087d6a396b08f786c4635742afc391f6621f5c6ae78ae",
+   "size": 4819576
+  },
+  {
+   "id": "cls_ppocrv5_mobile",
+   "kind": "cls",
+   "file": "cls_ppocrv5_mobile.onnx",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/cls/ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx",
+   "sha256": "54379ae5174d026780215fc748a7f31910dee36818e63d49e17dc598ecc82df7",
+   "size": 1018508
+  },
+  {
+   "id": "rec_latin_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_latin_ppocrv5_mobile.onnx",
+   "script": "latin",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "b20bd37c168a570f583afbc8cd7925603890efbcdc000a59e22c269d160b5f5a",
+   "size": 7904513,
+   "classes": 504
+  },
+  {
+   "id": "rec_latin_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_latin_ppocrv5_mobile.chars.json",
+   "script": "latin",
+   "sha256": "eb8d3d9db5b40f0f22a6b69838ee483f0d980c8d559477d33ccdea03cf9a1189",
+   "size": 2645
+  },
+  {
+   "id": "rec_eslav_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_eslav_ppocrv5_mobile.onnx",
+   "script": "eslav",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "08705d6721849b1347d26187f15a5e362c431963a2a62bfff4feac578c489aab",
+   "size": 7911802,
+   "classes": 519
+  },
+  {
+   "id": "rec_eslav_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_eslav_ppocrv5_mobile.chars.json",
+   "script": "eslav",
+   "sha256": "201d027c905c511cf056c85a9ad9e7c60eb04df2d588fe0058ace727202aa3be",
+   "size": 2704
+  },
+  {
+   "id": "rec_cyrillic_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_cyrillic_ppocrv5_mobile.onnx",
+   "script": "cyrillic",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "90f761b4bfcce0c8c561c0cb5c887b0971d3ec01c32164bdf7374a35b0982711",
+   "size": 8074092,
+   "classes": 852
+  },
+  {
+   "id": "rec_cyrillic_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_cyrillic_ppocrv5_mobile.chars.json",
+   "script": "cyrillic",
+   "sha256": "d7d6c3af9c00e9c040635721238a58508ad4f1bc04ca39e1beaeb36c77d9fd1a",
+   "size": 4488
+  },
+  {
+   "id": "rec_arabic_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_arabic_ppocrv5_mobile.onnx",
+   "script": "arabic",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "c1192e632d0baa9146ae5b756a0e635e3dc63c1733737ebfd1629e87144e9295",
+   "size": 8023828,
+   "classes": 749
+  },
+  {
+   "id": "rec_arabic_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_arabic_ppocrv5_mobile.chars.json",
+   "script": "arabic",
+   "sha256": "fb8518cf20a1c2461f991c0bdd2c4a4283651fd87f1968ed9434cf12587d22d1",
+   "size": 3870
+  },
+  {
+   "id": "rec_ch_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_ch_ppocrv5_mobile.onnx",
+   "script": "ch",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "5825fc7ebf84ae7a412be049820b4d86d77620f204a041697b0494669b1742c5",
+   "size": 16631306,
+   "classes": 18385
+  },
+  {
+   "id": "rec_ch_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_ch_ppocrv5_mobile.chars.json",
+   "script": "ch",
+   "sha256": "504ee9cb73814012578c05a0108249a68c6923abdc961534f557ac63c6ce58e3",
+   "size": 110785
+  },
+  {
+   "id": "rec_korean_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_korean_ppocrv5_mobile.onnx",
+   "script": "korean",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b",
+   "size": 13488748,
+   "classes": 11947
+  },
+  {
+   "id": "rec_korean_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_korean_ppocrv5_mobile.chars.json",
+   "script": "korean",
+   "sha256": "19202c63ebc100f1fd9a47befa29a9a00d21cfde77c9e82f6b21e02e8cfdacd8",
+   "size": 71348
+  },
+  {
+   "id": "rec_th_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_th_ppocrv5_mobile.onnx",
+   "script": "th",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "de541dd83161c241ff426f7ecfd602a0ba77d686cf3ab9a6c255ea82fd08006e",
+   "size": 7915294,
+   "classes": 526
+  },
+  {
+   "id": "rec_th_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_th_ppocrv5_mobile.chars.json",
+   "script": "th",
+   "sha256": "7fea4a8427034c7762f4854c76b6ba97dac773469e85d375b859f28d494a66d5",
+   "size": 2822
+  },
+  {
+   "id": "rec_el_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_el_ppocrv5_mobile.onnx",
+   "script": "el",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "b4368bccd557123c702b7549fee6cd1e94b581337d1c9b65310f109131542b7f",
+   "size": 7832350,
+   "classes": 356
+  },
+  {
+   "id": "rec_el_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_el_ppocrv5_mobile.chars.json",
+   "script": "el",
+   "sha256": "811cd8e8e5aaef5ff35d058c60f79ea012dc64bf24263b2031a0a05381af2b57",
+   "size": 1817
+  },
+  {
+   "id": "rec_devanagari_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_devanagari_ppocrv5_mobile.onnx",
+   "script": "devanagari",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "d6f0a906580e3fa6b324a318718f1f31f268b6ea8ef985f91c2012a37f52c91e",
+   "size": 7940361,
+   "classes": 570
+  },
+  {
+   "id": "rec_devanagari_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_devanagari_ppocrv5_mobile.chars.json",
+   "script": "devanagari",
+   "sha256": "10ac6cb2c404e0f4afb2c8ffa809a59530f484e28beb00aa91c4ce4555298ab1",
+   "size": 3086
+  },
+  {
+   "id": "rec_ta_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_ta_ppocrv5_mobile.onnx",
+   "script": "ta",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "a42448808b7dea87597336f12438935f40353f1949e8360acd9e06b4da21bfe1",
+   "size": 7909926,
+   "classes": 515
+  },
+  {
+   "id": "rec_ta_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_ta_ppocrv5_mobile.chars.json",
+   "script": "ta",
+   "sha256": "1fbc73ffdb6e545e75b00c5a1d36ed74bf776f370f8d67af2d7723e5eb060720",
+   "size": 2756
+  },
+  {
+   "id": "rec_te_ppocrv5_mobile",
+   "kind": "rec",
+   "file": "rec_te_ppocrv5_mobile.onnx",
+   "script": "te",
+   "upstream": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile.onnx",
+   "sha256": "a3690451b50028a09a3316a1274f7c05728151ea3f8fd392696397a7fefcbd92",
+   "size": 7923102,
+   "classes": 542
+  },
+  {
+   "id": "rec_te_ppocrv5_mobile_chars",
+   "kind": "chars",
+   "file": "rec_te_ppocrv5_mobile.chars.json",
+   "script": "te",
+   "sha256": "c83cde8dc3c365a9ae2e18bda12f9ee004a941d62bdede617258270cbfa528b7",
+   "size": 2918
+  }
+ ]
+}

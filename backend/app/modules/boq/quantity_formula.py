@@ -20,8 +20,8 @@ an intentionally MINIMAL grammar for v1:
 
     number literals, bare variable names, unary + / -, binary + - * /,
     parentheses, and the allow-listed pure functions ``round`` / ``min`` /
-    ``max`` (``round(x)``, ``round(x, n)``, ``min(a, b, ...)``,
-    ``max(a, b, ...)``). These three mirror the frontend grid engine
+    ``max`` / ``ceil`` / ``floor`` (``round(x)``, ``round(x, n)``,
+    ``min(a, b, ...)``, ``max(a, b, ...)``, ``ceil(x)``, ``floor(x)``). These mirror the frontend grid engine
     (``engine.ts``), so a per-element or assembly formula using them resolves
     on both sides; ``round`` uses banker-free half-up rounding on the
     non-negative quantity domain.
@@ -46,7 +46,7 @@ import ast
 import math
 import re
 from collections.abc import Mapping
-from decimal import ROUND_HALF_UP, Decimal, DivisionByZero, InvalidOperation
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal, DivisionByZero, InvalidOperation
 from typing import Any
 
 # Guardrails - a BOQ formula is a short arithmetic expression, never a program.
@@ -157,7 +157,7 @@ _ALLOWED_UNARYOPS = (ast.UAdd, ast.USub)
 # The only function calls a formula may contain. All are pure, total (given a
 # valid argument count) and Decimal-safe. Kept in lock-step with the frontend
 # grid engine so the same formula resolves identically on both sides.
-_ALLOWED_FUNCS = frozenset({"round", "min", "max"})
+_ALLOWED_FUNCS = frozenset({"round", "min", "max", "ceil", "floor"})
 
 
 def _strip_lead(expr: str) -> str:
@@ -212,13 +212,15 @@ def _check_safe(tree: ast.Expression) -> None:
             return
         if isinstance(node, ast.Call):
             if not isinstance(node.func, ast.Name) or node.func.id not in _ALLOWED_FUNCS:
-                raise FormulaSyntaxError("only round / min / max function calls are allowed")
+                raise FormulaSyntaxError("only round / min / max / ceil / floor function calls are allowed")
             if node.keywords:
                 raise FormulaSyntaxError("function keyword arguments are not allowed")
             name = node.func.id
             n_args = len(node.args)
             if name == "round" and n_args not in (1, 2):
                 raise FormulaSyntaxError("round takes 1 or 2 arguments")
+            if name in ("ceil", "floor") and n_args != 1:
+                raise FormulaSyntaxError(f"{name} takes exactly 1 argument")
             if name in ("min", "max") and n_args < 1:
                 raise FormulaSyntaxError(f"{name} needs at least one argument")
             for arg in node.args:
@@ -300,6 +302,10 @@ def _eval(node: ast.AST, variables: Mapping[str, Decimal], depth: int) -> Decima
                 return min(args)
             if name == "max":
                 return max(args)
+            if name == "ceil":
+                return args[0].to_integral_value(rounding=ROUND_CEILING)
+            if name == "floor":
+                return args[0].to_integral_value(rounding=ROUND_FLOOR)
             if name == "round":
                 ndigits = int(args[1]) if len(args) == 2 else 0
                 if ndigits < 0:

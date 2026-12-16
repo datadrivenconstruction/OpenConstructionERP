@@ -148,6 +148,8 @@ export interface ChatAction {
   batch_id: string | null;
   /** `chat` for the in-app assistant, `mcp` for an external AI client. */
   source: string;
+  /** Origin record of an agent proposal (actor, method, evidence, grounding, review); absent for chat. */
+  provenance?: Record<string, unknown> | null;
   /** `shapes` when the proposal carries geometry to draw on the document before it is accepted. */
   preview_kind?: 'fields' | 'shapes';
   /** Proposed shapes (preview kind `shapes`): `{id, type, page, points, value, unit, confidence, excluded}`. */
@@ -193,6 +195,12 @@ export interface ChatActionBatchError {
   code: string;
   message: string;
   message_key: string | null;
+}
+
+/** Body of POST reject-batch; one optional note is shared by every id. */
+export interface ChatActionBatchRejectRequest {
+  ids: string[];
+  note?: string;
 }
 
 export interface ChatActionBatchResponse {
@@ -367,6 +375,7 @@ export function normalizeChatAction(raw: ChatAction | Record<string, unknown>): 
     revert_hint: str(r.revert_hint),
     batch_id: str(r.batch_id),
     source: str(r.source) ?? 'chat',
+    provenance: isRecord(r.provenance) ? r.provenance : null,
     preview_kind: r.preview_kind === 'shapes' ? 'shapes' : 'fields',
     shapes: Array.isArray(r.shapes) ? r.shapes.filter(isRecord) : [],
     ai_provider: str(r.ai_provider),

@@ -139,13 +139,6 @@ class Party:
     contact_id_scheme: str | None = None  # e.g. Leitweg endpoint scheme
     electronic_address: str | None = None  # BT-34 / BT-49 (Peppol endpoint)
 
-    @property
-    def endpoint(self) -> str | None:
-        """BT-34 / BT-49 as written: the address itself, else the contact email (scheme EM)."""
-        if self.electronic_address:
-            return self.electronic_address
-        return None if self.contact_id_scheme else self.contact_email
-
 
 @dataclass
 class EInvoiceLine:
@@ -210,6 +203,9 @@ class EInvoice:
     # ``line1``, ``city``, ``postcode``, ``subdivision``, ``country_code``.
     delivery_address: dict[str, str] | None = None
     due_date: str | None = None  # BT-9 (ISO)
+    delivery_date: str | None = None  # BT-72 actual delivery / performance date (ISO)
+    period_start: str | None = None  # BT-73 invoicing period start (ISO)
+    period_end: str | None = None  # BT-74 invoicing period end (ISO)
     payment_terms: str | None = None  # BT-20
     prepaid_amount: Decimal = Decimal("0")  # BT-113
     note: str | None = None  # BT-22
@@ -229,9 +225,6 @@ class EInvoice:
     # is an inference rather than a statement. Defaults to True so a
     # hand-assembled invoice is taken at its word.
     vat_declared: bool = True
-    delivery_date: str | None = None  # BT-72 (ISO)
-    period_start: str | None = None  # BT-73
-    period_end: str | None = None  # BT-74
     preceding_invoices: list[PrecedingInvoice] = field(default_factory=list)  # BG-3
 
 
@@ -374,9 +367,9 @@ def _party(parent: ET.Element, tag_local: str, p: Party) -> None:
     # BT-34 / BT-49, and only once. The contact email is BT-43 and now lives in
     # the group above; writing it here as well produced a second
     # URIUniversalCommunication on a party where the term is 0..1.
-    if p.endpoint:
+    if p.electronic_address:
         comm = _sub(tp, "ram", "URIUniversalCommunication")
-        uri = _sub(comm, "ram", "URIID", p.endpoint)
+        uri = _sub(comm, "ram", "URIID", p.electronic_address)
         uri.set("schemeID", p.contact_id_scheme or "EM")
     if p.vat_id:
         reg = _sub(tp, "ram", "SpecifiedTaxRegistration")
@@ -413,8 +406,8 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
 
     # 1. ExchangedDocumentContext (guideline / profile)
     ctx = _sub(root, "rsm", "ExchangedDocumentContext")
-    # BT-23. The XRechnung CIUS demands it (PEPPOL-EN16931-R001); ZUGFeRD and
-    # plain EN 16931 do not carry one. It sits before the guideline in D16B.
+    # BT-23, first in the context: the CIUS rule set (PEPPOL-EN16931-R001)
+    # refuses a document that names no business process.
     if profile.profile_id:
         bp = _sub(ctx, "ram", "BusinessProcessSpecifiedDocumentContextParameter")
         _sub(bp, "ram", "ID", profile.profile_id)
@@ -485,10 +478,12 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
         ):
             if site.get(key):
                 _sub(addr, "ram", tag, site[key])
-
     if inv.delivery_date:
-        event = _sub(dlv, "ram", "ActualDeliverySupplyChainEvent")
-        _date_el(event, "ram", "OccurrenceDateTime", inv.delivery_date)
+        ev = _sub(dlv, "ram", "ActualDeliverySupplyChainEvent")
+        _date_el(ev, "ram", "OccurrenceDateTime", inv.delivery_date)
+    # A container with nothing in it is an empty element, which the network
+    # rules (PEPPOL-EN16931-R008) flag; the group itself is mandatory, so it
+    # stays and the empty case is the one a delivery date or site avoids.
 
     # 3d. Header settlement (currency, tax breakdown, payment, totals)
     stl = _sub(tx, "ram", "ApplicableHeaderTradeSettlement")
@@ -540,13 +535,12 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
             _sub(tax, "ram", "ExemptionReasonCode", grp.exemption_reason_code)
         _sub(tax, "ram", "RateApplicablePercent", _pct(grp.rate))
 
-    # BG-14, the performance period of a construction invoice (Leistungszeitraum).
     if inv.period_start or inv.period_end:
-        period = _sub(stl, "ram", "BillingSpecifiedPeriod")
+        per = _sub(stl, "ram", "BillingSpecifiedPeriod")
         if inv.period_start:
-            _date_el(period, "ram", "StartDateTime", inv.period_start)
+            _date_el(per, "ram", "StartDateTime", inv.period_start)
         if inv.period_end:
-            _date_el(period, "ram", "EndDateTime", inv.period_end)
+            _date_el(per, "ram", "EndDateTime", inv.period_end)
 
     if inv.due_date or inv.payment_terms:
         terms = _sub(stl, "ram", "SpecifiedTradePaymentTerms")

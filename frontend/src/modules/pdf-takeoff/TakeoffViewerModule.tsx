@@ -164,6 +164,7 @@ import {
   capThumbCache,
   countMeasurementsByPage,
 } from '../../features/takeoff/lib/takeoff-thumbnails';
+import { OcrReadAction, findPagesWithoutText, ocrDocKeyFor, searchItemsForPage, useOcrStoreVersion } from '../../features/takeoff/ocr';
 import {
   itemsFromTextContent,
   findMatchesInPage,
@@ -219,6 +220,15 @@ import {
 } from '../../features/takeoff/lib/takeoff-quantity';
 import type { WallOpening } from '../../features/takeoff/lib/takeoff-types';
 import { WallAreaPanel } from '../../features/takeoff/components/WallAreaPanel';
+import { SymbolReviewPanel } from '../../features/takeoff/components/SymbolReviewPanel';
+import { searchSymbols } from '../../features/takeoff/symbolSearchApi';
+import {
+  drawSymbolReview,
+  includedPoints,
+  startReview,
+  worstIncludedConfidence,
+  type SymbolReview,
+} from '../../features/takeoff/lib/symbol-review';
 import { AiTakeoffPanel } from '../../features/takeoff/ai/AiTakeoffPanel';
 import {
   defaultSectionId,
@@ -229,7 +239,11 @@ import {
 import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-drift';
 import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff-replicate';
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
+import { TakeoffMaterialsMount } from '../../features/takeoff/materials/TakeoffMaterialsMount';
 import { ScaleAutoDetect } from '../../features/takeoff/components/ScaleAutoDetect';
+import { ScheduleReaderDock } from '../../features/takeoff/schedules/ScheduleReaderDock';
+import { citesToMatches } from '../../features/takeoff/schedules/lib';
+import type { Cite as ScheduleCite } from '../../features/takeoff/schedules/types';
 import { ScaleCheckDialog } from '../../features/takeoff/components/ScaleCheckDialog';
 import { MeasurementConflictDialog } from '../../features/takeoff/components/MeasurementConflictDialog';
 import { useVectorSheet, useVectorSnap } from '../../features/takeoff/hooks/useVectorSnap';
@@ -793,6 +807,7 @@ export default function TakeoffViewerModule({
   /** per-page extracted+placed text items so re-searching never re-fetches a
    *  page's text layer. Cleared when the document changes. */
   const textLayerCacheRef = useRef<Map<number, TextItem[]>>(new Map());
+  const ocrVersion = useOcrStoreVersion();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Measurement state
@@ -951,6 +966,7 @@ export default function TakeoffViewerModule({
   /** The existing vertex the in-progress point is currently snapping to, in PDF
    *  units, or null. Drives the on-canvas snap ring cue. */
   const [snapPoint, setSnapPoint] = useState<Point | null>(null);
+  const [symbolReview, setSymbolReview] = useState<SymbolReview | null>(null);
 
   // Vector snap (PDF geometry) + scale intelligence. All logic lives in
   // features/takeoff; this block only wires the hooks to the viewer state.
@@ -1244,6 +1260,7 @@ export default function TakeoffViewerModule({
   // this id. Resolved below from the explicit prop or the download URL; null
   // for a freshly dropped local file (which then persists locally only).
   const [documentId, setDocumentId] = useState<string | null>(initialDocumentId ?? null);
+  const ocrDocKey = ocrDocKeyFor(documentId, pdfDoc);
   // Per-page text-layer audit (8.2.0). When a document was opened from the
   // server we fetch its metadata to learn how many pages came back with no
   // text layer (likely scanned drawings that need OCR) so the viewer can flag
@@ -1568,6 +1585,19 @@ export default function TakeoffViewerModule({
     })();
     return () => { cancelled = true; };
   }, [documentId]);
+
+  // A file that is not stored yet has no server verdict: probe its text layers here so the same banner and
+  // the OCR action work for a freshly dropped scan.
+  useEffect(() => {
+    if (documentId) return;
+    setNoTextLayer(null);
+    if (!pdfDoc) return;
+    const ac = new AbortController();
+    void findPagesWithoutText(pdfDoc, ac.signal).then((pages) => {
+      if (!ac.signal.aborted && pages.length > 0) setNoTextLayer({ count: pages.length, pages });
+    });
+    return () => ac.abort();
+  }, [documentId, pdfDoc]);
 
   /* ── Track the stable document UUID (issue #238) ──────────────────────
    * Measurement identity is projectId + this id, never the filename. The id
@@ -2691,6 +2721,7 @@ export default function TakeoffViewerModule({
     // on top of measurements. Boxes are in the same top-left PDF-unit space as
     // measurement points, so the same `* dpr * zoom` transform applies. The
     // active match is a stronger orange; the rest are a translucent yellow.
+    if (symbolReview) drawSymbolReview(ctx, symbolReview, currentPage, dpr, zoom);
     if (searchMatches.length > 0) {
       ctx.save();
       for (let k = 0; k < searchMatches.length; k++) {
@@ -2756,7 +2787,7 @@ export default function TakeoffViewerModule({
         nearest: t('takeoff.snap_nearest', { defaultValue: 'On line' }),
       });
     }
-  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, vectorHit, scaleHighlight, showLabels, showDimensions, renderNonce, groupColorMap]);
+  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, vectorHit, scaleHighlight, showLabels, showDimensions, renderNonce, groupColorMap, symbolReview]);
 
   /* ── Canvas click handler ────────────────────────────────────────── */
 
@@ -4217,7 +4248,8 @@ export default function TakeoffViewerModule({
               );
               textLayerCacheRef.current.set(n, items);
             }
-            const hits = findMatchesInPage(items, q, n, all.length);
+            // a scanned page has no text layer: search what the on-device reader found instead
+            const hits = findMatchesInPage(searchItemsForPage(items, ocrDocKey, n), q, n, all.length);
             for (const h of hits) {
               all.push(h);
               if (all.length >= FIND_MATCH_CAP) break;
@@ -4234,7 +4266,7 @@ export default function TakeoffViewerModule({
       })();
     }, 250);
     return () => { cancelled = true; window.clearTimeout(handle); };
-  }, [pdfDoc, searchOpen, searchQuery, totalPages]);
+  }, [pdfDoc, searchOpen, searchQuery, totalPages, ocrDocKey, ocrVersion]);
 
   /** Jump to (and highlight) a match: flip to its page if needed, frame its
    *  box with the existing zoom-to-box machinery, then apply the scroll once
@@ -4291,6 +4323,20 @@ export default function TakeoffViewerModule({
     },
     [searchMatches.length, activeMatchIdx, goToMatch],
   );
+
+  // Schedule reader: show cited cells / tags as find highlights and frame the first one.
+  const pendingCiteRef = useRef(false);
+  const citeOnSheet = useCallback((cites: ScheduleCite[]) => {
+    const m = citesToMatches(cites);
+    pendingCiteRef.current = m.length > 0;
+    setSearchMatches(m);
+    setActiveMatchIdx(m.length ? 0 : -1);
+  }, []);
+  useEffect(() => {
+    if (!pendingCiteRef.current || searchMatches.length === 0) return;
+    pendingCiteRef.current = false;
+    goToMatch(0);
+  }, [searchMatches, goToMatch]);
 
   /** Live readout (cursor coordinate + running / cumulative length) for the
    *  HUD shown while a linear / polygon measure tool is active. Null when no
@@ -5397,9 +5443,10 @@ export default function TakeoffViewerModule({
       }
       setCountSimilarBusy(true);
       try {
-        const result = await takeoffApi.similarSymbols(docId, currentPage, seed.x, seed.y);
+        const result = await searchSymbols(docId, currentPage, { click: [seed.x, seed.y] });
+        // The seed itself is the example the user clicked: it is always one of the hits.
         const hits = result.hits ?? [];
-        if (hits.length === 0) {
+        if (hits.length <= 1) {
           addToast({
             type: 'info',
             title: t('takeoff_viewer.count_similar.none_title', { defaultValue: 'No matching symbols' }),
@@ -5420,39 +5467,7 @@ export default function TakeoffViewerModule({
           });
           return;
         }
-        const points = hits.map((h) => ({ x: h.x, y: h.y }));
-        // The weakest match in the set, matching what the server stores: the
-        // count is only as trustworthy as its worst hit, and an average lets
-        // one bad match hide behind several good ones.
-        const worstConfidence = hits.reduce((lo, h) => Math.min(lo, h.confidence ?? 0), 1);
-        const suggestion: Measurement = {
-          id: `sug_${Date.now()}_cnt`,
-          // The whole hit set is one stored `proposed` row; keeping its id
-          // means accepting or rejecting the count is a server decision.
-          serverId: result.measurement_id ?? undefined,
-          type: 'count',
-          points,
-          value: points.length,
-          unit: 'pcs',
-          label: String(points.length),
-          annotation: nextAnnotation('count'),
-          page: currentPage,
-          group: activeGroup,
-          suggested: true,
-          confidence: Math.round(worstConfidence * 100) / 100,
-        };
-        setMeasurements((prev) => [...prev, suggestion]);
-        addToast({
-          type: 'success',
-          title: t('takeoff_viewer.count_similar.added_title', {
-            defaultValue: '{{n}} matching symbols counted',
-            n: points.length,
-          }),
-          message: t('takeoff_viewer.count_similar.added_msg', {
-            defaultValue:
-              'Review the highlighted symbols on the drawing, then accept or dismiss the count.',
-          }),
-        });
+        setSymbolReview(startReview(result));
       } catch (err) {
         addToast({
           type: 'error',
@@ -5469,6 +5484,37 @@ export default function TakeoffViewerModule({
   );
   // Keep the ref handleCanvasClick reads in sync with the latest closure.
   handleCountByExampleSeedRef.current = handleCountByExampleSeed;
+
+  /** Turn the kept candidates into ONE suggested count, which then follows the
+   *  ordinary accept / dismiss flow (nothing is stored before that). */
+  const applySymbolReview = useCallback(() => {
+    const review = symbolReview;
+    if (!review) return;
+    const points = includedPoints(review);
+    if (points.length === 0) return;
+    const suggestion: Measurement = {
+      id: `sug_${Date.now()}_cnt`,
+      type: 'count',
+      points,
+      value: points.length,
+      unit: 'pcs',
+      label: String(points.length),
+      annotation: nextAnnotation('count'),
+      page: review.page,
+      group: activeGroup,
+      suggested: true,
+      confidence: Math.round((worstIncludedConfidence(review) ?? 0) * 100) / 100,
+    };
+    setMeasurements((prev) => [...prev, suggestion]);
+    setSymbolReview(null);
+    addToast({
+      type: 'success',
+      title: t('takeoff_viewer.count_similar.added_title', { defaultValue: '{{n}} matching symbols counted', n: points.length }),
+      message: t('takeoff_viewer.count_similar.added_msg', {
+        defaultValue: 'Review the highlighted symbols on the drawing, then accept or dismiss the count.',
+      }),
+    });
+  }, [symbolReview, nextAnnotation, activeGroup, addToast, t]);
 
   /** Toggle the "Count similar" arm. Arming switches to the select tool (so a
    *  half-drawn shape never swallows the seed click) and prompts the user to
@@ -8017,6 +8063,14 @@ export default function TakeoffViewerModule({
                   </div>
                 )}
 
+                <TakeoffMaterialsMount
+                  measurement={selectedMeasurement}
+                  scale={scale}
+                  scaleForPageNo={(n) => scaleForPage(pageScales, n)}
+                  pdfDoc={pdfDoc}
+                  projectId={activeProjectId || docProjectId || undefined}
+                />
+
                 {/* Reported-quantity adjustments (issue #332 wave): slope /
                     pitch (area only), wastage %, and a typical multiplier. Each
                     defaults to its identity value, so an untouched measurement
@@ -8384,6 +8438,14 @@ export default function TakeoffViewerModule({
 
   return (
     <div className="relative flex flex-1 min-h-0 flex-col">
+      {symbolReview && (
+        <SymbolReviewPanel
+          review={symbolReview}
+          onChange={setSymbolReview}
+          onApply={applySymbolReview}
+          onCancel={() => setSymbolReview(null)}
+        />
+      )}
       {/* Opening a document: a skeleton in the shape of the workspace
           (toolbar, sheet, panel) so nothing jumps when it arrives. */}
       {!pdfDoc && isLoading && (
@@ -9364,6 +9426,16 @@ export default function TakeoffViewerModule({
                   <X size={14} />
                 </button>
               </div>
+            )}
+
+            {noTextLayer && noTextLayer.count > 0 && (
+              <OcrReadAction
+                className="mb-2"
+                documentId={documentId}
+                pdfDoc={pdfDoc}
+                page={currentPage}
+                scannedPages={noTextLayer.pages}
+              />
             )}
 
             {/* Non-scrolling positioning context for the canvas chrome (#354).
@@ -11032,6 +11104,15 @@ export default function TakeoffViewerModule({
               </div>
             </div>
           </aside>
+          {documentId && (
+            <ScheduleReaderDock
+              documentId={documentId}
+              projectId={activeProjectId || docProjectId}
+              currentPage={currentPage}
+              onGoToPage={setCurrentPage}
+              onCite={citeOnSheet}
+            />
+          )}
           </div>
         </div>
       )}

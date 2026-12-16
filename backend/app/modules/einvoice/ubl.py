@@ -101,9 +101,10 @@ def _iso_date(iso: str) -> str:
 def _party(parent: ET.Element, wrapper_local: str, p: Party) -> None:
     wrap = _sub(parent, "cac", wrapper_local)
     party = _sub(wrap, "cac", "Party")
-    if p.endpoint:
-        ep = _sub(party, "cbc", "EndpointID", p.endpoint)
-        # BR-62 / BR-63: the endpoint always names its scheme, EM (email) by default.
+    if p.electronic_address:
+        ep = _sub(party, "cbc", "EndpointID", p.electronic_address)
+        # BR-62 / BR-63: the endpoint always names its scheme; EM (e-mail) is
+        # the one the CII writer already defaults to.
         ep.set("schemeID", p.contact_id_scheme or "EM")
     pn = _sub(party, "cac", "PartyName")
     _sub(pn, "cbc", "Name", p.name)
@@ -184,13 +185,12 @@ def build_ubl_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     _sub(root, "cbc", "DocumentCurrencyCode", cur)
     if inv.buyer_reference:
         _sub(root, "cbc", "BuyerReference", inv.buyer_reference)
-    # BG-14, the performance period (Leistungszeitraum) of a construction invoice.
     if inv.period_start or inv.period_end:
-        period = _sub(root, "cac", "InvoicePeriod")
+        per = _sub(root, "cac", "InvoicePeriod")
         if inv.period_start:
-            _sub(period, "cbc", "StartDate", _iso_date(inv.period_start))
+            _sub(per, "cbc", "StartDate", _iso_date(inv.period_start))
         if inv.period_end:
-            _sub(period, "cbc", "EndDate", _iso_date(inv.period_end))
+            _sub(per, "cbc", "EndDate", _iso_date(inv.period_end))
     if inv.order_reference:
         oref = _sub(root, "cac", "OrderReference")
         _sub(oref, "cbc", "ID", inv.order_reference)

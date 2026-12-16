@@ -636,6 +636,7 @@ def _lancedb_status() -> dict[str, Any]:
                 "vectors_count": tbl.count_rows(),
                 "points_count": tbl.count_rows(),
                 "status": "ready",
+                "dimension": _lancedb_dimension(tbl),
             }
         else:
             info["cost_collection"] = None
@@ -1076,6 +1077,14 @@ def _backend() -> str:
     return get_settings().vector_backend
 
 
+def _lancedb_dimension(tbl: Any) -> int | None:
+    """Width of the ``vector`` column, or None if the table has none."""
+    try:
+        return int(tbl.schema.field("vector").type.list_size)
+    except Exception:  # noqa: BLE001 - absent or not a fixed-size list
+        return None
+
+
 def vector_status() -> dict[str, Any]:
     """Get vector DB status."""
     if _backend() == "qdrant":
@@ -1101,10 +1110,15 @@ def vector_status() -> dict[str, Any]:
                     except Exception:
                         count = 0
                 count = int(count or 0)
+                params = getattr(getattr(col, "config", None), "params", None)
+                vec = getattr(params, "vectors", None)
+                if isinstance(vec, dict):  # named vectors: take the first
+                    vec = next(iter(vec.values()), None)
                 info["cost_collection"] = {
                     "vectors_count": count,
                     "points_count": count,
                     "status": col.status.value if col.status else "unknown",
+                    "dimension": getattr(vec, "size", None),
                 }
             else:
                 info["cost_collection"] = None

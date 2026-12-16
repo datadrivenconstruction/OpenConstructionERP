@@ -48,7 +48,7 @@ export const GANTT_COLUMNS: readonly GanttColumnDef[] = [
   },
   { id: 'start', labelKey: 'gantt.start', defaultLabel: 'Start', defaultWidth: 70, minWidth: 56, maxWidth: 160, align: 'end' },
   { id: 'end', labelKey: 'gantt.end', defaultLabel: 'End', defaultWidth: 70, minWidth: 56, maxWidth: 160, align: 'end' },
-  { id: 'duration', labelKey: 'gantt.col_duration', defaultLabel: 'Days', defaultWidth: 48, minWidth: 36, maxWidth: 120, align: 'end' },
+  { id: 'duration', labelKey: 'gantt.col_duration', defaultLabel: 'Days', defaultWidth: 56, minWidth: 36, maxWidth: 120, align: 'end' },
   {
     id: 'predecessors',
     labelKey: 'gantt.col_predecessors',
