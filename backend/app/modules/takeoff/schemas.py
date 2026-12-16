@@ -320,6 +320,10 @@ class ScaleDetectionResponse(BaseModel):
     candidates: list[ScaleDetectionCandidate] = Field(default_factory=list)
     source: str = "text_layer"
     decision: ScaleDecisionOut | None = None
+    # Vision-model reading of the page (``ai_vision`` signals), when one ran.
+    vision: dict[str, Any] | None = None
+    # e.g. "no_ai_provider" when the vision layer was skipped.
+    notes: list[str] = Field(default_factory=list)
 
 
 # ── CAD quantity extraction schemas ──────────────────────────────────────

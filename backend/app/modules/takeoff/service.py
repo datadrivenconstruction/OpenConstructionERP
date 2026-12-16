@@ -2709,7 +2709,12 @@ class TakeoffService:
         )
 
     async def detect_scale_from_text(
-        self, doc_id: str, *, page: int | None = None, human_ratio: float | None = None
+        self,
+        doc_id: str,
+        *,
+        page: int | None = None,
+        human_ratio: float | None = None,
+        vision_call: Any | None = None,
     ) -> dict[str, Any]:
         """Detect an explicit drawing scale from a document's text layer.
 
@@ -2736,6 +2741,22 @@ class TakeoffService:
         decision, _page_ranked, _signals = _scale_detect.analyze_document(
             doc.page_data or [], page=page, human_ratio=human_ratio
         )
+        vision: dict[str, Any] | None = None
+        notes: list[str] = []
+        # The vision model is the last, paid layer: one page, only when the
+        # cheaper signals did not settle it, only with a configured provider.
+        if page is not None and decision.decision != "apply":
+            if vision_call is None:
+                notes.append("no_ai_provider")
+            else:
+                reading, extra = await self._vision_scale(doc_id, page, vision_call)
+                if reading is None:
+                    notes.append("ai_vision_unavailable")
+                else:
+                    vision = dataclasses.asdict(reading)
+                    decision, _page_ranked, _signals = _scale_detect.analyze_document(
+                        doc.page_data or [], page=page, human_ratio=human_ratio, extra_signals=extra
+                    )
 
         def _as_dict(c: _scale_detect.ScaleCandidate) -> dict[str, Any]:
             return {
@@ -2753,7 +2774,30 @@ class TakeoffService:
             "candidates": [_as_dict(c) for c in ranked],
             "source": "text_layer",
             "decision": dataclasses.asdict(decision),
+            "vision": vision,
+            "notes": notes,
         }
+
+    @staticmethod
+    async def _vision_scale(doc_id: str, page: int, call: Any) -> tuple[Any, list[Any]]:
+        """Render ``page`` and ask the vision model for its scale (see scale_vision)."""
+        from app.core import pdf_reader
+        from app.modules.takeoff import scale_vision
+
+        path = _find_existing_takeoff_pdf(doc_id)
+        if path is None:
+            return None, []
+        try:
+            pdf = pdf_reader.open_pdf(path.read_bytes())
+        except Exception:  # noqa: BLE001 - an unreadable file leaves the text decision as is
+            return None, []
+        try:
+            if page > len(pdf):
+                return None, []
+            image = scale_vision.page_image_b64(pdf[page - 1])
+        finally:
+            pdf.close()
+        return await scale_vision.read_page_scale(image, call, page)
 
     async def _persist_proposals(
         self,
