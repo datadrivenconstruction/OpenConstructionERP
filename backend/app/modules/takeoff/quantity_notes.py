@@ -34,22 +34,42 @@ _UNITS: dict[str, tuple[str, str, float]] = {
 
 # Bare "m" and "ft" are left out on purpose: they are dimension strings, not quantities.
 _UNIT_PATTERN = (
-    r"sq\.?\s?ft\.?|sq\.?\s?feet|sq\.?\s?yd\.?|sq\.?\s?m\.?|s\.f\.|sf|sy|ft²|ft2|sqft|sqm|qm|m²|m2"
-    r"|lin\.?\s?ft\.?|lineal\s+feet|linear\s+feet|l\.f\.|lf|lfm|lm|rm"
-    r"|cu\.?\s?yd\.?|c\.y\.|cy|cu\.?\s?m\.?|cbm|m³|m3"
+    r"sq\.?\s?ft\.?|sq\.?\s?feet|sq\.?\s?f\.?|sq\.?\s?yds?\.?|sq\.?\s?m\.?|s\.\s?f\.?|s\.\s?y\.?|sf|sy|ft²|ft2"
+    r"|sqft|sqf|sqm|qm|m²|m2"
+    r"|lin\.?\s?ft\.?|lineal\s+feet|linear\s+feet|l\.\s?f\.?|lf|lfm|lm|rm"
+    r"|cu\.?\s?yds?\.?|c\.\s?y\.?|cy|cu\.?\s?m\.?|cbm|m³|m3"
     r"|ea\.?|each|pcs|pc|nr|stk\.?|stck\.?"
 )
 _NUM = r"\d{1,3}(?:[,.]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?"
 _QTY_RE = re.compile(rf"(?<![\w.,/'])({_NUM})\s?({_UNIT_PATTERN})(?![\w²³])", re.IGNORECASE)
-_EXTRA_ALIASES = {
-    "sq feet": "ft2",
-    "sq yd": "yd2",
-    "lin ft": "ft",
-    "lineal feet": "ft",
-    "linear feet": "ft",
-    "l.f": "ft",
-    "s.f": "ft2",
-    "c.y": "yd3",
+# A unit alone on its own text run, for a number and unit split across runs or lines.
+_UNIT_ONLY_RE = re.compile(rf"^({_UNIT_PATTERN})(?![\w²³])", re.IGNORECASE)
+_NUM_ONLY_RE = re.compile(rf"^({_NUM})$")
+# Spellings compacted (lowercase, no dots or spaces) -> unit code; normalize_unit covers the rest.
+_COMPACT_ALIASES = {
+    "sqft": "ft2",
+    "sqf": "ft2",
+    "sqfeet": "ft2",
+    "sf": "ft2",
+    "sqyd": "yd2",
+    "sqyds": "yd2",
+    "sy": "yd2",
+    "sqm": "m2",
+    "qm": "m2",
+    "linft": "ft",
+    "linealfeet": "ft",
+    "linearfeet": "ft",
+    "lf": "ft",
+    "cuyd": "yd3",
+    "cuyds": "yd3",
+    "cy": "yd3",
+    "cum": "m3",
+    "cbm": "m3",
+    "ea": "pcs",
+    "each": "pcs",
+    "pc": "pcs",
+    "nr": "pcs",
+    "stk": "pcs",
     "stck": "pcs",
 }
 _TRIM = " \t:;,-=–()[]*#"
@@ -90,7 +110,7 @@ class _Line:
 
 def _platform_unit(raw: str) -> str | None:
     key = re.sub(r"\s+", " ", raw.strip().lower()).rstrip(".")
-    code = _EXTRA_ALIASES.get(key) or normalize_unit(re.sub(r"[.\s]+", " ", key).strip())
+    code = _COMPACT_ALIASES.get(re.sub(r"[.\s]+", "", key)) or normalize_unit(re.sub(r"[.\s]+", " ", key).strip())
     return code if code in _UNITS else None
 
 
@@ -139,27 +159,62 @@ def _has_letters(text: str) -> bool:
     return sum(ch.isalpha() for ch in text) >= 3
 
 
-def _label_above(lines: list[_Line], line: _Line) -> str:
-    """The nearest text line just above ``line`` that overlaps it horizontally."""
-    x0, y0, x1, _ = line.bbox
-    h = max(line.bbox[3] - y0, 1.0)
-    best: tuple[float, str] | None = None
+def _label_near(lines: list[_Line], line: _Line, *, below: bool = False, depth: int = 3) -> str:
+    """The label stacked just above (or below) ``line``: up to ``depth`` overlapping text lines."""
+    parts: list[str] = []
+    cur = line
+    for _ in range(depth):
+        found = _nearest_line(lines, cur, below=below)
+        if found is None:
+            break
+        cur, text = found
+        parts.append(text)
+    return " ".join(parts if below else reversed(parts))
+
+
+def _nearest_line(lines: list[_Line], line: _Line, *, below: bool) -> tuple[_Line, str] | None:
+    """The nearest text line just above (or below) ``line`` that overlaps it horizontally."""
+    x0, y0, x1, y1 = line.bbox
+    h = max(y1 - y0, 1.0)
+    best: tuple[float, _Line, str] | None = None
     for other in lines:
         if other is line:
             continue
-        ox0, _, ox1, oy1 = other.bbox
-        gap = y0 - oy1
+        ox0, oy0, ox1, oy1 = other.bbox
+        gap = oy0 - y1 if below else y0 - oy1
         if not (-0.2 * h <= gap <= 1.5 * h) or ox1 < x0 or ox0 > x1:
             continue
         text = _clean(other.text)
         if _has_letters(text) and not _QTY_RE.search(text) and (best is None or gap < best[0]):
-            best = (gap, text)
-    return best[1] if best else ""
+            best = (gap, other, text)
+    return (best[1], best[2]) if best else None
+
+
+def _join_split_quantities(lines: list[_Line]) -> list[_Line]:
+    """Join a number-only line with the unit that starts the line just below it ("375" / "SQF")."""
+    out: list[_Line] = []
+    used: set[int] = set()
+    for line in lines:
+        if id(line) in used:
+            continue
+        if _NUM_ONLY_RE.match(line.text.strip()):
+            x0, y0, x1, y1 = line.bbox
+            h = max(y1 - y0, 1.0)
+            for other in lines:
+                if other is line or id(other) in used:
+                    continue
+                ox0, oy0, ox1, _ = other.bbox
+                if 0 <= oy0 - y1 <= 1.0 * h and ox0 <= x1 and ox1 >= x0 and _UNIT_ONLY_RE.match(other.text.strip()):
+                    used.add(id(other))
+                    line = _Line([*line.words, *other.words])
+                    break
+        out.append(line)
+    return out
 
 
 def notes_from_words(page_no: int, words: list[tuple[float, float, float, float, str]]) -> list[QuantityNote]:
     """Quantity notes of one page from its displayed word boxes."""
-    lines = group_lines(words)
+    lines = _join_split_quantities(group_lines(words))
     out: list[QuantityNote] = []
     for line in lines:
         text = line.text
@@ -172,7 +227,7 @@ def notes_from_words(page_no: int, words: list[tuple[float, float, float, float,
             desc = _clean(_QTY_RE.sub(" ", text))
             confidence = 0.9
             if not _has_letters(desc):
-                desc = _label_above(lines, line)
+                desc = _label_near(lines, line) or _label_near(lines, line, below=True)
                 confidence = 0.75 if desc else 0.5
             if kind == "count" and not desc:
                 confidence = 0.4

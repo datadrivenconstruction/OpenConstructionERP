@@ -110,3 +110,55 @@ def test_pdf_page_rotated_270() -> None:
     assert 0 <= x0 < x1 <= 792
     assert 0 <= y0 < y1 <= 612
     assert x1 - x0 > y1 - y0  # reads horizontally on screen
+
+
+@pytest.mark.parametrize(
+    ("line", "qty", "unit"),
+    [
+        ("DRIVEWAY 375 SQF", 375.0, "ft2"),
+        ("DRIVEWAY 375 SQFT", 375.0, "ft2"),
+        ("DRIVEWAY 375 SQ. FT.", 375.0, "ft2"),
+        ("DRIVEWAY 375 S.F.", 375.0, "ft2"),
+        ("DRIVEWAY 1120 SQF", 1120.0, "ft2"),
+        ("SOD 40 SY", 40.0, "yd2"),
+        ("SOD 40 SQ YD", 40.0, "yd2"),
+        ("MULCH 6 C.Y.", 6.0, "yd3"),
+        ("EDGING 120 L.F.", 120.0, "ft"),
+        ("EDGING 120 LIN FT", 120.0, "ft"),
+        ("BOULDERS 4 EACH", 4.0, "pcs"),
+        ("BOULDERS 4 PCS", 4.0, "pcs"),
+        ("Rasen 120 m2", 120.0, "m2"),
+        ("Rasen 120 qm", 120.0, "m2"),
+    ],
+)
+def test_unit_spellings(line: str, qty: float, unit: str) -> None:
+    (n,) = notes_from_words(1, _words((100, 100, line)))
+    assert (n.quantity, n.unit) == (qty, unit)
+
+
+def test_description_from_the_line_below() -> None:
+    notes = notes_from_words(1, _words((100, 100, "375 SQF"), (100, 113, "DRIVEWAY CONCRETE")))
+    assert [(n.description, n.quantity) for n in notes] == [("DRIVEWAY CONCRETE", 375.0)]
+
+
+def test_number_and_unit_on_two_lines() -> None:
+    notes = notes_from_words(1, _words((100, 87, "DRIVEWAY"), (100, 100, "375"), (100, 113, "SQF")))
+    assert [(n.description, n.quantity, n.unit) for n in notes] == [("DRIVEWAY", 375.0, "ft2")]
+
+
+def test_pdf_page_rotated_270_label_above_sqf() -> None:
+    # Label run and quantity run, one line apart on screen once the page turns 270.
+    content = (
+        "BT /F1 10 Tf 0 -1 1 0 300 500 Tm (DEMO \\(E\\) DRIVEWAY CONCRETE) Tj ET\n"
+        "BT /F1 10 Tf 0 -1 1 0 288 500 Tm (375 SQF) Tj ET\n"
+    )
+    pdf = build_pdf([{"content": _text(72, 700, "GENERAL NOTES")}, {"content": content, "rotate": 270}])
+    (page,) = extract_quantity_notes(pdf)
+    assert page["page"] == 2
+    (note,) = page["notes"]
+    assert (note["description"], note["quantity"], note["unit"]) == ("DEMO (E) DRIVEWAY CONCRETE", 375.0, "ft2")
+
+
+def test_label_stacked_over_two_lines() -> None:
+    notes = notes_from_words(1, _words((100, 87, "DEMO (E) DRIVEWAY"), (100, 100, "CONCRETE"), (100, 113, "375 SQF")))
+    assert [n.description for n in notes] == ["DEMO (E) DRIVEWAY CONCRETE"]
