@@ -42208,6 +42208,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI-læsning af målestok mislykkedes. Kalibrer manuelt.",
     "takeoff.ai_scale_found": "AI læser målestokken som {{label}} ({{confidence}} % sikker)",
     "takeoff.ai_scale_sources": "Kilder: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Aflæs målestokken på denne side med AI",
     "takeoff_compare.change_added": "Tilføjet",
     "takeoff_compare.change_modified": "Ændret",
     "takeoff_compare.change_removed": "Fjernet",

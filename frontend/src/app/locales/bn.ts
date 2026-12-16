@@ -41045,6 +41045,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI দিয়ে স্কেল পড়া ব্যর্থ হয়েছে। ম্যানুয়ালি ক্যালিব্রেট করুন।",
     "takeoff.ai_scale_found": "AI স্কেলটি {{label}} পড়ছে ({{confidence}}% নিশ্চিত)",
     "takeoff.ai_scale_sources": "উৎস: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "এআই দিয়ে এই পৃষ্ঠার স্কেল পড়ুন",
     "takeoff_compare.change_added": "যোগ হয়েছে",
     "takeoff_compare.change_modified": "পরিবর্তিত",
     "takeoff_compare.change_removed": "সরানো হয়েছে",

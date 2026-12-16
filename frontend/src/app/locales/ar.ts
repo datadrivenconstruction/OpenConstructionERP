@@ -43091,6 +43091,7 @@ const resource = {
     "takeoff.ai_scale_error": "فشلت قراءة المقياس بالذكاء الاصطناعي. قم بالمعايرة يدويًا.",
     "takeoff.ai_scale_found": "يقرأ الذكاء الاصطناعي المقياس على أنه {{label}} (بثقة {{confidence}}%)",
     "takeoff.ai_scale_sources": "المصادر: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "اقرأ مقياس هذه الصفحة بالذكاء الاصطناعي",
     "takeoff_compare.change_added": "تمت الإضافة",
     "takeoff_compare.change_modified": "معدل",
     "takeoff_compare.change_removed": "تم الحذف",

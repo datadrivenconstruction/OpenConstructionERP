@@ -42145,6 +42145,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI-läsning av skala misslyckades. Kalibrera manuellt.",
     "takeoff.ai_scale_found": "AI läser skalan som {{label}} ({{confidence}} % säker)",
     "takeoff.ai_scale_sources": "Källor: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Läs skalan på den här sidan med AI",
     "takeoff_compare.change_added": "Tillagd",
     "takeoff_compare.change_modified": "Modifierad",
     "takeoff_compare.change_removed": "Borttagen",

@@ -42086,6 +42086,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI 讀取比例失敗，請手動校準。",
     "takeoff.ai_scale_found": "AI 讀取的比例為 {{label}}（信心 {{confidence}}%）",
     "takeoff.ai_scale_sources": "來源：{{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "用 AI 讀取本頁比例",
     "takeoff_compare.change_added": "已添加",
     "takeoff_compare.change_modified": "已修改",
     "takeoff_compare.change_removed": "已刪除",

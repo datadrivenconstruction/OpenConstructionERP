@@ -42122,6 +42122,7 @@ const resource = {
     "takeoff.ai_scale_error": "Schaal lezen met AI mislukt. Kalibreer handmatig.",
     "takeoff.ai_scale_found": "AI leest de schaal als {{label}} ({{confidence}}% zeker)",
     "takeoff.ai_scale_sources": "Bronnen: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Schaal van deze pagina met AI lezen",
     "takeoff_compare.change_added": "Toegevoegd",
     "takeoff_compare.change_modified": "Gewijzigd",
     "takeoff_compare.change_removed": "Verwijderd",

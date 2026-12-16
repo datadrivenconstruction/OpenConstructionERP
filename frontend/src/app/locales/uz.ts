@@ -42214,6 +42214,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI masshtabni oʻqiy olmadi. Qoʻlda kalibrlang.",
     "takeoff.ai_scale_found": "AI masshtabni {{label}} deb oʻqiydi ({{confidence}}% ishonch)",
     "takeoff.ai_scale_sources": "Manbalar: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Ushbu sahifa masshtabini sunʼiy intellekt bilan oʻqish",
     "takeoff_compare.change_added": "Qoʻshildi",
     "takeoff_compare.change_modified": "Oʻzgartirildi",
     "takeoff_compare.change_removed": "Olib tashlandi",

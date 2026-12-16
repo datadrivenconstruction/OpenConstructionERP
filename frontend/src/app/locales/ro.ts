@@ -42374,6 +42374,7 @@ const resource = {
     "takeoff.ai_scale_error": "Citirea scării cu AI a eșuat. Calibrați manual.",
     "takeoff.ai_scale_found": "AI citește scara ca {{label}} ({{confidence}}% sigur)",
     "takeoff.ai_scale_sources": "Surse: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Citește scara acestei pagini cu AI",
     "takeoff_compare.change_added": "Adăugat",
     "takeoff_compare.change_modified": "Modificat",
     "takeoff_compare.change_removed": "Eliminat",

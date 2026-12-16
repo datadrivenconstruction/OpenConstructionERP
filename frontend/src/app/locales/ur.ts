@@ -41154,6 +41154,7 @@ const resource = {
     "takeoff.ai_scale_error": "اے آئی سے پیمانہ پڑھنا ناکام رہا۔ دستی طور پر کیلیبریٹ کریں۔",
     "takeoff.ai_scale_found": "اے آئی پیمانہ {{label}} پڑھتا ہے ({{confidence}}% یقین)",
     "takeoff.ai_scale_sources": "ذرائع: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "اے آئی سے اس صفحے کا پیمانہ پڑھیں",
     "takeoff_compare.change_added": "شامل شدہ",
     "takeoff_compare.change_modified": "تبدیل شدہ",
     "takeoff_compare.change_removed": "ہٹایا گیا",

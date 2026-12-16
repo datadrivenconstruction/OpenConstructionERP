@@ -42199,6 +42199,7 @@ const resource = {
     "takeoff.ai_scale_error": "Четенето на мащаба с ИИ се провали. Калибрирайте ръчно.",
     "takeoff.ai_scale_found": "ИИ чете мащаба като {{label}} ({{confidence}}% сигурност)",
     "takeoff.ai_scale_sources": "Източници: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Разчетете мащаба на тази страница с ИИ",
     "takeoff_compare.change_added": "Добавено",
     "takeoff_compare.change_modified": "Модифицирано",
     "takeoff_compare.change_removed": "Премахнато",

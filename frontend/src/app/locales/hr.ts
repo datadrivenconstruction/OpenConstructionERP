@@ -42277,6 +42277,7 @@ const resource = {
     "takeoff.ai_scale_error": "Očitavanje mjerila AI-jem nije uspjelo. Kalibrirajte ručno.",
     "takeoff.ai_scale_found": "AI čita mjerilo kao {{label}} ({{confidence}}% siguran)",
     "takeoff.ai_scale_sources": "Izvori: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Očitaj mjerilo ove stranice pomoću AI-ja",
     "takeoff_compare.change_added": "Dodano",
     "takeoff_compare.change_modified": "Izmijenjeno",
     "takeoff_compare.change_removed": "Uklonjeno",

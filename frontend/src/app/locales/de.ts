@@ -42241,6 +42241,7 @@ const resource = {
     "takeoff.ai_scale_error": "KI-Maßstabserkennung fehlgeschlagen. Bitte manuell kalibrieren.",
     "takeoff.ai_scale_found": "KI liest den Maßstab als {{label}} ({{confidence}}% sicher)",
     "takeoff.ai_scale_sources": "Quellen: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Maßstab dieser Seite mit KI lesen",
     "takeoff_compare.change_added": "Hinzugefügt",
     "takeoff_compare.change_modified": "Geändert",
     "takeoff_compare.change_removed": "Entfernt",

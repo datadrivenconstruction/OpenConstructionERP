@@ -238,6 +238,7 @@ import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-d
 import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff-replicate';
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
 import { ScaleAutoDetect } from '../../features/takeoff/components/ScaleAutoDetect';
+import { AiScaleRead } from '../../features/takeoff/components/AiScaleRead';
 import { ScaleCheckDialog } from '../../features/takeoff/components/ScaleCheckDialog';
 import { MeasurementConflictDialog } from '../../features/takeoff/components/MeasurementConflictDialog';
 import { useVectorSheet, useVectorSnap } from '../../features/takeoff/hooks/useVectorSnap';
@@ -971,6 +972,7 @@ export default function TakeoffViewerModule({
   const [scaleCheckMode, setScaleCheckMode] = useState(false);
   const [scaleCheckPixels, setScaleCheckPixels] = useState(0);
   const [scaleHighlight, setScaleHighlight] = useState<ScaleBox | null>(null);
+  const [aiScaleOpen, setAiScaleOpen] = useState(false);
   const vectorSnap = useVectorSnap(pdfDoc, currentPage, vectorTool || settingScale);
   const vectorSnapRef = useRef(vectorSnap);
   vectorSnapRef.current = vectorSnap;
@@ -8924,6 +8926,19 @@ export default function TakeoffViewerModule({
                   <Ruler size={16} />
                 </button>
               </div>
+              {documentId && (
+                <button
+                  onClick={() => setAiScaleOpen((v) => !v)}
+                  className={`${tbBtn(aiScaleOpen)} relative`}
+                  title={t('takeoff.ai_scale_run', { defaultValue: 'Read scale with AI' })}
+                  aria-label={t('takeoff.ai_scale_run', { defaultValue: 'Read scale with AI' })}
+                  aria-pressed={aiScaleOpen}
+                  data-testid="ai-scale-toolbar"
+                >
+                  <Ruler size={16} />
+                  <Sparkles size={9} className="absolute right-0.5 top-0.5 text-purple-500" aria-hidden />
+                </button>
+              )}
               {isCalibrated && !calibrationMode && !settingScale && (
                 <button
                   onClick={handleStartCalibration}
@@ -9469,7 +9484,19 @@ export default function TakeoffViewerModule({
                 onCheckDimension={isCalibrated ? () => { setScaleCheckMode(true); setSettingScale(true); setScalePoints([]); } : undefined}
                 onCalibrateManually={handleStartCalibration}
                 onHighlight={setScaleHighlight}
+                hideAiRead={aiScaleOpen}
               />
+            )}
+            {documentId && aiScaleOpen && (
+              <div className="mb-2">
+                <AiScaleRead
+                  key={`ai-scale-${currentPage}`}
+                  documentId={documentId}
+                  pageNumber={currentPage}
+                  idleHint={t('takeoff.ai_scale_toolbar_hint', { defaultValue: 'Read the scale on this page with AI' })}
+                  onApply={(next) => { setScale(next); setScaleHighlight(null); setAiScaleOpen(false); }}
+                />
+              </div>
             )}
             {vectorSnap.hintPending && vectorSnap.status === 'ready' && vectorTool && (
               <div

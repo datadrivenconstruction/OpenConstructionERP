@@ -41961,6 +41961,7 @@ const resource = {
     "takeoff.ai_scale_error": "AIによる縮尺の読み取りに失敗しました。手動で校正してください。",
     "takeoff.ai_scale_found": "AIの読み取り結果: {{label}}(確信度 {{confidence}}%)",
     "takeoff.ai_scale_sources": "根拠: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "AIでこのページの縮尺を読み取る",
     "takeoff_compare.change_added": "追加されました",
     "takeoff_compare.change_modified": "変更されました",
     "takeoff_compare.change_removed": "削除されました",

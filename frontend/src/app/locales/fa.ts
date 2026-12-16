@@ -41094,6 +41094,7 @@ const resource = {
     "takeoff.ai_scale_error": "خواندن مقیاس با هوش مصنوعی ناموفق بود. دستی کالیبره کنید.",
     "takeoff.ai_scale_found": "هوش مصنوعی مقیاس را {{label}} می‌خواند ({{confidence}}٪ اطمینان)",
     "takeoff.ai_scale_sources": "منابع: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "خواندن مقیاس این صفحه با هوش مصنوعی",
     "takeoff_compare.change_added": "افزوده‌شده",
     "takeoff_compare.change_modified": "تغییریافته",
     "takeoff_compare.change_removed": "حذف‌شده",

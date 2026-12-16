@@ -42629,6 +42629,7 @@ const resource = {
     "takeoff.ai_scale_error": "Не удалось прочитать масштаб с ИИ. Откалибруйте вручную.",
     "takeoff.ai_scale_found": "ИИ читает масштаб как {{label}} (уверенность {{confidence}}%)",
     "takeoff.ai_scale_sources": "Источники: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Определить масштаб этой страницы с помощью ИИ",
     "takeoff_compare.change_added": "Добавлено",
     "takeoff_compare.change_modified": "Изменено",
     "takeoff_compare.change_removed": "Удалено",

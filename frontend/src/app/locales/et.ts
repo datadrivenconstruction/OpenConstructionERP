@@ -42057,6 +42057,7 @@ const resource = {
     "takeoff.ai_scale_error": "Mõõtkava lugemine ebaõnnestus. Kalibreeri käsitsi.",
     "takeoff.ai_scale_found": "Tehisintellekt loeb mõõtkavaks {{label}} ({{confidence}}% kindel)",
     "takeoff.ai_scale_sources": "Allikad: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Loe selle lehe mõõtkava tehisintellektiga",
     "takeoff_compare.change_added": "Lisatud",
     "takeoff_compare.change_modified": "Muudetud",
     "takeoff_compare.change_removed": "Eemaldatud",

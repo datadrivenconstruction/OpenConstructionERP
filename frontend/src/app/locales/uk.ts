@@ -50010,6 +50010,7 @@ const resource = {
     "takeoff.ai_scale_error": "Не вдалося прочитати масштаб за допомогою ШІ. Відкалібруйте вручну.",
     "takeoff.ai_scale_found": "ШІ читає масштаб як {{label}} (упевненість {{confidence}}%)",
     "takeoff.ai_scale_sources": "Джерела: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Визначити масштаб цієї сторінки за допомогою ШІ",
     "tax_withholding.expiry_future_few": "Закінчується через {{count}} дні.",
     "tax_withholding.expiry_future_many": "Закінчується через {{count}} днів.",
     "tax_withholding.expiry_past_few": "Закінчилося {{count}} дні тому.",

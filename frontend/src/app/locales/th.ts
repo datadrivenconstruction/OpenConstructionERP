@@ -41821,6 +41821,7 @@ const resource = {
     "takeoff.ai_scale_error": "อ่านมาตราส่วนด้วย AI ไม่สำเร็จ โปรดปรับเทียบเอง",
     "takeoff.ai_scale_found": "AI อ่านมาตราส่วนเป็น {{label}} (มั่นใจ {{confidence}}%)",
     "takeoff.ai_scale_sources": "แหล่งที่มา: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "อ่านมาตราส่วนของหน้านี้ด้วย AI",
     "takeoff_compare.change_added": "เพิ่มแล้ว",
     "takeoff_compare.change_modified": "ดัดแปลง",
     "takeoff_compare.change_removed": "ลบแล้ว",

@@ -41412,6 +41412,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI масштаб уншиж чадсангүй. Гараар тохируулна уу.",
     "takeoff.ai_scale_found": "AI масштабыг {{label}} гэж уншив ({{confidence}}% итгэлтэй)",
     "takeoff.ai_scale_sources": "Эх сурвалж: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Энэ хуудасны масштабыг AI-аар унших",
     "takeoff_compare.change_added": "Нэмэгдсэн",
     "takeoff_compare.change_modified": "Өөрчлөгдсөн",
     "takeoff_compare.change_removed": "Хасагдсан",

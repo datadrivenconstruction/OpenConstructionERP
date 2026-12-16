@@ -42644,6 +42644,7 @@ const resource = {
     "takeoff.ai_scale_error": "Yapay zekâ ile ölçek okuma başarısız. Elle kalibre edin.",
     "takeoff.ai_scale_found": "Yapay zekâ ölçeği {{label}} olarak okuyor (%{{confidence}} emin)",
     "takeoff.ai_scale_sources": "Kaynaklar: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Bu sayfanın ölçeğini yapay zekâ ile oku",
     "takeoff_compare.change_added": "Eklendi",
     "takeoff_compare.change_modified": "Değiştirildi",
     "takeoff_compare.change_removed": "Kaldırıldı",

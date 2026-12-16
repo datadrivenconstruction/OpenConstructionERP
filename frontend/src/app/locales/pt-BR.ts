@@ -39878,6 +39878,7 @@ const resource = {
     "takeoff.ai_scale_error": "A leitura da escala por IA falhou. Calibre manualmente.",
     "takeoff.ai_scale_found": "A IA lê a escala como {{label}} ({{confidence}}% de certeza)",
     "takeoff.ai_scale_sources": "Fontes: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Ler a escala desta página com IA",
     "takeoff_compare.change_added": "Adicionado",
     "takeoff_compare.change_modified": "Modificado",
     "takeoff_compare.change_removed": "Removido",

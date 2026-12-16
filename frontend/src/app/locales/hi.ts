@@ -41668,6 +41668,7 @@ const resource = {
     "takeoff.ai_scale_error": "AI से स्केल पढ़ना विफल रहा। मैन्युअल रूप से कैलिब्रेट करें।",
     "takeoff.ai_scale_found": "AI स्केल को {{label}} पढ़ता है ({{confidence}}% निश्चित)",
     "takeoff.ai_scale_sources": "स्रोत: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "एआई से इस पृष्ठ का स्केल पढ़ें",
     "takeoff_compare.change_added": "जोड़ा गया",
     "takeoff_compare.change_modified": "संशोधित",
     "takeoff_compare.change_removed": "हटाया गया",

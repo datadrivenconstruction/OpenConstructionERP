@@ -42278,6 +42278,7 @@ const resource = {
     "takeoff.ai_scale_error": "La lecture de l'échelle par l'IA a échoué. Calibrez manuellement.",
     "takeoff.ai_scale_found": "L'IA lit l'échelle {{label}} (sûre à {{confidence}} %)",
     "takeoff.ai_scale_sources": "Sources : {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Lire l'échelle de cette page avec l'IA",
     "takeoff_compare.change_added": "Ajouté",
     "takeoff_compare.change_modified": "Modifié",
     "takeoff_compare.change_removed": "Supprimé",

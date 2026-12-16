@@ -41686,6 +41686,7 @@ const resource = {
     "takeoff.ai_scale_error": "ЖИ масштабды окуй алган жок. Кол менен калибрлеңиз.",
     "takeoff.ai_scale_found": "ЖИ масштабды {{label}} деп окуйт ({{confidence}}% ишеним)",
     "takeoff.ai_scale_sources": "Булактар: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Бул беттин масштабын ЖИ менен окуу",
     "tendering.addendum.body_label": "Негизги бөлүгү",
     "tendering.addendum.create": "Толуктоо түзүү",
     "tendering.addendum.draft": "Долбоор",

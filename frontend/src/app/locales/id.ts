@@ -41851,6 +41851,7 @@ const resource = {
     "takeoff.ai_scale_error": "Pembacaan skala dengan AI gagal. Kalibrasi secara manual.",
     "takeoff.ai_scale_found": "AI membaca skala sebagai {{label}} ({{confidence}}% yakin)",
     "takeoff.ai_scale_sources": "Sumber: {{sources}}",
+    "takeoff.ai_scale_toolbar_hint": "Baca skala halaman ini dengan AI",
     "takeoff_compare.change_added": "Ditambahkan",
     "takeoff_compare.change_modified": "Diubah",
     "takeoff_compare.change_removed": "Dihapus",
