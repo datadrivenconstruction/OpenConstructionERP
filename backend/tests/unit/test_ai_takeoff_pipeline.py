@@ -57,7 +57,7 @@ class TestProfiles:
         doc = prof_mod.export_profiles(list(prof_mod.BUILTIN_PROFILES.values()))
         ok, bad = prof_mod.parse_import(json.loads(json.dumps(doc)))
         assert bad == {}
-        assert [p.key for p in ok] == ["landscape", "building"]
+        assert [p.key for p in ok] == list(prof_mod.BUILTIN_PROFILES)
         assert ok[0].classes[0].synonyms == prof_mod.LANDSCAPE.classes[0].synonyms
 
     def test_import_rejects_bad_profile_and_keeps_good_one(self) -> None:

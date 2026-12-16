@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.takeoff import ai_candidate_filter as cfilter
 from app.modules.takeoff import ai_pipeline as pipe
 from app.modules.takeoff import ai_profiles as profiles_mod
+from app.modules.takeoff import ai_run_config as runcfg
 from app.modules.takeoff.ai_profiles import RecognitionProfile
 from app.modules.takeoff.models import AiTakeoffRun, TakeoffMeasurement, TakeoffRecognitionProfile
 from app.modules.takeoff.repository import AiTakeoffRunRepository, MeasurementRepository, TakeoffRepository
@@ -40,10 +41,11 @@ _COLORS = {"area": "#10B981", "count": "#F59E0B", "distance": "#3B82F6"}
 class PipelineError(Exception):
     """A run could not start; ``code`` is a stable machine reason the router maps to HTTP."""
 
-    def __init__(self, code: str, status_code: int = 400) -> None:
+    def __init__(self, code: str, status_code: int = 400, params: dict[str, Any] | None = None) -> None:
         super().__init__(code)
         self.code = code
         self.status_code = status_code
+        self.params = params or {}
 
 
 class AiPipelineService:
@@ -156,8 +158,15 @@ class AiPipelineService:
         profile_key: str,
         scale_pixels_per_unit: float | None,
         user_id: str,
+        overrides: dict[str, Any] | None = None,
+        region: list[float] | None = None,
+        scale_source: str | None = None,
     ) -> AiTakeoffRun:
-        """Create the run record. The caller schedules :meth:`execute_run`."""
+        """Create the run record. The caller schedules :meth:`execute_run`.
+
+        ``overrides`` are what the person typed for this run on top of the profile; they are kept
+        on the run so every candidate can show which profile and which overrides produced it.
+        """
         prof = await self.get_profile(profile_key)
         if prof is None or not prof.enabled:
             raise PipelineError("profile_not_found", 404)
@@ -174,10 +183,89 @@ class AiPipelineService:
                 created_by=user_id,
                 status="queued",
                 scale_pixels_per_unit=scale_pixels_per_unit,
-                metadata_={"profile_key": prof.key, "pipeline": None, "quality": None},
+                metadata_={
+                    "profile_key": prof.key,
+                    "pipeline": None,
+                    "quality": None,
+                    "overrides": overrides or {},
+                    "region": region,
+                    "scale_source": scale_source or ("manual" if scale_pixels_per_unit else None),
+                },
             )
         )
         return run
+
+    async def start_runs(
+        self,
+        *,
+        project_id: uuid.UUID,
+        document_id: str,
+        profile_key: str | None,
+        page_scope: str | None,
+        current_page: int,
+        pages: list[int] | None,
+        manual_scales: dict[int, float | None],
+        user_id: str,
+        overrides: dict[str, Any] | None = None,
+        region: list[float] | None = None,
+        use_printed_scale: bool | None = None,
+    ) -> list[AiTakeoffRun]:
+        """One run per page in scope, each with its own scale; refused when a page is uncalibrated."""
+        from app.modules.ai import assistant_settings
+        from app.modules.takeoff.scale_detect import detect_scales_in_text
+
+        cfg = (await assistant_settings.load(self.session))["ai_takeoff"]
+        doc = await self.doc_repo.get_by_id(uuid.UUID(document_id))
+        if doc is None:
+            raise PipelineError("document_not_found", 404)
+        page_data = [p for p in (doc.page_data or []) if isinstance(p, dict)]
+        page_count = int(getattr(doc, "page_count", 0) or len(page_data) or 0)
+        try:
+            wanted = runcfg.resolve_pages(
+                page_scope or cfg["page_scope"], current=current_page, selected=pages, page_count=page_count
+            )
+            printed: dict[int, float | None] = {}
+            for i, pd in enumerate(page_data):
+                no = int(pd.get("page", i + 1) or i + 1)
+                found = detect_scales_in_text(str(pd.get("text") or ""), no)
+                printed[no] = max(found, key=lambda c: c.confidence).ratio if found else None
+            scales = runcfg.resolve_scales(
+                wanted,
+                manual=manual_scales,
+                printed_ratios=printed,
+                use_printed=cfg["use_printed_scale"] if use_printed_scale is None else use_printed_scale,
+                require_calibration=bool(cfg["require_calibration"]),
+            )
+        except runcfg.RunConfigError as exc:
+            raise PipelineError(exc.code, 422, params=exc.params) from exc
+        key = profile_key or cfg["default_profile_key"] or "landscape"
+        runs = []
+        for page in wanted:
+            runs.append(
+                await self.start_run(
+                    project_id=project_id,
+                    document_id=document_id,
+                    page=page,
+                    profile_key=key,
+                    scale_pixels_per_unit=scales[page],
+                    user_id=user_id,
+                    overrides=overrides,
+                    region=region,
+                    scale_source="manual" if manual_scales.get(page) else ("printed" if scales[page] else None),
+                )
+            )
+        return runs
+
+    async def effective_profile(self, prof: RecognitionProfile, meta: dict[str, Any]) -> RecognitionProfile:
+        """The profile with the run's overrides and the company's standing instructions."""
+        from app.modules.ai import assistant_settings
+
+        cfg = (await assistant_settings.load(self.session))["ai_takeoff"]
+        eff = runcfg.compose_prompt(runcfg.apply_overrides(prof, meta.get("overrides")), cfg["instructions"])
+        eff.min_confidence = max(float(eff.min_confidence), float(cfg["min_confidence"]))
+        if not eff.model:
+            eff.model = cfg["model"]
+        return eff
 
     async def _fail(self, run_id: uuid.UUID, reason: str, started: float, meta: dict[str, Any]) -> None:
         await self.run_repo.update_fields(
@@ -214,6 +302,8 @@ class AiPipelineService:
         if prof is None:
             await self._fail(run_id, "profile_not_found", started, meta)
             return
+        prof = await self.effective_profile(prof, meta)
+        tolerance = float((await self._takeoff_cfg())["label_tolerance_pct"])
 
         await self.run_repo.update_fields(run_id, status="rasterizing")
         try:
@@ -245,7 +335,7 @@ class AiPipelineService:
             if cap is not None and spent + est > cap:
                 provider_note = "cost_cap"
             else:
-                label_fn = label_call or self._make_label_fn(resolved)
+                label_fn = label_call or self._make_label_fn(resolved, prof.model)
                 image_b64 = page_data.get("png_b64")
 
         from app.modules.ai.ai_client import extract_json
@@ -281,7 +371,9 @@ class AiPipelineService:
         )
         filter_stats["unit_system"] = unit_system
         logger.info("ai takeoff run %s candidate filter: %s", run_id, filter_stats)
-        rows = self._build_rows(run, prof, result, page_data, user_id)
+        region = meta.get("region")
+        result.candidates = [c for c in result.candidates if runcfg.keep_candidate(c, prof, region)]
+        rows = self._build_rows(run, prof, result, page_data, user_id, tolerance=tolerance)
         if rows:
             await self.measurement_repo.create_bulk(rows)
 
@@ -326,6 +418,11 @@ class AiPipelineService:
         meta = (getattr(project, "metadata_", None) or {}) if project is not None else {}
         return "imperial" if meta.get("unit_system") == "imperial" else "metric"
 
+    async def _takeoff_cfg(self) -> dict[str, Any]:
+        from app.modules.ai import assistant_settings
+
+        return (await assistant_settings.load(self.session))["ai_takeoff"]
+
     @staticmethod
     def _cost_cap(resolved: Any) -> float | None:
         cap = getattr(resolved, "cost_cap_usd", None)
@@ -336,8 +433,12 @@ class AiPipelineService:
         return _takeoff_ai_max_cost_usd()
 
     @staticmethod
-    def _make_label_fn(resolved: Any):
+    def _make_label_fn(resolved: Any, model: str = ""):
         from app.modules.ai.ai_client import call_ai
+
+        kwargs = resolved.call_kwargs()
+        if model:
+            kwargs["model"] = model
 
         async def _fn(prompt: str, image_b64: str | None) -> tuple[str, int]:
             return await call_ai(
@@ -346,7 +447,7 @@ class AiPipelineService:
                 image_base64=image_b64,
                 image_media_type="image/png",
                 max_tokens=_MAX_TOKENS,
-                **resolved.call_kwargs(),
+                **kwargs,
             )
 
         return _fn
@@ -397,8 +498,12 @@ class AiPipelineService:
         result: pipe.PipelineResult,
         page_data: dict[str, Any],
         user_id: str,
+        *,
+        tolerance: float = 2.0,
     ) -> list[TakeoffMeasurement]:
         rows: list[TakeoffMeasurement] = []
+        run_meta = run.metadata_ if isinstance(run.metadata_, dict) else {}
+        provenance = {"profile_key": prof.key, "overrides": run_meta.get("overrides") or {}}
         for c in result.candidates:
             cls = prof.class_by_key(c.get("class_key"))
             kind = c["type"]
@@ -422,6 +527,18 @@ class AiPipelineService:
             if c.get("depth_m") is not None:
                 meta["depth_m"] = c["depth_m"]
                 meta["volume_m3"] = c.get("volume_m3")
+            vol = c.get("volume_m3") if c.get("depth_m") is not None else None
+            meta["review"] = runcfg.review_fields(
+                value_metric=vol if vol is not None else value,
+                kind="volume" if vol is not None else ("length" if kind == "distance" else kind),
+                cls=cls,
+                unit_system=prof.unit_system or "metric",
+                drawing_text=runcfg.text_inside(c.get("points") or [], page_data.get("words") or []) or c.get("label"),
+                tolerance_pct=tolerance,
+            )
+            meta["provenance"] = provenance
+            if cls is not None and (cls.boq_section or prof.default_boq_group):
+                meta["boq_section"] = cls.boq_section or prof.default_boq_group
             rows.append(
                 TakeoffMeasurement(
                     project_id=run.project_id,
@@ -562,3 +679,49 @@ class AiPipelineService:
         if run is not None:
             await self.run_repo.update_fields(run_id, status="undone", accepted_count=linked)
         return {"undone": undone, "kept_linked": linked}
+
+    async def send_to_boq(
+        self, run_id: uuid.UUID, *, boq_id: uuid.UUID, parent_id: uuid.UUID | None = None
+    ) -> dict[str, Any]:
+        """Each accepted, unlinked candidate becomes a BOQ position linked back to its measurement.
+
+        Goes through :meth:`TakeoffService.create_boq_position_from_measurement`, so the bill's own
+        lock, validation, event and audit apply exactly as for a position created by hand. The
+        quantity is restated in the unit the review showed (SF, LF, m2) when the bill takes it.
+        """
+        from fastapi import HTTPException
+
+        from app.modules.takeoff.schemas import CreateBoqPositionFromMeasurementRequest
+        from app.modules.takeoff.service import TakeoffService
+
+        service = TakeoffService(self.session)
+        created: list[dict[str, Any]] = []
+        skipped: list[dict[str, Any]] = []
+        for row in await self.run_rows(run_id):
+            if row.review_status != "confirmed" or row.linked_boq_position_id:
+                continue
+            meta = row.metadata_ if isinstance(row.metadata_, dict) else {}
+            unit = (meta.get("review") or {}).get("unit")
+            label = row.annotation or row.group_name
+            data = CreateBoqPositionFromMeasurementRequest(
+                boq_id=boq_id,
+                parent_id=parent_id,
+                description=label,
+                # The measurement holds an area or a length; a volume or count stays in its own unit.
+                unit=unit.lower() if unit in ("SF", "SY", "LF") else None,
+            )
+            try:
+                async with self.session.begin_nested():
+                    position, quantity, out_unit = await service.create_boq_position_from_measurement(row, data)
+            except HTTPException as exc:
+                skipped.append({"measurement_id": str(row.id), "reason": str(exc.detail)})
+                continue
+            created.append(
+                {
+                    "measurement_id": str(row.id),
+                    "position_id": str(position.id),
+                    "quantity": quantity,
+                    "unit": out_unit,
+                }
+            )
+        return {"created": created, "skipped": skipped}
