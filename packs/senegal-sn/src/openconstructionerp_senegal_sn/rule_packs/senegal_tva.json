@@ -1,0 +1,22 @@
+{
+  "rule_pack_id": "senegal_tva",
+  "name": "Senegalese TVA on construction, CFA franc rounding and invoice identifiers",
+  "name_fr": "TVA sénégalaise sur la construction, arrondi du franc CFA et mentions d'identification",
+  "standard": "Code général des impôts du Sénégal (loi 2012-31 du 31 décembre 2012), TVA; Directive 02/98/CM/UEMOA",
+  "jurisdiction": "SN",
+  "applies_to": ["estimate", "invoice", "validation"],
+  "review_status": "unconfirmed. Reference only. References written from the published instruments without re-reading the primary text; pending review by a Senegalese accountant.",
+  "scope_note": "The standard rate applies to construction works. The 10 percent reduced rate is carried for hotel and tourism services and is not a construction rate. Withholding at source on payments for services is not shipped: no primary text was read.",
+  "description": "TVA is 18 percent and a line of its own on the bill. In XOF an amount has no fractional part. An invoice names the seller's NINEA and RCCM. The UEMOA directive fixes a band of 15 to 20 percent for the standard rate and 5 to 10 percent for the reduced rate; Senegal's 18 and 10 sit inside it.",
+  "sources": [
+    "https://www.impotsetdomaines.gouv.sn/",
+    "https://www.uemoa.int/",
+    "https://www.bceao.int/"
+  ],
+  "enables_rule_ids": [
+    "senegal.tva_line_present",
+    "senegal.tva_rate_known",
+    "senegal.xof_whole_amounts"
+  ],
+  "regulator": "DGID (Direction générale des impôts et des domaines)"
+}

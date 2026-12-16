@@ -33,6 +33,8 @@ import {
   type NlBuildResult,
 } from './api';
 import { ClauseCitePicker, NormReferencesPanel } from '@/features/norms-registry';
+import { AiBadge } from '@/shared/ui/AiBadge';
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled';
 import { DslPreview } from './DslPreview';
 import { NlPatternHints } from './NlPatternHints';
 import { complianceGuide } from './complianceGuide';
@@ -53,6 +55,7 @@ export function NlRuleBuilderPanel() {
   const [text, setText] = useState('');
   const [lang, setLang] = useState<SupportedLang>('en');
   const [useAi, setUseAi] = useState(false);
+  const aiEnabled = useAiEnabled();
   const [result, setResult] = useState<NlBuildResult | null>(null);
 
   // Pattern catalogue is loaded once.
@@ -63,7 +66,7 @@ export function NlRuleBuilderPanel() {
   });
 
   const generate = useMutation({
-    mutationFn: () => parseNlToDsl({ text, lang, use_ai: useAi }),
+    mutationFn: () => parseNlToDsl({ text, lang, use_ai: useAi && aiEnabled }),
     onSuccess: (data) => {
       setResult(data);
       if (!data.dsl_yaml) {
@@ -257,7 +260,8 @@ export function NlRuleBuilderPanel() {
               <input
                 type="checkbox"
                 data-testid="nl-use-ai"
-                checked={useAi}
+                checked={useAi && aiEnabled}
+                disabled={!aiEnabled}
                 onChange={(e) => setUseAi(e.target.checked)}
               />
               {t('compliance.nl.use_ai', { defaultValue: 'Use AI fallback' })}
@@ -298,6 +302,7 @@ export function NlRuleBuilderPanel() {
                 <Badge variant={methodVariant} size="sm">
                   {methodLabel}
                 </Badge>
+                {result.used_method === 'ai' && <AiBadge kind="generated" />}
                 {confidencePct !== null && (
                   <Badge variant="neutral" size="sm">
                     {confidencePct}%

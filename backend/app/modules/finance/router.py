@@ -92,6 +92,7 @@ from app.modules.finance.einvoice_tr_schemas import TrEInvoiceFields
 from app.modules.finance.models import EVMSnapshot, Invoice, InvoiceLineItem, Payment, ProjectBudget
 from app.modules.finance.retention_ledger import RetentionRollup
 from app.modules.finance.schemas import (
+    INVOICE_CATEGORY_PATTERN,
     AccountStatementLineResponse,
     AccountStatementResponse,
     AgeingInvoiceLine,
@@ -441,6 +442,7 @@ async def list_invoices(
     project_id: uuid.UUID | None = Query(default=None),
     direction: str | None = Query(default=None),
     status: str | None = Query(default=None),
+    category: str | None = Query(default=None, pattern=INVOICE_CATEGORY_PATTERN),
     legal_entity_id: uuid.UUID | None = Query(default=None),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
@@ -458,6 +460,7 @@ async def list_invoices(
         project_ids=scope,
         direction=direction,
         invoice_status=status,
+        category=category,
         legal_entity_id=legal_entity_id,
         offset=offset,
         limit=limit,
@@ -658,6 +661,7 @@ def _render_invoices_xlsx(rows: list[tuple[Any, ...]]) -> io.BytesIO:
         "Tax",
         "Total",
         "Status",
+        "Category",
     ]
     for i, h in enumerate(headers, 1):
         cell = ws.cell(row=1, column=i, value=h)
@@ -678,7 +682,18 @@ def _render_invoices_xlsx(rows: list[tuple[Any, ...]]) -> io.BytesIO:
             return Decimal("0")
         return d if d.is_finite() else Decimal("0")
 
-    for row_idx, (number, direction, inv_date, due, contact, subtotal, tax, total, inv_status) in enumerate(rows, 2):
+    for row_idx, (
+        number,
+        direction,
+        inv_date,
+        due,
+        contact,
+        subtotal,
+        tax,
+        total,
+        inv_status,
+        inv_category,
+    ) in enumerate(rows, 2):
         ws.cell(row=row_idx, column=1, value=number)
         ws.cell(row=row_idx, column=2, value=direction)
         ws.cell(row=row_idx, column=3, value=inv_date)
@@ -688,6 +703,7 @@ def _render_invoices_xlsx(rows: list[tuple[Any, ...]]) -> io.BytesIO:
         ws.cell(row=row_idx, column=7, value=_safe_decimal(tax))
         ws.cell(row=row_idx, column=8, value=_safe_decimal(total))
         ws.cell(row=row_idx, column=9, value=inv_status)
+        ws.cell(row=row_idx, column=10, value=inv_category)
 
     # Company letterhead above the table; a no-op without a company profile.
     store_strings_as_text(ws)
@@ -711,6 +727,7 @@ async def export_invoices(
     _user_id: CurrentUserId,
     project_id: uuid.UUID = Query(...),
     direction: str | None = Query(default=None),
+    category: str | None = Query(default=None, pattern=INVOICE_CATEGORY_PATTERN),
     _perm: None = Depends(RequirePermission("finance.read")),
 ) -> StreamingResponse:
     """Export invoices for a project as Excel file."""
@@ -719,6 +736,8 @@ async def export_invoices(
     stmt = select(Invoice).where(Invoice.project_id == project_id)
     if direction:
         stmt = stmt.where(Invoice.invoice_direction == direction)
+    if category:
+        stmt = stmt.where(Invoice.category == category)
     stmt = stmt.limit(50000)
 
     result = await session.execute(stmt)
@@ -734,6 +753,7 @@ async def export_invoices(
             inv.tax_amount,
             inv.amount_total,
             inv.status,
+            inv.category or "",
         )
         for inv in items
     ]

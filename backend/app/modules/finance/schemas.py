@@ -144,6 +144,11 @@ class InvoiceLineItemCreate(BaseModel):
         return code
 
 
+# What an invoice bills for. Neutral across markets; a pack may label them.
+INVOICE_CATEGORIES: tuple[str, ...] = ("material", "equipment", "subcontractor", "other")
+INVOICE_CATEGORY_PATTERN = r"^(material|equipment|subcontractor|other)$"
+
+
 class InvoiceCreate(BaseModel):
     """Create a new invoice."""
 
@@ -181,6 +186,9 @@ class InvoiceCreate(BaseModel):
     status: str = Field(default="draft", max_length=50)
     payment_terms_days: str | None = Field(default=None, max_length=10)
     notes: str | None = Field(default=None, max_length=5000)
+    category: str | None = Field(default=None, pattern=INVOICE_CATEGORY_PATTERN, max_length=30)
+    # Documents-module ids of the supplier's scanned invoice, same project.
+    document_ids: list[UUID] = Field(default_factory=list, max_length=20)
     # The purchase order a supplier invoice bills against. Payable only; the
     # order must be on the same project and, when both name one, with the same
     # supplier. Optional: most small payables have no order behind them.
@@ -239,6 +247,9 @@ class InvoiceUpdate(BaseModel):
     status: str | None = Field(default=None, max_length=50)
     payment_terms_days: str | None = Field(default=None, max_length=10)
     notes: str | None = Field(default=None, max_length=5000)
+    category: str | None = Field(default=None, pattern=INVOICE_CATEGORY_PATTERN, max_length=30)
+    # Replaces the attached documents; send [] to detach all.
+    document_ids: list[UUID] | None = Field(default=None, max_length=20)
     # Send null to unlink the invoice from its purchase order.
     purchase_order_id: UUID | None = None
     # Send null to unlink the invoice from its subcontract agreement.
@@ -345,6 +356,8 @@ class InvoiceResponse(BaseModel):
     status: str = "draft"
     payment_terms_days: str | None = None
     notes: str | None = None
+    category: str | None = None
+    document_ids: list[UUID] = Field(default_factory=list)
     created_by: UUID | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     line_items: list[InvoiceLineItemResponse] = Field(default_factory=list)

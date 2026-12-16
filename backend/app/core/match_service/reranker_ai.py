@@ -171,8 +171,11 @@ async def rerank_top_k(
         return candidates, 0.0
 
     try:
-        from app.modules.ai.ai_client import call_ai, resolve_provider_and_key
+        from app.modules.ai.ai_client import ai_enabled, call_ai, resolve_provider_and_key
     except ImportError:  # pragma: no cover - defensive
+        return candidates, 0.0
+
+    if not ai_enabled():
         return candidates, 0.0
 
     try:

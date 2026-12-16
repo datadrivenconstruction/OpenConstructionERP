@@ -286,6 +286,15 @@ RULE_PACKS: dict[str, dict[str, Any]] = {
         "enforced_workflows": [WORKFLOW_CONTRACT_SIGNATURE],
         "rule_sets": ["boq_quality", "peru"],
     },
+    "sn_compliance": {
+        "id": "sn_compliance",
+        "name": "Senegal Compliance",
+        "description": "The TVA carried as a line of its own at the 18 percent standard or 10 percent reduced rate, "
+        "amounts in whole CFA francs, and DQE items numbered chapter.item, plus the universal quality baseline.",
+        "jurisdiction": "SN",
+        "enforced_workflows": [WORKFLOW_CONTRACT_SIGNATURE],
+        "rule_sets": ["boq_quality", "senegal"],
+    },
     # The three country packs of 2026-09. Each classifies against DIN 276, the
     # nearest hierarchy the product renders, and files every line under its own
     # national structure as well; the engine set is the country name, which is
@@ -524,6 +533,8 @@ PACK_BY_LABEL: dict[str, str] = {
     "japan": "jp_compliance",
     "peru": "pe_compliance",
     "perú": "pe_compliance",
+    "senegal": "sn_compliance",
+    "sénégal": "sn_compliance",
     "turkey": "tr_compliance",
     "türkiye": "tr_compliance",
     "romania": "ro_compliance",

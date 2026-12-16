@@ -105,6 +105,7 @@ from app.modules.costmodel.schemas import (
     BudgetLineResponse,
     BudgetLineUpdate,
     BudgetSummary,
+    BudgetSyncStatus,
     CashFlowData,
     CashFlowResponse,
     CommitmentGridResponse,
@@ -518,6 +519,30 @@ async def generate_budget(
 
     lines = await service.generate_budget_from_boq(project_id, boq_id)
     return [_budget_line_to_response(line) for line in lines]
+
+
+@router.get(
+    "/projects/{project_id}/5d/budget-sync-status/",
+    response_model=BudgetSyncStatus,
+    dependencies=[Depends(RequirePermission("costmodel.read"))],
+)
+async def budget_sync_status(
+    project_id: uuid.UUID,
+    _user_id: CurrentUserId,
+    session: SessionDep,
+    boq_id: uuid.UUID | None = Query(default=None, description="Bill to check; defaults to the project's latest."),
+    service: CostModelService = Depends(_get_service),
+) -> BudgetSyncStatus:
+    """Positions of the bill that have no budget line yet. Read-only: nothing is created."""
+    await verify_project_access(project_id, _user_id, session)
+    if boq_id is None:
+        boq_id = await service.pick_default_boq(project_id)
+        if boq_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No BOQ found for this project - create one first.",
+            )
+    return await service.budget_sync_status(project_id, boq_id)
 
 
 # ── Snapshots (EVM) ─────────────────────────────────────────────────────────

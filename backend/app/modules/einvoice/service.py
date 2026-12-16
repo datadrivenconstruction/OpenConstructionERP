@@ -26,6 +26,7 @@ from app.modules.einvoice.cii import (
     EInvoiceError,
     EInvoiceLine,
     Party,
+    PrecedingInvoice,
     TaxSubtotal,
     build_cii_xml,
     validate_rules,
@@ -117,6 +118,33 @@ def _resolve_type_code(invoice: dict[str, Any], ei: dict[str, Any]) -> str:
     if str(invoice.get("invoice_direction") or "").strip().lower() == "credit_note":
         return _CREDIT_NOTE_TYPE_CODE
     return _INVOICE_TYPE_CODE
+
+
+def _preceding_invoices(raw: Any) -> tuple[list[PrecedingInvoice], Decimal]:
+    """BG-3 references and the gross amount they deduct (feeds BT-113).
+
+    A final invoice (Schlussrechnung) states the whole performance and deducts
+    what earlier partial invoices already billed. Each entry names the invoice
+    (``number``, ``date``) and, when it is to be deducted, ``deducted_amount``,
+    the gross figure of that invoice. A credit note lists the invoice it
+    corrects the same way and leaves the amount out.
+    """
+    refs: list[PrecedingInvoice] = []
+    deducted = Decimal("0")
+    if not isinstance(raw, (list, tuple)):
+        return refs, deducted
+    for entry in raw:
+        if not isinstance(entry, Mapping):
+            continue
+        number = _clean(entry.get("number"))
+        if not number:
+            continue
+        refs.append(PrecedingInvoice(number=number, date=_clean(entry.get("date"))))
+        if entry.get("deducted_amount") not in (None, ""):
+            amount = _dec(entry.get("deducted_amount"))
+            if amount > 0:
+                deducted += amount
+    return refs, deducted
 
 
 def _clean(value: Any) -> str | None:
@@ -388,7 +416,8 @@ def build_einvoice(
     # rounding the difference then go opposite ways. This only becomes
     # reachable because BT-109 above is now exact - while the basis still
     # carried a fraction of its own it was cancelling the half by accident.
-    prepaid = (retention if retention > 0 else Decimal("0")).quantize(quantum, rounding=ROUND_HALF_UP)
+    preceding, deducted = _preceding_invoices(ei.get("preceding_invoices"))
+    prepaid = ((retention if retention > 0 else Decimal("0")) + deducted).quantize(quantum, rounding=ROUND_HALF_UP)
     due_payable = grand_total - prepaid
 
     type_code = _resolve_type_code(invoice, ei)
@@ -433,6 +462,7 @@ def build_einvoice(
             _dec(ei.get("tax_total_in_tax_currency")) if ei.get("tax_total_in_tax_currency") not in (None, "") else None
         ),
         vat_declared=vat_declared,
+        preceding_invoices=preceding,
     )
 
 

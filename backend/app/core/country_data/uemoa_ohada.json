@@ -1,0 +1,53 @@
+{
+  "_comment": "Regional data shared by the WAEMU/UEMOA member states and the OHADA treaty states: the XOF peg, the VAT directive bands, the SYSCOHADA account classes and the OHADA trade register number shape. Read by app/core/uemoa_ohada.py. A country pack (Senegal first) composes these with its own national rows; a neighbour pack adds only what differs. Every entry names its legal reference and carries review_status needs_expert_review: the references were written from the published instruments' titles and could not be re-read against the primary text in the session that wrote them.",
+  "schema": "oe.uemoa_ohada/1",
+  "read_date": "2026-12-15",
+  "uemoa": {
+    "members": ["BF", "BJ", "CI", "GW", "ML", "NE", "SN", "TG"],
+    "currency": "XOF",
+    "currency_name": "West African CFA franc (franc CFA BCEAO)",
+    "central_bank": "BCEAO (Banque Centrale des Etats de l'Afrique de l'Ouest)",
+    "minor_unit_digits": 0,
+    "peg": {
+      "xof_per_eur": "655.957",
+      "legal_reference": "Fixed parity of the CFA franc to the euro (655.957 XOF for 1 EUR) under the monetary cooperation agreement between France and the WAEMU states, taken over from the 1999 conversion of the French franc; Council Decision 98/683/EC (EU).",
+      "source_url": "https://www.bceao.int/",
+      "review_status": "needs_expert_review"
+    },
+    "vat_directive": {
+      "reference": "Directive no 02/98/CM/UEMOA of 22 December 1998 harmonising the member states' VAT legislation, as amended by the 2009 directive of the WAEMU Council of Ministers",
+      "standard_rate_band_pct": ["15", "20"],
+      "reduced_rate_band_pct": ["5", "10"],
+      "source_url": "https://www.uemoa.int/",
+      "review_status": "needs_expert_review",
+      "note": "The directive fixes a band, not a rate. The rate a country charges is in that country's tax code and tax seed rows."
+    }
+  },
+  "ohada": {
+    "members": ["BF", "BJ", "CD", "CF", "CG", "CI", "CM", "GA", "GN", "GQ", "GW", "KM", "ML", "NE", "SN", "TD", "TG"],
+    "syscohada": {
+      "legal_reference": "OHADA Uniform Act on Accounting Law and Financial Reporting (AUDCIF), revised 26 January 2017, applying to individual accounts from 1 January 2018 (SYSCOHADA revised)",
+      "source_url": "https://www.ohada.org/",
+      "review_status": "needs_expert_review",
+      "account_classes": {
+        "1": "Comptes de ressources durables",
+        "2": "Comptes d'actif immobilise",
+        "3": "Comptes de stocks",
+        "4": "Comptes de tiers",
+        "5": "Comptes de tresorerie",
+        "6": "Comptes de charges des activites ordinaires",
+        "7": "Comptes de produits des activites ordinaires",
+        "8": "Comptes des autres charges et des autres produits",
+        "9": "Comptes des engagements hors bilan et de comptabilite analytique de gestion"
+      }
+    },
+    "rccm": {
+      "label": "OHADA RCCM",
+      "pattern": "^[A-Z]{2}[A-Z]{2,4}\\d{4}[A-Z]\\d{1,7}$",
+      "example": "SN-DKR-2015-B-1234",
+      "legal_reference": "OHADA Uniform Act on General Commercial Law (AUDCG), registre du commerce et du credit mobilier (RCCM); number written country, registry city, year, letter, serial",
+      "source_url": "https://www.ohada.org/",
+      "review_status": "needs_expert_review"
+    }
+  }
+}

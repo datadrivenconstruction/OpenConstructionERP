@@ -1165,7 +1165,11 @@
     "boq_budget_no_positions": "Mängdförteckningen har inga poster: inget att budgetera.",
     "boq_fix_unit_rate_required": "En icke-negativ parameter 'unit_rate' krävs",
     "levy_code_taken": "En avgift med den här koden finns redan i katalogen.",
-    "role_required": "Den här åtgärden kräver rollen {role} eller högre"
+    "role_required": "Den här åtgärden kräver rollen {role} eller högre",
+    "file_type_not_allowed": "Filtypen är inte tillåten.",
+    "unknown_role": "Okänd roll {role}.",
+    "menu_not_found": "Företaget har ingen meny ännu.",
+    "menu_file_too_large": "Filen är för stor för att vara en meny."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -3187,6 +3191,24 @@
     "rate_limited": "Du har skickat för många AI-förfrågningar på kort tid. Vänta ungefär en minut och försök igen.",
     "provider_limit": "AI-tjänsten har nått sin användningsgräns för tillfället. Försök igen om några minuter; om det fortsätter, meddela din ERP-administratör.",
     "key_refused": "AI-leverantören nekade API-nyckeln som är sparad i dina inställningar. Öppna Inställningar > AI och kontrollera nyckeln."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "Fakturan saknar TVA-rad",
+      "suggestion": "Lägg till TVA som egen rad efter delsumman, 18 % för byggarbeten"
+    },
+    "tva_rate_known": {
+      "fail": "TVA-raden debiterar {percent} %, vilket varken är normalsatsen 18 % eller den sänkta satsen 10 %",
+      "suggestion": "Sätt TVA-raden till 18 %, eller 10 % där Code general des impots tillåter sänkt sats"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: beloppet {amount} har en decimaldel, men CFA-francen har ingen mindre enhet",
+      "suggestion": "Avrunda beloppet till ett helt antal franc"
+    },
+    "dqe_item_numbering": {
+      "fail": "Post {ordinal} är inte numrerad kapitel.post (till exempel 1.1 eller 2.3.1)",
+      "suggestion": "Numrera varje prissatt rad efter kapitel och post, så som ett DQE listar sina priser, till exempel 2.3"
+    }
   },
   "boq_pricing": {
     "buildup_has_resources": {

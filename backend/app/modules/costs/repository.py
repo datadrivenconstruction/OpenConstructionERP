@@ -230,6 +230,7 @@ def _apply_structured_filters(
     catalog_id: uuid.UUID | None = None,
     category: str | None = None,
     classification_path: str | None = None,
+    resource_type: str | None = None,
 ) -> Any:
     """The deterministic cost filters, shared by text search and the semantic prefilter."""
     if unit:
@@ -257,6 +258,14 @@ def _apply_structured_filters(
         else:
             # PostgreSQL: use the ->> operator via SQLAlchemy column subscript
             base = base.where(CostItem.classification["collection"].as_string() == category)
+
+    if resource_type:
+        from app.database import engine as _engine
+
+        if "sqlite" in str(_engine.url):
+            base = base.where(json_path_text(CostItem.classification, "$.resource_type") == resource_type)
+        else:
+            base = base.where(CostItem.classification["resource_type"].as_string() == resource_type)
 
     if classification_path:
         # Prefix-filter at every depth supplied. Empty middle segments
@@ -396,6 +405,7 @@ class CostItemRepository:
         source: str | None = None,
         region: str | None = None,
         category: str | None = None,
+        resource_type: str | None = None,
         classification_path: str | None = None,
         catalog_id: uuid.UUID | None = None,
         min_rate: Decimal | float | None = None,
@@ -498,6 +508,7 @@ class CostItemRepository:
             catalog_id=catalog_id,
             category=category,
             classification_path=classification_path,
+            resource_type=resource_type,
         )
 
         # Coerce to float for cross-dialect comparison - the rate column is
@@ -667,6 +678,7 @@ class CostItemRepository:
         catalog_id: uuid.UUID | None = None,
         category: str | None = None,
         classification_path: str | None = None,
+        resource_type: str | None = None,
     ) -> list[str]:
         """Ids of the active items a semantic search may rank, by the same filters as :meth:`search`."""
         stmt = _apply_structured_filters(
@@ -677,6 +689,7 @@ class CostItemRepository:
             catalog_id=catalog_id,
             category=category,
             classification_path=classification_path,
+            resource_type=resource_type,
         )
         return [str(row[0]) for row in (await self.session.execute(stmt)).all()]
 

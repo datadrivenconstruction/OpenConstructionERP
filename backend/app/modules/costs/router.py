@@ -93,6 +93,7 @@ from app.modules.costs.pricelist_router import router as pricelist_router
 from app.modules.costs.region_currency import REGION_CURRENCY
 from app.modules.costs.repository import synonym_text_predicate  # noqa: F401
 from app.modules.costs.resource_pricing import ResourcePriceService
+from app.modules.costs.resource_type import parse_resource_type
 from app.modules.costs.schemas import (
     BenchmarkRequest,
     BenchmarkResponse,
@@ -816,6 +817,10 @@ async def search_cost_items(
     category: str | None = Query(
         default=None, description="Filter by classification.collection (construction category)"
     ),
+    resource_type: str | None = Query(
+        default=None,
+        description="Filter by resource type: labor | material | equipment | subcontractor | other.",
+    ),
     classification_path: str | None = Query(
         default=None,
         description=(
@@ -915,6 +920,7 @@ async def search_cost_items(
         source=source,
         region=region,
         category=category,
+        resource_type=_query_str(resource_type),
         classification_path=classification_path,
         catalog_id=catalog_id,
         min_rate=min_rate,
@@ -938,6 +944,7 @@ async def search_cost_items(
         and not name
         and not description
         and not category
+        and not resource_type
         and not classification_path
         and catalog_id is None
         and not unit
@@ -3723,6 +3730,7 @@ async def semantic_search(
     region: str | None = Query(default=None, description="Filter by region"),
     limit: int = Query(default=25, ge=1, le=500),
     category: str | None = Query(default=None, description="Filter by classification collection"),
+    resource_type: str | None = Query(default=None, description="Filter by resource type"),
     classification_path: str | None = Query(default=None, description="Slash-delimited classification prefix"),
     catalog_id: str | None = Query(default=None, description="Filter to one user-owned cost catalog"),
     unit: str | None = Query(default=None, description="Filter by unit"),
@@ -3753,6 +3761,7 @@ async def semantic_search(
     """
     filters = {
         "category": _query_str(category),
+        "resource_type": _query_str(resource_type),
         "classification_path": _query_str(classification_path),
         "unit": _query_str(unit),
         "source": _query_str(source),
@@ -4665,6 +4674,26 @@ _COST_COLUMN_ALIASES: dict[str, list[str]] = {
         "категория",
         "группа",
     ],
+    "resource_type": [
+        "resource type",
+        "resource_type",
+        "resourcetype",
+        "cost type",
+        "cost_type",
+        "costtype",
+        "type",
+        "kind",
+        "typ",
+        "kostenart",
+        "ressourcentyp",
+        "tipo",
+        "tipo de recurso",
+        "tipo risorsa",
+        "type de ressource",
+        "тип",
+        "тип ресурса",
+        "вид ресурса",
+    ],
 }
 
 # Canonical column keys the importer understands, in display order.
@@ -4675,6 +4704,7 @@ _COST_CANONICAL_COLUMNS: tuple[str, ...] = (
     "rate",
     "currency",
     "classification",
+    "resource_type",
 )
 
 
@@ -4823,6 +4853,22 @@ def _safe_float(value: Any, default: float = 0.0, *, dot_thousands: bool | None 
         return float(text)
     except (ValueError, TypeError):
         return default
+
+
+_MOJIBAKE_MARKS = ("\u00e2\u20ac", "\u00c3\u00a9", "\u00c3\u00bc", "\u00c3\u00b6", "\u00c3\u00a4", "\u00c2\u00b0")
+
+
+def _repair_mojibake(text: str) -> str:
+    """Undo UTF-8 text that was read as Windows-1252 once upstream (an em dash shown as a-circumflex + euro + quote).
+
+    Left unchanged unless the text carries a tell-tale pair and re-decoding is lossless.
+    """
+    if not any(mark in text for mark in _MOJIBAKE_MARKS):
+        return text
+    try:
+        return text.encode("cp1252").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return text
 
 
 def _cost_csv_encoding(content_bytes: bytes) -> str:
@@ -5506,6 +5552,7 @@ async def import_cost_file(
     # separator; a "1.234" the column cannot settle is imported as written and reported.
     rate_dot_convention = _rate_dot_convention(row.get("rate") for row in rows)
     ambiguous_rates: list[str] = []
+    unknown_types: dict[str, int] = {}
 
     # The import is ATOMIC, and this is where that is decided rather than
     # inherited. Nothing below commits: ``bulk_import`` adds and flushes, and
@@ -5530,7 +5577,7 @@ async def import_cost_file(
         for row_idx, row in enumerate(rows, start=2):
             try:
                 code = str(row.get("code", "")).strip()
-                description = str(row.get("description", "")).strip()
+                description = _repair_mojibake(str(row.get("description", "")).strip())
 
                 # Skip rows without both code and description
                 if not code and not description:
@@ -5589,6 +5636,16 @@ async def import_cost_file(
                 class_value = str(row.get("classification", "")).strip()
                 if class_value:
                     classification["code"] = class_value
+
+                # Resource type: labour / material / equipment from a "type" column.
+                # A value that names none is stored as material and reported.
+                raw_type = str(row.get("resource_type", "")).strip()
+                if raw_type:
+                    parsed_type = parse_resource_type(raw_type)
+                    if parsed_type is None:
+                        unknown_types[raw_type] = unknown_types.get(raw_type, 0) + 1
+                        parsed_type = "material"
+                    classification["resource_type"] = parsed_type
 
                 items_to_import.append(
                     CostItemCreate(
@@ -5702,6 +5759,21 @@ async def import_cost_file(
                 }
             ]
             if ambiguous_rates
+            else []
+        )
+        + (
+            [
+                {
+                    "code": "unknown_resource_type",
+                    "count": sum(unknown_types.values()),
+                    "examples": list(unknown_types)[:5],
+                    "message": (
+                        "Some type values are not labor, material, equipment, subcontractor or other. "
+                        "They were imported as material."
+                    ),
+                }
+            ]
+            if unknown_types
             else []
         ),
     }

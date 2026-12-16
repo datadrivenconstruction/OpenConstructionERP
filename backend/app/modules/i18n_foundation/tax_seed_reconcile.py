@@ -273,6 +273,9 @@ LINE_FIRST_SHIPPED: Final[dict[RateLine, str]] = {
     # Peru's IGV, 16 percent plus the 2 percent municipal promotion tax, at 18
     # percent since 2011-03-01 (Ley 29666).
     ("PE", "IGV"): "2026-10-22",
+    # Senegal's TVA, 18 percent standard and 10 percent reduced, since 2013.
+    ("SN", "TVA"): "2026-12-15",
+    ("SN", "TVA_RED"): "2026-12-15",
 }
 
 #: Rate lines another repair owns. Two repairs writing one line would each see

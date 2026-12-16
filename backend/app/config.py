@@ -329,6 +329,10 @@ class Settings(BaseSettings):
     # "ollama.internal,10.20.0.0/16") to lock AI provider URLs to a known set;
     # anything outside it is then rejected. Binds OE_AI_PROVIDER_ALLOWLIST.
     ai_provider_allowlist: str = ""
+    # Global AI kill switch. False refuses every AI call on the server (assistant,
+    # estimators, extraction, translation, voice) and the UI says AI is off.
+    # Binds OE_AI_ENABLED.
+    ai_enabled: bool = True
     # Internal hosts webhooks may reach (notification and integration webhooks).
     # Empty (default) refuses every loopback, private and other non-global
     # address. Set a comma-separated list of hostnames and/or CIDR ranges (e.g.

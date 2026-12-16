@@ -19,12 +19,12 @@ import {
   Loader2,
   Mic,
   Plus,
-  Sparkles,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
 import { Badge, Button, Card } from '@/shared/ui';
+import { AiBadge } from '@/shared/ui/AiBadge';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 import { deletePhoneLog, finalizePhoneLog, transcribeRecording } from './api';
@@ -363,14 +363,7 @@ export function RecordingProtocolCard({ projectId }: { projectId: string }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {proto?.ai_generated && (
-            <Badge variant="blue">
-              <span className="inline-flex items-center gap-1">
-                <Sparkles className="h-3 w-3" />
-                {t('phonelog.rec.ai_generated', { defaultValue: 'AI-drafted' })}
-              </span>
-            </Badge>
-          )}
+          {proto?.ai_generated && <AiBadge kind="generated" />}
           {confidencePct != null && (
             <Badge variant={confidencePct >= 66 ? 'success' : confidencePct >= 33 ? 'warning' : 'neutral'}>
               {t('phonelog.rec.confidence', { defaultValue: '{{percent}}% confidence', percent: confidencePct })}

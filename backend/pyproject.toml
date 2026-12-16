@@ -711,6 +711,7 @@ artifacts = ["app/scripts/flagship_assets/site_photos/*.jpg"]
 "../packs/south-africa/src" = "packs/south-africa/src"
 "../packs/spain-es/src" = "packs/spain-es/src"
 "../packs/sweden-se/src" = "packs/sweden-se/src"
+"../packs/senegal-sn/src" = "packs/senegal-sn/src"
 "../packs/switzerland-ch/src" = "packs/switzerland-ch/src"
 "../packs/peru-pe/src" = "packs/peru-pe/src"
 "../packs/turkey-tr/src" = "packs/turkey-tr/src"

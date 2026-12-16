@@ -1165,7 +1165,11 @@
     "boq_budget_no_positions": "Il computo non ha voci: niente da preventivare.",
     "boq_fix_unit_rate_required": "È richiesto un parametro 'unit_rate' non negativo",
     "levy_code_taken": "Nel catalogo esiste già un addebito con questo codice.",
-    "role_required": "Questa azione richiede il ruolo {role} o superiore"
+    "role_required": "Questa azione richiede il ruolo {role} o superiore",
+    "file_type_not_allowed": "Tipo di file non consentito.",
+    "unknown_role": "Ruolo sconosciuto {role}.",
+    "menu_not_found": "L'azienda non ha ancora un menu.",
+    "menu_file_too_large": "Il file è troppo grande per essere un menu."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -3187,6 +3191,24 @@
     "rate_limited": "Hai inviato troppe richieste IA in poco tempo. Attendi circa un minuto e riprova.",
     "provider_limit": "Il servizio IA ha raggiunto per ora il suo limite di utilizzo. Riprova tra qualche minuto; se continua a succedere, avvisa l'amministratore dell'ERP.",
     "key_refused": "Il fornitore di IA ha rifiutato la chiave API salvata nelle impostazioni. Apri Impostazioni > IA e controlla la chiave."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "La fattura non contiene alcuna riga TVA",
+      "suggestion": "Aggiungere la TVA come riga a sé dopo il subtotale, al 18 % per i lavori di costruzione"
+    },
+    "tva_rate_known": {
+      "fail": "La riga TVA applica il {percent} %, che non è né l'aliquota ordinaria del 18 % né quella ridotta del 10 %",
+      "suggestion": "Impostare la riga TVA al 18 %, oppure al 10 % dove il Code general des impots consente l'aliquota ridotta"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: l'importo {amount} ha una parte decimale, ma il franco CFA non ha sottounità",
+      "suggestion": "Arrotondare l'importo a un numero intero di franchi"
+    },
+    "dqe_item_numbering": {
+      "fail": "La voce {ordinal} non è numerata capitolo.voce (ad esempio 1.1 o 2.3.1)",
+      "suggestion": "Numerare ogni riga prezzata per capitolo e voce, come un DQE elenca i suoi prezzi, ad esempio 2.3"
+    }
   },
   "boq_pricing": {
     "buildup_has_resources": {

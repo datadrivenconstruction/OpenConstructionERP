@@ -31,7 +31,7 @@ from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -64,6 +64,7 @@ from app.modules.procurement.schemas import (
     POCancelRequest,
     POCreate,
     POInvoiceCreatedResponse,
+    POInvoiceCreateRequest,
     POItemRequirementsUpdate,
     POListResponse,
     POMatchStatusResponse,
@@ -617,6 +618,7 @@ async def create_invoice_from_po(
     user_id: CurrentUserId,
     session: SessionDep,
     force: bool = Query(False, alias="force"),
+    body: POInvoiceCreateRequest | None = Body(default=None),
     service: ProcurementService = Depends(_get_service),
 ) -> POInvoiceCreatedResponse:
     """Create a payable invoice pre-filled from PO line items.
@@ -698,6 +700,28 @@ async def create_invoice_from_po(
     # Generate invoice number from PO number
     invoice_number = f"INV-{po.po_number}"
 
+    attach_ids = [str(d) for d in (body.document_ids if body else [])]
+    if attach_ids:
+        from app.modules.documents.models import Document
+
+        found = {
+            str(i)
+            for i in (
+                await session.execute(
+                    select(Document.id).where(
+                        Document.id.in_([uuid.UUID(d) for d in attach_ids]), Document.project_id == po.project_id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        }
+        if found != set(attach_ids):
+            raise HTTPException(
+                status_code=422,
+                detail="document_ids reference documents that do not belong to this project.",
+            )
+
     po_items = po.items or []
     proposed_lines = [
         {
@@ -777,6 +801,8 @@ async def create_invoice_from_po(
                 amount_total=po.amount_total,
                 status="draft",
                 notes=f"Auto-created from PO {po.po_number}",
+                category=body.category if body else None,
+                document_ids=attach_ids,
                 created_by=user_id,
                 metadata_={
                     "source": "procurement",

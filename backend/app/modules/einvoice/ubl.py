@@ -194,6 +194,13 @@ def build_ubl_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     if inv.order_reference:
         oref = _sub(root, "cac", "OrderReference")
         _sub(oref, "cbc", "ID", inv.order_reference)
+    # BG-3: the partial invoices a final invoice deducts, or the one a credit note corrects.
+    for prev in inv.preceding_invoices:
+        billing = _sub(root, "cac", "BillingReference")
+        doc_ref = _sub(billing, "cac", "InvoiceDocumentReference")
+        _sub(doc_ref, "cbc", "ID", prev.number)
+        if prev.date:
+            _sub(doc_ref, "cbc", "IssueDate", _iso_date(prev.date))
     # BT-11. A UBL CreditNote has no ProjectReference element; it is left off there.
     if inv.project_reference and not credit:
         pref = _sub(root, "cac", "ProjectReference")

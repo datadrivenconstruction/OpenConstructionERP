@@ -160,6 +160,7 @@ describe('MeetingRecordingPanel', () => {
     });
     renderPanel();
     const confirmBtn = await screen.findByTestId('proposal-confirm-a1');
+    expect(screen.getByTestId('ai-badge')).toHaveTextContent('AI suggestion');
     expect(confirmBtn).toBeDisabled();
     expect(screen.getByTestId('proposal-problems-a1')).toHaveTextContent('Set a due date.');
     fireEvent.change(screen.getByTestId('proposal-due-a1'), { target: { value: '2026-10-30' } });

@@ -364,6 +364,7 @@ BUNDLE_MAP: dict[str, str] = {
     "office-tokyo": "commercial_rvt",
     "rc-structure-formwork": "commercial_rvt",
     "residential-budapest": "residential_ifc",
+    "residential-dakar": "residential_ifc",
     "residential-monterrey": "residential_ifc",
     "residential-moscow": "residential_ifc",
     "residential-regensburg": "residential_ifc",

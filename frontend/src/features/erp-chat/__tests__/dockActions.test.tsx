@@ -22,6 +22,7 @@ const chatApi = vi.hoisted(() => ({
   fetchSessionMessages: vi.fn(),
 }));
 vi.mock('../api', () => chatApi);
+vi.mock('@/shared/hooks/useAiEnabled', () => ({ useAiEnabled: () => true }));
 
 vi.mock('../actions/api', () => ({
   listChatActions: vi.fn(),

@@ -26,6 +26,8 @@ from app.core.decimal_types import FiniteDecimal
 from app.modules.costs.buildup import buildup_rate as _buildup_rate
 from app.modules.costs.hazards import hazards_in as _hazards_in
 from app.modules.costs.region_currency import REGION_CURRENCY
+from app.modules.costs.resource_type import normalize_classification as _normalize_classification
+from app.modules.costs.resource_type import resource_type_of as _resource_type_of
 
 # Round-7 audit (2026-05-24): money / rate / factor fields are exchanged as
 # strings on the wire so JSON's float bridge never silently rounds a
@@ -225,6 +227,11 @@ class CostItemCreate(BaseModel):
     def _canonicalize_components(cls, v: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return _canonicalize_components(v) or []
 
+    @field_validator("classification")
+    @classmethod
+    def _validate_resource_type(cls, v: dict[str, str]) -> dict[str, str]:
+        return _normalize_classification(v)
+
 
 class CostItemUpdate(BaseModel):
     """Update a cost item (all fields optional)."""
@@ -264,6 +271,11 @@ class CostItemUpdate(BaseModel):
     def _canonicalize_components(cls, v: list[dict[str, Any]] | None) -> list[dict[str, Any]] | None:
         return _canonicalize_components(v)
 
+    @field_validator("classification")
+    @classmethod
+    def _validate_resource_type(cls, v: dict[str, str] | None) -> dict[str, str] | None:
+        return None if v is None else _normalize_classification(v)
+
 
 # ── Response ───────────────────────────────────────────────────────────
 
@@ -301,6 +313,12 @@ class CostItemResponse(BaseModel):
     price_as_of: date | None = None
     created_at: datetime
     updated_at: datetime
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def resource_type(self) -> str | None:
+        """labor | material | equipment | subcontractor | other, from ``classification.resource_type``; None when unset."""
+        return _resource_type_of(self.classification)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -542,6 +560,10 @@ class CostSearchQuery(BaseModel):
     source: str | None = None
     region: str | None = Field(default=None, description="Filter by region (e.g. DE_BERLIN)")
     category: str | None = Field(default=None, description="Filter by classification.collection value")
+    resource_type: str | None = Field(
+        default=None,
+        description="Filter by resource type (labor | material | equipment | subcontractor | other).",
+    )
     classification_path: str | None = Field(
         default=None,
         description=(

@@ -374,7 +374,7 @@ const DEFAULT_DEMO = 'office-london';
 
 // ── CWICR Database definitions ──────────────────────────────────────────────
 
-interface CWICRDatabase {
+export interface CWICRDatabase {
   id: string;
   name: string;
   city: string;
@@ -383,7 +383,7 @@ interface CWICRDatabase {
   flagId: string;
 }
 
-const CWICR_DATABASES: CWICRDatabase[] = [
+export const CWICR_DATABASES: CWICRDatabase[] = [
   // Anglosphere
   { id: 'USA_USD', name: 'United States', city: 'New York', lang: 'English', currency: 'USD', flagId: 'us' },
   { id: 'UK_GBP', name: 'United Kingdom', city: 'London', lang: 'English', currency: 'GBP', flagId: 'gb' },
@@ -771,12 +771,14 @@ function bgStepDetail(step: string, detail: Record<string, unknown>): string | u
  *   continue), or ``false`` if the install failed before language was applied
  *   (apply step errored) so the caller can fall back to the step-by-step flow.
  */
-function startBackgroundReadyPackInstall(
+export function startBackgroundReadyPackInstall(
   slug: string,
   country: string,
   opts: {
     onLanguageReady: (locale: string) => void;
     demoCount?: number;
+    /** Which of the pack's cost regions to load; omitted loads all of them. */
+    costRegions?: string[];
   },
 ): Promise<boolean> {
   const store = useBackgroundInstallStore.getState();
@@ -847,7 +849,7 @@ function startBackgroundReadyPackInstall(
           finishLanguage(!applyFailed && evt.ok);
         }
       },
-      { demoCount: opts.demoCount ?? 2 },
+      { demoCount: opts.demoCount ?? 2, ...(opts.costRegions ? { costRegions: opts.costRegions } : {}) },
     ).catch(() => {
       // Transport failure: mark any still-running rows as errored and release
       // the caller so onboarding does not hang.

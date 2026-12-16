@@ -100,6 +100,15 @@ PROFILES: dict[str, Profile] = {
         region="DE",
         label="XRechnung 3.0",
     ),
+    "xrechnung_ubl": Profile(
+        "xrechnung_ubl",
+        "ubl",
+        XRECHNUNG,
+        profile_id=PEPPOL_PROFILE,
+        buyer_ref_required=True,
+        region="DE",
+        label="XRechnung 3.0 (UBL)",
+    ),
     # --- national Peppol CIUS (same EN 16931 model, own CustomizationID) ---
     "nlcius": Profile(
         "nlcius",
@@ -157,6 +166,9 @@ PROFILES: dict[str, Profile] = {
         label="SUNAT UBL 2.1 (factura electronica, unsigned)",
     ),
 }
+
+#: The profiles that carry the German CIUS (the BR-DE rule family).
+XRECHNUNG_PROFILES: frozenset[str] = frozenset({"xrechnung", "xrechnung_ubl"})
 
 SUPPORTED_PROFILES: tuple[str, ...] = tuple(PROFILES)
 

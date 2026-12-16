@@ -1165,7 +1165,11 @@
     "boq_budget_no_positions": "A költségvetési kiírásnak nincs tétele: nincs mit költségvetésbe venni.",
     "boq_fix_unit_rate_required": "Nem negatív 'unit_rate' paraméter szükséges",
     "levy_code_taken": "Ezzel a kóddal már van díj a katalógusban.",
-    "role_required": "Ehhez a művelethez {role} vagy magasabb szerepkör szükséges"
+    "role_required": "Ehhez a művelethez {role} vagy magasabb szerepkör szükséges",
+    "file_type_not_allowed": "Ez a fájltípus nem engedélyezett.",
+    "unknown_role": "Ismeretlen szerepkör: {role}.",
+    "menu_not_found": "A cégnek még nincs menüje.",
+    "menu_file_too_large": "A fájl túl nagy ahhoz, hogy menü legyen."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -3187,6 +3191,24 @@
     "rate_limited": "Rövid idő alatt túl sok MI-kérést küldött. Várjon körülbelül egy percet, majd próbálja újra.",
     "provider_limit": "Az MI-szolgáltatás egyelőre elérte a használati korlátját. Próbálja újra néhány perc múlva; ha továbbra is előfordul, szóljon az ERP-rendszergazdának.",
     "key_refused": "Az MI-szolgáltató elutasította a beállításaiban mentett API-kulcsot. Nyissa meg a Beállítások > MI menüt, és ellenőrizze a kulcsot."
+  },
+  "senegal": {
+    "tva_line_present": {
+      "fail": "A számlán nincs TVA-sor",
+      "suggestion": "Adja hozzá a TVA-t külön sorként a részösszeg után, építési munkákra 18 %"
+    },
+    "tva_rate_known": {
+      "fail": "A TVA-sor {percent} %-ot számít fel, ami sem a 18 %-os alapkulcs, sem a 10 %-os kedvezményes kulcs",
+      "suggestion": "Állítsa a TVA-sort 18 %-ra, vagy 10 %-ra, ahol a Code general des impots engedi a kedvezményes kulcsot"
+    },
+    "xof_whole_amounts": {
+      "fail": "{where}: a(z) {amount} összegnek van törtrésze, de a CFA-frank nem rendelkezik kisebb egységgel",
+      "suggestion": "Kerekítse az összeget egész frankra"
+    },
+    "dqe_item_numbering": {
+      "fail": "A(z) {ordinal}. tétel nincs fejezet.tétel formában számozva (például 1.1 vagy 2.3.1)",
+      "suggestion": "Számozza meg minden árazott sort fejezettel és tétellel, ahogy a DQE felsorolja az árait, például 2.3"
+    }
   },
   "boq_pricing": {
     "buildup_has_resources": {
