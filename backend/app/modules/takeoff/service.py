@@ -1507,6 +1507,59 @@ _PROPOSAL_GROUP_NAME = "AI takeoff"
 _PROPOSAL_GROUP_COLOR = "#0EA5E9"
 _PROPOSAL_UNIT_BY_TYPE = {"area": "m2", "distance": "m", "count": "pcs"}
 
+# Wall-clock budgets for whole-document scans; dense sets stop early and say so.
+_SYMBOL_SEARCH_BUDGET_S = 20.0
+_TAG_SEARCH_BUDGET_S = 20.0
+
+
+def _read_page_words(
+    file_path: Path, pages: list[int] | None, budget_s: float | None
+) -> tuple[list[tuple[int, list[tuple[float, float, float, float, str]]]], bool]:
+    """Words per 1-based page, stopping when the budget runs out (blocking)."""
+    import time  # noqa: PLC0415
+
+    from app.core import pdf_reader  # noqa: PLC0415
+
+    started = time.monotonic()
+    out: list[tuple[int, list[tuple[float, float, float, float, str]]]] = []
+    pdf = pdf_reader.open_pdf(file_path.read_bytes())
+    try:
+        wanted = pages or list(range(1, pdf.page_count + 1))
+        for i, page_no in enumerate(wanted):
+            if budget_s is not None and i and time.monotonic() - started > budget_s:
+                return out, True
+            out.append((page_no, pdf[page_no - 1].words()))
+    finally:
+        pdf.close()
+    return out, False
+
+
+def _match_seed_on_other_pages(
+    file_path: Path, seed_page: int, seed: dict[str, Any], budget_s: float
+) -> tuple[list[tuple[int, list[dict[str, Any]]]], bool]:
+    """Match a symbol signature on every page but the seed page (blocking)."""
+    import time  # noqa: PLC0415
+
+    from app.core import pdf_reader  # noqa: PLC0415
+    from app.modules.takeoff import recognize as _recognize  # noqa: PLC0415
+
+    started = time.monotonic()
+    out: list[tuple[int, list[dict[str, Any]]]] = []
+    pdf = pdf_reader.open_pdf(file_path.read_bytes())
+    try:
+        for idx in range(pdf.page_count):
+            page_no = idx + 1
+            if page_no == seed_page:
+                continue
+            if time.monotonic() - started > budget_s:
+                return out, True
+            hits = _recognize.find_symbols_like(pdf[idx].drawings(), seed)
+            if hits:
+                out.append((page_no, hits))
+    finally:
+        pdf.close()
+    return out, False
+
 
 def _measure_to_float(value: Any) -> float | None:
     """Coerce a ``Decimal``/number measurement to ``float`` or ``None``."""
@@ -2636,7 +2689,8 @@ class TakeoffService:
                     source="ai_takeoff",
                     confidence=cand.get("confidence"),
                     review_status="proposed",
-                    metadata_={"detector": detector, "reason": cand.get("reason")},
+                    annotation=cand.get("annotation"),
+                    metadata_={"detector": detector, "reason": cand.get("reason"), **(cand.get("metadata") or {})},
                     created_by=user_id,
                 )
             )
@@ -2837,8 +2891,13 @@ class TakeoffService:
         seed_y: float,
         *,
         user_id: str = "",
+        all_pages: bool = False,
     ) -> dict[str, Any]:
         """Find every symbol on a page matching the one under ``(seed_x, seed_y)``.
+
+        With ``all_pages`` the clicked symbol's signature is matched on every
+        other page too, inside a time budget; each page with hits gets its own
+        proposal and ``truncated`` says when the budget ran out.
 
         Seeded "count by example": the user clicks one symbol on the vector PDF
         page and this returns the centroids of all near-identical symbols so
@@ -2903,6 +2962,9 @@ class TakeoffService:
 
         result = _recognize.find_similar_symbols(drawings, seed_x, seed_y)
         result["page"] = page
+        seed = result.pop("seed", None)
+        result["other_pages"] = []
+        result["truncated"] = False
 
         hits = result.get("hits") or []
         if hits:
@@ -2928,7 +2990,159 @@ class TakeoffService:
                 user_id=user_id,
             )
             result["measurement_id"] = stored[0]["measurement_id"]
+
+        if all_pages and seed:
+            others, truncated = await asyncio.to_thread(
+                _match_seed_on_other_pages, file_path, page, seed, _SYMBOL_SEARCH_BUDGET_S
+            )
+            result["truncated"] = truncated
+            for other_page, other_hits in others:
+                stored = await self._persist_proposals(
+                    doc,
+                    other_page,
+                    [
+                        {
+                            "type": "count",
+                            "points": [{"x": h["x"], "y": h["y"]} for h in other_hits],
+                            "value": float(len(other_hits)),
+                            "count": len(other_hits),
+                            "confidence": round(min(float(h["confidence"]) for h in other_hits), 2),
+                            "reason": f"{len(other_hits)} symbols matching the one clicked on page {page}",
+                        }
+                    ],
+                    detector="similar_symbols",
+                    scale_pixels_per_unit=None,
+                    user_id=user_id,
+                )
+                result["other_pages"].append(
+                    {"page": other_page, "count": len(other_hits), "measurement_id": stored[0]["measurement_id"]}
+                )
         return result
+
+    async def count_text_tags(
+        self,
+        doc_id: str,
+        *,
+        pattern: str | None,
+        regex: bool,
+        pages: list[int] | None,
+        schedule_page: int | None,
+        schedule_rows: list[list[Any]] | None,
+        persist: bool,
+        user_id: str = "",
+    ) -> dict[str, Any]:
+        """Count text tags on the drawing, read a schedule and reconcile them.
+
+        With no pattern and a schedule, the schedule's own codes are counted,
+        which is what an estimator checking a planting or fixture schedule
+        wants. The schedule table's words are never counted as drawing tags.
+        With ``persist`` each tag lands as one ``proposed`` count row per page
+        annotated with the tag, so confirming it and sending it to a bill use
+        the ordinary review and create-BOQ-position paths (CLAUDE.md rule 7).
+        """
+        from app.modules.takeoff import tag_counts as _tags  # noqa: PLC0415
+
+        doc = await self.repo.get_by_id(uuid.UUID(doc_id))
+        if doc is None:
+            raise HTTPException(status_code=404, detail="Takeoff document not found")
+        if schedule_page is not None:
+            validate_page_for_document(doc, schedule_page)
+        for p in pages or []:
+            validate_page_for_document(doc, p)
+        file_path = self._stored_pdf_path(doc_id, doc)
+
+        try:
+            page_words, truncated = await asyncio.to_thread(_read_page_words, file_path, pages, _TAG_SEARCH_BUDGET_S)
+        except Exception:
+            logger.exception("takeoff.tag_counts failed to read doc %s", doc_id)
+            raise HTTPException(
+                status_code=422,
+                detail="Could not read this PDF. It may be corrupt or password-protected.",
+            ) from None
+
+        schedule = _tags.Schedule(rows=[])
+        exclude: dict[int, tuple[float, float, float, float]] = {}
+        if schedule_rows:
+            schedule = _tags.parse_schedule_rows(schedule_rows)
+        elif schedule_page is not None:
+            words = dict(page_words).get(schedule_page)
+            if words is None:
+                words_list, _ = await asyncio.to_thread(_read_page_words, file_path, [schedule_page], None)
+                words = words_list[0][1] if words_list else []
+            schedule = _tags.parse_schedule_words(words)
+            if schedule.bbox:
+                exclude[schedule_page] = schedule.bbox
+
+        query = pattern
+        use_regex = regex
+        if not (pattern or "").strip() and schedule.rows:
+            codes = sorted({r.code for r in schedule.rows}, key=len, reverse=True)
+            query = r"(?<![\w-])(?:" + "|".join(re.escape(c) for c in codes) + r")(?![\w-])"
+            use_regex = True
+        try:
+            compiled = _tags.compile_tag_pattern(query, regex=use_regex)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=f"Invalid tag pattern ({exc})") from None
+        counts = _tags.count_text_tags(page_words, compiled, exclude_boxes=exclude)
+
+        result: dict[str, Any] = {
+            "tags": [{"tag": c.tag, "count": c.count, "positions": c.positions, "measurement_ids": []} for c in counts],
+            "total": sum(c.count for c in counts),
+            "pages_searched": [p for p, _ in page_words],
+            "truncated": truncated,
+            "schedule": [
+                {
+                    "code": r.code,
+                    "quantity": None if r.quantity is None else str(r.quantity),
+                    "description": r.description,
+                }
+                for r in schedule.rows
+            ],
+            "reconciliation": _tags.reconcile(counts, schedule) if schedule.rows else [],
+        }
+
+        if persist and counts:
+            descriptions = {r.code: r.description for r in schedule.rows}
+            for entry, c in zip(result["tags"], counts, strict=True):
+                by_page: dict[int, list[dict[str, float | int]]] = {}
+                for pos in c.positions:
+                    by_page.setdefault(int(pos["page"]), []).append(pos)
+                for pg_no, positions in sorted(by_page.items()):
+                    label = f"{c.tag} {descriptions.get(c.tag, '')}".strip()
+                    stored = await self._persist_proposals(
+                        doc,
+                        pg_no,
+                        [
+                            {
+                                "type": "count",
+                                "points": [{"x": p["x"], "y": p["y"]} for p in positions],
+                                "value": float(len(positions)),
+                                "count": len(positions),
+                                "confidence": 0.9,
+                                "reason": f"{len(positions)} text tags {c.tag}",
+                                "annotation": label[:500],
+                                "metadata": {"tag": c.tag},
+                            }
+                        ],
+                        detector="text_tags",
+                        scale_pixels_per_unit=None,
+                        user_id=user_id,
+                    )
+                    entry["measurement_ids"].append(stored[0]["measurement_id"])
+        return result
+
+    def _stored_pdf_path(self, doc_id: str, doc: TakeoffDocument) -> Path:
+        file_path = _find_existing_takeoff_pdf(doc_id)
+        if file_path is None and doc.file_path:
+            candidate = Path(doc.file_path)
+            if candidate.exists():
+                file_path = candidate
+        if file_path is None:
+            raise HTTPException(
+                status_code=404,
+                detail="The stored PDF for this document is no longer on disk. Re-upload it to search.",
+            )
+        return file_path
 
     async def list_document_proposals(
         self,

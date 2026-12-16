@@ -179,6 +179,14 @@ class SimilarSymbolHit(BaseModel):
     is_seed: bool = False
 
 
+class SimilarSymbolsOtherPage(BaseModel):
+    """Hits of the clicked symbol on another page, stored as one proposal there."""
+
+    page: int
+    count: int
+    measurement_id: str | None = None
+
+
 class SimilarSymbolsResponse(BaseModel):
     """Result of a seeded similar-symbol search.
 
@@ -196,6 +204,55 @@ class SimilarSymbolsResponse(BaseModel):
     page: int
     note: str | None = None
     measurement_id: str | None = None
+    other_pages: list[SimilarSymbolsOtherPage] = Field(default_factory=list)
+    truncated: bool = False
+
+
+class TagPosition(BaseModel):
+    page: int
+    x: float
+    y: float
+
+
+class TagCountEntry(BaseModel):
+    """Occurrences of one text tag; ``measurement_ids`` are the stored proposals."""
+
+    tag: str
+    count: int
+    positions: list[TagPosition] = Field(default_factory=list)
+    measurement_ids: list[str] = Field(default_factory=list)
+
+
+class ScheduleRowOut(BaseModel):
+    code: str
+    quantity: str | None = None
+    description: str = ""
+
+
+class ReconciliationRow(BaseModel):
+    """Drawing count vs schedule quantity for one code.
+
+    ``status`` is ``match``, ``over``, ``under``, ``not_on_drawing``,
+    ``not_in_schedule`` or ``no_schedule_qty``. Quantities are decimal strings.
+    """
+
+    code: str
+    description: str = ""
+    drawing_count: int
+    schedule_quantity: str | None = None
+    difference: str | None = None
+    status: str
+
+
+class TagCountsResponse(BaseModel):
+    """Result of a text-tag count with optional schedule reconciliation."""
+
+    tags: list[TagCountEntry] = Field(default_factory=list)
+    total: int = 0
+    pages_searched: list[int] = Field(default_factory=list)
+    truncated: bool = False
+    schedule: list[ScheduleRowOut] = Field(default_factory=list)
+    reconciliation: list[ReconciliationRow] = Field(default_factory=list)
 
 
 # ── Tier-1 scale detection from the PDF text layer ──────────────────────────

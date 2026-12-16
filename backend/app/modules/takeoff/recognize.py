@@ -439,10 +439,48 @@ def find_similar_symbols(
         return {"hits": [], "seed_found": False, "note": "no_symbol_at_point"}
 
     seed_entry = best[1]
-    s_cx, s_cy = seed_entry[1]
-    s_w, s_h, s_diag = seed_entry[2], seed_entry[3], seed_entry[4]
+    seed = {
+        "w": seed_entry[2],
+        "h": seed_entry[3],
+        "diag": seed_entry[4],
+        "verts": len(seed_entry[0].points),
+        "cx": seed_entry[1][0],
+        "cy": seed_entry[1][1],
+    }
+    hits = _match_seed(symbols, seed, max_hits=max_hits)
+    for h in hits:
+        h["is_seed"] = math.hypot(h["x"] - seed["cx"], h["y"] - seed["cy"]) <= _HIT_NMS_PX
+    return {
+        "hits": hits,
+        "seed_found": any(h["is_seed"] for h in hits),
+        "note": None,
+        "seed": {k: seed[k] for k in ("w", "h", "diag", "verts")},
+    }
+
+
+def find_symbols_like(
+    drawings: list[Any], seed: dict[str, Any], *, max_hits: int = _MAX_SIMILAR
+) -> list[dict[str, Any]]:
+    """Find symbols matching a seed signature taken from another page.
+
+    ``seed`` is the ``seed`` dict :func:`find_similar_symbols` returns
+    (``w``, ``h``, ``diag``, ``verts``); no hit is the seed itself.
+    """
+    hits = _match_seed(_symbol_primitives(primitives_from_drawings(drawings)), seed, max_hits=max_hits)
+    for h in hits:
+        h["is_seed"] = False
+    return hits
+
+
+def _match_seed(
+    symbols: list[tuple[_Primitive, Point, float, float, float]],
+    seed: dict[str, Any],
+    *,
+    max_hits: int,
+) -> list[dict[str, Any]]:
+    s_w, s_h, s_diag = float(seed["w"]), float(seed["h"]), float(seed["diag"])
     seed_sig = (round(s_w / 4), round(s_h / 4))
-    seed_verts = len(seed_entry[0].points)
+    seed_verts = int(seed["verts"])
 
     scored: list[tuple[Point, tuple[float, float, float, float], float]] = []
     for entry in symbols:
@@ -468,7 +506,7 @@ def find_similar_symbols(
         if len(kept) >= max_hits:
             break
 
-    hits = [
+    return [
         {
             "x": centroid[0],
             "y": centroid[1],
@@ -477,8 +515,6 @@ def find_similar_symbols(
             "bbox_x1": bbox[2],
             "bbox_y1": bbox[3],
             "confidence": confidence,
-            "is_seed": math.hypot(centroid[0] - s_cx, centroid[1] - s_cy) <= _HIT_NMS_PX,
         }
         for centroid, bbox, confidence in kept
     ]
-    return {"hits": hits, "seed_found": any(h["is_seed"] for h in hits), "note": None}
