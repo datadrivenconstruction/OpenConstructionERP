@@ -843,7 +843,23 @@ async def test_a_reversal_that_beats_its_original_nets_to_nothing(pg_session, ca
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING], "a harmless ordering race warned"
     assert await _actual(pg_session, project_id) == before, "the early reversal took other documents' money"
 
-    posted = await service.apply_labour_event(
+    # The memory of the early reversal is a database row, not service state: a replay of it changes
+    # nothing, and a fresh service on a fresh read of the line (another worker, a restart) still drops
+    # the original.
+    again = await service.reverse_labour_event(
+        project_id=project_id,
+        report_id="reversal-1",
+        reverses_id="timesheet-1",
+        rows=[_row(resource_id)],
+        work_date=WORK_DAY,
+        source_module="field_time",
+    )
+    assert again == Decimal("0")
+    pg_session.expire_all()
+    line = (await pg_session.execute(select(BudgetLine).where(BudgetLine.project_id == project_id))).scalar_one()
+    assert line.metadata_["reversed_before_posted"] == ["timesheet-1"]
+
+    posted = await LabourActualsService(pg_session).apply_labour_event(
         project_id=project_id,
         report_id="timesheet-1",
         status_value="approved",
