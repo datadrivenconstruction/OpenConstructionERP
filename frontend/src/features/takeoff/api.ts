@@ -168,6 +168,29 @@ export interface ScaleDetectionResponse {
   best: ScaleDetectionCandidate | null;
   candidates: ScaleDetectionCandidate[];
   source: string;
+  /** Agreement verdict across detectors; ``choices[].pages`` lists the pages
+   *  each printed scale was read on. */
+  decision?: ScaleDecision | null;
+}
+
+/** One printed scale the detectors agreed on, with the pages it appears on. */
+export interface ScaleChoice {
+  ratio: number;
+  label: string;
+  confidence: number;
+  kinds?: string[];
+  evidence?: string[];
+  regions?: string[];
+  pages?: number[];
+}
+
+export interface ScaleDecision {
+  decision: string;
+  reason: string;
+  ratio?: number | null;
+  label?: string | null;
+  confidence?: number;
+  choices?: ScaleChoice[];
 }
 
 /** One unconfirmed measurement proposed by offline vector recognition (#194). */
