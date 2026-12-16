@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [20.10.0] - 2026-12-16
+
+From drawing to bid in one flow: takeoff gets reliable scales and an AI pipeline, bills get subcontractor pricing rounds, documents get a chat with citations, and the whole team sees changes live.
+
+### Added
+
+- Drawing to bid: scale presets with a per-page calibration check, holes in areas, annotation compare, and a conflict picker when two people edit the same measurement.
+- Uploads show progress, retry on failure and resume after a page refresh, including large drawings and models sent in chunks.
+- AI takeoff in one pipeline: recognition profiles, a review panel before anything is saved, and tenant AI settings including Azure.
+- Bill of quantities: trade templates, measurement links with history, pricing modes and layouts, and a price round for subcontractors with Excel re-import, section award and reminders.
+- Document chat: ask questions about a document and get cited answers; actions the chat proposes need write permission and an editing role, and a batch of them can be reverted.
+- Offers: a client proposal, contract value over the baseline, change orders and a hand-over package for the end client.
+- Live sync: measurements, positions and links update for everyone on the project, with presence avatars.
+- Native e-signature inside the app with locking, invalidation and a signature certificate PDF in the requester's language; interface register entries can be pinned to a sheet location or model elements.
+- 4D: model-derived logic check with room-by-room review and shared reviews, automatic linking from the empty 4D state, a relink banner for replaced models, design-revision models by element key, plan versus actual with critical path in the scene, a Gantt strip, a 5D cost overlay with a mini S-curve, and activity task types with their own appearance.
+- Schedule: XER export with project calendars; MSPDI and XER import keep resources, notes and cost.
+- Resources: assignment actual hours from approved field time, effort fields, EAC and a capacity CSV export.
+- Finance: procurement shows billed to date and balance per order line; a budget can be created from an awarded package; subcontracts can be split out of a client contract.
+- Contracts: VOB/B and FIDIC 2017 templates with pay-application lines suggested from site progress.
+- 16 German state procurement profiles.
+- Takeoff: Excel export of the priced bill inside the client's own workbook.
+- Project setup: a guided project route and a notice when e-mail is not configured.
+- Client portal: handover package of manuals and warranties, and an overview across projects.
+- Imperial and metric: carbon, weather, fuel, haul volume and BOQ PDF follow the project unit system.
+- The desktop app is also built for Intel Macs, next to Apple Silicon.
+- Several modules leave beta (clash detection, pipelines, coordination and others) and export their registers to CSV or Excel.
+
+### Changed
+
+- Write actions across coordination, drawing compare, plan room and DWG takeoff follow one shared permission map; viewers read only.
+- Price edits no longer re-quantise every row of the bill.
+- The cost-base catalog is limited to the company's markets.
+- The server and the installed package versions are compared and a notice shows when the server is older.
+
+### Fixed
+
+- BOQ import and export: Excel and CSV keep resources, breakdown, source and confidence, open as UTF-8, and formula-like texts stay text; child sections print under their parent in PDF; a Presto BC3 file reads as a bill.
+- Price-list CSV import reads what Excel writes in a European locale.
+- IFC quantities come from the element type, ignore formulas, and report zero or negative values; upload dialogs show quantity warnings.
+- MSPDI export writes the critical flag and calendar working times in schema order; baselines record the BOQ revision.
+- Imperial projects show degrees Fahrenheit and inches in the forecast; takeoff volume survives reload and recalibration.
+- The add-company list no longer fails on an empty filter.
+- Arabic strings on the Settings pages, and several Turkish, Uzbek and Cyrillic path and text issues on Windows, are corrected.
+- Security: the basemap proxy fetches only configured tile hosts.
+- Client portal: publishing and unpublishing a handover package now checks access to the project.
+- Timesheets: a labour reversal that exceeds its original no longer leaves the sheet over budget.
+
 ## [20.9.0] - 2026-12-10
 
 The Design editor sits under one top bar, takeoff learns rooms and PDF vectors, and the 4D view repaints only what changed.

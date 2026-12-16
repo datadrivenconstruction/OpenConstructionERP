@@ -55,7 +55,12 @@ function mount(selectedIds: string[], readOnly = false) {
 beforeEach(() => {
   Object.values(tools).forEach((m) => m.mockReset());
   round.createFromPositions.mockReset();
-  tools.layouts.mockResolvedValue([{ id: 'l1', name: 'Landscape columns', description: '', shared: false, owner_id: 'u', columns: [] }]);
+  tools.layouts.mockResolvedValue({
+    items: [{ id: 'l1', name: 'Landscape columns', description: '', shared: false, owner_id: 'u', columns: [] }],
+    total: 1,
+    offset: 0,
+    limit: 100,
+  });
 });
 afterEach(cleanup);
 

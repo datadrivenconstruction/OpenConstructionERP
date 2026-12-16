@@ -259,3 +259,34 @@ async def test_unpublishing_removes_the_item_and_the_access(http_client, seeded)
         headers=seeded["admin"],
     )
     assert again.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_a_manager_outside_the_project_cannot_publish_or_unpublish(http_client, seeded):
+    from app.config import get_settings
+    from app.database import async_session_factory
+    from app.modules.users.models import User
+    from app.modules.users.service import create_access_token, hash_password
+
+    async with async_session_factory() as s:
+        manager = User(
+            id=uuid.uuid4(),
+            email=f"manager-{uuid.uuid4().hex[:8]}@handover.io",
+            full_name="Other manager",
+            hashed_password=hash_password("Handover123x"),
+            role="manager",
+            is_active=True,
+        )
+        s.add(manager)
+        await s.commit()
+        headers = {"Authorization": f"Bearer {create_access_token(manager, get_settings())}"}
+
+    url = f"/api/v1/portal/admin/projects/{seeded['project_id']}/handover"
+    put = await http_client.put(
+        url, json={"items": [{"document_id": seeded["manual"], "kind": "manual"}]}, headers=headers
+    )
+    assert put.status_code == 404
+    delete = await http_client.delete(f"{url}/{seeded['manual']}", headers=headers)
+    assert delete.status_code == 404
+    anonymous = await http_client.put(url, json={"items": []})
+    assert anonymous.status_code == 401
