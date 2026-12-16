@@ -24,8 +24,40 @@ EXPORT_SCHEMA = "oe.takeoff.recognition_profiles"
 EXPORT_VERSION = 1
 
 GEOMETRIES = ("area", "length", "count")
+# What a profile may extract; "volume" is an area times the class's default depth.
+EXTRACTS = ("area", "length", "count", "volume")
+UNIT_SYSTEMS = ("metric", "imperial")
 _KEY_RE = re.compile(r"^[a-z][a-z0-9_]{1,47}$")
 _UNIT_BY_GEOMETRY = {"area": "m2", "length": "m", "count": "pcs"}
+# Target unit per quantity kind and unit system, and the factor from the metric base unit.
+TARGET_UNITS: dict[str, dict[str, str]] = {
+    "metric": {"area": "m2", "length": "m", "volume": "m3", "count": "pcs"},
+    "imperial": {"area": "SF", "length": "LF", "volume": "CY", "count": "EA"},
+}
+UNIT_FACTORS: dict[str, float] = {
+    "m2": 1.0,
+    "m": 1.0,
+    "m3": 1.0,
+    "pcs": 1.0,
+    "SF": 10.7639104,
+    "LF": 3.2808399,
+    "CY": 1.30795062,
+    "EA": 1.0,
+    "SY": 1.19599005,
+    "CF": 35.3146667,
+}
+UNIT_KIND: dict[str, str] = {
+    "m2": "area",
+    "SF": "area",
+    "SY": "area",
+    "m": "length",
+    "LF": "length",
+    "m3": "volume",
+    "CY": "volume",
+    "CF": "volume",
+    "pcs": "count",
+    "EA": "count",
+}
 
 
 @dataclass
@@ -41,9 +73,22 @@ class ProfileClass:
     synonyms: list[str] = field(default_factory=list)
     # Fill colour hint ("#rrggbb") used only when the legend gives no swatch.
     colour_hint: str | None = None
+    # Hatch or fill pattern names that mean this class ("ANSI31", "brick", "dots").
+    hatch_patterns: list[str] = field(default_factory=list)
+    # Legend symbol text or block name counted for a count class ("PL", "X1").
+    symbol: str = ""
+    # BOQ section the accepted quantity goes to; empty uses the profile default.
+    boq_section: str = ""
 
     def resolved_unit(self) -> str:
         return self.unit or _UNIT_BY_GEOMETRY.get(self.geometry, "")
+
+    def target_unit(self, unit_system: str) -> str:
+        """Unit to report in: the class's own when it names one we know, else the system's."""
+        if self.unit in UNIT_KIND:
+            return self.unit
+        kind = "volume" if self.geometry == "area" and self.default_depth_m else self.geometry
+        return TARGET_UNITS.get(unit_system, TARGET_UNITS["metric"]).get(kind, "")
 
 
 @dataclass
@@ -61,6 +106,18 @@ class RecognitionProfile:
     builtin: bool = False
     enabled: bool = True
     version: int = 1
+    # Own model and temperature; empty / None follow the company AI takeoff settings.
+    model: str = ""
+    temperature: float | None = None
+    # Quantity kinds to extract, unit system ("" = the project's), deductions and minimum area.
+    extract: list[str] = field(default_factory=lambda: ["area", "length", "count"])
+    unit_system: str = ""
+    deductions: bool = True
+    min_area_m2: float = 0.0
+    default_boq_group: str = ""
+    # CAD layer or legend words that mark relevant geometry, and patterns to leave out.
+    layer_keywords: list[str] = field(default_factory=list)
+    ignore_patterns: list[str] = field(default_factory=list)
 
     def class_by_key(self, key: str | None) -> ProfileClass | None:
         return next((c for c in self.classes if c.key == key), None)
@@ -73,6 +130,21 @@ class RecognitionProfile:
 
 def _cls(key: str, label: str, geometry: str, synonyms: list[str], depth: float | None = None) -> ProfileClass:
     return ProfileClass(key=key, label=label, geometry=geometry, synonyms=synonyms, default_depth_m=depth)
+
+
+def _trade(key: str, name: str, classes: list[ProfileClass], hints: list[str]) -> RecognitionProfile:
+    return RecognitionProfile(
+        key=key,
+        name=name,
+        trade=key,
+        builtin=True,
+        prompt=(
+            f"You label regions, strokes and symbols of a {name.lower()} drawing. Choose the class that fits "
+            "the legend or the plan context, or answer unknown. Never invent geometry."
+        ),
+        legend_hints=["legend", "key", "keynotes", *hints],
+        classes=classes,
+    )
 
 
 LANDSCAPE = RecognitionProfile(
@@ -122,7 +194,63 @@ BUILDING = RecognitionProfile(
     ],
 )
 
-BUILTIN_PROFILES: dict[str, RecognitionProfile] = {p.key: p for p in (LANDSCAPE, BUILDING)}
+CONCRETE = _trade(
+    "concrete",
+    "Concrete",
+    [
+        _cls("slab", "Slab on grade", "area", ["slab", "sog", "concrete slab"], 0.15),
+        _cls("footing", "Strip footing", "length", ["footing", "strip footing", "foundation"], None),
+        _cls("pad", "Pad footing", "count", ["pad", "pier", "spread footing"], None),
+    ],
+    ["foundation plan", "general notes"],
+)
+ROOFING = _trade(
+    "roofing",
+    "Roofing",
+    [
+        _cls("roof_area", "Roof area", "area", ["roof", "membrane", "shingle", "tile", "roofing"], None),
+        _cls("ridge", "Ridge and hip", "length", ["ridge", "hip"], None),
+        _cls("gutter", "Gutter and eave", "length", ["gutter", "eave", "fascia"], None),
+        _cls("penetration", "Penetrations", "count", ["vent", "drain", "penetration", "skylight"], None),
+    ],
+    ["roof plan"],
+)
+FLOORING = _trade(
+    "flooring",
+    "Flooring",
+    [
+        _cls("tile", "Tile", "area", ["tile", "porcelain", "ceramic"], None),
+        _cls("carpet", "Carpet", "area", ["carpet", "cpt"], None),
+        _cls("resilient", "Resilient", "area", ["vinyl", "lvt", "linoleum", "resilient"], None),
+        _cls("base", "Base / skirting", "length", ["base", "skirting", "cove"], None),
+    ],
+    ["finish schedule", "floor finish plan"],
+)
+DRYWALL = _trade(
+    "drywall",
+    "Drywall",
+    [
+        _cls("partition", "Partitions", "length", ["partition", "stud wall", "drywall", "gypsum"], None),
+        _cls("ceiling", "Ceilings", "area", ["ceiling", "soffit", "act"], None),
+        _cls("opening", "Openings", "count", ["door", "opening", "window"], None),
+    ],
+    ["partition types", "reflected ceiling plan"],
+)
+ELECTRICAL = _trade(
+    "electrical",
+    "Electrical counts",
+    [
+        _cls("receptacle", "Receptacles", "count", ["receptacle", "outlet", "socket", "duplex"], None),
+        _cls("switch", "Switches", "count", ["switch"], None),
+        _cls("fixture", "Light fixtures", "count", ["fixture", "luminaire", "light", "downlight"], None),
+        _cls("conduit", "Conduit runs", "length", ["conduit", "cable tray", "homerun"], None),
+    ],
+    ["symbol legend", "lighting fixture schedule", "panel schedule"],
+)
+
+BUILTIN_PROFILES: dict[str, RecognitionProfile] = {
+    p.key: p for p in (LANDSCAPE, BUILDING, CONCRETE, ROOFING, FLOORING, DRYWALL, ELECTRICAL)
+}
 
 
 def validate_profile(profile: RecognitionProfile) -> list[str]:
@@ -149,6 +277,16 @@ def validate_profile(profile: RecognitionProfile) -> list[str]:
             errors.append(f"class_depth_negative:{c.key}")
         if c.colour_hint is not None and not re.match(r"^#[0-9a-fA-F]{6}$", c.colour_hint):
             errors.append(f"class_colour_invalid:{c.key}")
+        if c.unit and c.unit not in UNIT_KIND and c.unit not in ("m2", "m", "pcs"):
+            errors.append(f"class_unit_unknown:{c.key}")
+    if any(e not in EXTRACTS for e in profile.extract) or not profile.extract:
+        errors.append("extract_invalid")
+    if profile.unit_system and profile.unit_system not in UNIT_SYSTEMS:
+        errors.append("unit_system_invalid")
+    if profile.temperature is not None and not 0.0 <= float(profile.temperature) <= 1.0:
+        errors.append("temperature_out_of_range")
+    if profile.min_area_m2 < 0:
+        errors.append("min_area_negative")
     return errors
 
 
@@ -168,6 +306,9 @@ def profile_from_dict(raw: dict[str, Any]) -> RecognitionProfile:
                 default_depth_m=float(depth) if isinstance(depth, (int, float)) else None,
                 synonyms=[str(s) for s in (c.get("synonyms") or []) if str(s).strip()],
                 colour_hint=c.get("colour_hint") if isinstance(c.get("colour_hint"), str) else None,
+                hatch_patterns=_strs(c.get("hatch_patterns")),
+                symbol=str(c.get("symbol", "") or "")[:40],
+                boq_section=str(c.get("boq_section", "") or "")[:200],
             )
         )
     try:
@@ -184,7 +325,29 @@ def profile_from_dict(raw: dict[str, Any]) -> RecognitionProfile:
         min_confidence=min_conf,
         enabled=bool(raw.get("enabled", True)),
         version=int(raw.get("version", 1) or 1),
+        model=str(raw.get("model", "") or "")[:120],
+        temperature=_num(raw.get("temperature")),
+        extract=_strs(raw.get("extract")) or ["area", "length", "count"],
+        unit_system=str(raw.get("unit_system", "") or ""),
+        deductions=bool(raw.get("deductions", True)),
+        min_area_m2=_num(raw.get("min_area_m2")) or 0.0,
+        default_boq_group=str(raw.get("default_boq_group", "") or "")[:200],
+        layer_keywords=_strs(raw.get("layer_keywords")),
+        ignore_patterns=_strs(raw.get("ignore_patterns")),
     )
+
+
+def _strs(value: Any) -> list[str]:
+    return [str(s).strip() for s in (value or []) if str(s).strip()] if isinstance(value, list) else []
+
+
+def _num(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        return float(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
 
 
 def export_profiles(profiles: list[RecognitionProfile]) -> dict[str, Any]:

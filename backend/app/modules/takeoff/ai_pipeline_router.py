@@ -29,6 +29,25 @@ class RunStart(BaseModel):
     scale_pixels_per_unit: float | None = Field(default=None, gt=0)
 
 
+class RunBatchStart(BaseModel):
+    project_id: uuid.UUID
+    document_id: str
+    profile_key: str | None = Field(default=None, max_length=48)
+    page_scope: str | None = Field(default=None, pattern="^(all|selected|current)$")
+    current_page: int = Field(default=1, ge=1)
+    pages: list[int] | None = Field(default=None, max_length=200)
+    # Manual calibration per page, ``{"3": 28.35}`` in points per metre.
+    page_scales: dict[str, float] = Field(default_factory=dict)
+    use_printed_scale: bool | None = None
+    region: list[float] | None = Field(default=None, min_length=4, max_length=4)
+    overrides: dict[str, Any] | None = None
+
+
+class SendToBoq(BaseModel):
+    boq_id: uuid.UUID
+    parent_id: uuid.UUID | None = None
+
+
 class DecisionBody(BaseModel):
     measurement_ids: list[str] | None = None
     min_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
@@ -44,8 +63,21 @@ def _svc(session: SessionDep) -> AiPipelineService:
     return AiPipelineService(session)
 
 
+_MESSAGES = {
+    "pages_uncalibrated": "Calibrate the scale of page(s) {pages} before running AI takeoff.",
+    "page_out_of_range": "Page(s) {pages} do not exist in this document.",
+    "pages_required": "Choose at least one page.",
+}
+
+
 def _http(exc: PipelineError) -> HTTPException:
-    return HTTPException(status_code=exc.status_code, detail=exc.code)
+    if not exc.params:
+        return HTTPException(status_code=exc.status_code, detail=exc.code)
+    params = {k: ", ".join(map(str, v)) if isinstance(v, list) else v for k, v in exc.params.items()}
+    message = _MESSAGES.get(exc.code, exc.code).format(**params)
+    return HTTPException(
+        status_code=exc.status_code, detail={"code": exc.code, "message": message, "params": exc.params}
+    )
 
 
 async def _run_or_404(svc: AiPipelineService, run_id: uuid.UUID, user_id: str, session: SessionDep):
@@ -82,6 +114,8 @@ def _run_view(run: Any) -> dict[str, Any]:
         "proposal_count": run.proposal_count,
         "accepted_count": run.accepted_count,
         "failure_reason": run.failure_reason,
+        "overrides": meta.get("overrides") or {},
+        "scale_source": meta.get("scale_source"),
     }
 
 
@@ -108,6 +142,10 @@ def _candidate_view(m: Any) -> dict[str, Any]:
         "unsure_reasons": meta.get("unsure_reasons") or [],
         "depth_m": meta.get("depth_m"),
         "volume_m3": meta.get("volume_m3"),
+        "review": meta.get("review"),
+        "provenance": meta.get("provenance"),
+        "boq_section": meta.get("boq_section"),
+        "linked_boq_position_id": getattr(m, "linked_boq_position_id", None),
     }
 
 
@@ -169,6 +207,11 @@ def _schedule(run_id: uuid.UUID, user_id: str) -> None:
         async with async_session_factory() as bg:
             try:
                 svc = AiPipelineService(bg)
+                # A run started from a chat confirmation is committed by that request, maybe a moment later.
+                for _ in range(20):
+                    if await svc.get_run(run_id) is not None:
+                        break
+                    await asyncio.sleep(0.5)
 
                 async def _resolver(uid: str):
                     return await ts.resolve_for_user(bg, uid)
@@ -202,12 +245,15 @@ async def start_run(
     if not allowed:
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="rate_limited")
     try:
-        run = await svc.start_run(
+        # Same calibration rule as the batch route: one page, refused when it has no scale.
+        (run,) = await svc.start_runs(
             project_id=body.project_id,
             document_id=body.document_id,
-            page=body.page,
             profile_key=body.profile_key,
-            scale_pixels_per_unit=body.scale_pixels_per_unit,
+            page_scope="current",
+            current_page=body.page,
+            pages=None,
+            manual_scales={body.page: body.scale_pixels_per_unit},
             user_id=str(user_id),
         )
     except PipelineError as exc:
@@ -215,6 +261,57 @@ async def start_run(
     await session.commit()
     _schedule(run.id, str(user_id))
     return _run_view(run)
+
+
+@router.post(
+    "/runs/batch/",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(RequirePermission("takeoff.create"))],
+)
+async def start_runs(
+    body: RunBatchStart, user_id: CurrentUserId, session: SessionDep, svc: AiPipelineService = Depends(_svc)
+) -> dict[str, Any]:
+    """Run on the pages in scope; refused with the page numbers when any of them is uncalibrated."""
+    await verify_project_access(body.project_id, str(user_id), session)
+    allowed, _ = ai_limiter.is_allowed(str(user_id))
+    if not allowed:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="rate_limited")
+    try:
+        runs = await svc.start_runs(
+            project_id=body.project_id,
+            document_id=body.document_id,
+            profile_key=body.profile_key,
+            page_scope=body.page_scope,
+            current_page=body.current_page,
+            pages=body.pages,
+            manual_scales={int(k): v for k, v in body.page_scales.items() if str(k).isdigit()},
+            user_id=str(user_id),
+            overrides=body.overrides,
+            region=body.region,
+            use_printed_scale=body.use_printed_scale,
+        )
+    except PipelineError as exc:
+        raise _http(exc) from exc
+    await session.commit()
+    for run in runs:
+        _schedule(run.id, str(user_id))
+    return {"runs": [_run_view(r) for r in runs]}
+
+
+@router.post(
+    "/runs/{run_id}/send-to-boq",
+    dependencies=[Depends(RequirePermission("takeoff.update")), Depends(RequirePermission("boq.update"))],
+)
+async def send_to_boq(
+    run_id: uuid.UUID,
+    body: SendToBoq,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    svc: AiPipelineService = Depends(_svc),
+) -> dict[str, Any]:
+    """Accepted, unlinked candidates become BOQ positions, each linked to its measurement."""
+    await _run_or_404(svc, run_id, str(user_id), session)
+    return await svc.send_to_boq(run_id, boq_id=body.boq_id, parent_id=body.parent_id)
 
 
 @router.get("/runs/{run_id}", dependencies=[Depends(RequirePermission("takeoff.read"))])
