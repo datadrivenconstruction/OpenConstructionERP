@@ -9,13 +9,21 @@ from app.modules.mcp.registry import META_STAGE, STAGES, register_read_tool, sta
 from app.modules.mcp.search import SearchDoc, rank, tokenize
 from app.modules.mcp.tools import McpTool, ToolOutcome, all_tools, find_tool
 
+READS = 35
+
 
 def test_catalogue_size_and_unique_names() -> None:
     tools = all_tools()
     names = [t.name for t in tools]
     assert len(names) == len(set(names))
-    # The cap is the exact count: adding a tool means raising this number consciously in the same PR.
-    assert 30 <= len(tools) <= 52
+    # Read tools are pinned exactly: adding one means raising this number consciously in the same PR.
+    # Proposal tools follow the enabled action specs, so they are compared with those instead of a number.
+    from app.modules.erp_chat.actions.registry import all_specs
+
+    assert len([t for t in tools if t.kind != "propose"]) == READS
+    assert sorted(t.name for t in tools if t.kind == "propose") == sorted(
+        s.tool_name for s in all_specs(available_only=True)
+    )
 
 
 def test_every_tool_has_a_stage_and_every_stage_is_used() -> None:
