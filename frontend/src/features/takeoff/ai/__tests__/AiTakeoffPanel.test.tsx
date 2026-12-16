@@ -9,6 +9,9 @@ const api = vi.hoisted(() => ({
   meta: vi.fn(),
   profiles: vi.fn(),
   start: vi.fn(),
+  startBatch: vi.fn(),
+  boqs: vi.fn(),
+  sendToBoq: vi.fn(),
   run: vi.fn(),
   candidates: vi.fn(),
   accept: vi.fn(),
@@ -16,7 +19,8 @@ const api = vi.hoisted(() => ({
   undo: vi.fn(),
   editCandidate: vi.fn(),
 }));
-vi.mock('../aiTakeoffApi', () => ({ aiTakeoffApi: api, tenantAiApi: {} }));
+const assistant = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock('../aiTakeoffApi', () => ({ aiTakeoffApi: api, tenantAiApi: {}, assistantApi: assistant }));
 vi.mock('@/stores/useToastStore', () => ({ useToastStore: (sel) => sel({ addToast: vi.fn() }) }));
 
 import { AiTakeoffPanel } from '../AiTakeoffPanel';
@@ -49,6 +53,9 @@ beforeEach(() => {
   api.meta.mockResolvedValue({ ai: { configured: false, provider: null, model: null, source: null }, rolling_spend_usd: 0, vector_only_works_without_ai: true });
   api.profiles.mockResolvedValue({ profiles: [{ key: 'landscape', name: 'Landscape', enabled: true, classes: [{ key: 'lawn', label: 'Lawn', geometry: 'area' }] }], geometries: [] });
   api.start.mockResolvedValue(runView({ status: 'queued' }));
+  api.startBatch.mockResolvedValue({ runs: [runView({ status: 'queued' })] });
+  api.boqs.mockResolvedValue([{ id: 'b1', name: 'Main bill' }]);
+  assistant.get.mockResolvedValue({ ai_takeoff: { default_profile_key: '', page_scope: 'current', use_printed_scale: true } });
   api.run.mockResolvedValue(runView());
   api.candidates.mockResolvedValue({ candidates: [cand({ id: 'a' }), cand({ id: 'b', unsure: true, confidence: 0.3, class_key: null })] });
 });

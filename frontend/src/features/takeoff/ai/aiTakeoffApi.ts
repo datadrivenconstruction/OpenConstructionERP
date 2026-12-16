@@ -14,7 +14,12 @@ export interface AiProfileClass {
   default_depth_m: number | null;
   synonyms: string[];
   colour_hint: string | null;
+  hatch_patterns?: string[];
+  symbol?: string;
+  boq_section?: string;
 }
+
+export type AiExtract = 'area' | 'length' | 'count' | 'volume';
 
 export interface AiProfile {
   key: string;
@@ -27,6 +32,15 @@ export interface AiProfile {
   version: number;
   classes: AiProfileClass[];
   origin?: 'builtin' | 'pack' | 'custom';
+  model?: string;
+  temperature?: number | null;
+  extract?: AiExtract[];
+  unit_system?: '' | 'metric' | 'imperial';
+  deductions?: boolean;
+  min_area_m2?: number;
+  default_boq_group?: string;
+  layer_keywords?: string[];
+  ignore_patterns?: string[];
 }
 
 export interface AiQuality {
@@ -66,6 +80,16 @@ export interface AiRun {
   proposal_count: number;
   accepted_count: number;
   failure_reason: string | null;
+  overrides?: Record<string, unknown>;
+  scale_source?: 'manual' | 'printed' | null;
+}
+
+export interface AiReview {
+  quantity: number | null;
+  unit: string;
+  drawing_label: string | null;
+  label_diff_pct: number | null;
+  label_flag: boolean;
 }
 
 export interface AiCandidate {
@@ -89,6 +113,23 @@ export interface AiCandidate {
   unsure_reasons: string[];
   depth_m: number | null;
   volume_m3: number | null;
+  review?: AiReview | null;
+  provenance?: { profile_key: string; overrides: Record<string, unknown> } | null;
+  boq_section?: string | null;
+  linked_boq_position_id?: string | null;
+}
+
+export interface RunBatchBody {
+  project_id: string;
+  document_id: string;
+  profile_key?: string | null;
+  page_scope?: 'all' | 'selected' | 'current' | null;
+  current_page: number;
+  pages?: number[] | null;
+  page_scales?: Record<string, number>;
+  use_printed_scale?: boolean | null;
+  region?: number[] | null;
+  overrides?: Record<string, unknown> | null;
 }
 
 export interface AiMeta {
@@ -121,6 +162,13 @@ export const aiTakeoffApi = {
     profile_key: string;
     scale_pixels_per_unit?: number | null;
   }) => apiPost<AiRun>(`/v1/takeoff/ai-takeoff/runs/`, body),
+  startBatch: (body: RunBatchBody) => apiPost<{ runs: AiRun[] }, RunBatchBody>(`/v1/takeoff/ai-takeoff/runs/batch/`, body),
+  sendToBoq: (id: string, body: { boq_id: string; parent_id?: string | null }) =>
+    apiPost<{ created: { measurement_id: string; position_id: string; quantity: number; unit: string }[]; skipped: { measurement_id: string; reason: string }[] }>(
+      `/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}/send-to-boq`,
+      body,
+    ),
+  boqs: (projectId: string) => apiGet<{ id: string; name: string }[]>(`/v1/boq/boqs/?project_id=${encodeURIComponent(projectId)}`),
   run: (id: string) => apiGet<AiRun>(`/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}`),
   candidates: (id: string) =>
     apiGet<{ candidates: AiCandidate[] }>(`/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}/candidates/`),
@@ -161,4 +209,35 @@ export const tenantAiApi = {
     cost_cap_usd: number | null;
   }) => apiPut<TenantAiSettings, typeof body>('/v1/ai/tenant-settings/', body),
   test: () => apiPost<{ ok: boolean; latency_ms: number; error: string | null }>('/v1/ai/tenant-settings/test/', {}),
+};
+
+export type ChatActionLevel = 'read_only' | 'measure' | 'measure_and_boq' | 'all';
+export type PageScope = 'all' | 'selected' | 'current';
+
+export interface AssistantSettings {
+  document_chat: { model: string; temperature: number; instructions: string; allowed_actions: ChatActionLevel };
+  ai_takeoff: {
+    model: string;
+    temperature: number;
+    min_confidence: number;
+    instructions: string;
+    default_profile_key: string;
+    label_tolerance_pct: number;
+    require_calibration: boolean;
+    use_printed_scale: boolean;
+    page_scope: PageScope;
+  };
+}
+
+export interface AssistantSettingsView extends AssistantSettings {
+  can_undo: boolean;
+  updated_by: string;
+  action_levels: ChatActionLevel[];
+  page_scopes: PageScope[];
+}
+
+export const assistantApi = {
+  get: () => apiGet<AssistantSettingsView>('/v1/ai/assistant-settings/'),
+  save: (body: AssistantSettings) => apiPut<AssistantSettingsView, AssistantSettings>('/v1/ai/assistant-settings/', body),
+  undo: () => apiPost<AssistantSettingsView>('/v1/ai/assistant-settings/undo/', {}),
 };
