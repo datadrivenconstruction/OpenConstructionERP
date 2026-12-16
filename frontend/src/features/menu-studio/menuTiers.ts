@@ -202,6 +202,8 @@ export const MENU_ROW_TIERS: readonly MenuRowTier[] = [
   { route: '/estimate-copilot', module: 'ai', tier: 'advanced' },
   { route: '/ai-agents', module: 'ai_agents', tier: 'advanced' },
   { route: '/ai-agents/catalogue', module: 'ai_agents', tier: 'advanced' },
+  { route: '/ai-agents/document', module: 'doc_assistant', tier: 'advanced' },
+  { route: '/ai-agents/rules', module: 'agent_rules', tier: 'advanced' },
   { route: '/document-assistant', module: 'doc_assistant', tier: 'advanced' },
   { route: '/project-skills', module: 'project_skills', tier: 'advanced' },
   { route: '/advisor', module: 'project_intelligence', tier: 'advanced' },
