@@ -40,6 +40,8 @@ import { TakeoffIoMenu } from './components/io/TakeoffIoMenu';
 import { PDF_TAKEOFF_FORMATS } from '@/shared/lib/projectFileFormats';
 import type { FileKind } from '@/features/file-manager/types';
 import { PdfCompareDrawer } from './PdfCompareDrawer';
+import { ProjectFilesRail, type ProjectFileItem } from '@/shared/ui/ProjectFilesRail';
+import { useOtherProjectDrawings } from './hooks/useOtherProjectDrawings';
 import { takeoffGuide } from './takeoffGuide';
 import { apiGet, apiPost } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
@@ -2058,6 +2060,35 @@ export function TakeoffPage() {
     return Array.from(byId.values());
   }, [serverDocuments, documents]);
 
+  /* ── Project files rail: this project's PDFs, then its DWG drawings and models ── */
+  const otherDrawings = useOtherProjectDrawings(selectedProjectId);
+  const railFiles = useMemo<ProjectFileItem[]>(() => {
+    const pdfs = filmstripDocuments.map((d): ProjectFileItem => {
+      const failed = !!d.uploadError || d.status === 'failed' || d.status === 'error';
+      const busy = !!d.uploading || d.status === 'processing';
+      const ocr = d.status === 'needs_ocr';
+      return {
+        id: d.id,
+        name: d.filename,
+        format: 'pdf',
+        facts: [
+          d.pages > 0 ? `${d.pages} ${t('takeoff.pages_short', { defaultValue: 'p' })}` : null,
+          d.size_bytes > 0 ? formatFileSize(d.size_bytes) : null,
+          d.uploaded_at ? formatTimeAgo(d.uploaded_at, t) : null,
+        ].filter((x): x is string => !!x),
+        status: failed ? 'failed' : busy ? 'processing' : ocr ? 'attention' : 'ready',
+        statusLabel: failed
+          ? (d.uploadError ?? t('project_files.status_failed', { defaultValue: 'Conversion failed' }))
+          : busy
+            ? t('project_files.status_processing', { defaultValue: 'Processing' })
+            : ocr
+              ? t('project_files.status_needs_ocr', { defaultValue: 'Scanned sheets, text needs OCR' })
+              : undefined,
+      };
+    });
+    return [...pdfs, ...otherDrawings.items];
+  }, [filmstripDocuments, otherDrawings.items, t]);
+
   /** Open a server-side document in the Measurements viewer. */
   const handleOpenDocInViewer = useCallback(
     (docId: string) => {
@@ -2486,6 +2517,22 @@ export function TakeoffPage() {
                   </div>
                 }
               >
+                <div className="flex flex-1 min-h-0 gap-3">
+                <ProjectFilesRail
+                  files={railFiles}
+                  activeId={viewerDoc?.id ?? activeDocId}
+                  isLoading={serverDocumentsLoading || otherDrawings.isLoading}
+                  storageKey="oe_takeoff_files_rail_collapsed"
+                  onOpen={(f) => {
+                    const other = otherDrawings.items.find((o) => o.id === f.id);
+                    if (other) navigate(other.href);
+                    else handleOpenDocInViewer(f.id);
+                  }}
+                  onUpload={() => filmstripUploadRef.current?.click()}
+                  uploadLabel={t('takeoff.upload_pdf', 'Upload PDF')}
+                  onBrowseProjectFiles={selectedProjectId ? () => setShowProjectFilePicker(true) : undefined}
+                />
+                <div className="flex min-w-0 flex-1 min-h-0 flex-col">
                 <TakeoffViewerModule
                   // Key by the open document id so switching documents REMOUNTS
                   // the viewer (issue #281). Without this the component instance
@@ -2522,6 +2569,8 @@ export function TakeoffPage() {
                     />
                   }
                 />
+                </div>
+                </div>
               </Suspense>
             )}
 
