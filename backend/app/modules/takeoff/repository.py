@@ -132,7 +132,11 @@ class MeasurementRepository:
         limit: int = 200,
     ) -> list[TakeoffMeasurement]:
         """List measurements for a project with optional filters."""
-        stmt = select(TakeoffMeasurement).where(TakeoffMeasurement.project_id == project_id)
+        # A rejected AI proposal is kept for the run's audit trail, never shown as a measurement.
+        stmt = select(TakeoffMeasurement).where(
+            TakeoffMeasurement.project_id == project_id,
+            TakeoffMeasurement.review_status != "rejected",
+        )
         if document_id is not None:
             stmt = stmt.where(TakeoffMeasurement.document_id == document_id)
         if page is not None:
