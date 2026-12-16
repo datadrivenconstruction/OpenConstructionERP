@@ -45063,6 +45063,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "เก็บฉบับของฉัน",
   "takeoff_viewer.conflict_stored": "ที่บันทึกไว้",
   "takeoff_viewer.conflict_mine": "ของฉัน",
+  "takeoff_viewer.scales_metric": "เมตริก",
     "viewerTools.walk_joystick": "จอยสติ๊กเดิน",
     "bim.selection_count_other": "เลือกแล้ว {{count}} รายการ",
     "bim.install_status_legend_title": "สถานะการติดตั้ง",

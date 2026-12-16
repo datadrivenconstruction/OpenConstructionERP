@@ -45196,6 +45196,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Giữ bản của tôi",
   "takeoff_viewer.conflict_stored": "Đã lưu",
   "takeoff_viewer.conflict_mine": "Của tôi",
+  "takeoff_viewer.scales_metric": "Hệ mét",
     "rfi.insights.f_age": "Số ngày mở",
     "rfi.insights.f_open": "Mở",
     "rfi.insights.f_overdue": "Quá hạn",

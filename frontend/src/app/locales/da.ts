@@ -45327,6 +45327,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Behold min",
   "takeoff_viewer.conflict_stored": "Gemt",
   "takeoff_viewer.conflict_mine": "Min",
+  "takeoff_viewer.scales_metric": "Metrisk",
     "viewerTools.walk_joystick": "Gå-joystick",
     "bim.install_status_legend_title": "Installationsstatus",
   "bim.color_palette_fire_rating": "Brandklasse (F30 / F60 / F90)",

@@ -45274,6 +45274,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Säilytä oma",
   "takeoff_viewer.conflict_stored": "Tallennettu",
   "takeoff_viewer.conflict_mine": "Oma",
+  "takeoff_viewer.scales_metric": "Metriset",
     "viewerTools.walk_joystick": "Kävelytikkuohjain",
     "subcontractors.insights.status_pending": "Odottaa",
     "subcontractors.insights.status_approved": "Hyväksytty",

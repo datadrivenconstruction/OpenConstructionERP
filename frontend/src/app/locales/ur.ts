@@ -44308,6 +44308,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "میرا رکھیں",
     "takeoff_viewer.conflict_stored": "محفوظ شدہ",
     "takeoff_viewer.conflict_mine": "میرا",
+    "takeoff_viewer.scales_metric": "میٹرک",
     "viewerTools.walk_joystick": "چلنے کا joystick",
     "bim.install_status_legend_title": "انسٹال اسٹیٹس",
     "bim.install_status_installed": "انسٹال شدہ",

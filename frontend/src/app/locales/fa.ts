@@ -44248,6 +44248,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "نگه داشتن نسخهٔ من",
     "takeoff_viewer.conflict_stored": "ذخیره‌شده",
     "takeoff_viewer.conflict_mine": "من",
+    "takeoff_viewer.scales_metric": "متریک",
     "viewerTools.walk_joystick": "جوی‌استیک راه‌رفتن",
     "bim.install_status_legend_title": "وضعیت نصب",
     "bim.install_status_installed": "نصب‌شده",

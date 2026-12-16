@@ -45535,6 +45535,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Zadrži moju",
   "takeoff_viewer.conflict_stored": "Spremljeno",
   "takeoff_viewer.conflict_mine": "Moje",
+  "takeoff_viewer.scales_metric": "Metrička",
     "viewerTools.walk_joystick": "Joystick za hodanje",
     "bim.install_status_legend_title": "Status instalacije",
     "bim.install_status_installed": "Instalirano",

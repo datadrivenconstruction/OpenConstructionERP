@@ -45044,6 +45044,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Pertahankan milik saya",
   "takeoff_viewer.conflict_stored": "Tersimpan",
   "takeoff_viewer.conflict_mine": "Milik saya",
+  "takeoff_viewer.scales_metric": "Metrik",
     "insights.agg_min": "Min",
     "insights.agg_max": "Maks",
     "insights.by_join": "{{measure}} berdasarkan {{dimension}}",

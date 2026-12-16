@@ -45217,6 +45217,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "Säilita minu oma",
     "takeoff_viewer.conflict_stored": "Salvestatud",
     "takeoff_viewer.conflict_mine": "Minu",
+    "takeoff_viewer.scales_metric": "Meetrilised",
     "viewerTools.walk_joystick": "Kõndimise juhtkang",
     "bim.install_status_legend_title": "Paigalduse olek",
     "bim.install_status_installed": "Paigaldatud",

@@ -39488,6 +39488,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Меникин калтыруу",
   "takeoff_viewer.conflict_stored": "Сакталган",
   "takeoff_viewer.conflict_mine": "Меники",
+  "takeoff_viewer.scales_metric": "Метрдик",
     "regional.preview": "Алдын ала кароо",
     "regional.positions": "позициялар",
     "regional.show_less": "Азыраак көрсөтүү",

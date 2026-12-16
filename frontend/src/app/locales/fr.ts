@@ -45581,6 +45581,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Garder la mienne",
   "takeoff_viewer.conflict_stored": "Enregistrée",
   "takeoff_viewer.conflict_mine": "Mienne",
+  "takeoff_viewer.scales_metric": "Métriques",
     "viewerTools.walk_joystick": "Joystick de déplacement",
     "bim.install_status_legend_title": "Statut d'installation",
     "bim.install_status_installed": "Installé",

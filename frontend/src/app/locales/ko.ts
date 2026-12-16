@@ -45130,6 +45130,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "내 것 유지",
   "takeoff_viewer.conflict_stored": "저장됨",
   "takeoff_viewer.conflict_mine": "내 것",
+  "takeoff_viewer.scales_metric": "미터법",
     "viewerTools.walk_joystick": "걷기 조이스틱",
     "bim.install_status_legend_title": "설치 상태",
   "bim.color_palette_fire_rating": "내화 등급(F30/F60/F90)",

@@ -44199,6 +44199,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "Itago ang akin",
     "takeoff_viewer.conflict_stored": "Naka-save",
     "takeoff_viewer.conflict_mine": "Akin",
+    "takeoff_viewer.scales_metric": "Metric",
     "viewerTools.walk_joystick": "Joystick ng paglalakad",
     "bim.install_status_legend_title": "Status ng install",
     "bim.install_status_installed": "Naka-install",

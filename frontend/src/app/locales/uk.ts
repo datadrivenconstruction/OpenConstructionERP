@@ -45990,6 +45990,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "Залишити моє",
     "takeoff_viewer.conflict_stored": "Збережене",
     "takeoff_viewer.conflict_mine": "Моє",
+    "takeoff_viewer.scales_metric": "Метричні",
     "viewerTools.walk_joystick": "Джойстик ходьби",
     "bim.install_status_legend_title": "Статус встановлення",
     "bim.install_status_installed": "Встановлено",

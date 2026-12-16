@@ -43094,6 +43094,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Conservar la mía",
   "takeoff_viewer.conflict_stored": "Guardada",
   "takeoff_viewer.conflict_mine": "Mía",
+  "takeoff_viewer.scales_metric": "Métricas",
     "viewerTools.walk_joystick": "Joystick de paseo",
     "bim.install_status_legend_title": "Leyenda estado instalación",
   "bim.color_palette_fire_rating": "Resistencia al fuego (F30 / F60 / F90)",

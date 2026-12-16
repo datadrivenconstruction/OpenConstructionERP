@@ -45398,6 +45398,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Запази моята",
   "takeoff_viewer.conflict_stored": "Записана",
   "takeoff_viewer.conflict_mine": "Моя",
+  "takeoff_viewer.scales_metric": "Метрични",
     "subcontractors.insights.status_pending": "Чакащо",
     "subcontractors.insights.status_approved": "Одобрено",
     "subcontractors.insights.status_suspended": "Спряно",

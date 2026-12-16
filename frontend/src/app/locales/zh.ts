@@ -45320,6 +45320,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "保留我的",
   "takeoff_viewer.conflict_stored": "已保存",
   "takeoff_viewer.conflict_mine": "我的",
+  "takeoff_viewer.scales_metric": "公制",
     "rfi.insights.f_age": "打开天数",
     "rfi.insights.f_open": "未关闭",
     "rfi.insights.f_overdue": "逾期",

@@ -45407,6 +45407,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Behåll min",
   "takeoff_viewer.conflict_stored": "Sparad",
   "takeoff_viewer.conflict_mine": "Min",
+  "takeoff_viewer.scales_metric": "Metriska",
     "viewerTools.walk_joystick": "Gå-kontroller",
     "bim.install_status_legend_title": "Installationsstatus",
   "bim.color_palette_fire_rating": "Brandmotstånd (F30 / F60 / F90)",

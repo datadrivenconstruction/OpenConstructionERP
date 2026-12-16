@@ -46307,6 +46307,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "الاحتفاظ بنسختي",
   "takeoff_viewer.conflict_stored": "المخزّنة",
   "takeoff_viewer.conflict_mine": "نسختي",
+  "takeoff_viewer.scales_metric": "متري",
     "viewerTools.walk_joystick": "عصا التحكم للمشي",
     "bim.install_status_legend_title": "حالة التركيب",
     "bim.install_status_installed": "مركب",

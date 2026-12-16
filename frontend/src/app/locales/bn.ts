@@ -44199,6 +44199,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "আমারটি রাখুন",
     "takeoff_viewer.conflict_stored": "সংরক্ষিত",
     "takeoff_viewer.conflict_mine": "আমার",
+    "takeoff_viewer.scales_metric": "মেট্রিক",
     "viewerTools.walk_joystick": "ওয়াক জয়স্টিক",
     "bim.install_status_legend_title": "ইনস্টলের স্ট্যাটাস",
     "bim.install_status_installed": "ইনস্টল হয়েছে",

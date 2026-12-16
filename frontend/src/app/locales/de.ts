@@ -45400,6 +45400,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Meine behalten",
   "takeoff_viewer.conflict_stored": "Gespeichert",
   "takeoff_viewer.conflict_mine": "Meine",
+  "takeoff_viewer.scales_metric": "Metrisch",
     "viewerTools.walk_joystick": "Geh-Joystick",
     "bim.install_status_legend_title": "Installationsstatus Legende",
     "bim.install_status_installed": "Installiert",

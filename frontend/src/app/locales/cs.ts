@@ -45849,6 +45849,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Ponechat moji",
   "takeoff_viewer.conflict_stored": "Uložená",
   "takeoff_viewer.conflict_mine": "Moje",
+  "takeoff_viewer.scales_metric": "Metrické",
     "rfi.insights.f_age": "Dní otevřeno",
     "rfi.insights.f_open": "Otevřené",
     "rfi.insights.f_overdue": "Po termínu",

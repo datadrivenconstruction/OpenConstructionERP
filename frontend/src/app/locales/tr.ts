@@ -45834,6 +45834,7 @@ const resource = {
   "takeoff_viewer.conflict_keep_mine": "Benimkini koru",
   "takeoff_viewer.conflict_stored": "Kayıtlı",
   "takeoff_viewer.conflict_mine": "Benim",
+  "takeoff_viewer.scales_metric": "Metrik",
     "viewerTools.walk_joystick": "Yürüme kumandası",
     "subcontractors.insights.status_pending": "Beklemede",
     "subcontractors.insights.status_approved": "Onaylandı",

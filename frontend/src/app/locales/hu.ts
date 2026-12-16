@@ -45149,6 +45149,7 @@ const resource = {
     "takeoff_viewer.conflict_keep_mine": "Az enyém megtartása",
     "takeoff_viewer.conflict_stored": "Mentett",
     "takeoff_viewer.conflict_mine": "Az enyém",
+    "takeoff_viewer.scales_metric": "Metrikus",
     "viewerTools.walk_joystick": "Séta-joystick",
     "bim.install_status_legend_title": "Telepítési állapot",
     "bim.color_palette_fire_rating": "Tűzállósági fokozat (F30 / F60 / F90)",
