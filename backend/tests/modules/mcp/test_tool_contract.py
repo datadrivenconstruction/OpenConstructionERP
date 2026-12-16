@@ -15,7 +15,7 @@ def test_catalogue_size_and_unique_names() -> None:
     names = [t.name for t in tools]
     assert len(names) == len(set(names))
     # The cap is the exact count: adding a tool means raising this number consciously in the same PR.
-    assert 30 <= len(tools) <= 52
+    assert len(tools) == 51
 
 
 def test_every_tool_has_a_stage_and_every_stage_is_used() -> None:

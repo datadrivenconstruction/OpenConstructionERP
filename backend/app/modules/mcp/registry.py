@@ -84,6 +84,7 @@ TOOL_MODULES: tuple[str, ...] = (
     "app.modules.mcp.tools_schedule",
     "app.modules.mcp.tools_handoff",
     "app.modules.mcp.tools_model_pricing",
+    "app.modules.mcp.tools_commercial",
 )
 
 _registered: dict[str, McpTool] = {}
