@@ -134,6 +134,8 @@ interface Measurement {
   holes?: Point[][];
   /** Dimension text read off the drawing next to this measurement. */
   drawingAnnotation?: string;
+  /** 'annotation': value read from a note printed on the drawing. Round-trips as ``quantity_source``. */
+  quantitySource?: 'annotation';
   /** Server version the row was read at; sent back on PATCH (409 when stale). */
   version?: number;
 }
@@ -450,6 +452,7 @@ function toApiFormat(
       // Quantity the drawing prints beside the shape; the server re-checks it
       // (validation rule takeoff.scale.annotation_mismatch).
       ...(m.drawingAnnotation ? { drawing_annotation: { text: m.drawingAnnotation } } : {}),
+      ...(m.quantitySource ? { quantity_source: m.quantitySource } : {}),
       ...(m.holes && m.holes.length > 0 ? { holes: m.holes } : {}),
       // Per-page calibration intent (issue #277): distinguishes a real
       // calibration from a page left on the factory default on reload.
@@ -618,6 +621,7 @@ function toApiUpdate(
     area: areaValue ?? undefined,
     frontend_id: m.id,
     ...(m.drawingAnnotation ? { drawing_annotation: { text: m.drawingAnnotation } } : {}),
+    ...(m.quantitySource ? { quantity_source: m.quantitySource } : {}),
     holes: m.holes && m.holes.length > 0 ? m.holes : null,
     linked_boq_id: m.linkedBoqId,
     linked_position_ordinal: m.linkedPositionOrdinal,
@@ -699,6 +703,7 @@ export function fromApiFormat(r: MeasurementResponse): Measurement {
       typeof (meta.drawing_annotation as { text?: unknown } | undefined)?.text === 'string'
         ? ((meta.drawing_annotation as { text: string }).text)
         : undefined,
+    quantitySource: meta.quantity_source === 'annotation' ? 'annotation' : undefined,
     // Carry the review state across the reload. Without this a stored
     // proposal came back looking exactly like agreed work: still translucent
     // nowhere, still in the review bar nowhere, and no way left to reject it.

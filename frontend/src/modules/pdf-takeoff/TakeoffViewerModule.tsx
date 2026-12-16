@@ -80,6 +80,8 @@ import { useApplyProjectUnits } from '@/shared/hooks/useWeatherUnits';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { TakeoffUploadStatus } from './TakeoffUploadStatus';
+import { QuantityNotesPanel } from './QuantityNotesPanel';
+import { noteToMeasurement, type QuantityNote } from '../../features/takeoff/lib/quantity-notes';
 import { boqApi, type CreatePositionData, type Position } from '../../features/boq/api';
 import { takeoffApi, type MeasurementResponse } from '../../features/takeoff/api';
 import {
@@ -541,6 +543,8 @@ interface Measurement {
   scaleSource?: ScaleSource;
   holes?: Point[][];
   drawingAnnotation?: string;
+  /** 'annotation': the value was read from a note printed on the drawing, not measured. */
+  quantitySource?: 'annotation';
 }
 
 /** Narrow to a measurement the server already holds, so a review decision can
@@ -1199,6 +1203,7 @@ export default function TakeoffViewerModule({
 
   // Legend overlay visibility (bottom-left of canvas).
   const [showLegend, setShowLegend] = useState(true);
+  const [showQuantityNotes, setShowQuantityNotes] = useState(false);
   // Dragged legend position (#358), in px from the pinned wrapper's top-left;
   // null keeps the default bottom-2 left-2 corner. Seeded from localStorage.
   const [legendPos, setLegendPos] = useState<{ x: number; y: number } | null>(() => {
@@ -4227,6 +4232,56 @@ export default function TakeoffViewerModule({
       c.scrollTop = res.scrollTop;
     });
   }, [viewportSize, addToast, t]);
+
+  /** Quantities written on the drawing: go to the note's page and frame its box. */
+  const zoomToNote = useCallback((note: QuantityNote) => {
+    if (note.page !== currentPageRef.current) setCurrentPage(note.page);
+    const [x0, y0, x1, y1] = note.bbox;
+    const vp = viewportSize();
+    const res = computeZoomToBox(
+      { minX: x0 - 60, minY: y0 - 60, maxX: x1 + 60, maxY: y1 + 60 },
+      vp.width,
+      vp.height,
+      { fallbackZoom: zoomRef.current || 1 },
+    );
+    setZoom(res.zoom);
+    requestAnimationFrame(() => {
+      const c = containerRef.current;
+      if (!c) return;
+      c.scrollLeft = res.scrollLeft;
+      c.scrollTop = res.scrollTop;
+    });
+  }, [viewportSize]);
+
+  /** Confirmed notes become measurements whose value is the printed figure (no geometry). */
+  const addNoteMeasurements = useCallback((notes: QuantityNote[]) => {
+    if (notes.length === 0) return;
+    const stamp = Date.now();
+    const created: Measurement[] = notes.map((n, i) => {
+      const d = noteToMeasurement(n);
+      return {
+        id: `m_${stamp}_n${i}`,
+        type: d.type,
+        points: d.points,
+        value: d.value,
+        unit: d.unit,
+        label: n.text,
+        annotation: n.description || n.text,
+        page: n.page,
+        group: activeGroup,
+        drawingAnnotation: n.text,
+        quantitySource: 'annotation',
+      };
+    });
+    setMeasurements((prev) => [...prev, ...created]);
+    addToast({
+      type: 'success',
+      title: t('takeoff_notes.added_measurements', {
+        defaultValue: 'Measurements added from drawing notes: {{count}}',
+        count: created.length,
+      }),
+    });
+  }, [activeGroup, setMeasurements, addToast, t]);
 
   /* ── Find on sheet: debounced text-layer scan ─────────────────────────
    * On a (trimmed) query, scan every page's pdf.js text layer for matches,
@@ -9317,6 +9372,7 @@ export default function TakeoffViewerModule({
                     ...(totalPages > 1
                       ? [{ on: showThumbnails, set: setShowThumbnails, icon: Layers, label: t('takeoff_viewer.toggle_thumbnails', { defaultValue: 'Toggle page thumbnails' }), short: t('takeoff_viewer.thumbnails', { defaultValue: 'Pages' }), testId: 'thumbnails-toggle' }]
                       : []),
+                    { on: showQuantityNotes, set: setShowQuantityNotes, icon: FileText, label: t('takeoff_notes.toggle', { defaultValue: 'Quantities written on the drawing' }), short: t('takeoff_notes.short', { defaultValue: 'Drawing notes' }), testId: 'quantity-notes-toggle' },
                     { on: showLegend, set: setShowLegend, icon: List, label: t('takeoff_viewer.toggle_legend', { defaultValue: 'Toggle legend' }), short: t('takeoff_viewer.legend', { defaultValue: 'Legend' }), testId: 'legend-toggle' },
                     // Declutter toggles: names and dimension values hide
                     // independently; the numbers stay in the Ledger (#314).
@@ -9858,6 +9914,20 @@ export default function TakeoffViewerModule({
                   last visible thing would otherwise unmount the legend and with
                   it the only rows that can bring anything back. The row builder
                   reconstructs a row for every group on the page regardless. */}
+              {showQuantityNotes && (
+                <QuantityNotesPanel
+                  documentId={documentId}
+                  projectId={activeProjectId || docProjectId}
+                  defaultBoqId={selectedBoqId || activeBoqIdFromStore || undefined}
+                  currentPage={currentPage}
+                  shapes={measurements}
+                  onZoom={zoomToNote}
+                  onAddMeasurements={addNoteMeasurements}
+                  onClose={() => setShowQuantityNotes(false)}
+                  addToast={addToast}
+                />
+              )}
+
               {showLegend && pageMeasurements.length > 0 && (
                 <div
                   ref={attachLegend}

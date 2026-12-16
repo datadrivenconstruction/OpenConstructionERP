@@ -122,6 +122,7 @@ from app.modules.takeoff.schemas import (
     PlanReadMetaResponse,
     PlanReadRequest,
     ProposalQueueResponse,
+    QuantityNotesResponse,
     RecognizeResponse,
     ScaleDetectionResponse,
     SimilarSymbolsResponse,
@@ -5621,6 +5622,48 @@ async def create_boq_position_from_measurement(
         quantity=quantity,
         measurement=_measurement_to_response(existing),
     )
+
+
+# ── Quantities written on the drawing (read-only, nothing is stored) ───────
+
+
+@router.get(
+    "/documents/{doc_id}/quantity-notes/",
+    response_model=QuantityNotesResponse,
+    dependencies=[Depends(RequirePermission("takeoff.read"))],
+)
+async def quantity_notes(
+    doc_id: str,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: TakeoffService = Depends(_get_service),
+    max_pages: int | None = Query(None, ge=1, le=10_000),
+) -> QuantityNotesResponse:
+    """Quantities the designer printed on the sheets ("DRIVEWAY 375 SF"), for the estimator to confirm."""
+    import asyncio
+
+    from app.core.storage import is_within_safe_root
+    from app.modules.takeoff.quantity_notes import extract_quantity_notes
+    from app.modules.takeoff.service import _find_existing_takeoff_pdf
+
+    doc = await service.get_document(doc_id)
+    if doc is None:
+        raise HTTPException(status_code=404, detail=translate("errors.document_not_found", locale=get_locale()))
+    await _verify_takeoff_doc_access(doc, str(user_id) if user_id else "", session)
+
+    file_path = _find_existing_takeoff_pdf(doc_id)
+    if file_path is None and doc.file_path:
+        candidate = Path(doc.file_path).resolve()
+        if candidate.is_file() and not candidate.is_symlink():
+            file_path = candidate
+    if file_path is None or not is_within_safe_root(file_path):
+        raise HTTPException(status_code=404, detail="PDF file not found on disk")
+    try:
+        pages = await asyncio.to_thread(extract_quantity_notes, file_path, max_pages)
+    except Exception as exc:
+        logger.warning("takeoff.quantity_notes failed for %s: %s", doc_id, exc)
+        pages = []
+    return QuantityNotesResponse(document_id=doc_id, pages=pages)  # type: ignore[arg-type]
 
 
 from app.modules.takeoff.materials_router import router as _materials_router  # noqa: E402
