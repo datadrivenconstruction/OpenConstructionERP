@@ -101,6 +101,45 @@ export function messagesFromPersisted(rows: unknown[]): DocChatMessage[] {
   return out;
 }
 
+export const SCALE_ACTION = 'takeoff.set_page_scale';
+
+/** The page scales a scale action leaves on its document: the new ones when applied, the old ones when undone. */
+export function pageScalesAfter(
+  action: ChatAction,
+): { documentId: string; pageScales: Record<string, unknown> } | null {
+  if (action.action_type !== SCALE_ACTION) return null;
+  const documentId = action.payload.document_id;
+  if (typeof documentId !== 'string') return null;
+  const key = action.status === 'applied' ? 'page_scales' : action.status === 'reverted' ? 'previous_page_scales' : null;
+  if (!key) return null;
+  const found = action.payload[key];
+  const pageScales =
+    found && typeof found === 'object'
+      ? (found as Record<string, unknown>)
+      : key === 'previous_page_scales'
+        ? { defaultScale: { pixelsPerUnit: 100, unitLabel: 'm' }, byPage: {} }
+        : null;
+  return pageScales ? { documentId, pageScales } : null;
+}
+
+/** The message of a JSON error body (`{"detail": ...}`), so the bubble never shows raw JSON. */
+export function readableError(body: string): string {
+  const text = body.trim();
+  if (!text.startsWith('{') && !text.startsWith('[')) return text;
+  try {
+    const parsed = JSON.parse(text) as { detail?: unknown; message?: unknown };
+    const detail = parsed?.detail ?? parsed?.message;
+    if (typeof detail === 'string') return detail;
+    if (detail && typeof detail === 'object' && typeof (detail as { message?: unknown }).message === 'string') {
+      return (detail as { message: string }).message;
+    }
+    if (Array.isArray(detail) && typeof detail[0]?.msg === 'string') return String(detail[0].msg);
+  } catch {
+    /* not JSON after all */
+  }
+  return '';
+}
+
 /** The SSE frames of a response body as `{event, data}`; blank lines end a frame. */
 export async function* sseFrames(
   body: ReadableStream<Uint8Array>,
@@ -204,6 +243,20 @@ export function useDocumentChat(doc: DocumentRef) {
     return () => setPreviewShapes([]);
   }, [messages, byId, setPreviewShapes]);
 
+  // A scale set from the chat reaches the viewer the moment it is applied or undone.
+  const seenStatus = useRef(new Map<string, string>());
+  useEffect(() => {
+    const live = messages.flatMap((m) => m.actions).map((a) => byId[a.id] ?? a);
+    for (const action of live) {
+      if (action.action_type !== SCALE_ACTION) continue;
+      const before = seenStatus.current.get(action.id);
+      seenStatus.current.set(action.id, action.status);
+      if (before === undefined || before === action.status) continue;
+      const update = pageScalesAfter(action);
+      if (update) useDocumentChatStore.getState().publishPageScales(update.documentId, update.pageScales);
+    }
+  }, [messages, byId]);
+
   const send = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
@@ -237,7 +290,7 @@ export function useDocumentChat(doc: DocumentRef) {
         const isStream = (response.headers.get('content-type') ?? '').includes('text/event-stream');
         if (!response.ok || !isStream || !response.body) {
           const detail = response.ok ? '' : await response.text().catch(() => '');
-          patch((m) => ({ ...m, error: detail || `HTTP ${response.status}` }));
+          patch((m) => ({ ...m, error: readableError(detail) || `HTTP ${response.status}` }));
           return;
         }
         for await (const { event, data } of sseFrames(response.body)) {

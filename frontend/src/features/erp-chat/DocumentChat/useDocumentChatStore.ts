@@ -30,6 +30,10 @@ interface DocumentChatStoreState {
   linkRequest: { measurementId: string; nonce: number } | null;
   requestLink: (measurementId: string) => void;
   clearLinkRequest: () => void;
+  /** Page scales of a document after a chat scale action was applied or undone; the viewer adopts them. */
+  pageScalesUpdate: { documentId: string; pageScales: Record<string, unknown>; nonce: number } | null;
+  publishPageScales: (documentId: string, pageScales: Record<string, unknown>) => void;
+  clearPageScalesUpdate: () => void;
 }
 
 export const useDocumentChatStore = create<DocumentChatStoreState>((set) => ({
@@ -44,6 +48,9 @@ export const useDocumentChatStore = create<DocumentChatStoreState>((set) => ({
   linkRequest: null,
   requestLink: (measurementId) => set({ linkRequest: { measurementId, nonce: Date.now() } }),
   clearLinkRequest: () => set({ linkRequest: null }),
+  pageScalesUpdate: null,
+  publishPageScales: (documentId, pageScales) => set({ pageScalesUpdate: { documentId, pageScales, nonce: Date.now() } }),
+  clearPageScalesUpdate: () => set({ pageScalesUpdate: null }),
 }));
 
 /** The citation to highlight in the viewer, or null. Hosts call this once. */

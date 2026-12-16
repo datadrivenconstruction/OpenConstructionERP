@@ -129,6 +129,7 @@ import {
   scaleForPage,
   setPageScale as setPageScaleIn,
   pageIsCalibrated,
+  hydratePageScales,
 } from './data/page-scales';
 import {
   hitTest,
@@ -6713,6 +6714,14 @@ export default function TakeoffViewerModule({
     setPendingChatLink(chatLinkRequest.measurementId);
     void refreshFromServer();
   }, [chatLinkRequest, refreshFromServer]);
+  // A scale applied (or undone) in the chat is a recalibration like the toolbar's: adopt it so the
+  // scale strip and every measurement on the page recompute at once.
+  const chatPageScales = useDocumentChatStore((s) => s.pageScalesUpdate);
+  useEffect(() => {
+    if (!chatPageScales || chatPageScales.documentId !== documentId) return;
+    useDocumentChatStore.getState().clearPageScalesUpdate();
+    setPageScales(hydratePageScales(chatPageScales.pageScales, null));
+  }, [chatPageScales, documentId]);
   useEffect(() => {
     if (!pendingChatLink) return;
     const target = measurements.find((m) => m.serverId === pendingChatLink || m.id === pendingChatLink);
