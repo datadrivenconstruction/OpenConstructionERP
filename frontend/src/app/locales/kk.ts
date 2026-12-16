@@ -29709,6 +29709,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} адам көріп жатыр",
     "collab_locks.live_viewers_aria": "Қазір осында: {{names}}",
     "collab_locks.live_reconnecting": "Тікелей жаңартуларға қайта қосылуда",
+    "collab_locks.live_polling": "Тікелей жаңарту желіден тыс, әр 10 с сайын жаңарту",
+    "collab_locks.live_polling_hint": "Тікелей байланыс қолжетімсіз. Бұл қойынды ашық тұрғанда басқалардың өзгерістері әр 10 секунд сайын жүктеледі.",
     "command_palette.boqs": "Жұмыс көлемдерінің тізімдері",
     "command_palette.searching": "Барлық модульдерден ізделуде...",
     "comments.create_failed": "Пікірді жариялау сәтсіз аяқталды",

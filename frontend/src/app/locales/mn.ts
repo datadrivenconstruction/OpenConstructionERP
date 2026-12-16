@@ -30285,6 +30285,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} хүн харуулж байна",
     "collab_locks.live_viewers_aria": "Одоо энд байгаа: {{names}}",
     "collab_locks.live_reconnecting": "Шууд шинэчлэлтэд дахин холбогдож байна",
+    "collab_locks.live_polling": "Шууд шинэчлэл офлайн, 10 с тутам шинэчилнэ",
+    "collab_locks.live_polling_hint": "Шууд холболт боломжгүй. Энэ таб нээлттэй үед бусдын өөрчлөлтийг 10 секунд тутам ачаална.",
     "command_palette.boqs": "Тоо төлөвлөгөө",
     "command_palette.searching": "Бүх модулийн сүүлэнд хайж байна...",
     "comments.create_failed": "Сэтгэгдлийг нийтлэх амжилтгүй",

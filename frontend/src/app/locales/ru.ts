@@ -31244,6 +31244,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} человек просматривает",
     "collab_locks.live_viewers_aria": "Сейчас здесь: {{names}}",
     "collab_locks.live_reconnecting": "Повторное подключение к живым обновлениям",
+    "collab_locks.live_polling": "Онлайн-обновление недоступно, обновление каждые 10 с",
+    "collab_locks.live_polling_hint": "Онлайн-соединение недоступно. Изменения других пользователей загружаются каждые 10 секунд, пока вкладка открыта.",
     "command_palette.boqs": "Сметы (BOQ)",
     "command_palette.searching": "Поиск по всем модулям...",
     "comments.create_failed": "Не удалось опубликовать комментарий",

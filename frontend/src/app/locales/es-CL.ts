@@ -29480,6 +29480,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} personas viendo",
     "collab_locks.live_viewers_aria": "Personas aquí ahora: {{names}}",
     "collab_locks.live_reconnecting": "Reconectando con las actualizaciones en vivo",
+    "collab_locks.live_polling": "Actualizaciones en vivo sin conexión, se actualiza cada 10 s",
+    "collab_locks.live_polling_hint": "La conexión en vivo no está disponible. Los cambios de otros se cargan cada 10 segundos mientras esta pestaña esté abierta.",
     "command_palette.boqs": "Presupuestos desglosados",
     "command_palette.searching": "Buscando en todos los módulos...",
     "comments.create_failed": "Error al publicar comentario",

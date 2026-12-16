@@ -27633,6 +27633,8 @@ const resource = {
     "collab_locks.lock_error_toast": "Could not reach the lock service. You can still edit, but changes may conflict with other users.",
     "collab_locks.live_viewers_aria": "People here now: {{names}}",
     "collab_locks.live_reconnecting": "Reconnecting to live updates",
+    "collab_locks.live_polling": "Live updates offline, refreshing every 10 s",
+    "collab_locks.live_polling_hint": "The live connection is unavailable. Changes by others are loaded every 10 seconds while this tab is open.",
     "commissioning.no_tests_short": "n/a",
     "commissioning.remove_item": "Remove check",
     "commissioning.result_failed": "Could not save result",

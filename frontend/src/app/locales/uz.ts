@@ -31049,6 +31049,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} kishi koʻrmoqda",
     "collab_locks.live_viewers_aria": "Hozir shu yerda: {{names}}",
     "collab_locks.live_reconnecting": "Jonli yangilanishlarga qayta ulanmoqda",
+    "collab_locks.live_polling": "Jonli yangilanishlar oflayn, har 10 s da yangilanadi",
+    "collab_locks.live_polling_hint": "Jonli ulanish mavjud emas. Bu varaq ochiq turganda boshqalarning oʻzgarishlari har 10 soniyada yuklanadi.",
     "command_palette.boqs": "Hajmlar jadvallari",
     "command_palette.searching": "Barcha modullar boʻylab qidirilmoqda...",
     "comments.create_failed": "Izohni joylashtirib boʻlmadi",

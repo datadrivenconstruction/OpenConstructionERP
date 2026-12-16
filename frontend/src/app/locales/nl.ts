@@ -30766,6 +30766,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} personen kijken",
     "collab_locks.live_viewers_aria": "Nu aanwezig: {{names}}",
     "collab_locks.live_reconnecting": "Opnieuw verbinden met live-updates",
+    "collab_locks.live_polling": "Live-updates offline, vernieuwt elke 10 s",
+    "collab_locks.live_polling_hint": "De liveverbinding is niet beschikbaar. Wijzigingen van anderen worden elke 10 seconden geladen zolang dit tabblad open is.",
     "command_palette.boqs": "Leveringsspecificaties",
     "command_palette.searching": "Zoeken in alle modules...",
     "comments.create_failed": "Opmerking posten mislukt",

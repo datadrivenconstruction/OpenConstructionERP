@@ -29740,6 +29740,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} άτομα προβάλλουν",
     "collab_locks.live_viewers_aria": "Εδώ τώρα: {{names}}",
     "collab_locks.live_reconnecting": "Επανασύνδεση με τις ζωντανές ενημερώσεις",
+    "collab_locks.live_polling": "Ζωντανές ενημερώσεις εκτός σύνδεσης, ανανέωση κάθε 10 δευτ.",
+    "collab_locks.live_polling_hint": "Η ζωντανή σύνδεση δεν είναι διαθέσιμη. Οι αλλαγές άλλων φορτώνονται κάθε 10 δευτερόλεπτα όσο η καρτέλα είναι ανοιχτή.",
     "command_palette.boqs": "Επιμετρήσεις",
     "command_palette.searching": "Αναζήτηση σε όλες τις ενότητες...",
     "comments.create_failed": "Αποτυχία δημοσίευσης σχολίου",

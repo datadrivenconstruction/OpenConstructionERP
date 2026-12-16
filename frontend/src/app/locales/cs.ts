@@ -31127,6 +31127,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} lidí prohlíží",
     "collab_locks.live_viewers_aria": "Právě zde: {{names}}",
     "collab_locks.live_reconnecting": "Obnovuje se spojení s živými aktualizacemi",
+    "collab_locks.live_polling": "Živé aktualizace offline, obnovení každých 10 s",
+    "collab_locks.live_polling_hint": "Živé spojení není k dispozici. Změny ostatních se načítají každých 10 sekund, dokud je tato karta otevřená.",
     "command_palette.boqs": "Položkové rozpočty",
     "command_palette.searching": "Prohledávání ve všech modulech...",
     "comments.create_failed": "Nepodařilo se přidat komentář",

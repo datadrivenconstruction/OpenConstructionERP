@@ -30775,6 +30775,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} personer ser på",
     "collab_locks.live_viewers_aria": "Her lige nu: {{names}}",
     "collab_locks.live_reconnecting": "Genopretter forbindelse til live-opdateringer",
+    "collab_locks.live_polling": "Live-opdateringer offline, opdaterer hver 10. s",
+    "collab_locks.live_polling_hint": "Live-forbindelsen er ikke tilgængelig. Andres ændringer indlæses hvert 10. sekund, mens fanen er åben.",
     "command_palette.boqs": "Mængdefortegnelser",
     "command_palette.searching": "Søger i alle moduler...",
     "comments.create_failed": "Kunne ikke sende kommentar",

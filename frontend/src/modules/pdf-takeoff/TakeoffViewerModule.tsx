@@ -1309,7 +1309,7 @@ export default function TakeoffViewerModule({
   // PDF / Excel export in-flight flags (drive button spinner state).
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
-  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges, conflicts, resolveConflict, presenceUsers, liveStatus, refreshFromServer } = useMeasurementPersistence({
+  const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges, conflicts, resolveConflict, presenceUsers, liveStatus, pollingFallback, refreshFromServer } = useMeasurementPersistence({
     fileName,
     // Stable document UUID drives both the localStorage key and server sync
     // (issue #238); a null id (fresh local drop) keeps everything local.
@@ -10275,7 +10275,7 @@ export default function TakeoffViewerModule({
               </span>
               {fileName && (
                 <span className="ml-auto flex items-center gap-1.5">
-                  <PresenceAvatars users={presenceUsers} status={liveStatus} />
+                  <PresenceAvatars users={presenceUsers} status={liveStatus} pollingFallback={pollingFallback} />
                   {syncing ? (
                     <span className="flex items-center gap-1 text-oe-blue-text">
                       <Loader2 className="h-3 w-3 animate-spin" />

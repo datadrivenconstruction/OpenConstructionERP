@@ -154,18 +154,20 @@ async def _resolve_lock_entity_project_id(
             from app.modules.boq.models import BOQ
 
             return (await session.execute(select(BOQ.project_id).where(BOQ.id == entity_id))).scalar_one_or_none()
-        if entity_type == "document":
+        if entity_type in ("document", "takeoff_document"):
+            # A measurement's document is a Project Files row or a takeoff upload,
+            # and the viewer subscribes with either id under either name: try both.
             from app.modules.documents.models import Document
-
-            return (
-                await session.execute(select(Document.project_id).where(Document.id == entity_id))
-            ).scalar_one_or_none()
-        if entity_type == "takeoff_document":
             from app.modules.takeoff.models import TakeoffDocument
 
-            return (
-                await session.execute(select(TakeoffDocument.project_id).where(TakeoffDocument.id == entity_id))
-            ).scalar_one_or_none()
+            order = (Document, TakeoffDocument) if entity_type == "document" else (TakeoffDocument, Document)
+            for model in order:
+                found = (
+                    await session.execute(select(model.project_id).where(model.id == entity_id))
+                ).scalar_one_or_none()
+                if found is not None:
+                    return found
+            return None
         if entity_type == "task":
             from app.modules.tasks.models import Task
 

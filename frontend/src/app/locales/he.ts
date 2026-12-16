@@ -30005,6 +30005,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} אנשים צופים",
     "collab_locks.live_viewers_aria": "נוכחים כעת: {{names}}",
     "collab_locks.live_reconnecting": "מתחבר מחדש לעדכונים חיים",
+    "collab_locks.live_polling": "עדכונים חיים לא מקוונים, רענון כל 10 שניות",
+    "collab_locks.live_polling_hint": "החיבור החי אינו זמין. שינויים של אחרים נטענים כל 10 שניות כל עוד הלשונית פתוחה.",
     "command_palette.boqs": "כתבי כמויות",
     "command_palette.searching": "מחפש בכל המודולים...",
     "comments.create_failed": "פרסום התגובה נכשל",

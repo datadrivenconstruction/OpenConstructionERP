@@ -30677,6 +30677,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} 人查看中",
     "collab_locks.live_viewers_aria": "当前在线：{{names}}",
     "collab_locks.live_reconnecting": "正在重新连接实时更新",
+    "collab_locks.live_polling": "实时更新离线，每 10 秒刷新",
+    "collab_locks.live_polling_hint": "实时连接不可用。此标签页打开期间，每 10 秒加载一次他人的更改。",
     "command_palette.boqs": "数量清单",
     "command_palette.searching": "在所有模块中搜索...",
     "comments.create_failed": "发布评论失败",

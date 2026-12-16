@@ -30660,6 +30660,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} inimest vaatab",
     "collab_locks.live_viewers_aria": "Praegu siin: {{names}}",
     "collab_locks.live_reconnecting": "Ühendus reaalajas uuendustega taastatakse",
+    "collab_locks.live_polling": "Otseuuendused võrguühenduseta, värskendus iga 10 s järel",
+    "collab_locks.live_polling_hint": "Otseühendus pole saadaval. Teiste muudatused laaditakse iga 10 sekundi järel, kuni see vahekaart on avatud.",
     "command_palette.boqs": "Mahutabelid",
     "command_palette.searching": "Otsimine kõigist moodulitest...",
     "comments.create_failed": "Kommentaari postitamine ebaõnnestus",

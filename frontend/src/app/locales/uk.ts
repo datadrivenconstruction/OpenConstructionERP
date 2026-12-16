@@ -31547,6 +31547,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "Переглядають: {{count}} осіб",
     "collab_locks.live_viewers_aria": "Зараз тут: {{names}}",
     "collab_locks.live_reconnecting": "Повторне підключення до живих оновлень",
+    "collab_locks.live_polling": "Оновлення наживо недоступні, оновлення кожні 10 с",
+    "collab_locks.live_polling_hint": "Зʼєднання наживо недоступне. Зміни інших завантажуються кожні 10 секунд, поки вкладка відкрита.",
     "command_palette.boqs": "ВОР",
     "command_palette.searching": "Пошук у всіх модулях...",
     "comments.create_failed": "Не вдалося опублікувати коментар",

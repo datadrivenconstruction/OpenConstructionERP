@@ -13,6 +13,7 @@ import { QueryClientContext } from '@tanstack/react-query';
 import { ApiError } from '@/shared/lib/api';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useLiveSync } from '@/features/collab_locks/useLiveSync';
+import { needsFallbackPolling, useLiveFallbackPolling } from './useLiveFallbackPolling';
 import type { PresenceStatus, PresenceUser } from '@/features/collab_locks/usePresenceWebSocket';
 import {
   takeoffApi,
@@ -975,6 +976,8 @@ interface UseMeasurementPersistenceResult {
   /** Other people on this document right now (live sync, RFC 38 R10). */
   presenceUsers: PresenceUser[];
   liveStatus: PresenceStatus;
+  /** Live channel down: changes by others arrive by a visible-tab poll every 10 s instead. */
+  pollingFallback: boolean;
   /** Re-read the document's measurements now (e.g. after the chat stored some). */
   refreshFromServer: () => Promise<void>;
 }
@@ -1812,10 +1815,13 @@ export function useMeasurementPersistence({
     },
     onResync: () => void refreshFromServer(),
   });
+  const pollingFallback = needsFallbackPolling(canSync, live.status);
+  useLiveFallbackPolling(pollingFallback, () => void refreshFromServer());
 
   return {
     presenceUsers: live.users,
     liveStatus: live.status,
+    pollingFallback,
     hasPersistedData: hasPersistedRef.current,
     saveNow,
     clearPersisted,

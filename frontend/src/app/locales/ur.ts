@@ -29859,6 +29859,8 @@ const resource = {
     "collab_locks.viewers_tooltip": "{{count}} لوگ دیکھ رہے ہیں",
     "collab_locks.live_viewers_aria": "اس وقت یہاں موجود: {{names}}",
     "collab_locks.live_reconnecting": "لائیو اپ ڈیٹس سے دوبارہ جڑ رہا ہے",
+    "collab_locks.live_polling": "لائیو اپڈیٹس آف لائن، ہر 10 سیکنڈ میں تازہ کاری",
+    "collab_locks.live_polling_hint": "لائیو کنکشن دستیاب نہیں۔ جب تک یہ ٹیب کھلا ہے، دوسروں کی تبدیلیاں ہر 10 سیکنڈ میں لوڈ ہوتی ہیں۔",
     "command_palette.boqs": "مقدار کے بل (BOQs)",
     "command_palette.searching": "تمام ماڈیولز میں تلاش ہو رہی ہے...",
     "comments.create_failed": "تبصرہ پوسٹ کرنا ناکام",
