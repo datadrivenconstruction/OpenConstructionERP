@@ -5,7 +5,7 @@
  * the legend could not. Every candidate is listed with its confidence; nothing reaches a bill
  * until the reviewer accepts it, and the whole run can be undone.
  */
-import { fmtList } from '@/shared/lib/formatters';
+import { fmtList, fmtQuantity } from '@/shared/lib/formatters';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
