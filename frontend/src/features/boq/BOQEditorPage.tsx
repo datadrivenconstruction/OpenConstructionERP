@@ -167,6 +167,7 @@ import { RecurringLinesPanel } from './RecurringLinesPanel';
 import { QualityScoreRing, TipsPanel, QuickAddFAB, EmptyBOQOnboarding, ExportWarningDialog } from './BOQSummaryPanel';
 import { ActivityPanel } from './ActivityPanel';
 import { CostDatabaseSearchModal, AssemblyPickerModal } from './BOQModals';
+import { QuantityFactorDialog } from './QuantityFactorDialog';
 import { InsertAssemblyModal, type ApplyToPositionResult } from './InsertAssemblyModal';
 import { CatalogPickerModal, type CatalogResource } from './CatalogPickerModal';
 import { CustomColumnsDialog } from './CustomColumnsDialog';
@@ -1551,6 +1552,8 @@ export function BOQEditorPage() {
   const [excelPasteOpen, setExcelPasteOpen] = useState(false);
   const [customColumnsOpen, setCustomColumnsOpen] = useState(false);
   const [variablesOpen, setVariablesOpen] = useState(false);
+  /** Default quantity factor dialog: a section's, or the bill's when sectionId is null. */
+  const [factorTarget, setFactorTarget] = useState<{ sectionId: string | null } | null>(null);
   // Issue #292 - one-shot seed for the variables dialog when a position
   // quantity is captured from the grid context menu. A fresh object per
   // capture doubles as the dialog's apply-once token.
@@ -5904,6 +5907,8 @@ export function BOQEditorPage() {
           resourceSplitMode={resourceSplitMode}
           onCycleResourceSplit={cycleResourceSplit}
           onManageVariables={() => setVariablesOpen(true)}
+          defaultQuantityFactor={(boq?.metadata?.quantity_factor as string | null | undefined) ?? null}
+          onSetDefaultQuantityFactor={() => setFactorTarget({ sectionId: null })}
           onRenumber={handleRenumber}
           onStructure={hasPositions ? () => setStructureOpen(true) : undefined}
           onRecurringLines={hasPositions ? () => setRecurringOpen(true) : undefined}
@@ -6018,6 +6023,7 @@ export function BOQEditorPage() {
           onFormulaApplied={handleGridFormulaApplied}
           onReorderPositions={handleReorderPositions}
           onReorderSections={handleReorderSections}
+          onSetSectionFactor={(sectionId: string) => setFactorTarget({ sectionId })}
           onScaleSection={(sectionId: string) => {
             const section = boq.positions.find((p) => p.id === sectionId);
             setScalingMetric('hours');
@@ -6636,6 +6642,42 @@ export function BOQEditorPage() {
           initialOtherId={revisionCompare?.other ?? null}
         />
       )}
+
+      {factorTarget && boqId && (() => {
+        const section = factorTarget.sectionId
+          ? boq?.positions.find((p) => p.id === factorTarget.sectionId)
+          : undefined;
+        const apply = async (value: string | null) => {
+          try {
+            if (section) {
+              await boqApi.updatePosition(section.id, { quantity_factor: value });
+            } else {
+              await boqApi.setQuantityFactor(boqId, value);
+            }
+            invalidateAll();
+            setFactorTarget(null);
+          } catch (err) {
+            addToast({
+              type: 'error',
+              title: t('boq.qty_factor_failed', { defaultValue: 'Could not set the quantity factor' }),
+              message: err instanceof Error ? err.message : undefined,
+            });
+          }
+        };
+        return (
+          <QuantityFactorDialog
+            scope={section ? 'section' : 'boq'}
+            label={section ? section.description || section.ordinal : undefined}
+            value={
+              section
+                ? (section.quantity_factor ?? null)
+                : ((boq?.metadata?.quantity_factor as string | null | undefined) ?? null)
+            }
+            onApply={apply}
+            onClose={() => setFactorTarget(null)}
+          />
+        );
+      })()}
 
       {/* ── What-if scenario dialog ───────────────────────────────── */}
       {boqId && (

@@ -858,12 +858,17 @@ export function getColumnDefs(context: BOQColumnContext): ColDef[] {
         if (raw === '') return null;
         const val = typeof params.newValue === 'number' ? params.newValue : parseDecimalInput(raw);
         if (val === null || !isFinite(val) || val < 0) return params.oldValue;
-        return String(val);
+        // Same display-unit seam as Qty (Issue #285): typed in the displayed unit, stored metric.
+        const unit = (params.data?.unit as string | undefined) ?? '';
+        return String(context.displayQuantity ? context.displayQuantity.toMetric(val, unit) : val);
       },
-      valueFormatter: (params) =>
-        params.value === null || params.value === undefined || params.value === ''
-          ? ''
-          : context.fmt.format(Number(params.value)),
+      valueFormatter: (params) => {
+        if (params.value === null || params.value === undefined || params.value === '') return '';
+        const unit = (params.data?.unit as string | undefined) ?? '';
+        const metric = Number(params.value);
+        const shown = context.displayQuantity ? context.displayQuantity.convert(metric, unit).value : metric;
+        return context.fmt.format(shown);
+      },
       tooltipValueGetter: () =>
         t('boq.net_quantity_tooltip', {
           defaultValue: 'Measured net quantity. Priced quantity = net quantity x factor.',

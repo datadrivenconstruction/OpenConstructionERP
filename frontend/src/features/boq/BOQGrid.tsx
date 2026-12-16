@@ -62,6 +62,7 @@ import {
   LockOpen,
   FileText,
   ShieldCheck,
+  Percent,
 } from 'lucide-react';
 
 import {
@@ -502,6 +503,8 @@ export interface BOQGridProps {
    * Optional: when omitted the context-menu item is hidden.
    */
   onScaleSection?: (sectionId: string) => void;
+  /** Open the default quantity factor dialog of a section. */
+  onSetSectionFactor?: (sectionId: string) => void;
   /**
    * Open the position actuals panel: what the estimate said against what has
    * since been budgeted, committed, contracted, installed and issued from the
@@ -773,6 +776,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   onOpenAICopilot,
   onPriceAnalysis,
   onScaleSection,
+  onSetSectionFactor,
   onShowPositionActuals,
   onShowProcurementTrace,
   onShowMeasurement,
@@ -1540,6 +1544,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       onToggleSection,
       onAddPosition,
       onAddSubSection,
+      onSetSectionFactor,
       expandedPositions,
       onToggleResources: toggleResources,
       onRemoveResource: onRemoveResource ?? (() => {}),
@@ -1626,7 +1631,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       projectId: projectId ?? null,
       unitsSystem,
     }) as FullGridContext,
-    [descDensity, openTextEditor, expandedSectionTexts, toggleSectionText, currencySymbol, currencyCode, fxRates, onUpsertProjectFxRate, displayCurrency, onOpenFxRateSettings, locale, fmt, t, collapsedSections, onToggleSection, onAddPosition, onAddSubSection,
+    [descDensity, openTextEditor, expandedSectionTexts, toggleSectionText, currencySymbol, currencyCode, fxRates, onUpsertProjectFxRate, displayCurrency, onOpenFxRateSettings, locale, fmt, t, collapsedSections, onToggleSection, onAddPosition, onAddSubSection, onSetSectionFactor,
      expandedPositions, toggleResources, onRemoveResource, onUpdateResource, onUpdateResourceFields, onSetResourceBasis,
      onSaveResourceToCatalog, onSaveVariantHeaderToCatalog, onOpenCostDbForPosition, onOpenCatalogForPosition, onRepickResourceVariant,
      openVariantPickerSignal, openVariantPickerFor, clearOpenVariantPicker, openPositionVariantPicker, onUpdateVariantHeader,
@@ -3928,6 +3933,12 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                   <CtxItem icon={<Link2 size={14}/>}
                     label={t('boq.reuse_code_action', { defaultValue: 'Reuse Existing Code…' })}
                     onClick={() => { onReuseCode(d.id as string); closeContextMenu(); }}
+                  />
+                )}
+                {onSetSectionFactor && (
+                  <CtxItem icon={<Percent size={14}/>}
+                    label={t('boq.qty_factor_section_default', { defaultValue: 'Default quantity factor for the section' })}
+                    onClick={() => { onSetSectionFactor(d.id as string); closeContextMenu(); }}
                   />
                 )}
                 {onScaleSection && (
