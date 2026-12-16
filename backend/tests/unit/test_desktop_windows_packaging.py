@@ -65,6 +65,11 @@ def test_webview_is_installed_offline(tauri_conf: dict) -> None:
 
 def windows_matrix_entry(workflow: dict, *, diagnostic: bool = False) -> dict:
     entries = workflow["jobs"]["build-tauri"]["strategy"]["matrix"]["include"]
+    if entries == "${{ fromJSON(needs.sidecar-legs.outputs.matrix) }}":
+        # build-tauri builds the legs sidecar-legs picked from the same two literal
+        # arms, which now live in that job's ALL_LEGS variable.
+        entries = workflow["jobs"]["sidecar-legs"]["steps"][0]["env"]["ALL_LEGS"]
+        entries = entries.replace("${{ ", "${{ fromJSON(", 1).replace(" }}", ") }}")
     if isinstance(entries, str):
         # Decode both literal JSON arms, never eval a workflow expression.
         # A different expression must fail explicitly instead of silently
