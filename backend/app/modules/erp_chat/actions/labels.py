@@ -36,6 +36,7 @@ TITLES: dict[str, str] = {
     "bim.sum_to_boq": "Add BIM quantity to BOQ",
     "dwg.count_blocks": "Count drawing blocks into BOQ",
     "takeoff.propose_shapes": "Add measured shapes",
+    "ai_settings.update": "Change AI settings",
 }
 
 FIELDS: dict[str, str] = {
@@ -99,11 +100,20 @@ FIELDS: dict[str, str] = {
     # takeoff.propose_shapes
     "document": "Document",
     "page": "Page",
+    "settings_target": "Applies to",
+    "settings_request": "Your request",
+    "settings_changes": "Changes",
+    "profile": "Takeoff profile",
     "shape_count": "Shapes",
     "shape_total": "Total measured",
 }
 
 OPTIONS: dict[str, dict[str, str]] = {
+    "settings_target": {
+        "run": "This run only",
+        "profile": "Takeoff profile",
+        "company": "Company defaults",
+    },
     "markup_category": {
         "overhead": "Overhead",
         "profit": "Profit",
@@ -211,6 +221,8 @@ OPTIONS: dict[str, dict[str, str]] = {
 }
 
 NOTES: dict[str, str] = {
+    "settings_admin_only": "Only an administrator can confirm this change; it applies to everyone in the company.",
+    "settings_change": "{{path}}: {{before}} -> {{after}}",
     "elements_without_quantity": "{{count}} matching elements carry no {{kind}} value and are not in the sum.",
     "co_number_assigned": "The change order number is assigned when it is created.",
     "markup_whole_bill": "No section was named, so the markup applies to the whole bill.",
@@ -283,6 +295,11 @@ REVERT_HINTS: dict[str, str] = {
 }
 
 ERRORS: dict[str, str] = {
+    "settings_request_unclear": (
+        "That request did not name a setting I can change. Try for example 'pavers: 8 in base depth, report in SF'."
+    ),
+    "action_disallowed_by_company": "Your company settings do not let the assistant propose this kind of change.",
+    "pages_uncalibrated": "Calibrate the scale of the pages first, then run AI takeoff again.",
     "model_not_found": "That BIM model was not found in this project.",
     "no_elements": "No BIM element matches those filters.",
     "no_quantity": "The matching elements carry no value for that quantity.",
