@@ -394,7 +394,7 @@ async def test_send(
     session: SessionDep,
     user_id: CurrentUserId,
     payload: CurrentUserPayload,
-    locale: str = _LOCALE,
+    locale: str = _LOCALE,  # noqa: PT028 - route handler, not a test
 ) -> TestSendOut:
     """Send the draft of an email to the signed-in user's own address only."""
     user = await _require_manager(session, user_id, payload)

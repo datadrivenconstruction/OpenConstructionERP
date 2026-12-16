@@ -1099,6 +1099,7 @@
     "boq_not_found": "A költségvetés nem található",
     "session_not_found": "A munkamenet nem található",
     "document_not_found": "A dokumentum nem található",
+    "carbon_activity_not_found": "A tevékenység nem található",
     "invalid_user": "Érvénytelen felhasználó",
     "interface_not_found_in_project": "A felület nem található ebben a projektben",
     "interface_action_not_found": "A felületi művelet nem található ebben a projektben",

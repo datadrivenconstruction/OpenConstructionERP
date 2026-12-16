@@ -1099,6 +1099,7 @@
     "boq_not_found": "Mängdförteckningen hittades inte",
     "session_not_found": "Sessionen hittades inte",
     "document_not_found": "Dokumentet hittades inte",
+    "carbon_activity_not_found": "Aktiviteten hittades inte",
     "invalid_user": "Ogiltig användare",
     "interface_not_found_in_project": "Gränssnittet hittades inte i det här projektet",
     "interface_action_not_found": "Gränssnittsåtgärden hittades inte i det här projektet",

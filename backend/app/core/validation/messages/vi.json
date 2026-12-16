@@ -1099,6 +1099,7 @@
     "boq_not_found": "Không tìm thấy bảng khối lượng",
     "session_not_found": "Không tìm thấy phiên",
     "document_not_found": "Không tìm thấy tài liệu",
+    "carbon_activity_not_found": "Không tìm thấy hoạt động",
     "invalid_user": "Người dùng không hợp lệ",
     "interface_not_found_in_project": "Không tìm thấy giao diện trong dự án này",
     "interface_action_not_found": "Không tìm thấy hành động giao diện trong dự án này",

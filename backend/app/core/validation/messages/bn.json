@@ -1099,6 +1099,7 @@
     "boq_not_found": "পরিমাণের তালিকা পাওয়া যায়নি",
     "session_not_found": "সেশন পাওয়া যায়নি",
     "document_not_found": "নথি পাওয়া যায়নি",
+    "carbon_activity_not_found": "কার্যকলাপ পাওয়া যায়নি",
     "invalid_user": "অবৈধ ব্যবহারকারী",
     "interface_not_found_in_project": "এই প্রকল্পে ইন্টারফেস পাওয়া যায়নি",
     "interface_action_not_found": "এই প্রকল্পে ইন্টারফেস অ্যাকশন পাওয়া যায়নি",

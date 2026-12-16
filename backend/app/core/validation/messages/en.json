@@ -1152,6 +1152,7 @@
     "boq_fix_unit_rate_required": "A non-negative 'unit_rate' param is required",
     "session_not_found": "Session not found",
     "document_not_found": "Document not found",
+    "carbon_activity_not_found": "Activity not found",
     "invalid_user": "Invalid user",
     "interface_not_found_in_project": "Interface not found in this project",
     "interface_action_not_found": "Interface action not found in this project",

@@ -1099,6 +1099,7 @@
     "boq_not_found": "未找到工程量清单。",
     "session_not_found": "未找到会话。",
     "document_not_found": "未找到文档。",
+    "carbon_activity_not_found": "未找到活动",
     "invalid_user": "用户无效",
     "interface_not_found_in_project": "在此项目中未找到接口",
     "interface_action_not_found": "在此项目中未找到接口操作",

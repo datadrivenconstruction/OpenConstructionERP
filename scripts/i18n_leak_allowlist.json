@@ -2643,5 +2643,15 @@
     "en_value": "Volume",
     "note": "the same Latin word as the English in fil, fr, id, it, nl and pt, where it is the ordinary word for the amount of space a body takes up; the other locales spell it differently (de and es Volumen, pl objętość, ru объём, and so on), so the six that match en are six languages sharing the word, not a missing translation",
     "reason_category": "cognate_loanword"
+  },
+  "carbon.site.co2e_kg": {
+    "en_value": "CO2e (kg)",
+    "note": "gas-equivalent symbol with an SI mass unit in brackets, written the same way in every locale we ship, the same shape as about.third_party_size ({{kb}} kB)",
+    "reason_category": "abbreviation"
+  },
+  "carbon.site.co2e_t": {
+    "en_value": "CO2e (t)",
+    "note": "gas-equivalent symbol with an SI mass unit in brackets, written the same way in every locale we ship, the same shape as about.third_party_size ({{kb}} kB)",
+    "reason_category": "abbreviation"
   }
 }

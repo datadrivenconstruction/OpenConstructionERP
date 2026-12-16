@@ -82,7 +82,8 @@ describe('OneClickLayer', () => {
     const cv = screen.getByLabelText('One-click room detection');
     await screen.findByText('Click inside a room');
     hoverAt(cv);
-    await waitFor(() => expect(screen.getByRole('status')).toBeTruthy());
+    // The status region exists before the hovered room is detected; Enter only commits once the preview is shown.
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Click or Enter to add'));
     fireEvent.keyDown(window, { key: 'Enter' });
     expect(props.onCommitRoom).toHaveBeenCalledTimes(1);
 

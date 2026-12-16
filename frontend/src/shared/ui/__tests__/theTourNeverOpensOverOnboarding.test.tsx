@@ -159,3 +159,18 @@ describe('ProductTour and the onboarding wizard', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });
+
+describe('ProductTour welcome state on the server', () => {
+  it('does not start when the server already holds the welcome stamp', async () => {
+    api.get.mockImplementation((url: string) => {
+      if (url === '/v1/users/me/tour-state/') {
+        return Promise.resolve({ tours: { welcome: { dismissed_at: null, completed_at: '2026-12-09T10:00:00+00:00' } } });
+      }
+      return Promise.resolve({ completed: true });
+    });
+    mountTour();
+    await pastTheAutoStartDelay();
+    expect(tourShown()).toBe(false);
+    expect(localStorage.getItem('oe.tour_completed')).toBe('true');
+  });
+});

@@ -3459,12 +3459,6 @@
         },
         {
           "method": "GET",
-          "path": "/transparency/",
-          "handler": "get_ai_transparency",
-          "request_schema": "AIService"
-        },
-        {
-          "method": "GET",
           "path": "/settings/",
           "handler": "get_ai_settings",
           "response_model": "AISettingsResponse",
@@ -38721,6 +38715,7 @@
         "schemas.py",
         "seed.py",
         "service.py",
+        "site_energy.py",
         "validators.py"
       ],
       "manifest": {
@@ -39917,6 +39912,50 @@
               "name": "source_ref",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "carrier",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "period",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "confidence",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "document_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "confirmed_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
               "nullable": true
             },
             {
@@ -84168,13 +84207,6 @@
           "request_schema": "dict"
         },
         {
-          "method": "GET",
-          "path": "/projects/{project_id}/5d/budget-sync-status/",
-          "handler": "budget_sync_status",
-          "response_model": "BudgetSyncStatus",
-          "request_schema": "CostModelService"
-        },
-        {
           "method": "POST",
           "path": "/projects/{project_id}/5d/snapshots/",
           "handler": "create_snapshot",
@@ -84874,34 +84906,6 @@
               "name": "metadata",
               "type": "dict[str, Any] | None",
               "default": "None"
-            }
-          ]
-        },
-        {
-          "class_name": "BudgetSyncStatus",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "How many positions of a bill have no budget line yet (what \"Sync new positions\" would add).",
-          "fields": [
-            {
-              "name": "boq_id",
-              "type": "UUID"
-            },
-            {
-              "name": "positions",
-              "type": "int",
-              "description": "Positions in the bill."
-            },
-            {
-              "name": "wired",
-              "type": "int",
-              "description": "Positions that already have a budget line."
-            },
-            {
-              "name": "unwired",
-              "type": "int",
-              "description": "Positions without a budget line."
             }
           ]
         },
@@ -86715,7 +86719,6 @@
         "repository.py",
         "resource_impact.py",
         "resource_pricing.py",
-        "resource_type.py",
         "router.py",
         "schemas.py",
         "service.py",
@@ -88004,11 +88007,6 @@
               "name": "category",
               "type": "str | None",
               "description": "Filter by classification.collection value"
-            },
-            {
-              "name": "resource_type",
-              "type": "str | None",
-              "description": "Filter by resource type (labor | material | equipment | subcontractor | other)."
             },
             {
               "name": "classification_path",
@@ -149101,18 +149099,6 @@
               "nullable": true
             },
             {
-              "name": "category",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "String",
-              "nullable": true
-            },
-            {
-              "name": "document_ids",
-              "annotation": "Mapped[list]",
-              "sql_type": "JSON",
-              "nullable": false
-            },
-            {
               "name": "created_by",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
@@ -150203,14 +150189,6 @@
               "type": "str | None"
             },
             {
-              "name": "category",
-              "type": "str | None"
-            },
-            {
-              "name": "document_ids",
-              "type": "list[UUID]"
-            },
-            {
               "name": "purchase_order_id",
               "type": "UUID | None",
               "default": "None"
@@ -150292,14 +150270,6 @@
             {
               "name": "notes",
               "type": "str | None"
-            },
-            {
-              "name": "category",
-              "type": "str | None"
-            },
-            {
-              "name": "document_ids",
-              "type": "list[UUID] | None"
             },
             {
               "name": "purchase_order_id",
@@ -150572,15 +150542,6 @@
               "name": "notes",
               "type": "str | None",
               "default": "None"
-            },
-            {
-              "name": "category",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "document_ids",
-              "type": "list[UUID]"
             },
             {
               "name": "created_by",
@@ -152991,7 +152952,6 @@
         "contracts",
         "costmodel",
         "doc_templates",
-        "documents",
         "einvoice",
         "file_search",
         "i18n_foundation",
@@ -196579,679 +196539,6 @@
       ]
     },
     {
-      "module_id": "menu_studio",
-      "module_label": "Menu Studio",
-      "module_category": "core",
-      "files": [
-        "__init__.py",
-        "data_paths.py",
-        "manifest.py",
-        "models.py",
-        "permissions.py",
-        "repository.py",
-        "router.py",
-        "schemas.py",
-        "service.py",
-        "validators.py"
-      ],
-      "manifest": {
-        "name": "oe_menu_studio",
-        "version": "1.0.0",
-        "display_name": "Menu Studio",
-        "description": "The company menu: which modules the sidebar shows, their order, local names and density, narrower views per job role, versions with rollback, and JSON import with a dry-run diff. It never switches a module on or off; modules outside the menu stay under More modules.",
-        "author": "OpenConstructionERP Core Team",
-        "category": "core",
-        "depends": [
-          "oe_users"
-        ],
-        "auto_install": true,
-        "enabled": true
-      },
-      "models": [
-        {
-          "class_name": "MenuVersion",
-          "tablename": "oe_menu_studio_version",
-          "docstring": "One published company menu.",
-          "columns": [
-            {
-              "name": "tenant_id",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "version",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "payload",
-              "annotation": "Mapped[dict]",
-              "sql_type": "JSON",
-              "nullable": false
-            },
-            {
-              "name": "note",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "restored_from",
-              "annotation": "Mapped[int | None]",
-              "sql_type": "Integer",
-              "nullable": true
-            },
-            {
-              "name": "created_by",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true,
-              "is_fk": true,
-              "fk_target": "oe_users_user.id"
-            }
-          ],
-          "relationships": []
-        },
-        {
-          "class_name": "MenuTemplate",
-          "tablename": "oe_menu_studio_template",
-          "docstring": "A saved company menu (own); pack templates are read from the pack, not stored.",
-          "columns": [
-            {
-              "name": "tenant_id",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "name",
-              "annotation": "Mapped[str]",
-              "sql_type": "String",
-              "nullable": false
-            },
-            {
-              "name": "payload",
-              "annotation": "Mapped[dict]",
-              "sql_type": "JSON",
-              "nullable": false
-            },
-            {
-              "name": "created_by",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true,
-              "is_fk": true,
-              "fk_target": "oe_users_user.id"
-            }
-          ],
-          "relationships": []
-        }
-      ],
-      "routes": [
-        {
-          "method": "GET",
-          "path": "/company/",
-          "handler": "get_company_menu",
-          "response_model": "CompanyMenuResponse"
-        },
-        {
-          "method": "GET",
-          "path": "/company/versions/",
-          "handler": "list_versions",
-          "response_model": "MenuVersionListResponse"
-        },
-        {
-          "method": "POST",
-          "path": "/company/versions/",
-          "handler": "publish_version",
-          "response_model": "PublishResponse",
-          "request_schema": "PublishRequest"
-        },
-        {
-          "method": "POST",
-          "path": "/company/versions/{version_id}/restore/",
-          "handler": "restore_version",
-          "response_model": "PublishResponse"
-        },
-        {
-          "method": "GET",
-          "path": "/company/preview/",
-          "handler": "preview_role"
-        },
-        {
-          "method": "GET",
-          "path": "/company/export/",
-          "handler": "export_menu"
-        },
-        {
-          "method": "POST",
-          "path": "/company/import/",
-          "handler": "import_menu",
-          "response_model": "ImportResponse"
-        },
-        {
-          "method": "GET",
-          "path": "/company/templates/",
-          "handler": "list_templates",
-          "response_model": "TemplateListResponse"
-        },
-        {
-          "method": "POST",
-          "path": "/company/templates/",
-          "handler": "save_template",
-          "response_model": "TemplateResponse",
-          "request_schema": "TemplateCreate"
-        },
-        {
-          "method": "DELETE",
-          "path": "/company/templates/{template_id}",
-          "handler": "delete_template"
-        },
-        {
-          "method": "GET",
-          "path": "/me/",
-          "handler": "get_personal",
-          "response_model": "PersonalMenu"
-        },
-        {
-          "method": "PUT",
-          "path": "/me/",
-          "handler": "put_personal",
-          "response_model": "PersonalMenu",
-          "request_schema": "PersonalMenu"
-        },
-        {
-          "method": "GET",
-          "path": "/pack/",
-          "handler": "get_pack_menu_data",
-          "response_model": "PackMenuData"
-        }
-      ],
-      "schemas": [
-        {
-          "class_name": "MenuItem",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "One sidebar row: a route, the module behind it, its section and place.",
-          "fields": [
-            {
-              "name": "route",
-              "type": "str"
-            },
-            {
-              "name": "module",
-              "type": "str | None"
-            },
-            {
-              "name": "group",
-              "type": "str"
-            },
-            {
-              "name": "order",
-              "type": "int"
-            }
-          ]
-        },
-        {
-          "class_name": "MenuGroup",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A sidebar section with its place and optional local names.",
-          "fields": [
-            {
-              "name": "id",
-              "type": "str"
-            },
-            {
-              "name": "order",
-              "type": "int"
-            },
-            {
-              "name": "labels",
-              "type": "dict[str, str]"
-            }
-          ]
-        },
-        {
-          "class_name": "RoleOverride",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "How one job role narrows the company menu.",
-          "fields": [
-            {
-              "name": "add",
-              "type": "list[str]"
-            },
-            {
-              "name": "remove",
-              "type": "list[str]"
-            }
-          ]
-        },
-        {
-          "class_name": "MenuPayload",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "The ``oe.menu/1`` document.",
-          "fields": [
-            {
-              "name": "schema_",
-              "type": "str"
-            },
-            {
-              "name": "areas",
-              "type": "list[str]"
-            },
-            {
-              "name": "items",
-              "type": "list[MenuItem]"
-            },
-            {
-              "name": "groups",
-              "type": "list[MenuGroup]"
-            },
-            {
-              "name": "labels",
-              "type": "dict[str, dict[str, str]]"
-            },
-            {
-              "name": "density",
-              "type": "Density",
-              "default": "'normal'"
-            },
-            {
-              "name": "roles",
-              "type": "dict[str, RoleOverride]"
-            }
-          ]
-        },
-        {
-          "class_name": "Finding",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "One failing validation result, as the UI lists it.",
-          "fields": [
-            {
-              "name": "rule_id",
-              "type": "str"
-            },
-            {
-              "name": "severity",
-              "type": "str"
-            },
-            {
-              "name": "message",
-              "type": "str"
-            },
-            {
-              "name": "suggestion",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "details",
-              "type": "dict[str, Any]"
-            }
-          ]
-        },
-        {
-          "class_name": "PublishRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Publish a new company menu version.",
-          "fields": [
-            {
-              "name": "payload",
-              "type": "MenuPayload"
-            },
-            {
-              "name": "note",
-              "type": "str"
-            }
-          ]
-        },
-        {
-          "class_name": "MenuVersionResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "One version in the history list.",
-          "fields": [
-            {
-              "name": "id",
-              "type": "uuid.UUID"
-            },
-            {
-              "name": "version",
-              "type": "int"
-            },
-            {
-              "name": "note",
-              "type": "str"
-            },
-            {
-              "name": "restored_from",
-              "type": "int | None",
-              "default": "None"
-            },
-            {
-              "name": "created_by",
-              "type": "uuid.UUID | None",
-              "default": "None"
-            },
-            {
-              "name": "created_at",
-              "type": "datetime"
-            },
-            {
-              "name": "added",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "removed",
-              "type": "int",
-              "default": "0"
-            }
-          ]
-        },
-        {
-          "class_name": "PersonalMenu",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "The caller's own menu settings (\"My menu\"). Pins and hidden rows keep\ntheir existing homes (local pins, ``/users/me/sidebar-preferences/``).",
-          "fields": [
-            {
-              "name": "density",
-              "type": "Density | None",
-              "default": "None"
-            },
-            {
-              "name": "role",
-              "type": "str | None"
-            },
-            {
-              "name": "seen_version",
-              "type": "int | None"
-            }
-          ]
-        },
-        {
-          "class_name": "CompanyMenuResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "The live company menu plus what the caller effectively sees.",
-          "fields": [
-            {
-              "name": "version",
-              "type": "int | None"
-            },
-            {
-              "name": "published_at",
-              "type": "datetime | None"
-            },
-            {
-              "name": "payload",
-              "type": "dict[str, Any] | None"
-            },
-            {
-              "name": "effective",
-              "type": "dict[str, Any] | None"
-            },
-            {
-              "name": "personal",
-              "type": "PersonalMenu"
-            },
-            {
-              "name": "can_publish",
-              "type": "bool"
-            }
-          ]
-        },
-        {
-          "class_name": "MenuDiff",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "What applying one menu over another changes.",
-          "fields": [
-            {
-              "name": "added",
-              "type": "list[str]"
-            },
-            {
-              "name": "removed",
-              "type": "list[str]"
-            },
-            {
-              "name": "renamed",
-              "type": "list[str]"
-            },
-            {
-              "name": "reordered",
-              "type": "list[str]"
-            },
-            {
-              "name": "skipped",
-              "type": "list[str]"
-            }
-          ]
-        },
-        {
-          "class_name": "PublishResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A published version, its warnings and what changed against the previous one.",
-          "fields": [
-            {
-              "name": "version",
-              "type": "MenuVersionResponse"
-            },
-            {
-              "name": "findings",
-              "type": "list[Finding]"
-            },
-            {
-              "name": "diff",
-              "type": "MenuDiff"
-            }
-          ]
-        },
-        {
-          "class_name": "ImportResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Result of an import: dry-run returns the diff and the cleaned payload only.",
-          "fields": [
-            {
-              "name": "dry_run",
-              "type": "bool"
-            },
-            {
-              "name": "valid",
-              "type": "bool"
-            },
-            {
-              "name": "findings",
-              "type": "list[Finding]"
-            },
-            {
-              "name": "diff",
-              "type": "MenuDiff"
-            },
-            {
-              "name": "payload",
-              "type": "dict[str, Any] | None"
-            },
-            {
-              "name": "version",
-              "type": "MenuVersionResponse | None",
-              "default": "None"
-            }
-          ]
-        },
-        {
-          "class_name": "TemplateCreate",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Save a menu as a named template.",
-          "fields": [
-            {
-              "name": "name",
-              "type": "str"
-            },
-            {
-              "name": "payload",
-              "type": "MenuPayload"
-            }
-          ]
-        },
-        {
-          "class_name": "TemplateResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "An own template or one a country pack ships.",
-          "fields": [
-            {
-              "name": "id",
-              "type": "str"
-            },
-            {
-              "name": "name",
-              "type": "str"
-            },
-            {
-              "name": "name_key",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "source",
-              "type": "Literal['own', 'pack']"
-            },
-            {
-              "name": "pack_slug",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "for_presets",
-              "type": "list[str]"
-            },
-            {
-              "name": "payload",
-              "type": "dict[str, Any] | None",
-              "default": "None"
-            },
-            {
-              "name": "modules",
-              "type": "list[str]"
-            }
-          ]
-        },
-        {
-          "class_name": "PackMenuData",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Menu data a country pack declares (recommendations only, never the menu itself).",
-          "fields": [
-            {
-              "name": "slug",
-              "type": "str | None"
-            },
-            {
-              "name": "country",
-              "type": "str | None"
-            },
-            {
-              "name": "menu_recommendations",
-              "type": "list[dict[str, Any]]"
-            },
-            {
-              "name": "menu_templates",
-              "type": "list[dict[str, Any]]"
-            },
-            {
-              "name": "menu_labels",
-              "type": "dict[str, dict[str, str]]"
-            }
-          ]
-        },
-        {
-          "class_name": "MenuVersionListResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Page of menu versions, newest first.",
-          "fields": [
-            {
-              "name": "items",
-              "type": "list[MenuVersionResponse]"
-            },
-            {
-              "name": "total",
-              "type": "int"
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "default": "50"
-            }
-          ]
-        },
-        {
-          "class_name": "TemplateListResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Own templates followed by the ones the active country pack ships.",
-          "fields": [
-            {
-              "name": "items",
-              "type": "list[TemplateResponse]"
-            },
-            {
-              "name": "total",
-              "type": "int"
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "default": "50"
-            }
-          ]
-        }
-      ],
-      "import_dependencies": [
-        "users"
-      ]
-    },
-    {
       "module_id": "methodology",
       "module_label": "Estimating Methodologies",
       "module_category": "core",
@@ -233417,7 +232704,7 @@
           "path": "/{po_id}/create-invoice/",
           "handler": "create_invoice_from_po",
           "response_model": "POInvoiceCreatedResponse",
-          "request_schema": "POInvoiceCreateRequest | None"
+          "request_schema": "ProcurementService"
         },
         {
           "method": "GET",
@@ -234184,23 +233471,6 @@
               "name": "limit",
               "type": "int",
               "default": "100"
-            }
-          ]
-        },
-        {
-          "class_name": "POInvoiceCreateRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Optional body of ``POST /{po_id}/create-invoice/``: what the invoice bills for and its scanned copy.",
-          "fields": [
-            {
-              "name": "category",
-              "type": "str | None"
-            },
-            {
-              "name": "document_ids",
-              "type": "list[UUID]"
             }
           ]
         },
@@ -364681,10 +363951,10 @@
   "frontend_features": [
     {
       "name": "about",
-      "ts_files": 8,
+      "ts_files": 6,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "test_files": 1,
+      "total_files": 6
     },
     {
       "name": "accommodation",
@@ -364898,10 +364168,10 @@
     },
     {
       "name": "carbon",
-      "ts_files": 13,
+      "ts_files": 14,
       "css_files": 0,
       "test_files": 3,
-      "total_files": 13
+      "total_files": 14
     },
     {
       "name": "cases",
@@ -365108,17 +364378,17 @@
     },
     {
       "name": "costmodel",
-      "ts_files": 36,
+      "ts_files": 34,
       "css_files": 0,
-      "test_files": 11,
-      "total_files": 36
+      "test_files": 10,
+      "total_files": 34
     },
     {
       "name": "costs",
-      "ts_files": 64,
+      "ts_files": 61,
       "css_files": 0,
-      "test_files": 29,
-      "total_files": 64
+      "test_files": 28,
+      "total_files": 61
     },
     {
       "name": "credentials",
@@ -365472,10 +364742,10 @@
     },
     {
       "name": "finance",
-      "ts_files": 67,
+      "ts_files": 61,
       "css_files": 0,
-      "test_files": 29,
-      "total_files": 67
+      "test_files": 26,
+      "total_files": 61
     },
     {
       "name": "forms",
@@ -365751,13 +365021,6 @@
       "total_files": 23
     },
     {
-      "name": "menu-studio",
-      "ts_files": 24,
-      "css_files": 0,
-      "test_files": 5,
-      "total_files": 24
-    },
-    {
       "name": "methodology",
       "ts_files": 16,
       "css_files": 0,
@@ -365836,10 +365099,10 @@
     },
     {
       "name": "onboarding",
-      "ts_files": 47,
+      "ts_files": 50,
       "css_files": 0,
-      "test_files": 24,
-      "total_files": 47
+      "test_files": 25,
+      "total_files": 50
     },
     {
       "name": "openings",
@@ -365969,10 +365232,10 @@
     },
     {
       "name": "procurement",
-      "ts_files": 48,
+      "ts_files": 47,
       "css_files": 0,
       "test_files": 19,
-      "total_files": 48
+      "total_files": 47
     },
     {
       "name": "procurement_concept",
@@ -367595,7 +366858,6 @@
       "contracts",
       "costmodel",
       "doc_templates",
-      "documents",
       "einvoice",
       "file_search",
       "i18n_foundation",
@@ -367880,9 +367142,6 @@
       "transmittals",
       "users",
       "voice"
-    ],
-    "menu_studio": [
-      "users"
     ],
     "methodology": [
       "boq",
@@ -368864,17 +368123,17 @@
     ]
   },
   "statistics": {
-    "backend_modules": 274,
-    "modules_with_manifests": 274,
-    "total_models": 1043,
-    "total_columns": 12229,
+    "backend_modules": 273,
+    "modules_with_manifests": 273,
+    "total_models": 1041,
+    "total_columns": 12224,
     "total_relationships": 266,
-    "total_routes": 5907,
-    "total_schemas": 5565,
-    "total_python_files": 4436,
-    "frontend_features": 265,
-    "frontend_ts_files": 5064,
-    "frontend_backend_mapped": 234
+    "total_routes": 5892,
+    "total_schemas": 5546,
+    "total_python_files": 4426,
+    "frontend_features": 264,
+    "frontend_ts_files": 5030,
+    "frontend_backend_mapped": 233
   },
   "frontend_backend_mapping": {
     "about": null,
@@ -369030,7 +368289,6 @@
     "mcp": "mcp",
     "measurement-book": "measurement_book",
     "meetings": "meetings",
-    "menu-studio": "menu_studio",
     "methodology": "methodology",
     "moc": "moc",
     "module-builder": "module_builder",

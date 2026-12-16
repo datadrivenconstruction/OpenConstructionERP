@@ -1099,6 +1099,7 @@
     "boq_not_found": "لم يُعثر على جدول الكميات",
     "session_not_found": "لم يُعثر على الجلسة",
     "document_not_found": "لم يُعثر على المستند",
+    "carbon_activity_not_found": "النشاط غير موجود",
     "invalid_user": "مستخدم غير صالح",
     "interface_not_found_in_project": "الواجهة غير موجودة في هذا المشروع",
     "interface_action_not_found": "إجراء الواجهة غير موجود في هذا المشروع",

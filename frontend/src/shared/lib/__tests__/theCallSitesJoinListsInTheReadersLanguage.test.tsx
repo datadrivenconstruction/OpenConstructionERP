@@ -186,6 +186,8 @@ describe('auditRowTooltip', () => {
 type Excluded = { file: string; sites: number; why: string };
 
 const KEPT_AS_PLAIN_COMMAS: readonly Excluded[] = [
+  // Carbon: record ids in a title tooltip, copied by people into the activity search; they are not words.
+  { file: 'features/carbon/SiteEnergyPanel.tsx', sites: 1, why: 'record ids, not prose' },
   // Agent rules: a list value shown in a text input and parsed back on save.
   { file: 'features/agent-rules/RuleEditor.tsx', sites: 1, why: 'round-trip form field' },
   { file: 'features/agent-rules/lib.ts', sites: 1, why: 'round-trip form field' },
@@ -270,7 +272,7 @@ describe('the rest of the product', () => {
     // root, or a regex that quietly stopped matching, returns an empty map and
     // every assertion after this one passes while checking nothing at all.
     expect(files.length).toBeGreaterThan(2000);
-    expect([...found.values()].reduce((a, b) => a + b, 0)).toBe(45);
+    expect([...found.values()].reduce((a, b) => a + b, 0)).toBe(46);
   });
 
   it('routes every list a reader sees through the helper, except the recorded ones', () => {

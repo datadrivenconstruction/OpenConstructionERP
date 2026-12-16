@@ -25,11 +25,27 @@ export function projectUnitSystem(project: Project | undefined): MeasurementSyst
  */
 export function useProjectUnitSystem(project: Project | undefined): void {
   const system = projectUnitSystem(project);
-  const setPreference = usePreferencesStore((s) => s.setPreference);
   const userChose = usePreferencesStore((s) => s.measurementSystemChosen);
   useEffect(() => {
-    if (system && !userChose) setPreference('measurementSystem', system);
-  }, [system, userChose, setPreference]);
+    if (!system || userChose) return undefined;
+    const store = usePreferencesStore;
+    const before = store.getState().measurementSystem;
+    if (before !== system) store.getState().setPreference('measurementSystem', system);
+    // A late account-preference sync must not undo the project's system.
+    const unsub = store.subscribe((state) => {
+      if (!state.measurementSystemChosen && state.measurementSystem !== system) {
+        state.setPreference('measurementSystem', system);
+      }
+    });
+    return () => {
+      unsub();
+      // Leaving the project: its system must not leak into the next one.
+      const st = store.getState();
+      if (!st.measurementSystemChosen && st.measurementSystem === system) {
+        st.setPreference('measurementSystem', before);
+      }
+    };
+  }, [system, userChose]);
 }
 
 export function ProjectUnitSystemCard({ project }: { project: Project }) {

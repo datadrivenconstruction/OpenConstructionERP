@@ -272,7 +272,7 @@ async def update_ai_settings(
 async def test_ai_connection(
     body: dict,
     user_id: CurrentUserId,
-    service: AIService = Depends(_get_service),
+    service: AIService = Depends(_get_service),  # noqa: PT028 - route handler, not a test
 ) -> dict:
     """Test an AI provider connection by sending a minimal request.
 

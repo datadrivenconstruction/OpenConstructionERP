@@ -88,6 +88,11 @@ export type TourId =
   | 'propdev'
   | 'dashboard';
 
+/** Ids the server stamps. `welcome` is the first-run stamp, written the first
+ *  time the welcome tour opens so a wiped localStorage / new origin never
+ *  replays it; it has no playlist of its own (it stands for `global`). */
+type TourStampId = TourId | 'welcome';
+
 /** Per-tour storage key.  `global` keeps the bare key for backward
  *  compatibility with installs upgraded from before this refactor. */
 function storageKeyFor(tourId: TourId): string {
@@ -122,7 +127,7 @@ interface TourStatePayload {
  * re-open it.
  */
 async function persistTourState(
-  tourId: TourId,
+  tourId: TourStampId,
   patch: TourStateEntry,
 ): Promise<void> {
   try {
@@ -1189,7 +1194,9 @@ export function ProductTour({ steps, defaultTourId = 'global' }: ProductTourProp
           const stamped = Boolean(entry.dismissed_at) || Boolean(entry.completed_at);
           if (!stamped) continue;
           try {
-            localStorage.setItem(storageKeyFor(tid as TourId), 'true');
+            // The welcome stamp stands for the first-run (global) tour.
+            const local = tid === 'welcome' ? 'global' : (tid as TourId);
+            localStorage.setItem(storageKeyFor(local), 'true');
           } catch {
             /* localStorage unavailable */
           }

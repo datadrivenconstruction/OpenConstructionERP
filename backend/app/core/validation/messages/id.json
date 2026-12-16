@@ -1099,6 +1099,7 @@
     "boq_not_found": "Daftar kuantitas tidak ditemukan",
     "session_not_found": "Sesi tidak ditemukan",
     "document_not_found": "Dokumen tidak ditemukan",
+    "carbon_activity_not_found": "Aktivitas tidak ditemukan",
     "invalid_user": "Pengguna tidak valid",
     "interface_not_found_in_project": "Antarmuka tidak ditemukan di proyek ini",
     "interface_action_not_found": "Aksi antarmuka tidak ditemukan di proyek ini",

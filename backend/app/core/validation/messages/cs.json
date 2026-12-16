@@ -1099,6 +1099,7 @@
     "boq_not_found": "Soupis prací nebyl nalezen",
     "session_not_found": "Relace nebyla nalezena",
     "document_not_found": "Dokument nebyl nalezen",
+    "carbon_activity_not_found": "Aktivita nebyla nalezena",
     "invalid_user": "Neplatný uživatel",
     "interface_not_found_in_project": "Rozhraní nebylo v tomto projektu nalezeno",
     "interface_action_not_found": "Akce rozhraní nebyla v tomto projektu nalezena",

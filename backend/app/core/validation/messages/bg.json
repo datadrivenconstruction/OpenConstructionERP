@@ -1099,6 +1099,7 @@
     "boq_not_found": "Количествената сметка не е намерена",
     "session_not_found": "Сесията не е намерена",
     "document_not_found": "Документът не е намерен",
+    "carbon_activity_not_found": "Дейността не е намерена",
     "invalid_user": "Невалиден потребител",
     "interface_not_found_in_project": "Интерфейсът не е намерен в този проект",
     "interface_action_not_found": "Действието на интерфейса не е намерено в този проект",

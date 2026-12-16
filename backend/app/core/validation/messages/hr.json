@@ -1099,6 +1099,7 @@
     "boq_not_found": "Troškovnik nije pronađen",
     "session_not_found": "Sesija nije pronađena",
     "document_not_found": "Dokument nije pronađen",
+    "carbon_activity_not_found": "Aktivnost nije pronađena",
     "invalid_user": "Neispravan korisnik",
     "interface_not_found_in_project": "Sučelje nije pronađeno u ovom projektu",
     "interface_action_not_found": "Radnja sučelja nije pronađena u ovom projektu",

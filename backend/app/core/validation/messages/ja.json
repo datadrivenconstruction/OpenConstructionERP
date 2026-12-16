@@ -1099,6 +1099,7 @@
     "boq_not_found": "内訳書が見つかりません",
     "session_not_found": "セッションが見つかりません",
     "document_not_found": "文書が見つかりません",
+    "carbon_activity_not_found": "アクティビティが見つかりません",
     "invalid_user": "無効なユーザーです",
     "interface_not_found_in_project": "このプロジェクトにインターフェースが見つかりません",
     "interface_action_not_found": "このプロジェクトにインターフェースアクションが見つかりません",

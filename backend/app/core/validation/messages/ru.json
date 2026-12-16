@@ -1121,6 +1121,7 @@
     "boq_not_locked": "Смета не заблокирована.",
     "session_not_found": "Сессия не найдена",
     "document_not_found": "Документ не найден",
+    "carbon_activity_not_found": "Активность не найдена",
     "invalid_user": "Недопустимый пользователь",
     "interface_not_found_in_project": "Интерфейс не найден в этом проекте",
     "interface_action_not_found": "Действие интерфейса не найдено в этом проекте",

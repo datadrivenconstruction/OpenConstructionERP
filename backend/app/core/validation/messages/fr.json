@@ -1099,6 +1099,7 @@
     "boq_not_found": "Bordereau introuvable",
     "session_not_found": "Session introuvable",
     "document_not_found": "Document introuvable",
+    "carbon_activity_not_found": "Activité introuvable",
     "invalid_user": "Utilisateur invalide",
     "interface_not_found_in_project": "Interface introuvable dans ce projet",
     "interface_action_not_found": "Action d'interface introuvable dans ce projet",

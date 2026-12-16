@@ -1099,6 +1099,7 @@
     "boq_not_found": "Жұмыс көлемдері ведомосы табылмады",
     "session_not_found": "Сеанс табылмады",
     "document_not_found": "Құжат табылмады",
+    "carbon_activity_not_found": "Әрекет табылмады",
     "invalid_user": "Жарамсыз пайдаланушы",
     "interface_not_found_in_project": "Бұл жобада интерфейс табылмады",
     "interface_action_not_found": "Бұл жобада интерфейс әрекеті табылмады",

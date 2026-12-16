@@ -1099,6 +1099,7 @@
     "boq_not_found": "כתב הכמויות לא נמצא",
     "session_not_found": "ההפעלה לא נמצאה",
     "document_not_found": "המסמך לא נמצא",
+    "carbon_activity_not_found": "הפעילות לא נמצאה",
     "invalid_user": "משתמש לא תקין",
     "interface_not_found_in_project": "הממשק לא נמצא בפרויקט זה",
     "interface_action_not_found": "פעולת הממשק לא נמצאה בפרויקט זה",

@@ -1134,6 +1134,7 @@
     "boq_fix_unit_rate_required": "Ein nicht negativer Parameter 'unit_rate' ist erforderlich",
     "session_not_found": "Sitzung nicht gefunden",
     "document_not_found": "Dokument nicht gefunden",
+    "carbon_activity_not_found": "Aktivität nicht gefunden",
     "invalid_user": "Ungültiger Benutzer",
     "interface_not_found_in_project": "Schnittstelle in diesem Projekt nicht gefunden",
     "interface_action_not_found": "Schnittstellenaktion in diesem Projekt nicht gefunden",

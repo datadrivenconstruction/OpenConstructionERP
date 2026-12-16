@@ -1099,6 +1099,7 @@
     "boq_not_found": "मात्रा-सूची नहीं मिली",
     "session_not_found": "सत्र नहीं मिला",
     "document_not_found": "दस्तावेज़ नहीं मिला",
+    "carbon_activity_not_found": "गतिविधि नहीं मिली",
     "invalid_user": "अमान्य उपयोगकर्ता",
     "interface_not_found_in_project": "इस प्रोजेक्ट में इंटरफ़ेस नहीं मिला",
     "interface_action_not_found": "इस प्रोजेक्ट में इंटरफ़ेस एक्शन नहीं मिला",

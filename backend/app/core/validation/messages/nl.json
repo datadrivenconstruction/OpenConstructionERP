@@ -1099,6 +1099,7 @@
     "boq_not_found": "Hoeveelhedenstaat niet gevonden",
     "session_not_found": "Sessie niet gevonden",
     "document_not_found": "Document niet gevonden",
+    "carbon_activity_not_found": "Activiteit niet gevonden",
     "invalid_user": "Ongeldige gebruiker",
     "interface_not_found_in_project": "Interface niet gevonden in dit project",
     "interface_action_not_found": "Interfaceactie niet gevonden in dit project",
