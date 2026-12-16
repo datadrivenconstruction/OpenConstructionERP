@@ -74241,6 +74241,10 @@ const resource = {
     "guided_route.risks.desc": "Taahhüt etmeden önce risk kaydını ve teklif paketlerini inceleyin.",
     "guided_route.field.title": "Saha onayları",
     "guided_route.field.desc": "Saha raporlarını muhasebeye girmeden önce onaylayın.",
+    "guided_route.bid.title": "Taşeron fiyatları",
+    "guided_route.bid.desc": "Metrajı taşeronlara gönderin, fiyatlarını karşılaştırın ve her bölümü verin.",
+    "guided_route.proposal.title": "Müşteri teklifi",
+    "guided_route.proposal.desc": "Metrajı açın, müşteri teklifini oluşturun, imzalatın ve projeyi teslim edin.",
     // 4D task types
     "bim.4d_looks_title": "Görev türlerinin görünümü",
     "bim.4d_look_visible": "Görünür",

@@ -75026,6 +75026,10 @@ const resource = {
     "guided_route.risks.desc": "Przejrzyj rejestr ryzyk i pakiety ofertowe, zanim się zobowiążesz.",
     "guided_route.field.title": "Zatwierdzenia z budowy",
     "guided_route.field.desc": "Zatwierdź to, co zgłasza budowa, zanim trafi do ksiąg.",
+    "guided_route.bid.title": "Ceny podwykonawców",
+    "guided_route.bid.desc": "Wyślij przedmiar podwykonawcom, wyrównaj ich ceny i zleć każdy dział.",
+    "guided_route.proposal.title": "Oferta dla klienta",
+    "guided_route.proposal.desc": "Otwórz przedmiar, utwórz ofertę dla klienta, uzyskaj podpis i przekaż projekt.",
     // 4D task types
     "bim.4d_looks_title": "Wygląd typów zadań",
     "bim.4d_look_visible": "Widoczne",

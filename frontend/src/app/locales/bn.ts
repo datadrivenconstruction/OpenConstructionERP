@@ -73630,6 +73630,10 @@ const resource = {
     "guided_route.risks.desc": "প্রতিশ্রুতি দেওয়ার আগে ঝুঁকি নিবন্ধন ও দরপত্র প্যাকেজ পর্যালোচনা করুন।",
     "guided_route.field.title": "সাইট অনুমোদন",
     "guided_route.field.desc": "সাইট যা জানায় তা হিসাবে যাওয়ার আগে অনুমোদন করুন।",
+    "guided_route.bid.title": "সাবকন্ট্রাক্টরের দর",
+    "guided_route.bid.desc": "বিল সাবকন্ট্রাক্টরদের পাঠান, তাদের দর তুলনা করুন এবং প্রতিটি অংশ প্রদান করুন।",
+    "guided_route.proposal.title": "ক্লায়েন্ট প্রস্তাব",
+    "guided_route.proposal.desc": "বিল খুলুন, ক্লায়েন্টের অফার তৈরি করুন, স্বাক্ষর নিন এবং প্রকল্প হস্তান্তর করুন।",
     // 4D task types
     "bim.4d_looks_title": "টাস্ক টাইপের চেহারা",
     "bim.4d_look_visible": "দৃশ্যমান",

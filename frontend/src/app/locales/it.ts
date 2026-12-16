@@ -74647,6 +74647,10 @@ const resource = {
     "guided_route.risks.desc": "Esamina il registro dei rischi e i pacchetti di offerta prima di impegnarti.",
     "guided_route.field.title": "Approvazioni di cantiere",
     "guided_route.field.desc": "Approva ciò che segnala il cantiere prima che arrivi in contabilità.",
+    "guided_route.bid.title": "Prezzi dei subappaltatori",
+    "guided_route.bid.desc": "Invii il computo ai subappaltatori, confronti i loro prezzi e assegni ogni sezione.",
+    "guided_route.proposal.title": "Proposta al cliente",
+    "guided_route.proposal.desc": "Apra il computo, crei l'offerta per il cliente, la faccia firmare e consegni il progetto.",
     // 4D task types
     "bim.4d_looks_title": "Aspetto dei tipi di attività",
     "bim.4d_look_visible": "Visibile",

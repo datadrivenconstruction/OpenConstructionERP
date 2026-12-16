@@ -73326,6 +73326,10 @@ const resource = {
     "guided_route.risks.desc": "عہد کرنے سے پہلے رسک رجسٹر اور بولی کے پیکجز کا جائزہ لیں۔",
     "guided_route.field.title": "سائٹ کی منظوریاں",
     "guided_route.field.desc": "سائٹ جو رپورٹ کرے اسے حسابات تک پہنچنے سے پہلے منظور کریں۔",
+    "guided_route.bid.title": "ذیلی ٹھیکیداروں کی قیمتیں",
+    "guided_route.bid.desc": "بل ذیلی ٹھیکیداروں کو بھیجیں، ان کی قیمتوں کا موازنہ کریں اور ہر حصہ تفویض کریں۔",
+    "guided_route.proposal.title": "کلائنٹ کی تجویز",
+    "guided_route.proposal.desc": "بل کھولیں، کلائنٹ کی پیشکش بنائیں، دستخط حاصل کریں اور منصوبہ حوالے کریں۔",
     // 4D task types
     "bim.4d_looks_title": "کام کی اقسام کی ظاہری شکل",
     "bim.4d_look_visible": "نظر آنے والا",

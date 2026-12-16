@@ -73,3 +73,28 @@ describe('GuidedRouteStepper', () => {
     expect(screen.getByTestId('guided-step-takeoff').textContent).toContain('Reopen');
   });
 });
+
+describe('drawing to bid path', () => {
+  it('runs drawings, scale, takeoff, bill, subcontractor prices, proposal in that order', () => {
+    const keys = GUIDED_STEPS.map((x) => x.key);
+    const at = (k: string) => keys.indexOf(k);
+    expect(at('drawings')).toBeLessThan(at('scale'));
+    expect(at('scale')).toBeLessThan(at('takeoff'));
+    expect(at('takeoff')).toBeLessThan(at('boq'));
+    expect(at('boq')).toBeLessThan(at('bid'));
+    expect(at('bid')).toBeLessThan(at('proposal'));
+  });
+
+  it('subcontractor prices wait for a person once a bid package exists', () => {
+    const s = deriveGuidedSteps({ takeoff: true, boq: true, tendering: true }, {});
+    expect(s.find((x) => x.step.key === 'bid').status).toBe('review');
+    expect(deriveGuidedSteps({ boq: true }, {}).find((x) => x.step.key === 'bid').status).toBe('todo');
+  });
+
+  it('the client proposal is finished only by a person signing it off', () => {
+    const open = deriveGuidedSteps({ boq: true, tendering: true }, {});
+    expect(open.find((x) => x.step.key === 'proposal').status).toBe('review');
+    const done = deriveGuidedSteps({ boq: true, tendering: true }, { proposal: '2026-01-01T00:00:00Z' });
+    expect(done.find((x) => x.step.key === 'proposal').status).toBe('done');
+  });
+});

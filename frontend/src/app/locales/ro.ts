@@ -73758,6 +73758,10 @@ const resource = {
     "guided_route.risks.desc": "Revizuiți registrul de riscuri și pachetele de ofertă înainte de a vă angaja.",
     "guided_route.field.title": "Aprobări din șantier",
     "guided_route.field.desc": "Aprobați ce raportează șantierul înainte să ajungă în contabilitate.",
+    "guided_route.bid.title": "Prețurile subcontractorilor",
+    "guided_route.bid.desc": "Trimiteți devizul subcontractorilor, comparați prețurile și atribuiți fiecare secțiune.",
+    "guided_route.proposal.title": "Ofertă pentru client",
+    "guided_route.proposal.desc": "Deschideți devizul, creați oferta pentru client, obțineți semnătura și predați proiectul.",
     // 4D task types
     "bim.4d_looks_title": "Aspectul tipurilor de activitate",
     "bim.4d_look_visible": "Vizibil",

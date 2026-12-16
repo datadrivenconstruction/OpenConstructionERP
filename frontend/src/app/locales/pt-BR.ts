@@ -65929,6 +65929,10 @@ const resource = {
     "guided_route.risks.desc": "Revise o registro de riscos e os pacotes de propostas antes de se comprometer.",
     "guided_route.field.title": "Aprovações de obra",
     "guided_route.field.desc": "Aprove o que a obra informa antes de chegar à contabilidade.",
+    "guided_route.bid.title": "Preços dos subempreiteiros",
+    "guided_route.bid.desc": "Envie o orçamento aos subempreiteiros, nivele os preços e adjudique cada seção.",
+    "guided_route.proposal.title": "Proposta ao cliente",
+    "guided_route.proposal.desc": "Abra o orçamento, crie a proposta para o cliente, obtenha a assinatura e entregue o projeto.",
     // 4D task types
     "bim.4d_looks_title": "Aparência dos tipos de tarefa",
     "bim.4d_look_visible": "Visível",

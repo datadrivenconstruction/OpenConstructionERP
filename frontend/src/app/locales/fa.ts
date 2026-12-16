@@ -73320,6 +73320,10 @@ const resource = {
     "guided_route.risks.desc": "پیش از تعهد، فهرست ریسک‌ها و بسته‌های پیشنهاد را بررسی کنید.",
     "guided_route.field.title": "تأییدهای کارگاه",
     "guided_route.field.desc": "آنچه کارگاه گزارش می‌دهد را پیش از ورود به حسابداری تأیید کنید.",
+    "guided_route.bid.title": "قیمت‌های پیمانکاران جزء",
+    "guided_route.bid.desc": "صورت‌حساب را برای پیمانکاران جزء ارسال کنید، قیمت‌ها را مقایسه کنید و هر بخش را واگذار کنید.",
+    "guided_route.proposal.title": "پیشنهاد به کارفرما",
+    "guided_route.proposal.desc": "صورت‌حساب را باز کنید، پیشنهاد کارفرما را بسازید، امضا بگیرید و پروژه را تحویل دهید.",
     // 4D task types
     "bim.4d_looks_title": "ظاهر انواع فعالیت",
     "bim.4d_look_visible": "قابل مشاهده",

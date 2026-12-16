@@ -75842,6 +75842,10 @@ const resource = {
     "guided_route.risks.desc": "在作出承諾之前，審閱風險登記冊和投標文件包。",
     "guided_route.field.title": "現場審批",
     "guided_route.field.desc": "在現場呈報的內容進入帳目之前先予批核。",
+    "guided_route.bid.title": "分包商報價",
+    "guided_route.bid.desc": "將工程量清單發給分包商,比較報價並逐項授標。",
+    "guided_route.proposal.title": "客戶方案",
+    "guided_route.proposal.desc": "開啟清單,建立客戶報價,取得簽署後移交項目。",
     // 4D task types
     "bim.4d_looks_title": "任務類型外觀",
     "bim.4d_look_visible": "可見",

@@ -45,6 +45,16 @@ export const GUIDED_STEPS: readonly GuidedStep[] = [
     descKey: 'guided_route.boq.desc', desc: 'Check the model and the priced bill of quantities built from it.',
   },
   {
+    key: 'bid', to: '/tendering', signals: ['tendering'], requiresConfirm: true,
+    titleKey: 'guided_route.bid.title', title: 'Subcontractor prices',
+    descKey: 'guided_route.bid.desc', desc: 'Send the bill to subcontractors, level their prices and award each section.',
+  },
+  {
+    key: 'proposal', to: '/boq', signals: [], requiresConfirm: true,
+    titleKey: 'guided_route.proposal.title', title: 'Client proposal',
+    descKey: 'guided_route.proposal.desc', desc: 'Open the bill, create the client offer, get it signed and hand the project over.',
+  },
+  {
     key: 'risks', to: '/risks', signals: ['risk', 'tendering'], requiresConfirm: true,
     titleKey: 'guided_route.risks.title', title: 'Risks and bids',
     descKey: 'guided_route.risks.desc', desc: 'Review the risk register and the bid packages before you commit.',

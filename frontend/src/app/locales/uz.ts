@@ -74292,6 +74292,10 @@ const resource = {
     "guided_route.risks.desc": "Majburiyat olishdan oldin risklar reyestri va tender paketlarini koʻrib chiqing.",
     "guided_route.field.title": "Obyektdagi tasdiqlar",
     "guided_route.field.desc": "Obyekt xabar berganini hisobga tushishidan oldin tasdiqlang.",
+    "guided_route.bid.title": "Subpudratchi narxlari",
+    "guided_route.bid.desc": "Smetani subpudratchilarga yuboring, narxlarini solishtiring va har bir boʻlimni topshiring.",
+    "guided_route.proposal.title": "Mijozga taklif",
+    "guided_route.proposal.desc": "Smetani oching, mijoz uchun taklif yarating, imzolatib, loyihani topshiring.",
     // 4D task types
     "bim.4d_looks_title": "Vazifa turlarining koʻrinishi",
     "bim.4d_look_visible": "Koʻrinadi",

@@ -73374,6 +73374,10 @@ const resource = {
     "guided_route.risks.desc": "Tarkista riskirekisteri ja tarjouspaketit ennen sitoutumista.",
     "guided_route.field.title": "Työmaan hyväksynnät",
     "guided_route.field.desc": "Hyväksy työmaan ilmoittamat asiat ennen kuin ne päätyvät kirjanpitoon.",
+    "guided_route.bid.title": "Aliurakoitsijoiden hinnat",
+    "guided_route.bid.desc": "Lähetä määräluettelo aliurakoitsijoille, vertaa heidän hintojaan ja myönnä jokainen osa.",
+    "guided_route.proposal.title": "Tarjous asiakkaalle",
+    "guided_route.proposal.desc": "Avaa määräluettelo, luo asiakkaan tarjous, hanki allekirjoitus ja luovuta projekti.",
     // 4D task types
     "bim.4d_looks_title": "Tehtävätyyppien ulkoasu",
     "bim.4d_look_visible": "Näkyvä",

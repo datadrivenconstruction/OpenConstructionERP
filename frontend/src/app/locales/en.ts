@@ -67668,6 +67668,10 @@ const resource = {
     "guided_route.risks.desc": "Review the risk register and the bid packages before you commit.",
     "guided_route.field.title": "Field approvals",
     "guided_route.field.desc": "Approve what the site reports before it reaches the books.",
+    "guided_route.bid.title": "Subcontractor prices",
+    "guided_route.bid.desc": "Send the bill to subcontractors, level their prices and award each section.",
+    "guided_route.proposal.title": "Client proposal",
+    "guided_route.proposal.desc": "Open the bill, create the client offer, get it signed and hand the project over.",
     // 4D task types
     "bim.4d_looks_title": "Task type appearance",
     "bim.4d_look_visible": "Visible",

@@ -76070,6 +76070,10 @@ const resource = {
     "guided_route.risks.desc": "在做出承诺之前，审阅风险登记册和投标包。",
     "guided_route.field.title": "现场审批",
     "guided_route.field.desc": "在现场上报的内容进入账目之前先予以审批。",
+    "guided_route.bid.title": "分包商报价",
+    "guided_route.bid.desc": "将工程量清单发给分包商,比较报价并逐项授标。",
+    "guided_route.proposal.title": "客户方案",
+    "guided_route.proposal.desc": "打开清单,创建客户报价,取得签署后移交项目。",
     // 4D task types
     "bim.4d_looks_title": "任务类型外观",
     "bim.4d_look_visible": "可见",

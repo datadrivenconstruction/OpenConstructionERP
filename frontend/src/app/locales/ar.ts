@@ -76674,6 +76674,10 @@ const resource = {
     "guided_route.risks.desc": "راجع سجل المخاطر وحزم العطاءات قبل الالتزام.",
     "guided_route.field.title": "موافقات الموقع",
     "guided_route.field.desc": "وافق على ما يبلغ عنه الموقع قبل وصوله إلى الحسابات.",
+    "guided_route.bid.title": "أسعار مقاولي الباطن",
+    "guided_route.bid.desc": "أرسل جدول الكميات إلى مقاولي الباطن، وقارن أسعارهم وأرسِ كل قسم.",
+    "guided_route.proposal.title": "عرض العميل",
+    "guided_route.proposal.desc": "افتح جدول الكميات، وأنشئ عرض العميل، واحصل على توقيعه ثم سلّم المشروع.",
     // 4D task types
     "bim.4d_looks_title": "مظهر أنواع المهام",
     "bim.4d_look_visible": "مرئي",

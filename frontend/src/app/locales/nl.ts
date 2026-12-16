@@ -74251,6 +74251,10 @@ const resource = {
     "guided_route.risks.desc": "Bekijk het risicoregister en de offertepakketten voordat u zich vastlegt.",
     "guided_route.field.title": "Goedkeuringen op de bouwplaats",
     "guided_route.field.desc": "Keur goed wat de bouwplaats meldt voordat het in de boeken komt.",
+    "guided_route.bid.title": "Prijzen van onderaannemers",
+    "guided_route.bid.desc": "Stuur de begroting naar onderaannemers, vergelijk hun prijzen en gun elk onderdeel.",
+    "guided_route.proposal.title": "Offerte aan de klant",
+    "guided_route.proposal.desc": "Open de begroting, maak de klantofferte, laat die ondertekenen en draag het project over.",
     // 4D task types
     "bim.4d_looks_title": "Weergave van taaktypen",
     "bim.4d_look_visible": "Zichtbaar",

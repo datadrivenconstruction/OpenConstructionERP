@@ -76043,6 +76043,10 @@ const resource = {
     "guided_route.risks.desc": "Prüfen Sie das Risikoregister und die Angebotspakete, bevor Sie sich festlegen.",
     "guided_route.field.title": "Freigaben von der Baustelle",
     "guided_route.field.desc": "Geben Sie frei, was die Baustelle meldet, bevor es in die Bücher geht.",
+    "guided_route.bid.title": "Nachunternehmerpreise",
+    "guided_route.bid.desc": "Leistungsverzeichnis an Nachunternehmer senden, Preise vergleichen und jeden Abschnitt vergeben.",
+    "guided_route.proposal.title": "Angebot an den Kunden",
+    "guided_route.proposal.desc": "Das Leistungsverzeichnis öffnen, das Kundenangebot erstellen, unterschreiben lassen und das Projekt übergeben.",
     // 4D task types
     "bim.4d_looks_title": "Darstellung der Vorgangstypen",
     "bim.4d_look_visible": "Sichtbar",

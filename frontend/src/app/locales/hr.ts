@@ -73759,6 +73759,10 @@ const resource = {
     "guided_route.risks.desc": "Pregledajte registar rizika i ponudbene pakete prije nego što se obvežete.",
     "guided_route.field.title": "Odobrenja s gradilišta",
     "guided_route.field.desc": "Odobrite ono što gradilište javlja prije nego što dođe u knjigovodstvo.",
+    "guided_route.bid.title": "Cijene podizvođača",
+    "guided_route.bid.desc": "Pošaljite troškovnik podizvođačima, izjednačite njihove cijene i dodijelite svaki odjeljak.",
+    "guided_route.proposal.title": "Ponuda klijentu",
+    "guided_route.proposal.desc": "Otvorite troškovnik, izradite ponudu za klijenta, ishodite potpis i predajte projekt.",
     // 4D task types
     "bim.4d_looks_title": "Izgled vrsta zadataka",
     "bim.4d_look_visible": "Vidljivo",

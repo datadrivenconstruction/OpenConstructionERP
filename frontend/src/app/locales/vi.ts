@@ -73079,6 +73079,10 @@ const resource = {
     "guided_route.risks.desc": "Xem lại sổ đăng ký rủi ro và các gói thầu trước khi cam kết.",
     "guided_route.field.title": "Phê duyệt tại công trường",
     "guided_route.field.desc": "Phê duyệt những gì công trường báo cáo trước khi vào sổ sách.",
+    "guided_route.bid.title": "Giá của nhà thầu phụ",
+    "guided_route.bid.desc": "Gửi bảng khối lượng cho nhà thầu phụ, so sánh giá và giao từng hạng mục.",
+    "guided_route.proposal.title": "Đề xuất cho khách hàng",
+    "guided_route.proposal.desc": "Mở bảng khối lượng, tạo chào giá cho khách hàng, lấy chữ ký và bàn giao dự án.",
     // 4D task types
     "bim.4d_looks_title": "Giao diện các loại công việc",
     "bim.4d_look_visible": "Hiển thị",

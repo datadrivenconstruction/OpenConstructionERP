@@ -73320,6 +73320,10 @@ const resource = {
     "guided_route.risks.desc": "Vaadake enne otsustamist üle riskiregister ja pakkumispaketid.",
     "guided_route.field.title": "Ehitusplatsi kinnitused",
     "guided_route.field.desc": "Kinnitage, mida ehitusplats teatab, enne kui see raamatupidamisse jõuab.",
+    "guided_route.bid.title": "Alltöövõtjate hinnad",
+    "guided_route.bid.desc": "Saatke eelarve alltöövõtjatele, tasandage nende hinnad ja andke iga jaotis välja.",
+    "guided_route.proposal.title": "Pakkumine kliendile",
+    "guided_route.proposal.desc": "Avage eelarve, koostage kliendi pakkumine, laske see allkirjastada ja andke projekt üle.",
     // 4D task types
     "bim.4d_looks_title": "Ülesandetüüpide ilme",
     "bim.4d_look_visible": "Nähtav",

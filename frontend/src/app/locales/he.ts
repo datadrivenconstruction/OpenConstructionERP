@@ -73720,6 +73720,10 @@ const resource = {
     "guided_route.risks.desc": "עיינו במרשם הסיכונים ובחבילות ההצעות לפני שאתם מתחייבים.",
     "guided_route.field.title": "אישורי שטח",
     "guided_route.field.desc": "אשרו את מה שהאתר מדווח לפני שזה מגיע להנהלת החשבונות.",
+    "guided_route.bid.title": "מחירי קבלני משנה",
+    "guided_route.bid.desc": "שלחו את כתב הכמויות לקבלני משנה, השוו את המחירים והעניקו כל סעיף.",
+    "guided_route.proposal.title": "הצעה ללקוח",
+    "guided_route.proposal.desc": "פתחו את כתב הכמויות, צרו את הצעת הלקוח, קבלו חתימה ומסרו את הפרויקט.",
     // 4D task types
     "bim.4d_looks_title": "מראה סוגי המשימות",
     "bim.4d_look_visible": "גלוי",

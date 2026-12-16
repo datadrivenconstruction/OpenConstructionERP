@@ -74765,6 +74765,10 @@ const resource = {
     "guided_route.risks.desc": "Před závazným rozhodnutím zkontrolujte registr rizik a nabídkové balíčky.",
     "guided_route.field.title": "Schvalování ze stavby",
     "guided_route.field.desc": "Schvalte, co hlásí stavba, než to přejde do účetnictví.",
+    "guided_route.bid.title": "Ceny od subdodavatelů",
+    "guided_route.bid.desc": "Pošlete rozpočet subdodavatelům, srovnejte jejich ceny a zadejte každý oddíl.",
+    "guided_route.proposal.title": "Nabídka pro klienta",
+    "guided_route.proposal.desc": "Otevřete rozpočet, vytvořte nabídku pro klienta, nechte ji podepsat a předejte projekt.",
     // 4D task types
     "bim.4d_looks_title": "Vzhled typů úkolů",
     "bim.4d_look_visible": "Viditelné",

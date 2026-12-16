@@ -73983,6 +73983,10 @@ const resource = {
     "guided_route.risks.desc": "Granska riskregistret och anbudspaketen innan du förbinder dig.",
     "guided_route.field.title": "Godkännanden från platsen",
     "guided_route.field.desc": "Godkänn vad platsen rapporterar innan det når bokföringen.",
+    "guided_route.bid.title": "Underentreprenörers priser",
+    "guided_route.bid.desc": "Skicka mängdförteckningen till underentreprenörer, jämför priserna och tilldela varje avsnitt.",
+    "guided_route.proposal.title": "Offert till kunden",
+    "guided_route.proposal.desc": "Öppna mängdförteckningen, skapa kundoffert, få den signerad och överlämna projektet.",
     // 4D task types
     "bim.4d_looks_title": "Utseende för uppgiftstyper",
     "bim.4d_look_visible": "Synlig",

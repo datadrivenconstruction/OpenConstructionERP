@@ -75925,6 +75925,10 @@ const resource = {
     "guided_route.risks.desc": "Nézze át a kockázati nyilvántartást és az ajánlati csomagokat, mielőtt elköteleződik.",
     "guided_route.field.title": "Építésvezetői jóváhagyások",
     "guided_route.field.desc": "Hagyja jóvá, amit az építkezés jelent, mielőtt a könyvelésbe kerül.",
+    "guided_route.bid.title": "Alvállalkozói árak",
+    "guided_route.bid.desc": "Küldje el a költségvetést az alvállalkozóknak, vesse össze az áraikat, és adja ki az egyes szakaszokat.",
+    "guided_route.proposal.title": "Ajánlat az ügyfélnek",
+    "guided_route.proposal.desc": "Nyissa meg a költségvetést, készítse el az ügyfélajánlatot, íratsa alá, és adja át a projektet.",
     // 4D task types
     "bim.4d_looks_title": "Feladattípusok megjelenése",
     "bim.4d_look_visible": "Látható",

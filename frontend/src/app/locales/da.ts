@@ -73368,6 +73368,10 @@ const resource = {
     "guided_route.risks.desc": "Gennemgå risikoregisteret og tilbudspakkerne, før du forpligter dig.",
     "guided_route.field.title": "Godkendelser fra pladsen",
     "guided_route.field.desc": "Godkend det, pladsen rapporterer, før det når bogholderiet.",
+    "guided_route.bid.title": "Priser fra underentreprenører",
+    "guided_route.bid.desc": "Send tilbudslisten til underentreprenører, sammenlign deres priser og tildel hver sektion.",
+    "guided_route.proposal.title": "Tilbud til kunden",
+    "guided_route.proposal.desc": "Åbn tilbudslisten, opret tilbuddet til kunden, få det underskrevet og overdrag projektet.",
     // 4D task types
     "bim.4d_looks_title": "Opgavetypernes udseende",
     "bim.4d_look_visible": "Synlig",

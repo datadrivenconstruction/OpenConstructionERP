@@ -73070,6 +73070,10 @@ const resource = {
     "guided_route.risks.desc": "Tinjau daftar risiko dan paket penawaran sebelum Anda berkomitmen.",
     "guided_route.field.title": "Persetujuan lapangan",
     "guided_route.field.desc": "Setujui apa yang dilaporkan lapangan sebelum masuk ke pembukuan.",
+    "guided_route.bid.title": "Harga subkontraktor",
+    "guided_route.bid.desc": "Kirim daftar kuantitas ke subkontraktor, samakan harga mereka, dan tetapkan setiap bagian.",
+    "guided_route.proposal.title": "Proposal klien",
+    "guided_route.proposal.desc": "Buka daftar kuantitas, buat penawaran klien, minta tanda tangan, lalu serahkan proyek.",
     // 4D task types
     "bim.4d_looks_title": "Tampilan jenis tugas",
     "bim.4d_look_visible": "Terlihat",

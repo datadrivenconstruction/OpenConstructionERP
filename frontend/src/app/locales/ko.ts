@@ -73687,6 +73687,10 @@ const resource = {
     "guided_route.risks.desc": "확정하기 전에 리스크 등록부와 입찰 패키지를 검토하세요.",
     "guided_route.field.title": "현장 승인",
     "guided_route.field.desc": "현장에서 보고한 내용을 장부에 반영하기 전에 승인하세요.",
+    "guided_route.bid.title": "하도급 업체 가격",
+    "guided_route.bid.desc": "내역서를 하도급 업체에 보내고 가격을 비교한 뒤 각 섹션을 발주합니다.",
+    "guided_route.proposal.title": "고객 제안서",
+    "guided_route.proposal.desc": "내역서를 열어 고객용 견적을 만들고 서명을 받은 뒤 프로젝트를 인계합니다.",
     // 4D task types
     "bim.4d_looks_title": "작업 유형 표시",
     "bim.4d_look_visible": "표시",
