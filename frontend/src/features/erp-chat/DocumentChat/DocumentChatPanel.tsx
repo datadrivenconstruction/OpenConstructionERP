@@ -32,6 +32,7 @@ import {
   widthFromKey,
 } from '../useFloatingChat';
 import { ChatHistoryMenu } from './ChatHistoryMenu';
+import { workingStep } from './chatSteps';
 import { docChatHtml } from './docChatMarkdown';
 import { ShapesReview } from './ShapesReview';
 import { suggestedPrompts } from './suggestedPrompts';
@@ -71,14 +72,14 @@ export function UsageMeter({ usage }: { usage: ChatUsage | null }) {
     budget: fmtNumber(usage.token_budget, 0),
   });
   return (
-    <div className="min-w-0 text-2xs text-content-tertiary" title={text}>
+    <div className="min-w-0 text-[10px] leading-tight text-content-tertiary" title={text}>
       <div className="truncate">
         {usage.model ?? usage.provider ?? ''}
         {usage.model || usage.provider ? ' · ' : ''}
         <span data-testid="doc-chat-usage">{text}</span>
       </div>
       <div
-        className="mt-0.5 h-1 w-full overflow-hidden rounded-full bg-surface-secondary"
+        className="mt-0.5 h-0.5 w-full overflow-hidden rounded-full bg-surface-secondary"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
@@ -92,10 +93,13 @@ export function UsageMeter({ usage }: { usage: ChatUsage | null }) {
 
 function MessageView({
   message,
+  streaming = false,
   onCitation,
   onUndoBatch,
 }: {
   message: DocChatMessage;
+  /** True while this answer is still arriving: show one readable step, hold back the sources. */
+  streaming?: boolean;
   onCitation: (c: Citation) => void;
   onUndoBatch: (batchId: string) => void;
 }) {
@@ -104,6 +108,9 @@ function MessageView({
   const applied = live.filter((a) => a.status === 'applied' && a.can_revert);
   const batchId = applied.length > 1 ? applied[0]!.batch_id : null;
   const mine = message.role === 'user';
+  const step = !mine && streaming ? workingStep(message.toolCalls, Boolean(message.content), t) : null;
+  // Sources arrive with the tool results; numbered chips before the answer read as stray numbers.
+  const showCitations = !streaming || Boolean(message.content);
   const citations = useMemo(
     () => message.citations.filter((c, i, all) => all.findIndex((o) => o.ref === c.ref && o.page === c.page && o.cell === c.cell && o.element_id === c.element_id) === i),
     [message.citations],
@@ -116,9 +123,10 @@ function MessageView({
           mine ? 'bg-oe-blue text-content-inverse' : 'bg-surface-secondary text-content-primary'
         }`}
       >
-        {message.toolCalls.some((c) => c.status === 'running') && (
-          <p className="mb-1 text-2xs text-content-tertiary">
-            {t('document_chat.working', { defaultValue: 'Working on it...' })}
+        {step && (
+          <p className="mb-1 flex items-center gap-1.5 text-xs text-content-secondary" role="status" data-testid="doc-chat-step">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-violet-500" aria-hidden />
+            {step}
           </p>
         )}
         {message.content && (mine
@@ -129,7 +137,7 @@ function MessageView({
             {message.error}
           </p>
         )}
-        {citations.length > 0 && (
+        {showCitations && citations.length > 0 && (
           <ul className="mt-2 flex flex-wrap gap-1" aria-label={t('document_chat.citations', { defaultValue: 'Sources' })}>
             {citations.map((c, i) => (
               <li key={`${c.ref}-${c.page ?? c.element_id ?? c.cell ?? i}`}>
@@ -371,7 +379,6 @@ export function DocumentChatPanel({
           <p className="truncate text-2xs text-content-tertiary">
             {t('document_chat.subtitle', { defaultValue: 'Ask the AI about this drawing: quantities, areas, notes' })}
           </p>
-          <UsageMeter usage={usage} />
         </div>
         <button
           type="button"
@@ -417,6 +424,11 @@ export function DocumentChatPanel({
           <PanelRightClose size={16} />
         </button>
       </header>
+      {usage && (
+        <div className="border-b border-border-light px-3 py-0.5 opacity-70 hover:opacity-100">
+          <UsageMeter usage={usage} />
+        </div>
+      )}
       {configOpen &&
         createPortal(
           // Portalled to <body>: inside the docked panel a transformed ancestor clipped the overlay.
@@ -455,8 +467,14 @@ export function DocumentChatPanel({
             {t('document_chat.empty', { defaultValue: 'Ask about this document. Answers cite the page, element or cell they come from.' })}
           </p>
         )}
-        {messages.map((m) => (
-          <MessageView key={m.id} message={m} onCitation={onCitation} onUndoBatch={(b) => void onUndoBatch(b)} />
+        {messages.map((m, i) => (
+          <MessageView
+            key={m.id}
+            message={m}
+            streaming={isStreaming && i === messages.length - 1}
+            onCitation={onCitation}
+            onUndoBatch={(b) => void onUndoBatch(b)}
+          />
         ))}
       </div>
 
