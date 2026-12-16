@@ -19,7 +19,7 @@ export interface DimValue {
 const UNIT_MM: Record<string, number> = { mm: 1, cm: 10, m: 1000 };
 
 export function parseDimensionText(raw: string): DimValue | null {
-  const s = raw.trim().replace(/\u2032/g, "'").replace(/\u2033/g, '"');
+  const s = raw.trim().replace(/[\u2032\u2019\u2018]/g, "'").replace(/[\u2033\u201d\u201c]/g, '"');
   let m = /^(\d+(?:[.,]\d+)?)\s*(mm|cm|m)$/i.exec(s);
   if (m) {
     const v = Number(m[1]!.replace(',', '.')) * UNIT_MM[m[2]!.toLowerCase()]!;

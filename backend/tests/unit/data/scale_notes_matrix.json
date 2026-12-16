@@ -20,6 +20,8 @@
     {"text": "SCALE 1:50 (A3)", "ratios": [50], "paper": "A3"},
     {"text": "1:100 bei A1", "ratios": [100], "paper": "A1"},
     {"text": "1/4\" = 1'-0\"", "ratios": [48]},
+    {"text": "SCALE: 1/4\u201d = 1\u2019-0\u201d", "ratios": [48]},
+    {"text": "1/8\" = 1\u2018-0\"", "ratios": [96]},
     {"text": "1/8\"=1'-0\"", "ratios": [96]},
     {"text": "3/32\" = 1'-0\"", "ratios": [128]},
     {"text": "1/2 in = 1 ft", "ratios": [24]},

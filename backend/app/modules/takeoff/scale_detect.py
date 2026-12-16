@@ -94,13 +94,13 @@ _IMPERIAL_RE = re.compile(
     r"""
     (?<![\d.])
     (?P<lmeas>\d+(?:\s+\d+)?(?:\s*/\s*\d+)?)   # 1 | 1/4 | 1 1/2
-    \s*(?P<lunit>"|''|\u2033|in\b\.?|inch\b\.?|inches\b\.?)  # inch mark on the left
+    \s*(?P<lunit>"|''|\u2033|\u201d|in\b\.?|inch\b\.?|inches\b\.?)  # inch mark on the left
     \s*=\s*
-    (?:(?P<rf>\d+(?:\.\d+)?)\s*(?:'|ft\b|foot\b|feet\b|\u2032))?   # feet
+    (?:(?P<rf>\d+(?:\.\d+)?)\s*(?:'|\u2019|\u2018|ft\b|foot\b|feet\b|\u2032))?   # feet (\u2019: the glyph a PDF text layer gives a typed apostrophe)
     # Separator before residual inches may be a hyphen or a unicode en-dash
     # (some sheets render 1'-6" with an en-dash); both are matched via escape
     # so the source file carries no literal long-dash character.
-    (?:\s*[-\u2013]?\s*(?P<ri>\d+(?:\.\d+)?)\s*(?:"|''|\u2033)?)?  # residual inches
+    (?:\s*[-\u2013]?\s*(?P<ri>\d+(?:\.\d+)?)\s*(?:"|''|\u2033|\u201d)?)?  # residual inches
     """,
     re.IGNORECASE | re.VERBOSE,
 )
