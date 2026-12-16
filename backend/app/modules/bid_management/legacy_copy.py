@@ -75,6 +75,7 @@ LEVELING_PLUG = "oe_bid_management_leveling_plug"
 AWARD = "oe_bid_management_award"
 REJECTION = "oe_bid_management_rejection"
 LEGACY_MAP = "oe_tender_legacy_map"
+PROJECT = "oe_projects_project"
 
 #: Values of ``BidPackage.legacy_source``.
 SOURCE_TENDERING = "tendering"
@@ -374,7 +375,7 @@ class PackageReport:
     source_table: str
     source_id: str
     target_id: str | None
-    outcome: str  # copied | refreshed | linked | would_copy | failed
+    outcome: str  # copied | refreshed | linked | would_copy | orphaned | failed
     bids_source: int = 0
     bids_target: int = 0
     total_source: Decimal = Decimal("0.00")
@@ -385,7 +386,7 @@ class PackageReport:
     def ok(self) -> bool:
         if self.outcome in ("failed", "missing"):
             return False
-        if self.outcome in ("linked", "would_copy"):
+        if self.outcome in ("linked", "would_copy", "orphaned"):
             return True
         return self.bids_source == self.bids_target and self.total_source == self.total_target
 
@@ -679,6 +680,13 @@ class LegacyCopier:
         row = self.conn.execute(select(table).where(table.c.id == row_id)).mappings().first()
         return dict(row) if row else None
 
+    def _project_gone(self, project_id: Any) -> bool:
+        """The old tables carry no project FK, so a deleted project leaves packages the copy cannot place."""
+        projects = self.t.get(PROJECT)
+        if projects is None or project_id is None:
+            return False
+        return self.conn.execute(select(projects.c.id).where(projects.c.id == str(project_id))).first() is None
+
     def _rows(self, table: Table | None, column: str, value: str, order: tuple[str, ...] = ("created_at",)):
         if table is None:
             return []
@@ -706,6 +714,9 @@ class LegacyCopier:
         bids = self._rows(self.t.get(TENDER_BID), "package_id", source_id)
         total_source = sum((money_2(b.get("total_amount")) for b in bids), Decimal("0.00"))
         report = PackageReport(TENDER_PACKAGE, source_id, None, "copied", len(bids), 0, total_source)
+        if self._project_gone(tp.get("project_id")):
+            report.outcome = "orphaned"
+            return report
         lmap = LegacyMap(self.t)
         mapped = lmap.target(TENDER_PACKAGE, source_id)
 
@@ -984,6 +995,9 @@ class LegacyCopier:
         bids = self._rows(self.t.get(RFQ_BID), "rfq_id", source_id, ("submitted_at", "created_at"))
         total_source = sum((money_2(b.get("bid_amount")) for b in bids), Decimal("0.00"))
         report = PackageReport(RFQ, source_id, None, "copied", len(bids), 0, total_source)
+        if self._project_gone(rfq.get("project_id")):
+            report.outcome = "orphaned"
+            return report
         lmap = LegacyMap(self.t)
         mapped = lmap.target(RFQ, source_id)
         if not apply:

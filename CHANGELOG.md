@@ -32,6 +32,9 @@ Planned for 20.10.1.
 - A stale session is cleared after an update and the 401 noise at start-up is quiet (#670).
 - A decimal comma inside parentheses is read in quantity formulas (#673).
 - The last first-run wizard step offers a test e-mail (#671).
+- Server start no longer logs a warning for every old tender package whose project was deleted; such packages are skipped quietly.
+- Two field labour reports for a project with no labour budget line yet no longer create two labour lines.
+- The Intel Mac desktop build installs again: it uses the last vector store release made for Intel Macs, and runs without the local search encoder, which no longer ships for that platform.
 
 ## [20.10.0] - 2026-12-16
 

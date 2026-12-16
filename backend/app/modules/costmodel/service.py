@@ -3668,7 +3668,19 @@ class LabourActualsService:
         return (await self.session.execute(stmt)).scalar_one()
 
     async def _get_or_create_labour_line(self, project_id: uuid.UUID) -> BudgetLine:
-        """Find (or create) the single auto-maintained labour budget line."""
+        """Find (or create) the single auto-maintained labour budget line.
+
+        Two first postings on one project would each find no line and create one; on PostgreSQL a
+        transaction-scoped advisory lock per project makes the second wait and then find the first's line.
+        """
+        bind = self.session.get_bind()
+        if bind.dialect.name == "postgresql":
+            from sqlalchemy import text
+
+            await self.session.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+                {"key": f"oe_costmodel_labour_line:{project_id}"},
+            )
         existing = await self._find_labour_line(project_id)
         if existing is not None:
             return existing

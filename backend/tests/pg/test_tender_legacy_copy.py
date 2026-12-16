@@ -606,3 +606,19 @@ async def test_readers_count_the_copies_with_the_native_tenders(pg_session) -> N
     kpi = await bid_win_rate_kpi(pg_session, project_id=project.id)
     assert kpi.breakdown == {"won": 2, "total": 3}  # one award per copy; 2 tender bids + 1 quote
     assert await _tender_count(pg_session, project.id) == 1  # the RFQ is supply, not a trade tender
+
+
+async def test_a_package_whose_project_is_gone_is_skipped_not_failed(pg_session) -> None:
+    project = await _project(pg_session)
+    live, _ = await _tender(pg_session, project)
+    orphan, _ = await _tender(pg_session, project)
+    orphan.project_id = uuid.uuid4()
+    await pg_session.flush()
+
+    for _ in range(2):
+        report = await _copy(pg_session, only_unmapped=True)
+        outcomes = {p.source_id: p.outcome for p in report.packages}
+        assert outcomes[str(orphan.id)] == "orphaned"
+        assert report.ok
+    assert outcomes.get(str(live.id)) is None
+    assert await _count(pg_session, BidPackage, BidPackage.project_id == orphan.project_id) == 0
