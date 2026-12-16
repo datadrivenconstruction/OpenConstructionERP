@@ -61,7 +61,12 @@ def _members_only(monkeypatch):
             return
         raise HTTPException(status_code=404, detail="Project not found")
 
+    async def _reachable(_session, user_id, *, live_only=False):
+        # A owns both projects, B reaches none: the cross-project list follows this set.
+        return {PROJECT, OTHER_PROJECT} if user_id == str(USER_A) else set()
+
     monkeypatch.setattr(takeoff_router, "verify_project_access", _verify)
+    monkeypatch.setattr(takeoff_router, "accessible_project_ids", _reachable)
 
 
 async def _names(session, user, project_id):
@@ -88,7 +93,9 @@ async def test_non_member_gets_404_and_sees_nothing(session, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_listing_without_project_stays_scoped_to_creator(session, monkeypatch):
+async def test_listing_without_project_shows_every_reachable_project(session, monkeypatch):
     _members_only(monkeypatch)
-    assert await _names(session, USER_A, None) == ["a-elsewhere.pdf", "a-in-project.pdf"]
+    # A reaches both projects, so A also sees what B uploaded into one of them.
+    assert await _names(session, USER_A, None) == ["a-elsewhere.pdf", "a-in-project.pdf", "b-in-project.pdf"]
+    # B reaches no project: only B's own uploads.
     assert await _names(session, USER_B, None) == ["b-in-project.pdf"]

@@ -88,6 +88,7 @@ from app.dependencies import (
     OptionalUserPayload,
     RequirePermission,
     SessionDep,
+    accessible_project_ids,
     verify_project_access,
 )
 from app.modules.takeoff.manifest_verifier import (
@@ -3989,7 +3990,10 @@ async def list_documents(
                 detail="Invalid project_id (must be a UUID)",
             ) from exc
         await verify_project_access(pid, str(user_id), session)
-    docs = await service.list_documents(user_id, project_id=project_id)
+        visible = None
+    else:
+        visible = await accessible_project_ids(session, str(user_id), live_only=True)
+    docs = await service.list_documents(user_id, project_id=project_id, visible_project_ids=visible)
     rows: list[dict[str, Any]] = []
     for d in docs:
         no_text_count, no_text_pages = no_text_layer_info(d)
