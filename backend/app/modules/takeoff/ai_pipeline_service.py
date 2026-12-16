@@ -365,8 +365,9 @@ class AiPipelineService:
             config=cfilter.FilterConfig.for_units(
                 unit_system,
                 keep_unclassified=getattr(prof, "allow_other", None),
-                min_area_m2=getattr(prof, "min_area_m2", None),
-                min_length_m=getattr(prof, "min_length_m", None),
+                # A profile minimum of 0 means "not set": it must not lift the unit-system floor.
+                min_area_m2=getattr(prof, "min_area_m2", None) or None,
+                min_length_m=getattr(prof, "min_length_m", None) or None,
             ),
         )
         filter_stats["unit_system"] = unit_system
