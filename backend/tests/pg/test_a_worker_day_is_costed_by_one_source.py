@@ -805,3 +805,55 @@ async def test_a_timesheet_after_the_phone_still_approves(pg_session) -> None:
 
     assert approved.status == "approved"
     assert approved.approved_at is not None
+
+
+async def test_a_reversal_that_beats_its_original_nets_to_nothing(pg_session, caplog) -> None:
+    """Events are handled as separate tasks, so a reversal can arrive before the posting it reverses.
+
+    The reversal used to credit the whole amount against whatever other documents had posted, floor
+    at zero with a warning, and then the original posted in full: the sheet was reversed and still
+    on the budget.
+    """
+    import logging
+
+    project_id, resource_id = await _fixture(pg_session)
+    other_worker = (await _fixture(pg_session))[1]
+    service = LabourActualsService(pg_session)
+    await service.apply_labour_event(
+        project_id=project_id,
+        report_id="timesheet-0",
+        status_value="approved",
+        rows=[_row(other_worker, 4.0)],
+        work_date="2026-06-03",
+        source_module="field_time",
+    )
+    before = await _actual(pg_session, project_id)
+    assert before == Decimal("160")
+
+    with caplog.at_level(logging.WARNING, logger="app.modules.costmodel.service"):
+        credited = await service.reverse_labour_event(
+            project_id=project_id,
+            report_id="reversal-1",
+            reverses_id="timesheet-1",
+            rows=[_row(resource_id)],
+            work_date=WORK_DAY,
+            source_module="field_time",
+        )
+    assert credited == Decimal("0")
+    assert not [r for r in caplog.records if r.levelno >= logging.WARNING], "a harmless ordering race warned"
+    assert await _actual(pg_session, project_id) == before, "the early reversal took other documents' money"
+
+    posted = await service.apply_labour_event(
+        project_id=project_id,
+        report_id="timesheet-1",
+        status_value="approved",
+        rows=[_row(resource_id)],
+        work_date=WORK_DAY,
+        source_module="field_time",
+    )
+    assert posted == Decimal("0")
+    assert await _actual(pg_session, project_id) == before, "a reversed sheet stayed on the budget"
+    held = (
+        await pg_session.execute(select(func.count(LabourWorkerDay.id)).where(LabourWorkerDay.project_id == project_id))
+    ).scalar_one()
+    assert held == 1, "the dropped sheet claimed its worker-day"

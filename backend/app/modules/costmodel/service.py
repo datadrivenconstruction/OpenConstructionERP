@@ -3860,6 +3860,27 @@ class LabourActualsService:
         if event_key in applied:
             return Decimal("0")
 
+        if not any(str(key).startswith(f"{reverses_id}:") for key in applied):
+            # The original's event has not reached the line. Handlers run as
+            # separate tasks, so a reversal published right after its approval
+            # can win the race. Crediting now would take money off other
+            # documents (floored at zero), and the original would then post in
+            # full; instead remember the pair, so the original is dropped when
+            # it arrives and the two net to nothing.
+            tombstones = md.get("reversed_before_posted")
+            tombstones = tombstones if isinstance(tombstones, list) else []
+            md["reversed_before_posted"] = [*tombstones, reverses_id]
+            md["applied_events"] = [*applied, event_key]
+            await self.budget_repo.update_fields(line.id, metadata_=md)
+            logger.info(
+                "Labour reversal: project=%s reversal=%s of=%s arrived before the original posted, "
+                "the original will be dropped",
+                project_id,
+                report_id,
+                reverses_id,
+            )
+            return Decimal("0")
+
         refundable, foreign = await self._release_worker_days(
             project_id,
             rows,
@@ -3976,6 +3997,15 @@ class LabourActualsService:
         event_key = f"{report_id}:{status_value}"
         if event_key in applied:
             return Decimal("0")  # already counted
+        if report_id in (md.get("reversed_before_posted") or []):
+            # Its reversal got here first and is already on the line: posting it now
+            # would leave a cost that nothing reverses.
+            md["applied_events"] = [*applied, event_key]
+            await self.budget_repo.update_fields(line.id, metadata_=md)
+            logger.info(
+                "Labour actuals: project=%s report=%s was reversed before it posted, dropped", project_id, report_id
+            )
+            return Decimal("0")
 
         countable, skipped = await self._claim_worker_days(
             project_id,
