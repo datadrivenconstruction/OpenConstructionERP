@@ -33,8 +33,8 @@ const TOKEN = /\b[A-Za-z0-9_-]{24,}\b/g;
  * like an id (numbers, UUIDs, long tokens) are dropped, so `/projects/7f3...`
  * becomes `/projects/:id`.
  */
-export function sanitizeRoute(pathname: string): string {
-  const path = (pathname.split(/[?#]/)[0] ?? '').trim();
+export function sanitizeRoute(pathname: string | null | undefined): string {
+  const path = ((pathname ?? '').split(/[?#]/)[0] ?? '').trim();
   const parts = path
     .split('/')
     .filter(Boolean)
@@ -73,7 +73,7 @@ export function sanitizeErrorMessage(message: string, max = MAX_MESSAGE): string
 
 export interface ProblemReportInput {
   /** `location.pathname`; ids, query and hash are removed. */
-  pathname: string;
+  pathname: string | null | undefined;
   /** Raw error message; masked and truncated. */
   message?: string | null;
   /** Short label of the failing area, e.g. "Import". */

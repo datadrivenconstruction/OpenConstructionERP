@@ -89,7 +89,7 @@ export function ReportProblemLink({
 }: ReportProblemButtonProps & { label: string; hint: string; pathname?: string }) {
   return (
     <a
-      href={problemReportUrl({ pathname: pathname ?? window.location.pathname, message, context })}
+      href={problemReportUrl({ pathname: pathname ?? window.location?.pathname, message, context })}
       target="_blank"
       rel="noopener noreferrer"
       title={hint}
