@@ -371,6 +371,26 @@
         }
       ]
     },
+    "SN": {
+      "schemes": [
+        {
+          "scheme": "ninea",
+          "pattern": "^\\d{7}(\\d{2})?([0-9][A-Z][0-9])?$",
+          "example": "0012345672G3",
+          "mandatory_on_invoice": true,
+          "legal_reference": "Senegal NINEA (Numero d'Identification National des Entreprises et Associations), issued by the national statistics agency ANSD and printed on invoices; mention required by the Code general des impots. Shape unconfirmed.",
+          "source_url": "https://www.ansd.sn/"
+        },
+        {
+          "scheme": "rccm",
+          "pattern": "^[A-Z]{2}[A-Z]{2,4}\\d{4}[A-Z]\\d{1,7}$",
+          "example": "SNDKR2015B1234",
+          "mandatory_on_invoice": true,
+          "legal_reference": "OHADA Uniform Act on General Commercial Law (AUDCG): the RCCM number is stated on a trader's business documents. Shape shared by the OHADA states, see uemoa_ohada.json. Unconfirmed.",
+          "source_url": "https://www.ohada.org/"
+        }
+      ]
+    },
     "US": {
       "schemes": [
         {

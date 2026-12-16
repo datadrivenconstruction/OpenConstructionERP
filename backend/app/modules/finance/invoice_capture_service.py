@@ -52,6 +52,7 @@ from app.modules.finance.invoice_capture_schemas import (
 from app.modules.finance.schemas import (
     InvoiceCreate,
     InvoiceLineItemCreate,
+    InvoiceUpdate,
     JournalEntryCreate,
     JournalLineInput,
 )
@@ -300,6 +301,7 @@ class InvoiceCaptureService:
             supplier_name=data.supplier_name,
             supplier_tax_id=data.supplier_tax_id,
             supplier_contact_id=data.supplier_contact_id,
+            category=data.category,
             invoice_number=data.invoice_number,
             invoice_date=data.invoice_date,
             due_date=data.due_date,
@@ -325,6 +327,16 @@ class InvoiceCaptureService:
             return "none", "", {}, {}
         if mime == "application/xml":
             return self._extract_einvoice(payload)
+        if mime == "application/pdf":
+            # A ZUGFeRD / Factur-X hybrid carries the exact invoice as XML; read that
+            # rather than guessing at the page text.
+            from app.modules.einvoice.inbound import extract_embedded_einvoice
+
+            embedded = extract_embedded_einvoice(payload)
+            if embedded is not None:
+                result = self._extract_einvoice(embedded)
+                if result[2]:
+                    return result
         try:
             from app.modules.file_search.extractors import extract_text
 
@@ -448,7 +460,6 @@ class InvoiceCaptureService:
         for field_name in (
             "supplier_name",
             "supplier_tax_id",
-            "supplier_contact_id",
             "invoice_number",
             "invoice_date",
             "due_date",
@@ -456,6 +467,10 @@ class InvoiceCaptureService:
         ):
             if field_name in patch and patch[field_name] is not None:
                 setattr(row, field_name, patch[field_name])
+        if "category" in patch:
+            row.category = patch["category"]
+        if "supplier_contact_id" in patch:
+            await self._set_supplier_contact(row, patch["supplier_contact_id"], patch)
         for money_field in ("amount_net", "amount_tax", "amount_gross"):
             if money_field in patch and patch[money_field] is not None:
                 setattr(row, money_field, logic.to_decimal(patch[money_field]))
@@ -468,6 +483,29 @@ class InvoiceCaptureService:
         await self.session.flush()
         await self._log(row, action="updated", actor_id=user_id, before=before, after=self._snapshot(row))
         return row
+
+    async def _set_supplier_contact(self, row: CapturedInvoice, contact_id: str | None, patch: dict) -> None:
+        """Pick (or clear) the supplier from Contacts; the contact fills a name and tax ID the user left out."""
+        if not contact_id:
+            row.supplier_contact_id = None
+            return
+        from app.modules.contacts.models import Contact
+
+        try:
+            contact = await self.session.get(Contact, uuid.UUID(str(contact_id)))
+        except ValueError:
+            contact = None
+        if contact is None:
+            raise _po_err(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "supplier_contact_not_found",
+                "The chosen supplier is not in Contacts.",
+            )
+        row.supplier_contact_id = str(contact.id)
+        if not patch.get("supplier_name") and not (row.supplier_name or "").strip():
+            row.supplier_name = (contact.company_name or contact.legal_name or "")[:255]
+        if "supplier_tax_id" not in patch and not (row.supplier_tax_id or "").strip():
+            row.supplier_tax_id = contact.vat_number or None
 
     # ── Booking proposal ─────────────────────────────────────────────────────
 
@@ -497,6 +535,8 @@ class InvoiceCaptureService:
         findings = await self._validate(row, require_booking=True, override_booking=booking)
         self._raise_on_errors(findings)
         before = self._snapshot(row)
+        if row.status == "approved":
+            await self._withdraw_invoice(row, user_id)
         row.booking_expense_account = booking.expense_account
         row.booking_payable_account = booking.payable_account
         row.booking_tax_account = booking.tax_account
@@ -534,6 +574,10 @@ class InvoiceCaptureService:
         row.status = "approved"
         row.approver_id = uuid.UUID(user_id) if user_id else None
         row.approved_at = _utcnow_iso()
+        if row.posted_invoice_id is None and row.doc_kind == "invoice":
+            booking_project = row.booking_project_id or row.project_id
+            cost_lines = await self._resolve_cost_lines(row, booking_project, logic.to_decimal(row.amount_net))
+            await self._create_linked_invoice(row, user_id, cost_lines, f"AP-CAP-{row.id}")
         await self.session.flush()
         await self._log(
             row,
@@ -549,6 +593,8 @@ class InvoiceCaptureService:
         row = await self.get(capture_id)
         self._require_transition(row, "rejected")
         prior = row.status
+        if prior == "approved":
+            await self._withdraw_invoice(row, user_id)
         row.status = "rejected"
         row.rejected_reason = reason
         await self.session.flush()
@@ -575,6 +621,106 @@ class InvoiceCaptureService:
         await self.session.flush()
         await self._log(row, action="reopened", from_status=prior, to_status="captured", actor_id=user_id)
         return row
+
+    async def _linked_invoice(self, row: CapturedInvoice) -> Any | None:
+        """The payable invoice this capture created, ``None`` when there is none yet."""
+        if row.posted_invoice_id is None:
+            return None
+        try:
+            return await self.finance.get_invoice(row.posted_invoice_id)
+        except HTTPException:
+            return None
+
+    async def _create_linked_invoice(
+        self,
+        row: CapturedInvoice,
+        user_id: str | None,
+        cost_lines: list[tuple[int | None, uuid.UUID | None, Decimal]],
+        transaction_ref: str,
+    ) -> Any:
+        """Create the payable Invoice of an approved capture, so it shows in the Invoices list."""
+        net = logic.to_decimal(row.amount_net)
+        tax = logic.to_decimal(row.amount_tax)
+        gross = logic.to_decimal(row.amount_gross)
+        booking_project = row.booking_project_id or row.project_id
+        linked = await self.finance.create_invoice(
+            InvoiceCreate(
+                project_id=booking_project,
+                contact_id=row.supplier_contact_id,
+                invoice_direction="payable",
+                invoice_number=row.invoice_number or None,
+                invoice_date=row.invoice_date or "",
+                due_date=row.due_date,
+                currency_code=row.currency_code or "",
+                amount_subtotal=logic.money_str(net),
+                tax_amount=logic.money_str(tax),
+                amount_total=logic.money_str(gross),
+                status="approved",
+                category=row.category,
+                purchase_order_id=row.purchase_order_id,
+                document_ids=await self._register_document(row, booking_project, user_id),
+                line_items=self._invoice_line_items(row, cost_lines),
+                metadata={
+                    "captured_invoice_id": str(row.id),
+                    "gl_transaction_ref": transaction_ref,
+                    "source": "invoice_capture",
+                },
+            ),
+            user_id=user_id,
+            # The lines here are what the reader could make out of a scanned
+            # document, while the net is the figure the document states in its
+            # own header and the one a person approved. They do not have to add
+            # up, and refusing the booking because a line went unread would
+            # strand an approved invoice with its journal entry already posted.
+            # Net, tax and gross are checked against each other on the way in
+            # by ``logic.validate_amounts``.
+            enforce_line_sum=False,
+        )
+        row.posted_invoice_id = linked.id
+        return linked
+
+    async def _register_document(
+        self, row: CapturedInvoice, project_id: uuid.UUID, user_id: str | None
+    ) -> list[uuid.UUID]:
+        """Register the stored original as a project Document so the invoice can show and open it.
+
+        Idempotent per capture; a failure leaves the invoice without an attachment rather than blocking approval.
+        """
+        if not row.storage_key:
+            return []
+        from app.modules.documents.service import DocumentService
+
+        backend = get_storage_backend()
+        local = backend.local_path(row.storage_key)
+        try:
+            doc = await DocumentService(self.session).register_stored_file(
+                project_id,
+                name=row.original_filename or "invoice",
+                mime_type=row.mime_type or "",
+                user_id=user_id or "",
+                source_ref=f"captured_invoice:{row.id}",
+                local_path=local,
+                chunks=None if local else backend.open_stream(row.storage_key),
+                tags=["invoice"],
+            )
+        except Exception:
+            logger.warning("Could not register the document of capture %s", row.id, exc_info=True)
+            return []
+        return [doc.id]
+
+    async def _withdraw_invoice(self, row: CapturedInvoice, user_id: str | None) -> None:
+        """Cancel the invoice an approval created when the capture leaves ``approved``."""
+        linked = await self._linked_invoice(row)
+        if linked is None:
+            return
+        if linked.status != "approved" or list(getattr(linked, "payments", None) or []):
+            raise _po_err(
+                status.HTTP_409_CONFLICT,
+                "invoice_already_in_payment",
+                "The invoice made from this capture has moved on in Finance and can no longer be withdrawn.",
+            )
+        await self.finance.update_invoice(linked.id, InvoiceUpdate(status="cancelled"), actor_id=user_id)
+        row.posted_invoice_id = None
 
     # ── Post to the general ledger + seal the archive ─────────────────────────
 
@@ -620,38 +766,10 @@ class InvoiceCaptureService:
 
         cost_lines = await self._resolve_cost_lines(row, booking_project, net)
 
-        # Create the payable Invoice for downstream payment tracking, linked back.
-        linked = await self.finance.create_invoice(
-            InvoiceCreate(
-                project_id=booking_project,
-                contact_id=row.supplier_contact_id,
-                invoice_direction="payable",
-                invoice_number=row.invoice_number or None,
-                invoice_date=row.invoice_date or "",
-                due_date=row.due_date,
-                currency_code=row.currency_code or "",
-                amount_subtotal=logic.money_str(net),
-                tax_amount=logic.money_str(tax),
-                amount_total=logic.money_str(gross),
-                status="approved",
-                purchase_order_id=row.purchase_order_id,
-                line_items=self._invoice_line_items(row, cost_lines),
-                metadata={
-                    "captured_invoice_id": str(row.id),
-                    "gl_transaction_ref": transaction_ref,
-                    "source": "invoice_capture",
-                },
-            ),
-            user_id=user_id,
-            # The lines here are what the reader could make out of a scanned
-            # document, while the net is the figure the document states in its
-            # own header and the one a person approved. They do not have to add
-            # up, and refusing the booking because a line went unread would
-            # strand an approved invoice with its journal entry already posted.
-            # Net, tax and gross are checked against each other on the way in
-            # by ``logic.validate_amounts``.
-            enforce_line_sum=False,
-        )
+        # The payable Invoice normally exists since approval; older approved rows get it here.
+        linked = await self._linked_invoice(row)
+        if linked is None:
+            linked = await self._create_linked_invoice(row, user_id, cost_lines, transaction_ref)
         actuals = await self._post_actuals(row, linked.id, booking_project, cost_lines)
 
         sealed_at = _utcnow_iso()
@@ -923,6 +1041,7 @@ class InvoiceCaptureService:
             )
         )
         findings.extend(logic.negative_line_findings(row.line_items or []))
+        findings.extend(await self._cost_code_findings(row))
         match = logic.match_report_findings(match_results)
         findings.extend(match)
         if enforce_match_ack:
@@ -930,6 +1049,30 @@ class InvoiceCaptureService:
             acked = {f.code for f in match} if ack_all else set(stored.get("codes") or [])
             findings.extend(logic.match_unacknowledged(match, acked))
         return findings
+
+    async def _cost_code_findings(self, row: CapturedInvoice) -> list[logic.Finding]:
+        """Warn when the booking cost code names no cost line of the project, so the actuals would not land."""
+        code = (row.booking_cost_code or "").strip()
+        if not code:
+            return []
+        try:
+            from app.modules.costmodel.models import CostLine
+        except ImportError:
+            return []
+        project = row.booking_project_id or row.project_id
+        found = await self.session.scalar(
+            select(CostLine.id).where(CostLine.project_id == project, CostLine.code == code).limit(1)
+        )
+        if found is not None:
+            return []
+        return [
+            logic.Finding(
+                severity="warning",
+                code="cost_code_unknown",
+                message=f"Cost code {code} is not a cost line of this project; the cost will not reach cost control.",
+                field="cost_code",
+            )
+        ]
 
     # ── Order link ──────────────────────────────────────────────────────────────
 

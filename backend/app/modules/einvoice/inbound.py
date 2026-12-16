@@ -220,6 +220,27 @@ def _check(inv: InboundInvoice) -> None:
         )
 
 
+#: Attachment names a ZUGFeRD / Factur-X / XRechnung hybrid PDF carries its invoice under.
+_EMBEDDED_NAMES = ("factur-x.xml", "zugferd-invoice.xml", "xrechnung.xml", "ZUGFeRD-invoice.xml")
+
+
+def extract_embedded_einvoice(pdf: bytes) -> bytes | None:
+    """The invoice XML inside a ZUGFeRD / Factur-X hybrid PDF, or ``None`` for any other PDF."""
+    import io
+
+    try:
+        from pypdf import PdfReader
+
+        attachments = PdfReader(io.BytesIO(pdf)).attachments
+    except Exception:  # noqa: BLE001 - a PDF we cannot open is simply not a hybrid invoice
+        return None
+    wanted = {n.lower() for n in _EMBEDDED_NAMES}
+    for name, blobs in attachments.items():
+        if name.lower() in wanted and blobs:
+            return bytes(blobs[0])
+    return None
+
+
 def parse_inbound(data: bytes) -> InboundInvoice:
     """Parse UBL or CII bytes. Raises :class:`InboundParseError` for anything else."""
     try:
@@ -236,4 +257,11 @@ def parse_inbound(data: bytes) -> InboundInvoice:
     return inv
 
 
-__all__ = ["SYNTAX_CII", "SYNTAX_UBL", "InboundInvoice", "InboundParseError", "parse_inbound"]
+__all__ = [
+    "SYNTAX_CII",
+    "SYNTAX_UBL",
+    "InboundInvoice",
+    "InboundParseError",
+    "extract_embedded_einvoice",
+    "parse_inbound",
+]

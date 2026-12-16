@@ -45,6 +45,7 @@ from app.dependencies import (
 from app.modules.ai.ai_client import (
     DEFAULT_MODELS,
     SELF_HOSTED_PROVIDERS,
+    ai_enabled,
     ai_error_message,
     call_ai,
     default_model_for,
@@ -182,6 +183,35 @@ _AI_PROVIDERS: list[dict[str, Any]] = [
 async def list_ai_providers() -> list[dict[str, Any]]:
     """Return the list of supported AI providers."""
     return _AI_PROVIDERS
+
+
+# ── AI transparency ─────────────────────────────────────────────────────────
+
+
+@router.get(
+    "/transparency/",
+    summary="AI switch and provider status",
+    description="Whether AI features are on for this installation and which provider "
+    "this user's requests would go to. Backs the 'AI in this product' page.",
+)
+async def get_ai_transparency(
+    user_id: CurrentUserId,
+    service: AIService = Depends(_get_service),
+) -> dict[str, Any]:
+    """Return the global AI switch and the provider the caller's AI requests use."""
+    enabled = ai_enabled()
+    provider: str | None = None
+    if enabled:
+        settings = await service.settings_repo.get_by_user_id(uuid.UUID(user_id))
+        try:
+            provider = resolve_provider_key_model(settings)[0]
+        except ValueError:
+            provider = None
+    return {
+        "enabled": enabled,
+        "provider": provider,
+        "self_hosted": provider in SELF_HOSTED_PROVIDERS if provider else False,
+    }
 
 
 # ── AI Settings ──────────────────────────────────────────────────────────────

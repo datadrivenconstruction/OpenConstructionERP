@@ -15,17 +15,32 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import {
+  BadgeCheck,
   Box,
   Boxes,
   Briefcase,
+  Building,
   Building2,
   Calculator,
+  CalendarClock,
   Check,
   ClipboardList,
+  Construction,
+  Crosshair,
+  Hammer,
+  Handshake,
   HardHat,
   Home,
+  House,
+  Landmark,
+  Leaf,
+  Mountain,
   Package,
   Pencil,
+  PencilRuler,
+  ShieldCheck,
+  Truck,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 import { Badge, ConfirmDialog } from '@/shared/ui';
@@ -53,9 +68,11 @@ export interface CompanyPresetAPI {
  *  way back from any narrower profile. */
 export const FULL_PROFILE_KEY = 'full_enterprise';
 
+// Every icon name a preset in `onboarding_presets.py` uses, so no card falls back to the package glyph.
 const PRESET_ICON_MAP: Record<string, LucideIcon> = {
-  Building2, Calculator, ClipboardList, Pencil, Boxes,
-  Home, HardHat, Briefcase, Box,
+  Building2, Calculator, ClipboardList, Pencil, Boxes, Home, HardHat, Briefcase, Box,
+  Construction, Wrench, PencilRuler, House, Handshake, Truck, CalendarClock, Hammer,
+  BadgeCheck, ShieldCheck, Leaf, Building, Landmark, Crosshair, Mountain,
 };
 
 export function getPresetIcon(iconName: string): LucideIcon {

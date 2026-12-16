@@ -166,7 +166,7 @@ class AccountingSyncService:
         """Replace the connection's mappings with a template from country data."""
         tpl = templates.get_template(template_key)
         conn.chart_template = template_key
-        if tpl.get("country_code") and not conn.country_code:
+        if tpl.get("country_code") and not tpl.get("country_codes") and not conn.country_code:
             conn.country_code = tpl["country_code"]
         await self.session.execute(delete(AccountMapping).where(AccountMapping.connection_id == conn.id))
         await self.session.execute(delete(TaxCodeMapping).where(TaxCodeMapping.connection_id == conn.id))

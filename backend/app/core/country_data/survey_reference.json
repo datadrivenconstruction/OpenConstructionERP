@@ -3358,6 +3358,22 @@
    "angle_unit": "gon",
    "linear_unit": "m",
    "source": "EPSG Geodetic Parameter Dataset (epsg.org)"
+  },
+  "SN": {
+   "name": "Senegal",
+   "horizontal": [
+    {
+     "epsg": 31028,
+     "role": "primary",
+     "token": "Yoff",
+     "note": "Yoff / UTM zone 28N"
+    }
+   ],
+   "vertical": [],
+   "geoid": null,
+   "angle_unit": "dms",
+   "linear_unit": "m",
+   "source": "EPSG Geodetic Parameter Dataset (epsg.org)"
   }
  }
 }

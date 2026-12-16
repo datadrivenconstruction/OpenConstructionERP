@@ -220,6 +220,7 @@ DOCUMENT_REFERENCES: tuple[DocumentReference, ...] = (
     # its disposition in place and drops only the pointer back to the sheet.
     DocumentReference("ncr", "NCR", "oe_ncr_ncr", "linked_document_ids", "array", "unlinks"),
     DocumentReference("fieldreports", "FieldReport", "oe_fieldreports_report", "document_ids", "array", "unlinks"),
+    DocumentReference("finance", "Invoice", "oe_finance_invoice", "document_ids", "array", "unlinks"),
     DocumentReference("engineering_brief", "Study", "oe_engbrief_study", "document_id", "scalar", "unlinks"),
     DocumentReference(
         "engineering_brief", "SpecificationIssue", "oe_engbrief_issue", "document_id", "scalar", "unlinks"

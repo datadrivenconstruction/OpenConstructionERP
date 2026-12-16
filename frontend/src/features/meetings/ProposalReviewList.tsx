@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Link2, X } from 'lucide-react';
 import { Badge, Button, ConfidenceBadge } from '@/shared/ui';
+import { AiBadge } from '@/shared/ui/AiBadge';
 import type { Proposal, ProposalEdit, ProposalSet } from './audioApi';
 import {
   actionProblems,
@@ -73,7 +74,8 @@ export function ProposalReviewList({ proposals, people, busy, onReview }: Propos
   return (
     <div className="space-y-3" data-testid="proposal-review">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <p className="text-xs text-content-secondary">
+        <p className="flex items-center gap-2 text-xs text-content-secondary">
+          {proposals.ai_generated && <AiBadge kind="suggested" />}
           {proposals.ai_generated
             ? t('meetings.audio.proposals_ai_note', {
                 defaultValue: 'Proposed by AI. Check each item, edit it if needed, then confirm or reject it.',

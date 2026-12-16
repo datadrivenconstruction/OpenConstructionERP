@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { BudgetSyncCard } from './BudgetSyncCard';
 import { useState, useMemo, useCallback, useEffect, useRef, memo, Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
@@ -2334,6 +2335,17 @@ function FiveDDashboard({ project }: { project: Project }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── Sync new bill positions into an existing budget ───────────────── */}
+      {hasBudget && boqs && boqs.length > 0 && (
+        <BudgetSyncCard
+          projectId={project.id}
+          boqs={boqs}
+          selectedBoqId={selectedBoqId}
+          onSelectBoq={setSelectedBoqId}
+          disabledReason={writeReason}
+        />
       )}
 
       {/* ── Workflow stepper (visible when budget exists) ─────────────────── */}

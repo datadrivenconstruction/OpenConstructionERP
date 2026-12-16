@@ -56,6 +56,7 @@ const MODULE_LABEL_KEYS: Record<string, string> = {
   engineering_brief: 'engineeringBrief.title',
   estimate_archive: 'nav.estimate_archive',
   fieldreports: 'fieldreports.title',
+  finance: 'finance.title',
   guarantees: 'guarantees.title',
   hse_frame: 'hseFrame.title',
   inspections: 'inspections.title',

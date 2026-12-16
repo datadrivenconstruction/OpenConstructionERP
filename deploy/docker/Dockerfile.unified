@@ -163,6 +163,7 @@ COPY packs/romania-ro/src/ packs/romania-ro/src/
 COPY packs/russia-gesn/src/ packs/russia-gesn/src/
 COPY packs/saudi-vision2030/src/ packs/saudi-vision2030/src/
 COPY packs/singapore-sg/src/ packs/singapore-sg/src/
+COPY packs/senegal-sn/src/ packs/senegal-sn/src/
 COPY packs/south-africa/src/ packs/south-africa/src/
 COPY packs/spain-es/src/ packs/spain-es/src/
 COPY packs/sweden-se/src/ packs/sweden-se/src/

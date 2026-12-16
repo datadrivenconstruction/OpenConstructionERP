@@ -72,6 +72,7 @@ COUNTRIES_WITHOUT_A_HOLIDAY_SOURCE: dict[str, str] = {
     "IE": "the ten Irish public holidays, four of them first-Monday rules",
     "RO": "the Romanian legal holidays under Labour Code art. 139, Orthodox Easter based",
     "SG": "the gazetted Singapore holidays, four of them lunar",
+    "SN": "the Senegalese public holidays, with the Islamic ones set by moon sighting each year",
 }
 
 

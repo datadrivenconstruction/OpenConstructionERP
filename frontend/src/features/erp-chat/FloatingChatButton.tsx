@@ -34,6 +34,7 @@ import {
 } from './useFloatingChat';
 import { useChatActionStore } from './actions/useChatActions';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useAiEnabled } from '@/shared/hooks/useAiEnabled';
 import { floatingPref } from '@/shared/lib/floatingPrefs';
 
 export function FloatingChatButton() {
@@ -53,6 +54,7 @@ export function FloatingChatButton() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const accessToken = useAuthStore((s) => s.accessToken);
   const hiddenByChoice = floatingPref.use().assistant;
+  const aiEnabled = useAiEnabled();
 
   const hidden = useMemo(() => {
     // Require either explicit isAuthenticated OR the presence of a token in
@@ -63,7 +65,7 @@ export function FloatingChatButton() {
     return isFloatingChatHiddenOn(location.pathname);
   }, [location.pathname, isAuthenticated, accessToken]);
 
-  if (hidden || hiddenByChoice) return null;
+  if (hidden || hiddenByChoice || !aiEnabled) return null;
 
   const label = t('chat.floating.open', { defaultValue: 'Ask AI about your data' });
   const identity = t('chat.panel.title_default', { defaultValue: 'AI assistant' });

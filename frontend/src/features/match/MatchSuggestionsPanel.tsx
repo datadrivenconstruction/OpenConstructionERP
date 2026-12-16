@@ -26,6 +26,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AiBadge } from '@/shared/ui/AiBadge';
 import clsx from 'clsx';
 import {
   Sparkles,
@@ -494,6 +495,7 @@ function Header({
             defaultValue: 'Translated via {{tier}}',
             tier: translationUsed.tier_used,
           })}
+          {translationUsed.tier_used === 'llm' && <AiBadge kind="generated" />}
         </span>
       )}
 

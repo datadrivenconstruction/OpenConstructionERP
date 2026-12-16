@@ -65,6 +65,53 @@ class PartnerBranding(BaseModel):
     )
 
 
+#: Shape of a module key a pack may recommend: the catalogue key of a module
+#: (backend manifest name without ``oe_``; one catalogue key uses a hyphen).
+_MODULE_KEY = re.compile(r"[a-z][a-z0-9_\-]{1,60}")
+
+
+class RecommendedModule(BaseModel):
+    """One module a country pack recommends in onboarding and Menu Studio.
+
+    A recommendation never enables or hides anything on its own: the UI shows
+    the module pre-ticked with the reason and the standard it serves.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    module: str = Field(..., description="Module key, e.g. 'boq'.")
+    reason_key: str = Field(..., max_length=120, description="i18n key of the one-line reason.")
+    reason: str = Field(default="", max_length=200, description="English fallback of the reason.")
+    standard: str = Field(default="", max_length=80, description="Standard the module serves, e.g. 'DIN 276'.")
+
+    @field_validator("module")
+    @classmethod
+    def _check_module(cls, value: str) -> str:
+        if not _MODULE_KEY.fullmatch(value):
+            raise ValueError(f"module key {value!r} is not a module key")
+        return value
+
+
+class PackMenuTemplate(BaseModel):
+    """A ready company menu a pack ships, offered when the chosen company types match."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    id: str = Field(..., pattern=r"^[a-z][a-z0-9_\-]{2,60}$")
+    name_key: str = Field(..., max_length=120)
+    name: str = Field(default="", max_length=120, description="English fallback of the name.")
+    for_presets: list[str] = Field(default_factory=list, description="Company preset keys this template fits.")
+    modules: list[str] = Field(default_factory=list, description="Module keys in menu order.")
+
+    @field_validator("modules")
+    @classmethod
+    def _check_modules(cls, value: list[str]) -> list[str]:
+        bad = [m for m in value if not _MODULE_KEY.fullmatch(m)]
+        if bad:
+            raise ValueError(f"not module keys: {bad}")
+        return value
+
+
 class PartnerPackManifest(BaseModel):
     """Manifest exported by a partner pack via the entry-point group.
 
@@ -262,6 +309,22 @@ class PartnerPackManifest(BaseModel):
             "show it as a hint. A name that is not an installed module is "
             "reported as a warning in the apply plan, never an error."
         ),
+    )
+    menu_recommendations: list[RecommendedModule] = Field(
+        default_factory=list,
+        description=(
+            "Modules recommended for this market in onboarding and Menu Studio (module catalogue keys), "
+            "each with a reason and "
+            "the standard it serves. Recommendations only; they never change what is enabled."
+        ),
+    )
+    menu_templates: list[PackMenuTemplate] = Field(
+        default_factory=list,
+        description="Ready company menus for this market, matched to company preset keys.",
+    )
+    menu_labels: dict[str, dict[str, str]] = Field(
+        default_factory=dict,
+        description="Optional local menu names: {module_key: {locale: label}}, e.g. {'boq': {'de': 'LV'}}.",
     )
     hidden_modules: list[str] = Field(
         default_factory=list,
@@ -568,6 +631,9 @@ class PartnerPackManifest(BaseModel):
             "default_modules": self.default_modules,
             "recommended_modules": self.recommended_modules,
             "hidden_modules": self.hidden_modules,
+            "menu_recommendations": [r.model_dump() for r in self.menu_recommendations],
+            "menu_templates": [t.model_dump() for t in self.menu_templates],
+            "menu_labels": self.menu_labels,
             "default_company_profile": self.default_company_profile,
             "branding": {
                 "primary_color": self.branding.primary_color,

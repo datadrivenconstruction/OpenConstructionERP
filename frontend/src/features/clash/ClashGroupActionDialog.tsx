@@ -21,6 +21,7 @@ import clsx from 'clsx';
 import { Button } from '@/shared/ui/Button';
 import { WideModal, WideModalField, WideModalSection } from '@/shared/ui/WideModal';
 import { AIDisclaimerBanner } from '@/shared/ui/AIDisclaimerBanner';
+import { AiBadge } from '@/shared/ui/AiBadge';
 import { useToastStore } from '@/stores/useToastStore';
 
 import {
@@ -179,6 +180,7 @@ export function ClashGroupActionDialog({
 
           {/* AI confidence + already-linked notice */}
           <div className="mb-4 flex flex-wrap items-center gap-2">
+            <AiBadge kind="suggested" />
             <span
               className={clsx(
                 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium',

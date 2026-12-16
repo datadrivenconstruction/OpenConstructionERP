@@ -357,6 +357,11 @@ async def transcribe_audio(
     caught and returned as an unavailable :class:`TranscriptionResult` with a
     short reason, so the ingestion path can carry on and store the recording.
     """
+    from app.modules.ai.ai_client import ai_enabled
+
+    if not ai_enabled():
+        return TranscriptionResult(available=False, error="AI features are switched off by the administrator")
+
     files = {"file": (filename or "recording", content, mime_for(filename))}
     data = {"model": model or TRANSCRIBE_MODEL, "response_format": "verbose_json"}
     if prompt and prompt.strip():
@@ -434,10 +439,13 @@ async def extract_protocol(transcript: str, session: Any, user_id: str | None) -
         return None
 
     try:
-        from app.modules.ai.ai_client import call_ai, extract_json, resolve_provider_key_model
+        from app.modules.ai.ai_client import ai_enabled, call_ai, extract_json, resolve_provider_key_model
         from app.modules.ai.repository import AISettingsRepository
     except Exception as exc:  # noqa: BLE001 - AI module optional; degrade if unavailable
         logger.debug("AI client import failed: %s", exc)
+        return None
+
+    if not ai_enabled():
         return None
 
     settings_row = None

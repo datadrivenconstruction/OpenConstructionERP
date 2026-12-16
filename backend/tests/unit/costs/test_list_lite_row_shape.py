@@ -49,6 +49,7 @@ _LITE_ROW_FIELDS = frozenset(
         "region",
         "mass_per_unit",
         "mass_basis",
+        "resource_type",
         "catalog_id",
         "hazards",
         "is_active",

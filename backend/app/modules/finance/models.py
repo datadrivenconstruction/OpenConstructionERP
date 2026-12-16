@@ -94,6 +94,17 @@ class Invoice(Base):
     status: Mapped[str] = mapped_column(String(50), nullable=False, default="draft", index=True)
     payment_terms_days: Mapped[str | None] = mapped_column(String(10), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # What the invoice bills for: material | equipment | subcontractor | other.
+    # NULL until someone classifies it.
+    category: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)
+    # Scanned copies of the supplier's document: ids of documents-module rows
+    # (a JSON array, no foreign key, like the other cross-module attachments).
+    document_ids: Mapped[list] = mapped_column(  # type: ignore[assignment]
+        JSON,
+        nullable=False,
+        default=list,
+        server_default="[]",
+    )
     created_by: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata",

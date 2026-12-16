@@ -35,6 +35,7 @@ import {
   Hourglass,
   Banknote,
   ReceiptText,
+  Paperclip,
 } from 'lucide-react';
 import clsx from 'clsx';
 import {
@@ -68,6 +69,7 @@ import { apiGet, apiPost, apiPatch, downloadWithAuth, extractErrorMessageFromBod
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { InvoicePurchaseOrderField } from './InvoicePurchaseOrderField';
+import { InvoiceCategorySelect, InvoiceDocuments, useCategoryLabel } from './InvoiceClassification';
 import { InvoiceApprovalGate, InvoiceCommitmentCheck, InvoiceSubcontractField } from './InvoiceCommitmentCheck';
 import { useContractLineOptions } from './contractLineOptions';
 import { InvoiceLinesEditor } from './InvoiceLinesEditor';
@@ -102,6 +104,14 @@ import { PaymentRunsTab } from './PaymentRunsTab';
 import { PayeeTotalsTab } from './PayeeTotalsTab';
 import { OpenItemsImportModal } from './OpenItemsImportModal';
 import { EInvoiceModal } from './EInvoiceModal';
+import { EInvoiceKindFields } from './EInvoiceKindFields';
+import {
+  EMPTY_KIND_FORM,
+  earlierInvoices,
+  metadataWithKind,
+  readKindForm,
+  type EInvoiceKindForm,
+} from './einvoiceKind';
 import { downloadInvoicePdf, downloadPaymentPdf } from './api';
 import { IssueDocumentButton } from '@/features/doc-templates/IssueDocumentButton';
 import { useLayoutCustomizer } from '@/features/doc-templates';
@@ -206,6 +216,8 @@ interface Invoice {
   subcontract_agreement_id?: string | null;
   // When the payment is planned, beside the contractual due date.
   scheduled_payment_date?: string | null;
+  category?: string | null;
+  document_ids?: string[];
   submitted_by?: string | null;
   submitted_at?: string | null;
   approved_by?: string | null;
@@ -2140,6 +2152,8 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
   const [subTab, setSubTab] = useState<InvoiceSubTab>('payable');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [categoryFilter, setCategoryFilter] = useState<string>('');
+  const categoryLabel = useCategoryLabel();
   const [showCreate, setShowCreate] = useState(false);
   const [showOpenItems, setShowOpenItems] = useState(false);
 
@@ -2200,6 +2214,8 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
     // and deliberately not in the e-invoice settings (which hold seller
     // columns only). XRechnung refuses without it (BR-DE-15).
     buyer_reference: '',
+    // Invoice kind, performance period and deducted earlier invoices (metadata.einvoice).
+    ...EMPTY_KIND_FORM,
     // Lifecycle status of the invoice. Only meaningful in edit mode (a new
     // invoice is always created as 'draft'); surfaced as a dropdown so opening
     // an invoice lets a user advance its status, which is otherwise only
@@ -2211,6 +2227,9 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
     subcontract_agreement_id: '',
     // The planned payment date, distinct from the contractual due date.
     scheduled_payment_date: '',
+    // What the invoice bills for, and the scanned copy of the supplier's document.
+    category: '',
+    document_ids: [] as string[],
   });
   const [invoiceErrors, setInvoiceErrors] = useState<Record<string, string>>({});
   const invoiceDateRef = useRef<HTMLInputElement>(null);
@@ -2262,11 +2281,14 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
       currency: inv.currency_code || inv.currency || projectCurrency || '',
       description: inv.notes ?? inv.description ?? '',
       buyer_reference: readBuyerReference(inv.metadata),
+      ...readKindForm(inv.metadata),
       // Shown exactly as stored. A person sees the state the machine wrote.
       status: inv.status || 'draft',
       purchase_order_id: inv.purchase_order_id ?? '',
       subcontract_agreement_id: inv.subcontract_agreement_id ?? '',
       scheduled_payment_date: (inv.scheduled_payment_date ?? '').split('T')[0] || '',
+      category: inv.category ?? '',
+      document_ids: inv.document_ids ?? [],
     });
     setInvoiceErrors({});
     setEditingInvoice(inv);
@@ -2356,18 +2378,20 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
         // the server refuses a set of them that does not add up to the
         // subtotal it is being asked to store.
         line_items: linesToPayload(data.lines, lineFallbackDescription(data)),
-        metadata: invoiceMetadataWithBuyerReference(null, data.buyer_reference),
+        metadata: metadataForSave(null, data),
         purchase_order_id:
           data.direction === 'payable' && data.purchase_order_id ? data.purchase_order_id : undefined,
         subcontract_agreement_id:
           data.direction === 'payable' && data.subcontract_agreement_id ? data.subcontract_agreement_id : undefined,
         scheduled_payment_date: data.scheduled_payment_date || undefined,
+        category: data.category || undefined,
+        document_ids: data.document_ids,
       });
     },
     onSuccess: () => {
       void invalidateFinanceFigures(queryClient);
       setShowCreate(false);
-      setInvoiceForm({ direction: 'payable', counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, currency: projectCurrency, description: '', buyer_reference: '', status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '' });
+      setInvoiceForm({ direction: 'payable', counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, currency: projectCurrency, description: '', buyer_reference: '', ...EMPTY_KIND_FORM, status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '', category: '', document_ids: [] });
       addToast({ type: 'success', title: t('finance.invoice_created', { defaultValue: 'Invoice created successfully' }) });
     },
     onError: (e: Error) =>
@@ -2410,7 +2434,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
         notes: data.form.description || null,
         // Merged over the stored object: PATCH replaces metadata wholesale,
         // and only the buyer reference is edited here.
-        metadata: invoiceMetadataWithBuyerReference(editingInvoice?.metadata, data.form.buyer_reference),
+        metadata: metadataForSave(editingInvoice?.metadata, data.form),
         ...moneyPatch,
         // Null unlinks. A receivable invoice never bills a purchase order.
         purchase_order_id:
@@ -2420,6 +2444,8 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
             ? data.form.subcontract_agreement_id
             : null,
         scheduled_payment_date: data.form.scheduled_payment_date || null,
+        category: data.form.category || null,
+        document_ids: data.form.document_ids,
         ...(statusChanged ? { status: data.form.status } : {}),
       });
     },
@@ -2435,7 +2461,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
   const exportInvoicesMut = useMutation({
     mutationFn: () =>
       fetchBlobWithAuth(
-        `/api/v1/finance/invoices/export/?project_id=${encodeURIComponent(projectId)}&direction=${subTab}`,
+        `/api/v1/finance/invoices/export/?project_id=${encodeURIComponent(projectId)}&direction=${subTab}${categoryFilter ? `&category=${categoryFilter}` : ''}`,
         'invoices_export.xlsx',
       ),
     onSuccess: () =>
@@ -2458,14 +2484,36 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['finance-invoices', projectId, subTab],
+    queryKey: ['finance-invoices', projectId, subTab, categoryFilter],
     queryFn: () =>
       apiGet<Page<InvoiceWire>>(
-        `/v1/finance/?project_id=${projectId}&direction=${subTab}`,
+        `/v1/finance/?project_id=${projectId}&direction=${subTab}${categoryFilter ? `&category=${categoryFilter}` : ''}`,
       ),
     select: (p): Page<Invoice> => ({ ...p, items: p.items.map(normaliseInvoice) }),
   });
   const invoices = invoicePage?.items;
+
+  // E-invoice kind, period and the earlier invoices a final invoice deducts. The
+  // candidates are this customer's other invoices on the project.
+  const einvoiceUi = useEInvoiceMarkets().enabled;
+  const earlier = useMemo(
+    () =>
+      subTab === 'receivable'
+        ? earlierInvoices(
+            (invoices ?? []) as unknown as Parameters<typeof earlierInvoices>[0],
+            editingInvoice?.id ?? null,
+            invoiceForm.contact_id,
+          )
+        : [],
+    [invoices, subTab, editingInvoice?.id, invoiceForm.contact_id],
+  );
+  const metadataForSave = (
+    base: Record<string, unknown> | null | undefined,
+    form: { buyer_reference: string; direction: string } & EInvoiceKindForm,
+  ) => {
+    const withRef = invoiceMetadataWithBuyerReference(base, form.buyer_reference);
+    return form.direction === 'receivable' ? metadataWithKind(withRef, form, earlier) : withRef;
+  };
 
   const filtered = useMemo(() => {
     if (!invoices) return [];
@@ -2619,7 +2667,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
             size="sm"
             icon={<Plus size={14} />}
             onClick={() => {
-              setInvoiceForm({ direction: subTab, counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, currency: projectCurrency, description: '', buyer_reference: '', status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '' });
+              setInvoiceForm({ direction: subTab, counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, currency: projectCurrency, description: '', buyer_reference: '', ...EMPTY_KIND_FORM, status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '', category: '', document_ids: [] });
               setInvoiceErrors({});
               setShowCreate(true);
             }}
@@ -2667,6 +2715,13 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
               </option>
             </select>
           </div>
+          <div className="shrink-0">
+            <InvoiceCategorySelect
+              value={categoryFilter}
+              onChange={setCategoryFilter}
+              emptyLabel={t('finance.category.all', { defaultValue: 'All categories' })}
+            />
+          </div>
         </div>
 
         {isLoading ? (
@@ -2694,7 +2749,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                   ? {
                       label: t('finance.new_invoice', { defaultValue: 'New Invoice' }),
                       onClick: () => {
-                        setInvoiceForm({ direction: subTab, counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, currency: projectCurrency, description: '', buyer_reference: '', status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '' });
+                        setInvoiceForm({ direction: subTab, counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, currency: projectCurrency, description: '', buyer_reference: '', ...EMPTY_KIND_FORM, status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '', category: '', document_ids: [] });
                         setInvoiceErrors({});
                         setShowCreate(true);
                       },
@@ -2745,6 +2800,17 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                       </td>
                       <td className="text-content-secondary">
                         <div>{inv.counterparty_name}</div>
+                        {(inv.category || (inv.document_ids?.length ?? 0) > 0) && (
+                          <div className="mt-0.5 flex items-center gap-1.5 text-2xs text-content-tertiary">
+                            {inv.category && <span>{categoryLabel(inv.category)}</span>}
+                            {(inv.document_ids?.length ?? 0) > 0 && (
+                              <Paperclip
+                                size={11}
+                                aria-label={t('finance.documents.attached', { defaultValue: 'Invoice document attached' })}
+                              />
+                            )}
+                          </div>
+                        )}
                         {/* Gap E: a receivable raised from a certified progress
                             claim deep-links straight back to that claim, instead
                             of leaving the link as a dead figure (CONN-75). */}
@@ -3285,6 +3351,25 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                 }
               />
             </WideModalField>
+            <WideModalField label={t('finance.category.label', { defaultValue: 'Category' })}>
+              <InvoiceCategorySelect
+                value={invoiceForm.category}
+                onChange={(category) => setInvoiceForm((f) => ({ ...f, category }))}
+              />
+            </WideModalField>
+            <WideModalField
+              label={t('finance.documents.label', { defaultValue: 'Invoice document' })}
+              span={2}
+              hint={t('finance.documents.hint', {
+                defaultValue: 'The scanned or photographed invoice. Stored with the project documents.',
+              })}
+            >
+              <InvoiceDocuments
+                projectId={projectId}
+                value={invoiceForm.document_ids}
+                onChange={(document_ids) => setInvoiceForm((f) => ({ ...f, document_ids }))}
+              />
+            </WideModalField>
             <WideModalField
               label={
                 invoiceForm.direction === 'payable'
@@ -3363,6 +3448,15 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                   })}
                 />
               </WideModalField>
+            )}
+
+            {invoiceForm.direction === 'receivable' && einvoiceUi && (
+              <EInvoiceKindFields
+                form={invoiceForm}
+                candidates={earlier}
+                inputCls={inputCls}
+                onChange={(patch) => setInvoiceForm((f) => ({ ...f, ...patch }))}
+              />
             )}
 
             {/* The order this supplier invoice bills. Optional; linking it is

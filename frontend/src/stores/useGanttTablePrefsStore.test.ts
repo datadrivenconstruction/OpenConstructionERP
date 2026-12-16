@@ -52,6 +52,12 @@ describe('useGanttTablePrefsStore', () => {
     expect(useGanttTablePrefsStore.getState().tableWidth).toBeNull();
   });
 
+  it('keeps a saved column choice that has no duration column', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ columns: ['name', 'start', 'end', 'progress'], widths: {}, tableWidth: null }));
+    const { useGanttTablePrefsStore } = await freshStore();
+    expect(useGanttTablePrefsStore.getState().columns).toEqual(['name', 'start', 'end', 'progress']);
+  });
+
   it('persists and restores every preference', async () => {
     const first = await freshStore();
     const s = first.useGanttTablePrefsStore.getState();
