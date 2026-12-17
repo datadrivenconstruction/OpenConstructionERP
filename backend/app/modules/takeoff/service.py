@@ -2316,6 +2316,15 @@ class TakeoffService:
             changed.append(row)
         if changed:
             await self.session.flush()
+            # Same event as a single edit, so a linked bill position follows the new scale.
+            for row in changed:
+                self._publish_live(
+                    "takeoff.measurement.updated",
+                    measurement_id=str(row.id),
+                    project_id=str(row.project_id),
+                    document_id=row.document_id,
+                    version=int(row.version or 1),
+                )
         return changed
 
     async def set_document_page_scales(self, doc_id: str, page_scales: dict) -> TakeoffDocument | None:
@@ -3919,14 +3928,34 @@ class TakeoffService:
             boq_id=str(boq.id),
             boq_position_id=str(boq_position_id),
         )
+        position_before = await self._position_quantity(boq_position_id)
         if push_quantity:
             await self._push_quantity_to_position(boq_position_id, item)
+        await self._record_link_baseline(boq_position_id, item, position_before)
+        if push_quantity:
             # The BOQ update path commits, which expires ``item``; the
             # router then serializes it synchronously (Pydantic), where a
             # lazy attribute refresh raises MissingGreenlet. Reload the
             # row inside the async context before handing it back.
             await self.session.refresh(item)
         return item
+
+    async def _position_quantity(self, boq_position_id: str) -> str | None:
+        from app.modules.boq.models import Position  # noqa: PLC0415 - avoid import cycle
+
+        with contextlib.suppress(ValueError, AttributeError, TypeError):
+            position = await self.session.get(Position, uuid.UUID(str(boq_position_id)))
+            return None if position is None else str(position.quantity)
+        return None
+
+    async def _record_link_baseline(self, boq_position_id: str, measurement: Any, old_quantity: object) -> None:
+        """Note the quantity the link left on the position, so later syncs can tell a hand edit apart."""
+        from app.modules.boq.measurement_link import MeasurementLinkService  # noqa: PLC0415 - avoid import cycle
+
+        with contextlib.suppress(ValueError, AttributeError, TypeError):
+            await MeasurementLinkService(self.session).record_link(
+                uuid.UUID(str(boq_position_id)), measurement, old_quantity=old_quantity
+            )
 
     async def _assert_position_in_project(self, boq_position_id: str, project_id: Any) -> Any:
         """Raise 404 unless the BOQ position belongs to ``project_id``.
@@ -4170,6 +4199,7 @@ class TakeoffService:
             },
         )
         await self.session.refresh(measurement)
+        await self._record_link_baseline(str(position.id), measurement, "0")
         logger.info(
             "Measurement %s created BOQ position %s (%s %s) and linked to it",
             measurement.id,
