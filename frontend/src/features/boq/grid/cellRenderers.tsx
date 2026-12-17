@@ -36,6 +36,7 @@ import {
   AlertTriangle,
   Link2,
   ArrowLeftRight,
+  RefreshCw,
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueries } from '@tanstack/react-query';
@@ -76,6 +77,7 @@ import { isFormula, evaluateFormula } from './cellEditors';
 import { VariantPicker } from '@/features/costs/VariantPicker';
 import type { CostVariant, VariantStats } from '@/features/costs/api';
 import { designRecordText } from '@/shared/lib/designRecordName';
+import { useUpdateFromTakeoff } from '../updateFromTakeoff';
 
 /* ── Variant suffix stripper ──────────────────────────────────────────
  *  Legacy CWICR position-mode applies appended "(Variant: <label>)" /
@@ -2986,6 +2988,10 @@ function PdfDwgSourcePopover(props: PdfDwgSourcePopoverProps) {
 
   const canApply =
     !!positionData?.id && !!onApplyQuantity && measurementValue !== null;
+  // A row fed by a takeoff measurement can always pull the live figure from the
+  // server, even when no value was copied into its metadata at link time.
+  const updateFromTakeoff = useUpdateFromTakeoff();
+  const canUpdateFromTakeoff = kind === 'pdf' && !!positionData?.id && !!onApplyQuantity && !!measurementId;
 
   const applyQuantity = () => {
     if (!canApply || measurementValue === null) return;
@@ -3127,6 +3133,21 @@ function PdfDwgSourcePopover(props: PdfDwgSourcePopoverProps) {
           >
             <ArrowRight size={12} />
             {t('boq.source_apply_qty', { defaultValue: 'Set as quantity' })}
+          </button>
+        )}
+        {canUpdateFromTakeoff && (
+          <button
+            type="button"
+            onClick={() => {
+              void updateFromTakeoff(positionData!.id as string);
+              onClose();
+            }}
+            className="h-8 px-2.5 flex items-center justify-center gap-1.5 rounded-md text-2xs font-semibold text-semantic-warning bg-semantic-warning/10 hover:bg-semantic-warning/20 transition-colors"
+            title={t('takeoff_drift.update_row_hint', { defaultValue: 'Write the linked measured quantity into this position, replacing a hand-typed figure' })}
+            data-testid="pdf-popover-update-from-takeoff"
+          >
+            <RefreshCw size={12} />
+            {t('takeoff_drift.update_from_takeoff', { defaultValue: 'Update from takeoff' })}
           </button>
         )}
         <button

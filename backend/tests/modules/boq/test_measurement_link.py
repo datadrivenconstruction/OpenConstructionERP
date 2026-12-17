@@ -12,6 +12,7 @@ from app.modules.boq.measurement_link import (
     UNCHANGED,
     measurement_quantity,
     plan_change,
+    plan_change_many,
     short_description,
 )
 
@@ -80,3 +81,23 @@ def test_a_short_description_names_the_label_and_the_sheet() -> None:
     assert short_description(_m()) == "Lawn north (L-101)"
     assert short_description(_m(annotation="", drawing_number="")) == "Softscape (p. 2)"
     assert short_description(_m(annotation="", group_name="", drawing_number="", page=None)) == "Area"
+
+
+def test_a_position_fed_by_two_shapes_takes_their_sum() -> None:
+    change = plan_change_many("500", "m2", [_m(measurement_value=Decimal("30")), _m(measurement_value=Decimal("4.84"))])
+    assert (change.outcome, change.old_quantity, change.new_quantity) == (CHANGED, "500", "34.84")
+
+
+def test_one_shape_without_value_does_not_count_and_none_never_zeroes() -> None:
+    change = plan_change_many("5", "m2", [_m(measurement_value=Decimal("7")), _m(measurement_value=None)])
+    assert change.new_quantity == "7"
+    assert plan_change_many("5", "m2", [_m(measurement_value=None)]).outcome == SKIPPED_NO_VALUE
+
+
+def test_one_incompatible_shape_leaves_the_position_alone() -> None:
+    change = plan_change_many("5", "m2", [_m(), _m(type="volume", volume=Decimal("2"), measurement_unit="m3")])
+    assert change.outcome == SKIPPED_UNIT
+
+
+def test_a_single_shape_plans_like_plan_change() -> None:
+    assert plan_change_many("100", "m2", [_m()]) == plan_change("100", "m2", _m())

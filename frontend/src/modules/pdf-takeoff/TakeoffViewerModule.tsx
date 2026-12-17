@@ -50,6 +50,7 @@ import {
   Highlighter,
   Loader2,
   Link2,
+  RefreshCw,
   FileUp,
   Scan,
   FileText,
@@ -230,7 +231,7 @@ import {
 import type { WallOpening } from '../../features/takeoff/lib/takeoff-types';
 import { WallAreaPanel } from '../../features/takeoff/components/WallAreaPanel';
 import { AiTakeoffPanel } from '../../features/takeoff/ai/AiTakeoffPanel';
-import { committedOnly, PROPOSALS_BUCKET, sidebarBucket } from '../../features/takeoff/lib/takeoff-proposals';
+import { committedOnly, exportSplit, PROPOSALS_BUCKET, sidebarBucket } from '../../features/takeoff/lib/takeoff-proposals';
 import { TagCountPanel } from './TagCountPanel';
 import { suggestionsFromTagCounts } from './tagCounts';
 import {
@@ -6057,6 +6058,8 @@ export default function TakeoffViewerModule({
     await loadExportBoqs(projectId);
   }, [loadExportBoqs]);
 
+  const exportCounts = useMemo(() => exportSplit(measurements, isAnnotationType), [measurements]);
+
   const handleExportToBOQ = useCallback(async () => {
     if (!selectedBoqId || committedOnly(measurements).length === 0) return;
     setIsExporting(true);
@@ -6504,14 +6507,21 @@ export default function TakeoffViewerModule({
     });
     const quantifiable = measurements.filter((m) => !isAnnotationType(m.type) && !m.suggested);
     let linked = 0;
-    let differs = 0;
+    const driftById = new Map<string, NonNullable<ReturnType<typeof linkedQuantityDrift<Position>>>>();
     for (const m of quantifiable) {
       if (!m.linkedPositionId) continue;
       linked += 1;
       const positions = m.linkedBoqId ? positionsByBoq.get(m.linkedBoqId) : undefined;
-      if (positions && linkedQuantityDrift(m, positions, measurements)) differs += 1;
+      const drift = positions ? linkedQuantityDrift(m, positions, measurements) : null;
+      if (drift) driftById.set(m.id, drift);
     }
-    return { total: quantifiable.length, linked, differs, unlinked: quantifiable.length - linked };
+    return {
+      total: quantifiable.length,
+      linked,
+      differs: driftById.size,
+      unlinked: quantifiable.length - linked,
+      driftById,
+    };
   })();
 
   // Toolbar menus: fixed position inside the viewer card so a wrapped toolbar
@@ -6561,6 +6571,19 @@ export default function TakeoffViewerModule({
     // The link path refreshes ['takeoff-linked-boq'], which clears the proposal.
     await handleLinkToPosition(selectedMeasurement.id, selectedLinkedDrift.position, false);
   }, [selectedMeasurement, selectedLinkedDrift, handleLinkToPosition]);
+
+  /** "Update from takeoff" on a ledger row, the link popover or the summary
+   *  chip: the measured figure replaces a hand-edited bill quantity. */
+  const linkDriftById = linkSummary.driftById;
+  const handleUpdateFromTakeoff = useCallback(
+    async (measurementIds: string[]) => {
+      for (const id of measurementIds) {
+        const drift = linkDriftById.get(id);
+        if (drift) await handleLinkToPosition(id, drift.position, false);
+      }
+    },
+    [linkDriftById, handleLinkToPosition],
+  );
 
   /** Default text for a position created from a measurement. */
   const defaultPositionDescription = useCallback(
@@ -10336,6 +10359,17 @@ export default function TakeoffViewerModule({
                 <span className="flex items-center gap-1 text-semantic-warning" title={t('takeoff_viewer.summary_differs_hint', { defaultValue: 'BOQ quantity differs from the drawing' })} data-testid="takeoff-link-summary-differs">
                   <AlertTriangle size={12} aria-hidden />
                   {linkSummary.differs} {t('takeoff_viewer.summary_differs', { defaultValue: 'differ' })}
+                  <button
+                    type="button"
+                    onClick={() => void handleUpdateFromTakeoff(Array.from(linkSummary.driftById.keys()))}
+                    disabled={linkingInProgress}
+                    className="ml-1 inline-flex items-center gap-0.5 rounded px-1 py-0.5 font-medium hover:bg-semantic-warning-bg disabled:opacity-50"
+                    title={t('takeoff_drift.update_all_hint', { defaultValue: 'Write the measured quantities into every linked position that differs' })}
+                    data-testid="takeoff-link-summary-update-all"
+                  >
+                    <RefreshCw size={11} aria-hidden />
+                    {t('takeoff_drift.update_from_takeoff', { defaultValue: 'Update from takeoff' })}
+                  </button>
                 </span>
               )}
               <span className="text-content-tertiary">
@@ -10847,6 +10881,24 @@ export default function TakeoffViewerModule({
                                       tint; unlinked rows get a rose tint that strengthens
                                       on hover. Discoverability matters here: hover-only
                                       revealed too late for first-time users. */}
+                                  {linkSummary.driftById.has(m.id) && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); void handleUpdateFromTakeoff([m.id]); }}
+                                      disabled={linkingInProgress}
+                                      className="p-0.5 rounded text-semantic-warning hover:bg-semantic-warning-bg disabled:opacity-50"
+                                      aria-label={t('takeoff_drift.update_from_takeoff', { defaultValue: 'Update from takeoff' })}
+                                      title={t('takeoff_drift.row_hint', {
+                                        defaultValue: 'Bill {{bill}} {{unit}}, measured {{measured}} {{unit}}. Click to write the measured quantity into the position.',
+                                        bill: formatMaxDigits(linkSummary.driftById.get(m.id)!.billQuantity, 4),
+                                        measured: formatMaxDigits(linkSummary.driftById.get(m.id)!.measuredQuantity, 4),
+                                        unit: linkSummary.driftById.get(m.id)!.unit,
+                                      })}
+                                      data-testid="ledger-row-update-from-takeoff"
+                                    >
+                                      <RefreshCw size={12} />
+                                    </button>
+                                  )}
                                   <button
                                     onClick={(e) => { e.stopPropagation(); handleOpenLinkToBoq(m.id); }}
                                     className={clsx(
@@ -10991,6 +11043,17 @@ export default function TakeoffViewerModule({
                                           <span className="text-content-secondary"> — {m.linkedPositionLabel.slice(0, 40)}</span>
                                         )}
                                       </span>
+                                      {linkSummary.driftById.has(m.id) && (
+                                        <button
+                                          type="button"
+                                          onClick={() => void handleUpdateFromTakeoff([m.id])}
+                                          disabled={linkingInProgress}
+                                          className="text-2xs font-medium text-semantic-warning hover:underline disabled:opacity-50"
+                                          data-testid="link-popover-update-from-takeoff"
+                                        >
+                                          {t('takeoff_drift.update_from_takeoff', { defaultValue: 'Update from takeoff' })}
+                                        </button>
+                                      )}
                                       <button
                                         onClick={() => handleUnlinkMeasurement(m.id)}
                                         disabled={linkingInProgress}
@@ -11759,10 +11822,20 @@ export default function TakeoffViewerModule({
               {t('takeoff_viewer.export_to_boq_title', { defaultValue: 'Export Measurements to BOQ' })}
             </h3>
             <p className="text-xs text-content-tertiary mb-4">
-              {t('takeoff_viewer.export_to_boq_desc', {
-                defaultValue: '{{count}} measurements will be added as new positions.',
-                count: measurements.length,
-              })}
+              {exportCounts.fresh > 0
+                ? t('takeoff_viewer.export_to_boq_desc', {
+                    defaultValue: '{{count}} measurements will be added as new positions.',
+                    count: exportCounts.fresh,
+                  })
+                : null}
+              {exportCounts.linked > 0 && (
+                <span className="block" data-testid="export-already-linked">
+                  {t('takeoff_viewer.export_already_linked', {
+                    defaultValue: 'Already linked: {{count}}. Their positions stay as they are; use Update from takeoff to refresh a quantity.',
+                    count: exportCounts.linked,
+                  })}
+                </span>
+              )}
             </p>
 
             <div className="space-y-3 mb-4">

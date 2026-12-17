@@ -375,6 +375,9 @@ class AiPipelineService:
         region = meta.get("region")
         result.candidates = [c for c in result.candidates if runcfg.keep_candidate(c, prof, region)]
         rows = self._build_rows(run, prof, result, page_data, user_id, tolerance=tolerance)
+        # A re-run replaces this page's open proposals; accepted rows are kept.
+        replaced = await self.measurement_repo.delete_open_proposals(run.document_id, run.page, source=SOURCE)
+        meta["replaced_proposals"] = replaced
         if rows:
             await self.measurement_repo.create_bulk(rows)
 
