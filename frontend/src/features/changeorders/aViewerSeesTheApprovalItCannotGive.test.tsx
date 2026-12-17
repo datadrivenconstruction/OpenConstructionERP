@@ -173,6 +173,22 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   auth.userRole = 'admin';
+  auth.accessToken = '';
+});
+
+describe('four-eyes before the click', () => {
+  it('disables Approve and Reject for the submitter, saying another user must approve', async () => {
+    const sub = 'user-7';
+    auth.accessToken = `h.${btoa(JSON.stringify({ sub })).replace(/=+$/, '')}.s`;
+    setTransport({ ...order('submitted', {}), submitted_by: sub } as unknown as ReturnType<typeof order>);
+    renderDetail();
+    const approve = await screen.findByRole('button', { name: /^Approve$/ });
+    const reject = screen.getByRole('button', { name: /^Reject$/ });
+    for (const button of [approve, reject]) {
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('title', 'Another user must approve: you submitted this change order.');
+    }
+  });
 });
 
 describe('a viewer reads the approval the way an approver does', () => {

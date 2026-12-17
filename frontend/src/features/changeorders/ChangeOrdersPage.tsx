@@ -1520,6 +1520,11 @@ function DetailView({
     queryFn: () => apiGet<ChangeOrderWithItems>(`/v1/changeorders/${orderId}`),
     refetchOnWindowFocus: true,
   });
+  // Four-eyes: the submitter cannot decide their own change order, so the buttons say so before a click.
+  const isSubmitter = !!order?.submitted_by && !!currentUserId && String(order.submitted_by) === String(currentUserId);
+  const decideReason =
+    approveReason ||
+    (isSubmitter ? t('changeorders.four_eyes_reason', { defaultValue: 'Another user must approve: you submitted this change order.' }) : undefined);
 
   const submitMut = useMutation({
     mutationFn: () => apiPost<ChangeOrder>(`/v1/changeorders/${orderId}/submit/`),
@@ -1991,7 +1996,7 @@ function DetailView({
                     </p>
                   </div>
                 )}
-                  <Button variant="primary" size="sm" disabledReason={approveReason} onClick={async () => {
+                  <Button variant="primary" size="sm" disabledReason={decideReason} onClick={async () => {
                     const ok = await confirm({
                       title: t('changeorders.approve_confirm_title', { defaultValue: 'Approve change order?' }),
                       message: t('changeorders.approve_confirm', { defaultValue: 'Approve this change order? Cost impact will be applied to the project budget.' }),
@@ -2003,7 +2008,7 @@ function DetailView({
                     <CheckCircle2 size={14} className="mr-1.5" />
                     {t('changeorders.approve', { defaultValue: 'Approve' })}
                   </Button>
-                  <Button variant="ghost" size="sm" disabledReason={approveReason} onClick={async () => {
+                  <Button variant="ghost" size="sm" disabledReason={decideReason} onClick={async () => {
                     const ok = await confirm({
                       title: t('changeorders.reject_confirm_title', { defaultValue: 'Reject change order?' }),
                       message: t('changeorders.reject_confirm', { defaultValue: 'Reject this change order?' }),
