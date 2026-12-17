@@ -78,7 +78,7 @@ export function ProjectCompanyFields({ value, onChange, prefill = false, disable
             }
           }}
         >
-          {noOwn && !contactId && <option value="">{t('projects.company_pick_contact', { defaultValue: 'Choose from contacts...' })}</option>}
+          {!allowContacts && noOwn && <option value="">{t('projects.company_pick_contact', { defaultValue: 'Choose from contacts...' })}</option>}
           {allowContacts ? (
             <optgroup label={t('projects.company_group_own', { defaultValue: 'Your companies' })}>
               {companies.map((c) => (
@@ -124,12 +124,12 @@ export function ProjectCompanyFields({ value, onChange, prefill = false, disable
         </select>
       </label>
       )}
-      {allowContacts && picking && (
+      {allowContacts && (picking || (noOwn && !contactId)) && (
         <div className="block text-sm sm:col-span-2" data-testid="project-company-contact">
           <ContactSearchInput
             value=""
             companiesOnly
-            showBrowse={false}
+            showBrowse
             placeholder={t('projects.company_search_contact', { defaultValue: 'Search the contact list for a company' })}
             onChange={(id, name) => {
               if (!id) return;
