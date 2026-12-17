@@ -14,7 +14,7 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from app.modules.dwg_takeoff.extents import model_space_extents
+from app.modules.dwg_takeoff.extents import is_model_space_layout, model_space_extents
 
 logger = logging.getLogger(__name__)
 
@@ -811,12 +811,15 @@ def _entity_polyline(e: dict[str, Any]) -> list[tuple[float, float]] | None:
 def svg_thumbnail_from_entities(entities: list[dict[str, Any]]) -> str:
     """Draw a preview SVG from parsed model-space lines, polylines, arcs and circles.
 
+    Entities with no layout tag or a model space alias (``*Model_Space``) count as model space.
+
     Block contents are not expanded; the preview shows the drawing's own
     linework, which is enough to recognise it in a list.
     """
     shapes: list[tuple[str, list[tuple[float, float]]]] = []
     for e in entities:
-        if e.get("block") or e.get("layout", "Model") != "Model":
+        layout = e.get("layout")
+        if e.get("block") or (layout and not is_model_space_layout(layout)):
             continue
         pts = _entity_polyline(e)
         if pts:

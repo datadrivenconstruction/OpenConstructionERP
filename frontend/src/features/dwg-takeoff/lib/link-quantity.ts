@@ -33,3 +33,20 @@ export function linkQuantity(
   const stored = system === 'imperial' ? Number(back.toPrecision(12)) : value;
   return { value, unit: shown.unit, stored, storedUnit: metricUnit, kind };
 }
+
+const IMPERIAL_DRAWING_UNITS = new Set(['in', 'inch', 'inches', 'ft', 'foot', 'feet', 'yd', 'yards', 'mi', 'miles', 'us_survey_feet']);
+
+/**
+ * Unit system for quantities linked to the BOQ: the project's own system when
+ * it has one, else imperial for a drawing authored in inches or feet, else the
+ * reader's display preference.
+ */
+export function linkUnitSystem(
+  projectSystem: 'metric' | 'imperial' | null,
+  drawingUnits: string | null | undefined,
+  preference: 'metric' | 'imperial',
+): 'metric' | 'imperial' {
+  if (projectSystem) return projectSystem;
+  if (drawingUnits && IMPERIAL_DRAWING_UNITS.has(drawingUnits.trim().toLowerCase())) return 'imperial';
+  return preference;
+}
