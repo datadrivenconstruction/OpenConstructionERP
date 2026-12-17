@@ -15,6 +15,7 @@ import { Button } from '@/shared/ui';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 
+import { bidsForAward, type BidTotalLike } from './analysis';
 import { searchProjectDocuments } from './awardExchange';
 import { priceRoundApi, sendBidderWorkbook, type XlsxImportPreview } from './priceRoundApi';
 
@@ -27,7 +28,7 @@ interface PriceRoundPackage {
 
 const CLOSED = new Set(['awarded', 'closed', 'cancelled']);
 
-export function PriceRoundPanel({ pkg }: { pkg: PriceRoundPackage }) {
+export function PriceRoundPanel({ pkg, bidTotals }: { pkg: PriceRoundPackage; bidTotals?: BidTotalLike[] }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const toast = useToastStore((s) => s.addToast);
@@ -157,9 +158,15 @@ export function PriceRoundPanel({ pkg }: { pkg: PriceRoundPackage }) {
                   onChange={(e) => setPicked({ ...picked, [s.section_id]: e.target.value })}
                 >
                   <option value="">{t('tendering.round.section_pick_bid', { defaultValue: 'Choose a bid' })}</option>
-                  {pkg.bids.map((b) => (
+                  {bidsForAward(pkg.bids, bidTotals).map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.company_name}
+                      {b.unpriced > 0
+                        ? t('tendering.bid_incomplete_option', {
+                            defaultValue: '{{name}} (incomplete: {{count}} lines not priced)',
+                            name: b.company_name,
+                            count: b.unpriced,
+                          })
+                        : b.company_name}
                     </option>
                   ))}
                 </select>
