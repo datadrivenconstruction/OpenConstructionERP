@@ -66948,6 +66948,7 @@ const resource = {
     "boq.gp_target_needs": "Needs a total markup of {{pct}}% on cost.",
     "boq.gp_explain": "Markup is a percentage of cost, gross profit a percentage of the selling price: 25% markup gives 20% gross profit.",
     "boq.export_source_xlsx_unavailable": "Only for a bill imported from an Excel workbook.",
+    "boq.replace_markups_action": "Replace markups",
     "file_references.target_type.issue": "Issue",
     "file_references.target_type.task": "Task",
     "file_references.target_type.submittal": "Submittal",
