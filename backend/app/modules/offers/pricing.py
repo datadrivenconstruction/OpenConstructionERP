@@ -106,6 +106,7 @@ def build_lines(
     presentation: str = "spread",
     markup_section_label: str = "",
     default_tax_rate: Decimal = ZERO,
+    rounding_label: str = "Rounding",
 ) -> dict[str, Any]:
     """Price the offer lines the customer sees.
 
@@ -115,6 +116,10 @@ def build_lines(
     markups as ``{label, amount}``; how they appear is ``presentation``: ``spread`` pro rata into the
     unit rates, ``lines`` as lines with their own customer-facing label, ``section`` as a section.
     Cost, direct cost and markup percentages never appear in the output.
+
+    Every printed unit rate is rounded to the currency's minor unit and every line total is
+    quantity x printed rate. When those rounded totals miss the estimate's net, the remainder is
+    printed as one explicit rounding line, so the offer net always equals the estimate net.
     """
     pres = presentation if presentation in MARKUP_PRESENTATIONS else "spread"
     direct = ZERO
@@ -144,7 +149,7 @@ def build_lines(
         role = it.get("role") if it.get("role") in LINE_ROLES else "base"
         qty = dec(it.get("quantity"))
         raw_rate = dec(it.get("unit_rate"))
-        rate = quantize(raw_rate * (1 + factor), currency) if factor and pres == "spread" else raw_rate
+        rate = quantize(raw_rate * (1 + factor) if factor and pres == "spread" else raw_rate, currency)
         total = _line_total(qty, rate, currency)
         tax_rate = it.get("tax_rate")
         lines.append(
@@ -154,7 +159,7 @@ def build_lines(
                 "description": str(it.get("description") or ""),
                 "unit": str(it.get("unit") or ""),
                 "quantity": plain(qty),
-                "unit_rate": "" if role == "lump_sum" else plain(rate),
+                "unit_rate": "" if role == "lump_sum" else money_str(rate, currency),
                 "total": "" if role == "daywork_rate" else money_str(total, currency),
                 "role": role,
                 "alternative_of": str(it.get("alternative_of") or "") if role == "alternative" else "",
@@ -194,6 +199,29 @@ def build_lines(
             )
 
     estimate_net = direct + markup_total
+    printed = sum(
+        (dec(ln["total"]) for ln in lines if ln.get("kind") == "item" and ln.get("role") in COUNTED_ROLES), ZERO
+    )
+    remainder = quantize(estimate_net - printed, currency)
+    if remainder != 0 and any(ln.get("kind") == "item" for ln in lines):
+        lines.append(
+            {
+                "kind": "item",
+                "ordinal": "",
+                "description": rounding_label,
+                "unit": "",
+                "quantity": "1",
+                "unit_rate": "",
+                "total": money_str(remainder, currency),
+                "role": "lump_sum",
+                "alternative_of": "",
+                "by_others": False,
+                "section": "",
+                "tax_rate": plain(default_tax_rate),
+                "position_id": "",
+                "rounding": True,
+            }
+        )
     return {"lines": lines, "estimate_net": estimate_net, "direct_total": direct, "markup_total": markup_total}
 
 
@@ -330,6 +358,7 @@ def compose(
     markups: Sequence[Mapping[str, Any]] = (),
     presentation: str = "spread",
     markup_section_label: str = "",
+    rounding_label: str = "Rounding",
     tax_mode: str = "standard",
     tax_rate: Decimal = ZERO,
     instalments: Sequence[Mapping[str, Any]] = (),
@@ -343,6 +372,7 @@ def compose(
         presentation=presentation,
         markup_section_label=markup_section_label,
         default_tax_rate=rate,
+        rounding_label=rounding_label,
     )
     summed = totals(built["lines"], currency=currency, tax_mode=tax_mode, estimate_net=built["estimate_net"])
     resolved = schedule(instalments, net=dec(summed["net"]), tax_total=dec(summed["tax_total"]), currency=currency)
