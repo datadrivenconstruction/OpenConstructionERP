@@ -757,9 +757,18 @@ async def put_buyer_prices(
     return _bid_to_response(bid)
 
 
+def _public_origin(request: Request) -> str:
+    """Where the staff member reached the app, for links they hand to bidders."""
+    from app.config import get_settings
+    from app.modules.tendering.bid_portal import public_origin
+
+    return public_origin(request.headers, get_settings().resolved_frontend_url)
+
+
 @router.post("/bids/{bid_id}/bid-link/", response_model=BidInvitationCreated, status_code=201)
 async def create_link_for_bid(
     bid_id: uuid.UUID,
+    request: Request,
     user_id: CurrentUserId,
     payload: CurrentUserPayload,
     session: SessionDep,
@@ -769,7 +778,9 @@ async def create_link_for_bid(
 ) -> BidInvitationCreated:
     """A price-entry link for a bid entered by hand; the firm's submission updates this bid."""
     await _verify_bid_access(service, session, bid_id, user_id, payload)
-    return await _get_bid_portal(session).link_for_bid(bid_id, actor_id=user_id, reopen=reopen)
+    return await _get_bid_portal(session).link_for_bid(
+        bid_id, actor_id=user_id, reopen=reopen, origin=_public_origin(request)
+    )
 
 
 # ── Comparison Endpoint ──────────────────────────────────────────────────────
@@ -1114,6 +1125,7 @@ async def remove_package_recipient(
 async def distribute_package(
     package_id: uuid.UUID,
     data: DistributeRequest,
+    request: Request,
     user_id: CurrentUserId,
     payload: CurrentUserPayload,
     session: SessionDep,
@@ -1129,7 +1141,7 @@ async def distribute_package(
     the resolved backend and ``smtp_configured`` instead of crashing.
     """
     await _verify_package_owner(service, session, package_id, user_id, payload)
-    return await service.distribute_package(package_id, data, actor_id=user_id)
+    return await service.distribute_package(package_id, data, actor_id=user_id, origin=_public_origin(request))
 
 
 # ── Bidder price-entry links ──────────────────────────────────────────────────
@@ -1167,6 +1179,7 @@ async def list_bid_invitations(
 async def create_bid_link(
     package_id: uuid.UUID,
     recipient_id: str,
+    request: Request,
     user_id: CurrentUserId,
     payload: CurrentUserPayload,
     session: SessionDep,
@@ -1181,7 +1194,9 @@ async def create_bid_link(
     read-only receipt unless ``reopen`` is set.
     """
     await _verify_package_owner(service, session, package_id, user_id, payload)
-    return await _get_bid_portal(session).create_link(package_id, recipient_id, actor_id=user_id, reopen=reopen)
+    return await _get_bid_portal(session).create_link(
+        package_id, recipient_id, actor_id=user_id, reopen=reopen, origin=_public_origin(request)
+    )
 
 
 @router.post(

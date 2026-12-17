@@ -354,6 +354,8 @@ class BidComparisonRow(BaseModel):
     ordinal: str = ""
     description: str = ""
     unit: str = ""
+    # The unit as a reader writes it ("sq ft" for ft2, "cu yd" for cy).
+    unit_label: str = ""
     budget_quantity: float = 0.0
     budget_rate: FiniteDecimal = Decimal("0")
     budget_total: FiniteDecimal = Decimal("0")
@@ -1054,6 +1056,9 @@ class BidLevelingSummary(BaseModel):
         return _serialise_money(v)
 
 
+IMPUTATION_RULE = "median_of_other_bids_else_reference_rate"
+
+
 class LevelingMatrixCell(BaseModel):
     """One (reference line × bid) cell of the leveling matrix."""
 
@@ -1064,6 +1069,10 @@ class LevelingMatrixCell(BaseModel):
     status: str = ""  # "" | "matched" | "scaled" | "imputed"
     # v3 §10 - the bidder's unit price is money (Decimal-as-string in JSON).
     unit_rate: FiniteDecimal = Decimal("0")
+    # For an imputed cell: where its rate came from (``median_of_bids``,
+    # ``reference_rate`` or ``none``) and how many other bids priced the line.
+    imputed_rule: str = ""
+    imputed_from: int = 0
 
     @field_serializer("unit_rate", when_used="json")
     def _ser_money(self, v: Decimal) -> str | None:
@@ -1077,6 +1086,7 @@ class LevelingMatrixRow(BaseModel):
     line_code: str = ""
     description: str = ""
     unit: str = ""
+    unit_label: str = ""
     reference_quantity: float = 0.0
     reference_rate: float = 0.0
     reference_total: float = 0.0
@@ -1093,6 +1103,9 @@ class LevelingMatrixResponse(BaseModel):
     currency: str = ""
     # Count of bids excluded because they were quoted in a different currency.
     excluded_off_currency: int = 0
+    # How a line a bidder left unpriced is filled in: the median rate of the
+    # other bids that priced it, else the package's reference rate.
+    imputation_rule: str = IMPUTATION_RULE
     bid_summaries: list[BidLevelingSummary] = Field(default_factory=list)
     rows: list[LevelingMatrixRow] = Field(default_factory=list)
 
@@ -1200,6 +1213,7 @@ class BidPortalLine(BaseModel):
     short_text: str = ""
     long_text: str = ""
     unit: str = ""
+    unit_label: str = ""
     # Decimal as a string; empty for a section heading.
     quantity: str = ""
     depth: int = 0
@@ -1434,6 +1448,9 @@ class XlsxImportPreview(BaseModel):
     missing_ordinals: list[str] = Field(default_factory=list)
     total_amount: str = "0.00"
     blocking: bool = False
+    # The bid of the same bidder this import replaces, if they already have one.
+    replaces_bid_id: str | None = None
+    replaces_submitted_at: str | None = None
 
 
 class ClarificationListResponse(BaseModel):

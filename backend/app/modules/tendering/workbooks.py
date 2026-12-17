@@ -543,10 +543,20 @@ def render_bidder_xlsx(
     open_cell = Protection(locked=False)
 
     # Who is pricing, then how, then the table.
+    # Two open, framed cells the bidder fills in: their company name (read
+    # back on import) and the date of the bid.
+    frame = Border(*(Side(style="medium"),) * 4)
     ws.cell(row=1, column=1, value=xt(locale, "bidder")).font = bold
     name = ws.cell(row=1, column=2)
     name.fill = input_fill
     name.protection = open_cell
+    name.border = frame
+    ws.cell(row=3, column=1, value=xt(locale, "date")).font = bold
+    bid_date = ws.cell(row=3, column=2)
+    bid_date.fill = input_fill
+    bid_date.protection = open_cell
+    bid_date.border = frame
+    bid_date.number_format = "yyyy-mm-dd"
     instructions = ws.cell(row=2, column=1, value=xt(locale, "instructions"))
     instructions.font = Font(italic=True)
     instructions.alignment = Alignment(wrap_text=True, vertical="top")

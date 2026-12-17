@@ -207,6 +207,13 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _template_heading(item: Mapping[str, Any]) -> bool:
+    """Whether a package template row is a section heading rather than a line."""
+    if item.get("kind") == "section":
+        return True
+    return str(item.get("unit") or "").strip().lower() in ("", "section")
+
+
 def synthetic_id(kind: str, *parts: Any) -> str:
     """Stable source id for a row the old module never stored as a row."""
     return str(uuid.uuid5(_NAMESPACE, "|".join([kind, *[str(p) for p in parts]])))
@@ -779,34 +786,39 @@ class LegacyCopier:
         if not created:
             w.clear_children()
 
-        # Scope lines: the bill positions the bids priced, in first-seen order.
+        # Scope lines: the package's own lines from its template (headings left
+        # out), then any further bill position a bid priced, in first-seen order.
         line_ids: dict[str, str] = {}
         order = 0
-        for bid in bids:
-            for item in _json(bid.get("line_items"), []) or []:
-                if not isinstance(item, Mapping):
-                    continue
-                pos = _uuid(item.get("position_id"))
-                if pos is None or pos in line_ids:
-                    continue
-                key_id = synthetic_id(_K_TENDER_POSITION, source_id, pos)
-                lid = w.id_for(_K_TENDER_POSITION, key_id, LINE_ITEM)
-                line_ids[pos] = lid
-                w.add(
-                    LINE_ITEM,
-                    {
-                        "id": lid,
-                        "package_id": package_id,
-                        "code": "",
-                        "description": str(item.get("description") or ""),
-                        "unit": str(item.get("unit") or "")[:20],
-                        "quantity": _num(item.get("quantity"), 4),
-                        "order_index": order,
-                        "is_mandatory": True,
-                        "boq_position_id": pos,
-                    },
-                )
-                order += 1
+        template = [
+            item
+            for item in (metadata.get("line_item_template") or [])
+            if isinstance(item, Mapping) and not _template_heading(item)
+        ]
+        for item in [*template, *(i for bid in bids for i in (_json(bid.get("line_items"), []) or []))]:
+            if not isinstance(item, Mapping):
+                continue
+            pos = _uuid(item.get("position_id"))
+            if pos is None or pos in line_ids:
+                continue
+            key_id = synthetic_id(_K_TENDER_POSITION, source_id, pos)
+            lid = w.id_for(_K_TENDER_POSITION, key_id, LINE_ITEM)
+            line_ids[pos] = lid
+            w.add(
+                LINE_ITEM,
+                {
+                    "id": lid,
+                    "package_id": package_id,
+                    "code": "",
+                    "description": str(item.get("description") or ""),
+                    "unit": str(item.get("unit") or "")[:20],
+                    "quantity": _num(item.get("quantity"), 4),
+                    "order_index": order,
+                    "is_mandatory": True,
+                    "boq_position_id": pos,
+                },
+            )
+            order += 1
 
         invitations = self._rows(self.t.get(TENDER_INVITATION), "package_id", source_id)
         invitation_by_bid: dict[str, str] = {}

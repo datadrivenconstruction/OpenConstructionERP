@@ -185,6 +185,22 @@ def check_rows(
     return checks, prices, notes, missing
 
 
+def bidder_key(name: str) -> str:
+    """A company name reduced to what tells two firms apart (case and spacing ignored)."""
+    return " ".join(str(name or "").split()).casefold()
+
+
+def previous_bid_of(bids: list[Any], company_name: str) -> Any | None:
+    """The bid this bidder already has on the package, if any; the latest when several."""
+    key = bidder_key(company_name)
+    if not key:
+        return None
+    same = [b for b in bids if bidder_key(getattr(b, "company_name", "")) == key and b.status != "rejected"]
+    if not same:
+        return None
+    return max(same, key=lambda b: (str(b.submitted_at or ""), str(getattr(b, "created_at", "") or "")))
+
+
 class XlsxBidImportService:
     """Check a bidder workbook against a package and write it as a bid."""
 
@@ -196,8 +212,14 @@ class XlsxBidImportService:
         self.tendering = TenderingService(session)
         self._x84 = X84BidImportService(session)
 
-    async def check(self, package_id: uuid.UUID, filename: str, content: bytes) -> tuple[XlsxImportPreview, Any, dict]:
-        """Parse and match the file; nothing is stored."""
+    async def check(
+        self, package_id: uuid.UUID, filename: str, content: bytes, *, company_name: str = ""
+    ) -> tuple[XlsxImportPreview, Any, dict]:
+        """Parse and match the file; nothing is stored.
+
+        ``company_name`` (else the name the bidder wrote on the sheet) finds
+        the bid of the same bidder the import would replace.
+        """
         from app.modules.boq.gaeb_common import is_excluded_from_total
 
         if len(content) > MAX_XLSX_BYTES:
@@ -242,6 +264,14 @@ class XlsxBidImportService:
             total_amount=format(total.quantize(Decimal("0.01")), "f"),
             blocking=bool(set(file_issues) & FILE_ISSUES_BLOCKING),
         )
+        previous = previous_bid_of(
+            await self.tendering.repo.list_bids_for_package(package.id), company_name or sheet.bidder
+        )
+        if previous is not None:
+            preview.replaces_bid_id = str(previous.id)
+            preview.replaces_submitted_at = previous.submitted_at or (
+                previous.created_at.isoformat() if getattr(previous, "created_at", None) else None
+            )
         return preview, package, {"prices": prices, "notes": notes, "priceable": priceable, "currency": currency}
 
     async def import_bid(
@@ -253,8 +283,13 @@ class XlsxBidImportService:
         company_name: str,
         contact_email: str = "",
     ) -> Any:
-        """Write the priced lines as a submitted bid; refused while the file cannot be taken at all."""
-        preview, package, ctx = await self.check(package_id, filename, content)
+        """Write the priced lines as a submitted bid; refused while the file cannot be taken at all.
+
+        A bidder who already has a bid on the package gets it replaced: the
+        same bid takes the new prices, and what it said before is kept in its
+        metadata, so the comparison never counts the bidder twice.
+        """
+        preview, package, ctx = await self.check(package_id, filename, content, company_name=company_name)
         if preview.blocking:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="xlsx_has_blocking_issues")
         prices: dict[str, Decimal] = ctx["prices"]
@@ -275,6 +310,19 @@ class XlsxBidImportService:
                 )
             )
         unpriced = [pid for pid in priceable if pid not in prices]
+        metadata = {
+            "source": "excel",
+            "file_name": filename[:255],
+            "file_sha256": preview.sha256,
+            "unpriced_position_ids": unpriced,
+            "unpriced_count": len(unpriced),
+            "unmatched_rows": [c.row for c in preview.unmatched][:200],
+            "line_notes": notes_for_metadata(ctx["notes"]),
+        }
+        if preview.replaces_bid_id:
+            return await self._replace(
+                uuid.UUID(preview.replaces_bid_id), items, preview, ctx["currency"], contact_email, metadata
+            )
         return await self.tendering.create_bid(
             package.id,
             BidCreate(
@@ -284,17 +332,54 @@ class XlsxBidImportService:
                 currency=ctx["currency"],
                 status="submitted",
                 line_items=items,
-                metadata={
-                    "source": "excel",
-                    "file_name": filename[:255],
-                    "file_sha256": preview.sha256,
-                    "unpriced_position_ids": unpriced,
-                    "unpriced_count": len(unpriced),
-                    "unmatched_rows": [c.row for c in preview.unmatched][:200],
-                    "line_notes": notes_for_metadata(ctx["notes"]),
-                },
+                metadata=metadata,
             ),
         )
+
+    async def _replace(
+        self,
+        bid_id: uuid.UUID,
+        items: list[BidLineItem],
+        preview: XlsxImportPreview,
+        currency: str,
+        contact_email: str,
+        metadata: dict[str, Any],
+    ) -> Any:
+        """Put a re-imported workbook's prices on the bidder's existing bid."""
+        from datetime import UTC, datetime
+
+        from app.modules.tendering.service import _BID_FIGURES_FROZEN_STATES
+
+        bid = await self.tendering.get_bid(bid_id)
+        package = await self.tendering.get_package(bid.package_id)
+        if package.status in _BID_FIGURES_FROZEN_STATES:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Package is '{package.status}' and accepts no new bids",
+            )
+        old_meta = dict(bid.metadata_ or {})
+        history = list(old_meta.get("replaced_versions") or [])[-19:]
+        history.append(
+            {
+                "submitted_at": bid.submitted_at,
+                "total_amount": str(bid.total_amount or ""),
+                "file_name": old_meta.get("file_name", ""),
+                "file_sha256": old_meta.get("file_sha256", ""),
+            }
+        )
+        bid.line_items = [item.model_dump(mode="json") for item in items]
+        bid.total_amount = preview.total_amount
+        bid.currency = currency or bid.currency
+        bid.status = "submitted"
+        bid.submitted_at = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if contact_email:
+            bid.contact_email = contact_email
+        bid.metadata_ = {**old_meta, **metadata, "replaced_versions": history}
+        await self.session.flush()
+        await self.session.refresh(bid)
+        await self.tendering.advance_status(package.id, "collecting")
+        logger.info("Bid %s replaced by a re-imported workbook", bid_id)
+        return bid
 
 
 def notes_for_metadata(notes: dict[str, str]) -> dict[str, str]:

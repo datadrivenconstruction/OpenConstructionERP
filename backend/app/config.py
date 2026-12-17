@@ -750,6 +750,9 @@ class Settings(BaseSettings):
     # Falls back to the first CORS origin so dev installs work without
     # an explicit setting.
     frontend_url: str = ""
+    # The address the app answers at for people outside (bidder links). Only
+    # when set does it win over the address the staff request came in on.
+    public_base_url: str = ""
 
     # ── External Services ────────────────────────────────────────────────
     # Note: CAD/CV conversion runs in-process via the bundled DDC converters

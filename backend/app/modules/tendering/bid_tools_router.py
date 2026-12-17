@@ -63,12 +63,15 @@ async def preview_xlsx_bid(
     user_id: CurrentUserId,
     session: SessionDep,
     file: UploadFile = File(...),
+    company_name: str = Form(default="", max_length=255),
     _perm: None = Depends(RequirePermission("tendering.bid.create")),
 ) -> XlsxImportPreview:
     """Match a returned bidder workbook to the package by its hidden ids. Nothing is stored."""
     await _package(session, package_id, user_id)
     content = await file.read(MAX_XLSX_BYTES + 1)
-    preview, _, _ = await XlsxBidImportService(session).check(package_id, file.filename or "", content)
+    preview, _, _ = await XlsxBidImportService(session).check(
+        package_id, file.filename or "", content, company_name=company_name.strip()
+    )
     return preview
 
 
