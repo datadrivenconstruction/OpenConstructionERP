@@ -58,8 +58,10 @@ export interface CalibrationDialogProps {
   onCancel: () => void;
   /** Optional initial real-length value (defaults to 1). */
   initialRealLength?: number;
-  /** Optional initial unit (defaults to meters). */
+  /** Optional initial unit (defaults to feet in imperial projects, else meters). */
   initialUnit?: CalibrationUnit;
+  /** Project measurement system: imperial shows US scale notation and no metric note. */
+  measurementSystem?: 'metric' | 'imperial';
 }
 
 // Labels resolve through i18n inside the component (the dialog is otherwise
@@ -76,7 +78,8 @@ export function CalibrationDialog({
   onConfirm,
   onCancel,
   initialRealLength = 1,
-  initialUnit = 'm',
+  measurementSystem = 'metric',
+  initialUnit = measurementSystem === 'imperial' ? 'ft' : 'm',
 }: CalibrationDialogProps) {
   const { t } = useTranslation();
   const [realLength, setRealLength] = useState<string>(String(initialRealLength));
@@ -174,11 +177,11 @@ export function CalibrationDialog({
           <p className="text-xs font-medium text-content-primary mb-2 tabular-nums" data-testid="calibration-resulting-scale">
             {t('takeoff_viewer.calibrate_resulting_scale', {
               defaultValue: 'Resulting scale: {{ratio}}. Then measure one more known dimension to check it.',
-              ratio: formatScaleRatio(resultingScale),
+              ratio: formatScaleRatio(resultingScale, measurementSystem),
             })}
           </p>
         )}
-        {isValid && isBare && unit !== 'm' && (
+        {isValid && isBare && unit !== 'm' && measurementSystem !== 'imperial' && (
           <p
             className="text-2xs text-purple-500/90 mb-2 tabular-nums"
             data-testid="calibration-metric-note"
