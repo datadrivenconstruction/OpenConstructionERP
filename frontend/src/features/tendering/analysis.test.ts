@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { describe, expect, it } from 'vitest';
-import { classifyCell, recommend } from './analysis';
+import { bidsForAward, classifyCell, recommend } from './analysis';
 
 describe('classifyCell', () => {
   it('returns null when fewer than 2 priced bids', () => {
@@ -89,5 +89,22 @@ describe('recommend', () => {
       { bid_id: '2', company_name: 'B', total: 100, ...base },
     ]);
     expect(r?.winner.company_name).toBe('B');
+  });
+});
+
+describe('an incomplete bid is never the recommended lowest', () => {
+  const totals = [
+    { bid_id: 'cheap', company_name: 'Cheap', total: 900, currency: 'USD', deviation_pct: 0, status: 'submitted', matched_lines: 11, total_lines: 12 },
+    { bid_id: 'full', company_name: 'Full', total: 1000, currency: 'USD', deviation_pct: 0, status: 'submitted', matched_lines: 12, total_lines: 12 },
+    { bid_id: 'dear', company_name: 'Dear', total: 1200, currency: 'USD', deviation_pct: 0, status: 'submitted', matched_lines: 12, total_lines: 12 },
+  ];
+
+  it('recommends the lowest complete bid', () => {
+    expect(recommend(totals)?.winner.bid_id).toBe('full');
+  });
+
+  it('lists complete bids first and labels the incomplete one', () => {
+    const bids = totals.map((t) => ({ id: t.bid_id, company_name: t.company_name }));
+    expect(bidsForAward(bids, totals).map((b) => [b.id, b.unpriced])).toEqual([['full', 0], ['dear', 0], ['cheap', 1]]);
   });
 });

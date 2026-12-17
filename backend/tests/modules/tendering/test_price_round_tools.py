@@ -251,3 +251,21 @@ def test_excerpt_lines_outside_the_package_are_reported() -> None:
         {"rule_id": "tendering.excerpt.lines_in_scope", "document_id": "d", "position_id": "out"}
     ]
     assert lines_outside_scope(entries, set()) == []
+
+
+def test_award_by_section_lists_only_the_sections_the_package_covers() -> None:
+    from app.modules.tendering.section_award import package_sections
+
+    def row(rid: str, parent: str | None, unit: str) -> SimpleNamespace:
+        return SimpleNamespace(id=rid, parent_id=parent, unit=unit)
+
+    bill = [
+        row("s1", None, "section"),
+        row("a", "s1", "m2"),
+        row("s2", None, "section"),
+        row("b", "s2", "m2"),
+        row("c", "s2", "m"),
+    ]
+    assert package_sections(bill, {"b", "c"}, set()) == ["s2"]
+    assert package_sections(bill, set(), set()) == ["s1", "s2"]
+    assert package_sections(bill, {"b"}, {"s1"}) == ["s1", "s2"]
