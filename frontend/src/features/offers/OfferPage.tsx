@@ -289,6 +289,11 @@ export function OfferPage() {
                 defaultValue: '{{count}} items · net {{net}}',
               })}
             </p>
+            <p className="mt-1 text-xs text-content-tertiary" data-testid="offer-rounding-note">
+              {t('offers.rounding_line_note', {
+                defaultValue: 'Unit prices are rounded to the cent and each line is quantity x printed unit price; any cent difference to the estimate is shown as one Rounding line, so the offer net equals the estimate net.',
+              })}
+            </p>
             <fieldset className="mt-3" disabled={readOnly}>
               <legend className="text-xs text-content-tertiary">{t('offers.markups_label', { defaultValue: 'How markups appear' })}</legend>
               {(['spread', 'lines', 'section'] as const).map((m) => (
@@ -518,6 +523,13 @@ function OfferPreview({ offerId, version, includeImages }: { offerId: string; ve
           <button type="button" className="underline" onClick={() => setRetry((n) => n + 1)}>
             {t('common.retry', { defaultValue: 'Try again' })}
           </button>
+        </div>
+      )}
+      {!url && !failed && (
+        <div className="flex h-full items-center justify-center p-6 text-center text-sm text-content-tertiary" data-testid="offer-preview-pending">
+          {busy
+            ? t('offers.preview_drawing', { defaultValue: 'Drawing the preview...' })
+            : t('offers.preview_waiting', { defaultValue: 'The PDF preview appears here once the offer has items.' })}
         </div>
       )}
       {url && <iframe title="offer-preview" src={url} className={`h-full w-full rounded-lg ${busy ? 'opacity-60' : ''}`} />}

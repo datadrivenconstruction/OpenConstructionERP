@@ -613,6 +613,7 @@ class OfferService:
             markups=boq["markups"],
             presentation=offer.markup_presentation,
             markup_section_label=self._markup_section_label(offer.locale),
+            rounding_label=self._pdf_label(offer.locale, "offer_rounding", "Rounding"),
             tax_mode=offer.tax_mode,
             tax_rate=pricing.dec(offer.tax_rate),
             instalments=offer.instalments or [],
@@ -627,6 +628,12 @@ class OfferService:
         }
         offer.texts = self._resolve_texts(offer, project, pack)
         await self.session.flush()
+
+    @staticmethod
+    def _pdf_label(locale: str, key: str, default: str) -> str:
+        from app.modules.boq.pdf_export import _get_pdf_labels
+
+        return _get_pdf_labels(locale).get(key, default)
 
     @staticmethod
     def _markup_section_label(locale: str) -> str:

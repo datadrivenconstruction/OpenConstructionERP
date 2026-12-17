@@ -180,7 +180,18 @@ def _unpriced_line(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[st
         if ln.get("kind") == "section" or ln.get("role") not in ("base", "lump_sum", "provisional_sum"):
             continue
         qty, total = _money(ln.get("quantity")), _money(ln.get("total"))
-        if qty > 0 and total == 0 and not ln.get("by_others"):
+        if ln.get("rounding") or ln.get("by_others"):
+            continue
+        if qty == 0 and ln.get("role") != "lump_sum":
+            ordinal = str(ln.get("ordinal") or "")
+            out.append(
+                (
+                    ordinal,
+                    f"Item {ordinal} has no quantity. Enter a quantity, or remove it from the offer.",
+                    {"ordinal": ordinal, "position_id": ln.get("position_id")},
+                )
+            )
+        elif qty > 0 and total == 0:
             ordinal = str(ln.get("ordinal") or "")
             out.append(
                 (

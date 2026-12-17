@@ -318,3 +318,10 @@ def test_every_pack_has_every_text_kind(country: str) -> None:
         for body in pack["texts"][kind].values():
             assert pricing.unknown_placeholders(body) == []
     assert pack["verified"] is False
+
+
+def test_zero_quantity_line_blocks_sending() -> None:
+    snap = _de()
+    line = next(ln for ln in snap["offer"]["lines"] if ln.get("kind") == "item" and ln.get("role") == "base")
+    line["quantity"] = "0"
+    assert "offer.unpriced_line" in _failed(snap)
