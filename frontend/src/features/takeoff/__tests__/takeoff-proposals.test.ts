@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction - OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { describe, expect, it } from 'vitest';
-import { committedOnly, PROPOSALS_BUCKET, sidebarBucket } from '../lib/takeoff-proposals';
+import { committedOnly, exportSplit, PROPOSALS_BUCKET, sidebarBucket } from '../lib/takeoff-proposals';
 import { countMeasurementsByPage } from '../lib/takeoff-thumbnails';
 import { computeGroupSummaries } from '../lib/takeoff-groups';
 import type { Measurement } from '../lib/takeoff-types';
@@ -60,5 +60,24 @@ describe('AI review panel helpers', () => {
     expect(droppedReasons({ total: 45, kept: 6, dropped: { tiny: 4, text_box: 30, duplicate: 5 } })).toEqual([
       ['text_box', 30], ['duplicate', 5], ['tiny', 4],
     ]);
+  });
+});
+
+describe('exportSplit', () => {
+  const isAnno = (type: string) => type === 'text';
+  it('counts linked rows apart from rows that become new positions', () => {
+    const rows = [
+      { type: 'area', linkedPositionId: 'p1' },
+      { type: 'area' },
+      { type: 'distance' },
+      { type: 'area', isDeduction: true },
+      { type: 'text' },
+      { type: 'area', suggested: true },
+    ];
+    expect(exportSplit(rows, isAnno)).toEqual({ fresh: 2, linked: 1 });
+  });
+  it('says nothing is new when every row is already linked', () => {
+    const rows = Array.from({ length: 5 }, (_, i) => ({ type: 'area', linkedPositionId: `p${i}` }));
+    expect(exportSplit(rows, isAnno)).toEqual({ fresh: 0, linked: 5 });
   });
 });

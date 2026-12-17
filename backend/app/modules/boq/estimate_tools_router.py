@@ -9,7 +9,7 @@ Included into the BOQ ``router`` so the routes mount under ``/api/v1/boq``:
     POST   /boqs/trade-templates/{id}/create/            - new estimate from a template
     POST   /boqs/{boq_id}/positions/move/                - move a section or position with its subtree
     POST   /boqs/{boq_id}/measurement-links/sync/        - pull linked measurements into quantities
-    POST   /positions/{position_id}/measurement-link/sync/ - same for one position
+    POST   /positions/{position_id}/measurement-link/sync/ - same for one position (?force=true: Update from takeoff)
     GET    /positions/{position_id}/quantity-history/    - why a quantity moved
     POST   /positions/{position_id}/pricing-mode/        - switch unit price / resource build-up
     GET    /boqs/{boq_id}/client-view/                   - the bill without hours or build-ups
@@ -257,33 +257,48 @@ async def sync_measurement_links(boq_id: uuid.UUID, user_id: CurrentUserId, sess
     dependencies=[Depends(RequirePermission("boq.update"))],
 )
 async def sync_position_measurement(
-    position_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep
+    position_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    force: bool = Query(default=False, description="Overwrite a hand-typed quantity (Update from takeoff)."),
 ) -> dict[str, Any]:
-    """One position follows its measurement; the answer says what happened and why."""
+    """One position follows its measurement(s); the answer says what happened and why.
+
+    Several shapes linked to one position feed it their sum. ``force`` is the
+    explicit "Update from takeoff": a hand edit is overwritten and the position
+    follows the drawing again.
+    """
     from app.modules.takeoff.models import TakeoffMeasurement
 
     await _verify_boq_access(session, await _boq_of_position(session, position_id), user_id)
-    measurement = (
+    measurements = list(
         (
             await session.execute(
                 select(TakeoffMeasurement)
-                .where(TakeoffMeasurement.linked_boq_position_id == str(position_id))
+                .where(
+                    TakeoffMeasurement.linked_boq_position_id == str(position_id),
+                    TakeoffMeasurement.review_status != "rejected",
+                )
                 .order_by(TakeoffMeasurement.updated_at.desc())
             )
         )
         .scalars()
-        .first()
+        .all()
     )
-    if measurement is None:
+    measurements = [m for m in measurements if not getattr(m, "is_deduction", False)]
+    if not measurements:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="no_linked_measurement")
-    change = await MeasurementLinkService(session).sync_position(position_id, measurement, user_id=user_id)
+    change = await MeasurementLinkService(session).sync_position(
+        position_id, measurements, user_id=user_id, force=force
+    )
     await session.commit()
     return {
         "outcome": change.outcome,
         "old_quantity": change.old_quantity,
         "new_quantity": change.new_quantity,
         "unit": change.unit,
-        "measurement_id": str(measurement.id),
+        "measurement_id": str(measurements[0].id),
+        "measurement_count": len(measurements),
     }
 
 

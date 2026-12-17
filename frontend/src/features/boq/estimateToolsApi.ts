@@ -59,6 +59,16 @@ export interface MeasurementSyncResult {
   changed: { position_id: string; old_quantity: string; new_quantity: string }[];
 }
 
+/** Answer of a one-position sync; `outcome` is changed / unchanged / skipped_*. */
+export interface PositionSyncResult {
+  outcome: string;
+  old_quantity: string;
+  new_quantity: string;
+  unit: string;
+  measurement_id: string;
+  measurement_count?: number;
+}
+
 export interface BOQLayout {
   id: string;
   name: string;
@@ -97,6 +107,9 @@ export const estimateToolsApi = {
     apiPost<{ ok: boolean; order: string[] }>(`/v1/boq/boqs/${boqId}/positions/move/`, body),
   syncMeasurementLinks: (boqId: string) =>
     apiPost<MeasurementSyncResult>(`/v1/boq/boqs/${boqId}/measurement-links/sync/`, {}),
+  /** "Update from takeoff": the linked measurement(s) overwrite the position quantity, hand edit included. */
+  updateFromTakeoff: (positionId: string) =>
+    apiPost<PositionSyncResult>(`/v1/boq/positions/${positionId}/measurement-link/sync/?force=true`, {}),
   quantityHistory: (positionId: string) =>
     apiGet<Page<QuantityHistoryEntry>>(`/v1/boq/positions/${positionId}/quantity-history/`),
   setPricingMode: (

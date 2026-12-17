@@ -135,6 +135,7 @@ import {
 import type { ResourceQuantityBasis, UnitsSystem } from './boqHelpers';
 import { CURRENCY_GROUPS } from '@/features/projects/CreateProjectPage';
 import { useToastStore } from '@/stores/useToastStore';
+import { hasTakeoffLink, useUpdateFromTakeoff } from './updateFromTakeoff';
 import {
   getGaebLongText,
   positionRowHeight,
@@ -861,6 +862,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   const gridApiRef = useRef<GridApi | null>(null);
   const gridWrapperRef = useRef<HTMLDivElement>(null);
   const addToast = useToastStore((s) => s.addToast);
+  const updateFromTakeoff = useUpdateFromTakeoff();
 
   // Description density (compact / comfortable / tall) drives how many lines a
   // position's description renders at rest, so a one-line Kurztext can become a
@@ -3595,6 +3597,12 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                 )}
                 {/* How this rate is built up, plus the German EFB 221/222/223
                     view a public client asks for with the tender. */}
+                {!readOnly && hasTakeoffLink(meta) && (
+                  <CtxItem icon={<RefreshCw size={14}/>}
+                    label={t('takeoff_drift.update_from_takeoff', { defaultValue: 'Update from takeoff' })}
+                    onClick={() => { void updateFromTakeoff(d.id as string); closeContextMenu(); }}
+                  />
+                )}
                 {onPriceAnalysis && (
                   <CtxItem icon={<Calculator size={14}/>}
                     label={t('boq.price_analysis', { defaultValue: 'Price analysis' })}

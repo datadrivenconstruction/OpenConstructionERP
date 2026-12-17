@@ -142,6 +142,36 @@ def plan_change(position_quantity: object, position_unit: str, measurement: Any)
     return QuantityChange(CHANGED, old_text, new_text, position_unit)
 
 
+def plan_change_many(position_quantity: object, position_unit: str, measurements: list[Any]) -> QuantityChange:
+    """Decide the quantity of a position fed by several shapes: the sum, each restated in the position unit.
+
+    A shape without a value does not count; one that cannot be restated in the
+    position unit leaves the whole position alone, as a partial sum would be wrong.
+    """
+    if len(measurements) == 1:
+        return plan_change(position_quantity, position_unit, measurements[0])
+    total = Decimal("0")
+    counted = 0
+    unit = position_unit
+    for measurement in measurements:
+        part = plan_change("0", position_unit, measurement)
+        if part.outcome == SKIPPED_NO_VALUE:
+            continue
+        if part.outcome == SKIPPED_UNIT:
+            return part
+        unit = unit or measurement_unit(measurement)
+        total += Decimal(part.new_quantity)
+        counted += 1
+    if counted == 0:
+        return QuantityChange(SKIPPED_NO_VALUE)
+    new = total.quantize(_QUANT, rounding=ROUND_HALF_UP)
+    old = _decimal(position_quantity) or Decimal("0")
+    old_text = format(old.normalize(), "f") if old else "0"
+    new_text = format(new.normalize(), "f") if new else "0"
+    outcome = UNCHANGED if old.quantize(_QUANT) == new else CHANGED
+    return QuantityChange(outcome, old_text, new_text, unit)
+
+
 class MeasurementLinkService:
     """Writes the quantity of linked positions and their history."""
 
@@ -155,8 +185,15 @@ class MeasurementLinkService:
         *,
         user_id: str | None = None,
         source: str = SOURCE_SYNC,
+        force: bool = False,
     ) -> QuantityChange:
-        """Pull the measurement's quantity into one position and record the change."""
+        """Pull the measurement's quantity into one position and record the change.
+
+        ``measurement`` may be a list when several shapes feed the position (their
+        sum is written). ``force`` is the estimator's explicit "Update from
+        takeoff": it overwrites a hand-typed figure, and the history row it writes
+        becomes the new baseline, so the position follows the drawing again.
+        """
         from app.modules.boq.service import BOQService, _compute_total
 
         position = await self.session.get(Position, position_id)
@@ -167,10 +204,11 @@ class MeasurementLinkService:
         ).scalar_one_or_none()
         if locked:
             return QuantityChange(SKIPPED_LOCKED, old_quantity=str(position.quantity))
-        change = plan_change(position.quantity, position.unit, measurement)
+        shapes = list(measurement) if isinstance(measurement, list | tuple) else [measurement]
+        change = plan_change_many(position.quantity, position.unit, shapes)
         if change.outcome != CHANGED:
             return change
-        if await self._is_overridden(position):
+        if not force and await self._is_overridden(position):
             # The estimator typed their own figure after the last takeoff write:
             # keep it, the takeoff panel shows the difference with an update action.
             return QuantityChange(SKIPPED_OVERRIDDEN, change.old_quantity, change.new_quantity, change.unit)
@@ -188,7 +226,7 @@ class MeasurementLinkService:
                 new_quantity=change.new_quantity,
                 unit=position.unit,
                 source=source,
-                source_ref=str(getattr(measurement, "id", "") or ""),
+                source_ref=str(getattr(shapes[0], "id", "") or ""),
                 changed_by=str(user_id) if user_id else None,
             )
         )
