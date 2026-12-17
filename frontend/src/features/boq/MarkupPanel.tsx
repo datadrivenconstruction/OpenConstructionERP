@@ -112,6 +112,18 @@ const CATEGORY_COLORS: Record<string, string> = {
   other: 'bg-surface-secondary text-content-secondary',
 };
 
+/** The category a markup's name implies (profit, overhead, contingency, tax, insurance, bond), or null. */
+export function markupCategoryFromName(name: string): (typeof CATEGORIES)[number] | null {
+  const n = name.toLowerCase();
+  if (/profit|margin|gewinn|wagnis|прибыль|marge/.test(n)) return 'profit';
+  if (/contingenc|reserve|risk|unvorhergesehen|непредвид|резерв/.test(n)) return 'contingency';
+  if (/\b(tax|vat|gst|hst|sales tax)\b|mwst|ust|ндс|налог/.test(n)) return 'tax';
+  if (/insurance|versicherung|страхов/.test(n)) return 'insurance';
+  if (/\bbond\b|bürgschaft|гарант/.test(n)) return 'bond';
+  if (/overhead|general conditions|gemeinkosten|bgk|agk|накладн/.test(n)) return 'overhead';
+  return null;
+}
+
 const CATEGORIES = ['overhead', 'profit', 'tax', 'contingency', 'insurance', 'bond', 'tender_adjustment', 'other'] as const;
 
 /**
@@ -453,7 +465,11 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
     const { markupId, field, value } = editState;
 
     if (field === 'name') {
-      updateMutation.mutate({ markupId, data: { name: value } });
+      // A markup still on the default category takes the one its new name says.
+      const current = (Array.isArray(markups) ? markups : []).find((m) => m.id === markupId);
+      const inferred = markupCategoryFromName(value);
+      const data = inferred && current?.category === 'overhead' && inferred !== 'overhead' ? { name: value, category: inferred } : { name: value };
+      updateMutation.mutate({ markupId, data });
     } else if (field === 'percentage') {
       const num = parseDecimalInput(value);
       // A tender premium (+) or rebate (-) on a schedule of rates may be negative.

@@ -103,6 +103,8 @@ interface ImportPreviewDialogProps {
   initialFile?: File | null;
   /** Open the bill structuring tool on the freshly imported bill. */
   onStructure?: () => void;
+  /** The bill the rows go into, named in the confirmation. */
+  boqName?: string;
 }
 
 type Step = 'upload' | 'preview' | 'confirm';
@@ -139,7 +141,7 @@ function fmtNumber(v: number | string | null | undefined): string {
 
 /* ── Component ──────────────────────────────────────────────────────── */
 
-export function ImportPreviewDialog({ open, onClose, boqId, onImported, onFidelityReport, initialFile, onStructure }: ImportPreviewDialogProps) {
+export function ImportPreviewDialog({ open, onClose, boqId, onImported, onFidelityReport, initialFile, onStructure, boqName }: ImportPreviewDialogProps) {
   const [fidelityExpanded, setFidelityExpanded] = useState(false);
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
@@ -853,14 +855,14 @@ export function ImportPreviewDialog({ open, onClose, boqId, onImported, onFideli
           {step === 'confirm' && preview && (
             <div className="space-y-4">
               <p className="text-sm text-content-primary">
-                {t('boq.import_preview.confirm_summary', {
-                  defaultValue:
-                    'Import {{positions}} positions ({{sections}} sections) in {{currency}} from {{format}}?',
-                  positions: preview.total_positions,
+                {t('boq.import_preview.confirm_positions', {
+                  defaultValue: 'Import {{positions}} positions in {{sections}} sections from {{format}} into "{{boq}}"?',
+                  positions: Math.max(0, preview.total_positions - preview.total_sections),
                   sections: preview.total_sections,
-                  currency: preview.currency || '-',
                   format: preview.source_format || fileFormat,
+                  boq: boqName || t('boq.import_preview.this_boq', { defaultValue: 'this bill' }),
                 })}
+                {preview.currency ? ` ${t('boq.import_preview.confirm_currency', { defaultValue: 'Currency: {{currency}}.', currency: preview.currency })}` : ''}
               </p>
 
               {preview.warnings.length > 0 && (

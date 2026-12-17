@@ -21,3 +21,10 @@ describe('anchoredMenuPlacement', () => {
     expect(p.maxHeight).toBeGreaterThanOrEqual(160);
   });
 });
+
+describe('a trigger near the bottom edge', () => {
+  it('lifts the menu so its scrolling box stays inside the viewport', () => {
+    const p = anchoredMenuPlacement({ bottom: 860, left: 100, right: 200 }, { width: 1400, height: 900 }, 'left', 288);
+    expect(p.top + p.maxHeight).toBeLessThanOrEqual(900 - 8);
+  });
+});
