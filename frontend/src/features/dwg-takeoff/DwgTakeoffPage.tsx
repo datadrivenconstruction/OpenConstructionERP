@@ -109,7 +109,7 @@ import {
   uploadDrawingRevision,
   USER_MARKUP_LAYER,
 } from './api';
-import { seedVisibleLayerNames } from './lib/layer-seed';
+import { layersToRequest, seedVisibleLayerNames } from './lib/layer-seed';
 import { AnnotationLinkedBadge } from './AnnotationLinkedBadge';
 import { Undo2, Redo2, Target, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose, Sparkles } from 'lucide-react';
 import type {
@@ -1032,12 +1032,19 @@ export function DwgTakeoffPage() {
    * the array is a stable React Query cache key (toggling A then B yields
    * the same key as B then A).
    */
+  // Which drawing `visibleLayers` was seeded for; see `layersToRequest`.
+  const [layersSeededFor, setLayersSeededFor] = useState<string | null>(null);
   const requestedLayers = useMemo(
-    () => Array.from(visibleLayers).sort(),
-    [visibleLayers],
+    () => layersToRequest(visibleLayers, layersSeededFor, selectedDrawingId),
+    [visibleLayers, layersSeededFor, selectedDrawingId],
   );
 
-  const { data: entities = [], isLoading: loadingEntities, isSuccess: entitiesLoaded } = useQuery({
+  const {
+    data: entities = [],
+    isLoading: loadingEntities,
+    isSuccess: entitiesLoaded,
+    isFetching: entitiesFetching,
+  } = useQuery({
     queryKey: ['dwg-entities', selectedDrawingId, requestedLayers],
     queryFn: () =>
       fetchEntities(
@@ -1632,11 +1639,18 @@ export function DwgTakeoffPage() {
     if (annotations.length === 0) return annotations;
     return annotations.filter((ann) => {
       const name = ann.layer_name || USER_MARKUP_LAYER;
-      // If no layers are tracked yet (initial load) - show everything.
-      if (visibleLayers.size === 0 && layers.length === 0) return true;
+      // Until the layers are seeded for this drawing - show everything.
+      if (layersSeededFor !== selectedDrawingId) return true;
       return visibleLayers.has(name);
     });
-  }, [annotations, visibleLayers, layers]);
+  }, [annotations, visibleLayers, layersSeededFor, selectedDrawingId]);
+
+  // What the canvas shows: the seeded set, or every fetched layer until this
+  // drawing is seeded, so a reopen never paints with another drawing's set.
+  const canvasVisibleLayers = useMemo(
+    () => (layersSeededFor === selectedDrawingId ? visibleLayers : new Set(fetchedLayers.map((l) => l.name))),
+    [layersSeededFor, selectedDrawingId, visibleLayers, fetchedLayers],
+  );
 
   // Seed visible layers from the full roster the FIRST time it is known for
   // the current drawing. A per-drawing latch (not a `visibleLayers.size === 0`
@@ -1646,11 +1660,16 @@ export function DwgTakeoffPage() {
   useEffect(() => {
     if (!selectedDrawingId) return;
     if (seededLayersForDrawingRef.current === selectedDrawingId) return;
-    const seed = seedVisibleLayerNames(entitiesLoaded, layers, fetchedLayers);
+    const seed = seedVisibleLayerNames(
+      { settled: entitiesLoaded && !entitiesFetching, drawingEntities: entities.length },
+      layers,
+      fetchedLayers,
+    );
     if (!seed) return;
     seededLayersForDrawingRef.current = selectedDrawingId;
     setVisibleLayers(seed);
-  }, [layers, fetchedLayers, entitiesLoaded, selectedDrawingId]);
+    setLayersSeededFor(selectedDrawingId);
+  }, [layers, fetchedLayers, entitiesLoaded, entitiesFetching, entities.length, selectedDrawingId]);
 
   // Initialize visible entity names when entities/layout change
   useEffect(() => {
@@ -2226,6 +2245,7 @@ export function DwgTakeoffPage() {
     setVisibleNames(new Set());
     setAllLayers([]);
     seededLayersForDrawingRef.current = null;
+    setLayersSeededFor(null);
     setSelectedEntityIds(new Set());
     setHiddenEntityIds(new Set());
     setSelectedAnnotationId(null);
@@ -3836,7 +3856,7 @@ export function DwgTakeoffPage() {
                 entities={viewerEntities}
                 blockDefs={blockDefs}
                 annotations={visibleAnnotations}
-                visibleLayers={visibleLayers}
+                visibleLayers={canvasVisibleLayers}
                 activeTool={activeTool}
                 activeColor={activeColor}
                 selectedEntityIds={selectedEntityIds}
