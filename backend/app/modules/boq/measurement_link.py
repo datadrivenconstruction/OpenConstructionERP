@@ -43,6 +43,7 @@ SKIPPED_LOCKED = "skipped_locked"
 SKIPPED_NO_VALUE = "skipped_no_value"
 SKIPPED_UNIT = "skipped_unit"
 SKIPPED_MISSING = "skipped_missing"
+SKIPPED_OVERRIDDEN = "skipped_overridden"
 
 
 def _decimal(value: object) -> Decimal | None:
@@ -169,6 +170,10 @@ class MeasurementLinkService:
         change = plan_change(position.quantity, position.unit, measurement)
         if change.outcome != CHANGED:
             return change
+        if await self._is_overridden(position):
+            # The estimator typed their own figure after the last takeoff write:
+            # keep it, the takeoff panel shows the difference with an update action.
+            return QuantityChange(SKIPPED_OVERRIDDEN, change.old_quantity, change.new_quantity, change.unit)
         service = BOQService(self.session)
         await service.position_repo.update_fields(
             position.id,
@@ -189,6 +194,61 @@ class MeasurementLinkService:
         )
         await self.session.flush()
         return change
+
+    async def _is_overridden(self, position: Position) -> bool:
+        """True when the position quantity no longer equals the last figure the takeoff wrote.
+
+        No takeoff history at all means a legacy link: it follows, as before.
+        """
+        stmt = (
+            select(BOQQuantityHistory.new_quantity)
+            .where(
+                BOQQuantityHistory.position_id == position.id,
+                BOQQuantityHistory.source.in_((SOURCE_SYNC, SOURCE_LINK)),
+            )
+            .order_by(BOQQuantityHistory.created_at.desc())
+            .limit(1)
+        )
+        last = (await self.session.execute(stmt)).scalar_one_or_none()
+        if last is None:
+            return False
+        written = _decimal(last)
+        current = _decimal(position.quantity)
+        if written is None or current is None:
+            return False
+        return abs(written - current) > _QUANT
+
+    async def record_link(
+        self,
+        position_id: uuid.UUID,
+        measurement: Any,
+        *,
+        old_quantity: object,
+        user_id: str | None = None,
+    ) -> None:
+        """Write the baseline the takeoff set on a position when it was linked or created.
+
+        Later syncs compare against it to tell a hand edit from a takeoff figure.
+        """
+        position = await self.session.get(Position, position_id)
+        if position is None:
+            return
+        await self.session.refresh(position)
+        old = _decimal(old_quantity) or Decimal("0")
+        new = _decimal(position.quantity) or Decimal("0")
+        self.session.add(
+            BOQQuantityHistory(
+                position_id=position.id,
+                boq_id=position.boq_id,
+                old_quantity=format(old.normalize(), "f") if old else "0",
+                new_quantity=format(new.normalize(), "f") if new else "0",
+                unit=position.unit,
+                source=SOURCE_LINK,
+                source_ref=str(getattr(measurement, "id", "") or ""),
+                changed_by=str(user_id) if user_id else None,
+            )
+        )
+        await self.session.flush()
 
     async def sync_measurement(self, measurement: Any, *, user_id: str | None = None) -> QuantityChange | None:
         """Follow a measurement to the position it is linked to, if any."""
