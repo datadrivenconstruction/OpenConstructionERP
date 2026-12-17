@@ -470,7 +470,7 @@ export function SectionFullWidthRenderer(params: ICellRendererParams) {
             e.stopPropagation();
             if (!readOnly) ctx.onSetSectionFactor?.(data.id);
           }}
-          className="shrink-0 h-5 flex items-center px-1.5 rounded text-[10px] font-semibold tabular-nums
+          className="shrink-0 h-5 flex items-center px-1.5 rounded text-2xs font-semibold tabular-nums
                      bg-oe-blue-subtle text-oe-blue-text hover:bg-oe-blue hover:text-white transition-colors"
           title={t('boq.qty_factor_section_chip', {
             defaultValue: 'Section default factor {{factor}}: lines here without their own factor use it',

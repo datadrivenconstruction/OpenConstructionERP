@@ -2543,5 +2543,18 @@
     ],
     "key_count_at_seed": 3,
     "note": "Download and Chance are in everyday use in both. The set appeared when pt-BR left it by saying Baixar and Probabilidade."
+  },
+  {
+    "locale_set": [
+      "es",
+      "es-CL",
+      "es-CO",
+      "es-MX",
+      "fil",
+      "nl",
+      "ro"
+    ],
+    "key_count_at_seed": 3,
+    "note": "'Factor' is the correct word in these languages (boq.quantity_factor, boq.scaling.factor, postcalc.col_factor)."
   }
 ]
