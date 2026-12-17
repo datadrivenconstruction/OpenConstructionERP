@@ -55,7 +55,7 @@ async def test_failed_conversion_stores_code_and_no_server_path(tmp_path: Path, 
     dwg = _dwg(tmp_path)
     report = json.dumps({"input": str(dwg), "status": "FAILED", "exit_code": 3})
 
-    def fake_run(fmt: str, _converter: Path, _src: Path, _work: Path, timeout: int) -> ConverterRun:
+    def fake_run(fmt: str, _converter: Path, _src: Path, _work: Path, timeout: int, **_kw: Any) -> ConverterRun:
         return ConverterRun(fmt=fmt, command=["dwg2excel"], returncode=3, stdout=report, status="FAILED")
 
     monkeypatch.setattr("app.modules.boq.cad_import.find_converter", lambda _fmt: Path("dwg2excel.exe"))
@@ -133,7 +133,7 @@ async def test_parse_runs_after_the_processing_row_is_committed(tmp_path: Path, 
 def _failed_run(error: dict[str, Any]):
     report = json.dumps({"status": "FAILED", "error": error, "exit_code": 3})
 
-    def fake_run(fmt: str, _converter: Path, _src: Path, _work: Path, timeout: int) -> ConverterRun:
+    def fake_run(fmt: str, _converter: Path, _src: Path, _work: Path, timeout: int, **_kw: Any) -> ConverterRun:
         return ConverterRun(fmt=fmt, command=["dwg2excel"], returncode=3, stdout=report, status="FAILED")
 
     return fake_run
