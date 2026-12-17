@@ -11,6 +11,9 @@ import type { Measurement } from './takeoff-types';
 import { effectiveQuantity, effectiveUnit } from './takeoff-quantity';
 import { formatCountQuantity, formatQuantity } from './measurement-format';
 import { compareNames } from '@/shared/lib/collator';
+import { localizedUnitCode } from '@/shared/lib/unitLabels';
+import type { MeasurementSystem } from '@/stores/usePreferencesStore';
+import { convertQuantity } from './takeoff-display-units';
 
 /** Tool types that shouldn't be counted in legend totals. */
 export const ANNOTATION_TYPES = new Set([
@@ -35,6 +38,32 @@ export interface GroupSummary {
   /** True when every quantity contribution came from count-type
    *  measurements — the total is whole pieces, not a measured figure. */
   isCount: boolean;
+  /** One total per unit, so a group mixing lengths and areas never adds them up. */
+  totals: UnitTotal[];
+}
+
+/** Sum of one unit inside a group. */
+export interface UnitTotal {
+  unit: string;
+  total: number;
+  isCount: boolean;
+}
+
+/** Per-unit totals of the quantifiable measurements, most-used unit first. */
+export function unitTotals(measurements: readonly Measurement[]): UnitTotal[] {
+  const byUnit = new Map<string, { total: number; uses: number; isCount: boolean }>();
+  for (const m of measurements) {
+    if (ANNOTATION_TYPES.has(m.type)) continue;
+    const unit = effectiveUnit(m) || '';
+    const row = byUnit.get(unit) ?? { total: 0, uses: 0, isCount: true };
+    row.total += effectiveQuantity(m);
+    row.uses += 1;
+    row.isCount = row.isCount && m.type === 'count';
+    byUnit.set(unit, row);
+  }
+  return Array.from(byUnit.entries())
+    .sort((a, b) => (b[1].uses - a[1].uses) || a[0].localeCompare(b[0]))
+    .map(([unit, r]) => ({ unit, total: r.total, isCount: r.isCount }));
 }
 
 /**
@@ -58,8 +87,12 @@ export function computeGroupSummaries(
     }
   >();
 
+  const members = new Map<string, Measurement[]>();
   for (const m of measurements) {
     const name = m.group || 'General';
+    const list = members.get(name);
+    if (list) list.push(m);
+    else members.set(name, [m]);
     const existing = byGroup.get(name) ?? {
       count: 0,
       total: 0,
@@ -98,6 +131,7 @@ export function computeGroupSummaries(
       total,
       unit,
       isCount: quantified > 0 && countTyped === quantified,
+      totals: unitTotals(members.get(name) ?? []),
     });
   }
 
@@ -120,4 +154,22 @@ export function formatGroupTotal(
 ): string {
   const rendered = isCount ? formatCountQuantity(total, locale) : formatQuantity(total, locale);
   return unit ? `${rendered} ${unit}` : rendered;
+}
+
+/** Legend text of a group: one figure per unit in the reader's system, e.g.
+ *  "164.5 ft · 3 ea". A count reads "ea" in imperial, the trade code otherwise. */
+export function legendTotalsText(
+  totals: readonly UnitTotal[],
+  system: MeasurementSystem,
+  locale?: string,
+): string {
+  return totals
+    .filter((row) => row.unit || row.total)
+    .map((row) => {
+      const d = convertQuantity(row.total, row.unit, system);
+      const isPieces = row.isCount || /^(pcs|pc|ea)$/i.test(row.unit);
+      const unit = isPieces && system === 'imperial' ? 'ea' : localizedUnitCode(d.unit, locale ?? 'en');
+      return formatGroupTotal(d.value, unit, locale, row.isCount);
+    })
+    .join(' \u00B7 ');
 }

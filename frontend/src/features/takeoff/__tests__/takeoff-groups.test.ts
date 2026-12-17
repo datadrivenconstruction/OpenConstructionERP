@@ -5,6 +5,7 @@ import {
   computeGroupSummaries,
   formatGroupTotal,
   ANNOTATION_TYPES,
+  legendTotalsText,
 } from '../lib/takeoff-groups';
 import type { Measurement } from '../lib/takeoff-types';
 
@@ -226,5 +227,35 @@ describe('ANNOTATION_TYPES', () => {
     expect(ANNOTATION_TYPES.has('distance')).toBe(false);
     expect(ANNOTATION_TYPES.has('area')).toBe(false);
     expect(ANNOTATION_TYPES.has('volume')).toBe(false);
+  });
+});
+
+describe('legend totals per unit', () => {
+  // QA example: a "General" group with a 50.14 m edge, a 34.5232 m2 lawn and 3 trees
+  // read "General 4 164.5 ft" (length, area and count summed into one figure).
+  const general = [
+    m({ type: 'distance', value: 50.14, unit: 'm' }),
+    m({ type: 'area', value: 34.5232, unit: 'm\u00B2' }),
+    m({ type: 'count', value: 3, unit: 'pcs' }),
+  ];
+
+  it('never adds unlike units', () => {
+    const [summary] = computeGroupSummaries(general, GROUP_COLORS);
+    expect(summary!.totals.map((t) => t.unit).sort()).toEqual(['m', 'm\u00B2', 'pcs'].sort());
+    expect(summary!.totals.find((t) => t.unit === 'pcs')).toMatchObject({ total: 3, isCount: true });
+  });
+
+  it('reads each unit in the imperial system, counts as ea', () => {
+    const [summary] = computeGroupSummaries(general, GROUP_COLORS);
+    const text = legendTotalsText(summary!.totals, 'imperial', 'en');
+    expect(text).toContain('164.5');
+    expect(text).toMatch(/371\.6\d* (sq ft|ft²)/);
+    expect(text).toContain('3 ea');
+    expect(text).not.toContain('pcs');
+  });
+
+  it('keeps pieces in metric', () => {
+    const [summary] = computeGroupSummaries(general, GROUP_COLORS);
+    expect(legendTotalsText(summary!.totals, 'metric', 'en')).toContain('3 pcs');
   });
 });
