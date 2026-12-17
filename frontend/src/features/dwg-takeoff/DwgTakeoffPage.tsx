@@ -110,6 +110,7 @@ import {
   USER_MARKUP_LAYER,
 } from './api';
 import { layersToRequest, seedVisibleLayerNames } from './lib/layer-seed';
+import { linkQuantity } from './lib/link-quantity';
 import { AnnotationLinkedBadge } from './AnnotationLinkedBadge';
 import { Undo2, Redo2, Target, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose, Sparkles } from 'lucide-react';
 import type {
@@ -371,6 +372,11 @@ function computeEntityCentroid(entity: DxfEntity): { x: number; y: number } {
  * scale. Callers must pass this so the value that gets pushed to BOQ
  * matches what the user sees on the canvas.
  */
+/** A linked quantity as text: grouped, at most the two decimals it was rounded to. */
+function formatLinkQuantity(value: number): string {
+  return value.toLocaleString(getNumberLocale(), { maximumFractionDigits: 2 });
+}
+
 function extractEntityMeasurement(
   entity: DxfEntity,
   effectiveScale: number,
@@ -382,22 +388,22 @@ function extractEntityMeasurement(
     if (closed) {
       const area = calculateArea(entity.vertices) * s2;
       if (area > 0) {
-        return { value: Math.round(area * 100) / 100, unit: 'm2', kind: 'area' };
+        return { value: area, unit: 'm2', kind: 'area' };
       }
     }
     const perimeter = calculatePerimeter(entity.vertices, closed) * s;
-    return { value: Math.round(perimeter * 100) / 100, unit: 'm', kind: 'length' };
+    return { value: perimeter, unit: 'm', kind: 'length' };
   }
   if (entity.type === 'LINE' && entity.start && entity.end) {
     const len = calculateDistance(entity.start, entity.end) * s;
-    return { value: Math.round(len * 100) / 100, unit: 'm', kind: 'length' };
+    return { value: len, unit: 'm', kind: 'length' };
   }
   if (entity.type === 'CIRCLE' && entity.radius != null) {
     const area = Math.PI * (entity.radius * s) ** 2;
-    return { value: Math.round(area * 100) / 100, unit: 'm2', kind: 'area' };
+    return { value: area, unit: 'm2', kind: 'area' };
   }
   if (entity.type === 'ARC' && entity.radius != null) {
-    return { value: Math.round(entity.radius * s * 100) / 100, unit: 'm', kind: 'radius' };
+    return { value: entity.radius * s, unit: 'm', kind: 'radius' };
   }
   return null;
 }
@@ -2738,6 +2744,12 @@ export function DwgTakeoffPage() {
 
   const activeBoqIdFromStore = useProjectContextStore((s) => s.activeBOQId);
 
+  /** An entity's quantity as the link dialog shows it and the BOQ stores it. */
+  const linkMeasurementFor = useCallback((entity: DxfEntity) => {
+    const m = extractEntityMeasurement(entity, effectiveScale);
+    return m ? linkQuantity(m.value, m.unit, m.kind, q.system) : null;
+  }, [effectiveScale, q.system]);
+
   /** Open the picker for the currently-selected DWG entity. */
   const handleOpenLinkToBoq = useCallback(async (entityId: string) => {
     setLinkingEntityId(entityId);
@@ -2826,8 +2838,11 @@ export function DwgTakeoffPage() {
     if (!entity || !selectedDrawingId) return;
     setLinkingInProgress(true);
     try {
-      const measurement = extractEntityMeasurement(entity, effectiveScale);
-      const annotationId = await ensureAnnotationForEntity(entity, measurement);
+      const measurement = linkMeasurementFor(entity);
+      const annotationId = await ensureAnnotationForEntity(
+        entity,
+        measurement ? { value: measurement.stored, unit: measurement.storedUnit } : null,
+      );
 
       if (annotationId) {
         try { await linkAnnotationToBoq(annotationId, position.id); } catch { /* non-critical */ }
@@ -2852,14 +2867,14 @@ export function DwgTakeoffPage() {
       // keep the position's unit and push the quantity only, and tell the
       // user about the kept unit so the mismatch is never invisible.
       const existingUnit = (position.unit ?? '').trim();
-      const measuredUnit = measurement ? measurement.unit.trim() : '';
+      const measuredUnit = measurement ? measurement.storedUnit.trim() : '';
       const unitsMatch =
         !existingUnit || existingUnit.toLowerCase() === measuredUnit.toLowerCase();
       let unitKept = false;
       if (measurement) {
-        patch['quantity'] = measurement.value;
+        patch['quantity'] = measurement.stored;
         if (unitsMatch) {
-          patch['unit'] = measurement.unit;
+          patch['unit'] = measurement.storedUnit;
         } else {
           // Keep position.unit; only the quantity is updated.
           unitKept = true;
@@ -2881,11 +2896,11 @@ export function DwgTakeoffPage() {
         const note = t('dwg_takeoff.linked_unit_kept_note', {
           defaultValue: 'kept unit {{kept}} (measured {{measured}})',
           kept: existingUnit,
-          measured: measuredUnit,
+          measured: measurement.unit,
         });
-        message = `${measurement.value} \u2192 ${position.ordinal} \u00b7 ${note}`;
+        message = `${formatLinkQuantity(measurement.value)} \u2192 ${position.ordinal} \u00b7 ${note}`;
       } else {
-        message = `${measurement.value} ${measurement.unit} \u2192 ${position.ordinal}`;
+        message = `${formatLinkQuantity(measurement.value)} ${measurement.unit} \u2192 ${position.ordinal}`;
       }
 
       addToast({
@@ -2908,7 +2923,7 @@ export function DwgTakeoffPage() {
     } finally {
       setLinkingInProgress(false);
     }
-  }, [entities, selectedDrawingId, effectiveScale, ensureAnnotationForEntity, queryClient, addToast, t]);
+  }, [entities, selectedDrawingId, linkMeasurementFor, ensureAnnotationForEntity, queryClient, addToast, t]);
 
   const handleCreateAndLink = useCallback(async (entityId: string) => {
     const entity = entities.find((e) => e.id === entityId);
@@ -2932,9 +2947,9 @@ export function DwgTakeoffPage() {
       const nextNum = (dwgOrdinals.length ? Math.max(...dwgOrdinals) : 0) + 1;
       const ordinal = `DW.${String(nextNum).padStart(3, '0')}`;
 
-      const measurement = extractEntityMeasurement(entity, effectiveScale);
-      const qty = measurement?.value ?? 0;
-      const unit = measurement?.unit ?? 'pcs';
+      const measurement = linkMeasurementFor(entity);
+      const qty = measurement?.stored ?? 0;
+      const unit = measurement?.storedUnit ?? 'pcs';
       const description = t('dwg_takeoff.position_default_desc', {
         defaultValue: 'From DWG: {{layer}}',
         layer: entity.layer,
@@ -2949,7 +2964,10 @@ export function DwgTakeoffPage() {
         unit_rate: 0,
       });
 
-      const annotationId = await ensureAnnotationForEntity(entity, measurement);
+      const annotationId = await ensureAnnotationForEntity(
+        entity,
+        measurement ? { value: measurement.stored, unit: measurement.storedUnit } : null,
+      );
       if (annotationId) {
         try { await linkAnnotationToBoq(annotationId, newPos.id); } catch { /* non-critical */ }
       }
@@ -2972,7 +2990,9 @@ export function DwgTakeoffPage() {
       addToast({
         type: 'success',
         title: t('dwg_takeoff.linked_created', { defaultValue: 'Position created & linked' }),
-        message: `${ordinal} \u2014 ${qty} ${unit}`,
+        message: measurement
+          ? `${ordinal} \u2014 ${formatLinkQuantity(measurement.value)} ${measurement.unit}`
+          : `${ordinal} \u2014 0 ${unit}`,
       });
       setLinkingEntityId(null);
       setEntityPopup(null);
@@ -2985,7 +3005,7 @@ export function DwgTakeoffPage() {
     } finally {
       setLinkingInProgress(false);
     }
-  }, [entities, linkPickerBoqId, linkBoqPositions, effectiveScale, ensureAnnotationForEntity, selectedDrawingId, queryClient, addToast, t]);
+  }, [entities, linkPickerBoqId, linkBoqPositions, linkMeasurementFor, ensureAnnotationForEntity, selectedDrawingId, queryClient, addToast, t]);
 
   /**
    * One-click "group -> BOQ": roll the whole multi-entity selection up into a
@@ -3229,7 +3249,7 @@ export function DwgTakeoffPage() {
         },
       };
       if (quantity > 0) {
-        patch['quantity'] = Math.round(quantity * 100) / 100;
+        patch['quantity'] = linkQuantity(quantity, unit, prefersArea ? 'area' : 'length', q.system).stored;
         patch['unit'] = unit;
       }
       await boqApi.updatePosition(position.id, patch);
@@ -3255,6 +3275,7 @@ export function DwgTakeoffPage() {
     selectedEntityIds,
     selectedEntities,
     effectiveScale,
+    q.system,
     queryClient,
     addToast,
     t,
@@ -4113,7 +4134,7 @@ export function DwgTakeoffPage() {
                   picker pattern but slides in from the right edge of the
                   canvas. */}
               {linkingEntityId && selectedEntity && (() => {
-                const measurement = extractEntityMeasurement(selectedEntity, effectiveScale);
+                const measurement = linkMeasurementFor(selectedEntity);
                 const alreadyLinked = annotations.find(
                   (a) => a.type === 'text_pin'
                     && (a.metadata as Record<string, unknown> | undefined)?.['dwg_entity_id']
@@ -4171,7 +4192,7 @@ export function DwgTakeoffPage() {
                                   : t('dwg_takeoff.length', { defaultValue: 'Length' })}
                             </span>
                             <span className="font-mono font-semibold text-oe-blue">
-                              {measurement.value} {measurement.unit}
+                              {formatLinkQuantity(measurement.value)} {measurement.unit}
                             </span>
                           </div>
                         )}
@@ -4326,7 +4347,7 @@ export function DwgTakeoffPage() {
                             </span>
                             <span className="text-content-secondary font-mono">
                               {measurement
-                                ? `${measurement.value} ${measurement.unit}`
+                                ? `${formatLinkQuantity(measurement.value)} ${measurement.unit}`
                                 : `0 ${normalizeUnit('pcs')}`}
                             </span>
                           </div>
