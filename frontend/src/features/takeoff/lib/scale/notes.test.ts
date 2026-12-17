@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { detectNts, effectiveRatio, parseScaleNotes } from './notes';
+import { detectNts, effectiveRatio, parseScaleNotes, tidyEvidence } from './notes';
 
 interface Case { text: string; ratios: number[]; paper?: string; nts?: boolean }
 const matrix = JSON.parse(
@@ -30,5 +30,15 @@ describe('scale note matrix (shared with backend)', () => {
     expect(effectiveRatio(100, 'A1', ...a1)).toEqual({ ratio: 100, rescaled: false });
     expect(effectiveRatio(100, undefined, ...a1).rescaled).toBe(false);
     expect(effectiveRatio(100, 'A1', 0, 0).rescaled).toBe(false);
+  });
+});
+
+describe('symbol-font equals in printed notes', () => {
+  it('reads "!" as "=" and displays "="', () => {
+    const notes = parseScaleNotes('SCALE: 1/4" ! 1\'- 0"');
+    const n = notes.find((x) => x.ratio === 48);
+    expect(n).toBeTruthy();
+    expect(n!.evidence).toBe('1/4" = 1\'-0"');
+    expect(tidyEvidence('3/32" \ufffd 1\'-0"')).toBe('3/32" = 1\'-0"');
   });
 });

@@ -6,17 +6,30 @@
  * confident. The answer is a suggestion with its source and confidence; the
  * user applies it with a second click (confirm-before-apply rule).
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/shared/ui';
+import { fmtList } from '@/shared/lib/formatters';
 import { presetScale, type ScaleConfig } from '../../../modules/pdf-takeoff/data/scale-helpers';
 import { takeoffApi, type ScaleChoice } from '../api';
 
 type AiState =
-  | { status: 'idle' | 'loading' | 'none' | 'no_provider' | 'cost_cap' | 'error' }
-  | { status: 'found'; choice: ScaleChoice; cached: boolean };
+  | { status: 'idle' | 'loading' | 'none' | 'no_provider' | 'cost_cap' | 'error' | 'timeout' }
+  | { status: 'found'; choice: ScaleChoice; cached: boolean; printed: ScaleChoice | null };
+
+/** The vision call is the slow layer; past this the user gets an answer, not a spinner. */
+export const AI_SCALE_TIMEOUT_MS = 45_000;
+const PRINTED_KINDS = ['printed_note', 'title_block'];
+
+/** The AI choice plus the printed one it contradicts, if the sheet carries one with another ratio. */
+export function pickAiScale(choices: ScaleChoice[]): { ai: ScaleChoice | null; printed: ScaleChoice | null } {
+  const ai = choices.find((c) => (c.kinds ?? []).includes('ai_vision')) ?? null;
+  const printed = choices.find((c) => (c.kinds ?? []).some((k) => PRINTED_KINDS.includes(k))) ?? null;
+  if (!ai || !printed || printed === ai || printed.ratio === ai.ratio) return { ai, printed: null };
+  return { ai, printed };
+}
 
 export interface AiScaleReadProps {
   documentId: string;
@@ -29,22 +42,73 @@ export interface AiScaleReadProps {
 export function AiScaleRead({ documentId, pageNumber, onApply, idleHint }: AiScaleReadProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<AiState>({ status: 'idle' });
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    setState({ status: 'idle' });
+  }, [documentId, pageNumber]);
+
+  useEffect(() => {
+    if (state.status !== 'loading') return;
+    setElapsed(0);
+    const started = Date.now();
+    const id = setInterval(() => setElapsed(Math.round((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [state.status]);
 
   const run = async () => {
     setState({ status: 'loading' });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<'timeout'>((resolve) => {
+      timer = setTimeout(() => resolve('timeout'), AI_SCALE_TIMEOUT_MS);
+    });
     try {
-      const res = await takeoffApi.detectScale(documentId, { page: pageNumber, ai: true });
+      const res = await Promise.race([takeoffApi.detectScale(documentId, { page: pageNumber, ai: true }), timeout]);
+      if (res === 'timeout') return setState({ status: 'timeout' });
       const notes = res?.notes ?? [];
       if (notes.includes('no_ai_provider')) return setState({ status: 'no_provider' });
       if (notes.includes('cost_cap')) return setState({ status: 'cost_cap' });
-      const choice = (res?.decision?.choices ?? []).find((c) => (c.kinds ?? []).includes('ai_vision'));
-      setState(choice ? { status: 'found', choice, cached: !!res?.vision?.cached } : { status: 'none' });
+      const { ai, printed } = pickAiScale(res?.decision?.choices ?? []);
+      setState(ai ? { status: 'found', choice: ai, cached: !!res?.vision?.cached, printed } : { status: 'none' });
     } catch {
       setState({ status: 'error' });
+    } finally {
+      clearTimeout(timer);
     }
   };
 
+  const applyRatio = (ratio: number) => {
+    const sc = presetScale(ratio);
+    if (!sc.invalid && sc.pixelsPerUnit > 0) onApply(sc);
+  };
+
   const box = 'flex items-center justify-between gap-3 rounded-lg border border-purple-500/30 bg-purple-500/5 px-3 py-2 text-xs';
+
+  if (state.status === 'found' && state.printed) {
+    const { choice, printed } = state;
+    return (
+      <div className={`${box} flex-col items-stretch`} data-testid="ai-scale-conflict">
+        <p className="font-medium text-content-primary">
+          {t('takeoff.ai_scale_conflict', {
+            defaultValue: 'The sheet prints {{printed}}; AI reads {{ai}}. The printed scale is preferred.',
+            printed: printed.label,
+            ai: choice.label,
+          })}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" size="sm" data-testid="ai-scale-use-printed" onClick={() => applyRatio(printed.ratio)}>
+            {t('takeoff.ai_scale_use_printed', { defaultValue: 'Use printed {{label}}', label: printed.label })}
+          </Button>
+          <Button variant="secondary" size="sm" data-testid="ai-scale-use" onClick={() => applyRatio(choice.ratio)}>
+            {t('takeoff.ai_scale_use_ai', { defaultValue: 'Use AI {{label}}', label: choice.label })}
+          </Button>
+          <span className="min-w-0 truncate text-2xs text-content-tertiary" title={[...(printed.evidence ?? []), ...(choice.evidence ?? [])].join(' · ')}>
+            {t('takeoff.ai_scale_sources', { defaultValue: 'Sources: {{sources}}', sources: fmtList([...(printed.kinds ?? []), ...(choice.kinds ?? [])]) })}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   if (state.status === 'found') {
     const { choice } = state;
@@ -62,7 +126,7 @@ export function AiScaleRead({ documentId, pageNumber, onApply, idleHint }: AiSca
           <p className="mt-0.5 truncate text-2xs text-content-tertiary" title={(choice.evidence ?? []).join(' · ')}>
             {t('takeoff.ai_scale_sources', {
               defaultValue: 'Sources: {{sources}}',
-              sources: (choice.kinds ?? []).join(', '),
+              sources: fmtList(choice.kinds ?? []),
             })}
           </p>
         </div>
@@ -70,10 +134,7 @@ export function AiScaleRead({ documentId, pageNumber, onApply, idleHint }: AiSca
           variant="secondary"
           size="sm"
           data-testid="ai-scale-use"
-          onClick={() => {
-            const sc = presetScale(choice.ratio);
-            if (!sc.invalid && sc.pixelsPerUnit > 0) onApply(sc);
-          }}
+          onClick={() => applyRatio(choice.ratio)}
         >
           {t('takeoff.detect_scale_use', { defaultValue: 'Use this' })}
         </Button>
@@ -86,15 +147,17 @@ export function AiScaleRead({ documentId, pageNumber, onApply, idleHint }: AiSca
       ? t('takeoff.ai_scale_no_provider', { defaultValue: 'No AI provider is set up.' })
       : state.status === 'cost_cap'
         ? t('takeoff.ai_scale_cost_cap', { defaultValue: 'The AI spending limit for today is reached.' })
-        : state.status === 'none'
-          ? t('takeoff.ai_scale_none', { defaultValue: 'AI could not read a scale on this page.' })
+        : state.status === 'none' || state.status === 'timeout'
+          ? t('takeoff.ai_scale_none_calibrate', { defaultValue: 'No scale found on this page. Set it with Calibrate.' })
           : state.status === 'error'
             ? t('takeoff.ai_scale_error', { defaultValue: 'AI scale reading failed. Calibrate manually.' })
-            : null;
+            : state.status === 'loading'
+              ? t('takeoff.ai_scale_progress', { defaultValue: 'AI is reading the page... {{seconds}} s', seconds: elapsed })
+              : null;
 
   return (
     <div className={box} data-testid="ai-scale-read">
-      <span className="min-w-0 text-content-secondary" data-testid="ai-scale-message">
+      <span className="min-w-0 text-content-secondary" data-testid="ai-scale-message" role="status" aria-live="polite">
         {message ?? idleHint ?? t('takeoff.ai_scale_hint', { defaultValue: 'No confident scale found on this page.' })}
         {state.status === 'no_provider' && (
           <>
