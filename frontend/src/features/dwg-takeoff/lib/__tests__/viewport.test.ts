@@ -174,6 +174,23 @@ describe('fitExtents', () => {
     expect(fitExtents(ents as never)).toEqual(computeExtents(ents as never));
   });
 
+  it('frames the site, not survey strays a few site widths away', () => {
+    // Site of 100 x 100 with a control point near the origin and a stray
+    // north: the full box is ~3x the site, under the old 20x rule it won.
+    const ents = Array.from({ length: 400 }, (_, i) => line(1000 + (i % 20) * 5, 1000 + Math.floor(i / 20) * 5));
+    ents.push(line(0, 0), line(1050, 1300));
+    const ext = fitExtents(ents as never);
+    expect(ext.minX).toBeGreaterThan(900);
+    expect(ext.maxY).toBeLessThan(1200);
+    const all = computeExtents(ents as never);
+    expect(all.minX).toBe(0); // "Fit all" still reaches the strays
+  });
+
+  it('keeps an evenly spread drawing whole', () => {
+    const ents = Array.from({ length: 400 }, (_, i) => line((i % 20) * 50, Math.floor(i / 20) * 50));
+    expect(fitExtents(ents as never)).toEqual(computeExtents(ents as never));
+  });
+
   it('skips non-finite coordinates', () => {
     const ext = computeExtents([line(0, 0), { type: 'LINE', layer: '0', start: { x: NaN, y: Infinity } }] as never);
     expect(Number.isFinite(ext.maxX)).toBe(true);

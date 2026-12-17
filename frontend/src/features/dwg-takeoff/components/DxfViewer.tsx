@@ -11,6 +11,7 @@ import type { DxfEntity, DwgAnnotation } from '../api';
 import type { ViewportState, Extents } from '../lib/viewport';
 import {
   fitExtents,
+  computeExtents,
   zoomToFit,
   formatZoomPercent,
   applyZoom,
@@ -263,6 +264,8 @@ export function DxfViewer({
   const [isPanning, setIsPanning] = useState(false);
   /** Last computed drawing extents — kept to re-fit on resize. */
   const extentsRef = useRef<Extents | null>(null);
+  /** Every entity's box, for "Fit all"; null while it equals the fit box. */
+  const allExtentsRef = useRef<Extents | null>(null);
   /** Whether the viewport has been fitted at least once (prevents redundant fits). */
   const fittedRef = useRef(false);
 
@@ -409,8 +412,12 @@ export function DxfViewer({
     // first sheet is wrong about the other one's position; framing the union
     // is wrong about everything.
     const sheets = layoutNames(drawn);
-    const ext = fitExtents(sheets.length > 1 ? sceneEntities(drawn, sheets, null) : drawn);
+    const scene = sheets.length > 1 ? sceneEntities(drawn, sheets, null) : drawn;
+    const ext = fitExtents(scene);
     extentsRef.current = ext;
+    const all = computeExtents(scene);
+    const same = all.minX === ext.minX && all.minY === ext.minY && all.maxX === ext.maxX && all.maxY === ext.maxY;
+    allExtentsRef.current = same ? null : all;
     // Fit immediately if the container already has a known size
     const container = containerRef.current;
     if (container) {
@@ -1216,10 +1223,10 @@ export function DxfViewer({
     }
   }, [activeTool, onAnnotationCreated]);
 
-  /** Reset viewport to fit all drawing content. */
-  const handleFitAll = useCallback(() => {
+  /** Reset viewport to the drawing, or with `everything` to every entity including strays. */
+  const handleFitAll = useCallback((everything = false) => {
     const container = containerRef.current;
-    const ext = extentsRef.current;
+    const ext = (everything ? allExtentsRef.current : null) ?? extentsRef.current;
     if (!container || !ext) return;
     const rect = container.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {
@@ -1306,19 +1313,38 @@ export function DxfViewer({
             {formatZoomPercent(vpRef.current.scale)}
           </span>
           <button
-            onClick={handleFitAll}
+            onClick={() => handleFitAll()}
             className="h-8 px-2.5 rounded-lg
                        bg-black/50 hover:bg-black/70
                        text-white/80 hover:text-white text-xs font-medium
                        flex items-center gap-1.5 transition-colors
                        border border-white/10"
-            title={t('dwg_takeoff.fit_all', { defaultValue: 'Fit to drawing bounds' })}
+            title={
+              allExtentsRef.current
+                ? t('drawing_compare.zoom_fit', { defaultValue: 'Fit to view' })
+                : t('dwg_takeoff.fit_all', { defaultValue: 'Fit to drawing bounds' })
+            }
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
             </svg>
             {t('dwg_takeoff.fit', { defaultValue: 'Fit' })}
           </button>
+          {/* Shown only when strays were left out of the fit: frames them too. */}
+          {allExtentsRef.current && (
+            <button
+              onClick={() => handleFitAll(true)}
+              data-testid="dwg-fit-everything"
+              className="h-8 px-2.5 rounded-lg
+                         bg-black/50 hover:bg-black/70
+                         text-white/80 hover:text-white text-xs font-medium
+                         flex items-center transition-colors
+                         border border-white/10"
+              title={t('dwg_takeoff.fit_all', { defaultValue: 'Fit to drawing bounds' })}
+            >
+              {t('bim.zoom_fit', { defaultValue: 'Fit all' })}
+            </button>
+          )}
         </div>
       )}
     </div>
