@@ -197,3 +197,8 @@ export function gateOfError(error: unknown): { code: string; gate: BidderGate | 
   if (!d.code.startsWith('award.')) return null;
   return { code: d.code, gate: d.gate ?? null };
 }
+
+/** A stored decimal as people write it: "0.0000" reads "0", "2.5000" reads "2.5". */
+export function trimZeros(value: string): string {
+  return /^-?\d+\.\d+$/.test(value) ? value.replace(/\.?0+$/, '') : value;
+}
