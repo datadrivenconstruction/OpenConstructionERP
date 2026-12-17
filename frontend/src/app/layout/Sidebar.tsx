@@ -60,7 +60,7 @@ import { useCompanyWorkspace } from './useCompanyWorkspace';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useModuleStore } from '@/stores/useModuleStore';
 import { useToastStore } from '@/stores/useToastStore';
-import { copyToClipboard } from '@/shared/lib/browser';
+import { copyTextNow, copyToClipboard } from '@/shared/lib/browser';
 import { apiGet } from '@/shared/lib/api';
 import { UpdateBadge, UpdateNotification } from '@/shared/ui/UpdateChecker';
 import { AcademyMark } from '@/shared/ui/Logo';
@@ -2381,7 +2381,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
 /** The right-click menu of a sidebar row: change or reset its icon. Opened
  *  by the context-menu key (Shift+F10) too; Shift+right-click keeps the
  *  browser's own menu. */
-function RowIconMenu({
+export function RowIconMenu({
   x,
   y,
   route,
@@ -2447,14 +2447,15 @@ function RowIconMenu({
     onClose();
   };
   const copyLink = () => {
-    // Plain-http origins have no Clipboard API; the shared helper falls back, and every outcome gets a toast.
-    void copyToClipboard(url).then((ok) =>
+    // Copy inside the click first: after an await the page may have lost focus and the clipboard keeps an old value.
+    const report = (ok: boolean) =>
       addToast(
         ok
-          ? { type: 'success', title: t('sidebar.row_link_copied', { defaultValue: 'Link copied' }) }
+          ? { type: 'success', title: t('sidebar.row_link_copied', { defaultValue: 'Link copied' }), message: url }
           : { type: 'error', title: t('sidebar.row_link_copy_failed', { defaultValue: 'Could not copy the link' }), message: url },
-      ),
-    );
+      );
+    if (copyTextNow(url)) report(true);
+    else void copyToClipboard(url).then(report);
     onClose();
   };
   const left = Math.max(8, Math.min(x, window.innerWidth - 236));
