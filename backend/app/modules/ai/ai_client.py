@@ -1601,6 +1601,17 @@ _ENV_KEY_NAMES: list[tuple[str, list[str]]] = [
 ]
 
 
+def _server_settings_key(provider: str) -> str | None:
+    """The provider key from the app Settings (env or .env file), stripped, or None."""
+    try:
+        from app.config import get_settings
+
+        raw = getattr(get_settings(), f"{provider}_api_key", None)
+    except Exception:  # noqa: BLE001 - settings unavailable is "no key"
+        return None
+    return raw.strip() if isinstance(raw, str) and raw.strip() else None
+
+
 def _key_from_env_and_config(provider: str | None) -> tuple[str, str] | None:
     """Find an AI key in env vars / ``~/.openestimate/config.json``.
 
@@ -1631,6 +1642,10 @@ def _key_from_env_and_config(provider: str | None) -> tuple[str, str] | None:
             val = os.environ.get(env_name)
             if val and val.strip():
                 return prov, val.strip()
+        # A key in the server's .env file reaches app Settings but not os.environ.
+        val = _server_settings_key(prov)
+        if val:
+            return prov, val
 
     # 2. CLI config file (~/.openestimate/config.json). Map the flat
     #    ``<provider>_api_key`` entries back to a provider id.
@@ -1655,6 +1670,8 @@ def _key_from_env_and_config(provider: str | None) -> tuple[str, str] | None:
 def resolve_provider_and_key(
     settings: Any,
     preferred_model: str | None = None,
+    *,
+    server_fallback: bool = True,
 ) -> tuple[str, str]:
     """Determine which AI provider and API key to use based on user settings.
 
@@ -1670,6 +1687,8 @@ def resolve_provider_and_key(
     Args:
         settings: AISettings ORM object with api key fields.
         preferred_model: Optional model preference override.
+        server_fallback: Also try the server-wide env / config keys. Callers that
+            insert the instance (tenant) default between user and server pass False.
 
     Returns:
         Tuple of (provider_name, api_key).
@@ -1683,12 +1702,14 @@ def resolve_provider_and_key(
     # failed resolution must not leave the previous user's timeout behind.
     use_self_hosted_endpoints(meta)
     _USER_AI_TIMEOUT.set(None)
-    provider, api_key = _resolve_provider_and_key(settings, preferred_model)
+    provider, api_key = _resolve_provider_and_key(settings, preferred_model, server_fallback=server_fallback)
     _USER_AI_TIMEOUT.set(_saved_timeouts(meta).get(provider))
     return provider, api_key
 
 
-def _resolve_provider_and_key(settings: Any, preferred_model: str | None) -> tuple[str, str]:
+def _resolve_provider_and_key(
+    settings: Any, preferred_model: str | None, *, server_fallback: bool = True
+) -> tuple[str, str]:
     """The provider choice behind :func:`resolve_provider_and_key`, without the bindings."""
     from app.core.crypto import decrypt_secret
 
@@ -1800,7 +1821,7 @@ def _resolve_provider_and_key(settings: Any, preferred_model: str | None) -> tup
     # exists (telling the user to "re-enter your key" would be wrong when a
     # valid env var is present). Prefer the chosen model's provider, then scan
     # all providers (Anthropic first). Mirrors cli.py check_ai_provider_keys().
-    for prov_hint in (matched_provider, None):
+    for prov_hint in (matched_provider, None) if server_fallback else ():
         found = _key_from_env_and_config(prov_hint)
         if found:
             return found
@@ -1813,11 +1834,8 @@ def _resolve_provider_and_key(settings: Any, preferred_model: str | None) -> tup
         )
 
     msg = (
-        "No AI API key configured. Please add your API key in Settings > AI, or "
-        "set an environment variable such as ANTHROPIC_API_KEY / OPENAI_API_KEY "
-        "(or add it to ~/.openestimate/config.json). "
-        "Supported: Anthropic, OpenAI, Gemini, OpenRouter, Mistral, Groq, "
-        "DeepSeek, Together, Fireworks, Perplexity, Cohere, AI21, xAI, Ollama, Kimi, vLLM."
+        "No AI API key configured. Please add your API key in Settings > AI, "
+        "or ask your administrator to set up AI for this workspace."
     )
     raise ValueError(msg)
 
@@ -1825,6 +1843,8 @@ def _resolve_provider_and_key(settings: Any, preferred_model: str | None) -> tup
 def resolve_provider_key_model(
     settings: Any,
     preferred_model: str | None = None,
+    *,
+    server_fallback: bool = True,
 ) -> tuple[str, str, str | None]:
     """Resolve (provider, api_key, model_override) in one call.
 
@@ -1840,7 +1860,7 @@ def resolve_provider_key_model(
     the dropdown actually sends Opus/Haiku. ``call_anthropic`` maps that alias
     to the current API id via :func:`resolve_anthropic_model`.
     """
-    provider, api_key = resolve_provider_and_key(settings, preferred_model)
+    provider, api_key = resolve_provider_and_key(settings, preferred_model, server_fallback=server_fallback)
     model = _model_override_for(settings, provider)
     if model is None and provider == "anthropic":
         # No free-text override: honour the UI dropdown choice (alias). Any

@@ -5,6 +5,7 @@
  * the legend could not. Every candidate is listed with its confidence; nothing reaches a bill
  * until the reviewer accepts it, and the whole run can be undone.
  */
+import { AiKeyMissingNotice, isAiKeyMissingError } from '@/shared/ui/ai/AiKeyMissingNotice';
 import { fmtList, fmtQuantity } from '@/shared/lib/formatters';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -125,8 +126,15 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
     void qc.invalidateQueries({ queryKey: ['ai-takeoff-candidates'] });
     void qc.invalidateQueries({ queryKey: ['ai-takeoff-meta'] });
   };
-  const fail = (e: unknown) =>
-    addToast({ type: 'error', title: t('takeoff_ai.action_failed', { defaultValue: 'That did not work' }), message: e instanceof Error ? e.message : '' });
+  const [keyMissing, setKeyMissing] = useState(false);
+  const fail = (e: unknown) => {
+    const message = e instanceof Error ? e.message : '';
+    if (isAiKeyMissingError(message)) {
+      setKeyMissing(true);
+      return;
+    }
+    addToast({ type: 'error', title: t('takeoff_ai.action_failed', { defaultValue: 'That did not work' }), message });
+  };
 
   const start = useMutation({
     mutationFn: () =>
@@ -303,6 +311,9 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
             </button>
           ))}
         </div>
+      )}
+      {(keyMissing || run?.failure_reason === 'ai_not_configured') && (
+        <AiKeyMissingNotice className="border-b border-border px-3 py-2 text-xs" />
       )}
       {run && (
         <div className="space-y-1 border-b border-border px-3 py-2 text-xs" data-testid="ai-run-summary">
