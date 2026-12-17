@@ -65,24 +65,12 @@ export function uuid(): string {
 }
 
 /**
- * Copy text to the clipboard, returning whether it succeeded.
+ * Copy synchronously through a hidden textarea, inside the click that asked for it.
  *
- * Uses the async Clipboard API when available (secure contexts) and falls back
- * to a hidden textarea + `document.execCommand('copy')`, which still works on
- * plain-http origins. Never throws.
+ * Runs before any await, so the browser still counts the user's click and the page still has focus.
  */
-export async function copyToClipboard(text: string): Promise<boolean> {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      /* fall through to the legacy path */
-    }
-  }
-
+export function copyTextNow(text: string): boolean {
   if (typeof document === 'undefined') return false;
-
   try {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -99,6 +87,26 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/**
+ * Copy text to the clipboard, returning whether it succeeded.
+ *
+ * Uses the async Clipboard API when available (secure contexts) and falls back
+ * to a hidden textarea + `document.execCommand('copy')`, which still works on
+ * plain-http origins. Never throws.
+ */
+export async function copyToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      /* fall through to the legacy path */
+    }
+  }
+
+  return copyTextNow(text);
 }
 
 /**
