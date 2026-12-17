@@ -422,7 +422,7 @@ describe('hidden text', () => {
  */
 function blockWithTag(): { defs: ReturnType<typeof groupBlockDefinitions>; renderList: DxfEntity[] } {
   const defs = groupBlockDefinitions([
-    { ...text(2.5, 'D-12'), id: 'tag', block: 'DOOR-900' },
+    { ...text(2.5, 'D-12'), id: 'tag', layer: '0', block: 'DOOR-900' },
     { ...WALL, id: 'leaf', block: 'DOOR-900' },
   ]);
   const ref = insert({ layer: 'A-WALL' });

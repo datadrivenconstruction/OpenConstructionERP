@@ -164,6 +164,9 @@ export interface DxfEntity {
    *  block's own space. A member is therefore never drawn or fitted where it
    *  lies - only through the INSERTs that place it. */
   block?: string;
+  /** Placed block copies only: the layer of the top-level INSERT that placed
+   *  them. The copy is visible only while both this and `layer` are on. */
+  host_layer?: string;
 }
 
 export interface DxfLayer {

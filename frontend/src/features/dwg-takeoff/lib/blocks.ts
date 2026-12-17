@@ -52,6 +52,11 @@ interface Placement {
 
 const IDENTITY: Placement = { x: 0, y: 0, rot: 0, xs: 1, ys: 1 };
 
+/** The layer a placed member draws on: its own, unless it was authored on "0". */
+function memberLayer(member: DxfEntity, insert: DxfEntity): string {
+  return member.layer && member.layer !== '0' ? member.layer : insert.layer;
+}
+
 /** Map a point from block space into world space. */
 function place(p: Placement, x: number, y: number): { x: number; y: number } {
   const sx = x * p.xs;
@@ -123,13 +128,14 @@ function placeEntity(member: DxfEntity, p: Placement, insert: DxfEntity, id: str
   const uniform = isUniform(p);
 
   // A member authored on ACI 0 is ByBlock: it takes the reference's colour.
-  // Its layer always comes from the reference, because a block's visibility is
-  // governed by the INSERT that places it rather than by the layer its parts
-  // were drawn on - usually "0", which the user never sees in the layer panel.
+  // A member on layer "0" takes the reference's layer; any other member keeps
+  // its own (a survey tree on V-TREE inside a site block), as CAD resolves it.
+  // `host_layer` is the top-level reference's layer: hiding it hides the copy.
   const placed: DxfEntity = {
     ...member,
     id,
-    layer: insert.layer,
+    layer: memberLayer(member, insert),
+    host_layer: insert.host_layer ?? insert.layer,
     color: member.color === 0 ? insert.color : member.color,
     layout: insert.layout,
   };
@@ -249,11 +255,12 @@ export function expandBlockReferences(entities: DxfEntity[], blockDefs: BlockDef
       const id = `${insert.id}/${member.id}`;
       if (member.type === 'INSERT') {
         const lineweight = member.lineweight ?? insert.lineweight;
-        walk({ ...member, id, layer: insert.layer, layout: insert.layout, lineweight }, compose(p, member), depth + 1, chain);
+        const host_layer = insert.host_layer ?? insert.layer;
+        walk({ ...member, id, layer: memberLayer(member, insert), host_layer, layout: insert.layout, lineweight }, compose(p, member), depth + 1, chain);
         continue;
       }
       if (member.type === 'DIMENSION' && member.block_name && blockDefs.has(member.block_name)) {
-        walk({ ...member, id, layer: insert.layer, layout: insert.layout }, p, depth + 1, chain);
+        walk({ ...member, id, layer: memberLayer(member, insert), host_layer: insert.host_layer ?? insert.layer, layout: insert.layout }, p, depth + 1, chain);
         continue;
       }
       const placed = placeEntity(member, p, insert, id);

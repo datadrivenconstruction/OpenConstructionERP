@@ -47,6 +47,12 @@ export function aciToHex(colorIndex: number | string): string {
 
 /* ── Scene selection ──────────────────────────────────────────────────── */
 
+/** Whether an entity's layer is on; a placed block copy also needs its host INSERT's layer on. */
+export function isLayerVisible(entity: DxfEntity, visibleLayers: ReadonlySet<string>): boolean {
+  if (!visibleLayers.has(entity.layer)) return false;
+  return !entity.host_layer || visibleLayers.has(entity.host_layer);
+}
+
 /**
  * Sheet names present in an entity list, model space first and the rest
  * alphabetical - the order the sheet strip shows them in, so "the first sheet"
@@ -243,7 +249,7 @@ export function renderEntities(
   // Render hatches first (background fill)
   for (const entity of entities) {
     if (entity.block) continue;
-    if (entity.type === 'HATCH' && visibleLayers.has(entity.layer)) {
+    if (entity.type === 'HATCH' && isLayerVisible(entity, visibleLayers)) {
       if (!isInViewport(entity, vp, cw, ch)) continue;
       applyStyle(ctx, entity, selectedId, widthOf(entity));
       renderHatch(ctx, entity, vp);
@@ -281,7 +287,7 @@ export function renderEntities(
     // see `expandBlockReferences`. Its own coordinates are in block space, so
     // drawing it here would scatter loose parts across the sheet.
     if (entity.block) continue;
-    if (!visibleLayers.has(entity.layer)) continue;
+    if (!isLayerVisible(entity, visibleLayers)) continue;
     if (entity.type === 'HATCH') continue; // already rendered
     if (!isInViewport(entity, vp, cw, ch)) continue;
 

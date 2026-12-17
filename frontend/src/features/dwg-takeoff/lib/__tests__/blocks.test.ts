@@ -81,7 +81,7 @@ describe('expandBlockReferences', () => {
     expect(placed!.end!.y).toBeCloseTo(5);
   });
 
-  it('gives placed members the reference’s layer and layout, not their own', () => {
+  it('gives layer-0 members the reference’s layer and layout', () => {
     // A definition is authored on layer "0", which the user never sees in the
     // layer panel. Inheriting the reference's layer is what makes the block
     // obey the panel at all - and it is the CAD rule besides.
