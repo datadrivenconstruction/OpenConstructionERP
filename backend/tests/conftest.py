@@ -932,6 +932,14 @@ def _no_outbound_http(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_server_ai_key_from_dotenv(monkeypatch):
+    """A developer's .env AI key must not turn "no key configured" tests green or red."""
+    from app.modules.ai import ai_client
+
+    monkeypatch.setattr(ai_client, "_server_settings_key", lambda _provider: None)
+
+
+@pytest.fixture(autouse=True)
 def _isolate_unit_tests_from_leaked_subscribers(request):
     """Keep a leaked application subscriber out of a unit test's publishes.
 

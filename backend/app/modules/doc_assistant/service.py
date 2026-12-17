@@ -71,11 +71,11 @@ _EXPAND_SYSTEM = (
 async def resolve_llm(session: AsyncSession, user_id: uuid.UUID) -> LLMCall | None:
     """A one-shot completion callable over the user's configured AI provider, or None."""
     try:
-        from app.modules.ai.ai_client import call_ai, resolve_provider_key_model
-        from app.modules.ai.repository import AISettingsRepository
+        from app.modules.ai.ai_client import call_ai
+        from app.modules.ai.tenant_settings import resolve_for_user
 
-        settings = await AISettingsRepository(session).get_by_user_id(user_id)
-        provider, api_key, model = resolve_provider_key_model(settings)
+        resolved = await resolve_for_user(session, str(user_id))
+        provider, api_key, model = resolved.provider, resolved.api_key, resolved.model
     except Exception:  # noqa: BLE001 - no provider configured is a normal state
         return None
 

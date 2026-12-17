@@ -46,7 +46,7 @@ class ResolvedAI:
     model: str | None
     base_url: str | None
     api_version: str | None
-    source: str  # "user" | "tenant"
+    source: str  # "user" | "tenant" | "server"
     cost_cap_usd: float | None = None
 
     def call_kwargs(self) -> dict[str, Any]:
@@ -148,18 +148,23 @@ def _tenant_resolved(row: AITenantSettings | None) -> ResolvedAI | None:
 
 
 async def resolve_for_user(session: AsyncSession, user_id: str) -> ResolvedAI:
-    """The user's own provider when they have one, else the instance default."""
+    """Resolve in order: the user's own key, the instance default, the server env key."""
     tenant = await get_tenant_row(session)
     cap = tenant.cost_cap_usd if tenant is not None else None
     settings = await AISettingsRepository(session).get_by_user_id(uuid.UUID(user_id))
     try:
+        provider, key, model = resolve_provider_key_model(settings, server_fallback=False)
+        return ResolvedAI(provider, key, model, None, None, "user", cap)
+    except ValueError:
+        pass
+    resolved = _tenant_resolved(tenant)
+    if resolved is not None:
+        return resolved
+    try:
         provider, key, model = resolve_provider_key_model(settings)
     except ValueError:
-        resolved = _tenant_resolved(tenant)
-        if resolved is None:
-            raise AINotConfiguredError("ai_not_configured") from None
-        return resolved
-    return ResolvedAI(provider, key, model, None, None, "user", cap)
+        raise AINotConfiguredError("ai_not_configured") from None
+    return ResolvedAI(provider, key, model, None, None, "server", cap)
 
 
 async def test_connection(resolved: ResolvedAI) -> dict[str, Any]:

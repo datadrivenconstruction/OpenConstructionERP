@@ -4619,18 +4619,18 @@ class TakeoffService:
                 provider/model is not vision-capable. Never a silent fallback
                 to a text-only call (that would fabricate geometry).
         """
-        from app.modules.ai.ai_client import default_model_for, resolve_provider_key_model
-        from app.modules.ai.repository import AISettingsRepository
+        from app.modules.ai.ai_client import default_model_for
+        from app.modules.ai.tenant_settings import resolve_for_user
         from app.modules.takeoff.plan_read import VISION_PROVIDERS, is_vision_capable
 
-        settings = await AISettingsRepository(self.session).get_by_user_id(uuid.UUID(user_id))
         try:
-            provider, api_key, model_override = resolve_provider_key_model(settings)
+            resolved = await resolve_for_user(self.session, user_id)
         except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="No AI provider configured. Please add an API key in Settings > AI.",
             ) from exc
+        provider, api_key, model_override = resolved.provider, resolved.api_key, resolved.model
 
         effective_model = model_override or default_model_for(provider)
         if not is_vision_capable(provider, effective_model):

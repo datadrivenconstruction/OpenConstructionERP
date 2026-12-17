@@ -363,7 +363,7 @@ class TestProviders:
 
         monkeypatch.setattr(ts, "AISettingsRepository", _Repo)
 
-        def user_resolver(settings):  # noqa: ANN001, ANN202
+        def user_resolver(settings, server_fallback=True):  # noqa: ANN001, ANN202
             if settings is None:
                 raise ValueError("no key")
             return "anthropic", "uk", "claude-sonnet"
@@ -377,6 +377,49 @@ class TestProviders:
         tenant.api_key = None
         with pytest.raises(ts.AINotConfiguredError):
             await ts.resolve_for_user(None, uid)  # type: ignore[arg-type]
+
+    @pytest.mark.asyncio
+    async def test_order_is_user_then_tenant_then_server_env(self, monkeypatch) -> None:
+        from app.core.crypto import encrypt_secret
+        from app.modules.ai import tenant_settings as ts
+        from app.modules.ai.models import AITenantSettings
+
+        state: dict[str, Any] = {"tenant": None}
+
+        async def get_tenant(_s):  # noqa: ANN001, ANN202
+            return state["tenant"]
+
+        class _Repo:
+            def __init__(self, _s):  # noqa: ANN001
+                pass
+
+            async def get_by_user_id(self, _uid):  # noqa: ANN001, ANN202
+                return None  # user has no personal settings row
+
+        monkeypatch.setattr(ts, "get_tenant_row", get_tenant)
+        monkeypatch.setattr(ts, "AISettingsRepository", _Repo)
+        for name in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+            monkeypatch.delenv(name, raising=False)
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "server-env-key")
+        monkeypatch.setenv("HOME", "/nonexistent")
+        monkeypatch.setenv("USERPROFILE", "/nonexistent")
+        uid = str(uuid.uuid4())
+
+        r = await ts.resolve_for_user(None, uid)  # type: ignore[arg-type]
+        assert (r.source, r.provider, r.api_key) == ("server", "anthropic", "server-env-key")
+
+        state["tenant"] = AITenantSettings(
+            scope="default", provider="openai", model="gpt-4.1", api_key=encrypt_secret("tk")
+        )
+        r = await ts.resolve_for_user(None, uid)  # type: ignore[arg-type]
+        assert (r.source, r.provider) == ("tenant", "openai")
+
+    def test_server_settings_key_is_used_when_not_in_process_env(self, monkeypatch) -> None:
+        from app.modules.ai import ai_client
+
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.setattr(ai_client, "_server_settings_key", lambda p: "dotenv-key" if p == "anthropic" else None)
+        assert ai_client._key_from_env_and_config("anthropic") == ("anthropic", "dotenv-key")
 
 
 # ── run record, review, undo (R12, R15) ─────────────────────────────────────
