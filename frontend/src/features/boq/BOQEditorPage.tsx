@@ -7247,6 +7247,7 @@ export function BOQEditorPage() {
         onImported={invalidateAll}
         onFidelityReport={openFidelityReport}
         onStructure={() => setStructureOpen(true)}
+        boqName={boq?.name ?? ''}
       />
       {boqId && (
         <ExchangeFidelityDialog

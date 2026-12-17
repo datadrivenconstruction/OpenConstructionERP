@@ -556,6 +556,17 @@ export function BOQToolbar({
                   className="w-72 overflow-y-auto rounded-lg border border-border-light bg-surface-elevated shadow-md animate-fade-in"
                   data-portal="boq-export-menu"
                 >
+                  <Link
+                    role="menuitem"
+                    to={`/boq/${encodeURIComponent(boqId)}/offer?project=${encodeURIComponent(projectId)}`}
+                    onClick={() => setShowExportMenu(false)}
+                    className="flex w-full flex-col border-b border-border-light px-3 py-2.5 text-left text-sm leading-snug text-content-primary hover:bg-surface-secondary transition-colors"
+                  >
+                    <span>{t('offers.export_menu_item', { defaultValue: 'Customer offer...' })}</span>
+                    <span className="text-xs text-content-tertiary">
+                      {t('offers.export_menu_hint', { defaultValue: 'Selling prices, terms, signature' })}
+                    </span>
+                  </Link>
                   <ExportEmbeddingPanel t={t} boqId={boqId} enabled={exportEmbedMarkups} currency={summary?.currencyCode} readOnly={readOnly} />
                   <PdfDetailsPanel t={t} projectId={projectId} readOnly={readOnly} />
                   <ExportImageOptions t={t} />
@@ -623,17 +634,6 @@ export function BOQToolbar({
                       </Link>
                     </>
                   )}
-                  <Link
-                    role="menuitem"
-                    to={`/boq/${encodeURIComponent(boqId)}/offer?project=${encodeURIComponent(projectId)}`}
-                    onClick={() => setShowExportMenu(false)}
-                    className="flex w-full flex-col border-t border-border-light px-3 py-2.5 text-left text-sm leading-snug text-content-primary hover:bg-surface-secondary transition-colors"
-                  >
-                    <span>{t('offers.export_menu_item', { defaultValue: 'Customer offer...' })}</span>
-                    <span className="text-xs text-content-tertiary">
-                      {t('offers.export_menu_hint', { defaultValue: 'Selling prices, terms, signature' })}
-                    </span>
-                  </Link>
                   {ownerScheduleEnabled && (
                     <Link
                       role="menuitem"

@@ -17,8 +17,10 @@ export function anchoredMenuPlacement(
   align: 'left' | 'right',
   menuWidth = 0,
 ): AnchoredMenuPlacement {
-  const top = rect.bottom + GAP;
-  const maxHeight = Math.max(MIN_HEIGHT, viewport.height - top - MARGIN);
+  const below = rect.bottom + GAP;
+  const maxHeight = Math.max(MIN_HEIGHT, viewport.height - below - MARGIN);
+  // Never start lower than the viewport can show the scrolling menu in.
+  const top = Math.max(MARGIN, Math.min(below, viewport.height - MARGIN - maxHeight));
   if (align === 'right') {
     return { top, right: Math.max(MARGIN, viewport.width - rect.right), maxHeight };
   }

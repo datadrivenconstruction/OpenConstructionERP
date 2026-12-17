@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MarkupPanel } from './MarkupPanel';
 import { boqApi, type Markup } from './api';
@@ -120,5 +120,16 @@ describe('MarkupPanel tax included in prices', () => {
     const box = screen.getByTestId('tax-included-in-prices') as HTMLInputElement;
     expect(box.checked).toBe(true);
     expect(box.disabled).toBe(true);
+  });
+});
+
+describe('markupCategoryFromName', () => {
+  it('reads the category from the name', async () => {
+    const { markupCategoryFromName } = await import('./MarkupPanel');
+    expect(markupCategoryFromName('Profit')).toBe('profit');
+    expect(markupCategoryFromName('Contingency 5%')).toBe('contingency');
+    expect(markupCategoryFromName('Sales tax')).toBe('tax');
+    expect(markupCategoryFromName('Home office overhead')).toBe('overhead');
+    expect(markupCategoryFromName('Mobilization')).toBeNull();
   });
 });
