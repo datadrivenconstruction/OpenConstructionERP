@@ -111,7 +111,7 @@ import {
 } from './api';
 import { seedVisibleLayerNames } from './lib/layer-seed';
 import { AnnotationLinkedBadge } from './AnnotationLinkedBadge';
-import { Undo2, Redo2, Target, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose } from 'lucide-react';
+import { Undo2, Redo2, Target, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose, Sparkles } from 'lucide-react';
 import type {
   DxfEntity,
   DxfLayer,
@@ -139,7 +139,8 @@ import {
 } from './lib/auto-quantify';
 import { exportQuantifyToExcel } from './lib/dwg-quantify-export';
 import { annotationRealValue, annotationTotals, exportUnitLabel, quantifyTotals } from './lib/takeoff-totals';
-import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { DocumentChatPanel, docChatMaxWidth, readDocChatWidth } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { DWG_CHAT_OPEN_KEY, dwgChatDock, readDwgChatOpen } from './lib/dwgChatDock';
 import { conversionErrorText } from './lib/conversion-error';
 import { ConverterReleaseNotice } from '@/shared/ui/ConverterReleaseNotice';
 import { ConversionStages } from '@/shared/ui/ConversionStages';
@@ -948,6 +949,29 @@ export function DwgTakeoffPage() {
   const [showUpload, setShowUpload] = useState(false);
   // Below md the side panel would take most of the screen, so it opens on demand.
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  /** Document chat docked beside the side panel, persisted like the PDF takeoff. */
+  const [showChat, setShowChat] = useState<boolean>(readDwgChatOpen);
+  useEffect(() => {
+    try { localStorage.setItem(DWG_CHAT_OPEN_KEY, String(showChat)); } catch { /* ignore */ }
+  }, [showChat]);
+  /** Width of the row that holds drawing, side panel and chat; drives dwgChatDock. */
+  const [workspaceWidth, setWorkspaceWidth] = useState(0);
+  const workspaceObserver = useRef<ResizeObserver | null>(null);
+  const measureWorkspace = useCallback((row: HTMLDivElement | null) => {
+    workspaceObserver.current?.disconnect();
+    workspaceObserver.current = null;
+    if (!row || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setWorkspaceWidth(row.clientWidth));
+    ro.observe(row);
+    setWorkspaceWidth(row.clientWidth);
+    workspaceObserver.current = ro;
+  }, []);
+  const chatDock = dwgChatDock({
+    workspace: workspaceWidth,
+    chat: Math.min(readDocChatWidth(), docChatMaxWidth(typeof window === 'undefined' ? 1440 : window.innerWidth)),
+    panelOpen: true,
+    chatOpen: showChat,
+  });
   const [uploadName, setUploadName] = useState('');
   const [uploadDiscipline, setUploadDiscipline] = useState('architectural');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -3478,6 +3502,24 @@ export function DwgTakeoffPage() {
             <FileDown size={16} />
             <span className="hidden 2xl:inline">{t('dwg_takeoff.download_pdf_short', { defaultValue: 'PDF' })}</span>
           </button>
+          {selectedDrawingId && (
+            <button
+              type="button"
+              onClick={() => setShowChat((v) => !v)}
+              aria-pressed={showChat}
+              aria-keyshortcuts="Alt+A"
+              title={`${t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat with this drawing' })} (Alt+A)`}
+              aria-label={t('takeoff_viewer.toggle_chat', { defaultValue: 'Chat with this drawing' })}
+              data-testid="dwg-chat-toggle"
+              className={clsx(
+                'ms-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-gradient-to-r from-violet-600 to-fuchsia-500 px-2.5 text-xs font-semibold text-white shadow-sm transition hover:brightness-110',
+                showChat && 'ring-2 ring-violet-300 ring-offset-1',
+              )}
+            >
+              <Sparkles size={14} />
+              <span>{t('takeoff_viewer.chat_short_ai', { defaultValue: 'AI Chat' })}</span>
+            </button>
+          )}
         </div>
       )}
       {/* Snap menu: fixed to the toggle so the scrolling toolbar cannot clip it. */}
@@ -3531,7 +3573,7 @@ export function DwgTakeoffPage() {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div ref={measureWorkspace} className="flex min-h-0 flex-1 overflow-hidden" data-testid="dwg-workspace">
         {/* ── Center: DXF Viewer ──────────────────────────────────── */}
         <div className="flex flex-1 flex-col min-h-0 min-w-0">
           {importingDocId && !selectedDrawingId ? (
@@ -4302,7 +4344,7 @@ export function DwgTakeoffPage() {
               'w-72 lg:w-80 flex-shrink-0 flex-col border-l border-border-light bg-surface-primary text-content-primary',
               mobilePanelOpen
                 ? 'flex fixed inset-y-0 right-0 z-drawer w-[85vw] max-w-xs md:static md:z-auto md:w-72'
-                : 'hidden md:flex',
+                : chatDock.showLedger ? 'hidden md:flex' : 'hidden',
             )}
           >
             {mobilePanelOpen && (
@@ -4942,6 +4984,15 @@ export function DwgTakeoffPage() {
             </div>
           </div>
         )}
+        {selectedDrawingId && (
+          <DocumentChatPanel
+            document={{ kind: 'dwg', id: selectedDrawingId }}
+            open={showChat}
+            onOpenChange={setShowChat}
+            floating={chatDock.floatChat}
+            className={clsx('min-h-0', showChat && 'flex')}
+          />
+        )}
       </div>
 
       {/* Status bar: what is open and how it is being measured. */}
@@ -5405,9 +5456,6 @@ export function DwgTakeoffPage() {
           entityLabel={linkRequirementFor.entityLabel}
           onClose={() => setLinkRequirementFor(null)}
         />
-      )}
-      {selectedDrawingId && (
-        <DocumentChatPanel document={{ kind: 'dwg', id: selectedDrawingId }} floating defaultOpen={false} />
       )}
     </div>
   );
