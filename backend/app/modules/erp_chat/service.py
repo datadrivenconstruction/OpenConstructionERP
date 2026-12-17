@@ -49,7 +49,8 @@ from app.modules.erp_chat.prompts import (
     build_context_block,
     company_prompt_block,
 )
-from app.modules.erp_chat.schemas import ChatDocumentContext, StreamChatRequest
+from app.modules.erp_chat.regions import RegionRead, read_region, region_record, render_region_block
+from app.modules.erp_chat.schemas import ChatDocumentContext, ChatRegion, StreamChatRequest
 from app.modules.erp_chat.tools import (
     TOOL_DEFINITIONS,
     TOOL_HANDLER_MAP,
@@ -295,6 +296,40 @@ def _openai_tool_schema() -> list[dict[str, Any]]:
         for t in TOOL_DEFINITIONS
     ]
     return [*read_tools, *_proposal_tools(openai_shape=True)]
+
+
+#: Providers whose chat call here carries an image block.
+IMAGE_PROVIDERS = frozenset({"anthropic", "openai"})
+
+
+def strip_region(args: Any, region_args: dict[str, Any] | None) -> Any:
+    """Tool arguments with any model-supplied ``_region`` removed and the person's region added."""
+    if not isinstance(args, dict):
+        return args
+    clean = {k: v for k, v in args.items() if k != "_region"}
+    if region_args is not None:
+        clean["_region"] = region_args
+    return clean
+
+
+def attach_image(provider: str, messages: list[dict[str, Any]], data_b64: str, mime: str) -> list[dict[str, Any]]:
+    """The last user message with the region image in the provider's own content shape."""
+    if not messages or messages[-1].get("role") != "user" or not isinstance(messages[-1].get("content"), str):
+        return messages
+    text = messages[-1]["content"]
+    if provider == "anthropic":
+        content: list[dict[str, Any]] = [
+            {"type": "image", "source": {"type": "base64", "media_type": mime, "data": data_b64}},
+            {"type": "text", "text": text},
+        ]
+    elif provider == "openai":
+        content = [
+            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data_b64}"}},
+            {"type": "text", "text": text},
+        ]
+    else:
+        return messages
+    return [*messages[:-1], {"role": "user", "content": content}]
 
 
 @dataclass(frozen=True)
@@ -611,6 +646,26 @@ class ERPChatService:
             document_ctx=client.document if client is not None and resolved_doc is not None else None,
         )
 
+    async def _read_region(
+        self, user_id: str, region: ChatRegion, turn: _TurnContext, provider: str
+    ) -> RegionRead | None:
+        """Read a selected region for this turn; ``None`` drops it (no access, other project, failure)."""
+        try:
+            async with self.session.begin_nested():
+                read = await read_region(
+                    self.session,
+                    user_id,
+                    region,
+                    system=turn.measurement_system,
+                    want_image=provider in IMAGE_PROVIDERS,
+                )
+        except Exception:
+            logger.warning("erp_chat: could not read the selected region", exc_info=True)
+            return None
+        if read is not None and provider not in IMAGE_PROVIDERS:
+            read.image_b64 = None
+        return read
+
     async def _commit_turn(self, chat_session: ChatSession) -> bool:
         """Commit what the turn wrote so far, so another request can read it now.
 
@@ -729,6 +784,22 @@ class ERPChatService:
                 yield _sse("done", {})
                 return
 
+            # 3b. A selected region: read on the server, named in the prompt, shown to a model that reads
+            # images, and handed to every tool of this turn. The model never supplies a region itself.
+            region = request.client_context.region if request.client_context is not None else None
+            region_args: dict[str, Any] | None = None
+            if region is not None:
+                read = await self._read_region(user_id, region, turn, provider)
+                if read is None:
+                    region = None
+                else:
+                    block = render_region_block(read)
+                    self._system_prompt += block + "\n"
+                    self._system_prompt_no_tools += block + "\n"
+                    region_args = region.model_dump(exclude={"snapshot_png", "text"})
+                    if read.image_b64:
+                        messages = attach_image(provider, messages, read.image_b64, read.image_mime)
+
             # 4. Agent loop
             all_tool_calls: list[dict[str, Any]] = []
             all_tool_results: list[dict[str, Any]] = []
@@ -818,7 +889,7 @@ class ERPChatService:
                 tool_results_for_round: list[dict[str, Any]] = []
                 for tc in tool_calls:
                     tool_name = tc["name"]
-                    tool_args = tc["args"]
+                    tool_args = strip_region(tc["args"], region_args)
                     tool_id = tc.get("id", str(uuid.uuid4()))
 
                     yield _sse("tool_start", {"tool": tool_name, "args": tool_args})
@@ -994,6 +1065,7 @@ class ERPChatService:
                     all_tool_results,
                     total_tokens,
                     user_message_id=prompt_message_id,
+                    region=region_record(region) if region is not None else None,
                 )
             )
             if proposals_stored and assistant_message_id is not None:
@@ -1533,6 +1605,7 @@ class ERPChatService:
         tool_results: list[dict[str, Any]],
         tokens_used: int,
         user_message_id: uuid.UUID | None = None,
+        region: dict[str, Any] | None = None,
     ) -> uuid.UUID | None:
         """Persist user message and assistant response to the database.
 
@@ -1546,6 +1619,9 @@ class ERPChatService:
                 session_id=chat_session.id,
                 role="user",
                 content=user_message,
+                # Where the person pointed: kept with the question, without the snapshot bytes.
+                renderer="chat_region" if region else None,
+                renderer_data={"region": region} if region else None,
             )
             if user_message_id is not None:
                 user_msg.id = user_message_id

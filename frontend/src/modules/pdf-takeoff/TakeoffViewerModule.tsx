@@ -195,6 +195,9 @@ import { useDocumentChatStore, useDocumentPreviewShapes } from '@/features/erp-c
 import { drawGhostShapes, ghostKey, hitGhostShape } from '@/features/erp-chat/DocumentChat/ghostShapes';
 import { useFloatingChatStore } from '@/features/erp-chat/useFloatingChat';
 import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { RegionSelectOverlay } from '@/features/erp-chat/DocumentChat/RegionSelectOverlay';
+import { decimatePolygon, useChatRegionStore, type Point2, type RegionMode } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
+import { clientPolygonToPage, countMeasurementsInRegion, pdfRegionShape, regionAreaM2 } from './data/region-select';
 import { pdfChatState } from './pdfChatState';
 import {
   groupColorCommit,
@@ -3556,6 +3559,47 @@ export default function TakeoffViewerModule({
   const editScaleRef = useRef(scale);
   editScaleRef.current = scale;
   const zoomRef = useRef(zoom);
+
+  // Chat area selection: the person drags a rectangle or a loop over the page and the chat answers about that part.
+  const chatRegionArmed = useChatRegionStore((st) => st.armed);
+  const chatRegionHost = useMemo(
+    () => ({
+      arm: (mode: RegionMode) => useChatRegionStore.getState().arm(mode),
+      cancel: () => useChatRegionStore.getState().cancel(),
+    }),
+    [],
+  );
+  const finishChatRegion = useCallback(
+    (clientPts: Point2[], mode: RegionMode) => {
+      const rect = overlayRef.current?.getBoundingClientRect();
+      if (!rect || !documentId) return;
+      const pagePts = clientPolygonToPage(clientPts, rect, zoomRef.current || 1);
+      const shape = pdfRegionShape(pagePts, mode);
+      const count = countMeasurementsInRegion(measurements, currentPage, shape.outline);
+      const areaM2 = regionAreaM2(shape.area, scale.pixelsPerUnit);
+      const round = (n: number) => Math.round(n * 100) / 100;
+      const parts = [t('chat.region.chip_page', { defaultValue: 'Page {{page}}', page: currentPage })];
+      if (areaM2 !== null) parts.push(formatQuantity(areaM2, 'm2', measurementSystem));
+      parts.push(t('chat.region.chip_items', { defaultValue: '{{count}} items', count }));
+      useChatRegionStore.getState().setRegion(
+        {
+          kind: 'pdf',
+          doc_id: documentId,
+          page: currentPage,
+          space: 'pdf_pt',
+          bbox: shape.bbox.map(round) as [number, number, number, number],
+          ...(mode === 'lasso' ? { polygon: decimatePolygon(shape.outline).map((p) => ({ x: round(p.x), y: round(p.y) })) } : {}),
+        },
+        parts.join(' · '),
+      );
+    },
+    [documentId, currentPage, measurements, scale.pixelsPerUnit, measurementSystem, t],
+  );
+  // A region belongs to one page of one document.
+  useEffect(() => {
+    const st = useChatRegionStore.getState();
+    if (st.region?.kind === 'pdf' || st.armed) st.clear();
+  }, [documentId, currentPage]);
   zoomRef.current = zoom;
   const currentPageRef = useRef(currentPage);
   currentPageRef.current = currentPage;
@@ -9873,6 +9917,13 @@ export default function TakeoffViewerModule({
               ref={legendViewportRef}
               className="relative flex flex-1 min-w-0 min-h-[320px] flex-col"
             >
+            {chatRegionArmed && !!documentId && (
+              <RegionSelectOverlay
+                mode={chatRegionArmed}
+                onDone={finishChatRegion}
+                onCancel={() => useChatRegionStore.getState().cancel()}
+              />
+            )}
             {/* Canvas — the PDF render surface is a genuinely-needed internal
                 scroll region (drawings are far larger than any viewport).
                 `flex-1` makes it claim the height left over in the canvas
@@ -11573,6 +11624,7 @@ export default function TakeoffViewerModule({
               open={showChat}
               onOpenChange={setShowChat}
               getState={() => pdfChatState({ page: currentPage, pageCount: totalPages, measurements, isCalibrated, unit: scale.unitLabel })}
+              regionHost={chatRegionHost}
             />
           )}
           </div>

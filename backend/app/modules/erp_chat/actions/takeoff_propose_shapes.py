@@ -41,6 +41,7 @@ from app.modules.erp_chat.actions.base import (
     to_number,
 )
 from app.modules.erp_chat.context_providers import page_scale_of, project_settings
+from app.modules.erp_chat.regions import overlaps
 from app.modules.erp_chat.units import px_per_metre, to_project_units
 
 if TYPE_CHECKING:
@@ -48,6 +49,25 @@ if TYPE_CHECKING:
 
 _TYPES = ("area", "distance", "count")
 LOW_CONFIDENCE = 0.6
+
+
+def _region_on(raw: Any, doc_id: Any, page: int) -> Any:
+    """The turn's selected region when it lies on this document page, else ``None``."""
+    from app.modules.erp_chat.schemas import ChatRegion
+
+    if not isinstance(raw, dict):
+        return None
+    try:
+        region = ChatRegion.model_validate(raw)
+    except ValueError:
+        return None
+    if region.kind != "pdf" or str(region.doc_id) != str(doc_id) or (region.page or 1) != page:
+        return None
+    return region
+
+
+def _xy(points: Any) -> list[tuple[float, float]]:
+    return [(float(p["x"]), float(p["y"])) for p in points or [] if isinstance(p, dict) and "x" in p and "y" in p]
 
 
 def _shown(shape: dict[str, Any], kind: str, system: str | None, excluded: set[str], label: str) -> dict[str, Any]:
@@ -128,10 +148,13 @@ class TakeoffProposeShapesSpec(ActionSpec):
                 )
             except HTTPException as exc:
                 raise ActionValidationError(str(exc.detail)[:300], code="validation_error") from exc
+            region = _region_on(args.get("_region"), doc.id, page)
             shapes = []
             for i, cand in enumerate(result.get("candidates", [])):
                 if cand.get("type") != shape_type:
                     continue
+                if region is not None and not overlaps(region, _xy(cand.get("points"))):
+                    continue  # the person asked about the selected region only
                 if min_conf is not None and float(cand.get("confidence") or 0) < float(min_conf):
                     continue
                 shapes.append(
