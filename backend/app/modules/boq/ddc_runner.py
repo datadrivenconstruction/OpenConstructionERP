@@ -104,11 +104,13 @@ class ConverterRun:
     outputs: dict[str, Path] = field(default_factory=dict)
     #: Converter-reported status (``CONVERTED``, ``WRITTEN_QUALITY_UNVERIFIED`` ...).
     status: str | None = None
+    #: DWG run that skipped the workbook: the DXF is the output it is read from.
+    dxf_only: bool = False
 
     @property
     def ok(self) -> bool:
         """True when the converter wrote the output this format is read from."""
-        needed = {"rvt": "glb", "ifc": "xlsx", "dwg": "xlsx"}[self.fmt]
+        needed = "dxf" if self.dxf_only else {"rvt": "glb", "ifc": "xlsx", "dwg": "xlsx"}[self.fmt]
         return needed in self.outputs and self.outputs[needed].is_file() and self.outputs[needed].stat().st_size > 0
 
     @property
@@ -143,7 +145,14 @@ class ConverterRun:
 
 
 def build_command(
-    fmt: str, exe: Path, input_path: Path, out_dir: Path, *, timeout: float | None = None, glb: bool = True
+    fmt: str,
+    exe: Path,
+    input_path: Path,
+    out_dir: Path,
+    *,
+    timeout: float | None = None,
+    glb: bool = True,
+    dxf_only: bool = False,
 ) -> list[str]:
     """The argv that converts ``input_path`` into ``out_dir`` for format ``fmt``.
 
@@ -151,6 +160,7 @@ def build_command(
     converter stops itself and reports, instead of being killed without a word.
     The Linux and macOS executables (``rvt-decode``, ``ifc2excel``) take the
     arguments their own command lines need; ``dwg2excel`` takes the Windows ones.
+    ``dxf_only`` skips the DWG workbook, which the take-off never reads.
     """
     prefix = command_prefix(fmt, exe)
     src = str(input_path.resolve())
@@ -167,6 +177,8 @@ def build_command(
         return [*cmd, "--glb"] if glb else cmd
     if fmt == "dwg":
         cmd = [*prefix, src, "-o", str(out_dir), "--json", "--no-svg"]
+        if dxf_only:
+            cmd.append("--no-xlsx")
         if timeout:
             cmd += ["--timeout", str(max(30, int(timeout) - 15))]
         return cmd
@@ -287,7 +299,13 @@ def _reset_converter_slots() -> None:
 
 
 def run_converter(
-    fmt: str, exe: Path, input_path: Path, work_dir: Path, *, timeout: float | None = None
+    fmt: str,
+    exe: Path,
+    input_path: Path,
+    work_dir: Path,
+    *,
+    timeout: float | None = None,
+    dxf_only: bool = False,
 ) -> ConverterRun:
     """Convert one file and collect its outputs. Raises ``subprocess.TimeoutExpired``.
 
@@ -308,7 +326,8 @@ def run_converter(
         out_dir.mkdir(parents=True, exist_ok=True)
     if timeout is None:
         timeout = convert_timeout_s(fmt)
-    cmd = build_command(fmt, exe, input_path, out_dir, timeout=timeout)
+    dxf_only = dxf_only and fmt == "dwg"
+    cmd = build_command(fmt, exe, input_path, out_dir, timeout=timeout, dxf_only=dxf_only)
     kwargs: dict[str, Any] = {}
     if sys.platform == "win32":
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -338,6 +357,7 @@ def run_converter(
         returncode=proc.returncode,
         stdout=proc.stdout.decode("utf-8", errors="replace"),
         stderr=proc.stderr.decode("utf-8", errors="replace"),
+        dxf_only=dxf_only,
     )
     _collect_outputs(run, out_dir, stem)
     return run
