@@ -82,10 +82,14 @@ class ActionError(Exception):
         params: dict[str, Any] | None = None,
     ) -> None:
         self.code = code or self.default_code
-        self.message = message or labels.ERRORS.get(self.code) or labels.ERRORS[self.default_code]
+        self.params = params or {}
+        text = message or labels.ERRORS.get(self.code) or labels.ERRORS[self.default_code]
+        # The model reads the English sentence: fill its {{placeholders}} as the dock does.
+        for key, value in self.params.items():
+            text = text.replace("{{" + key + "}}", str(value))
+        self.message = text
         self.field_errors = field_errors or {}
         self.options = options or []
-        self.params = params or {}
         super().__init__(self.message)
 
     @property
@@ -611,6 +615,8 @@ class ActionDraft:
     shapes: list[dict[str, Any]] = field(default_factory=list)
     # A card layout other than the field table (e.g. "assembly"); the dock reads the payload.
     kind: str | None = None
+    # The weakest shape confidence (snap, detector): the card's confidence never exceeds it.
+    confidence_cap: float | None = None
 
     def preview(self) -> dict[str, Any]:
         """The JSON stored in ``ChatAction.preview``."""
@@ -671,6 +677,8 @@ class ActionSpec(ABC):
     # Manifest names of the modules the change is written to (``"oe_rfi"``). The registry offers
     # the tool, and the service applies the change, only while all of them are loaded and enabled.
     modules: ClassVar[tuple[str, ...]] = ()
+    # Build receives the model's own confidence as ``_model_confidence`` (it combines it per shape).
+    takes_model_confidence: ClassVar[bool] = False
 
     @property
     def title(self) -> str:

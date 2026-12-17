@@ -210,7 +210,11 @@ class ChatActionService:
         confidence = _clamp_confidence(clean.pop("confidence", None))
         rationale = _short_text(clean.pop("rationale", None), MAX_RATIONALE)
         ctx = await ActionContext.load(self.session, user_id, project_id=project_id)
+        if spec.takes_model_confidence:
+            clean["_model_confidence"] = confidence
         draft = await spec.build(ctx, clean)
+        if draft.confidence_cap is not None:
+            confidence = min(confidence if confidence is not None else 1.0, max(0.0, draft.confidence_cap))
         # Agent proposals carry an origin record in ``provenance``; a chat proposal carries the provider, model
         # and prompt of its turn, which live in their own columns.
         is_agent = (_short_text(source, 16) or "chat") != "chat"

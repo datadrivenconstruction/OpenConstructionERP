@@ -655,12 +655,14 @@ def render_document_block(doc: ResolvedDocument, ctx: ChatDocumentContext) -> st
 MODULE_GUIDANCE: dict[str, str] = {
     "pdf_takeoff": (
         "PDF takeoff: the person measures on a drawing page. Lengths and areas come from the measurements "
-        "and the page scale; an uncalibrated page has no real lengths."
+        "and the page scale; an uncalibrated page has no real lengths. To draw for the person, call read_region "
+        "and pass its feature ids to propose_draw_area, propose_draw_polyline or propose_place_counts."
     ),
     "dwg_takeoff": (
         "DWG takeoff: the person measures a CAD drawing. Quantities come from entities in drawing units "
         "converted with the drawing scale; hidden layers are not on screen. To show which objects an answer "
-        "is about (a layer, a block, a group), call highlight_entities."
+        "is about (a layer, a block, a group), call highlight_entities; to draw, call read_region and the "
+        "propose_draw_* tools with its feature ids or entity_ids."
     ),
     "bim": (
         "BIM model: the person looks at a 3D model. Quantities come from element properties; name elements "
