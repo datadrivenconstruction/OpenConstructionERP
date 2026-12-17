@@ -109,6 +109,7 @@ import {
   uploadDrawingRevision,
   USER_MARKUP_LAYER,
 } from './api';
+import { seedVisibleLayerNames } from './lib/layer-seed';
 import { AnnotationLinkedBadge } from './AnnotationLinkedBadge';
 import { Undo2, Redo2, Target, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose } from 'lucide-react';
 import type {
@@ -1012,7 +1013,7 @@ export function DwgTakeoffPage() {
     [visibleLayers],
   );
 
-  const { data: entities = [], isLoading: loadingEntities } = useQuery({
+  const { data: entities = [], isLoading: loadingEntities, isSuccess: entitiesLoaded } = useQuery({
     queryKey: ['dwg-entities', selectedDrawingId, requestedLayers],
     queryFn: () =>
       fetchEntities(
@@ -1602,10 +1603,11 @@ export function DwgTakeoffPage() {
   useEffect(() => {
     if (!selectedDrawingId) return;
     if (seededLayersForDrawingRef.current === selectedDrawingId) return;
-    if (layers.length === 0) return;
+    const seed = seedVisibleLayerNames(entitiesLoaded, layers, fetchedLayers);
+    if (!seed) return;
     seededLayersForDrawingRef.current = selectedDrawingId;
-    setVisibleLayers(new Set(layers.map((l) => l.name)));
-  }, [layers, selectedDrawingId]);
+    setVisibleLayers(seed);
+  }, [layers, fetchedLayers, entitiesLoaded, selectedDrawingId]);
 
   // Initialize visible entity names when entities/layout change
   useEffect(() => {
@@ -3705,7 +3707,7 @@ export function DwgTakeoffPage() {
               filename={selectedDrawingFromList?.filename || ''}
               status={drawingStatus}
               startedAt={dwgConversionStartedAt}
-              stageId={stageFromServer(selectedDrawingFromList?.metadata?.conversion_stage as string | undefined)}
+              stageId={stageFromServer((liveDrawing?.metadata ?? selectedDrawingFromList?.metadata)?.conversion_stage as string | undefined)}
               limitS={(selectedDrawingFromList?.metadata?.conversion_timeout_s as number | undefined) ?? null}
               drawingId={selectedDrawingId}
               onCancel={() => setConfirmDeleteId(selectedDrawingId)}
