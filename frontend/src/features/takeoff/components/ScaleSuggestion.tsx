@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui';
 import type { ScaleChoice, SignalKind } from '../lib/scale/decide';
 import type { SheetScaleAnalysis } from '../lib/scale/engine';
 import type { Box } from '../lib/scale/regions';
+import { scaleChoiceLabel } from '../lib/scale/label';
 
 const KIND_META: Record<SignalKind, { Icon: typeof Type; key: string; def: string }> = {
   printed_note: { Icon: Type, key: 'takeoff.scale_sig_note', def: 'Printed note' },
@@ -74,10 +75,22 @@ export interface ScaleSuggestionProps {
   onCalibrateManually?: () => void;
   /** Hover / focus on a reading: outline where it was found. */
   onHighlight?: (box: Box | null) => void;
+  /** Document or project unit system; imperial shows architectural notation. */
+  measurementSystem?: 'metric' | 'imperial';
   className?: string;
 }
 
-export function ScaleSuggestion({ analysis, onApply, onCheckDimension, onCalibrateManually, onHighlight, className }: ScaleSuggestionProps) {
+function ChoiceLabel({ choice, system, big }: { choice: ScaleChoice; system: 'metric' | 'imperial'; big?: boolean }) {
+  const l = scaleChoiceLabel(choice, system);
+  return (
+    <>
+      {l.primary}
+      {l.ratio && <span className={`${big ? 'ml-2' : 'ml-1'} text-2xs font-normal text-content-tertiary`}>{l.ratio}</span>}
+    </>
+  );
+}
+
+export function ScaleSuggestion({ analysis, onApply, onCheckDimension, onCalibrateManually, onHighlight, measurementSystem = 'metric', className }: ScaleSuggestionProps) {
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(false);
   const [showOthers, setShowOthers] = useState(false);
@@ -146,7 +159,7 @@ export function ScaleSuggestion({ analysis, onApply, onCheckDimension, onCalibra
                 )}
               </div>
               <p className="mt-0.5 text-2xl font-semibold tabular-nums tracking-tight text-content-primary" data-testid="scale-suggestion-ratio">
-                {top.label}
+                <ChoiceLabel choice={top} system={measurementSystem} big />
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <KindChips kinds={top.kinds} />
@@ -184,7 +197,7 @@ export function ScaleSuggestion({ analysis, onApply, onCheckDimension, onCalibra
                         className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg border border-border px-3 py-2 text-left transition-colors hover:border-oe-blue hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
                         data-testid="scale-choice"
                       >
-                        <span className="w-16 shrink-0 text-base font-semibold tabular-nums text-content-primary">{c.label}</span>
+                        <span className="min-w-16 shrink-0 text-base font-semibold tabular-nums text-content-primary"><ChoiceLabel choice={c} system={measurementSystem} /></span>
                         <span className="order-last flex min-w-0 basis-full flex-col gap-1 sm:order-none sm:basis-0 sm:flex-1">
                           <span className="flex flex-wrap items-center gap-2">
                             <KindChips kinds={c.kinds} />
@@ -226,7 +239,7 @@ export function ScaleSuggestion({ analysis, onApply, onCheckDimension, onCalibra
                         className="rounded border border-border px-2 py-0.5 font-medium tabular-nums hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
                         onClick={() => apply(c)}
                       >
-                        {c.label}
+                        <ChoiceLabel choice={c} system={measurementSystem} />
                       </button>
                       <KindChips kinds={c.kinds} />
                     </li>

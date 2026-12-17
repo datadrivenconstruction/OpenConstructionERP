@@ -9734,6 +9734,7 @@ export default function TakeoffViewerModule({
                 onCheckDimension={isCalibrated ? () => { setScaleCheckMode(true); setSettingScale(true); setScalePoints([]); } : undefined}
                 onCalibrateManually={handleStartCalibration}
                 onHighlight={setScaleHighlight}
+                measurementSystem={measurementSystem}
                 hideAiRead={aiScaleOpen}
               />
             )}
