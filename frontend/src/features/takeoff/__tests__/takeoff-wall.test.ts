@@ -267,9 +267,14 @@ describe('create position form', () => {
     expect(positionQuantityFor(wall, 'metric')).toBe(23);
     expect(positionUnitFor(wall, 'imperial')).toBe('ft2');
     expect(positionQuantityFor(wall, 'imperial')).toBeCloseTo(23 * 10.7639, 3);
-    // A plain count stays in pcs in either system.
+    // A count is "each" on an imperial bill, pieces on a metric one.
     const count = mk({ type: 'count', value: 4, unit: 'pcs' });
-    expect(positionUnitFor(count, 'imperial')).toBe('pcs');
+    expect(positionUnitFor(count, 'metric')).toBe('pcs');
+    expect(positionUnitFor(count, 'imperial')).toBe('ea');
     expect(positionQuantityFor(count, 'imperial')).toBe(4);
+    // A volume is bought by the cubic yard: 7.0151 m3 = 9.1754 cu yd.
+    const volume = mk({ type: 'volume', value: 7.0151, unit: 'm\u00B3' });
+    expect(positionUnitFor(volume, 'imperial')).toBe('yd3');
+    expect(positionQuantityFor(volume, 'imperial')).toBeCloseTo(9.1754, 4);
   });
 });

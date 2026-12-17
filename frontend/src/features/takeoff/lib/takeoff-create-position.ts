@@ -80,13 +80,28 @@ export function canonicalReportedUnit(m: Measurement): string {
 export function positionUnitFor(m: Measurement, system: MeasurementSystem): string {
   const metric = canonicalReportedUnit(m);
   if (system !== 'imperial' || !metric) return metric;
+  const special = IMPERIAL_BILL_UNITS[metric];
+  if (special) return special.unit;
   return convertUnit(0, metric, 'imperial').unit || metric;
 }
+
+/** Imperial bill units that differ from the plain conversion: volumes are bought
+ *  by the cubic yard, pieces are counted "each". */
+const IMPERIAL_BILL_UNITS: Record<string, { unit: string; factor: number }> = {
+  m3: { unit: 'yd3', factor: 1 / 0.764554857984 },
+  pcs: { unit: 'ea', factor: 1 },
+};
 
 /** Quantity preview in the position's unit, rounded to 4 decimals like the bill. */
 export function positionQuantityFor(m: Measurement, system: MeasurementSystem): number {
   const metric = reportedMagnitude(m);
+  const unit = canonicalReportedUnit(m);
+  const special = IMPERIAL_BILL_UNITS[unit];
   const value =
-    system === 'imperial' ? convertUnit(metric, canonicalReportedUnit(m), 'imperial').value : metric;
+    system !== 'imperial'
+      ? metric
+      : special
+        ? metric * special.factor
+        : convertUnit(metric, unit, 'imperial').value;
   return Math.round(value * 1e4) / 1e4;
 }

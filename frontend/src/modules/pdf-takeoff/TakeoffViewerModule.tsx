@@ -122,6 +122,7 @@ import {
   toMeters,
   fromMeters,
   cutHole,
+  formatFeetInches,
 } from './data/scale-helpers';
 import {
   type PageScales,
@@ -176,9 +177,10 @@ import {
   type TextMatch,
 } from '../../features/takeoff/lib/takeoff-textsearch';
 import {
-  ANNOTATION_TYPES,
   computeGroupSummaries,
-  formatGroupTotal,
+  legendTotalsText,
+  unitTotals,
+  type UnitTotal,
 } from '../../features/takeoff/lib/takeoff-groups';
 import {
   formatCountQuantity,
@@ -3439,6 +3441,9 @@ export default function TakeoffViewerModule({
     setMeasurements((prev) => [...prev, newMeasurement]);
     setShowVolumeDepthInput(false);
     setPendingVolumePoints([]);
+    // A volume is a one-off with a dialog: hand back the select tool so the next click does not start another.
+    setActiveTool('select');
+    setSelectedMeasurementId(newMeasurement.id);
   }, [volumeDepthValue, pendingVolumePoints, scale, currentPage, pushUndo, nextAnnotation, activeGroup, measurementSystem]);
 
   /** Right-click: finish an in-progress polyline / area / volume / cloud
@@ -6047,27 +6052,79 @@ export default function TakeoffViewerModule({
     if (!selectedBoqId || committedOnly(measurements).length === 0) return;
     setIsExporting(true);
     try {
+      // Screen order, not array order, so the bill reads in the order the user
+      // sees. Each synced measurement goes through the same server route as the
+      // per-row "Create position & link": unit in the project's system, quantity
+      // folded server-side, link written in the same transaction.
+      const exportableMeasurements = committedOnly(orderedMeasurements).filter(
+        (m) => !isAnnotationType(m.type) && !m.isDeduction && !m.linkedPositionId,
+      );
+      const links = new Map<string, { id: string; ordinal: string; boq_id: string; description: string; version?: number }>();
       let ordinalCounter = 1;
-      // Screen order, not array order: `ordinalCounter` numbers the BOQ
-      // positions as it walks, so reading from the raw array would hand the
-      // bill an ordering the user never saw after they reordered rows.
-      const exportableMeasurements = committedOnly(orderedMeasurements).filter((m) => !isAnnotationType(m.type));
+      let failed = 0;
       for (const m of exportableMeasurements) {
-        const unitMap: Record<string, string> = { m: 'm', 'm\u00B2': 'm2', 'm\u00B3': 'm3', pcs: 'pcs' };
-        const posData: CreatePositionData = {
-          boq_id: selectedBoqId,
-          ordinal: `TK.${String(ordinalCounter++).padStart(3, '0')}`,
-          description: m.annotation || `${m.type}: ${m.label}`,
-          // Reported unit + quantity (wall area, wastage, multiplier), the
-          // same figure the ledger shows, not the raw drawn geometry.
-          unit: unitMap[effectiveUnit(m)] ?? effectiveUnit(m),
-          quantity: boqQuantity(reportedMagnitude(m)),
-          unit_rate: 0,
-        };
-        await boqApi.addPosition(posData);
+        const unit = positionUnitFor(m, measurementSystem);
+        const description = m.annotation || `${m.type}: ${m.label}`;
+        try {
+          if (m.serverId) {
+            const result = await takeoffApi.createBoqPosition(m.serverId, { boq_id: selectedBoqId, description, unit });
+            links.set(m.id, {
+              id: result.position_id,
+              ordinal: result.ordinal,
+              boq_id: result.boq_id,
+              description: result.description,
+              version: result.measurement?.version,
+            });
+          } else {
+            const pos = await boqApi.addPosition({
+              boq_id: selectedBoqId,
+              ordinal: `TK.${String(ordinalCounter++).padStart(3, '0')}`,
+              description,
+              unit,
+              quantity: boqQuantity(positionQuantityFor(m, measurementSystem)),
+              unit_rate: 0,
+            } as CreatePositionData);
+            links.set(m.id, { id: pos.id, ordinal: pos.ordinal, boq_id: pos.boq_id, description: pos.description });
+          }
+        } catch {
+          failed += 1;
+        }
       }
-      addToast({ type: 'success', title: t('takeoff.added_to_boq_success', { defaultValue: 'Measurements exported to BOQ' }) });
-      setShowExportDialog(false);
+      setMeasurements((prev) => prev.map((m) => {
+        const link = links.get(m.id);
+        if (!link) return m;
+        return {
+          ...m,
+          linkedPositionId: link.id,
+          linkedPositionOrdinal: link.ordinal,
+          linkedBoqId: link.boq_id,
+          linkedPositionLabel: link.description,
+          // The server bumped the row version with the link; adopt it so the next autosave is not refused.
+          ...(link.version !== undefined ? { version: link.version } : {}),
+        };
+      }));
+      queryClient.invalidateQueries({ queryKey: ['boq', selectedBoqId] });
+      queryClient.invalidateQueries({ queryKey: ['all-boqs'] });
+      queryClient.invalidateQueries({ queryKey: ['takeoff-linked-boq'] });
+      if (failed > 0) {
+        addToast({
+          type: 'warning',
+          title: t('takeoff.export_partial', {
+            defaultValue: '{{done}} exported and linked, {{failed}} failed',
+            done: links.size,
+            failed,
+          }),
+        });
+      } else {
+        addToast({
+          type: 'success',
+          title: t('takeoff.export_linked_success', {
+            defaultValue: '{{count}} measurements exported and linked',
+            count: links.size,
+          }),
+        });
+        setShowExportDialog(false);
+      }
     } catch (err) {
       addToast({
         type: 'error',
@@ -6078,7 +6135,27 @@ export default function TakeoffViewerModule({
       setIsExporting(false);
     }
     // As in the CSV handler, `measurements` stays for the length guard above.
-  }, [selectedBoqId, measurements, orderedMeasurements, addToast, t]);
+  }, [selectedBoqId, measurements, orderedMeasurements, measurementSystem, queryClient, addToast, t]);
+
+  /** Create a bid schedule (BOQ) in the selected project right from the export dialog. */
+  const [newExportBoqName, setNewExportBoqName] = useState<string | null>(null);
+  const handleCreateExportBoq = useCallback(async () => {
+    const name = (newExportBoqName ?? '').trim();
+    if (!selectedProjectId || !name) return;
+    try {
+      const boq = await boqApi.create({ project_id: selectedProjectId, name });
+      setExportBoqs((prev) => [...prev, { id: boq.id, name: boq.name }]);
+      setSelectedBoqId(boq.id);
+      setNewExportBoqName(null);
+      queryClient.invalidateQueries({ queryKey: ['all-boqs'] });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: t('takeoff.create_boq_failed', { defaultValue: 'Could not create the bill' }),
+        message: err instanceof Error ? err.message : '',
+      });
+    }
+  }, [newExportBoqName, selectedProjectId, queryClient, addToast, t]);
 
   const clearAll = useCallback(() => {
     // Queue a server-side delete for every synced row before wiping state
@@ -6305,12 +6382,16 @@ export default function TakeoffViewerModule({
       // link WITHOUT pushing (a factored quantity is a deliberate manual figure,
       // like a hand-typed quantity); with no factor keep the server push,
       // byte-identical to before this wave.
+      let linkedVersion: number | undefined;
       if (measurement.serverId) {
         // ``serverPush=false`` (the "update bill" proposal): the person confirmed
         // the figure on screen, so the server must not re-copy a stored value
         // that a still-pending geometry PATCH has not reached yet.
         const pushQuantity = serverPush && !hasQuantityFactor(measurement);
-        try { await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity }); } catch { /* non-critical */ }
+        try {
+          const linked = await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity });
+          linkedVersion = linked?.version;
+        } catch { /* non-critical */ }
       }
 
       // Update local measurement so the badge appears immediately.
@@ -6322,6 +6403,8 @@ export default function TakeoffViewerModule({
               linkedPositionOrdinal: position.ordinal,
               linkedBoqId: position.boq_id,
               linkedPositionLabel: position.description,
+              // The link bumped the server row version; adopt it so autosave does not hit a 409.
+              ...(linkedVersion !== undefined ? { version: linkedVersion } : {}),
             }
           : m,
       ));
@@ -6388,6 +6471,20 @@ export default function TakeoffViewerModule({
       staleTime: 30_000,
     })),
   });
+  // The server moves a linked position when its measurement changes (after the
+  // autosave lands); refetch the bill a little later so the panel shows it.
+  const linkedQuantitySignature = measurements
+    .filter((m) => m.linkedPositionId)
+    .map((m) => `${m.id}:${reportedMagnitude(m).toFixed(4)}`)
+    .join('|');
+  useEffect(() => {
+    if (!linkedQuantitySignature) return;
+    const timer = window.setTimeout(() => {
+      queryClient.invalidateQueries({ queryKey: ['takeoff-linked-boq'] });
+      queryClient.invalidateQueries({ queryKey: ['boq'] });
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [linkedQuantitySignature, queryClient]);
   // Plain computation, not a memo: the query list changes length with the BOQ set.
   const linkSummary = (() => {
     const linkedBoqData = linkedBoqQueries.map((q) => q.data);
@@ -6478,6 +6575,7 @@ export default function TakeoffViewerModule({
       let created: { id: string; ordinal: string; boq_id: string; description: string };
       let quantity: number;
       let unit: string;
+      let createdVersion: number | undefined;
       if (measurement.serverId) {
         // Flush the reported-quantity inputs so the server folds what is on
         // screen. Explicit nulls clear a reset value (the server merges).
@@ -6506,6 +6604,7 @@ export default function TakeoffViewerModule({
         };
         quantity = result.quantity;
         unit = result.unit;
+        createdVersion = result.measurement?.version;
       } else {
         // Local-only drawing: no server row to link, so create the position
         // client-side with the same reported quantity, in the chosen section.
@@ -6543,6 +6642,7 @@ export default function TakeoffViewerModule({
               linkedPositionOrdinal: created.ordinal,
               linkedBoqId: created.boq_id,
               linkedPositionLabel: created.description,
+              ...(createdVersion !== undefined ? { version: createdVersion } : {}),
             }
           : m,
       ));
@@ -8262,9 +8362,12 @@ export default function TakeoffViewerModule({
                           key={`${selectedMeasurement.id}:${selectedMeasurement.depth ?? ''}:${measurementSystem}`}
                           type="text"
                           defaultValue={
-                            selectedMeasurement.depth != null
-                              ? formatQuantity(selectedMeasurement.depth, 'm', measurementSystem)
-                              : ''
+                            selectedMeasurement.depth == null
+                              ? ''
+                              : measurementSystem === 'imperial'
+                                // Feet-inches (0'-8"), which the field reads back, not 0.666667 ft.
+                                ? formatFeetInches(selectedMeasurement.depth)
+                                : formatQuantity(selectedMeasurement.depth, 'm', measurementSystem)
                           }
                           placeholder={measurementSystem === 'imperial' ? '8"' : '20 cm'}
                           onBlur={(e) => {
@@ -9994,7 +10097,7 @@ export default function TakeoffViewerModule({
                       // Proposals never make a legend row or add to its total.
                       for (const m of committedOnly(pageMeasurements)) allGroupsOnPage.add(m.group || 'General');
                       const visible = new Map(legendSummaries.map((s) => [s.name, s]));
-                      const rows: Array<{ name: string; color: string; count: number; total: number; unit: string; isCount: boolean; hidden: boolean }> = [];
+                      const rows: Array<{ name: string; color: string; count: number; totals: UnitTotal[]; hidden: boolean }> = [];
                       for (const name of Array.from(allGroupsOnPage).sort()) {
                         // Derive hidden from hiddenGroups directly, never from a
                         // group's absence in the summaries: a visible group whose
@@ -10007,7 +10110,7 @@ export default function TakeoffViewerModule({
                         if (!groupHidden && summary) {
                           // Visible group with visible measurements: the summary
                           // already excludes hidden groups and hidden measurements.
-                          rows.push({ ...summary, hidden: false });
+                          rows.push({ name: summary.name, color: summary.color, count: summary.count, totals: summary.totals, hidden: false });
                         } else {
                           // A hidden group shows its full content (dimmed) so it
                           // can be restored; a visible-but-all-hidden group reads
@@ -10018,16 +10121,11 @@ export default function TakeoffViewerModule({
                               (m.group || 'General') === name &&
                               (groupHidden || !hiddenMeasurements.has(m.id)),
                           );
-                          const quantifiable = items.filter((it) => !ANNOTATION_TYPES.has(it.type));
                           rows.push({
                             name,
                             color: groupColorMap[name] || '#3B82F6',
                             count: items.length,
-                            total: items.reduce((s, it) => s + it.value, 0),
-                            unit: items.find((it) => it.unit)?.unit ?? '',
-                            isCount:
-                              quantifiable.length > 0 &&
-                              quantifiable.every((it) => it.type === 'count'),
+                            totals: unitTotals(items),
                             hidden: groupHidden,
                           });
                         }
@@ -10060,17 +10158,7 @@ export default function TakeoffViewerModule({
                             {row.count}
                           </span>
                           <span className="text-2xs font-mono text-content-secondary tabular-nums min-w-0">
-                            {(() => {
-                              const d = convertQuantity(row.total, row.unit, measurementSystem);
-                              // Count-only groups render whole pieces (K-14);
-                              // the unit takes the locale's trade code (de: Stk).
-                              return formatGroupTotal(
-                                d.value,
-                                localizedUnitCode(d.unit, i18n.language),
-                                undefined,
-                                row.isCount,
-                              );
-                            })()}
+                            {legendTotalsText(row.totals, measurementSystem, i18n.language)}
                           </span>
                           {row.hidden
                             ? <EyeOff size={10} className="text-content-tertiary shrink-0" />
@@ -11584,8 +11672,8 @@ export default function TakeoffViewerModule({
             <div className="flex items-center gap-2 mb-4">
               <input
                 type="text"
-                inputMode="decimal"
                 value={volumeDepthValue}
+                placeholder={measurementSystem === 'imperial' ? `8" / 8 in / 0'-8"` : '20 cm / 0.2 m'}
                 onChange={(e) => setVolumeDepthValue(e.target.value)}
                 className="oe-input flex-1"
                 aria-label={t('takeoff_viewer.volume_depth_title', { defaultValue: 'Enter Depth for Volume' })}
@@ -11665,6 +11753,34 @@ export default function TakeoffViewerModule({
                     <option key={b.id} value={b.id}>{b.name}</option>
                   ))}
                 </select>
+                {selectedProjectId && (newExportBoqName === null ? (
+                  <button
+                    type="button"
+                    onClick={() => setNewExportBoqName(t('takeoff.new_boq_default_name', { defaultValue: 'Bid schedule' }))}
+                    className="mt-1.5 text-xs text-oe-blue hover:underline"
+                  >
+                    {t('takeoff.new_boq', { defaultValue: '+ New bid schedule' })}
+                  </button>
+                ) : (
+                  <div className="mt-1.5 flex gap-1.5">
+                    <input
+                      autoFocus
+                      value={newExportBoqName}
+                      onChange={(e) => setNewExportBoqName(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') void handleCreateExportBoq(); if (e.key === 'Escape') setNewExportBoqName(null); }}
+                      aria-label={t('takeoff.new_boq_name', { defaultValue: 'Name of the new bid schedule' })}
+                      className="oe-input flex-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleCreateExportBoq()}
+                      disabled={!newExportBoqName.trim()}
+                      className="px-2 py-1 rounded-lg bg-oe-blue text-white text-xs font-medium disabled:opacity-50"
+                    >
+                      {t('common.create', { defaultValue: 'Create' })}
+                    </button>
+                  </div>
+                ))}
               </div>
             </div>
 

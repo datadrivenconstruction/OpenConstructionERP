@@ -50,6 +50,14 @@ describe('linkedQuantityDrift', () => {
     expect(linkedQuantityDrift(m, [{ id: 'p1', quantity: '27.71004', unit: 'm2' }], [m])).toBeNull();
   });
 
+  it('is silent right after an imperial link, one unit of the last place apart', () => {
+    // 34.5232 m2 lawn; the server wrote 371.6043 ft2, the client float says 371.6042..371.6044.
+    const m = mk({ type: 'area', value: 34.5232, unit: 'm\u00B2' });
+    expect(linkedQuantityDrift(m, [{ id: 'p1', quantity: '371.6043', unit: 'ft2' }], [m])).toBeNull();
+    expect(linkedQuantityDrift(m, [{ id: 'p1', quantity: '371.6044', unit: 'ft2' }], [m])).toBeNull();
+    expect(linkedQuantityDrift(m, [{ id: 'p1', quantity: '371.6100', unit: 'ft2' }], [m])).not.toBeNull();
+  });
+
   it('restates the measured figure in the position unit', () => {
     const m = mk({ value: 10, wallHeight: 2.5 }); // 25 m2 = 269.0975 ft2
     const drift = linkedQuantityDrift(m, [{ id: 'p1', quantity: 200, unit: 'ft2' }], [m]);
