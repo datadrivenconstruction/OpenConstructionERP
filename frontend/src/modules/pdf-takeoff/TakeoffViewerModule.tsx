@@ -2,6 +2,7 @@
 // CAD2DATA Pipeline · PDF Takeoff Module
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 // DDC-CWICR-OE-2026
+import { placeToolbarPopover } from '@/features/takeoff/lib/takeoff-popover';
 import { useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PresenceAvatars } from '@/features/collab_locks/PresenceAvatars';
@@ -6559,6 +6560,37 @@ export default function TakeoffViewerModule({
       });
     };
     document.addEventListener('mousedown', onDown);
+  // Toolbar menus: fixed position inside the viewer card so a wrapped toolbar
+  // never pushes a panel under a sidebar or past the card's clipping edge.
+  useEffect(() => {
+    const SELECTOR = '.takeoff-toolbar details[data-tb-menu], .takeoff-toolbar details[data-testid="page-jump"]';
+    const place = (d: HTMLDetailsElement) => {
+      const panel = d.querySelector<HTMLElement>(':scope > div');
+      const summary = d.querySelector<HTMLElement>(':scope > summary');
+      const card = d.closest('.takeoff-toolbar')?.parentElement;
+      if (!panel || !summary || !card) return;
+      if (!d.open) {
+        panel.style.cssText = '';
+        return;
+      }
+      Object.assign(panel.style, { position: 'fixed', right: 'auto', zIndex: '60', overflowY: 'auto', maxHeight: '' });
+      const r = panel.getBoundingClientRect();
+      const at = placeToolbarPopover(summary.getBoundingClientRect(), { width: r.width, height: r.height }, card.getBoundingClientRect(), window.innerHeight);
+      Object.assign(panel.style, { left: `${at.left}px`, top: `${at.top}px`, maxHeight: `${at.maxHeight}px` });
+    };
+    const onToggle = (e: Event) => {
+      const d = e.target;
+      if (d instanceof HTMLDetailsElement && d.matches(SELECTOR)) place(d);
+    };
+    const replaceOpen = () => document.querySelectorAll<HTMLDetailsElement>(`${SELECTOR.replace(/details\[/g, 'details[open][')}`).forEach(place);
+    document.addEventListener('toggle', onToggle, true);
+    window.addEventListener('resize', replaceOpen);
+    return () => {
+      document.removeEventListener('toggle', onToggle, true);
+      window.removeEventListener('resize', replaceOpen);
+    };
+  }, []);
+
     return () => document.removeEventListener('mousedown', onDown);
   }, []);
 
