@@ -1586,6 +1586,18 @@ def _build_pdf_revision_narrative(
     )
 
 
+def _file_sha256(path: Path, content: bytes | None) -> str:
+    """Digest of the PDF: from memory when the bytes are there, else read from disk in chunks (streamed upload)."""
+    digest = hashlib.sha256()
+    if content is not None:
+        digest.update(content)
+        return digest.hexdigest()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 class TakeoffService:
     """Business logic for takeoff operations."""
 
@@ -1912,7 +1924,7 @@ class TakeoffService:
             "pages_without_text": no_text_count,
             "pages_without_text_list": pages_without_text,
             # Identity of the file bytes: lets a re-upload of the same issue be recognised as a duplicate.
-            "content_sha256": hashlib.sha256(content).hexdigest(),
+            "content_sha256": _file_sha256(file_path, content),
         }
         if parse_degraded:
             # Surfaced so the UI / an operator can offer a re-process action and
