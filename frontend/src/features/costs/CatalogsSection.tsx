@@ -10,6 +10,7 @@
 // Per-catalog actions: edit (rename / description / currency), export to
 // Excel, delete (with an explicit keep-items vs delete-items choice).
 
+import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -578,11 +579,16 @@ export function CatalogsSection({
         </span>
 
         {sorted.length === 0 && (
+          <>
           <span className="text-xs text-content-tertiary">
             {t('costs_catalogs.empty_hint', {
               defaultValue: 'No catalogs yet. Create one to group your own rates, or import a file into a new catalog.',
             })}
           </span>
+          <Link to="/catalog" className="text-xs font-medium text-oe-blue hover:underline" data-testid="costs-own-resources-link">
+            {t('costs_catalogs.own_resources_link', { defaultValue: 'Your own resources and prices are in Resource catalog' })}
+          </Link>
+          </>
         )}
 
         {sorted.map((catalog) => {

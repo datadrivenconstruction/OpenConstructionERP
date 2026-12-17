@@ -82,7 +82,7 @@ import {
 } from './api';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildChangeordersInsights } from './changeordersInsights';
-import { getNumberLocale } from '@/stores/usePreferencesStore';
+import { getNumberLocale, usePreferencesStore } from '@/stores/usePreferencesStore';
 import { CostLinePicker } from '@/features/costmodel/CostLinePicker';
 import { AccountChooser, overrideReason } from '@/features/costmodel/AccountChooser';
 import { OverrideReasonDialog } from '@/features/costmodel/OverrideReasonDialog';
@@ -624,6 +624,7 @@ function AddItemDialog({
   const [origRate, setOrigRate] = useState(0);
   const [newRate, setNewRate] = useState(0);
   const [unit, setUnit] = useState('');
+  const imperial = usePreferencesStore((st) => st.measurementSystem) === 'imperial';
   // CONN-45: provenance of a picked BOQ position, stamped onto item metadata
   // so the change order line stays traceable back to the estimate it amends.
   const [boqSource, setBoqSource] = useState<BoqPositionPick | null>(null);
@@ -800,7 +801,11 @@ function AddItemDialog({
             id="item-unit"
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            placeholder={t('changeorders.unit_placeholder', { defaultValue: 'm2, m3, pcs...' })}
+            placeholder={
+              imperial
+                ? t('changeorders.unit_placeholder_imperial', { defaultValue: 'sq ft, cu yd, ea...' })
+                : t('changeorders.unit_placeholder', { defaultValue: 'm2, m3, pcs...' })
+            }
             className={`oe-input-lg ${fieldCls}`}
           />
         </WideModalField>

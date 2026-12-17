@@ -48,7 +48,7 @@ export function PunchContractAssignment({ item, onSaved }: { item: PunchItem; on
   const mutation = useMutation({
     mutationFn: (contractId: string | null) => updatePunchItem(item.id, { contract_id: contractId }),
     onSuccess: async () => { await onSaved(); },
-    onError: (error: Error) => toast({ type: 'error', title: t('common.error'), message: error.message }),
+    onError: (error: Error) => toast({ type: 'error', title: t('punch.contract_save_failed', { defaultValue: 'Could not save the contract link' }), message: error.message }),
   });
   return <PunchContractField projectId={item.project_id} value={item.contract_id ?? null}
     disabled={!canEdit || mutation.isPending} onChange={value => mutation.mutate(value)} />;

@@ -48,7 +48,7 @@ export function EstimateCheckBadge({ boqId, onJumpToPosition }: EstimateCheckBad
         {warning === 0 && suspect === 0 ? (
           <span className="inline-flex items-center gap-1.5">
             <span className={clsx('h-2 w-2 rounded-full', DOT_CLASS.normal)} />
-            {tx(t, 'estimate_checks.badge_ok')}
+            {data.kpis.length === 0 ? tx(t, 'estimate_checks.badge_empty') : tx(t, 'estimate_checks.badge_ok')}
           </span>
         ) : (
           <>
