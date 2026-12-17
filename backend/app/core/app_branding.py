@@ -83,6 +83,8 @@ DEFAULT_BRANDING: dict[str, Any] = {
     "show_logo_edit": True,
     #: Whether the company name is written next to an uploaded logo.
     "show_company_name": False,
+    #: Whether links to the public community page are shown (off for white-label instances).
+    "show_community_links": True,
     "appearance": None,
 }
 
@@ -178,6 +180,7 @@ def sanitise(data: Any) -> dict[str, Any]:
         "company_name": name,
         "show_logo_edit": data.get("show_logo_edit") is not False,
         "show_company_name": data.get("show_company_name") is True,
+        "show_community_links": data.get("show_community_links") is not False,
         "appearance": sanitise_appearance(data.get("appearance")),
     }
 

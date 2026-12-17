@@ -3153,6 +3153,7 @@
       "files": [
         "__init__.py",
         "ai_client.py",
+        "assistant_settings.py",
         "data_paths.py",
         "manifest.py",
         "models.py",
@@ -3440,6 +3441,38 @@
               "annotation": "Mapped[float | None]",
               "sql_type": "Float",
               "nullable": true
+            },
+            {
+              "name": "updated_by",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "AIAssistantSettings",
+          "tablename": "oe_ai_assistant_settings",
+          "docstring": "Company behaviour of the document chat and the AI takeoff (one row, ``scope='default'``).\n\n``config`` holds the two blocks (``document_chat``, ``ai_takeoff``) as a document so the\nshape can grow without a migration; ``history`` keeps earlier versions for undo.",
+          "columns": [
+            {
+              "name": "scope",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "config",
+              "annotation": "Mapped[dict[str, Any]]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "history",
+              "annotation": "Mapped[list[Any]]",
+              "sql_type": "JSON",
+              "nullable": false
             },
             {
               "name": "updated_by",
@@ -24151,6 +24184,11 @@
               "default": "''"
             },
             {
+              "name": "unit_label",
+              "type": "str",
+              "default": "''"
+            },
+            {
               "name": "quantity",
               "type": "Decimal18_4"
             },
@@ -32026,6 +32064,11 @@
           "path": "/boqs/{boq_id}/export/bc3",
           "handler": "export_boq_bc3",
           "request_schema": "BOQService"
+        },
+        {
+          "method": "GET",
+          "path": "/boqs/{boq_id}/export/source-workbook/available/",
+          "handler": "boq_source_workbook_available"
         },
         {
           "method": "GET",
@@ -133746,6 +133789,9 @@
         "actions/_common.py",
         "actions/_doc.py",
         "actions/_members.py",
+        "actions/_settings_intent.py",
+        "actions/ai_settings_update.py",
+        "actions/assembly_create.py",
         "actions/base.py",
         "actions/bim_sum_to_boq.py",
         "actions/boq_add_markup.py",
@@ -133766,6 +133812,7 @@
         "actions/service.py",
         "actions/takeoff_add_measurement.py",
         "actions/takeoff_propose_shapes.py",
+        "actions/takeoff_set_page_scale.py",
         "actions/task_create.py",
         "context_providers.py",
         "data_paths.py",
@@ -134412,6 +134459,11 @@
             {
               "name": "document_version",
               "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "message_count",
+              "type": "int | None",
               "default": "None"
             },
             {
@@ -135361,9 +135413,11 @@
       ],
       "import_dependencies": [
         "ai",
+        "assemblies",
         "bid_management",
         "bim_hub",
         "boq",
+        "catalog",
         "changeorders",
         "costs",
         "design",
@@ -210340,6 +210394,7 @@
         "contracts",
         "doc_templates",
         "estimate_basis",
+        "finance",
         "progress",
         "projects",
         "schedule",
@@ -247547,6 +247602,11 @@
           "method": "GET",
           "path": "/unit-system-default",
           "handler": "unit_system_default"
+        },
+        {
+          "method": "GET",
+          "path": "/subdivisions",
+          "handler": "project_subdivisions"
         },
         {
           "method": "POST",
@@ -339763,10 +339823,13 @@
       "files": [
         "__init__.py",
         "ai_benchmark.py",
+        "ai_candidate_filter.py",
         "ai_pipeline.py",
         "ai_pipeline_router.py",
         "ai_pipeline_service.py",
         "ai_profiles.py",
+        "ai_run_config.py",
+        "ai_trade_profiles.py",
         "carry_over.py",
         "data_paths.py",
         "dedup.py",
@@ -339774,6 +339837,7 @@
         "export_model.py",
         "export_pdf.py",
         "export_xlsx.py",
+        "hatch_regions.py",
         "import_cache.py",
         "io_export_service.py",
         "io_import_service.py",
@@ -339796,6 +339860,7 @@
         "permissions.py",
         "plan_read.py",
         "qty_parse.py",
+        "quantity_notes.py",
         "raster_recognize.py",
         "recognize.py",
         "repository.py",
@@ -339809,6 +339874,7 @@
         "router.py",
         "scale_detect.py",
         "scale_math.py",
+        "scale_vision.py",
         "schedules/__init__.py",
         "schedules/classify.py",
         "schedules/dims.py",
@@ -339828,6 +339894,7 @@
         "seed.py",
         "service.py",
         "table_import.py",
+        "tag_counts.py",
         "text_analyze.py",
         "validators.py",
         "vector/__init__.py",
@@ -340600,6 +340667,13 @@
           "request_schema": "TakeoffService"
         },
         {
+          "method": "POST",
+          "path": "/documents/{doc_id}/tag-counts/",
+          "handler": "tag_counts",
+          "response_model": "TagCountsResponse",
+          "request_schema": "UploadFile | None"
+        },
+        {
           "method": "GET",
           "path": "/documents/{doc_id}/proposals/",
           "handler": "list_proposals",
@@ -340774,6 +340848,13 @@
           "handler": "create_boq_position_from_measurement",
           "response_model": "CreateBoqPositionFromMeasurementResponse",
           "request_schema": "CreateBoqPositionFromMeasurementRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/documents/{doc_id}/quantity-notes/",
+          "handler": "quantity_notes",
+          "response_model": "QuantityNotesResponse",
+          "request_schema": "TakeoffService"
         }
       ],
       "schemas": [
@@ -341030,6 +341111,28 @@
           ]
         },
         {
+          "class_name": "SimilarSymbolsOtherPage",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Hits of the clicked symbol on another page, stored as one proposal there.",
+          "fields": [
+            {
+              "name": "page",
+              "type": "int"
+            },
+            {
+              "name": "count",
+              "type": "int"
+            },
+            {
+              "name": "measurement_id",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
           "class_name": "SimilarSymbolsResponse",
           "bases": [
             "BaseModel"
@@ -341058,6 +341161,155 @@
               "name": "measurement_id",
               "type": "str | None",
               "default": "None"
+            },
+            {
+              "name": "other_pages",
+              "type": "list[SimilarSymbolsOtherPage]"
+            },
+            {
+              "name": "truncated",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "TagPosition",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "page",
+              "type": "int"
+            },
+            {
+              "name": "x",
+              "type": "float"
+            },
+            {
+              "name": "y",
+              "type": "float"
+            }
+          ]
+        },
+        {
+          "class_name": "TagCountEntry",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Occurrences of one text tag; ``measurement_ids`` are the stored proposals.",
+          "fields": [
+            {
+              "name": "tag",
+              "type": "str"
+            },
+            {
+              "name": "count",
+              "type": "int"
+            },
+            {
+              "name": "positions",
+              "type": "list[TagPosition]"
+            },
+            {
+              "name": "measurement_ids",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "ScheduleRowOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "quantity",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "description",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "ReconciliationRow",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Drawing count vs schedule quantity for one code.\n\n``status`` is ``match``, ``over``, ``under``, ``not_on_drawing``,\n``not_in_schedule`` or ``no_schedule_qty``. Quantities are decimal strings.",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "drawing_count",
+              "type": "int"
+            },
+            {
+              "name": "schedule_quantity",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "difference",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "TagCountsResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Result of a text-tag count with optional schedule reconciliation.",
+          "fields": [
+            {
+              "name": "tags",
+              "type": "list[TagCountEntry]"
+            },
+            {
+              "name": "total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "pages_searched",
+              "type": "list[int]"
+            },
+            {
+              "name": "truncated",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "schedule",
+              "type": "list[ScheduleRowOut]"
+            },
+            {
+              "name": "reconciliation",
+              "type": "list[ReconciliationRow]"
             }
           ]
         },
@@ -341213,6 +341465,15 @@
               "name": "decision",
               "type": "ScaleDecisionOut | None",
               "default": "None"
+            },
+            {
+              "name": "vision",
+              "type": "dict[str, Any] | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "list[str]"
             }
           ]
         },
@@ -341674,6 +341935,21 @@
               "name": "is_deduction",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "source",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "review_status",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "confidence",
+              "type": "float | None",
+              "default": "None"
             },
             {
               "name": "metadata",
@@ -342220,6 +342496,11 @@
               "description": "Unit to state the position in (e.g. ft2 for an imperial bill). The reported quantity is converted into it; None keeps the measurement's own unit."
             },
             {
+              "name": "quantity_basis",
+              "type": "Literal['area', 'volume', 'perimeter'] | None",
+              "description": "Which quantity of an area or volume measurement goes into the position. None = the measurement's stored choice, else derived from ``unit`` (a volume unit sends the volume)."
+            },
+            {
               "name": "cost_item_id",
               "type": "UUID | None",
               "description": "Cost database item to price the position from"
@@ -342701,6 +342982,97 @@
               "name": "reason",
               "type": "str | None",
               "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "QuantityNoteResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A ``<number> <unit>`` note printed on a sheet, with the text beside it.",
+          "fields": [
+            {
+              "name": "page",
+              "type": "int"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            },
+            {
+              "name": "quantity",
+              "type": "float"
+            },
+            {
+              "name": "unit",
+              "type": "str",
+              "description": "Platform unit code (m2, ft2, m, ft, m3, yd3, pcs)"
+            },
+            {
+              "name": "kind",
+              "type": "str",
+              "description": "area | length | volume | count"
+            },
+            {
+              "name": "si_value",
+              "type": "float",
+              "description": "Quantity in m, m2, m3 or pieces, for comparison with measurements"
+            },
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "bbox",
+              "type": "list[float]",
+              "description": "[x0, y0, x1, y1] in displayed page points, top-left origin"
+            },
+            {
+              "name": "confidence",
+              "type": "float"
+            }
+          ]
+        },
+        {
+          "class_name": "QuantityNotesPage",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "page",
+              "type": "int"
+            },
+            {
+              "name": "width",
+              "type": "float"
+            },
+            {
+              "name": "height",
+              "type": "float"
+            },
+            {
+              "name": "notes",
+              "type": "list[QuantityNoteResponse]"
+            }
+          ]
+        },
+        {
+          "class_name": "QuantityNotesResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "document_id",
+              "type": "str"
+            },
+            {
+              "name": "pages",
+              "type": "list[QuantityNotesPage]"
             }
           ]
         }
@@ -349086,7 +349458,7 @@
           "path": "/bids/{bid_id}/bid-link/",
           "handler": "create_link_for_bid",
           "response_model": "BidInvitationCreated",
-          "request_schema": "TenderingService"
+          "request_schema": "Request"
         },
         {
           "method": "GET",
@@ -349164,7 +349536,7 @@
           "path": "/packages/{package_id}/distribute/",
           "handler": "distribute_package",
           "response_model": "DistributeResponse",
-          "request_schema": "TenderingService"
+          "request_schema": "Request"
         },
         {
           "method": "GET",
@@ -349178,7 +349550,7 @@
           "path": "/packages/{package_id}/recipients/{recipient_id}/bid-link/",
           "handler": "create_bid_link",
           "response_model": "BidInvitationCreated",
-          "request_schema": "TenderingService"
+          "request_schema": "Request"
         },
         {
           "method": "POST",
@@ -350116,6 +350488,11 @@
             },
             {
               "name": "unit",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "unit_label",
               "type": "str",
               "default": "''"
             },
@@ -351756,6 +352133,16 @@
             {
               "name": "unit_rate",
               "type": "FiniteDecimal"
+            },
+            {
+              "name": "imputed_rule",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "imputed_from",
+              "type": "int",
+              "default": "0"
             }
           ]
         },
@@ -351783,6 +352170,11 @@
             },
             {
               "name": "unit",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "unit_label",
               "type": "str",
               "default": "''"
             },
@@ -351831,6 +352223,10 @@
               "name": "excluded_off_currency",
               "type": "int",
               "default": "0"
+            },
+            {
+              "name": "imputation_rule",
+              "type": "str"
             },
             {
               "name": "bid_summaries",
@@ -352133,6 +352529,11 @@
             },
             {
               "name": "unit",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "unit_label",
               "type": "str",
               "default": "''"
             },
@@ -352829,6 +353230,16 @@
               "name": "blocking",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "replaces_bid_id",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "replaces_submitted_at",
+              "type": "str | None",
+              "default": "None"
             }
           ]
         },
@@ -365015,10 +365426,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 344,
+      "ts_files": 351,
       "css_files": 0,
-      "test_files": 166,
-      "total_files": 344
+      "test_files": 170,
+      "total_files": 351
     },
     {
       "name": "buyer-portal",
@@ -365127,10 +365538,10 @@
     },
     {
       "name": "collab_locks",
-      "ts_files": 8,
+      "ts_files": 9,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 8
+      "test_files": 2,
+      "total_files": 9
     },
     {
       "name": "commissioning",
@@ -365145,6 +365556,13 @@
       "css_files": 0,
       "test_files": 5,
       "total_files": 28
+    },
+    {
+      "name": "community",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 3
     },
     {
       "name": "compliance",
@@ -365421,10 +365839,10 @@
     },
     {
       "name": "dwg-takeoff",
-      "ts_files": 63,
+      "ts_files": 65,
       "css_files": 0,
-      "test_files": 25,
-      "total_files": 63
+      "test_files": 26,
+      "total_files": 65
     },
     {
       "name": "eac",
@@ -365470,10 +365888,10 @@
     },
     {
       "name": "erp-chat",
-      "ts_files": 85,
+      "ts_files": 94,
       "css_files": 2,
-      "test_files": 18,
-      "total_files": 87
+      "test_files": 23,
+      "total_files": 96
     },
     {
       "name": "esg",
@@ -366184,10 +366602,10 @@
     },
     {
       "name": "projects",
-      "ts_files": 60,
+      "ts_files": 62,
       "css_files": 0,
-      "test_files": 25,
-      "total_files": 60
+      "test_files": 26,
+      "total_files": 62
     },
     {
       "name": "property-dev",
@@ -366198,10 +366616,10 @@
     },
     {
       "name": "punchlist",
-      "ts_files": 25,
+      "ts_files": 26,
       "css_files": 0,
-      "test_files": 9,
-      "total_files": 25
+      "test_files": 10,
+      "total_files": 26
     },
     {
       "name": "qms",
@@ -366541,10 +366959,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 198,
+      "ts_files": 211,
       "css_files": 0,
-      "test_files": 59,
-      "total_files": 204
+      "test_files": 66,
+      "total_files": 217
     },
     {
       "name": "tasks",
@@ -366583,10 +367001,10 @@
     },
     {
       "name": "tendering",
-      "ts_files": 56,
+      "ts_files": 57,
       "css_files": 0,
-      "test_files": 21,
-      "total_files": 56
+      "test_files": 22,
+      "total_files": 57
     },
     {
       "name": "tenders",
@@ -367578,9 +367996,11 @@
     ],
     "erp_chat": [
       "ai",
+      "assemblies",
       "bid_management",
       "bim_hub",
       "boq",
+      "catalog",
       "changeorders",
       "costs",
       "design",
@@ -368132,6 +368552,7 @@
       "contracts",
       "doc_templates",
       "estimate_basis",
+      "finance",
       "progress",
       "projects",
       "schedule",
@@ -369013,14 +369434,14 @@
   "statistics": {
     "backend_modules": 274,
     "modules_with_manifests": 274,
-    "total_models": 1043,
-    "total_columns": 12239,
+    "total_models": 1044,
+    "total_columns": 12243,
     "total_relationships": 266,
-    "total_routes": 5908,
-    "total_schemas": 5567,
-    "total_python_files": 4439,
-    "frontend_features": 265,
-    "frontend_ts_files": 5072,
+    "total_routes": 5912,
+    "total_schemas": 5576,
+    "total_python_files": 4451,
+    "frontend_features": 266,
+    "frontend_ts_files": 5111,
     "frontend_backend_mapped": 234
   },
   "frontend_backend_mapping": {
@@ -369070,6 +369491,7 @@
     "collab_locks": null,
     "commissioning": "commissioning",
     "commitment_release": "commitment_release",
+    "community": null,
     "compliance": "compliance",
     "compliance-docs": "compliance_docs",
     "condition": "condition",

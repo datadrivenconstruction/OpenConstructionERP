@@ -4,6 +4,7 @@ import { isChunkLoadError, recoverFromStaleChunk } from '@/shared/lib/chunkRecov
 import React from 'react';
 import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
 import i18n from '@/app/i18n';
+import { ReportProblemButton } from './CommunityLinks';
 import { logError } from '@/shared/lib/errorLogger';
 
 interface Props {
@@ -148,6 +149,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
                 {i18n.t('error.go_dashboard')}
               </button>
             </div>
+            <ReportProblemButton message={this.state.error?.message} size="sm" className="mt-4" />
           </div>
         </div>
       );

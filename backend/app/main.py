@@ -2787,6 +2787,12 @@ def create_app() -> FastAPI:
 
     app.include_router(branding_router, prefix="/api/v1")
 
+    # Community drawer: server-side cached copy of the public community feed,
+    # so the browser never calls the community site and offline installs degrade.
+    from app.core.community_router import router as community_router
+
+    app.include_router(community_router, prefix="/api/v1")
+
     # The company profile printed as the letterhead on generated documents.
     # Unlike branding it is never public: it carries the registered address and
     # tax identifiers, so it has its own router and file rather than riding on

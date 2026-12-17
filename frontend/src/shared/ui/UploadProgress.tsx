@@ -16,6 +16,7 @@ import { AlertTriangle, Check, Loader2, RotateCw, X } from 'lucide-react';
 import clsx from 'clsx';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { formatDuration } from '@/shared/lib/duration';
+import { ReportProblemButton } from './CommunityLinks';
 
 export type UploadPhase = 'uploading' | 'processing' | 'done' | 'error';
 
@@ -252,6 +253,10 @@ export function UploadProgress({
         <p className="text-2xs text-semantic-error" role="alert">
           {error || t('upload_progress.failed', { defaultValue: 'Failed' })}
         </p>
+      )}
+
+      {variant === 'full' && phase === 'error' && (
+        <ReportProblemButton message={error} context="Upload" size="sm" />
       )}
 
       {variant === 'full' && (phase === 'uploading' || phase === 'processing') && (

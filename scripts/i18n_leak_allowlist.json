@@ -2653,5 +2653,15 @@
     "en_value": "CO2e (t)",
     "note": "gas-equivalent symbol with an SI mass unit in brackets, written the same way in every locale we ship, the same shape as about.third_party_size ({{kb}} kB)",
     "reason_category": "abbreviation"
+  },
+  "community.section_title": {
+    "en_value": "Community",
+    "note": "loanword 'Community' is the standard UI term in de/it/nl/sv (the community page itself uses it); fr/es/pl etc. translate it",
+    "reason_category": "cognate_loanword"
+  },
+  "community.sidebar_label": {
+    "en_value": "Community · Feedback",
+    "note": "both words are established loanwords in de/it/nl/sv UI copy (same as community.section_title); other locales translate them",
+    "reason_category": "cognate_loanword"
   }
 }
