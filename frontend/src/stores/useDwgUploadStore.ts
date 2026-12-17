@@ -13,7 +13,7 @@
  */
 
 import { create } from 'zustand';
-import { stageFromServer, type ConversionStageId } from '@/shared/lib/conversionStages';
+import { recordConversion, stageFromServer, type ConversionStageId } from '@/shared/lib/conversionStages';
 import { uuid } from '@/shared/lib/browser';
 import { fetchDrawing, uploadDrawing } from '@/features/dwg-takeoff/api';
 import type { DwgDrawing } from '@/features/dwg-takeoff/api';
@@ -125,6 +125,7 @@ export const useDwgUploadStore = create<DwgUploadState>((set, get) => {
         const drawing = await fetchDrawing(drawingId);
         const backendStatus = drawing.status ?? 'processing';
         if (backendStatus === 'ready' || backendStatus === 'empty') {
+          if (backendStatus === 'ready') recordConversion(current.fileSize, (Date.now() - (current.serverStartedAt ?? current.startedAt)) / 1000);
           patchJob(jobId, {
             status: 'ready',
             progress: 100,

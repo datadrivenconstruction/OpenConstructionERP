@@ -58634,6 +58634,8 @@ const resource = {
     "conv.stage_queue": "Waiting for the converter",
     "conv.stage_queue_hint": "Another file is being converted on this server. Yours starts as soon as that one finishes.",
     "converter_notice.text": "We have just released new versions of the converters (RVT, IFC, DWG). Some files may convert with errors or gaps. If anything looks wrong, please tell us right away.",
+    "conv.expected_from_history": "Expected about {{estimate}} (from {{count}} earlier conversions here).",
+    "conv.keep_working": "You can keep working elsewhere; it continues in the background.",
     "converter_notice.report": "Report a problem",
     "converter_notice.email": "Write to us by email",
     "converter_notice.dismiss": "Dismiss this notice",

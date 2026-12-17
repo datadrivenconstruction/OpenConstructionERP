@@ -67047,6 +67047,8 @@ const resource = {
     "conv.stage_queue": "Warten auf den Konverter",
     "conv.stage_queue_hint": "Auf diesem Server wird gerade eine andere Datei konvertiert. Ihre startet, sobald diese fertig ist.",
     "converter_notice.text": "Wir haben soeben neue Versionen der Konverter (RVT, IFC, DWG) veröffentlicht. Einige Dateien können mit Fehlern oder Lücken konvertiert werden. Wenn Ihnen etwas falsch vorkommt, sagen Sie uns bitte sofort Bescheid.",
+    "conv.expected_from_history": "Erwartet etwa {{estimate}} (aus {{count}} früheren Konvertierungen hier).",
+    "conv.keep_working": "Sie können woanders weiterarbeiten; die Konvertierung läuft im Hintergrund weiter.",
     "converter_notice.report": "Problem melden",
     "converter_notice.email": "Per E-Mail schreiben",
     "converter_notice.dismiss": "Hinweis ausblenden",
