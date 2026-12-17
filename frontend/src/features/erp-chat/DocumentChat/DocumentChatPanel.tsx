@@ -23,6 +23,7 @@ import { useFloatingChatStore } from '../useFloatingChat';
 import { ChatHistoryMenu } from './ChatHistoryMenu';
 import { workingStep } from './chatSteps';
 import { docChatHtml } from './docChatMarkdown';
+import { RegionChip, SelectAreaButton } from './RegionControls';
 import { ShapesReview } from './ShapesReview';
 import { suggestedPrompts } from './suggestedPrompts';
 import type { ChatUsage, Citation, DocChatMessage, DocumentRef } from './types';
@@ -341,7 +342,9 @@ export function DocumentChatBody({ document: doc, onCitationClick }: DocumentCha
             </button>
           ))}
         </div>
+        <RegionChip />
         <div className="flex items-end gap-2">
+          <SelectAreaButton disabled={isStreaming} />
           <textarea
             ref={composerRef}
             value={draft}
@@ -395,6 +398,8 @@ export interface DocumentChatPanelProps {
   onOpenChange?: (open: boolean) => void;
   /** Live state of the page, read when a message is sent. */
   getState?: () => Record<string, unknown>;
+  /** Set by a page that draws the area selection itself (PDF page, DWG canvas). */
+  regionHost?: { arm(mode: 'rect' | 'lasso'): void; cancel(): void };
 }
 
 /**
@@ -411,6 +416,7 @@ export function DocumentChatPanel({
   open,
   onOpenChange,
   getState,
+  regionHost,
 }: DocumentChatPanelProps) {
   useRegisterChatPageContext({
     module: moduleForDocumentKind(doc.kind),
@@ -418,6 +424,7 @@ export function DocumentChatPanel({
     document: doc,
     getState,
     onCitationClick,
+    regionHost,
   });
   useGlobalChatOpen(open, onOpenChange, defaultOpen);
   if (children === undefined) return null;

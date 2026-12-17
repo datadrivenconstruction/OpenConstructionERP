@@ -7,6 +7,7 @@
  * NOTE: three.js must be installed (`npm install three @types/three`).
  */
 
+import { sceneCanvasRenderers } from './sceneCanvasRenderers';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CameraTween, type CameraState } from './CameraTween';
@@ -72,6 +73,7 @@ export class SceneManager {
    *  stray second dispose could arrive; forceContextLoss() in particular must
    *  not run against an already-released context. */
   private _disposed = false;
+  private _registeredCanvas: HTMLCanvasElement | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private container: HTMLElement;
   private gridHelper: THREE.GridHelper | null = null;
@@ -182,6 +184,7 @@ export class SceneManager {
   }
 
   constructor(canvas: HTMLCanvasElement) {
+    this._registeredCanvas = canvas;
     const parent = canvas.parentElement;
     if (!parent) throw new Error('BIMViewer: canvas must have a parent element');
     this.container = parent;
@@ -238,6 +241,7 @@ export class SceneManager {
     this.camera = new THREE.PerspectiveCamera(45, aspect, 0.01, 1_000_000);
     this.camera.position.set(30, 20, 30);
     this.camera.lookAt(0, 0, 0);
+    sceneCanvasRenderers.set(canvas, () => this.renderer.render(this.scene, this.camera));
 
     // Controls — smooth, professional orbit behaviour.
     this.controls = new OrbitControls(this.camera, canvas);
@@ -1229,6 +1233,7 @@ export class SceneManager {
   dispose(): void {
     if (this._disposed) return;
     this._disposed = true;
+    if (this._registeredCanvas) sceneCanvasRenderers.delete(this._registeredCanvas);
     if (this.animationId !== null) {
       cancelAnimationFrame(this.animationId);
       this.animationId = null;

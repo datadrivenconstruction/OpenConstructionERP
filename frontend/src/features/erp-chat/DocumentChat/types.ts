@@ -72,3 +72,22 @@ export interface PreviewShape {
   /** The document or drawing the shape belongs to, when the proposal names it. */
   documentId?: string;
 }
+
+/** A part of the screen or document the next chat turn is about; sent as `client_context.region`. */
+export interface ChatRegion {
+  kind: 'pdf' | 'dwg' | 'screen';
+  /** Takeoff PDF document id or DWG drawing id. */
+  doc_id?: string;
+  /** PDF page, 1-based. */
+  page?: number;
+  space: 'pdf_pt' | 'dwg_world' | 'css_px';
+  /** x0, y0, x1, y1 in `space`. */
+  bbox: [number, number, number, number];
+  /** Lasso outline, at most 200 points. */
+  polygon?: { x: number; y: number }[];
+  /** Base64 image without the data: prefix; screen regions only. */
+  snapshot_png?: string;
+  snapshot_mime?: 'image/png' | 'image/jpeg';
+  /** DOM text under a screen region. */
+  text?: string;
+}

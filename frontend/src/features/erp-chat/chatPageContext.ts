@@ -22,6 +22,8 @@ export interface ChatPageContext {
   getState?: () => Record<string, unknown>;
   /** The page's own reaction to a clicked citation (scroll, highlight). */
   onCitationClick?: (citation: Citation) => void;
+  /** Present when the page draws the region selection itself (PDF page, DWG canvas). */
+  regionHost?: { arm(mode: 'rect' | 'lasso'): void; cancel(): void };
 }
 
 interface ChatPageContextState {
@@ -80,6 +82,12 @@ export function useRegisterChatPageContext(context: ChatPageContext | null): voi
       ...current,
       getState: current.getState ? () => latest.current?.getState?.() ?? {} : undefined,
       onCitationClick: current.onCitationClick ? (c) => latest.current?.onCitationClick?.(c) : undefined,
+      regionHost: current.regionHost
+        ? {
+            arm: (mode) => latest.current?.regionHost?.arm(mode),
+            cancel: () => latest.current?.regionHost?.cancel(),
+          }
+        : undefined,
     });
     return () => useChatPageContextStore.getState().clear(me);
   }, [key]);

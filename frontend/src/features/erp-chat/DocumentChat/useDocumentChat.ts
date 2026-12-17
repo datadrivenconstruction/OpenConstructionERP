@@ -11,6 +11,7 @@ import type { ToolCallInfo } from '../types';
 import { useChatActionStore } from '../actions/useChatActions';
 import { isChatAction, normalizeChatAction, type ChatAction } from '../actions/types';
 import type { ChatUsage, Citation, DocChatMessage, DocumentRef, PreviewShape } from './types';
+import { useChatRegionStore } from './useChatRegionStore';
 import { useDocumentChatContext } from './useDocumentChatContext';
 import { useDocumentChatStore } from './useDocumentChatStore';
 
@@ -286,6 +287,9 @@ export function useDocumentChat(doc: DocumentRef) {
       abortRef.current = controller;
       const token = useAuthStore.getState().accessToken;
       const ctx = getContext();
+      // The selected area is for this one turn only.
+      const region = useChatRegionStore.getState().region;
+      if (region) useChatRegionStore.getState().clear();
       try {
         const response = await fetch('/api/v1/erp_chat/stream/', {
           method: 'POST',
@@ -295,7 +299,7 @@ export function useDocumentChat(doc: DocumentRef) {
             session_id: sessionId,
             project_id: ctx.project_id,
             locale: i18n.language,
-            client_context: ctx,
+            client_context: region ? { ...ctx, region } : ctx,
           }),
           signal: controller.signal,
         });

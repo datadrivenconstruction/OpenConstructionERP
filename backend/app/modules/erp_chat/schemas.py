@@ -70,6 +70,88 @@ class ChatDocumentContext(BaseModel):
         return {k: v for k, v in keep.items() if isinstance(v, str | int | float | bool)} or None
 
 
+#: A selected region: kinds, coordinate spaces and caps (polygon points, snapshot size, text).
+REGION_KINDS: tuple[str, ...] = ("pdf", "dwg", "screen")
+REGION_SPACES: dict[str, str] = {"pdf": "pdf_pt", "dwg": "dwg_world", "screen": "css_px"}
+MAX_REGION_POINTS = 200
+MAX_SNAPSHOT_B64 = 820_000  # about 600 KB of image
+MAX_REGION_TEXT = 4000
+_B64 = re.compile(r"[A-Za-z0-9+/=]+")
+
+
+class ChatRegion(BaseModel):
+    """The part of a drawing or screen the person selected; the turn's answer is about it only.
+
+    Coordinates are in the space of ``kind``: PDF points of one page, DWG world units, or CSS
+    pixels of the screen. A malformed region drops, it never refuses the message.
+    """
+
+    kind: str
+    doc_id: str | None = Field(default=None, max_length=MAX_DOCUMENT_ID_LENGTH)
+    page: int | None = Field(default=None, ge=1, le=100000)
+    space: str
+    bbox: tuple[float, float, float, float]
+    polygon: list[tuple[float, float]] | None = None
+    snapshot_png: str | None = None
+    snapshot_mime: Literal["image/png", "image/jpeg"] = "image/png"
+    text: str | None = None
+
+    @field_validator("kind")
+    @classmethod
+    def _known_kind(cls, value: str) -> str:
+        if value not in REGION_KINDS:
+            raise ValueError("unknown region kind")
+        return value
+
+    @field_validator("bbox", mode="after")
+    @classmethod
+    def _ordered_bbox(cls, value: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
+        x0, y0, x1, y1 = value
+        if not all(v == v and abs(v) < 1e12 for v in value):
+            raise ValueError("bbox must be finite")
+        if x1 - x0 <= 0 or y1 - y0 <= 0:
+            raise ValueError("empty bbox")
+        return value
+
+    @field_validator("polygon", mode="before")
+    @classmethod
+    def _cap_polygon(cls, value: Any) -> Any:
+        if not isinstance(value, list):
+            return None
+        pts = []
+        for p in value:
+            if isinstance(p, dict):
+                p = (p.get("x"), p.get("y"))
+            if isinstance(p, list | tuple) and len(p) == 2 and all(isinstance(v, int | float) for v in p):
+                pts.append((float(p[0]), float(p[1])))
+        if len(pts) < 3:
+            return None
+        if len(pts) > MAX_REGION_POINTS:
+            step = len(pts) / MAX_REGION_POINTS
+            pts = [pts[int(i * step)] for i in range(MAX_REGION_POINTS)]
+        return pts
+
+    @field_validator("snapshot_png", mode="before")
+    @classmethod
+    def _small_snapshot(cls, value: Any) -> str | None:
+        if not isinstance(value, str) or not value:
+            return None
+        data = value.split(",", 1)[1] if value.startswith("data:") else value
+        if len(data) > MAX_SNAPSHOT_B64 or not _B64.fullmatch(data):
+            return None
+        return data
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def _cut_text(cls, value: Any) -> str | None:
+        return value.strip()[:MAX_REGION_TEXT] or None if isinstance(value, str) else None
+
+    def model_post_init(self, _ctx: Any) -> None:
+        # The space follows the kind; a mismatch would make every coordinate wrong.
+        if REGION_SPACES[self.kind] != self.space:
+            raise ValueError("region space does not match its kind")
+
+
 def page_state(value: Any) -> dict[str, Any]:
     """A page's live state cut to small scalars and short string lists; anything else is dropped."""
     if not isinstance(value, dict):
@@ -117,6 +199,21 @@ class ChatClientContext(BaseModel):
         default_factory=dict,
         description="What the page shows now (layers, selection, totals): scalars and short lists only.",
     )
+    region: ChatRegion | None = Field(
+        default=None, description="The selected part of a drawing or the screen; this turn only."
+    )
+
+    @field_validator("region", mode="before")
+    @classmethod
+    def _drop_malformed_region(cls, value: Any) -> Any:
+        if isinstance(value, ChatRegion):
+            return value
+        if not isinstance(value, dict):
+            return None
+        try:
+            return ChatRegion.model_validate(value)
+        except ValueError:
+            return None
 
     @field_validator("module", mode="before")
     @classmethod

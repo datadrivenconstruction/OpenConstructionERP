@@ -143,6 +143,16 @@ import {
 import { exportQuantifyToExcel } from './lib/dwg-quantify-export';
 import { annotationRealValue, annotationTotals, exportUnitLabel, quantifyTotals } from './lib/takeoff-totals';
 import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import {
+  bboxOf,
+  decimatePolygon,
+  outlineOf,
+  polygonArea,
+  useChatRegionStore,
+  type RegionMode,
+} from '@/features/erp-chat/DocumentChat/useChatRegionStore';
+import { formatQuantity as formatDisplayQuantity } from '@/features/takeoff/lib/takeoff-display-units';
+import { countEntitiesInRegion } from './lib/region-select';
 import { useDocumentChatStore, useDocumentPreviewShapes } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
 import { ghostKey } from '@/features/erp-chat/DocumentChat/ghostShapes';
 import { DWG_CHAT_OPEN_KEY, dwgChatDock, dwgChatState, readDwgChatOpen } from './lib/dwgChatDock';
@@ -2033,6 +2043,22 @@ export function DwgTakeoffPage() {
   }, []);
 
   // Entities filtered by both layer AND name visibility
+  // Chat area selection: the person drags a rectangle or a loop on the drawing and the chat answers about that part.
+  const chatRegionArmed = useChatRegionStore((st) => st.armed);
+  const chatRegionHost = useMemo(
+    () => ({
+      arm: (mode: RegionMode) => useChatRegionStore.getState().arm(mode),
+      cancel: () => useChatRegionStore.getState().cancel(),
+    }),
+    [],
+  );
+  const cancelChatRegion = useCallback(() => useChatRegionStore.getState().cancel(), []);
+  // A region belongs to one drawing.
+  useEffect(() => {
+    const st = useChatRegionStore.getState();
+    if (st.region?.kind === 'dwg' || st.armed) st.clear();
+  }, [selectedDrawingId]);
+
   const viewerEntities = useMemo(() => {
     // If all names are visible (or no names extracted yet), skip the name check
     const allNames = new Set<string>();
@@ -2044,6 +2070,33 @@ export function DwgTakeoffPage() {
     if (!nameFilterActive) return filteredEntities;
     return filteredEntities.filter((e) => visibleNames.has(entityDisplayName(e)));
   }, [filteredEntities, visibleNames]);
+
+  const finishChatRegion = useCallback(
+    (world: { x: number; y: number }[], mode: RegionMode) => {
+      if (!selectedDrawingId) return;
+      const outline = outlineOf(world, mode);
+      // World Y points up, so the box is the min/max of the converted points.
+      const bbox = bboxOf(outline);
+      const count = countEntitiesInRegion(viewerEntities, visibleLayers, hiddenEntityIds, outline);
+      const area = formatDisplayQuantity(polygonArea(outline) * effectiveScale * effectiveScale, 'm2', measurementSystem);
+      const round = (n: number) => Math.round(n * 1000) / 1000;
+      useChatRegionStore.getState().setRegion(
+        {
+          kind: 'dwg',
+          doc_id: selectedDrawingId,
+          space: 'dwg_world',
+          bbox: bbox.map(round) as [number, number, number, number],
+          ...(mode === 'lasso' ? { polygon: decimatePolygon(outline).map((p) => ({ x: round(p.x), y: round(p.y) })) } : {}),
+        },
+        t('chat.region.chip_dwg', {
+          defaultValue: '{{count}} objects · {{area}}',
+          count,
+          area,
+        }),
+      );
+    },
+    [selectedDrawingId, viewerEntities, visibleLayers, hiddenEntityIds, effectiveScale, measurementSystem, t],
+  );
 
   /* ── Find text on drawing ───────────────────────────────────────────
    * Parity with the PDF takeoff "find on sheet". Searches the TEXT/MTEXT
@@ -3946,6 +3999,9 @@ export function DwgTakeoffPage() {
                 searchBoxes={searchBoxes}
                 activeSearchBox={activeMatch ? activeMatch.box : null}
                 focusTarget={findFocusTarget}
+                regionMode={chatRegionArmed}
+                onRegionSelected={finishChatRegion}
+                onRegionCancel={cancelChatRegion}
                 textDisplay={textDisplay}
                 showLineWeights={showLineWeights}
                 ghostShapes={chatGhosts}
@@ -5121,6 +5177,7 @@ export function DwgTakeoffPage() {
                 annotations,
               })
             }
+            regionHost={chatRegionHost}
           />
         )}
       </div>

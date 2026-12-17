@@ -23,6 +23,8 @@ import {
 } from '../lib/viewport';
 import { layoutNames, renderEntities, sceneEntities } from '../lib/dxf-renderer';
 import type { BlockDefs } from '../lib/blocks';
+import { RegionSelectOverlay } from '@/features/erp-chat/DocumentChat/RegionSelectOverlay';
+import { clientPolygonToWorld } from '../lib/region-select';
 import { expandBlockReferences } from '../lib/blocks';
 import type { TextDisplayState } from '../lib/text-display-store';
 import { renderAnnotations } from './AnnotationOverlay';
@@ -190,6 +192,10 @@ interface Props {
   onGhostClick?: (shape: PreviewShape) => void;
   /** Entities an answer is about (highlight_entities): lit up without changing the selection. */
   highlightEntityIds?: ReadonlySet<string>;
+  /** Chat area selection waiting for a drag; the viewer draws the overlay and reports the outline in world units. */
+  regionMode?: 'rect' | 'lasso' | null;
+  onRegionSelected?: (worldPoints: { x: number; y: number }[], mode: 'rect' | 'lasso') => void;
+  onRegionCancel?: () => void;
 }
 
 export function DxfViewer({
@@ -220,6 +226,9 @@ export function DxfViewer({
   focusedGhostKey,
   onGhostClick,
   highlightEntityIds,
+  regionMode,
+  onRegionSelected,
+  onRegionCancel,
 }: Props) {
   const ghostShapesRef = useRef(ghostShapes);
   ghostShapesRef.current = ghostShapes;
@@ -1314,6 +1323,16 @@ export function DxfViewer({
         onContextMenu={handleContextMenu}
         className="h-full w-full"
       />
+      {regionMode && (
+        <RegionSelectOverlay
+          mode={regionMode}
+          onCancel={() => onRegionCancel?.()}
+          onDone={(pts, mode) => {
+            const rect = canvasRef.current?.getBoundingClientRect();
+            if (rect) onRegionSelected?.(clientPolygonToWorld(pts, rect, vpRef.current), mode);
+          }}
+        />
+      )}
       {/* Text pin floating popup */}
       {textPinPopup && (
         <TextPinPopup

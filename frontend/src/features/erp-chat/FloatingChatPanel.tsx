@@ -130,6 +130,9 @@ import { pendingActions, useLiveChatActions } from './actions/useChatActions';
 import type { ChatAction } from './actions/types';
 // Direct import, not the feature barrel: the dock is always loaded and the
 // barrel also carries the voice-to-draft modal.
+import { RegionChip, SelectAreaButton } from './DocumentChat/RegionControls';
+import { ScreenRegionHost } from './DocumentChat/ScreenRegion';
+import { useChatRegionStore } from './DocumentChat/useChatRegionStore';
 import { VoiceDictation, appendDictation } from '@/features/voice/VoiceDictation';
 
 // Reuse the full-page renderer registry so the tool-result cards inside the
@@ -1911,6 +1914,9 @@ export function FloatingChatPanel() {
       setIsStreaming(true);
 
       const aiMsgId = aiMsg.id;
+      // The selected area is for this one turn only.
+      const region = useChatRegionStore.getState().region;
+      if (region) useChatRegionStore.getState().clear();
       const token = useAuthStore.getState().accessToken;
       const controller = new AbortController();
       abortRef.current = controller;
@@ -1937,6 +1943,7 @@ export function FloatingChatPanel() {
                 actions: assistantActionIds(useModuleStore.getState().isModuleEnabled),
                 // The module page open behind the dock and what is on its screen now.
                 ...moduleClientContext(useChatPageContextStore.getState().context),
+                ...(region ? { region } : {}),
               },
             }),
             signal: controller.signal,
@@ -2390,6 +2397,7 @@ export function FloatingChatPanel() {
           onClick={presence.closing ? undefined : close}
         />
       )}
+      <ScreenRegionHost />
       <div
         ref={containerRef}
         id={DOCK_ELEMENT_ID}
@@ -2670,6 +2678,9 @@ export function FloatingChatPanel() {
               data-testid="floating-chat-composer"
             >
               <ContextChips projectName={activeProjectName || null} pathname={location.pathname} />
+              <div className="px-3 empty:hidden">
+                <RegionChip />
+              </div>
               <textarea
                 ref={textareaRef}
                 value={value}
@@ -2696,6 +2707,7 @@ export function FloatingChatPanel() {
                   scopeRef={containerRef}
                   disabled={isStreaming || historyLoading}
                 />
+                <SelectAreaButton disabled={isStreaming || historyLoading} />
                 <span className="min-w-0 flex-1" />
                 {showCounter && (
                   <span
