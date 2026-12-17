@@ -24,7 +24,9 @@ export interface SessionRow {
 }
 
 /** Earlier conversations of this document version that hold at least one message, newest first. */
-export function historyOf(rows: readonly SessionRow[], version: string | null, activeId: string | null): SessionRow[] {
+export function historyOf(rows: readonly SessionRow[] | null | undefined, version: string | null, activeId: string | null): SessionRow[] {
+  // A failed or mocked sessions call can hand back a non-array: no history then, never a crash.
+  if (!Array.isArray(rows)) return [];
   return rows
     .filter((s) => (s.document_version ?? null) === version && (s.message_count ?? 1) > 0 && s.id !== activeId)
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
