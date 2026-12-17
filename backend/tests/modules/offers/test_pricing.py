@@ -261,3 +261,9 @@ def test_contract_payload_maps_each_instalment_to_a_milestone() -> None:
     assert out["total_value"] == "1000.00"
     assert [m["kind"] for m in out["milestones"]] == ["deposit", "final"]
     assert [m["percent_of_contract"] for m in out["milestones"]] == ["30.0000", "70.0000"]
+
+
+def test_a_sentence_with_an_empty_placeholder_is_left_out() -> None:
+    text = "Thank you for the opportunity to bid. We propose to perform the work below at {site_address}."
+    assert pricing.resolve(text, {"site_address": ""}) == "Thank you for the opportunity to bid."
+    assert pricing.resolve(text, {"site_address": "1 Main St"}).endswith("at 1 Main St.")
