@@ -73503,6 +73503,10 @@ const resource = {
     "guided_route.risks.desc": "Suriin ang risk register at mga bid package bago ka mangako.",
     "guided_route.field.title": "Mga pag-apruba sa site",
     "guided_route.field.desc": "Aprubahan ang iniulat ng site bago ito mapunta sa mga libro.",
+    "guided_route.bid.title": "Mga presyo ng subcontractor",
+    "guided_route.bid.desc": "Ipadala ang bill sa mga subcontractor, ihambing ang kanilang mga presyo at igawad ang bawat seksyon.",
+    "guided_route.proposal.title": "Panukala sa kliyente",
+    "guided_route.proposal.desc": "Buksan ang bill, gawin ang alok sa kliyente, ipapirma ito at ipasa ang proyekto.",
     // 4D task types
     "bim.4d_looks_title": "Itsura ng mga uri ng gawain",
     "bim.4d_look_visible": "Nakikita",

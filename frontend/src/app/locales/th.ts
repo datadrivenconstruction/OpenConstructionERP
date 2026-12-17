@@ -73250,6 +73250,10 @@ const resource = {
     "guided_route.risks.desc": "ตรวจสอบทะเบียนความเสี่ยงและชุดเสนอราคาก่อนตัดสินใจผูกพัน",
     "guided_route.field.title": "การอนุมัติจากไซต์งาน",
     "guided_route.field.desc": "อนุมัติสิ่งที่ไซต์งานรายงานก่อนเข้าสู่บัญชี",
+    "guided_route.bid.title": "ราคาจากผู้รับเหมาช่วง",
+    "guided_route.bid.desc": "ส่งใบแสดงปริมาณงานให้ผู้รับเหมาช่วง เปรียบเทียบราคา และมอบหมายแต่ละส่วน",
+    "guided_route.proposal.title": "ข้อเสนอถึงลูกค้า",
+    "guided_route.proposal.desc": "เปิดใบแสดงปริมาณงาน สร้างข้อเสนอสำหรับลูกค้า ขอลายเซ็น แล้วส่งมอบโครงการ",
     // 4D task types
     "bim.4d_looks_title": "รูปลักษณ์ของประเภทงาน",
     "bim.4d_look_visible": "แสดง",

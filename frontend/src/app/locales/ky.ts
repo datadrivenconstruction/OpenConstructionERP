@@ -73656,6 +73656,10 @@ const resource = {
     "guided_route.risks.desc": "Милдеттенгенге чейин тобокелдиктер реестрин жана тендер пакеттерин карап чыгыңыз.",
     "guided_route.field.title": "Аянттан макулдашуулар",
     "guided_route.field.desc": "Аянт билдиргенди эсепке түшкөнгө чейин бекитиңиз.",
+    "guided_route.bid.title": "Подрядчылардын баалары",
+    "guided_route.bid.desc": "Көлөм тизмесин подрядчыларга жөнөтүп, баасын салыштырып, ар бир бөлүмдү ыйгарыңыз.",
+    "guided_route.proposal.title": "Кардарга сунуш",
+    "guided_route.proposal.desc": "Тизмени ачып, кардарга сунуш түзүп, кол койдуруп, долбоорду тапшырыңыз.",
     // 4D task types
     "bim.4d_looks_title": "Тапшырма түрлөрүнүн көрүнүшү",
     "bim.4d_look_visible": "Көрүнөт",

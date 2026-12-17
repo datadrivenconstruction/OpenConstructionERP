@@ -73542,6 +73542,10 @@ const resource = {
     "guided_route.risks.desc": "प्रतिबद्ध होने से पहले जोखिम रजिस्टर और बोली पैकेज की समीक्षा करें।",
     "guided_route.field.title": "साइट अनुमोदन",
     "guided_route.field.desc": "साइट जो रिपोर्ट करती है उसे लेखा तक पहुँचने से पहले अनुमोदित करें।",
+    "guided_route.bid.title": "उप-ठेकेदार की दरें",
+    "guided_route.bid.desc": "बिल उप-ठेकेदारों को भेजें, उनकी दरों की तुलना करें और हर भाग का कार्य सौंपें।",
+    "guided_route.proposal.title": "ग्राहक प्रस्ताव",
+    "guided_route.proposal.desc": "बिल खोलें, ग्राहक का प्रस्ताव बनाएँ, हस्ताक्षर करवाएँ और परियोजना सौंप दें।",
     // 4D task types
     "bim.4d_looks_title": "कार्य प्रकार की दृश्य शैली",
     "bim.4d_look_visible": "दृश्यमान",

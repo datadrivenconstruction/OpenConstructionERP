@@ -98,6 +98,7 @@ export default defineConfig({
     '**/tests/e2e/smoke-all-modules.spec.ts',      // playwright.smoke-all.config.ts
     '**/tests/e2e/session-longrun.spec.ts',        // playwright.stability.config.ts (hour-long soak)
     '**/tests/e2e/import-export.spec.ts',          // playwright.stability.config.ts
+    '**/tests/e2e/drawing-to-bid/**',              // playwright.drawing-to-bid.config.ts (needs a running server)
   ],
 
   fullyParallel: true,

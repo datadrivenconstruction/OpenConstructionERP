@@ -97,6 +97,9 @@ jobs:
       - name: Test the macOS publication policy
         run: python desktop/tests/test_notarization_policy.py
 
+      - name: Test the installed-app smoke runner
+        run: python desktop/tests/test_smoke_path.py
+
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
 

@@ -328,6 +328,7 @@ BUNDLE_MAP: dict[str, str] = {
     "survey-riverside-yard": "commercial_rvt",
     "commercial-denver": "commercial_rvt",
     "commercial-sacramento": "commercial_rvt",
+    "landscape-denver": "residential_ifc",
     "commercial-london": "commercial_rvt",
     "condo-toronto": "residential_ifc",
     "data-center-melbourne": "commercial_rvt",
