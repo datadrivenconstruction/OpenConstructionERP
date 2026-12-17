@@ -1,4 +1,5 @@
 /** Customer offer for one estimate: a scrolling form on the left and a server-rendered PDF preview on the right. */
+import { documentLocaleName } from '@/shared/lib/documentExport';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -411,7 +412,7 @@ function DetailsFields({ offer, readOnly, languages, onSave }: { offer: Offer; r
         <select className={`${inputCls} oe-select`} value={offer.locale} disabled={readOnly} onChange={(e) => onSave({ locale: e.target.value })}>
           {[...new Set([offer.locale, ...languages])].map((l) => (
             <option key={l} value={l}>
-              {l}
+              {documentLocaleName(l)}
             </option>
           ))}
         </select>

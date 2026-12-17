@@ -22,6 +22,10 @@ const CATEGORIES = [
   { value: 'steel', key: 'assemblies.cat_steel', defaultLabel: 'Steel' },
   { value: 'mep', key: 'assemblies.cat_mep', defaultLabel: 'MEP' },
   { value: 'earthwork', key: 'assemblies.cat_earthwork', defaultLabel: 'Earthwork' },
+  { value: 'site_work', key: 'assemblies.cat_site_work', defaultLabel: 'Site work' },
+  { value: 'landscape', key: 'assemblies.cat_landscape', defaultLabel: 'Landscape' },
+  { value: 'hardscape', key: 'assemblies.cat_hardscape', defaultLabel: 'Hardscape' },
+  { value: 'pools', key: 'assemblies.cat_pools', defaultLabel: 'Pools' },
   { value: 'general', key: 'assemblies.cat_general', defaultLabel: 'General' },
 ];
 

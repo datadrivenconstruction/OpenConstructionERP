@@ -93,7 +93,7 @@ export function PunchLocationAssignment({ item, areaSuggestions = [], onSaved }:
   const mutation = useMutation({
     mutationFn: (patch: Parameters<typeof updatePunchItem>[1]) => updatePunchItem(item.id, patch),
     onSuccess: async () => { await onSaved(); },
-    onError: (error: Error) => toast({ type: 'error', title: t('common.error'), message: error.message }),
+    onError: (error: Error) => toast({ type: 'error', title: t('punch.location_save_failed', { defaultValue: 'Could not save the location' }), message: error.message }),
   });
   const link: PunchAssetLink | null = item.asset_ref
     ? { asset_kind: item.asset_kind ?? 'tag', asset_ref: item.asset_ref, asset_label: item.asset_label ?? item.asset_ref }
@@ -101,7 +101,7 @@ export function PunchLocationAssignment({ item, areaSuggestions = [], onSaved }:
   return <div className="space-y-3">
     <div onBlur={() => { if (area.trim() !== (item.area ?? '')) mutation.mutate({ area: area.trim() || null }); }}>
       <PunchAreaField value={area} onChange={setArea} suggestions={areaSuggestions}
-        disabled={!canEdit || mutation.isPending} label={t('punch.field_location', { defaultValue: 'Location' })} />
+        disabled={!canEdit || mutation.isPending} label={t('punch.field_area', { defaultValue: 'Area or room' })} />
     </div>
     <div className="space-y-1.5">
       <label htmlFor={locationId} className="oe-label">

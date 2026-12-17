@@ -74,6 +74,11 @@ const isReadableDate = (value: string): boolean => {
 /** The import answered with a reason we can show: refused, or read nothing. */
 class ImportFailure extends Error {}
 
+/** The current quarter as the base date shape ``YYYY-Qn``, the hint for a new bill. */
+export function currentQuarter(now: Date = new Date()): string {
+  return `${now.getFullYear()}-Q${Math.floor(now.getMonth() / 3) + 1}`;
+}
+
 export function CreateBOQModal({ open, onClose, defaultProjectId }: CreateBOQModalProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -533,7 +538,7 @@ export function CreateBOQModal({ open, onClose, defaultProjectId }: CreateBOQMod
               label={t('boq.base_date_label', { defaultValue: 'Price base date' })}
               value={baseDate}
               onChange={(e) => setBaseDate(e.target.value)}
-              placeholder="2026-Q1"
+              placeholder={currentQuarter()}
               maxLength={20}
               error={baseDateError}
               data-testid="create-boq-base-date"
