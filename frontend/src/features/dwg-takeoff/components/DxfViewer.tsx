@@ -12,6 +12,7 @@ import type { ViewportState, Extents } from '../lib/viewport';
 import {
   fitExtents,
   zoomToFit,
+  formatZoomPercent,
   applyZoom,
   applyPan,
   screenToWorld,
@@ -535,7 +536,7 @@ export function DxfViewer({
       }
       const zoom = zoomReadoutRef.current;
       if (zoom) {
-        const text = `${Math.round(vpRef.current.scale * 100)}%`;
+        const text = formatZoomPercent(vpRef.current.scale);
         if (zoom.textContent !== text) zoom.textContent = text;
       }
     };
@@ -1302,7 +1303,7 @@ export function DxfViewer({
             className="h-8 px-2.5 rounded-lg bg-black/50 text-white/60 text-2xs
                        font-mono flex items-center border border-white/10 select-none"
           >
-            {Math.round(vpRef.current.scale * 100)}%
+            {formatZoomPercent(vpRef.current.scale)}
           </span>
           <button
             onClick={handleFitAll}
