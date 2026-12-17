@@ -106,6 +106,10 @@ export interface LevelingMatrixCell {
   status: '' | 'matched' | 'scaled' | 'imputed';
   /** Money field - Decimal-as-string in JSON (v3 §10). */
   unit_rate: number | string;
+  /** Where an imputed rate came from: the median of the other bids, the estimate rate, or nothing. */
+  imputed_rule?: '' | 'median_of_bids' | 'reference_rate' | 'none';
+  /** How many other bids priced the line the median was taken over. */
+  imputed_from?: number;
 }
 
 export interface LevelingMatrixRow {
@@ -126,6 +130,8 @@ export interface LevelingMatrix {
   currency: string;
   /** Bids excluded because they were quoted in a different currency. */
   excluded_off_currency: number;
+  /** The rule unpriced lines are filled with, stated by the server. */
+  imputation_rule?: string;
   bid_summaries: BidLevelingSummary[];
   rows: LevelingMatrixRow[];
 }

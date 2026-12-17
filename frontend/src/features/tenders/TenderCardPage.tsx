@@ -4,13 +4,14 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Pencil } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Badge, Breadcrumb, Button, Card, EmptyState, ErrorState, KpiBand, SkeletonTable, TabBar } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { fmtQuantity } from '@/shared/lib/formatters';
-import { fetchTender, tenderEditPath, type TenderDetail } from './api';
+import { localizedUnitCode } from '@/shared/lib/unitLabels';
+import { fetchTender, lowestCompleteBid, tenderEditPath, type TenderDetail } from './api';
 import { designRecordName } from '@/shared/lib/designRecordName';
 
 type Tab = 'scope' | 'bidders' | 'qa' | 'bids' | 'levelling' | 'award';
@@ -30,10 +31,7 @@ export function TenderCardPage() {
   }, [tender]);
 
   const title = tender ? `${tender.package.code} ${designRecordName(t, tender.package.title)}`.trim() : t('tenders.title', { defaultValue: 'Tenders' });
-  const lowest = useMemo(() => {
-    const totals = (tender?.submissions ?? []).map((s) => Number(s.total_amount)).filter((n) => Number.isFinite(n) && n > 0);
-    return totals.length ? Math.min(...totals) : null;
-  }, [tender]);
+  const lowest = useMemo(() => (tender ? lowestCompleteBid(tender) : null), [tender]);
 
   return (
     <div className="min-w-0 space-y-5 animate-fade-in">
@@ -54,13 +52,13 @@ export function TenderCardPage() {
         actions={
           tender ? (
             <Button
-              variant="secondary"
-              icon={<Pencil size={16} />}
+              variant="primary"
+              icon={<ArrowRight size={16} />}
               onClick={() =>
                 navigate(tenderEditPath({ ...tender, id: tender.package.id, project_id: tender.package.project_id }))
               }
             >
-              {t('tenders.edit', { defaultValue: 'Edit' })}
+              {t('tenders.open_workspace', { defaultValue: 'Open workspace' })}
             </Button>
           ) : null
         }
@@ -80,8 +78,9 @@ export function TenderCardPage() {
         <>
           {tender.read_only && (
             <div className="rounded-xl border border-semantic-info/30 bg-semantic-info-bg px-4 py-3 text-sm text-content-secondary">
-              {t('tenders.copy_notice', {
-                defaultValue: 'Created in an older module. It is shown here in full; changes are still made with Edit.',
+              {t('tenders.copy_notice_workspace', {
+                defaultValue:
+                  'A read-only summary. Add bidders, send the bidder workbook, import returned bids, create bid links, level and award in the tender workspace.',
               })}
             </div>
           )}
@@ -91,7 +90,27 @@ export function TenderCardPage() {
               { key: 'status', label: t('tenders.col_status', { defaultValue: 'Status' }), value: t(`bid_management.status_${tender.package.status}`, { defaultValue: tender.package.status }) },
               { key: 'deadline', label: t('tenders.col_deadline', { defaultValue: 'Bids due' }), value: tender.package.submission_deadline ? <DateDisplay value={tender.package.submission_deadline} /> : '-' },
               { key: 'bids', label: t('tenders.kpi_bids', { defaultValue: 'Bids received' }), value: tender.submissions.length },
-              { key: 'lowest', label: t('tenders.col_lowest', { defaultValue: 'Lowest bid' }), value: lowest != null ? <MoneyDisplay amount={lowest} currency={tender.package.currency} /> : '-' },
+              {
+                key: 'lowest',
+                label: t('tenders.col_lowest', { defaultValue: 'Lowest bid' }),
+                value:
+                  lowest != null ? (
+                    <span>
+                      <MoneyDisplay amount={lowest.total} currency={tender.package.currency} />
+                      {!lowest.complete && (
+                        <span className="ml-1 text-xs text-content-tertiary">
+                          {t('tenders.lowest_partial', {
+                            defaultValue: '({{priced}} of {{total}} lines priced)',
+                            priced: lowest.priced,
+                            total: lowest.lines,
+                          })}
+                        </span>
+                      )}
+                    </span>
+                  ) : (
+                    '-'
+                  ),
+              },
             ]}
           />
           <TabBar<Tab>
@@ -127,7 +146,7 @@ function TabBody({
   tender: TenderDetail;
   bidderName: (id: string | null | undefined) => string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const empty = <EmptyState title={t('tenders.tab_empty', { defaultValue: 'Nothing recorded here yet.' })} />;
   const cur = tender.package.currency;
 
@@ -148,7 +167,7 @@ function TabBody({
             <tr key={l.id}>
               <td>{l.code}</td>
               <td className="text-content-primary">{l.description}</td>
-              <td>{l.unit}</td>
+              <td>{localizedUnitCode(l.unit, i18n.language)}</td>
               <td className="num tabular-nums">{fmtQuantity(l.quantity)}</td>
             </tr>
           ))}

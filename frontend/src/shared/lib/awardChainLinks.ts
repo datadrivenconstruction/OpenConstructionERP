@@ -13,7 +13,7 @@
  *
  * Every destination here is one a page really consumes:
  *
- * - `/tendering?package=<id>` - TenderingPage opens that package once the list
+ * - `/tenders/edit/tendering?package=<id>` - TenderingPage opens that package once the list
  *   has loaded (the BOQ editor's "Send to tender" already used it).
  * - `/bid-management?highlight=<id>` - BidManagementPage opens that package's
  *   drawer and drops the param when the drawer is closed.
@@ -36,7 +36,7 @@ const encode = (id: string): string => encodeURIComponent(id);
 
 /** The tender register, open on one tender package. */
 export function tenderPackageDeepLink(tenderPackageId: string): string {
-  return `/tendering?package=${encode(tenderPackageId)}`;
+  return `/tenders/edit/tendering?package=${encode(tenderPackageId)}`;
 }
 
 /** The bid-management register, open on one bid package. */
