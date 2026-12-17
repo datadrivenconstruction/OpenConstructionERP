@@ -58,28 +58,29 @@ export function useVectorSheet(
   pageNumber: number,
   wanted: boolean,
 ): { sheet: VectorSheet | null; status: 'idle' | 'loading' | 'ready' | 'empty' | 'error' } {
-  const [state, setState] = useState<{ sheet: VectorSheet | null; status: 'idle' | 'loading' | 'ready' | 'empty' | 'error' }>({
-    sheet: null,
-    status: 'idle',
-  });
+  type SheetState = { sheet: VectorSheet | null; status: 'idle' | 'loading' | 'ready' | 'empty' | 'error'; page: number | null };
+  const [state, setState] = useState<SheetState>({ sheet: null, status: 'idle', page: null });
   useEffect(() => {
     if (!doc || !wanted) return;
     let cancelled = false;
-    setState((p) => (p.status === 'loading' ? p : { sheet: null, status: 'loading' }));
+    setState((p) => (p.status === 'loading' && p.page === pageNumber ? p : { sheet: null, status: 'loading', page: pageNumber }));
     doc
       .getPage(pageNumber)
       .then((pg) => loadVectorSheet(pg))
       .then((s) => {
-        if (!cancelled) setState({ sheet: s, status: s.count > 0 ? 'ready' : 'empty' });
+        if (!cancelled) setState({ sheet: s, status: s.count > 0 ? 'ready' : 'empty', page: pageNumber });
       })
       .catch(() => {
-        if (!cancelled) setState({ sheet: null, status: 'error' });
+        if (!cancelled) setState({ sheet: null, status: 'error', page: pageNumber });
       });
     return () => {
       cancelled = true;
     };
   }, [doc, pageNumber, wanted]);
-  return state;
+  // On a page switch the previous page's sheet is still in state for one render;
+  // never hand it out for the new page (the scale analysis would mix two sheets).
+  if (state.status !== 'idle' && state.page !== pageNumber) return { sheet: null, status: 'loading' };
+  return { sheet: state.sheet, status: state.status };
 }
 
 export function useVectorSnap(doc: PdfDocLike | null, pageNumber: number, active: boolean): UseVectorSnap {

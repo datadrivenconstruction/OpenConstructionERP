@@ -427,6 +427,13 @@ def _imperial_ratio(
     return real_inches / paper_inches
 
 
+def tidy_evidence(raw: str) -> str:
+    """Display form of a printed note: symbol-font "=" ("!" or U+FFFD) and split feet marks repaired."""
+    out = re.sub(r"\s*[!\ufffd]\s*", " = ", raw.strip())
+    out = re.sub(r"(['\u2032])\s*-\s*", r"\1-", out)
+    return re.sub(r"\s{2,}", " ", out)
+
+
 def _scan_imperial(text: str, page: int) -> list[ScaleCandidate]:
     """Find imperial scale equations (``1/4" = 1'-0"``, ``1" = 20'``)."""
     out: list[ScaleCandidate] = []
@@ -470,7 +477,7 @@ def _scan_imperial(text: str, page: int) -> list[ScaleCandidate]:
                 label=f"1:{ratio}",
                 confidence=_CONF_IMPERIAL,
                 page=page,
-                evidence=m.group(0).strip(),
+                evidence=tidy_evidence(m.group(0)),
                 source="imperial",
                 detail={
                     "imperial": f'{left_label}" = {right_label}',
@@ -718,8 +725,9 @@ def decide_scale(
     def kinds_of(cl: list[ScaleSignal]) -> list[str]:
         return sorted({x.kind for x in cl}, key=SIGNAL_KINDS.index)
 
-    def score(cl: list[ScaleSignal]) -> tuple[int, float]:
-        return len(kinds_of(cl)), max(x.confidence for x in cl)
+    def score(cl: list[ScaleSignal]) -> tuple[int, bool, float]:
+        # A scale printed on the sheet outranks a vision reading of equal support.
+        return len(kinds_of(cl)), _is_printed(cl), max(x.confidence for x in cl)
 
     clusters.sort(key=score, reverse=True)
     choices = [
@@ -767,6 +775,9 @@ def decide_scale(
         return ScaleDecision("ask", "not_to_scale", None, None, top.confidence, [], choices, True)
     if others:
         second = others[0]
+        if set(top.kinds) & PRINTED_KINDS and second.kinds == [VISION_KIND]:
+            # Vision disagrees with the printed note: show both, printed first, never auto-apply the AI one.
+            return ScaleDecision("ask", "ai_disagrees_with_printed", None, None, top.confidence, [], choices, nts)
         if (len(top.kinds), top.confidence) == (len(second.kinds), second.confidence) or (
             len(top.kinds) == 1 and len(second.kinds) == 1 and top.confidence - second.confidence < 0.2
         ):
@@ -781,6 +792,14 @@ def decide_scale(
     if top.confidence >= 0.85:
         return ScaleDecision("apply", "single_signal", top.ratio, top.label, top.confidence, top.kinds, choices, nts)
     return ScaleDecision("ask", "low_confidence", None, None, top.confidence, [], choices, nts)
+
+
+PRINTED_KINDS = frozenset({"printed_note", "title_block"})
+VISION_KIND = "ai_vision"
+
+
+def _is_printed(cl: list[ScaleSignal]) -> bool:
+    return any(x.kind in PRINTED_KINDS for x in cl)
 
 
 def _combined_confidence(cl: list[ScaleSignal]) -> float:
