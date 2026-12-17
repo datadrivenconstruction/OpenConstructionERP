@@ -200,7 +200,7 @@ const REVIEWED_OPAQUE: string[] = [
   // The invitation preview's sample button; an external bidder link, never an app route.
   'backend/app/modules/tendering/letter_texts.py: "https://example.com/bid/preview"',
   'backend/app/modules/tendering/service.py: action_url',
-  'backend/app/modules/tendering/service.py: bid_link_url(token)',
+  'backend/app/modules/tendering/service.py: bid_link_url(token, origin)',
 ];
 
 describe('every notification link lands on a declared route', () => {

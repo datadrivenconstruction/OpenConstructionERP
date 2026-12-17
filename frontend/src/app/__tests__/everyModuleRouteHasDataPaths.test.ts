@@ -72,6 +72,7 @@ const NO_BUTTON: Record<string, string> = {
   '/tendering': 'redirects to the tenders page, which has the button',
   '/rfq-bidding': 'redirects to the tenders page, which has the button',
   '/projects/:projectId/rfq-bidding': 'redirects to the tenders page, which has the button',
+  '/tenders/:tenderId/edit': 'redirects to the tender workspace, which has the button',
   '/tendering/bid/:token': 'public bidder portal, no app shell',
   '/portal/payments': 'external portal, no app shell',
   '/portal/home': 'external portal, no app shell',

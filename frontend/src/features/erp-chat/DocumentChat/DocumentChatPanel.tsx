@@ -83,7 +83,7 @@ export function UsageMeter({ usage }: { usage: ChatUsage | null }) {
     budget: fmtNumber(usage.token_budget, 0),
   });
   return (
-    <div className="min-w-0 text-[10px] leading-tight text-content-tertiary" title={text}>
+    <div className="min-w-0 text-2xs leading-tight text-content-tertiary" title={text}>
       <div className="truncate">
         {usage.model ?? usage.provider ?? ''}
         {usage.model || usage.provider ? ' · ' : ''}
@@ -386,7 +386,7 @@ export function DocumentChatPanel({
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-content-primary">
-            <span className="rounded bg-violet-600 px-1 py-px text-2xs font-bold uppercase tracking-wide text-white">
+            <span className="rounded bg-violet-600 px-1 py-px text-2xs font-semibold uppercase tracking-wide text-white">
               {t('document_chat.ai_badge', { defaultValue: 'AI' })}
             </span>
             <span className="truncate">{title}</span>

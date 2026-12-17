@@ -5,7 +5,7 @@
 Additive: one new table only, no change to an existing one.
 
 Revision ID: vai13
-Revises: vdoc01_chat_document_binding
+Revises: vinv01_invoice_category_docs
 Create Date: 2026-12-16
 """
 
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vai13"
-down_revision: str | Sequence[str] | None = "vdoc01_chat_document_binding"
+down_revision: str | Sequence[str] | None = "vinv01_invoice_category_docs"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
