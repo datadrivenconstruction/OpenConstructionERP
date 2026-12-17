@@ -76992,6 +76992,7 @@ const resource = {
     "boq.gp_target_needs": "Нужна общая наценка {{pct}}% на себестоимость.",
     "boq.gp_explain": "Наценка считается от себестоимости, валовая прибыль от цены продажи: наценка 25% даёт валовую прибыль 20%.",
     "boq.export_source_xlsx_unavailable": "Только для сметы, импортированной из книги Excel.",
+    "boq.replace_markups_action": "Заменить наценки",
     "file_references.target_type.issue": "Замечание",
     "file_references.target_type.task": "Задача",
     "file_references.target_type.submittal": "Документ на согласование",
