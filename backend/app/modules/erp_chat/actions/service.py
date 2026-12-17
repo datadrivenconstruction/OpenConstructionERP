@@ -439,6 +439,11 @@ class ChatActionService:
     async def apply(self, action_id: uuid.UUID, viewer: Viewer) -> ChatAction:
         """Apply one proposal for the caller. See the module docstring for the steps."""
         action = await self.get_visible(action_id, viewer)
+        # A double click or a retried request must not 409: wait for a concurrent
+        # apply to finish, then hand back the result it recorded.
+        await self.session.refresh(action, with_for_update=True)
+        if action.status == "applied":
+            return action
         return await self._apply(action, viewer)
 
     async def _apply(self, action: ChatAction, viewer: Viewer) -> ChatAction:

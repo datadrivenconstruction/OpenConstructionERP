@@ -50,6 +50,11 @@ export function docChatMaxWidth(viewportWidth: number): number {
   return Math.min(DOCK_MAX_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.floor(viewportWidth * 0.3)));
 }
 
+/** The chat width the person last dragged to, clamped. */
+export function readDocChatWidth(): number {
+  return readWidth();
+}
+
 function readWidth(): number {
   try {
     const raw = Number(localStorage.getItem(WIDTH_KEY));
