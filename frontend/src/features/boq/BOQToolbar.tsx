@@ -32,6 +32,7 @@ import { Link } from 'react-router-dom';
 import { ExportEmbeddingPanel } from './ExportEmbeddingPanel';
 import { PdfDetailsPanel } from './PdfDetailsPanel';
 import { ExportImageOptions } from './ExportImageOptions';
+import { SourceWorkbookExportItem } from './SourceWorkbookExportItem';
 import { BOQColumnPicker } from './BOQColumnPicker';
 import {
   Plus,
@@ -556,10 +557,7 @@ export function BOQToolbar({
                     <FileSpreadsheet size={16} className="text-content-tertiary" />
                     {t('boq.export_format_excel', { defaultValue: 'Excel (.xlsx)' })}
                   </button>
-                  <button role="menuitem" onClick={() => handleExportItem('source_xlsx')} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-content-primary hover:bg-surface-secondary transition-colors">
-                    <FileSpreadsheet size={16} className="text-content-tertiary" />
-                    {t('boq.export_format_source_xlsx', { defaultValue: 'Client workbook, priced (.xlsx)' })}
-                  </button>
+                  <SourceWorkbookExportItem t={t} boqId={boqId} onExport={() => handleExportItem('source_xlsx')} />
                   <button role="menuitem" onClick={() => handleExportItem('csv')} className="flex w-full items-center gap-2 px-3 py-2.5 text-sm text-content-primary hover:bg-surface-secondary transition-colors">
                     <FileText size={16} className="text-content-tertiary" />
                     {t('boq.export_format_csv', { defaultValue: 'CSV (.csv)' })}
@@ -900,7 +898,7 @@ export function BOQToolbar({
               <span className="inline-flex items-center whitespace-nowrap rounded-full
                                bg-semantic-warning-bg px-2 py-0.5 text-2xs font-semibold
                                text-semantic-warning dark:bg-amber-500/15">
-                {summary.warningCount} {t('boq.warnings', { defaultValue: 'warnings' })}
+                {t('boq.validation_warnings', { defaultValue: '{{count}} warnings', count: summary.warningCount })}
               </span>
             )}
           </div>
