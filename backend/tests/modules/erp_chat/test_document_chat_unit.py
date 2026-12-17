@@ -115,7 +115,7 @@ def test_no_document_means_no_grounding_rule_and_unknown_units_say_nothing() -> 
     assert "units" not in block
 
 
-def test_page_scale_prefers_the_page_then_the_document_default() -> None:
+def test_page_scale_is_the_page_own_calibration_only() -> None:
     class Doc:
         page_scales = {
             "defaultScale": {"pixelsPerUnit": 2.0, "unitLabel": "ft"},
@@ -123,7 +123,8 @@ def test_page_scale_prefers_the_page_then_the_document_default() -> None:
         }
 
     assert page_scale_of(Doc, 3)["pixelsPerUnit"] == 4.0
-    assert page_scale_of(Doc, 1)["pixelsPerUnit"] == 2.0
+    # The default is a placeholder: the viewer calls such a page uncalibrated, so does the chat.
+    assert page_scale_of(Doc, 1) is None
 
     class Bare:
         page_scales = None

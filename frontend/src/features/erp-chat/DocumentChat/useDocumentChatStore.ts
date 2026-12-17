@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { Citation, DocumentRef, PreviewShape } from './types';
 
@@ -34,6 +35,12 @@ interface DocumentChatStoreState {
   pageScalesUpdate: { documentId: string; pageScales: Record<string, unknown>; nonce: number } | null;
   publishPageScales: (documentId: string, pageScales: Record<string, unknown>) => void;
   clearPageScalesUpdate: () => void;
+  /** The proposed shape picked on the canvas or in the chat (`actionId:shapeId`); both sides mark it. */
+  focusedPreview: string | null;
+  focusPreview: (key: string | null) => void;
+  /** DWG objects an answer is about (highlight_entities); the drawing viewer lights them up. */
+  highlightEntities: { drawingId: string; ids: string[] } | null;
+  setHighlightEntities: (value: { drawingId: string; ids: string[] } | null) => void;
 }
 
 export const useDocumentChatStore = create<DocumentChatStoreState>((set) => ({
@@ -51,6 +58,10 @@ export const useDocumentChatStore = create<DocumentChatStoreState>((set) => ({
   pageScalesUpdate: null,
   publishPageScales: (documentId, pageScales) => set({ pageScalesUpdate: { documentId, pageScales, nonce: Date.now() } }),
   clearPageScalesUpdate: () => set({ pageScalesUpdate: null }),
+  focusedPreview: null,
+  focusPreview: (focusedPreview) => set({ focusedPreview }),
+  highlightEntities: null,
+  setHighlightEntities: (highlightEntities) => set({ highlightEntities }),
 }));
 
 /** The citation to highlight in the viewer, or null. Hosts call this once. */
@@ -58,9 +69,22 @@ export function useDocumentHighlight(): Citation | null {
   return useDocumentChatStore((s) => s.highlight);
 }
 
-/** The proposed shapes of the page being viewed; empty when none are waiting. */
-export function useDocumentPreviewShapes(page?: number | null): PreviewShape[] {
-  return useDocumentChatStore((s) =>
-    page == null ? s.previewShapes : s.previewShapes.filter((shape) => shape.page === page),
+const NO_SHAPES: PreviewShape[] = [];
+
+/** Shapes of one page (or all, page null) in one coordinate space, from a store snapshot. */
+export function previewShapesFor(
+  shapes: readonly PreviewShape[],
+  page: number | null | undefined,
+  space: 'pdf_pt' | 'dwg_world' = 'pdf_pt',
+): PreviewShape[] {
+  const out = shapes.filter(
+    (shape) => (shape.space ?? 'pdf_pt') === space && (page == null || shape.page === page),
   );
+  return out.length ? out : NO_SHAPES;
+}
+
+/** The proposed shapes of the page being viewed; empty when none are waiting. */
+export function useDocumentPreviewShapes(page?: number | null, space: 'pdf_pt' | 'dwg_world' = 'pdf_pt'): PreviewShape[] {
+  const all = useDocumentChatStore((s) => s.previewShapes);
+  return useMemo(() => previewShapesFor(all, page, space), [all, page, space]);
 }

@@ -40,13 +40,27 @@ from app.modules.erp_chat.actions.base import (
     parse_whole,
     to_number,
 )
-from app.modules.erp_chat.context_providers import page_scale_of
+from app.modules.erp_chat.context_providers import page_scale_of, project_settings
+from app.modules.erp_chat.units import px_per_metre, to_project_units
 
 if TYPE_CHECKING:
     from app.modules.erp_chat.models import ChatAction
 
 _TYPES = ("area", "distance", "count")
 LOW_CONFIDENCE = 0.6
+
+
+def _shown(shape: dict[str, Any], kind: str, system: str | None, excluded: set[str], label: str) -> dict[str, Any]:
+    """A stored shape as the card and the viewer show it: value in project units, metric kept aside."""
+    value, unit = to_project_units(shape.get("value"), kind, system)
+    return {
+        **shape,
+        "value": round(value, 2) if value is not None else None,
+        "value_metric": shape.get("value"),
+        "unit": unit,
+        "excluded": shape["id"] in excluded,
+        "label": label,
+    }
 
 
 class TakeoffProposeShapesSpec(ActionSpec):
@@ -101,11 +115,12 @@ class TakeoffProposeShapesSpec(ActionSpec):
         if page > max(int(doc.pages or 0), 1):
             raise ActionValidationError(code="page_out_of_range")
 
-        scale = page_scale_of(doc, page)
-        px_per_unit = float(scale["pixelsPerUnit"]) if scale else None
-        if isinstance(args.get("shapes"), list):
-            # An edit or an apply: the shapes the person saw, not a fresh detection.
-            shapes = [dict(s) for s in args["shapes"] if isinstance(s, dict)]
+        px_per_unit = px_per_metre(page_scale_of(doc, page))
+        stored = (prior.payload or {}).get("shapes") if prior is not None else None
+        if isinstance(stored, list):
+            # An edit or an apply: the shapes the person saw, from the stored proposal. Geometry
+            # in the model's arguments is never taken: only the detector's own shapes are offered.
+            shapes = [dict(s) for s in stored if isinstance(s, dict)]
         else:
             try:
                 result = await TakeoffService(ctx.session).recognize_candidates(
@@ -137,7 +152,8 @@ class TakeoffProposeShapesSpec(ActionSpec):
         excluded = {str(i) for i in (args.get("excluded") or [])}
         kept = [s for s in shapes if s["id"] not in excluded]
         total = sum(float(s["value"]) for s in kept if s.get("value") is not None)
-        unit = {"area": "m2", "distance": "m", "count": "pcs"}[shape_type]
+        system = (await project_settings(ctx.session, project.id)).measurement_system
+        shown_total, unit = to_project_units(total, shape_type, system)
         low = sum(1 for s in kept if float(s.get("confidence") or 0) < LOW_CONFIDENCE)
 
         payload = {
@@ -154,7 +170,12 @@ class TakeoffProposeShapesSpec(ActionSpec):
             make_field("document", "ref", doc.filename),
             make_field("page", "number", page),
             make_field("shape_count", "number", len(kept)),
-            make_field("shape_total", "number", to_number(round(total, 4)) if px_per_unit else None, unit=unit),
+            make_field(
+                "shape_total",
+                "number",
+                to_number(round(shown_total, 2)) if px_per_unit and shown_total is not None else None,
+                unit=unit,
+            ),
         ]
         notes = []
         if px_per_unit is None:
@@ -162,7 +183,7 @@ class TakeoffProposeShapesSpec(ActionSpec):
         if low:
             notes.append(make_note("shapes_low_confidence", params={"count": low}, tone="warning"))
         draft = ActionDraft(payload=payload, fields=fields, project_id=project.id, subtitle=doc.filename, notes=notes)
-        draft.shapes = [{**s, "excluded": s["id"] in excluded, "unit": unit, "label": label} for s in shapes]
+        draft.shapes = [_shown(s, shape_type, system, excluded, label) for s in shapes]
         return draft
 
     async def check_apply_gates(self, ctx: ActionContext, payload: dict[str, Any]) -> None:

@@ -55,6 +55,8 @@ class ResolvedDocument:
     version: str | None = None
     facts: dict[str, Any] = field(default_factory=dict)
     excerpt: str = ""
+    #: Rewrites the quantities in ``facts`` into a measurement system once the project's is known.
+    localize: Callable[[str | None], None] | None = None
 
 
 Provider = Callable[[AsyncSession, ChatDocumentContext, str], Awaitable["ResolvedDocument | None"]]
@@ -127,10 +129,15 @@ def _top(counter: Counter[str], n: int = MAX_LIST_ITEMS) -> dict[str, int]:
 
 
 def page_scale_of(doc: Any, page: int) -> dict[str, Any] | None:
-    """The calibrated scale of one page (``{pixelsPerUnit, unitLabel}``): its own, else the document default."""
+    """The calibrated scale of one page (``{pixelsPerUnit, unitLabel}``), or ``None``.
+
+    Only a page's own entry counts, as in the viewer (``pageIsCalibrated``): the document
+    default is a placeholder until someone calibrates, and reading it as a scale turned an
+    uncalibrated page into confident, wrong quantities.
+    """
     scales = doc.page_scales if isinstance(getattr(doc, "page_scales", None), dict) else {}
     by_page = scales.get("byPage") if isinstance(scales.get("byPage"), dict) else {}
-    found = by_page.get(str(page)) or scales.get("defaultScale")
+    found = by_page.get(str(page))
     return found if isinstance(found, dict) and found.get("pixelsPerUnit") else None
 
 
@@ -155,21 +162,36 @@ async def _pdf(session: AsyncSession, doc: ChatDocumentContext, user_id: str) ->
         if isinstance(entry, dict) and int(entry.get("page", 0) or 0) == page:
             page_text = str(entry.get("text") or "")
             break
-    measurements = (
+    rows = (
         await session.execute(
-            select(func.count())
-            .select_from(TakeoffMeasurement)
-            .where(TakeoffMeasurement.document_id == str(row.id), TakeoffMeasurement.page == page)
+            select(
+                TakeoffMeasurement.type,
+                TakeoffMeasurement.group_name,
+                TakeoffMeasurement.annotation,
+                TakeoffMeasurement.measurement_value,
+            ).where(TakeoffMeasurement.document_id == str(row.id), TakeoffMeasurement.page == page)
         )
-    ).scalar_one()
+    ).all()
+    # Totals per kind and name, metric as stored; localize_facts puts them in project units.
+    totals: dict[tuple[str, str], list[float]] = {}
+    for m_type, group, note, value in rows:
+        kind = {"polyline": "distance", "rectangle": "area", "volume": "volume"}.get(str(m_type), str(m_type))
+        if kind not in ("area", "distance", "count", "volume") or value is None:
+            continue
+        name = str(note or group or "").strip()[:40]
+        bucket = totals.setdefault((kind, name), [0.0, 0.0])
+        bucket[0] += float(value)
+        bucket[1] += 1
+    from app.modules.erp_chat.units import px_per_metre
+
+    ppm = px_per_metre(page_scale_of(row, page))
     facts: dict[str, Any] = {
         "file": row.filename,
         "pages": row.pages,
         "current_page": page,
-        "measurements_on_page": int(measurements or 0),
-        "page_scale": page_scale_of(row, page),
+        "measurements_on_page": len(rows),
     }
-    return ResolvedDocument(
+    resolved = ResolvedDocument(
         kind="pdf",
         id=str(row.id),
         title=row.filename,
@@ -179,14 +201,50 @@ async def _pdf(session: AsyncSession, doc: ChatDocumentContext, user_id: str) ->
         # The first lines of a drawing page are its title block and legend.
         excerpt=_clip(page_text),
     )
+    resolved.localize = lambda system: facts.update(pdf_page_facts(ppm, totals, system))
+    resolved.localize(None)
+    return resolved
+
+
+def pdf_page_facts(ppm: float | None, totals: dict[tuple[str, str], list[float]], system: str | None) -> dict[str, Any]:
+    """The page scale and the measured totals of a page, in the project's units."""
+    from app.modules.erp_chat.units import fmt_quantity, ratio_of, scale_label
+
+    if ppm:
+        scale: dict[str, Any] = {
+            "calibrated": True,
+            "scale": scale_label(ppm, system),
+            "ratio": f"1:{ratio_of(ppm):.1f}",
+            "points_per_metre": round(ppm, 4),
+        }
+    else:
+        scale = {"calibrated": False, "note": "no real lengths or areas on this page until it is calibrated"}
+    measured = [
+        f"{kind} {name or 'unnamed'}: {fmt_quantity(v[0], kind, system)} ({int(v[1])})"
+        for (kind, name), v in sorted(totals.items(), key=lambda kv: -kv[1][0])[:MAX_LIST_ITEMS]
+    ]
+    return {"page_scale": scale, "measured_on_page": measured}
 
 
 #: Measured items of a drawing listed one by one; the rest only count in the totals.
 MAX_DWG_MEASUREMENTS = 15
 
 
-def dwg_measurement_facts(annotations: list[Any]) -> dict[str, Any]:
-    """Totals per measurement type and unit plus the first measured items, compact enough for the prompt."""
+def dwg_measurement_facts(
+    annotations: list[Any],
+    *,
+    denominator: float | None = None,
+    unit_factor: float | None = None,
+    system: str | None = None,
+) -> dict[str, Any]:
+    """Totals per measurement type and unit plus the first measured items, compact enough for the prompt.
+
+    DWG annotations hold raw drawing units. With the drawing's scale ``denominator`` and the
+    metres in one drawing unit (``unit_factor``) lengths and areas are given in real units of
+    the project's system, the way the viewer shows them; an annotation's own scale wins.
+    """
+    from app.modules.erp_chat.units import to_project_units
+
     totals: dict[str, Decimal] = {}
     counts: Counter[str] = Counter()
     items: list[str] = []
@@ -196,6 +254,12 @@ def dwg_measurement_facts(annotations: list[Any]) -> dict[str, Any]:
             continue
         unit = getattr(ann, "measurement_unit", None) or ""
         kind = str(getattr(ann, "annotation_type", "") or "measurement")
+        dim = _dwg_dimension(kind, unit)
+        if unit_factor and dim in ("distance", "area"):
+            factor = float(getattr(ann, "scale_override", None) or denominator or 1) * unit_factor
+            real = float(value) * (factor if dim == "distance" else factor * factor)
+            converted, unit = to_project_units(real, dim, system)
+            value = Decimal(str(round(converted or 0.0, 4)))
         key = f"{kind} {unit}".strip()
         totals[key] = totals.get(key, Decimal(0)) + Decimal(str(value))
         counts[key] += 1
@@ -214,6 +278,16 @@ def dwg_measurement_facts(annotations: list[Any]) -> dict[str, Any]:
         "measurement_totals": {k: f"{_num(v)} ({counts[k]})" for k, v in totals.items()},
         "measured_items": items,
     }
+
+
+def _dwg_dimension(kind: str, unit: str) -> str | None:
+    if kind == "count" or unit in ("nr", "pcs", "ea"):
+        return "count"
+    if kind in ("area", "circle", "rectangle") or "2" in unit or "\u00b2" in unit:
+        return "area"
+    if kind in ("distance", "line", "polyline"):
+        return "distance"
+    return None
 
 
 def _num(value: Any) -> str:
@@ -265,21 +339,27 @@ async def _dwg(session: AsyncSession, doc: ChatDocumentContext, user_id: str) ->
         .scalars()
         .all()
     )
+    from app.modules.dwg_takeoff.units import effective_unit_factor, max_span_of
+
+    units = version.units if version is not None else None
+    denominator = float(row.scale_denominator) if row.scale_denominator is not None else 1.0
+    unit_factor = effective_unit_factor(units, max_span_of(entities))
     facts = {
         "file": row.filename,
         "format": row.file_format,
         "sheet": row.sheet_number,
         "discipline": row.discipline,
-        "units": version.units if version is not None else None,
+        "units": units,
         "scale_denominator": str(row.scale_denominator) if row.scale_denominator is not None else None,
+        "metres_per_drawing_unit": round(denominator * unit_factor, 9),
         "scale_mode": getattr(row, "scale_mode", None),
-        **dwg_measurement_facts(list(annotations)),
         "entities": len(entities),
         "entity_types": _top(types, 12),
         "layers": _top(layers),
         "blocks": _top(blocks),
     }
-    return ResolvedDocument(
+    measured = list(annotations)
+    resolved = ResolvedDocument(
         kind="dwg",
         id=str(row.id),
         title=row.name,
@@ -289,6 +369,11 @@ async def _dwg(session: AsyncSession, doc: ChatDocumentContext, user_id: str) ->
         # Text on the drawing: title block, room names, notes.
         excerpt=_clip(" | ".join(texts)),
     )
+    resolved.localize = lambda system: facts.update(
+        dwg_measurement_facts(measured, denominator=denominator, unit_factor=unit_factor, system=system)
+    )
+    resolved.localize(None)
+    return resolved
 
 
 async def _bim(session: AsyncSession, doc: ChatDocumentContext, user_id: str) -> ResolvedDocument | None:
@@ -501,23 +586,34 @@ class ProjectSettings:
 async def project_settings(session: AsyncSession, project_id: uuid.UUID | None) -> ProjectSettings:
     """Currency, region and measurement system of a project the caller was already checked against.
 
-    The measurement system comes from the regional pack of the project's country, never from a
-    list in this module, so a market without a pack simply has no unit statement.
+    The measurement system is the project's own ``metadata.unit_system`` (what its estimators
+    see), else the regional pack of its country, else the country default from
+    ``country_data/unit_systems.json``; never a list in this module.
     """
     if project_id is None:
         return ProjectSettings()
     from app.core.regional_packs import resolve_measurement_system
+    from app.core.unit_system import default_unit_system
     from app.modules.projects.models import Project
 
     row = (
         await session.execute(
-            select(Project.currency, Project.region, Project.country_code).where(Project.id == project_id)
+            select(Project.currency, Project.region, Project.country_code, Project.metadata_).where(
+                Project.id == project_id
+            )
         )
     ).one_or_none()
     if row is None:
         return ProjectSettings()
-    currency, region, country = row
-    system = resolve_measurement_system(country_code=country, region=region)
+    currency, region, country, meta = row
+    # The project's own display setting wins; the pack, then the country default, only fill a gap.
+    chosen = (meta or {}).get("unit_system") if isinstance(meta, dict) else None
+    system = (
+        chosen
+        if chosen in ("metric", "imperial")
+        else resolve_measurement_system(country_code=country, region=region)
+        or (default_unit_system(country) if country else None)
+    )
     return ProjectSettings(
         currency=currency or None,
         region=region or None,
@@ -563,7 +659,8 @@ MODULE_GUIDANCE: dict[str, str] = {
     ),
     "dwg_takeoff": (
         "DWG takeoff: the person measures a CAD drawing. Quantities come from entities in drawing units "
-        "converted with the drawing scale; hidden layers are not on screen."
+        "converted with the drawing scale; hidden layers are not on screen. To show which objects an answer "
+        "is about (a layer, a block, a group), call highlight_entities."
     ),
     "bim": (
         "BIM model: the person looks at a 3D model. Quantities come from element properties; name elements "

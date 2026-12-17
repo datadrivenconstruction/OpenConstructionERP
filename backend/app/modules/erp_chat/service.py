@@ -594,6 +594,8 @@ class ERPChatService:
         if row is None:
             return dropped
         settings = await project_settings(self.session, candidate)
+        if resolved_doc is not None and resolved_doc.localize is not None:
+            resolved_doc.localize(settings.measurement_system)
         return _TurnContext(
             project_id=candidate,
             project_name=row[0],

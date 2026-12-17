@@ -8,6 +8,8 @@ import { useRef, useEffect, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import type { DxfEntity, DwgAnnotation } from '../api';
+import { drawGhostShapes, hitGhostShape } from '@/features/erp-chat/DocumentChat/ghostShapes';
+import type { PreviewShape } from '@/features/erp-chat/DocumentChat/types';
 import type { ViewportState, Extents } from '../lib/viewport';
 import {
   fitExtents,
@@ -179,6 +181,14 @@ interface Props {
   /** Draw lines at their authored weight (DXF 370) rather than all at 1 px.
    *  Display only, like `textDisplay`. Omitted = shown. */
   showLineWeights?: boolean;
+  /** Chat proposals waiting for a decision, in world units: drawn dashed in their confidence colour. */
+  ghostShapes?: readonly PreviewShape[];
+  /** `actionId:shapeId` of the ghost picked in the chat; drawn heavier. */
+  focusedGhostKey?: string | null;
+  /** A click on a ghost in select mode picks it instead of the entity under it. */
+  onGhostClick?: (shape: PreviewShape) => void;
+  /** Entities an answer is about (highlight_entities): lit up without changing the selection. */
+  highlightEntityIds?: ReadonlySet<string>;
 }
 
 export function DxfViewer({
@@ -205,7 +215,17 @@ export function DxfViewer({
   focusTarget,
   textDisplay,
   showLineWeights = true,
+  ghostShapes,
+  focusedGhostKey,
+  onGhostClick,
+  highlightEntityIds,
 }: Props) {
+  const ghostShapesRef = useRef(ghostShapes);
+  ghostShapesRef.current = ghostShapes;
+  const focusedGhostKeyRef = useRef(focusedGhostKey);
+  focusedGhostKeyRef.current = focusedGhostKey;
+  const highlightEntityIdsRef = useRef(highlightEntityIds);
+  highlightEntityIdsRef.current = highlightEntityIds;
   const drawingScaleRef = useRef(drawingScale);
   drawingScaleRef.current = drawingScale;
   // Read inside the draw loop rather than closed over, so a toggle lands on the
@@ -645,6 +665,11 @@ export function DxfViewer({
       if (selectedIds.size > 1) {
         renderMultiSelectionHalos(ctx, visibleEntities, vp, selectedIds, primarySelId);
       }
+      // Objects the chat is talking about, in a colour of their own so the selection stays readable.
+      const lit = highlightEntityIdsRef.current;
+      if (lit && lit.size > 0) {
+        renderMultiSelectionHalos(ctx, visibleEntities, vp, lit as Set<string>, null, CHAT_HIGHLIGHT);
+      }
 
       renderAnnotations(
         ctx,
@@ -654,6 +679,15 @@ export function DxfViewer({
         drawingScaleRef.current,
         calibrationRef.current ?? undefined,
       );
+
+      const ghosts = ghostShapesRef.current;
+      if (ghosts && ghosts.length > 0) {
+        drawGhostShapes(ctx, ghosts, {
+          toScreen: (p) => worldToScreen(p.x, p.y, vp),
+          dpr: 1,
+          focusedKey: focusedGhostKeyRef.current,
+        });
+      }
 
       // Find-text highlights: faint box around every match, emphasized box for
       // the active match. World boxes → screen via the live viewport (Y flips,
@@ -969,6 +1003,14 @@ export function DxfViewer({
         // Ranked hit-test (RFC 11 §4.2): build candidate list, score, cycle.
         const world = screenToWorld(sx, sy, vpRef.current);
         const tolerance = 10 / vpRef.current.scale;
+        const ghostHit =
+          onGhostClick && ghostShapesRef.current?.length
+            ? hitGhostShape(ghostShapesRef.current, world, tolerance)
+            : null;
+        if (ghostHit && onGhostClick) {
+          onGhostClick(ghostHit);
+          return;
+        }
         const hidden = hiddenEntityIdsRef.current;
 
         const candidates = collectHitCandidates(
@@ -1095,7 +1137,7 @@ export function DxfViewer({
         drawPointsRef.current = [];
       }
     },
-    [activeTool, entities, visibleLayers, onSelectEntity, onSelectAnnotation, onAnnotationCreated, onCalibrationPoint],
+    [activeTool, entities, visibleLayers, onSelectEntity, onSelectAnnotation, onAnnotationCreated, onCalibrationPoint, onGhostClick],
   );
 
   // Mouse move (pan + rubber band tracking + snap hover test)
@@ -1854,17 +1896,21 @@ export function collectHitCandidates(
  * `renderEntities`). A cheap visual cue that the extra entities are
  * part of the same multi-select group.
  */
+const SELECTION_HALO = { stroke: 'rgba(245, 158, 11, 0.9)', glow: 'rgba(245, 158, 11, 0.45)' };
+const CHAT_HIGHLIGHT = { stroke: 'rgba(6, 182, 212, 0.95)', glow: 'rgba(6, 182, 212, 0.5)' };
+
 function renderMultiSelectionHalos(
   ctx: CanvasRenderingContext2D,
   entities: DxfEntity[],
   vp: ViewportState,
   selectedIds: Set<string>,
   primaryId: string | null,
+  colors: { stroke: string; glow: string } = SELECTION_HALO,
 ): void {
   ctx.save();
-  ctx.strokeStyle = 'rgba(245, 158, 11, 0.9)';
+  ctx.strokeStyle = colors.stroke;
   ctx.lineWidth = 2;
-  ctx.shadowColor = 'rgba(245, 158, 11, 0.45)';
+  ctx.shadowColor = colors.glow;
   ctx.shadowBlur = 6;
 
   for (const ent of entities) {

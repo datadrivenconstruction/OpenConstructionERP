@@ -67,4 +67,8 @@ export interface PreviewShape {
   excluded?: boolean;
   label?: string;
   actionId: string;
+  /** Coordinate space of `points`: PDF points of a page, or DWG world units. */
+  space?: 'pdf_pt' | 'dwg_world';
+  /** The document or drawing the shape belongs to, when the proposal names it. */
+  documentId?: string;
 }
