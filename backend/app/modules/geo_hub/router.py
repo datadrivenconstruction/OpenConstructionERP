@@ -179,6 +179,10 @@ _SPRITE_FILES = {
     "ofm@2x.json": "application/json",
     "ofm@2x.png": "image/png",
 }
+# A 1x1 transparent PNG, the sprite sheet that goes with an empty sprite index.
+_EMPTY_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+)
 # A basemap tile for a fixed z/x/y is effectively immutable for a week, so we
 # let the browser AND any shared cache hold onto it. ``immutable`` stops the
 # revalidation round-trip entirely on supporting browsers; the ETag covers the
@@ -638,12 +642,18 @@ async def proxy_sprite(filename: str, request: Request) -> Response:
     media_type = _SPRITE_FILES.get(filename)
     if media_type is None:
         return Response(status_code=404)
-    return await _proxy_asset(
+    answer = await _proxy_asset(
         f"sprite/{filename}",
         _basemap_upstream() + _SPRITE_PATH.format(filename=filename),
         media_type,
         request,
     )
+    if answer.status_code != 404:
+        return answer
+    # Upstream unreachable (offline install, blocked egress): an empty sprite lets the map draw
+    # without icons instead of failing the style load. Not cached, so icons return with the host.
+    body = b"{}" if filename.endswith(".json") else _EMPTY_PNG
+    return Response(content=body, media_type=media_type, headers={"Cache-Control": "no-store"})
 
 
 @router.get(

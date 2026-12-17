@@ -379,7 +379,7 @@ export function AssemblyEditorPage() {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-content-primary truncate">
+            <h1 className="text-2xl font-semibold text-content-primary break-words [overflow-wrap:anywhere]" title={assembly.name}>
               {assembly.name}
             </h1>
             <Badge variant="blue" size="md">
