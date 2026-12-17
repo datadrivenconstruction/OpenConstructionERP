@@ -123,6 +123,15 @@ def top_level_sections(positions: Iterable[Any]) -> list[str]:
     ]
 
 
+def package_sections(positions: Sequence[Any], in_scope_ids: set[str], awarded: set[str]) -> list[str]:
+    """Top-level sections the package covers; one it does not cover cannot be awarded through it."""
+    return [
+        sid
+        for sid in top_level_sections(positions)
+        if not in_scope_ids or sid in awarded or section_line_ids(positions, sid, in_scope_ids)
+    ]
+
+
 class SectionAwardService:
     """Writes section awards to the bill and the package."""
 
@@ -138,8 +147,11 @@ class SectionAwardService:
         positions = await self._positions(package)
         by_id = {str(p.id): p for p in positions}
         awards = self._awards(package)
+        from app.modules.tendering.service import _scope_position_ids
+
+        in_scope = {pid for pid in _scope_position_ids(package.metadata_) if pid in by_id}
         sections = []
-        for sid in top_level_sections(positions):
+        for sid in package_sections(positions, in_scope, set(awards)):
             award = awards.get(sid)
             sections.append(
                 {

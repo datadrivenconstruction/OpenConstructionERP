@@ -233,9 +233,12 @@ def _scope_sections(positions: list, metadata: dict | None) -> dict:
     by_id = {str(p.id): p for p in positions}
     parent_of = {str(p.id): (str(p.parent_id) if getattr(p, "parent_id", None) else None) for p in positions}
 
+    # Section headings are structure, not positions: count only the lines a bidder prices.
+    parents = {v for v in parent_of.values() if v}
+    lines = {pid for pid, p in by_id.items() if pid not in parents and not is_heading_row(p)}
     scope = _scope_position_ids(metadata)
-    in_scope = {pid for pid in scope if pid in by_id}
-    counted = in_scope or set(by_id)
+    in_scope = {pid for pid in scope if pid in lines}
+    counted = in_scope or lines
 
     def top_level(pid: str) -> str:
         seen: set[str] = set()
@@ -259,8 +262,9 @@ def _scope_sections(positions: list, metadata: dict | None) -> dict:
 
     return {
         "sections_recorded": sections_recorded,
-        "covers_whole_bill": not in_scope or len(in_scope) == len(positions),
+        "covers_whole_bill": not in_scope or len(in_scope) == len(lines),
         "included_position_count": len(counted),
+        "boq_position_count": len(lines),
         "sections": [
             {
                 "id": by_id[sid].id,
@@ -666,9 +670,8 @@ class TenderingService:
 
         positions = list(boq_data.positions)
         answer.boq_name = getattr(boq_data, "name", "") or ""
-        answer.boq_position_count = len(positions)
-
         described = _scope_sections(positions, package.metadata_)
+        answer.boq_position_count = described["boq_position_count"]
         answer.sections_recorded = described["sections_recorded"]
         answer.covers_whole_bill = described["covers_whole_bill"]
         answer.included_position_count = described["included_position_count"]
@@ -2715,7 +2718,6 @@ class TenderingService:
                 positions = list(boq_data.positions)
                 boq_name = getattr(boq_data, "name", "") or ""
                 described = _scope_sections(positions, package.metadata_)
-                described["boq_position_count"] = len(positions)
                 from app.modules.tendering.package_contents import package_budget
 
                 budget_total = package_budget(

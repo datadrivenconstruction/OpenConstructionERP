@@ -60,9 +60,10 @@ def test_the_recorded_sections_are_reported_as_recorded() -> None:
     assert described["sections_recorded"] is True
     assert [s["ordinal"] for s in described["sections"]] == ["02"]
     assert described["sections"][0]["description"] == "Dachabdichtung"
-    # The section itself plus its three lines.
-    assert described["sections"][0]["position_count"] == 4
-    assert described["included_position_count"] == 4
+    # Its three lines; the section heading is not a position.
+    assert described["sections"][0]["position_count"] == 3
+    assert described["included_position_count"] == 3
+    assert described["boq_position_count"] == 12
     assert described["covers_whole_bill"] is False
 
 
@@ -79,9 +80,9 @@ def test_a_package_that_declares_nothing_covers_the_whole_bill() -> None:
     """Every package created before the scope existed carries no scope."""
     described = _scope_sections(_BILL, {})
     assert described["covers_whole_bill"] is True
-    assert described["included_position_count"] == len(_BILL)
+    assert described["included_position_count"] == 12
     assert [s["ordinal"] for s in described["sections"]] == ["01", "02", "03"]
-    assert sum(s["position_count"] for s in described["sections"]) == len(_BILL)
+    assert sum(s["position_count"] for s in described["sections"]) == 12
 
 
 def test_a_scope_naming_every_line_is_not_reported_as_partial() -> None:

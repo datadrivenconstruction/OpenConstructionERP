@@ -72,10 +72,13 @@ export interface AwardRecommendation {
 export function recommend(
   totals: BidTotalLike[],
 ): AwardRecommendation | null {
-  const eligible = totals.filter(
+  const valid = totals.filter(
     (b) => b.status !== 'rejected' && b.total > 0,
   );
-  if (eligible.length === 0) return null;
+  if (valid.length === 0) return null;
+  // A bid with unpriced lines looks cheaper than it is: rank complete bids only, when there are any.
+  const complete = valid.filter((b) => unpricedLineCount(b) === 0);
+  const eligible = complete.length > 0 ? complete : valid;
   const sorted = [...eligible].sort((a, b) => a.total - b.total);
   const winner = sorted[0]!;
   const runnerUp = sorted[1] ?? null;
@@ -145,4 +148,23 @@ export function unpricedLineCount(bid: Pick<BidTotalLike, 'matched_lines' | 'tot
   const total = bid.total_lines ?? 0;
   if (total <= 0 || bid.matched_lines === undefined) return 0;
   return Math.max(0, total - bid.matched_lines);
+}
+
+/**
+ * Bids in the order an award picker lists them: complete bids first, cheapest first, then the
+ * bids with unpriced lines, each carrying how many lines it left open.
+ */
+export function bidsForAward<B extends { id: string; company_name: string; status?: string }>(
+  bids: readonly B[],
+  totals: readonly BidTotalLike[] = [],
+): (B & { unpriced: number })[] {
+  const byId = new Map(totals.map((t) => [t.bid_id, t]));
+  return bids
+    .filter((b) => b.status !== 'rejected')
+    .map((b) => {
+      const tot = byId.get(b.id);
+      return { ...b, unpriced: tot ? unpricedLineCount(tot) : 0, _total: tot?.total ?? Number.POSITIVE_INFINITY };
+    })
+    .sort((a, b) => Number(a.unpriced > 0) - Number(b.unpriced > 0) || a._total - b._total)
+    .map(({ _total, ...rest }) => rest as B & { unpriced: number });
 }
