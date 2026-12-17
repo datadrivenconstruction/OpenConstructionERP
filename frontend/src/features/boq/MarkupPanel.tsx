@@ -8,9 +8,12 @@ import { fmtWithCurrency } from './boqHelpers';
 import { markupRegionLabel, type MarkupRegion } from './markupRegionLabel';
 import { toNum } from '@/shared/lib/money';
 import { levyAdjusted } from './markupLevy';
+import { grossProfit, markupForTargetGp } from './grossProfit';
 import { parseDecimalInput } from '@/shared/lib/parseDecimal';
 import { useToastStore } from '@/stores/useToastStore';
 import clsx from 'clsx';
+import { useConfirm } from '@/shared/hooks/useConfirm';
+import { ConfirmDialog } from '@/shared/ui';
 import {
   ChevronDown,
   Plus,
@@ -200,6 +203,16 @@ interface MarkupPanelProps {
   /** Direct cost already carrying its tax (``metadata.tax_inclusive`` lines); kept out of every tax line's base. */
   taxInclusiveCost?: number;
   readOnly?: boolean;
+  /** The project's ISO country; its template is listed first. */
+  countryCode?: string | null;
+}
+
+/** Regions with the ones that stand for ``country`` first, the rest in their usual order. */
+export function regionsForCountry(regions: MarkupRegion[], country: string | null | undefined): MarkupRegion[] {
+  const cc = (country ?? '').trim().toUpperCase();
+  if (!cc) return regions;
+  const own = regions.filter((r) => r.code === cc || (r.countries ?? []).includes(cc));
+  return [...own, ...regions.filter((r) => !own.includes(r))];
 }
 
 interface EditState {
@@ -208,7 +221,7 @@ interface EditState {
   value: string;
 }
 
-export function MarkupPanel({ boqId, markups, directCost, currencySymbol, currencyCode, locale, fmt, openSignal, sections, pricedFromPublishedRates = false, taxIncludedInPrices = false, taxInclusiveCost = 0, readOnly = false }: MarkupPanelProps) {
+export function MarkupPanel({ boqId, markups, directCost, currencySymbol, currencyCode, locale, fmt, openSignal, sections, pricedFromPublishedRates = false, taxIncludedInPrices = false, taxInclusiveCost = 0, readOnly = false, countryCode = null }: MarkupPanelProps) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
@@ -216,6 +229,9 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
   const [isOpen, setIsOpen] = useState(true);
   const [editState, setEditState] = useState<EditState | null>(null);
   const [showRegionMenu, setShowRegionMenu] = useState(false);
+  const [targetGp, setTargetGp] = useState('');
+  const { confirm, ...confirmProps } = useConfirm();
+  const regions = useMemo(() => regionsForCountry(REGIONS, countryCode), [countryCode]);
 
   // Re-expand when the host bumps openSignal (toolbar "Markups / OH&P" jump).
   // Ignore the initial 0 so a user who manually collapsed the panel is not
@@ -368,6 +384,13 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
       });
     return { calcMap: new Map(calculated.map((c) => [c.id, c.amount])), grandTotal: running, calculated };
   }, [markups, directCost, taxInclusiveCost]);
+
+  const gp = useMemo(() => {
+    const byId = new Map((Array.isArray(markups) ? markups : []).map((m) => [m.id, m]));
+    const nonTax = calculated.reduce((sum, c) => (byId.get(c.id)?.category === 'tax' ? sum : sum + c.amount), 0);
+    return grossProfit(directCost, nonTax);
+  }, [calculated, markups, directCost]);
+  const targetMarkup = markupForTargetGp(parseDecimalInput(targetGp) ?? Number.NaN);
 
   const handleAddMarkup = useCallback(() => {
     addMutation.mutate({
@@ -583,12 +606,19 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
               </button>
               {showRegionMenu && (
                 <div className="absolute top-full left-0 mt-1 z-20 min-w-[280px] max-h-[400px] overflow-y-auto rounded-lg border border-border-light bg-surface-elevated shadow-lg py-1">
-                  {REGIONS.map((region) => (
+                  {regions.map((region) => (
                     <button
                       key={region.code}
-                      onClick={() => {
-                        if (markups.length > 0 && !confirm(t('boq.confirm_replace_markups', { defaultValue: 'This will replace existing markups. Continue?' }))) {
-                          setShowRegionMenu(false);
+                      onClick={async () => {
+                        setShowRegionMenu(false);
+                        // In-app dialog: a native confirm() the browser suppresses returned false and the click did nothing.
+                        if (
+                          markups.length > 0 &&
+                          !(await confirm({
+                            title: t('boq.apply_template', { defaultValue: 'Apply Regional Template' }),
+                            message: t('boq.confirm_replace_markups', { defaultValue: 'This will replace existing markups. Continue?' }),
+                          }))
+                        ) {
                           return;
                         }
                         applyDefaultsMutation.mutate(region.code);
@@ -891,10 +921,45 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
                 <span className="text-content-primary whitespace-nowrap">{t('boq.grand_total', { defaultValue: 'Grand Total' })}</span>
                 <span className="tabular-nums text-content-primary whitespace-nowrap shrink-0">{fmtWithCurrency(grandTotal, locale, currencyCode)}</span>
               </div>
+              <div className="mt-3 pt-2 border-t border-border-light space-y-1 text-sm" data-testid="markup-gross-profit">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-content-tertiary">{t('boq.gp_margin', { defaultValue: 'Margin (sell before tax minus cost)' })}</span>
+                  <span className="tabular-nums text-content-secondary whitespace-nowrap shrink-0">{fmtWithCurrency(gp.margin, locale, currencyCode)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-content-tertiary">{t('boq.gp_percent', { defaultValue: 'Gross profit' })}</span>
+                  <span className="tabular-nums text-content-secondary whitespace-nowrap shrink-0">
+                    {gp.gpPercent === null ? '-' : `${fmt.format(gp.gpPercent)}%`}
+                    {gp.markupPercent !== null && (
+                      <span className="text-content-tertiary"> ({t('boq.gp_markup_on_cost', { defaultValue: 'markup {{pct}}% on cost', pct: fmt.format(gp.markupPercent) })})</span>
+                    )}
+                  </span>
+                </div>
+                <label className="flex items-center justify-between gap-4">
+                  <span className="text-content-tertiary">{t('boq.gp_target', { defaultValue: 'Target gross profit %' })}</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={targetGp}
+                    onChange={(e) => setTargetGp(e.target.value)}
+                    className="w-20 rounded border border-border-light bg-surface-primary px-2 py-0.5 text-right tabular-nums"
+                    aria-label={t('boq.gp_target', { defaultValue: 'Target gross profit %' })}
+                  />
+                </label>
+                {targetMarkup !== null && (
+                  <p className="text-xs text-content-secondary">
+                    {t('boq.gp_target_needs', { defaultValue: 'Needs a total markup of {{pct}}% on cost.', pct: fmt.format(targetMarkup) })}
+                  </p>
+                )}
+                <p className="text-xs text-content-tertiary">
+                  {t('boq.gp_explain', { defaultValue: 'Markup is a percentage of cost, gross profit a percentage of the selling price: 25% markup gives 20% gross profit.' })}
+                </p>
+              </div>
             </div>
           )}
         </div>
       )}
+      <ConfirmDialog {...confirmProps} />
     </div>
   );
 }
