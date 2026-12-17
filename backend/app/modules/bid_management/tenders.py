@@ -74,7 +74,12 @@ class TenderSummary(BaseModel):
     currency: str = ""
     submission_deadline: str | None = None
     bid_count: int = 0
+    # The lowest bid that prices every line. When no bid does, the lowest of
+    # all with ``lowest_complete`` false and how many lines it priced.
     lowest_total: Decimal | None = None
+    lowest_complete: bool = True
+    lowest_priced_lines: int | None = None
+    lowest_total_lines: int | None = None
     awarded_amount: Decimal | None = None
     awarded_bidder: str | None = None
 
@@ -132,6 +137,72 @@ class TenderListResponse(BaseModel):
     limit: int = 100
 
 
+async def _lowest_bids(
+    session: Any, package_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, tuple[int, Decimal | None, bool, int | None, int | None]]:
+    """Per package: bid count, lowest total, whether it prices every line, lines priced, lines.
+
+    A bid that left lines unpriced reads cheaper than it is, so the lowest
+    complete bid is taken; only when no bid is complete is the lowest of all
+    given, marked incomplete.
+    """
+    subs = (
+        await session.execute(
+            select(BidInvitation.package_id, BidSubmission.id, BidSubmission.total_amount)
+            .join(BidSubmission, BidSubmission.invitation_id == BidInvitation.id)
+            .where(BidInvitation.package_id.in_(package_ids))
+            .execution_options(**_ALL)
+        )
+    ).all()
+    if not subs:
+        return {}
+    line_counts = dict(
+        (
+            await session.execute(
+                select(BidPackageLineItem.package_id, func.count(BidPackageLineItem.id))
+                .where(BidPackageLineItem.package_id.in_(package_ids))
+                .group_by(BidPackageLineItem.package_id)
+                .execution_options(**_ALL)
+            )
+        ).all()
+    )
+    priced_rows = (
+        await session.execute(
+            select(BidSubmissionLine.submission_id, func.count(func.distinct(BidSubmissionLine.line_item_id)))
+            .where(
+                BidSubmissionLine.submission_id.in_([row[1] for row in subs]),
+                BidSubmissionLine.line_item_id.is_not(None),
+                BidSubmissionLine.unit_price > 0,
+            )
+            .group_by(BidSubmissionLine.submission_id)
+            .execution_options(**_ALL)
+        )
+    ).all()
+    priced_by_sub = {row[0]: int(row[1]) for row in priced_rows}
+    counts: dict[uuid.UUID, int] = {}
+    grouped: dict[uuid.UUID, list[tuple[Decimal, int]]] = {}
+    for package_id, sub_id, total in subs:
+        counts[package_id] = counts.get(package_id, 0) + 1
+        if total is None:
+            continue
+        grouped.setdefault(package_id, []).append((Decimal(str(total)), priced_by_sub.get(sub_id, 0)))
+    out: dict[uuid.UUID, tuple[int, Decimal | None, bool, int | None, int | None]] = {}
+    for package_id, entries in grouped.items():
+        lines = int(line_counts.get(package_id, 0))
+        if not lines:
+            out[package_id] = (counts[package_id], min(t for t, _ in entries), True, None, None)
+            continue
+        complete = [t for t, priced in entries if priced >= lines]
+        if complete:
+            out[package_id] = (counts[package_id], min(complete), True, lines, lines)
+        else:
+            total, priced = min(entries, key=lambda e: e[0])
+            out[package_id] = (counts[package_id], total, False, priced, lines)
+    for package_id, count in counts.items():
+        out.setdefault(package_id, (count, None, True, None, None))
+    return out
+
+
 @router.get("/", response_model=TenderListResponse)
 async def list_tenders(
     session: SessionDep,
@@ -167,16 +238,7 @@ async def list_tenders(
     if not packages:
         return TenderListResponse(items=[], total=total, offset=offset, limit=limit)
     ids = [p.id for p in packages]
-    bids = (
-        await session.execute(
-            select(BidInvitation.package_id, func.count(BidSubmission.id), func.min(BidSubmission.total_amount))
-            .join(BidSubmission, BidSubmission.invitation_id == BidInvitation.id)
-            .where(BidInvitation.package_id.in_(ids))
-            .group_by(BidInvitation.package_id)
-            .execution_options(**_ALL)
-        )
-    ).all()
-    by_pkg = {row[0]: (int(row[1]), row[2]) for row in bids}
+    by_pkg = await _lowest_bids(session, ids)
     awards = (
         await session.execute(
             select(BidAward.package_id, BidAward.awarded_amount, Bidder.company_name)
@@ -189,7 +251,7 @@ async def list_tenders(
     out: list[TenderSummary] = []
     for pkg in packages:
         src, src_id = _source_of(pkg)
-        count, lowest = by_pkg.get(pkg.id, (0, None))
+        count, lowest, complete, priced, lines = by_pkg.get(pkg.id, (0, None, True, None, None))
         amount, winner = award_by_pkg.get(pkg.id, (None, None))
         out.append(
             TenderSummary(
@@ -205,6 +267,9 @@ async def list_tenders(
                 submission_deadline=pkg.submission_deadline,
                 bid_count=count,
                 lowest_total=lowest,
+                lowest_complete=complete,
+                lowest_priced_lines=priced,
+                lowest_total_lines=lines,
                 awarded_amount=amount,
                 awarded_bidder=winner,
             )

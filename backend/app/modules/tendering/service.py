@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.event_effects import tender_award_key
 from app.core.events import event_bus, publish_after_commit
 from app.core.json_merge import merge_metadata
+from app.core.unit_conversion import display_unit_for
 
 _logger_ev = __import__("logging").getLogger(__name__ + ".events")
 
@@ -56,6 +57,11 @@ _BID_FIGURES_FROZEN_STATES: frozenset[str] = frozenset({"awarded", "closed"})
 _BID_MONEY_FIELDS: tuple[str, ...] = ("total_amount", "currency", "line_items")
 
 _CENTS = Decimal("0.01")
+
+# The open part of the lifecycle in order. Work on a package moves it forward
+# by itself: a bid link or a bid means it is collecting, levelling or an award
+# means it is being evaluated. It never moves back and never leaves this list.
+_OPEN_STATES_IN_ORDER: tuple[str, ...] = ("draft", "issued", "collecting", "evaluating")
 
 
 def delete_refusal(package_status: str, bids: int, sent: int, links: int, linked_bid_packages: int) -> str | None:
@@ -166,6 +172,24 @@ def _scope_position_ids(metadata: dict | None) -> set[str]:
                 scope.add(str(item["position_id"]))
 
     return scope
+
+
+def is_heading_row(position: object) -> bool:
+    """Whether a bill row is a section heading, never a line to price.
+
+    A row whose unit says ``section`` is a heading whatever figures it carries
+    (bills imported or rolled up can give a heading a quantity or a rate); a
+    row with no unit is a heading when it also has no quantity and no rate.
+    """
+    from app.modules.boq.service import _is_section
+
+    unit = (getattr(position, "unit", "") or "").strip().lower()
+    if unit == "section":
+        return True
+    try:
+        return _is_section(position)  # type: ignore[arg-type]
+    except (AttributeError, TypeError):
+        return False
 
 
 def _is_bill_line(position: object) -> bool:
@@ -446,7 +470,8 @@ class TenderingService:
         for pid in picked_ids:
             _collect(pid)
 
-        included = [pos_by_id[pid] for pid in included_ids if pid in pos_by_id]
+        # Bill order, so the template reads like the bill it came from.
+        included = [p for p in all_positions if p.id in included_ids]
 
         # Build the compact line-item template (money as Decimal-as-string).
         def _money_str(raw: object) -> str:
@@ -465,6 +490,8 @@ class TenderingService:
                 "quantity": _money_str(getattr(p, "quantity", "0")),
                 "unit_rate": _money_str(getattr(p, "unit_rate", "0")),
                 "total": _money_str(getattr(p, "total", "0")),
+                # A heading groups the lines under it; nobody prices it.
+                "kind": "section" if is_heading_row(p) else "item",
             }
             for p in included
         ]
@@ -1009,7 +1036,9 @@ class TenderingService:
             contact_email=data.contact_email,
             total_amount=data.total_amount,
             currency=data.currency,
-            submitted_at=data.submitted_at,
+            # A bid that arrives submitted carries the moment it arrived.
+            submitted_at=data.submitted_at
+            or (datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if data.status == "submitted" else None),
             status=data.status,
             notes=data.notes,
             line_items=line_items_raw,
@@ -1035,7 +1064,31 @@ class TenderingService:
         await _safe_publish("tendering.bid.created", event, source_module="oe_tendering")
 
         logger.info("Bid created: %s for package %s", bid.company_name, package_id)
+        await self.advance_status(package_id, "collecting")
         return bid
+
+    async def advance_status(self, package_id: uuid.UUID, target: str) -> TenderPackage:
+        """Move an open package forward to ``target`` when it is behind it.
+
+        A package already at or past ``target`` (or awarded, closed) is left
+        as it is. The step is stamped in the metadata like a manual one.
+        """
+        package = await self.get_package(package_id)
+        current = package.status
+        if current not in _OPEN_STATES_IN_ORDER or target not in _OPEN_STATES_IN_ORDER:
+            return package
+        if _OPEN_STATES_IN_ORDER.index(current) >= _OPEN_STATES_IN_ORDER.index(target):
+            return package
+        meta = dict(package.metadata_ or {})
+        now = datetime.now(UTC).isoformat()
+        meta.setdefault("issued_at", now)
+        meta.setdefault(f"{target}_at", now)
+        meta["status_advanced"] = {"from": current, "to": target, "at": now}
+        await self.repo.update_package_fields(package_id, status=target, metadata_=meta)
+        package.status = target
+        package.metadata_ = meta
+        logger.info("Tender package %s moved %s -> %s by its own work", package_id, current, target)
+        return package
 
     async def get_bid(self, bid_id: uuid.UUID) -> TenderBid:
         """Get a bid by ID. Raises 404 if not found."""
@@ -1171,6 +1224,8 @@ class TenderingService:
         budget_total = Decimal("0")
         budget_provis_total = Decimal("0")
         for pos in budget_positions:
+            if is_heading_row(pos):
+                continue
             pid = str(pos.id)
             qty = _to_decimal(pos.quantity)
             # The package's share of the line: the whole line unless a resource
@@ -1292,6 +1347,7 @@ class TenderingService:
                     ordinal=pdata["ordinal"],
                     description=pdata["description"],
                     unit=pdata["unit"],
+                    unit_label=display_unit_for(pdata["unit"]),
                     budget_quantity=_round2(pdata["quantity"]),
                     budget_rate=_round2(budget_rate),
                     budget_total=_round2(pdata["total"]),
@@ -1397,6 +1453,10 @@ class TenderingService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Package has no linked BOQ to write back to",
             )
+        if package.status in _OPEN_STATES_IN_ORDER and bid.status not in _NON_AWARDABLE_BID_STATES:
+            # A package with a valid bid is awarded whatever open step it was
+            # left at; nobody has to click it through the lifecycle first.
+            package = await self.advance_status(package_id, "evaluating")
         if package.status not in _AWARDABLE_PACKAGE_STATES:
             # Covers double-award (already 'awarded'), awarding a 'draft'
             # or 'issued' package, and re-awarding a 'closed' one.
@@ -1881,6 +1941,7 @@ class TenderingService:
         data: DistributeRequest,
         *,
         actor_id: str | None = None,
+        origin: str = "",
     ) -> DistributeResponse:
         """Email the tender package to its recipients and record send state.
 
@@ -2025,7 +2086,7 @@ class TenderingService:
                 company_name=str(r.get("company_name", "") or "").strip(),
                 package=package,
                 project_name=project_name,
-                action_url=bid_link_url(token),
+                action_url=bid_link_url(token, origin),
                 custom_message=data.message,
                 locale=locale,
                 text=invitation_text,
@@ -2822,6 +2883,8 @@ class TenderingService:
         ref_scope = read_scope(package.metadata_)
         ref_rows: list[dict] = []
         for pos in ref_positions:
+            if not _is_bill_line(pos):
+                continue
             qty = _to_decimal(pos.quantity)
             scoped = scoped_line(pos, ref_scope)
             rate = scoped.unit_rate
@@ -2850,40 +2913,24 @@ class TenderingService:
                     idx[str(key)] = item
             bid_index[str(bid.id)] = idx
 
-        # Per-bid, per-unit mean rate for imputing missing lines (OC-24).
-        # A global mean across all units (m, m², m³, pcs, kg ...) produces
-        # absurd values when the bidder quotes heavy per-m³ rates that get
-        # applied to lightweight per-m positions.  Group by the reference
-        # row's unit so the imputed rate comes from comparable work.
-        # Build reference-unit lookup first.
-        _ref_unit: dict[str, str] = {}
-        for ref in ref_rows:
-            _ref_unit[ref["position_id"]] = (ref.get("unit") or "").strip().lower()
-
-        # {bid_id -> {unit -> [rates]}}
-        bid_unit_rates: dict[str, dict[str, list[Decimal]]] = {}
-        bid_all_rates: dict[str, list[Decimal]] = {}
-        for bid in bids:
-            bid_id = str(bid.id)
-            unit_buckets: dict[str, list[Decimal]] = {}
-            all_rates: list[Decimal] = []
-            for pid, item in bid_index[bid_id].items():
-                rate = _to_decimal(item.get("unit_rate", 0))
-                if rate > 0:
-                    unit = _ref_unit.get(pid, "")
-                    unit_buckets.setdefault(unit, []).append(rate)
-                    all_rates.append(rate)
-            bid_unit_rates[bid_id] = unit_buckets
-            bid_all_rates[bid_id] = all_rates
-
-        def _impute_rate(bid_id: str, unit: str) -> Decimal:
-            """Return the best available mean rate for this bid and unit."""
-            bucket = bid_unit_rates.get(bid_id, {}).get(unit, [])
-            if bucket:
-                return sum(bucket, Decimal("0")) / Decimal(len(bucket))
-            # Fallback to overall mean if no same-unit rates exist.
-            all_r = bid_all_rates.get(bid_id, [])
-            return (sum(all_r, Decimal("0")) / Decimal(len(all_r))) if all_r else Decimal("0")
+        # A line a bidder left unpriced is filled with the median rate of the
+        # other bids that priced the same line, so the gap costs what the market
+        # quoted for that work; with no other price the package's reference
+        # rate stands in. The rule travels with the cell and the response.
+        def _impute(bid_id: str, pid: str, reference_rate: Decimal) -> tuple[Decimal, str, int]:
+            others = [
+                _to_decimal(index[pid].get("unit_rate", 0))
+                for other_id, index in bid_index.items()
+                if other_id != bid_id and pid in index and index[pid].get("unit_rate") not in (None, "")
+            ]
+            others = sorted(r for r in others if r > 0)
+            if others:
+                mid = len(others) // 2
+                median = others[mid] if len(others) % 2 else (others[mid - 1] + others[mid]) / Decimal(2)
+                return median, "median_of_bids", len(others)
+            if reference_rate > 0:
+                return reference_rate, "reference_rate", 0
+            return Decimal("0"), "none", 0
 
         summaries: dict[str, dict] = {
             str(bid.id): {
@@ -2907,6 +2954,9 @@ class TenderingService:
             for bid in bids:
                 bid_id = str(bid.id)
                 matching = bid_index[bid_id].get(pid)
+                if matching is not None and matching.get("unit_rate") in (None, ""):
+                    matching = None
+                imputed_rule, imputed_from = "", 0
                 if matching is not None:
                     unit_rate = _to_decimal(matching.get("unit_rate", 0))
                     raw_total = _to_decimal(matching.get("total", 0))
@@ -2923,10 +2973,7 @@ class TenderingService:
                         cell_status = "matched"
                         summaries[bid_id]["matched_lines"] += 1
                 else:
-                    # Imputed at the bidder's per-unit mean rate × reference
-                    # quantity, so rates from incompatible units don't mix.
-                    ref_unit = _ref_unit.get(pid, "")
-                    unit_rate = _impute_rate(bid_id, ref_unit)
+                    unit_rate, imputed_rule, imputed_from = _impute(bid_id, pid, _to_decimal(ref["rate"]))
                     leveled_total = unit_rate * ref_qty if ref_qty > 0 else Decimal("0")
                     raw_total = Decimal("0")
                     cell_status = "imputed"
@@ -2940,6 +2987,8 @@ class TenderingService:
                         leveled_total=_round2(leveled_total),
                         status=cell_status,
                         unit_rate=_round2_dec(unit_rate),
+                        imputed_rule=imputed_rule if cell_status == "imputed" else "",
+                        imputed_from=imputed_from if cell_status == "imputed" else 0,
                     )
                 )
             rows.append(
@@ -2948,6 +2997,7 @@ class TenderingService:
                     line_code=ref["line_code"],
                     description=ref["description"],
                     unit=ref["unit"],
+                    unit_label=display_unit_for(ref["unit"]),
                     reference_quantity=float(ref_qty),
                     reference_rate=_round2(ref["rate"]),
                     reference_total=_round2(ref["total"]),
@@ -2983,8 +3033,10 @@ class TenderingService:
         )
 
     async def level_bids(self, package_id: uuid.UUID) -> LevelBidsResponse:
-        """Run bid leveling and return the per-bid rollup."""
+        """Run bid leveling and return the per-bid rollup; a package with bids moves to evaluating."""
         package, rows, summaries, currency, excluded = await self._build_leveling(package_id)
+        if summaries:
+            await self.advance_status(package_id, "evaluating")
         await _safe_publish(
             "tendering.bids.leveled",
             {"package_id": str(package_id), "bid_count": len(summaries)},

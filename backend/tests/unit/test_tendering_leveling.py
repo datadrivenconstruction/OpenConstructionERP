@@ -8,8 +8,9 @@ Covers:
 - ``level_bids`` produces:
     * matched lines for bids that quoted all of the reference BOQ,
     * an inflated ``leveled_amount`` for bids that *omitted* a line
-      (the omitted line is imputed at the bid's mean unit-rate × reference
-      quantity → leveled total > raw total by exactly that penalty).
+      (the omitted line is imputed at the median rate of the other bids for
+      that line × reference quantity → leveled total > raw total by exactly
+      that penalty).
 
 The service is exercised without a database: the repository is a stub, the
 project lookup answers from ``session.get``, and the reference bill is stood
@@ -259,15 +260,15 @@ async def test_addendum_publish_and_acknowledge_idempotent() -> None:
 
 
 @pytest.mark.asyncio
-async def test_level_bids_imputes_omitted_line_with_mean_rate_penalty(
+async def test_level_bids_imputes_omitted_line_at_the_median_of_other_bids(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Two bids, three reference lines.
 
     * Bid A quotes all three lines → leveled total == raw total.
-    * Bid B omits line 3 → the line is imputed at Bid B's mean unit-rate
-      × line 3's reference quantity. The leveled total must exceed the
-      raw total by exactly that penalty.
+    * Bid B omits line 3 → the line is imputed at the median rate of the
+      other bids for line 3 × its reference quantity. The leveled total
+      must exceed the raw total by exactly that penalty.
     """
     svc = _make_service()
     reference_positions = [
@@ -338,8 +339,7 @@ async def test_level_bids_imputes_omitted_line_with_mean_rate_penalty(
         ),
     )
 
-    # Bid B — *omits* line 3 (Formwork). Its mean unit-rate over the two
-    # quoted lines is (130 + 1.3) / 2 = 65.65.
+    # Bid B — *omits* line 3 (Formwork).
     bid_b = await svc.create_bid(
         pkg.id,
         BidCreate(
@@ -392,22 +392,13 @@ async def test_level_bids_imputes_omitted_line_with_mean_rate_penalty(
     assert b_sum.imputed_lines == 1
     assert b_sum.scaled_lines == 0
 
-    # Expected imputed penalty:
-    # mean_rate = (130 + 1.3) / 2 = 65.65
-    # line 3 qty = 500 → imputed_total = 65.65 * 500 = 32825.0
-    # raw_total = 13000 + 10400 = 23400
-    # leveled_total = 23400 + 32825 = 56225
-    expected_penalty = Decimal("65.65") * Decimal("500")
+    # Line 3 is imputed at the median rate of the other bids that priced it:
+    # only Bid A did, at 19.00, so the penalty is 19 * 500 = 9500.
+    expected_penalty = Decimal("19") * Decimal("500")
     expected_leveled = Decimal("23400") + expected_penalty
     assert abs(b_sum.leveled_amount - expected_leveled) < Decimal("0.5")
-    # And — the load-bearing assertion — leveling makes Bid B more
-    # expensive than its raw quote, so a short-quoting bidder cannot
-    # silently undercut a complete quote.
     assert b_sum.leveled_amount > b_sum.raw_amount
 
-    # The per-line classification behind those totals is readable on the
-    # matrix: two lines Bid B quoted, one the levelling supplied for it, at
-    # the bidder's own mean rate against the reference quantity.
     matrix = await svc.get_leveling_matrix(pkg.id)
     cells = [cell for row in matrix.rows for cell in row.cells if cell.bid_id == str(bid_b.id)]
     statuses = [cell.status for cell in cells]
@@ -415,6 +406,8 @@ async def test_level_bids_imputes_omitted_line_with_mean_rate_penalty(
     assert statuses.count("imputed") == 1
 
     imputed_cell = next(cell for cell in cells if cell.status == "imputed")
-    assert imputed_cell.unit_rate == Decimal("65.65")
+    assert imputed_cell.unit_rate == Decimal("19.00")
+    assert imputed_cell.imputed_rule == "median_of_bids"
+    assert imputed_cell.imputed_from == 1
     assert imputed_cell.raw_total == 0.0
     assert imputed_cell.leveled_total == float(expected_penalty)
