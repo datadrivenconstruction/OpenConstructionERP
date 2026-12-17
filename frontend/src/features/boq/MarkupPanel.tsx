@@ -617,6 +617,7 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
                           !(await confirm({
                             title: t('boq.apply_template', { defaultValue: 'Apply Regional Template' }),
                             message: t('boq.confirm_replace_markups', { defaultValue: 'This will replace existing markups. Continue?' }),
+                            confirmLabel: t('boq.replace_markups_action', { defaultValue: 'Replace markups' }),
                           }))
                         ) {
                           return;

@@ -75311,6 +75311,7 @@ const resource = {
     "boq.gp_target_needs": "Erfordert einen Gesamtzuschlag von {{pct}} % auf die Kosten.",
     "boq.gp_explain": "Der Zuschlag bezieht sich auf die Kosten, der Rohertrag auf den Verkaufspreis: 25 % Zuschlag ergeben 20 % Rohertrag.",
     "boq.export_source_xlsx_unavailable": "Nur für ein aus einer Excel-Arbeitsmappe importiertes LV.",
+    "boq.replace_markups_action": "Zuschläge ersetzen",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Aufgabe",
     "file_references.target_type.submittal": "Einreichung",
