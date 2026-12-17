@@ -120,7 +120,8 @@ def test_a_total_that_does_not_divide_evenly_rounds_only_the_rate() -> None:
     meta = {BASIS_KEY: PER_POSITION, "resources": [_row("crane day", rate="1000", for_position=10)]}
     apply_resource_basis(meta, "3")
 
-    assert _derived_unit_rate_str(meta["resources"], meta, "3", {}, "") == "3333.3333"
+    # The rate is the printed one, at the currency's minor unit: the bill multiplies what it shows.
+    assert _derived_unit_rate_str(meta["resources"], meta, "3", {}, "") == "3333.3300"
 
 
 # ── Through update_position ──────────────────────────────────────────────
