@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { useUpdateFromTakeoff } from './updateFromTakeoff';
 import { resourceTypeOf } from '@/features/costs/resourceTypes';
 import { useProjectUnitSystem } from '../projects/ProjectUnitSystemCard';
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
@@ -5293,6 +5294,7 @@ export function BOQEditorPage() {
    * project scoped and only this page knows the project.
    */
   const [actualsPositionId, setActualsPositionId] = useState<string | null>(null);
+  const updateFromTakeoff = useUpdateFromTakeoff();
   const [procurementPositionId, setProcurementPositionId] = useState<string | null>(null);
 
   /** Take-off sheet state. The panel reads and computes on its own; this
@@ -6064,6 +6066,7 @@ export function BOQEditorPage() {
           onOpenAICopilot={handleOpenAICopilot}
           onPriceAnalysis={setPriceAnalysisPositionId}
           onShowPositionActuals={setActualsPositionId}
+          onUpdateFromTakeoff={(id) => { void updateFromTakeoff(id); }}
           onShowProcurementTrace={setProcurementPositionId}
           onShowMeasurement={setMeasurementPositionId}
           classificationStandard={project?.classification_standard}

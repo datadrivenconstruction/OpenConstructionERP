@@ -4,6 +4,7 @@
  * A component without a source shows "needs your price"; no price is ever filled in here.
  */
 import { useTranslation } from 'react-i18next';
+import { fmtQuantity } from '@/shared/lib/formatters';
 import type { ChatAction } from './types';
 
 interface Source {
@@ -29,7 +30,7 @@ interface Row {
 function fmt(value: string | null | undefined, digits = 2): string {
   if (value == null || value === '') return '';
   const n = Number(value);
-  return Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: digits }) : value;
+  return Number.isFinite(n) ? fmtQuantity(n, digits) : value;
 }
 
 export function AssemblyProposalTable({ action }: { action: ChatAction }) {

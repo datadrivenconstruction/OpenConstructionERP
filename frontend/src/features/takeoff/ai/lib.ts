@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Pure helpers of the AI takeoff review panel. */
-import { fmtFixed } from '@/shared/lib/formatters';
+import { fmtFixed, fmtList } from '@/shared/lib/formatters';
 import type { MeasurementSystem } from '@/stores/usePreferencesStore';
 import { convertQuantity } from '../lib/takeoff-display-units';
 import type { AiCandidate, AiProfile, AiRunFilter } from './aiTakeoffApi';
@@ -170,9 +170,9 @@ export function overridesSummary(o: Record<string, unknown> | undefined | null):
     if (v == null || (Array.isArray(v) && v.length === 0)) continue;
     if (k === 'classes' && typeof v === 'object') {
       for (const [name, change] of Object.entries(v as Record<string, Record<string, unknown>>)) {
-        parts.push(`${name}: ${Object.entries(change).map(([a, b]) => `${a} ${String(b)}`).join(', ')}`);
+        parts.push(`${name}: ${fmtList(Object.entries(change).map(([a, b]) => `${a} ${String(b)}`))}`);
       }
-    } else parts.push(`${k}: ${Array.isArray(v) ? v.join(', ') : String(v)}`);
+    } else parts.push(`${k}: ${Array.isArray(v) ? fmtList(v.map(String)) : String(v)}`);
   }
   return parts.join(' · ');
 }

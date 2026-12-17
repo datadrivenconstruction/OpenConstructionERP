@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import clsx from 'clsx';
 import { apiGet, apiPost } from '../../shared/lib/api';
+import { fmtFixed } from '../../shared/lib/formatters';
 import { boqApi, type BOQ, type Position } from '../../features/boq/api';
 import {
   nearestDrawn,
@@ -222,8 +223,8 @@ export function QuantityNotesPanel({
                       >
                         {t('takeoff_notes.drawn_vs', {
                           defaultValue: 'Drawn {{value}} ({{diff}} %)',
-                          value: match.drawnInNoteUnit.toFixed(match.drawnInNoteUnit >= 100 ? 0 : 1),
-                          diff: `${match.comparison.diffPct >= 0 ? '+' : ''}${match.comparison.diffPct.toFixed(1)}`,
+                          value: fmtFixed(match.drawnInNoteUnit, match.drawnInNoteUnit >= 100 ? 0 : 1),
+                          diff: `${match.comparison.diffPct >= 0 ? '+' : ''}${fmtFixed(match.comparison.diffPct, 1)}`,
                         })}
                       </span>
                     )}

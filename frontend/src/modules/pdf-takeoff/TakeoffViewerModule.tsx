@@ -6553,7 +6553,7 @@ export default function TakeoffViewerModule({
   // autosave lands); refetch the bill a little later so the panel shows it.
   const linkedQuantitySignature = measurements
     .filter((m) => m.linkedPositionId)
-    .map((m) => `${m.id}:${reportedMagnitude(m).toFixed(4)}`)
+    .map((m) => `${m.id}:${Math.round(reportedMagnitude(m) * 1e4)}`)
     .join('|');
   useEffect(() => {
     if (!linkedQuantitySignature) return;

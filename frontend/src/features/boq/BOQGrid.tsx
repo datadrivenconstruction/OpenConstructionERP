@@ -135,7 +135,7 @@ import {
 import type { ResourceQuantityBasis, UnitsSystem } from './boqHelpers';
 import { CURRENCY_GROUPS } from '@/features/projects/CreateProjectPage';
 import { useToastStore } from '@/stores/useToastStore';
-import { hasTakeoffLink, useUpdateFromTakeoff } from './updateFromTakeoff';
+import { hasTakeoffLink } from './updateFromTakeoff';
 import {
   getGaebLongText,
   positionRowHeight,
@@ -515,6 +515,8 @@ export interface BOQGridProps {
    * reads it off the loaded BOQ and passes the handler down.
    */
   onShowPositionActuals?: (positionId: string) => void;
+  /** Refreshes a position quantity from its linked takeoff measurement. */
+  onUpdateFromTakeoff?: (positionId: string) => void;
   /**
    * Open the requisitions and purchase order lines raised for a position
    * (issue #516). Optional and hidden when omitted, like the actuals handler.
@@ -779,6 +781,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   onScaleSection,
   onSetSectionFactor,
   onShowPositionActuals,
+  onUpdateFromTakeoff,
   onShowProcurementTrace,
   onShowMeasurement,
   classificationStandard,
@@ -862,7 +865,6 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   const gridApiRef = useRef<GridApi | null>(null);
   const gridWrapperRef = useRef<HTMLDivElement>(null);
   const addToast = useToastStore((s) => s.addToast);
-  const updateFromTakeoff = useUpdateFromTakeoff();
 
   // Description density (compact / comfortable / tall) drives how many lines a
   // position's description renders at rest, so a one-line Kurztext can become a
@@ -3597,10 +3599,10 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                 )}
                 {/* How this rate is built up, plus the German EFB 221/222/223
                     view a public client asks for with the tender. */}
-                {!readOnly && hasTakeoffLink(meta) && (
+                {!readOnly && onUpdateFromTakeoff && hasTakeoffLink(meta) && (
                   <CtxItem icon={<RefreshCw size={14}/>}
                     label={t('takeoff_drift.update_from_takeoff', { defaultValue: 'Update from takeoff' })}
-                    onClick={() => { void updateFromTakeoff(d.id as string); closeContextMenu(); }}
+                    onClick={() => { onUpdateFromTakeoff(d.id as string); closeContextMenu(); }}
                   />
                 )}
                 {onPriceAnalysis && (

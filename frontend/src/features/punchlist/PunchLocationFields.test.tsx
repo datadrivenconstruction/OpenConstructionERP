@@ -65,7 +65,7 @@ describe('punch location on an existing item', () => {
   it('saves a changed area on blur and clears it with null', async () => {
     const onSaved = vi.fn();
     wrap(<PunchLocationAssignment item={item} onSaved={onSaved} />);
-    const area = screen.getByLabelText('punch.field_location');
+    const area = screen.getByLabelText('punch.field_area');
     fireEvent.change(area, { target: { value: ' Level 3 ' } });
     fireEvent.blur(area);
     await waitFor(() => expect(updatePunchItem).toHaveBeenCalledWith('i1', { area: 'Level 3' }));
@@ -77,7 +77,7 @@ describe('punch location on an existing item', () => {
 
   it('does not save an unchanged area', async () => {
     wrap(<PunchLocationAssignment item={item} onSaved={vi.fn()} />);
-    fireEvent.blur(screen.getByLabelText('punch.field_location'));
+    fireEvent.blur(screen.getByLabelText('punch.field_area'));
     await screen.findByRole('option', { name: /Pump P-1/ });
     expect(updatePunchItem).not.toHaveBeenCalled();
   });
@@ -93,7 +93,7 @@ describe('punch location on an existing item', () => {
   it('is read-only for a viewer', async () => {
     useAuthStore.setState({ userRole: 'viewer' });
     wrap(<PunchLocationAssignment item={item} onSaved={vi.fn()} />);
-    expect(screen.getByLabelText('punch.field_location')).toBeDisabled();
+    expect(screen.getByLabelText('punch.field_area')).toBeDisabled();
     await screen.findByRole('option', { name: /Pump P-1/ });
     expect(screen.getByLabelText('punch.field_asset')).toBeDisabled();
   });
