@@ -17,6 +17,7 @@ import { createPortal } from 'react-dom';
 import { Download, MessageSquare, PanelRightClose, Plus, Send, Settings2, Sparkles, Square, Undo2, X } from 'lucide-react';
 import { AiAssistantSettings } from '@/features/takeoff/ai/AiAssistantSettings';
 import { useToastStore } from '@/stores/useToastStore';
+import { AiKeyMissingNotice, isAiKeyMissingError } from '@/shared/ui/ai/AiKeyMissingNotice';
 import { ActionProposalCard } from '../actions/ActionProposalCard';
 import { useLiveChatActions } from '../actions/useChatActions';
 import {
@@ -132,11 +133,13 @@ function MessageView({
         {message.content && (mine
           ? <p className="whitespace-pre-wrap break-words">{message.content}</p>
           : <div className="break-words [&_table]:w-full [&_td]:align-top" dangerouslySetInnerHTML={{ __html: docChatHtml(message.content) }} />)}
-        {message.error && (
+        {message.error && (isAiKeyMissingError(message.error) ? (
+          <AiKeyMissingNotice />
+        ) : (
           <p role="alert" className="text-semantic-error">
             {message.error}
           </p>
-        )}
+        ))}
         {showCitations && citations.length > 0 && (
           <ul className="mt-2 flex flex-wrap gap-1" aria-label={t('document_chat.citations', { defaultValue: 'Sources' })}>
             {citations.map((c, i) => (
