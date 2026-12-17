@@ -1,20 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { seedVisibleLayerNames } from '../layer-seed';
+import { layersToRequest, seedVisibleLayerNames } from '../layer-seed';
 import { fitExtents, formatZoomPercent } from '../viewport';
 import type { DxfEntity } from '../../api';
 
 describe('seedVisibleLayerNames', () => {
+  const ready = { settled: true, drawingEntities: 42835 };
+
   it('waits for the unfiltered entity fetch on a reopen with markups', () => {
-    expect(seedVisibleLayerNames(false, [{ name: 'USER_MARKUP' }], [{ name: 'USER_MARKUP' }])).toBeNull();
+    expect(seedVisibleLayerNames({ settled: false, drawingEntities: 0 }, [{ name: 'USER_MARKUP' }], [{ name: 'USER_MARKUP' }])).toBeNull();
+  });
+
+  it('waits out an empty list cached while the drawing was converting', () => {
+    // React Query serves the cached [] on a reopen and refetches behind it.
+    expect(seedVisibleLayerNames({ settled: false, drawingEntities: 0 }, [], [{ name: 'USER_MARKUP' }])).toBeNull();
+    expect(seedVisibleLayerNames({ settled: true, drawingEntities: 0 }, [], [{ name: 'USER_MARKUP' }])).toBeNull();
+  });
+
+  it('waits while a stale cached drawing is refetched', () => {
+    expect(seedVisibleLayerNames({ settled: false, drawingEntities: 100 }, [], [{ name: 'A-WALL' }])).toBeNull();
   });
 
   it('seeds from the roster and the fresh fetch together', () => {
-    const seed = seedVisibleLayerNames(true, [{ name: 'USER_MARKUP' }], [{ name: 'A-WALL' }, { name: 'USER_MARKUP' }]);
+    const seed = seedVisibleLayerNames(ready, [{ name: 'USER_MARKUP' }], [{ name: 'A-WALL' }, { name: 'USER_MARKUP' }]);
     expect(seed && [...seed].sort()).toEqual(['A-WALL', 'USER_MARKUP']);
   });
 
   it('does not seed an empty set', () => {
-    expect(seedVisibleLayerNames(true, [], [])).toBeNull();
+    expect(seedVisibleLayerNames(ready, [], [])).toBeNull();
+  });
+});
+
+describe('layersToRequest', () => {
+  const set = new Set(['V-TREE', 'A-WALL']);
+
+  it('filters only by a set seeded for the drawing on screen', () => {
+    expect(layersToRequest(set, 'd1', 'd1')).toEqual(['A-WALL', 'V-TREE']);
+  });
+
+  it('fetches the whole drawing before the seed and after a switch', () => {
+    expect(layersToRequest(set, null, 'd1')).toEqual([]);
+    expect(layersToRequest(set, 'd0', 'd1')).toEqual([]);
+    expect(layersToRequest(set, 'd1', null)).toEqual([]);
   });
 });
 
