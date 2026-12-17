@@ -1444,6 +1444,7 @@
         "offer_licence": "면허 번호",
         "offer_subtotal": "소계 {name}",
         "offer_net_total": "세전 합계",
+        "offer_rounding": "반올림",
         "offer_tax_on": "{base}에 대한 {label} {rate}%",
         "offer_inclusions": "포함 내역",
         "offer_exclusions": "제외 사항",

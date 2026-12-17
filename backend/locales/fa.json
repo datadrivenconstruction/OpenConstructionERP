@@ -1451,6 +1451,7 @@
         "offer_licence": "شماره پروانه",
         "offer_subtotal": "جمع جزء {name}",
         "offer_net_total": "جمع خالص",
+        "offer_rounding": "گرد کردن",
         "offer_tax_on": "{label} {rate}٪ از {base}",
         "offer_inclusions": "شامل موارد",
         "offer_exclusions": "استثناها",

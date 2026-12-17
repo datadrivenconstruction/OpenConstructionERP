@@ -1444,6 +1444,7 @@
         "offer_licence": "Loa nr",
         "offer_subtotal": "Vahesumma {name}",
         "offer_net_total": "Neto kokku",
+        "offer_rounding": "Ümardamine",
         "offer_tax_on": "{label} {rate}% summalt {base}",
         "offer_inclusions": "Hinda kuulub",
         "offer_exclusions": "Välistused",

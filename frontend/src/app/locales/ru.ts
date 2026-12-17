@@ -25566,6 +25566,7 @@ const resource = {
     "project_wizard.phase_opt.tender": "Тендер",
     "project_wizard.unit_system": "Единицы",
     "project_wizard.unit_system_hint": "Выбрано заранее по региону. Позже можно изменить в настройках проекта.",
+    "project_wizard.subdivision_none": "Не указано",
     "projects.address_hint": "Необязательно - включает карту местоположения и прогноз погоды",
     "projects.create.grp_description_sub": "Объём, контекст - всё, что пригодится позже. Необязательно.",
     "projects.create.grp_identification_sub": "Код, тип и заказчик. Необязательно - заполняется автоматически, где возможно.",

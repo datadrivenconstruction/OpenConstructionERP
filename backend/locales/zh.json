@@ -1444,6 +1444,7 @@
         "offer_licence": "许可证编号",
         "offer_subtotal": "小计 {name}",
         "offer_net_total": "不含税合计",
+        "offer_rounding": "四舍五入",
         "offer_tax_on": "{label} {rate}%，计税基数 {base}",
         "offer_inclusions": "包含内容",
         "offer_exclusions": "除外事项",

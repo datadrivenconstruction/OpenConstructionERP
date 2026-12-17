@@ -1444,6 +1444,7 @@
         "offer_licence": "Blg. ng lisensya",
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Net na kabuuan",
+        "offer_rounding": "Pag-round",
         "offer_tax_on": "{label} {rate}% sa {base}",
         "offer_inclusions": "Kasama sa presyo",
         "offer_exclusions": "Mga hindi kasama",

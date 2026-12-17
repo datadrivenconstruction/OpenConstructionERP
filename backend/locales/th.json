@@ -1444,6 +1444,7 @@
         "offer_licence": "เลขที่ใบอนุญาต",
         "offer_subtotal": "ยอดรวมย่อย {name}",
         "offer_net_total": "รวมก่อนภาษี",
+        "offer_rounding": "การปัดเศษ",
         "offer_tax_on": "{label} {rate}% จาก {base}",
         "offer_inclusions": "รวมอยู่ในราคา",
         "offer_exclusions": "ข้อยกเว้น",

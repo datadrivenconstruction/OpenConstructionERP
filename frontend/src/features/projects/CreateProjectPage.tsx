@@ -36,6 +36,7 @@ import { ProjectWorksField } from './ProjectWorksField';
 import { useTelemetry } from '@/shared/lib/telemetry';
 import { lookupCountryDefault } from './currencyGroups';
 import { ProjectUnitSystemField } from './ProjectUnitSystemField';
+import { ProjectSubdivisionField } from './ProjectSubdivisionField';
 import { type RegionOption } from './regionLabel';
 import { groupLabel, labelInGroups, optionLabel, type OptionKind } from './optionLabels';
 import { onlyChangedFields } from '@/shared/lib/apiHelpers';
@@ -556,6 +557,7 @@ export function CreateProjectModal({
   const [countryCode, setCountryCode] = useState<string | null>(null);
   // The creator's own unit system; empty keeps the market default the server stores.
   const [unitSystemChoice, setUnitSystemChoice] = useState<MeasurementSystem | ''>('');
+  const [subdivisionCode, setSubdivisionCode] = useState('');
   const [company, setCompany] = useState<ProjectCompanyValue>({ entityId: null, branchId: null });
   // OC-11: precision of the geocoded location.
   const [locationPrecision, setLocationPrecision] = useState<string | null>(null);
@@ -724,6 +726,7 @@ export function CreateProjectModal({
       setAddressLat(null);
       setAddressLon(null);
       setCountryCode(null);
+      setSubdivisionCode('');
       setLocationPrecision(null);
       setProjectCode('');
       setProjectType('');
@@ -972,6 +975,7 @@ export function CreateProjectModal({
         planned_end_date: plannedEnd.trim() || null,
         country_code: countryCode || null,
         unit_system: unitSystemChoice || null,
+        ...(isEdit ? {} : { subdivision_code: subdivisionCode || null }),
       };
 
       // Edit mode (Slice 4): the project already exists — patch its
@@ -1530,6 +1534,7 @@ export function CreateProjectModal({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill allowContacts />}
                   {!isEdit && <ProjectUnitSystemField region={form.region ?? ''} countryCode={countryCode} value={unitSystemChoice} onChange={setUnitSystemChoice} />}
+                  {!isEdit && <ProjectSubdivisionField region={form.region ?? ''} countryCode={countryCode} value={subdivisionCode} onChange={setSubdivisionCode} />}
                   <div>
                     <GroupedSelectField
                       label={t('projects.region', { defaultValue: 'Region' })}
@@ -1948,6 +1953,7 @@ export function CreateProjectModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {!isEdit && <ProjectCompanyFields value={company} onChange={setCompany} prefill allowContacts />}
                 {!isEdit && <ProjectUnitSystemField region={form.region ?? ''} countryCode={countryCode} value={unitSystemChoice} onChange={setUnitSystemChoice} />}
+                {!isEdit && <ProjectSubdivisionField region={form.region ?? ''} countryCode={countryCode} value={subdivisionCode} onChange={setSubdivisionCode} />}
                 <div>
                   <GroupedSelectField
                     label={t('projects.region', { defaultValue: 'Region' })}

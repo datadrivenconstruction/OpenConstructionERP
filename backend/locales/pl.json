@@ -1444,6 +1444,7 @@
         "offer_licence": "Nr licencji",
         "offer_subtotal": "Suma częściowa {name}",
         "offer_net_total": "Razem netto",
+        "offer_rounding": "Zaokrąglenie",
         "offer_tax_on": "{label} {rate}% od {base}",
         "offer_inclusions": "Zakres obejmuje",
         "offer_exclusions": "Wyłączenia",
