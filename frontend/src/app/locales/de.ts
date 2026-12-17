@@ -56907,6 +56907,9 @@ const resource = {
     "boq.import_preview.warnings_title": "{{count}} Warnung(en)",
     "boq.import_preview.errors_title_one": "{{count}} Fehler",
     "boq.import_preview.errors_title_other": "{{count}} Fehler",
+    "boq.import_preview.confirm_positions": "{{positions}} Positionen in {{sections}} Abschnitten aus {{format}} in \"{{boq}}\" importieren?",
+    "boq.import_preview.this_boq": "dieses Leistungsverzeichnis",
+    "boq.import_preview.confirm_currency": "Währung: {{currency}}.",
     "boq.list_projects_skipped": "Nicht enthalten: {{projects}}. Diese Projekte wurden archiviert oder sind nicht mehr für Sie freigegeben, daher fehlen sie in den Kalkulationen und Summen hier.",
     // --- AI dock: docked assistant and human-confirmed AI actions ---
     "chat.dock.choose_project": "Projekt wählen",
