@@ -793,6 +793,8 @@ class LevelingMatrixRow(BaseModel):
     line_item_code: str = ""
     description: str = ""
     unit: str = ""
+    # The unit as a reader writes it ("sq ft" for ft2).
+    unit_label: str = ""
     quantity: Decimal18_4 = Decimal("0")
     is_mandatory: bool = True
     cells: list[LevelingMatrixCell] = Field(default_factory=list)

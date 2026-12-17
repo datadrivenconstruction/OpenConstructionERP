@@ -50,6 +50,10 @@ class _StubRepo:
     async def get_package_by_id(self, package_id: uuid.UUID) -> Any:
         return self.packages.get(package_id)
 
+    async def update_package_fields(self, package_id: uuid.UUID, **fields: Any) -> None:
+        for key, value in fields.items():
+            setattr(self.packages[package_id], key, value)
+
     async def create_bid(self, bid: Any) -> Any:
         bid.id = uuid.uuid4()
         bid.created_at = bid.updated_at = datetime.now(UTC)
@@ -98,6 +102,9 @@ async def test_a_package_before_the_decision_takes_the_bid(package_status: str) 
 
     stored = svc.repo.bids[bid.id]
     assert (stored.package_id, stored.company_name, stored.total_amount) == (package.id, "Late Bau GmbH", "990")
+    # A bid on a package nobody moved on yet means bids are being collected.
+    if package_status in ("draft", "issued"):
+        assert svc.repo.packages[package.id].status == "collecting"
 
 
 @pytest.mark.asyncio

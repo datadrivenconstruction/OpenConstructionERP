@@ -26,6 +26,7 @@ from app.core.event_effects import bid_award_key
 from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
+from app.core.unit_conversion import display_unit_for
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.core.validation.messages import translate
 from app.modules.bid_management.award_selection import select_awarded_submission
@@ -1463,7 +1464,7 @@ class BidManagementService:
         rows: list[BidPackageLineItem] = []
         for pid in dict.fromkeys(data.position_ids):
             pos = positions[pid]
-            if pid in already or _is_section(pos):
+            if pid in already or _is_section(pos) or (pos.unit or "").strip().lower() == "section":
                 continue
             rows.append(
                 BidPackageLineItem(
@@ -2794,6 +2795,7 @@ class BidManagementService:
                     "line_item_code": line.code,
                     "description": line.description,
                     "unit": line.unit,
+                    "unit_label": display_unit_for(line.unit),
                     "quantity": _to_decimal(line.quantity),
                     "is_mandatory": line.is_mandatory,
                     "cells": cells,
