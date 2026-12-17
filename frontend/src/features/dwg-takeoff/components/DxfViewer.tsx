@@ -10,7 +10,7 @@ import { X } from 'lucide-react';
 import type { DxfEntity, DwgAnnotation } from '../api';
 import type { ViewportState, Extents } from '../lib/viewport';
 import {
-  computeExtents,
+  fitExtents,
   zoomToFit,
   applyZoom,
   applyPan,
@@ -408,7 +408,7 @@ export function DxfViewer({
     // first sheet is wrong about the other one's position; framing the union
     // is wrong about everything.
     const sheets = layoutNames(drawn);
-    const ext = computeExtents(sheets.length > 1 ? sceneEntities(drawn, sheets, null) : drawn);
+    const ext = fitExtents(sheets.length > 1 ? sceneEntities(drawn, sheets, null) : drawn);
     extentsRef.current = ext;
     // Fit immediately if the container already has a known size
     const container = containerRef.current;

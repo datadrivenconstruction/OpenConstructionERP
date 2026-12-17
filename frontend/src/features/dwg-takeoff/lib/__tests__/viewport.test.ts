@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { describe, it, expect } from 'vitest';
-import { computeExtents } from '../viewport';
+import { computeExtents, fitExtents } from '../viewport';
 import type { DxfEntity } from '../../api';
 
 /**
@@ -155,5 +155,27 @@ describe('computeExtents', () => {
       },
     ]);
     expect(box).toEqual({ minX: -4, minY: -6, maxX: 26, maxY: 6 });
+  });
+});
+
+describe('fitExtents', () => {
+  const line = (x: number, y: number) => ({ type: 'LINE', layer: '0', start: { x, y }, end: { x: x + 1, y: y + 1 } });
+
+  it('ignores a stray far-away point that would shrink the drawing to 0%', () => {
+    const ents = Array.from({ length: 200 }, (_, i) => line(i % 20, Math.floor(i / 20)));
+    ents.push(line(1e9, 1e9));
+    const ext = fitExtents(ents as never);
+    expect(ext.maxX).toBeLessThan(100);
+    expect(ext.minX).toBeGreaterThan(-10);
+  });
+
+  it('keeps the full box when nothing is an outlier', () => {
+    const ents = Array.from({ length: 200 }, (_, i) => line(i, i));
+    expect(fitExtents(ents as never)).toEqual(computeExtents(ents as never));
+  });
+
+  it('skips non-finite coordinates', () => {
+    const ext = computeExtents([line(0, 0), { type: 'LINE', layer: '0', start: { x: NaN, y: Infinity } }] as never);
+    expect(Number.isFinite(ext.maxX)).toBe(true);
   });
 });

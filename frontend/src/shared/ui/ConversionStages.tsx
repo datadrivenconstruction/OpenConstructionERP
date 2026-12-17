@@ -7,13 +7,20 @@
  * DWG takeoff card so all three read the same way.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 import { formatDuration } from '@/shared/lib/duration';
 import { formatBytes } from '@/shared/ui/UploadProgress';
-import { limitMinutes, stageStates, stageText, type ConversionStageId } from '@/shared/lib/conversionStages';
+import {
+  estimateConversionSeconds,
+  limitMinutes,
+  readConversionHistory,
+  stageStates,
+  stageText,
+  type ConversionStageId,
+} from '@/shared/lib/conversionStages';
 
 export interface ConversionStagesProps {
   stages: readonly ConversionStageId[];
@@ -28,6 +35,8 @@ export interface ConversionStagesProps {
   uploadPercent?: number | null;
   /** Bytes sent, speed and time left, shown under the bar while uploading. */
   uploadDetail?: { loaded?: number; total?: number; speedBps?: number | null; etaS?: number | null } | null;
+  /** Size of the file being converted; with local history it gives an expected duration. */
+  fileBytes?: number | null;
   /** `compact` is one line for a small dock; `full` lists every stage. */
   variant?: 'full' | 'compact';
 }
@@ -40,6 +49,7 @@ export function ConversionStages({
   limitS,
   uploadPercent,
   uploadDetail,
+  fileBytes,
   variant = 'full',
 }: ConversionStagesProps) {
   const { t } = useTranslation();
@@ -59,6 +69,21 @@ export function ConversionStages({
   const isUpload = current === 'upload';
   const percent = Math.max(0, Math.min(100, Math.round(uploadPercent ?? 0)));
   const longStep = current === 'convert' || current === 'model3d' || current === 'table' || current === 'entities';
+  const history = useMemo(() => readConversionHistory(), []);
+  const estimateS = fileBytes ? estimateConversionSeconds(fileBytes, history) : null;
+  const expectLine = startedAt && !isUpload && longStep ? (
+    <p className="text-2xs text-content-tertiary" data-testid="conversion-expect">
+      {estimateS
+        ? t('conv.expected_from_history', {
+            defaultValue: 'Expected about {{estimate}} (from {{count}} earlier conversions here).',
+            estimate: formatDuration(t, estimateS, 's', { parts: 2 }),
+            count: history.length,
+          })
+        : null}
+      {estimateS ? ' ' : null}
+      {t('conv.keep_working', { defaultValue: 'You can keep working elsewhere; it continues in the background.' })}
+    </p>
+  ) : null;
 
   const detail = isUpload && uploadDetail && uploadDetail.total
     ? [
@@ -128,6 +153,8 @@ export function ConversionStages({
             {t('conv.elapsed_short', { defaultValue: '{{elapsed}} of up to {{minutes}} min', elapsed, minutes })}
           </p>
         )}
+        {longStep && <p className="text-2xs text-content-quaternary">{text.hint}</p>}
+        {expectLine}
       </div>
     );
   }
@@ -194,6 +221,7 @@ export function ConversionStages({
                       </span>
                     )}
                     {timeLine}
+                    {expectLine}
                   </span>
                 )}
               </span>
