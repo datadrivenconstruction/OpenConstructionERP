@@ -8,6 +8,7 @@ from ``sent`` on it is frozen and a BOQ edit makes the next revision. Arithmetic
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -116,6 +117,29 @@ def _one_line(addr: dict[str, Any]) -> str:
     )
 
 
+CONTRACT_BUDGET_CATEGORY = "contract"
+
+
+def _is_change_order_row(row: Any) -> bool:
+    return isinstance(row.metadata_, dict) and row.metadata_.get("origin") == "change_order"
+
+
+_TRAILING_CODE_RE = re.compile(r"\s*\[[A-Za-z0-9][A-Za-z0-9._/-]*\]\s*$")
+
+
+def client_description(text: str | None) -> str:
+    """A position description as the customer reads it: no trailing internal code in brackets."""
+    return _TRAILING_CODE_RE.sub("", str(text or "")).strip()
+
+
+def client_unit(unit: str | None) -> str:
+    """The unit as people write it: a stored token such as ``ft2`` prints as ``sq ft``."""
+    from app.core.unit_conversion import _IMPERIAL_DISPLAY
+
+    raw = str(unit or "").strip()
+    return _IMPERIAL_DISPLAY.get(raw) or _IMPERIAL_DISPLAY.get(raw.lower()) or raw
+
+
 class OfferService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -165,8 +189,8 @@ class OfferService:
                     "kind": "item",
                     "position_id": str(pos.id),
                     "ordinal": pos.ordinal,
-                    "description": pos.description,
-                    "unit": unit,
+                    "description": client_description(pos.description),
+                    "unit": client_unit(unit),
                     "quantity": str(pos.quantity),
                     "unit_rate": str(pos.unit_rate),
                     "role": role,
@@ -832,6 +856,60 @@ class OfferService:
                 "snapshot_id": str(entry.get("snapshot_id") or ""),
             },
         }
+        await self.session.flush()
+        await self._set_contract_budget(offer, pricing.dec(figures["totals"]["net"]))
+
+    async def _set_contract_budget(self, offer: Offer, net: Decimal) -> None:
+        """Make the accepted net the project's original budget, the figure change orders add to.
+
+        Writes one ``contract`` budget row. Rows seeded from this offer's estimate that carry no
+        commitment or actual cost are replaced by it, so the direct cost and the contract value are
+        not counted twice. A project whose budget was entered by hand keeps it: the contract value
+        is then on the offer baseline and the contract, never silently added on top.
+        """
+        from app.modules.finance.models import ProjectBudget
+
+        rows = list(
+            (await self.session.execute(select(ProjectBudget).where(ProjectBudget.project_id == offer.project_id)))
+            .scalars()
+            .all()
+        )
+        marker = f"from_boq:{offer.boq_id}"
+        contract_row = next((r for r in rows if r.category == CONTRACT_BUDGET_CATEGORY and r.wbs_id is None), None)
+        seeded = [
+            r
+            for r in rows
+            if r.category == "estimate"
+            and marker in (r.metadata_ or {})
+            and not Decimal(str(r.committed or 0))
+            and not Decimal(str(r.actual or 0))
+        ]
+        others = [r for r in rows if r is not contract_row and r not in seeded and not _is_change_order_row(r)]
+        if others:
+            logger.info("Offer %s: project budget entered by hand, contract value kept on the offer", offer.number)
+            return
+        for r in seeded:
+            await self.session.delete(r)
+        meta = {"origin": "offer", "offer_id": str(offer.id), "offer_number": offer.number}
+        if contract_row is None:
+            self.session.add(
+                ProjectBudget(
+                    project_id=offer.project_id,
+                    wbs_id=None,
+                    category=CONTRACT_BUDGET_CATEGORY,
+                    currency_code=(offer.currency or "")[:3],
+                    original_budget=net,
+                    revised_budget=net,
+                    metadata_=meta,
+                )
+            )
+        else:
+            contract_row.revised_budget = (
+                Decimal(str(contract_row.revised_budget or 0)) - Decimal(str(contract_row.original_budget or 0)) + net
+            )
+            contract_row.original_budget = net
+            contract_row.currency_code = (offer.currency or "")[:3]
+            contract_row.metadata_ = meta
         await self.session.flush()
 
     async def _award(

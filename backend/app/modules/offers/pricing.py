@@ -407,7 +407,17 @@ def resolve(text: str, values: Mapping[str, str]) -> str:
         name = match.group(1)
         return str(values[name]) if name in PLACEHOLDERS and name in values else match.group(0)
 
-    return _PLACEHOLDER_RE.sub(sub, text or "")
+    def blank(sentence: str) -> bool:
+        return any(
+            n in PLACEHOLDERS and n in values and not str(values[n]).strip() for n in _PLACEHOLDER_RE.findall(sentence)
+        )
+
+    # A sentence whose placeholder has no value ("... at {site_address}.") is left out, not printed half empty.
+    kept = [_PLACEHOLDER_RE.sub(sub, part) for part in _SENTENCE_RE.split(text or "") if not blank(part)]
+    return "".join(kept).strip() if len(kept) != len(_SENTENCE_RE.split(text or "")) else "".join(kept)
+
+
+_SENTENCE_RE = re.compile(r"(?<=[.!?])(?=\s)|(?<=\n)")
 
 
 _SEP_BY_LANG = {
