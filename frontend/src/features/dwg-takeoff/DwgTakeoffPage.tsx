@@ -1539,9 +1539,11 @@ export function DwgTakeoffPage() {
 
   // Layers present in THIS (possibly server-filtered) fetch + the virtual
   // USER_MARKUP layer so it gets a LayerPanel row once users start drawing.
+  // Read from every sheet, not the picked one: seeding the roster from one
+  // sheet's 1-2 layers would make the server filter the whole drawing to them.
   const fetchedLayers = useMemo(
-    () => extractLayers(filteredEntities, annotations),
-    [filteredEntities, annotations],
+    () => extractLayers(annotatedEntities, annotations),
+    [annotatedEntities, annotations],
   );
 
   // Merge the layers from the latest fetch into the persistent full roster.
@@ -2085,7 +2087,11 @@ export function DwgTakeoffPage() {
       // leaving the user staring at a canvas where nothing appears. Add the
       // target layer to the visible set up front so the mark is never hidden
       // by its own brand-new layer.
-      setVisibleLayers((prev) => (prev.has(layerName) ? prev : new Set(prev).add(layerName)));
+      // Before the roster is seeded the set is empty and means "fetch every layer";
+      // adding the markup layer then would filter the drawing down to it.
+      if (seededLayersForDrawingRef.current === selectedDrawingId) {
+        setVisibleLayers((prev) => (prev.has(layerName) ? prev : new Set(prev).add(layerName)));
+      }
       createAnnotationMutation.mutate({
         project_id: effectiveProjectId,
         drawing_id: selectedDrawingId,
@@ -3701,6 +3707,7 @@ export function DwgTakeoffPage() {
               startedAt={dwgConversionStartedAt}
               stageId={stageFromServer(selectedDrawingFromList?.metadata?.conversion_stage as string | undefined)}
               limitS={(selectedDrawingFromList?.metadata?.conversion_timeout_s as number | undefined) ?? null}
+              drawingId={selectedDrawingId}
               onCancel={() => setConfirmDeleteId(selectedDrawingId)}
             />
           ) : isErrorStatus ? (
@@ -6460,6 +6467,7 @@ function ConversionProgressCard({
   startedAt,
   stageId = 'convert',
   limitS = null,
+  drawingId = null,
   onCancel,
 }: {
   drawingName: string;
@@ -6468,6 +6476,7 @@ function ConversionProgressCard({
   startedAt: number;
   stageId?: ConversionStageId;
   limitS?: number | null;
+  drawingId?: string | null;
   onCancel?: () => void;
 }) {
   const { t } = useTranslation();
@@ -6539,6 +6548,7 @@ function ConversionProgressCard({
             startedAt={startedAt}
             limitS={limitS}
             uploadPercent={100}
+            fileBytes={drawingId ? Array.from(useDwgUploadStore.getState().jobs.values()).find((j) => j.drawingId === drawingId)?.fileSize : null}
           />
         </div>
 

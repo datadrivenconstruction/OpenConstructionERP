@@ -94,6 +94,36 @@ export function ellipsePoint(
   return { x: c.x + x * ca - y * sa, y: c.y + x * sa + y * ca };
 }
 
+/**
+ * Extents to frame: the full box, unless a few stray far-away points (a
+ * misplaced block, a point at 1e20) inflate it so much that the drawing
+ * becomes a speck at "0%". Then the box of the central 98% of points wins.
+ */
+export function fitExtents(entities: DxfEntity[]): Extents {
+  const full = computeExtents(entities);
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const e of entities) {
+    if (e.type === 'TEXT' || e.block) continue;
+    for (const p of [e.start, e.end, ...(e.vertices ?? [])]) {
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
+        xs.push(p.x);
+        ys.push(p.y);
+      }
+    }
+  }
+  if (xs.length < 50) return full;
+  xs.sort((a, b) => a - b);
+  ys.sort((a, b) => a - b);
+  const q = (arr: number[], f: number) => arr[Math.min(arr.length - 1, Math.max(0, Math.round(f * (arr.length - 1))))]!;
+  const core = { minX: q(xs, 0.01), maxX: q(xs, 0.99), minY: q(ys, 0.01), maxY: q(ys, 0.99) };
+  const coreSpan = Math.max(core.maxX - core.minX, core.maxY - core.minY);
+  const fullSpan = Math.max(full.maxX - full.minX, full.maxY - full.minY);
+  if (!(coreSpan > 0) || fullSpan <= coreSpan * 20) return full;
+  const pad = coreSpan * 0.05;
+  return { minX: core.minX - pad, minY: core.minY - pad, maxX: core.maxX + pad, maxY: core.maxY + pad };
+}
+
 export function computeExtents(entities: DxfEntity[]): Extents {
   let minX = Infinity;
   let minY = Infinity;
@@ -101,6 +131,7 @@ export function computeExtents(entities: DxfEntity[]): Extents {
   let maxY = -Infinity;
 
   const expand = (x: number, y: number) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     if (x < minX) minX = x;
     if (y < minY) minY = y;
     if (x > maxX) maxX = x;

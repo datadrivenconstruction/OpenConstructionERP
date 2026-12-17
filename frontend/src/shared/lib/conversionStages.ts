@@ -203,3 +203,43 @@ export function stageText(t: Translate, id: ConversionStageId, vars: { format?: 
       };
   }
 }
+
+/** One finished conversion on this browser: file size and wall time, the only basis for an estimate. */
+export interface ConversionSample {
+  bytes: number;
+  seconds: number;
+}
+
+const HISTORY_KEY = 'oe.dwg.conversion.history';
+const HISTORY_MAX = 20;
+
+export function readConversionHistory(): ConversionSample[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((s) => s && s.bytes > 0 && s.seconds > 0) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function recordConversion(bytes: number, seconds: number): void {
+  if (!(bytes > 0) || !(seconds > 0)) return;
+  try {
+    const next = [...readConversionHistory(), { bytes, seconds }].slice(-HISTORY_MAX);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch {
+    /* storage full or disabled: no estimate next time */
+  }
+}
+
+/**
+ * Expected seconds for a file of `bytes`, from the median seconds-per-byte of
+ * earlier conversions here, or null with no history. Never a made-up rate.
+ */
+export function estimateConversionSeconds(bytes: number, history: readonly ConversionSample[]): number | null {
+  if (!(bytes > 0) || history.length === 0) return null;
+  const rates = history.map((s) => s.seconds / s.bytes).sort((a, b) => a - b);
+  const mid = Math.floor(rates.length / 2);
+  const median = rates.length % 2 ? rates[mid]! : (rates[mid - 1]! + rates[mid]!) / 2;
+  return Math.max(1, Math.round(bytes * median));
+}
