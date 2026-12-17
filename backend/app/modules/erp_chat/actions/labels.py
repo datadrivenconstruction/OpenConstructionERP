@@ -37,10 +37,12 @@ TITLES: dict[str, str] = {
     "dwg.count_blocks": "Count drawing blocks into BOQ",
     "takeoff.propose_shapes": "Add measured shapes",
     "takeoff.set_page_scale": "Set drawing scale",
+    "assembly.create": "Create assembly",
     "ai_settings.update": "Change AI settings",
 }
 
 FIELDS: dict[str, str] = {
+    "name": "Name",
     "description": "Description",
     "quantity": "Quantity",
     "unit": "Unit",
@@ -224,6 +226,8 @@ OPTIONS: dict[str, dict[str, str]] = {
 }
 
 NOTES: dict[str, str] = {
+    "assembly_needs_prices": "No price found in your catalog or the installed cost databases for: {{names}}. Enter your price.",
+    "assembly_no_region_factor": "No regional index is stored for {{region}}; prices are shown for their own region.",
     "settings_admin_only": "Only an administrator can confirm this change; it applies to everyone in the company.",
     "settings_change": "{{path}}: {{before}} -> {{after}}",
     "elements_without_quantity": "{{count}} matching elements carry no {{kind}} value and are not in the sum.",
@@ -300,6 +304,7 @@ REVERT_HINTS: dict[str, str] = {
 }
 
 ERRORS: dict[str, str] = {
+    "assembly_unpriced": "Some components have no price yet. Enter your price for each before creating the assembly.",
     "settings_request_unclear": (
         "That request did not name a setting I can change. Try for example 'pavers: 8 in base depth, report in SF'."
     ),

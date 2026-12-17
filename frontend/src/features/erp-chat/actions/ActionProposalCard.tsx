@@ -36,6 +36,7 @@ import { ConfidenceBadge } from '@/shared/ui/ConfidenceBadge';
 import { ActionButton, ActionConfirmDialog } from './ActionControls';
 import { ActionEditForm } from './ActionEditForm';
 import { ActionFieldTable } from './ActionFieldTable';
+import { AssemblyProposalTable } from './AssemblyProposalTable';
 import { ActionStatusPill } from './ActionStatusPill';
 import { actionIcon } from './actionIcons';
 import { describeFailure, describeRequestError, fieldErrorText } from './actionErrors';
@@ -343,6 +344,7 @@ export function ActionProposalCard({
         ) : (
           showFields && (
             <div id={detailsId} className={clsx(collapsible && 'opacity-80')}>
+              {action.preview_kind === 'assembly' && <AssemblyProposalTable action={action} />}
               <ActionFieldTable fields={action.fields} notes={action.notes} />
             </div>
           )
