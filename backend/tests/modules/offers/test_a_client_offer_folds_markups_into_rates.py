@@ -15,6 +15,7 @@ from decimal import Decimal
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import select
 
 import app.core.audit_log  # noqa: F401 - registers ActivityLog with Base
 from app.modules.boq.models import BOQ, BOQMarkup, Position
@@ -130,3 +131,26 @@ async def test_markup_lines_come_back_when_the_estimator_turns_spreading_off(ses
         "Warranty reserve",
     ]
     assert offer.totals["net"] == spread_net
+
+
+async def test_a_line_priced_with_a_quantity_factor_prints_the_priced_quantity_and_adds_up(session) -> None:
+    owner, project, boq = await _bill(session)
+    section = (
+        await session.execute(select(Position).where(Position.boq_id == boq.id, Position.ordinal == "02"))
+    ).scalar_one()
+    session.add(
+        Position(
+            boq_id=boq.id, parent_id=section.id, ordinal="02.003", description="Edge restraint", unit="lf",
+            net_quantity="100", quantity_factor="1.05", quantity="105", unit_rate="4.10", total="430.50",
+            sort_order=13,
+        )
+    )  # fmt: skip
+    await session.flush()
+    offer = await OfferService(session).create(OfferCreate(project_id=project.id, boq_id=boq.id), str(owner.id))
+
+    items = [ln for ln in offer.lines if ln["kind"] == "item"]
+    edge = next(ln for ln in items if ln["ordinal"] == "02.003")
+    assert Decimal(edge["quantity"]) == Decimal("105")
+    printed = sum((Decimal(ln["total"]) for ln in items), Decimal("0"))
+    assert printed == Decimal(offer.totals["net"])
+    assert offer.totals["rounding_gap"] == "0.00"

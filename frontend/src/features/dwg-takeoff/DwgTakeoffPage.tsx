@@ -73,7 +73,7 @@ import {
   FolderOpen,
   Layers,
 } from 'lucide-react';
-import { linkOverwriteChanges } from '../takeoff/lib/takeoff-link-overwrite';
+import { linkOverwriteChanges, linkQuantityFactor } from '../takeoff/lib/takeoff-link-overwrite';
 import { useLinkOverwriteConfirm } from '../takeoff/components/LinkOverwriteConfirm';
 import { Badge, Button, ConfirmDialog, DismissibleInfo, ElementInfoPopover, ModuleGuideButton, PageHeader, ProjectFilePicker, pickedProjectFileToFile, type DWGElementPayload, type PickedProjectFile } from '@/shared/ui';
 import { DWG_TAKEOFF_FORMATS } from '@/shared/lib/projectFileFormats';
@@ -2933,7 +2933,7 @@ export function DwgTakeoffPage() {
           !!(position.unit ?? '').trim() &&
           (position.unit ?? '').trim().toLowerCase() !== measurement.storedUnit.trim().toLowerCase();
         const changes = linkOverwriteChanges(
-          { quantity: position.quantity, unit: position.unit },
+          { quantity: position.quantity, unit: position.unit, factor: linkQuantityFactor(position) },
           { quantity: measurement.stored, unit: keepsUnit ? position.unit : measurement.storedUnit },
         );
         if (!(await confirmLinkOverwrite(position.ordinal, changes))) return;
@@ -3331,7 +3331,7 @@ export function DwgTakeoffPage() {
         const preQty = preArea ? pre.area : pre.length > 0 ? pre.length : pre.perimeter;
         if (preQty > 0) {
           const changes = linkOverwriteChanges(
-            { quantity: position.quantity, unit: position.unit },
+            { quantity: position.quantity, unit: position.unit, factor: linkQuantityFactor(position) },
             { quantity: Math.round(preQty * 100) / 100, unit: preArea ? 'm2' : 'm' },
           );
           if (!(await confirmLinkOverwrite(position.ordinal, changes))) return;

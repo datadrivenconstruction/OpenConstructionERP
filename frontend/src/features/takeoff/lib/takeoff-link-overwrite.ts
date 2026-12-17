@@ -21,6 +21,12 @@ export interface LinkChange {
 
 export interface LinkValues {
   quantity?: number | string | null;
+  /**
+   * On the current values: the position's effective quantity factor. A link writes a net
+   * quantity on a line in factor mode, so the priced quantity it would produce is net x factor,
+   * the number the grid shows. Compared and displayed in that form.
+   */
+  factor?: number | string | null;
   unit?: string | null;
   unitRate?: number | string | null;
 }
@@ -31,6 +37,16 @@ function num(v: number | string | null | undefined): number | null {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+}
+
+/** Effective factor of a line as the server priced it: priced quantity / net quantity; 1 off factor mode. */
+export function linkQuantityFactor(position: {
+  quantity?: number | string | null;
+  net_quantity?: string | null;
+}): number {
+  const net = num(position.net_quantity);
+  const priced = num(position.quantity);
+  return net !== null && net > 0 && priced !== null ? priced / net : 1;
 }
 
 const fmt = (n: number): string => String(round4(n));
@@ -46,7 +62,9 @@ export function linkOverwriteChanges(current: LinkValues, next: LinkValues): Lin
   const oldUnit = (current.unit ?? '').trim();
   const changes: LinkChange[] = [];
 
-  const newQty = num(next.quantity);
+  const rawQty = num(next.quantity);
+  const factor = num(current.factor) ?? 1;
+  const newQty = rawQty === null ? null : rawQty * factor;
   if (newQty !== null && round4(newQty) !== round4(oldQty)) {
     changes.push({
       field: 'quantity',

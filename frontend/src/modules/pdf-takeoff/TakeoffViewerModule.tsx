@@ -258,7 +258,7 @@ import {
   sectionOptions,
 } from '../../features/takeoff/lib/takeoff-create-position';
 import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-drift';
-import { linkOverwriteChanges, type LinkChange } from '../../features/takeoff/lib/takeoff-link-overwrite';
+import { linkOverwriteChanges, linkQuantityFactor, type LinkChange } from '../../features/takeoff/lib/takeoff-link-overwrite';
 import { useLinkOverwriteConfirm } from '../../features/takeoff/components/LinkOverwriteConfirm';
 import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff-replicate';
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
@@ -6519,7 +6519,7 @@ export default function TakeoffViewerModule({
 
       if (confirmOverwrite) {
         const changes = linkOverwriteChanges(
-          { quantity: position.quantity, unit: position.unit },
+          { quantity: position.quantity, unit: position.unit, factor: linkQuantityFactor(position) },
           { quantity: newQty, unit: unitToWrite ?? positionUnit },
         );
         if (!(await confirmLinkOverwrite(position.ordinal, changes))) return;
@@ -6740,7 +6740,7 @@ export default function TakeoffViewerModule({
         if (!d) continue;
         count += 1;
         for (const c of linkOverwriteChanges(
-          { quantity: d.billQuantity, unit: d.unit },
+          { quantity: d.billQuantity, unit: d.unit, factor: linkQuantityFactor(d.position) },
           { quantity: d.measuredQuantity, unit: d.unit },
         )) changes.push({ ...c, ref: d.position.ordinal });
       }
