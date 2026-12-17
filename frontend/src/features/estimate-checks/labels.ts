@@ -11,6 +11,7 @@ export const EN: Record<string, string> = {
   'estimate_checks.title': 'Estimate check',
   'estimate_checks.badge_hint': 'Sanity check of this estimate against your past estimates. Click to review.',
   'estimate_checks.badge_ok': 'Checks OK',
+  'estimate_checks.badge_empty': 'Nothing to check yet',
   'estimate_checks.badge_aria': '{{warning}} warnings, {{suspect}} to look at',
   'estimate_checks.panel_subtitle': 'Each figure is compared with your past estimates. Nothing here blocks you.',
   'estimate_checks.filter_issues': 'Only items to look at',

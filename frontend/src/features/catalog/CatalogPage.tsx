@@ -1808,18 +1808,17 @@ export function CatalogPage() {
             </div>
           )}
 
-          {/* Delete region button */}
-          {region && (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Trash2 size={14} />}
-              disabledReason={manage.reason}
-              onClick={() => handleDeleteRegion(region)}
-            >
-              {t('catalog.delete_region', { defaultValue: 'Delete Region' })}
-            </Button>
-          )}
+          {/* Add custom resource */}
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<Plus size={14} />}
+            disabledReason={write.reason}
+            onClick={() => setShowCreateResource(true)}
+            data-guide="catalog-add-resource"
+          >
+            {t('catalog.add_resource', { defaultValue: 'Add Resource' })}
+          </Button>
 
           {/* Bulk price adjustment */}
           {totalCount > 0 && (
@@ -1834,21 +1833,9 @@ export function CatalogPage() {
             </Button>
           )}
 
-          {/* Add custom resource */}
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Plus size={14} />}
-            disabledReason={write.reason}
-            onClick={() => setShowCreateResource(true)}
-            data-guide="catalog-add-resource"
-          >
-            {t('catalog.add_resource', { defaultValue: 'Add Resource' })}
-          </Button>
-
           {/* Import region button */}
           <Button
-            variant="primary"
+            variant="secondary"
             size="sm"
             icon={<Download size={14} />}
             disabledReason={write.reason}
@@ -1857,6 +1844,20 @@ export function CatalogPage() {
           >
             {t('catalog.import_region', { defaultValue: 'Import Region' })}
           </Button>
+
+          {/* Delete region: last and quiet, it removes every resource of the region (confirmed). */}
+          {region && (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Trash2 size={14} />}
+              disabledReason={manage.reason}
+              onClick={() => handleDeleteRegion(region)}
+            >
+              {t('catalog.delete_region', { defaultValue: 'Delete Region' })}
+            </Button>
+          )}
+
           </>
         }
       />

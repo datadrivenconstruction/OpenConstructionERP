@@ -757,7 +757,7 @@ function AddPunchModal({
         </WideModalField>
 
         <PunchAreaField
-          label={t('punch.field_location', { defaultValue: 'Location' })}
+          label={t('punch.field_area', { defaultValue: 'Area or room' })}
           value={form.location}
           onChange={(value) => set('location', value)}
           suggestions={areaSuggestions}
