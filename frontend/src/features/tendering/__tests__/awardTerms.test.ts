@@ -46,3 +46,13 @@ describe('award terms helpers', () => {
     expect(gateOfError(new Error('x'))).toBeNull();
   });
 });
+
+describe('trimZeros', () => {
+  it('writes stored decimals the short way', async () => {
+    const { trimZeros } = await import('../awardTerms');
+    expect(trimZeros('0.0000')).toBe('0');
+    expect(trimZeros('2.5000')).toBe('2.5');
+    expect(trimZeros('10')).toBe('10');
+    expect(trimZeros('abc.00')).toBe('abc.00');
+  });
+});
