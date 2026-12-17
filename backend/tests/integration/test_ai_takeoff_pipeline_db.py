@@ -101,6 +101,35 @@ async def test_run_review_accept_and_undo_on_real_tables(session: AsyncSession) 
     assert await svc.measurement_repo.count_confirmed_for_project(project_id) == 0
 
 
+async def test_a_rerun_replaces_open_proposals_and_keeps_accepted(session: AsyncSession) -> None:
+    project_id, user_id = await _project(session)
+    doc = TakeoffDocument(filename="plan.pdf", pages=1, size_bytes=1, content_type="application/pdf",
+                          owner_id=user_id, project_id=str(project_id))  # fmt: skip
+    session.add(doc)
+    await session.flush()
+    spec = bench.landscape_good()
+    pdf = pdf_reader.open_pdf(bench.render_vector_pdf(spec))
+    drawings, words = pdf[0].drawings(), pdf[0].words()
+    pdf.close()
+    page = {"drawings": drawings, "words": words, "page_w": spec.width, "page_h": spec.height}
+    svc = AiPipelineService(session)
+
+    async def _run() -> uuid.UUID:
+        run = await svc.start_run(project_id=project_id, document_id=str(doc.id), page=1, profile_key="landscape",
+                                  scale_pixels_per_unit=spec.scale, user_id=user_id)  # fmt: skip
+        await svc.execute_run(run.id, user_id=user_id, pdf_loader=lambda _d, _p: page)
+        return run.id
+
+    first = await _run()
+    rows = await svc.run_rows(first)
+    await svc.accept(first, measurement_ids=[str(rows[0].id)], min_confidence=None, acknowledge_unsure=True)
+    await _run()
+    await _run()
+    open_rows = await svc.measurement_repo.list_proposals_for_document(str(doc.id), page=1)
+    assert len(open_rows) == 8  # one run's worth, not three
+    assert await svc.measurement_repo.count_confirmed_for_project(project_id) == 1
+
+
 async def test_tenant_ai_settings_round_trip_and_key_is_encrypted(session: AsyncSession, monkeypatch) -> None:
     from app.modules.ai import tenant_settings as ts
 

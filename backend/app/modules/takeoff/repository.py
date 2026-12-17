@@ -5,7 +5,7 @@
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
@@ -399,6 +399,23 @@ class MeasurementRepository:
             stmt = stmt.where(TakeoffMeasurement.page == page)
         result = await self.session.execute(stmt.order_by(TakeoffMeasurement.created_at.asc()))
         return list(result.scalars().all())
+
+    async def delete_open_proposals(self, document_id: str, page: int, *, source: str) -> int:
+        """Drop the still-unresolved proposals of one source on one page; accepted rows stay.
+
+        A new detector run replaces the previous run's open proposals instead of
+        stacking a second copy of every shape on the page.
+        """
+        stmt = (
+            delete(TakeoffMeasurement)
+            .where(TakeoffMeasurement.document_id == document_id)
+            .where(TakeoffMeasurement.page == page)
+            .where(TakeoffMeasurement.source == source)
+            .where(TakeoffMeasurement.review_status == "proposed")
+            .where(TakeoffMeasurement.linked_boq_position_id.is_(None))
+        )
+        result = await self.session.execute(stmt)
+        return int(result.rowcount or 0)
 
     async def count_by_review_status(self, document_id: str) -> dict[str, int]:
         """Return ``{review_status: count}`` for one document.
