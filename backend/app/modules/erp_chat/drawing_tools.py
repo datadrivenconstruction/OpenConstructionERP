@@ -114,6 +114,94 @@ async def handle_highlight_entities(session: AsyncSession, args: dict[str, Any],
     }
 
 
+def feature_rows(features: dict[str, dict[str, Any]], system: str | None) -> list[dict[str, Any]]:
+    """Numbered features as the model reads them: id, kind, size in project units, where."""
+    from app.modules.erp_chat.units import fmt_quantity
+
+    rows = []
+    for fid, f in features.items():
+        pts = [(p["x"], p["y"]) for p in f.get("points") or []]
+        row: dict[str, Any] = {"id": fid, "kind": f["kind"]}
+        if f["kind"] == "outline":
+            row["area"] = fmt_quantity(f.get("area_m2"), "area", system) if f.get("area_m2") is not None else None
+            row["perimeter"] = (
+                fmt_quantity(f.get("perimeter_m") or f.get("length_m"), "distance", system)
+                if (f.get("perimeter_m") or f.get("length_m")) is not None
+                else None
+            )
+        elif f["kind"] == "segment":
+            row["length"] = (
+                fmt_quantity(f.get("length_m"), "distance", system) if f.get("length_m") is not None else None
+            )
+        elif f["kind"] == "symbols":
+            row["count"] = f.get("count")
+            if f.get("block"):
+                row["block"] = f["block"]
+        elif f["kind"] == "text":
+            row["text"] = f.get("text")
+        if pts:
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            row["bbox"] = [round(min(xs), 1), round(min(ys), 1), round(max(xs), 1), round(max(ys), 1)]
+        if f.get("entity_id"):
+            row["entity_id"] = f["entity_id"]
+        rows.append({k: v for k, v in row.items() if v is not None})
+    return rows
+
+
+async def handle_read_region(session: AsyncSession, args: dict[str, Any], user_id: str) -> dict[str, Any]:
+    """Numbered features of the selected region, or of a whole page or drawing. Read only."""
+    from app.modules.erp_chat.context_providers import project_settings
+    from app.modules.erp_chat.regions import read_region, region_for, whole_region
+    from app.modules.erp_chat.tools import _auth_error
+
+    raw = args.get("_region")
+    doc_id = str(args.get("document_id") or args.get("drawing_id") or (raw or {}).get("doc_id") or "")
+    kind = "dwg" if args.get("drawing_id") or (isinstance(raw, dict) and raw.get("kind") == "dwg") else "pdf"
+    page = int(args.get("page") or (raw or {}).get("page") or 1) if kind == "pdf" else None
+    region = region_for(raw, kind, doc_id, page) or (whole_region(kind, doc_id, page) if doc_id else None)
+    if region is None:
+        return _auth_error("Document not found")
+    project_id = await _project_of(session, kind, doc_id)
+    system = (await project_settings(session, project_id)).measurement_system
+    read = await read_region(session, user_id, region, system=system)
+    if read is None:
+        return _auth_error("Document not found")
+    rows = feature_rows(read.features, system)
+    selected = region.bbox[0] > -1e8
+    return {
+        "renderer": "region_features",
+        "data": {
+            "document_id": doc_id,
+            "kind": kind,
+            "page": page,
+            "selected_region": selected,
+            "facts": read.facts,
+            "features": rows,
+        },
+        "summary": (
+            f"{len(rows)} numbered features in the {'selected region' if selected else 'whole ' + kind}: "
+            "L outlines (areas), S segments (lengths), C symbol groups (counts), T text. Name them by id in "
+            "propose_draw_area, propose_draw_polyline or propose_place_counts; never invent coordinates."
+        ),
+    }
+
+
+async def _project_of(session: AsyncSession, kind: str, doc_id: str) -> uuid.UUID | None:
+    try:
+        key = uuid.UUID(doc_id)
+    except ValueError:
+        return None
+    if kind == "dwg":
+        from app.modules.dwg_takeoff.models import DwgDrawing
+
+        row = await session.get(DwgDrawing, key)
+    else:
+        from app.modules.takeoff.models import TakeoffDocument
+
+        row = await session.get(TakeoffDocument, key)
+    return getattr(row, "project_id", None)
+
+
 DRAWING_TOOL_DEFINITIONS: list[dict[str, Any]] = [
     {
         "name": "highlight_entities",
@@ -136,6 +224,27 @@ DRAWING_TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
 ]
 
+DRAWING_TOOL_DEFINITIONS.append(
+    {
+        "name": "read_region",
+        "description": (
+            "Read the region the person selected (or a whole PDF page / DWG drawing when none is selected) as "
+            "numbered features: L closed outlines with area, S segments with length, C groups of identical "
+            "symbols or blocks with count, T text anchors, all in project units. Call it before proposing a "
+            "drawing and name the features by id. Read only."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "document_id": {"type": "string", "description": "UUID of the takeoff PDF."},
+                "page": {"type": "integer", "minimum": 1, "description": "1-based page of the PDF."},
+                "drawing_id": {"type": "string", "description": "UUID of the DWG drawing (instead of document_id)."},
+            },
+        },
+    }
+)
+
 DRAWING_TOOL_HANDLERS: dict[str, Any] = {
     "highlight_entities": handle_highlight_entities,
+    "read_region": handle_read_region,
 }

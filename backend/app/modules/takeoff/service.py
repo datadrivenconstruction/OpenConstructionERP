@@ -1657,7 +1657,7 @@ MAX_COMPARE_MEASUREMENTS = 20000
 # which number came from where.
 _PROPOSAL_GROUP_NAME = "AI takeoff"
 _PROPOSAL_GROUP_COLOR = "#0EA5E9"
-_PROPOSAL_UNIT_BY_TYPE = {"area": "m2", "distance": "m", "count": "pcs"}
+_PROPOSAL_UNIT_BY_TYPE = {"area": "m2", "distance": "m", "polyline": "m", "count": "pcs"}
 
 # Wall-clock budgets for whole-document scans; dense sets stop early and say so.
 _SYMBOL_SEARCH_BUDGET_S = 20.0

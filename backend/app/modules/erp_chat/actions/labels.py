@@ -36,6 +36,9 @@ TITLES: dict[str, str] = {
     "bim.sum_to_boq": "Add BIM quantity to BOQ",
     "dwg.count_blocks": "Count drawing blocks into BOQ",
     "takeoff.propose_shapes": "Add measured shapes",
+    "takeoff.draw_area": "Draw areas",
+    "takeoff.draw_polyline": "Draw lengths",
+    "takeoff.place_counts": "Place count markers",
     "takeoff.set_page_scale": "Set drawing scale",
     "assembly.create": "Create assembly",
     "ai_settings.update": "Change AI settings",
@@ -109,6 +112,7 @@ FIELDS: dict[str, str] = {
     "profile": "Takeoff profile",
     "shape_count": "Shapes",
     "shape_total": "Total measured",
+    "boq_position": "BOQ position",
     # takeoff.set_page_scale
     "scale": "Scale",
 }
@@ -317,6 +321,13 @@ ERRORS: dict[str, str] = {
     "no_blocks": "No block matches those filters in the drawing.",
     "document_not_found": "That document was not found in this project.",
     "no_shapes": "Nothing measurable was found on that page.",
+    "nothing_to_draw": "Nothing to draw: name features from the region, points on the drawing or a symbol.",
+    "unknown_feature": "These features do not exist in the region: {{ids}}. Read the region again and use its ids.",
+    "feature_kind_mismatch": "{{ids}} is the wrong kind of feature for this drawing tool.",
+    "no_symbol_at_point": "There is no symbol at that point to count by example.",
+    "points_off_drawing": "Most of those points are not on any line of the drawing, so they were not drawn.",
+    "too_few_points": "Too few points for that shape.",
+    "no_vector_layer": "This page has no vector drawing to snap to (a scan). Draw it by hand instead.",
     "scale_unclear": (
         'That is not a drawing scale. Write it like 1/8" = 1\'-0", 1" = 20\' or 1:100. For a known length, '
         "click its two ends with the Scale tool."

@@ -516,3 +516,153 @@ async def test_a_stranger_gets_no_document_answer(pg_session, site) -> None:
         pg_session, {"project_id": str(site["project"].id), "question": "anything"}, str(site["stranger"].id)
     )
     assert result["renderer"] == "error"
+
+
+# ── takeoff.draw_* (chat draws on PDF and DWG) ──────────────────────────────
+
+
+def _room(x0: float, y0: float, x1: float, y1: float) -> dict[str, Any]:
+    return {
+        "items": [
+            ("l", (x0, y0), (x1, y0)),
+            ("l", (x1, y0), (x1, y1)),
+            ("l", (x1, y1), (x0, y1)),
+            ("l", (x0, y1), (x0, y0)),
+        ]
+    }
+
+
+@pytest.fixture
+def eighth_inch_pdf(monkeypatch: pytest.MonkeyPatch) -> float:
+    """A vector page with one 24 ft x 24.04 ft room at 1/8" = 1'-0"; the PDF file is faked."""
+    from pathlib import Path
+
+    from app.modules.erp_chat import regions
+    from app.modules.takeoff.scale_math import ppu_from_ratio
+
+    ppm = ppu_from_ratio(96)
+    drawings = [_room(100, 100, 100 + 3 * 72, 100 + 3.005 * 72)]
+    monkeypatch.setattr(regions, "_pdf_path", lambda doc: Path("site.pdf"))
+    monkeypatch.setattr(regions, "_read_pdf_page", lambda path, page, region, want_image: (drawings, [], None))
+    return ppm
+
+
+@pytest.mark.asyncio
+async def test_a_drawn_area_is_in_sq_ft_linked_to_boq_on_apply_and_undone(pg_session, site, eighth_inch_pdf) -> None:
+    site["project"].metadata_ = {"unit_system": "imperial"}
+    doc = TakeoffDocument(
+        project_id=site["project"].id,
+        owner_id=site["director"].id,
+        filename="yard.pdf",
+        pages=2,
+        page_scales={"byPage": {"1": {"pixelsPerUnit": eighth_inch_pdf, "unitLabel": "m"}}},
+    )
+    pg_session.add(doc)
+    await pg_session.flush()
+    service = ChatActionService(pg_session)
+    action = await _propose(
+        pg_session,
+        site,
+        "propose_draw_area",
+        {
+            "document_id": str(doc.id),
+            "page": 1,
+            "feature_ids": ["L1"],
+            "label": "Patio",
+            "boq_position_id": str(site["paving"].id),
+            "confidence": 0.95,
+        },
+    )
+    [dto] = await service.to_dtos([action], await service.viewer(site["editor"].id))
+    total = next(f for f in dto.fields if f.key == "shape_total")
+    assert total.unit == "sq ft" and float(total.value) == pytest.approx(577, abs=0.5)
+    assert dto.shapes[0]["space"] == "pdf_pt" and dto.shapes[0]["document_id"] == str(doc.id)
+    assert action.confidence == pytest.approx(0.85)  # the detector's rectangle score caps the model's 0.95
+
+    director = await service.viewer(site["director"].id)
+    await service.apply(action.id, director)
+    [row] = (
+        (await pg_session.execute(select(TakeoffMeasurement).where(TakeoffMeasurement.document_id == str(doc.id))))
+        .scalars()
+        .all()
+    )
+    assert float(row.measurement_value) == pytest.approx(577 * 0.09290304, rel=1e-3)  # stored metric
+    assert str(row.linked_boq_position_id) == str(site["paving"].id) and row.group_name == "Patio"
+
+    await service.revert(action.id, director)
+    assert await _count(pg_session, TakeoffMeasurement, TakeoffMeasurement.document_id == str(doc.id)) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_bad_feature_id_or_a_foreign_position_is_refused(pg_session, site, eighth_inch_pdf) -> None:
+    doc = TakeoffDocument(project_id=site["project"].id, owner_id=site["director"].id, filename="y.pdf", pages=1)
+    other = Project(name="Other", owner_id=site["stranger"].id, currency="USD")
+    pg_session.add_all([doc, other])
+    await pg_session.flush()
+    other_bill = BOQ(project_id=other.id, name="Other bill")
+    pg_session.add(other_bill)
+    await pg_session.flush()
+    foreign = await _line(pg_session, other_bill, "01", "Foreign")
+    with pytest.raises(ActionValidationError) as bad:
+        await _propose(pg_session, site, "propose_draw_area", {"document_id": str(doc.id), "feature_ids": ["L9"]})
+    assert bad.value.code == "unknown_feature"
+    with pytest.raises(ActionValidationError) as off:
+        await _propose(
+            pg_session,
+            site,
+            "propose_draw_area",
+            {"document_id": str(doc.id), "points": [{"x": 700, "y": 700}, {"x": 800, "y": 700}, {"x": 800, "y": 800}]},
+        )
+    assert off.value.code == "points_off_drawing"
+    from app.modules.erp_chat.actions.base import ActionNotFoundError
+
+    with pytest.raises(ActionNotFoundError):
+        await _propose(
+            pg_session,
+            site,
+            "propose_draw_area",
+            {"document_id": str(doc.id), "feature_ids": ["L1"], "boq_position_id": str(foreign.id)},
+        )
+    result = await propose_tool_result(
+        pg_session,
+        tool_name="propose_draw_area",
+        args={"document_id": str(doc.id), "feature_ids": ["L1"]},
+        user_id=site["stranger"].id,
+        project_id=site["project"].id,
+    )
+    assert result["renderer"] == "error"
+
+
+@pytest.mark.asyncio
+async def test_dwg_area_from_an_entity_uses_scale_times_unit_factor(pg_session, site, monkeypatch) -> None:
+    from app.modules.dwg_takeoff.models import DwgAnnotation
+    from app.modules.erp_chat import regions
+
+    site["project"].metadata_ = {"unit_system": "imperial"}
+    drawing = DwgDrawing(project_id=site["project"].id, name="Slab", filename="s.dxf", file_path="x", created_by="t")
+    pg_session.add(drawing)
+    await pg_session.flush()
+    square = [{"x": 0, "y": 0}, {"x": 120, "y": 0}, {"x": 120, "y": 120}, {"x": 0, "y": 120}]
+    entities = [{"id": "e1", "type": "LWPOLYLINE", "layer": "A-SLAB", "closed": True, "vertices": square}]
+
+    async def _load(session, drawing):
+        return entities, 0.0254  # inches at 1:1
+
+    monkeypatch.setattr(regions, "load_dwg", _load)
+    service = ChatActionService(pg_session)
+    action = await _propose(
+        pg_session, site, "propose_draw_area", {"document_id": str(drawing.id), "entity_ids": ["e1"], "label": "Slab"}
+    )
+    [dto] = await service.to_dtos([action], await service.viewer(site["editor"].id))
+    total = next(f for f in dto.fields if f.key == "shape_total")
+    assert total.unit == "sq ft" and float(total.value) == pytest.approx(100.0)
+    assert dto.shapes[0]["space"] == "dwg_world"
+
+    director = await service.viewer(site["director"].id)
+    await service.apply(action.id, director)
+    [ann] = (
+        (await pg_session.execute(select(DwgAnnotation).where(DwgAnnotation.drawing_id == drawing.id))).scalars().all()
+    )
+    assert float(ann.measurement_value) == pytest.approx(14400.0)  # raw units, the viewer applies the scale
+    await service.revert(action.id, director)
+    assert await _count(pg_session, DwgAnnotation, DwgAnnotation.drawing_id == drawing.id) == 0

@@ -203,7 +203,11 @@ class ChatActionService:
         confidence = _clamp_confidence(clean.pop("confidence", None))
         rationale = _short_text(clean.pop("rationale", None), MAX_RATIONALE)
         ctx = await ActionContext.load(self.session, user_id, project_id=project_id)
+        if spec.takes_model_confidence:
+            clean["_model_confidence"] = confidence
         draft = await spec.build(ctx, clean)
+        if draft.confidence_cap is not None:
+            confidence = min(confidence if confidence is not None else 1.0, max(0.0, draft.confidence_cap))
         action = ChatAction(
             session_id=coerce_uuid(chat_session_id),
             message_id=coerce_uuid(message_id),

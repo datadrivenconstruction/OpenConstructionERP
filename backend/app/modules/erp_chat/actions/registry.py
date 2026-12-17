@@ -67,6 +67,11 @@ def _ensure_builtins() -> None:
     from app.modules.erp_chat.actions.schedule_link import ScheduleAddLinkSpec
     from app.modules.erp_chat.actions.schedule_progress import ScheduleUpdateProgressSpec
     from app.modules.erp_chat.actions.schedule_shift import ScheduleShiftActivitySpec
+    from app.modules.erp_chat.actions.takeoff_draw import (
+        TakeoffDrawAreaSpec,
+        TakeoffDrawPolylineSpec,
+        TakeoffPlaceCountsSpec,
+    )
     from app.modules.erp_chat.actions.takeoff_propose_shapes import TakeoffProposeShapesSpec
     from app.modules.erp_chat.actions.takeoff_set_page_scale import TakeoffSetPageScaleSpec
     from app.modules.erp_chat.actions.task_create import TaskCreateSpec
@@ -86,6 +91,9 @@ def _ensure_builtins() -> None:
         BIMSumToBOQSpec(),
         DwgCountBlocksSpec(),
         TakeoffProposeShapesSpec(),
+        TakeoffDrawAreaSpec(),
+        TakeoffDrawPolylineSpec(),
+        TakeoffPlaceCountsSpec(),
         TakeoffSetPageScaleSpec(),
         AISettingsUpdateSpec(),
         AssemblyCreateSpec(),

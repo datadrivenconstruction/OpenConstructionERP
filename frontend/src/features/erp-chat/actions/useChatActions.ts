@@ -69,6 +69,7 @@ const DOMAIN_QUERY_KEYS: Record<string, readonly string[]> = {
   punch: ['punchlist', 'punchlist-summary'],
   punchlist: ['punchlist', 'punchlist-summary'],
   schedule: ['schedule', 'schedules', 'gantt'],
+  takeoff: ['takeoff-documents', 'dwg-annotations', 'boq', 'boqs'],
 };
 
 /** Every write lands in the project's audit trail, whatever the domain. */
