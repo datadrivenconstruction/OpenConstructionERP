@@ -239,6 +239,19 @@ export interface CreatedContact {
   last_name?: string | null;
 }
 
+/** The contacts API body for a customer typed as free text; company suffixes make it a legal entity. */
+export function customerPayload(input: { name: string; email: string; country: string }) {
+  const isPerson = !/\b(gmbh|ltd|llc|inc|ag|sarl|sas|bv|co)\b/i.test(input.name);
+  const [first = '', ...rest] = input.name.trim().split(/\s+/);
+  return {
+    contact_type: 'client',
+    party_kind: isPerson ? 'natural_person' : 'legal_entity',
+    ...(isPerson ? { first_name: first, last_name: rest.join(' ') || undefined } : { company_name: input.name.trim() }),
+    primary_email: input.email || undefined,
+    country_code: input.country || undefined,
+  };
+}
+
 /** Create the customer in place and optionally make it the project's client. */
 export async function createCustomer(input: {
   name: string;
@@ -247,15 +260,7 @@ export async function createCustomer(input: {
   projectId: string;
   setAsProjectClient: boolean;
 }): Promise<CreatedContact> {
-  const isPerson = !/\b(gmbh|ltd|llc|inc|ag|sarl|sas|bv|co)\b/i.test(input.name);
-  const [first = '', ...rest] = input.name.trim().split(/\s+/);
-  const contact = await apiPost<CreatedContact>('/v1/contacts/', {
-    contact_type: 'client',
-    party_kind: isPerson ? 'person' : 'company',
-    ...(isPerson ? { first_name: first, last_name: rest.join(' ') || undefined } : { company_name: input.name.trim() }),
-    primary_email: input.email || undefined,
-    country_code: input.country || undefined,
-  });
+  const contact = await apiPost<CreatedContact>('/v1/contacts/', customerPayload(input));
   if (input.setAsProjectClient) await apiPatch(`/v1/projects/${input.projectId}`, { client_id: contact.id });
   return contact;
 }

@@ -5,9 +5,13 @@ import { insertAt, type Offer } from './api';
 import { patternHasSequence } from './OfferSettingsPanel';
 
 const created = vi.fn();
+const failNext = { value: false };
 vi.mock('./api', async (orig) => {
   const mod = await orig<typeof import('./api')>();
-  return { ...mod, createCustomer: (...a: unknown[]) => created(...a) };
+  return {
+    ...mod,
+    createCustomer: (...a: unknown[]) => (failNext.value ? Promise.reject(new Error('422 Unprocessable Entity')) : created(...a)),
+  };
 });
 
 describe('SendAction', () => {
@@ -56,6 +60,18 @@ describe('CustomerEmpty', () => {
     fireEvent.click(screen.getByText('Add customer'));
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith('c-1'));
     expect(created).toHaveBeenCalledWith(expect.objectContaining({ name: 'Muster GmbH', projectId: 'p-1', setAsProjectClient: true }));
+  });
+
+  it('offers a picker for existing contacts and a friendly error when creation fails', async () => {
+    failNext.value = true;
+    render(<CustomerEmpty projectId="p-1" country="US" onCreated={vi.fn()} />);
+    expect(screen.getByTestId('offer-customer-picker')).toBeTruthy();
+    fireEvent.click(screen.getByText('Add customer'));
+    fireEvent.change(screen.getByLabelText('Customer name'), { target: { value: 'Jane Doe' } });
+    fireEvent.click(screen.getByText('Add customer'));
+    await waitFor(() => expect(screen.getByText(/could not be saved/)).toBeTruthy());
+    expect(screen.queryByText(/422/)).toBeNull();
+    failNext.value = false;
   });
 
   it('does not submit without a name', () => {
