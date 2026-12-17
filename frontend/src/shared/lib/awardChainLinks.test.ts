@@ -25,7 +25,7 @@ import {
 
 describe('each link lands on the record the page reads', () => {
   it('carries the id in the parameter each register consumes', () => {
-    expect(tenderPackageDeepLink('tp-1')).toBe('/tendering?package=tp-1');
+    expect(tenderPackageDeepLink('tp-1')).toBe('/tenders/edit/tendering?package=tp-1');
     expect(bidPackageDeepLink('bp-1')).toBe('/bid-management?highlight=bp-1');
     expect(boqDeepLink('boq-1')).toBe('/boq/boq-1');
     expect(boqDeepLink('boq-1', 'pos-2')).toBe('/boq/boq-1?highlight=pos-2');
@@ -36,7 +36,7 @@ describe('each link lands on the record the page reads', () => {
   });
 
   it('escapes an id that would otherwise rewrite the query string', () => {
-    expect(tenderPackageDeepLink('a&tab=x')).toBe('/tendering?package=a%26tab%3Dx');
+    expect(tenderPackageDeepLink('a&tab=x')).toBe('/tenders/edit/tendering?package=a%26tab%3Dx');
     expect(boqDeepLink('a/b', 'c d')).toBe('/boq/a%2Fb?highlight=c%20d');
   });
 });

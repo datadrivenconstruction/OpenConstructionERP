@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Gavel, Inbox, Trophy, Scale } from 'lucide-react';
-import { Badge, Breadcrumb, Card, EmptyState, ErrorState, KpiBand, SkeletonTable, TabBar } from '@/shared/ui';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Gavel, Inbox, Plus, Trophy, Scale } from 'lucide-react';
+import { Badge, Breadcrumb, Button, Card, EmptyState, ErrorState, KpiBand, SkeletonTable, TabBar } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
@@ -31,6 +31,7 @@ const SOURCE_LABELS: Array<[TenderSource, string, string]> = [
 
 export function TendersPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const projectId = useActiveProjectId();
   const [kind, setKind] = useState<KindTab>('all');
   const [searchParams] = useSearchParams();
@@ -69,6 +70,13 @@ export function TendersPage() {
         subtitle={t('tenders.subtitle', {
           defaultValue: 'Every trade package and supplier quote request of the project in one list.',
         })}
+        actions={
+          projectId ? (
+            <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate('/tenders/new')}>
+              {t('tenders.create', { defaultValue: 'Create a trade package' })}
+            </Button>
+          ) : null
+        }
       />
       {!projectId ? (
         <RequiresProject>{null}</RequiresProject>
@@ -121,7 +129,7 @@ export function TendersPage() {
                 icon={<Gavel size={20} />}
                 title={t('tenders.empty', { defaultValue: 'No tenders in this project yet.' })}
                 action={
-                  <Link className="text-sm text-oe-blue" to={`/projects/${projectId}/bid-management`}>
+                  <Link className="text-sm text-oe-blue" to="/tenders/new">
                     {t('tenders.create', { defaultValue: 'Create a trade package' })}
                   </Link>
                 }
@@ -158,7 +166,18 @@ export function TendersPage() {
                         <td className="num tabular-nums">{row.bid_count}</td>
                         <td className="num tabular-nums">
                           {row.lowest_total != null ? (
-                            <MoneyDisplay amount={row.lowest_total} currency={row.currency} />
+                            <>
+                              <MoneyDisplay amount={row.lowest_total} currency={row.currency} />
+                              {row.lowest_complete === false && row.lowest_total_lines ? (
+                                <div className="text-2xs text-content-tertiary">
+                                  {t('tenders.lowest_partial', {
+                                    defaultValue: '({{priced}} of {{total}} lines priced)',
+                                    priced: row.lowest_priced_lines ?? 0,
+                                    total: row.lowest_total_lines,
+                                  })}
+                                </div>
+                              ) : null}
+                            </>
                           ) : null}
                         </td>
                         <td>{row.awarded_bidder ?? ''}</td>

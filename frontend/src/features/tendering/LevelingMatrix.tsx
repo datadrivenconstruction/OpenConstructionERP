@@ -33,7 +33,7 @@ import {
 import { useToastStore } from '@/stores/useToastStore';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { localizedUnitCode } from '@/shared/lib/unitLabels';
-import { getLevelingMatrix, levelBids } from './api';
+import { getLevelingMatrix, levelBids, type LevelingMatrixCell as LevelingMatrixCellData } from './api';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { currencyFractionDigits, formatCurrency as formatMoney } from '@/shared/lib/money';
 
@@ -92,14 +92,35 @@ function cellColorClass(value: number, rowMedian: number): string {
   return 'text-content-primary';
 }
 
+/** What an imputed cell says about where its rate came from. */
+export function imputedLabel(
+  cell: Pick<LevelingMatrixCellData, 'imputed_rule' | 'imputed_from'>,
+  t: ReturnType<typeof useTranslation>['t'],
+): string {
+  if (cell.imputed_rule === 'median_of_bids') {
+    return t('tendering.leveling.imputed_median', {
+      defaultValue: 'Imputed: median of {{count}} bids',
+      count: cell.imputed_from ?? 0,
+    });
+  }
+  if (cell.imputed_rule === 'reference_rate') {
+    return t('tendering.leveling.imputed_reference', { defaultValue: 'Imputed: estimate rate' });
+  }
+  if (cell.imputed_rule === 'none') {
+    return t('tendering.leveling.imputed_none', { defaultValue: 'Imputed: no rate to use' });
+  }
+  return t('tendering.leveling.imputed', 'Imputed');
+}
+
 function statusBadge(
-  status: '' | 'matched' | 'scaled' | 'imputed',
+  cell: Pick<LevelingMatrixCellData, 'status' | 'imputed_rule' | 'imputed_from'>,
   t: ReturnType<typeof useTranslation>['t'],
 ) {
+  const status = cell.status;
   if (status === 'imputed') {
     return (
       <Badge variant="warning" size="sm">
-        {t('tendering.leveling.imputed', 'Imputed')}
+        {imputedLabel(cell, t)}
       </Badge>
     );
   }
@@ -220,9 +241,9 @@ export function LevelingMatrix({ packageId, currency }: Props) {
             )}
           </h4>
           <p className="mt-1 text-xs text-content-secondary">
-            {t('tendering.leveling.subtitle', {
+            {t('tendering.leveling.subtitle_median', {
               defaultValue:
-                'Normalize competing bids onto the reference BOQ. Omitted lines are imputed at the bidder mean rate so a short quote cannot win on price.',
+                'Normalize competing bids onto the reference BOQ. A line a bidder left unpriced is filled with the median rate the other bids gave that line (else the estimate rate), so a short quote cannot win on price.',
             })}
           </p>
         </div>
@@ -395,7 +416,7 @@ export function LevelingMatrix({ packageId, currency }: Props) {
                                   )
                                 : '-'}
                             </span>
-                            {statusBadge(cell.status, t)}
+                            {statusBadge(cell, t)}
                           </div>
                         </td>
                       ))}

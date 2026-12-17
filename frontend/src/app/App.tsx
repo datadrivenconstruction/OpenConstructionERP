@@ -986,6 +986,9 @@ const TenderCardPage = lazy(() =>
 const LegacyTenderRedirect = lazy(() =>
   import('@/features/tenders').then((m) => ({ default: m.LegacyTenderRedirect }))
 );
+const TenderEditRedirect = lazy(() =>
+  import('@/features/tenders').then((m) => ({ default: m.TenderEditRedirect }))
+);
 const SavedViewsPage = lazy(() =>
   import('@/features/saved-views').then((m) => ({ default: m.SavedViewsPage }))
 );
@@ -1649,7 +1652,9 @@ export default function App() {
         <Route path="/tenders/edit/tendering" element={<P title="Tendering"><TenderingPage /></P>} />
         <Route path="/tenders/edit/rfq" element={<P title="RFQ Bidding"><RFQBiddingPage /></P>} />
         <Route path="/projects/:projectId/tenders/edit/rfq" element={<P title="RFQ Bidding"><RFQBiddingPage /></P>} />
+        <Route path="/tenders/new" element={<Navigate to="/tenders/edit/tendering?new=1" replace />} />
         <Route path="/tenders/:tenderId" element={<P title="Tenders"><TenderCardPage /></P>} />
+        <Route path="/tenders/:tenderId/edit" element={<P title="Tenders"><TenderEditRedirect /></P>} />
         <Route path="/tendering" element={<P title="Tenders"><LegacyTenderRedirect source="tendering" /></P>} />
         <Route path="/tendering/:tenderId/bid-day" element={<P title="Bid day"><BidDayPage /></P>} />
         <Route path="/tendering/:tenderId/bid-no-bid" element={<P title="Bid / no-bid"><BidNoBidPage /></P>} />

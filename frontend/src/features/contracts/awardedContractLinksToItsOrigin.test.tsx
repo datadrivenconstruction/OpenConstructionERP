@@ -212,7 +212,7 @@ describe('a contract drafted by an award links to where it came from', () => {
 
     const dialog = within(await screen.findByRole('dialog'));
     expect((await dialog.findByRole('link', { name: /From tender/ })).getAttribute('href')).toBe(
-      '/tendering?package=tp-1',
+      '/tenders/edit/tendering?package=tp-1',
     );
     expect(dialog.getByRole('link', { name: /From bid package/ }).getAttribute('href')).toBe(
       '/bid-management?highlight=bp-1',

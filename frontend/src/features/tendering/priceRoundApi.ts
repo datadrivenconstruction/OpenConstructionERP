@@ -54,6 +54,9 @@ export interface XlsxImportPreview {
   missing_ordinals: string[];
   total_amount: string;
   blocking: boolean;
+  /** The bid of the same bidder this import replaces, when they already have one. */
+  replaces_bid_id?: string | null;
+  replaces_submitted_at?: string | null;
 }
 
 export interface PackageExcerpt {

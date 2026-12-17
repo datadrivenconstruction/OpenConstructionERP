@@ -26,6 +26,10 @@ export interface TenderSummary {
   submission_deadline: string | null;
   bid_count: number;
   lowest_total: string | null;
+  /** False when no bid prices every line; the lowest of all is shown then. */
+  lowest_complete?: boolean;
+  lowest_priced_lines?: number | null;
+  lowest_total_lines?: number | null;
   awarded_amount: string | null;
   awarded_bidder: string | null;
 }
@@ -86,6 +90,42 @@ export interface TenderSubmission {
   late_reason: string | null;
 }
 
+export interface TenderSubmissionLine {
+  submission_id: string;
+  line_item_id: string | null;
+  unit_price: string;
+}
+
+export interface LowestBid {
+  total: number;
+  /** False when no bid prices every line; then the lowest of all is given. */
+  complete: boolean;
+  priced: number;
+  lines: number;
+}
+
+/**
+ * The lowest bid that prices every line of the scope. A bid that left lines
+ * out reads cheaper than it is, so it counts only when no bid is complete.
+ */
+export function lowestCompleteBid(tender: Pick<TenderDetail, 'line_items' | 'submissions' | 'submission_lines'>): LowestBid | null {
+  const lines = tender.line_items.length;
+  const priced = new Map<string, Set<string>>();
+  for (const l of tender.submission_lines ?? []) {
+    if (!l.line_item_id || !(Number(l.unit_price) > 0)) continue;
+    if (!priced.has(l.submission_id)) priced.set(l.submission_id, new Set());
+    priced.get(l.submission_id)!.add(l.line_item_id);
+  }
+  const bids = tender.submissions
+    .map((s) => ({ total: Number(s.total_amount), priced: priced.get(s.id)?.size ?? 0 }))
+    .filter((b) => Number.isFinite(b.total) && b.total > 0);
+  if (!bids.length) return null;
+  const complete = lines ? bids.filter((b) => b.priced >= lines) : bids;
+  const pool = complete.length ? complete : bids;
+  const best = pool.reduce((a, b) => (b.total < a.total ? b : a));
+  return { total: best.total, complete: complete.length > 0, priced: lines ? best.priced : 0, lines };
+}
+
 export interface TenderQuestion {
   id: string;
   question: string;
@@ -134,6 +174,7 @@ export interface TenderDetail {
   invitations: TenderInvitation[];
   bidders: TenderBidder[];
   submissions: TenderSubmission[];
+  submission_lines?: TenderSubmissionLine[];
   award: TenderAward | null;
   questions: TenderQuestion[];
   comparison: TenderComparison | null;
@@ -161,14 +202,21 @@ export function tenderCardPath(id: string): string {
 }
 
 /**
- * Where a tender is edited. Copies of old tenders keep their editor until the
- * old module is retired; it now lives under /tenders, so /tendering and
- * /rfq-bidding can redirect without losing the editor.
+ * The one tender workspace: bidders, bidder workbook, returned bids, bid
+ * links, comparison, levelling and award, with the winning rates written back
+ * to the BOQ. Opened on one package when its id is given.
  */
+export const TENDER_WORKSPACE = '/tenders/edit/tendering';
+
+export function tenderWorkspacePath(tenderingPackageId?: string | null): string {
+  return tenderingPackageId
+    ? `${TENDER_WORKSPACE}?package=${encodeURIComponent(tenderingPackageId)}`
+    : TENDER_WORKSPACE;
+}
+
+/** Where a tender is edited: the workspace of the module that holds it. */
 export function tenderEditPath(row: Pick<TenderSummary, 'source' | 'project_id' | 'source_id' | 'id'>): string {
-  if (row.source === 'tendering') {
-    return `/tenders/edit/tendering${row.source_id ? `?package=${row.source_id}` : ''}`;
-  }
+  if (row.source === 'tendering') return tenderWorkspacePath(row.source_id);
   if (row.source === 'rfq_bidding') {
     return `/projects/${row.project_id}/tenders/edit/rfq${row.source_id ? `?rfq=${row.source_id}` : ''}`;
   }

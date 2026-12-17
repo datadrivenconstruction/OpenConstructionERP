@@ -185,7 +185,7 @@ describe('the drawer links to its neighbours', () => {
     renderPage();
 
     const strip = within(await (await drawer()).findByTestId('bid-package-related'));
-    expect(strip.getByRole('link', { name: /Tender package/ }).getAttribute('href')).toBe('/tendering?package=tp-1');
+    expect(strip.getByRole('link', { name: /Tender package/ }).getAttribute('href')).toBe('/tenders/edit/tendering?package=tp-1');
   });
 
   it('draws no tender pill for a package raised on its own', async () => {

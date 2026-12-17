@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { TenderCardPage } from './TenderCardPage';
-import { LegacyTenderRedirect } from './LegacyTenderRedirect';
+import { LegacyTenderRedirect, TenderEditRedirect } from './LegacyTenderRedirect';
 import type { TenderDetail } from './api';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 
@@ -60,6 +60,7 @@ function renderAt(path: string) {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/tenders/:tenderId" element={<><TenderCardPage /><Where /></>} />
+          <Route path="/tenders/:tenderId/edit" element={<TenderEditRedirect />} />
           <Route path="/tenders" element={<Where />} />
           <Route path="/tenders/edit/tendering" element={<Where />} />
           <Route path="/tendering" element={<LegacyTenderRedirect source="tendering" />} />
@@ -77,7 +78,7 @@ describe('TenderCardPage', () => {
     mockGet.mockResolvedValue(DETAIL);
     renderAt('/tenders/pkg-1');
     expect(await screen.findByText('Partition 100 mm')).toBeInTheDocument();
-    expect(screen.getByText(/older module/)).toBeInTheDocument();
+    expect(screen.getByText(/tender workspace/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: /Bids/ }));
     const rows = screen.getAllByRole('row').slice(1);
     expect(rows[0]).toHaveTextContent('Trockenbau Nord');
@@ -100,22 +101,62 @@ describe('TenderCardPage', () => {
     usePreferencesStore.setState({ numberLocale: 'auto' });
   });
 
-  it('edits a copy in the editor of the module it came from', async () => {
+  it('opens the tender workspace on this package', async () => {
     mockGet.mockResolvedValue(DETAIL);
     renderAt('/tenders/pkg-1');
-    await userEvent.click(await screen.findByRole('button', { name: /Edit/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Open workspace/ }));
     expect(screen.getByTestId('where')).toHaveTextContent('/tenders/edit/tendering?package=old-1');
+  });
+
+  it('answers /tenders/<id>/edit with the workspace instead of a 404', async () => {
+    mockGet.mockResolvedValue(DETAIL);
+    renderAt('/tenders/pkg-1/edit');
+    expect(await screen.findByTestId('where')).toHaveTextContent('/tenders/edit/tendering?package=old-1');
+  });
+
+  it('takes an id the register does not know as a workspace package', async () => {
+    mockGet.mockImplementation((url) =>
+      String(url).includes('/tenders/tp-9') ? Promise.reject(new Error('not found')) : Promise.resolve(DETAIL),
+    );
+    renderAt('/tenders/tp-9/edit');
+    expect(await screen.findByTestId('where')).toHaveTextContent('/tenders/edit/tendering?package=tp-9');
+  });
+
+  it('names the lowest complete bid, not a cheaper one that left lines out', async () => {
+    const lines = [DETAIL.line_items[0]!, { ...DETAIL.line_items[0]!, id: 'l2', description: 'Ceiling' }];
+    mockGet.mockResolvedValue({
+      ...DETAIL,
+      line_items: lines,
+      submission_lines: [
+        { submission_id: 's1', line_item_id: 'l1', unit_price: '20' },
+        { submission_id: 's2', line_item_id: 'l1', unit_price: '21' },
+        { submission_id: 's2', line_item_id: 'l2', unit_price: '9' },
+      ],
+    });
+    renderAt('/tenders/pkg-1');
+    await screen.findAllByText('Partition 100 mm');
+    expect(screen.queryByText(/lines priced/)).toBeNull();
+    expect(document.body.textContent).toMatch(/151[,.]?999[.,]99/);
+  });
+
+  it('shows units as people write them', async () => {
+    mockGet.mockResolvedValue({ ...DETAIL, line_items: [{ ...DETAIL.line_items[0]!, unit: 'ft2' }] });
+    renderAt('/tenders/pkg-1');
+    expect(await screen.findByText('sq ft')).toBeInTheDocument();
   });
 });
 
 describe('LegacyTenderRedirect', () => {
   beforeEach(() => mockGet.mockReset());
 
-  it('opens the card of the package an old link named', async () => {
-    mockGet.mockResolvedValueOnce({ package_id: 'pkg-1', source: 'tendering' }).mockResolvedValue(DETAIL);
+  it('opens the tender workspace on the package an old link named', async () => {
     renderAt('/tendering?package=old-1');
-    expect(await screen.findByText('Partition 100 mm')).toBeInTheDocument();
-    expect(String(mockGet.mock.calls[0]![0])).toContain('source_table=oe_tendering_package&source_id=old-1');
+    expect(await screen.findByTestId('where')).toHaveTextContent('/tenders/edit/tendering?package=old-1');
+  });
+
+  it('opens the tender workspace for a plain old tendering address', async () => {
+    renderAt('/tendering');
+    expect(await screen.findByTestId('where')).toHaveTextContent('/tenders/edit/tendering');
   });
 
   it('sends a plain old address to the list filtered by origin', async () => {
