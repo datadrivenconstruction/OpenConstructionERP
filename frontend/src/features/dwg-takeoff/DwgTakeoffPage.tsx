@@ -1396,17 +1396,6 @@ export function DwgTakeoffPage() {
     [layouts, pickedLayout],
   );
 
-  // Per-layout entity counts for the SheetStrip. Memoised so a hover on
-  // the strip doesn't re-walk the entity list.
-  const entityCountByLayout = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const e of entities) {
-      const key = e.layout ?? '__default__';
-      out[key] = (out[key] ?? 0) + 1;
-    }
-    return out;
-  }, [entities]);
-
   /**
    * Load the persisted two-click calibration whenever the drawing or
    * layout changes. The key combines projectId + filename + layout so
@@ -1562,13 +1551,43 @@ export function DwgTakeoffPage() {
     [annotatedEntities, layouts, pickedLayout],
   );
 
+  // Block content as drawn: every INSERT on every sheet, placed in the world.
+  // A survey's trees, walls and property lines often live only inside blocks,
+  // so layer rows, sheet counts and quantities read these copies, not the
+  // definitions, which are counted once however often they are placed.
+  const placedAll = useMemo(
+    () => (blockDefs.size > 0 ? expandBlockReferences(annotatedEntities, blockDefs) : []),
+    [annotatedEntities, blockDefs],
+  );
+  const drawnEntities = useMemo(
+    () => annotatedEntities.filter((e) => !e.block).concat(placedAll),
+    [annotatedEntities, placedAll],
+  );
+  // This sheet's entities plus the block geometry placed on it: what the
+  // summary and auto-quantify measure.
+  const quantifiedEntities = useMemo(
+    () => (placedAll.length > 0 ? filteredEntities.concat(sceneEntities(placedAll, layouts, pickedLayout)) : filteredEntities),
+    [filteredEntities, placedAll, layouts, pickedLayout],
+  );
+
+  // Per-layout entity counts for the SheetStrip. Memoised so a hover on
+  // the strip doesn't re-walk the entity list.
+  const entityCountByLayout = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const e of drawnEntities) {
+      const key = e.layout ?? '__default__';
+      out[key] = (out[key] ?? 0) + 1;
+    }
+    return out;
+  }, [drawnEntities]);
+
   // Layers present in THIS (possibly server-filtered) fetch + the virtual
   // USER_MARKUP layer so it gets a LayerPanel row once users start drawing.
   // Read from every sheet, not the picked one: seeding the roster from one
   // sheet's 1-2 layers would make the server filter the whole drawing to them.
   const fetchedLayers = useMemo(
-    () => extractLayers(annotatedEntities, annotations),
-    [annotatedEntities, annotations],
+    () => extractLayers(drawnEntities, annotations),
+    [drawnEntities, annotations],
   );
 
   // Merge the layers from the latest fetch into the persistent full roster.
@@ -2263,8 +2282,8 @@ export function DwgTakeoffPage() {
    * 12 m² to the drawing totals.
    */
   const summaryAggregate = useMemo(
-    () => aggregateEntities(filteredEntities, effectiveScale),
-    [filteredEntities, effectiveScale],
+    () => aggregateEntities(quantifiedEntities, effectiveScale),
+    [quantifiedEntities, effectiveScale],
   );
 
   /** Breakdown by DXF entity type, already computed by ``aggregateEntities``. */
@@ -2305,8 +2324,8 @@ export function DwgTakeoffPage() {
    * with zero manual tracing - so it leads the Summary tab.
    */
   const layerQuantities = useMemo(
-    () => quantifyByLayer(filteredEntities, effectiveScale),
-    [filteredEntities, effectiveScale],
+    () => quantifyByLayer(quantifiedEntities, effectiveScale),
+    [quantifiedEntities, effectiveScale],
   );
 
   /** Drawing totals: the sum of the per-layer rows, printed identically by
