@@ -54,6 +54,7 @@ def _ensure_builtins() -> None:
     if _BUILTINS_LOADED:
         return
     from app.modules.erp_chat.actions.ai_settings_update import AISettingsUpdateSpec
+    from app.modules.erp_chat.actions.assembly_create import AssemblyCreateSpec
     from app.modules.erp_chat.actions.bim_sum_to_boq import BIMSumToBOQSpec
     from app.modules.erp_chat.actions.boq_add_markup import BOQAddMarkupSpec
     from app.modules.erp_chat.actions.boq_add_position import BOQAddPositionSpec
@@ -95,6 +96,7 @@ def _ensure_builtins() -> None:
         TakeoffProposeShapesSpec(),
         TakeoffSetPageScaleSpec(),
         AISettingsUpdateSpec(),
+        AssemblyCreateSpec(),
     )
     for spec in builtins:
         if spec.action_type not in _SPECS:

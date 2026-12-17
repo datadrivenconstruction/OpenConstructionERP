@@ -39,6 +39,7 @@ TITLES: dict[str, str] = {
     "dwg.count_blocks": "Count drawing blocks into BOQ",
     "takeoff.propose_shapes": "Add measured shapes",
     "takeoff.set_page_scale": "Set drawing scale",
+    "assembly.create": "Create assembly",
     "ai_settings.update": "Change AI settings",
 }
 
@@ -58,6 +59,7 @@ FIELDS: dict[str, str] = {
     "is_deduction": "Opening deduction",
     "scale": "Sheet scale",
     "annotation": "Label",
+    "name": "Name",
     "description": "Description",
     "quantity": "Quantity",
     "unit": "Unit",
@@ -248,6 +250,8 @@ NOTES: dict[str, str] = {
         "The scale was read by the agent, not taken from a calibrated sheet. Check it against a known dimension."
     ),
     "scale_from_sheet": "The value uses the scale stored for this sheet.",
+    "assembly_needs_prices": "No price found in your catalog or the installed cost databases for: {{names}}. Enter your price.",
+    "assembly_no_region_factor": "No regional index is stored for {{region}}; prices are shown for their own region.",
     "settings_admin_only": "Only an administrator can confirm this change; it applies to everyone in the company.",
     "settings_change": "{{path}}: {{before}} -> {{after}}",
     "elements_without_quantity": "{{count}} matching elements carry no {{kind}} value and are not in the sum.",
@@ -331,6 +335,7 @@ ERRORS: dict[str, str] = {
         "or give the scale you read from it."
     ),
     "bad_geometry": "The points do not make a valid shape for this kind of measurement.",
+    "assembly_unpriced": "Some components have no price yet. Enter your price for each before creating the assembly.",
     "settings_request_unclear": (
         "That request did not name a setting I can change. Try for example 'pavers: 8 in base depth, report in SF'."
     ),

@@ -151,7 +151,7 @@ export interface ChatAction {
   /** Origin record of an agent proposal (actor, method, evidence, grounding, review); absent for chat. */
   provenance?: Record<string, unknown> | null;
   /** `shapes` when the proposal carries geometry to draw on the document before it is accepted. */
-  preview_kind?: 'fields' | 'shapes';
+  preview_kind?: 'fields' | 'shapes' | 'assembly';
   /** Proposed shapes (preview kind `shapes`): `{id, type, page, points, value, unit, confidence, excluded}`. */
   shapes?: Record<string, unknown>[];
   /** Provider and model that made the proposal, for the audit trail. */
@@ -384,7 +384,7 @@ export function normalizeChatAction(raw: ChatAction | Record<string, unknown>): 
     batch_id: str(r.batch_id),
     source: str(r.source) ?? 'chat',
     provenance: isRecord(r.provenance) ? r.provenance : null,
-    preview_kind: r.preview_kind === 'shapes' ? 'shapes' : 'fields',
+    preview_kind: r.preview_kind === 'shapes' || r.preview_kind === 'assembly' ? r.preview_kind : 'fields',
     shapes: Array.isArray(r.shapes) ? r.shapes.filter(isRecord) : [],
     ai_provider: str(r.ai_provider),
     ai_model: str(r.ai_model),
