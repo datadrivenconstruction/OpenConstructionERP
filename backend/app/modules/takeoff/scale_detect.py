@@ -509,7 +509,16 @@ def detect_scales_in_text(text: str, page: int = 1) -> list[ScaleCandidate]:
     if not text:
         return []
     candidates = _scan_ratios(text, page) + _scan_imperial(text, page)
+    if not candidates and _SHIFTED_RE.search(text):
+        repaired = text.translate(_UNSHIFT)
+        candidates = _scan_ratios(repaired, page) + _scan_imperial(repaired, page)
     return _dedupe(candidates)
+
+
+# Some CAD title-block fonts are subset with a code shift of 0x1C, so the text
+# layer carries control characters for glyphs (U+000B for the foot mark, U+0018 for "4").
+_SHIFTED_RE = re.compile(r"[\x01-\x08\x0b\x0c\x0e-\x1f]")
+_UNSHIFT = {c: c + 0x1C for c in (*range(0x01, 0x09), 0x0B, 0x0C, *range(0x0E, 0x20))}
 
 
 def _dedupe(candidates: list[ScaleCandidate]) -> list[ScaleCandidate]:

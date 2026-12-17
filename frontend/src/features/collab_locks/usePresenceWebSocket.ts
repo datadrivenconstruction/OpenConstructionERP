@@ -56,7 +56,7 @@ export interface PresenceEvent {
   expires_at?: string;
   ts?: string;
   /** `entity_changed` frames (live sync, see useLiveSync). */
-  entity?: 'position' | 'measurement' | 'link';
+  entity?: 'position' | 'measurement' | 'link' | 'page_scales';
   op?: 'created' | 'updated' | 'deleted' | 'bulk';
   id?: string | null;
   ids?: string[] | null;

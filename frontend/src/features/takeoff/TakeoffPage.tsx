@@ -112,6 +112,8 @@ interface UploadedDocument {
   /** Server stage while status is `processing`, and why a failed document failed. */
   stage?: string | null;
   processingStartedAt?: string | null;
+  /** Parses ahead of this one while it waits on a one-parse-at-a-time server. */
+  queueAhead?: number | null;
   errorCode?: string | null;
 }
 
@@ -525,6 +527,7 @@ function DocumentCard({
                 state={serverFailed ? 'error' : doc.stage === 'queued' ? 'queued' : 'processing'}
                 stage={doc.stage}
                 startedAt={doc.processingStartedAt}
+                queueAhead={doc.queueAhead}
                 errorCode={doc.errorCode}
                 onRetry={serverFailed && onRetry ? () => onRetry(doc.id) : undefined}
               />
@@ -1724,8 +1727,10 @@ export function TakeoffPage() {
             refetchServerDocuments();
           },
           onError: (err) => {
-            // Keep the entry visible with error state instead of removing it
+            // Keep the entry visible with error state instead of removing it;
+            // the refetch shows the server row when the parse is still running.
             const msg = err instanceof Error ? err.message : 'Upload failed';
+            refetchServerDocuments();
             setDocuments((prev) =>
               prev.map((d) =>
                 d.id === tempId ? { ...d, uploading: false, uploadError: msg } : d,
@@ -2032,13 +2037,23 @@ export function TakeoffPage() {
         status: d.status,
         stage: d.stage,
         processingStartedAt: d.processing_started_at,
+        queueAhead: d.queue_ahead ?? null,
         errorCode: d.error_code,
         analysis: null,
         analyzing: false,
         extractingTables: false,
       });
     });
-    documents.forEach((d) => byId.set(d.id, d));
+    // A request that died at a proxy while the server kept parsing is not a failed upload:
+    // the server row (processing or ready) is the truth for that file.
+    const onServer = (d: UploadedDocument) =>
+      (serverDocuments ?? []).some(
+        (s: TakeoffDocumentResponse) => s.filename === d.filename && s.size_bytes === d.size_bytes && s.status !== 'error',
+      );
+    documents.forEach((d) => {
+      if (d.uploadError && onServer(d)) return;
+      byId.set(d.id, d);
+    });
     return Array.from(byId.values());
   }, [serverDocuments, documents]);
 

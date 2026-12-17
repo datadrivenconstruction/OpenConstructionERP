@@ -1486,16 +1486,30 @@ async def stage_upload_stream(file: Any, directory: Path, cap: int, chunk_size: 
     return path
 
 
+# Uploads of this process that are waiting for or running a parse, in arrival order.
+_LIVE_PARSES: list[str] = []
+
+
+def parse_queue_ahead(doc_id: object) -> int | None:
+    """How many parses run or wait before ``doc_id`` here; None when this process does not own it."""
+    key = str(doc_id)
+    return _LIVE_PARSES.index(key) if key in _LIVE_PARSES else None
+
+
 def processing_is_stale(doc: TakeoffDocument) -> bool:
     """True when a ``processing`` row outlived the parser's wall-clock bound.
 
     The request that owned it died (restart, killed worker); the row must read
-    as failed instead of spinning forever. The margin covers DB and disk time
-    around the bounded parse.
+    as failed instead of spinning forever. A parse this process still owns is
+    never stale, and the bound counts from the parse start, not from the time
+    the upload joined the queue. The margin covers DB and disk time.
     """
     if doc.status != "processing":
         return False
-    started = (doc.metadata_ or {}).get("processing_started_at")
+    if parse_queue_ahead(getattr(doc, "id", None)) is not None:
+        return False
+    meta = doc.metadata_ or {}
+    started = meta.get("parse_started_at") or meta.get("processing_started_at")
     try:
         began = datetime.fromisoformat(str(started))
     except (TypeError, ValueError):
@@ -1977,16 +1991,27 @@ class TakeoffService:
                     file_path.unlink()
             raise
         await self._release_connection()
+        _LIVE_PARSES.append(str(doc_id))
         try:
             # One heavy parse at a time on a small server; a second upload
             # waits here and its row reads "queued" until its turn.
             async with heavy_slot(f"pdf parse {filename}"):
-                await self.repo.update_fields(doc_id, metadata_={**placeholder.metadata_, "stage": "parsing"})
+                await self.repo.update_fields(
+                    doc_id,
+                    metadata_={
+                        **placeholder.metadata_,
+                        "stage": "parsing",
+                        "parse_started_at": datetime.now(UTC).isoformat(),
+                    },
+                )
                 await self._release_connection()
                 parsed = await _parse_pdf_isolated(file_path, filename=filename)
         except BaseException:
             await self._mark_processing_failed(doc_id, "interrupted", own_file=file_path if wrote_own_file else None)
             raise
+        finally:
+            with contextlib.suppress(ValueError):
+                _LIVE_PARSES.remove(str(doc_id))
         if parsed is None:
             # The isolated parser could not complete (timeout / crash / OOM /
             # missing worker). Keep the upload so the user does not lose their
@@ -2355,6 +2380,12 @@ class TakeoffService:
             if ppu is None or scale_math.page_ppu(previous, page) == ppu:
                 continue
             self.last_rescaled.extend(await self.rescale_page_measurements(doc_id, page, ppu))
+        if page_scales != previous:
+            self._publish_live(
+                "takeoff.document.page_scales_updated",
+                document_id=doc_id,
+                project_id=str(doc.project_id) if getattr(doc, "project_id", None) else None,
+            )
         return await self.repo.get_by_id(did)
 
     async def list_documents(

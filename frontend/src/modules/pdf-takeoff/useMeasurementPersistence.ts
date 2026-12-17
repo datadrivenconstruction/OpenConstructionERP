@@ -1829,11 +1829,21 @@ export function useMeasurementPersistence({
       refreshingRef.current = false;
     }
   }, [qc]);
+  // Another viewer calibrated a page: adopt the stored scales without echoing them back as a PUT.
+  const refreshPageScales = useCallback(async () => {
+    if (!documentId) return;
+    const doc = await takeoffApi.getDocument(documentId).catch(() => null);
+    if (!doc?.page_scales) return;
+    const next = hydratePageScales(doc.page_scales, null);
+    pageScalesSyncRef.current = JSON.stringify(next);
+    setPageScalesRef.current(next);
+  }, [documentId]);
   const live = useLiveSync({
     entityType: 'document',
     entityId: canSync ? documentId : null,
     enabled: canSync,
     onChange: (change) => {
+      if (change.entity === 'page_scales') void refreshPageScales();
       if (change.entity !== 'position') void refreshFromServer();
     },
     onResync: () => void refreshFromServer(),

@@ -139,6 +139,7 @@ from app.modules.takeoff.service import (
     _max_upload_bytes,
     _takeoff_documents_dir,
     no_text_layer_info,
+    parse_queue_ahead,
     processing_is_stale,
     stage_upload_stream,
 )
@@ -4008,7 +4009,9 @@ async def list_documents(
                 "status": doc_status,
                 # Live state of a document still parsing, or why it failed.
                 "stage": meta.get("stage"),
-                "processing_started_at": meta.get("processing_started_at"),
+                "processing_started_at": meta.get("parse_started_at") or meta.get("processing_started_at"),
+                # Parses before this one on a one-parse-at-a-time server ("queued, 2 ahead").
+                "queue_ahead": parse_queue_ahead(d.id) if doc_status == "processing" else None,
                 "error_code": "interrupted" if doc_status != d.status else meta.get("error_code"),
                 "uploaded_at": d.created_at.isoformat() if d.created_at else None,
                 # 8.2.0: how many pages have no text layer (likely scanned).

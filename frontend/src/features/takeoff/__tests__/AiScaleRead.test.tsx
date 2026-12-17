@@ -151,6 +151,34 @@ describe('ScaleAutoDetect falls back to the server read for the open page', () =
     expect(screen.queryByTestId('ai-scale-run')).toBeNull();
   });
 
+  it('answers with the printed scale when the server settled the page without the paid read', async () => {
+    vi.spyOn(takeoffApi, 'detectScale').mockResolvedValue({
+      ...base,
+      decision: {
+        decision: 'apply',
+        reason: 'printed',
+        choices: [{ ratio: 128, label: '1:128', confidence: 0.9, kinds: ['printed_note'], evidence: ['3/32" = 1\'-0"'] }],
+      },
+      vision: null,
+      notes: [],
+    });
+    const onApply = vi.fn();
+    wrap(<AiScaleRead documentId="d1" pageNumber={4} onApply={onApply} />);
+    fireEvent.click(screen.getByTestId('ai-scale-run'));
+    const box = await screen.findByTestId('ai-scale-found');
+    expect(box.textContent).toContain('1:128');
+    expect(screen.queryByText(/No scale found/)).toBeNull();
+    fireEvent.click(screen.getByTestId('ai-scale-use'));
+    expect(onApply.mock.calls[0][0].pixelsPerUnit).toBeCloseTo(presetScale(128).pixelsPerUnit, 6);
+  });
+
+  it('starts the read on mount when opened from the toolbar', async () => {
+    const spy = vi.spyOn(takeoffApi, 'detectScale').mockReturnValue(new Promise(() => {}));
+    wrap(<AiScaleRead documentId="d1" pageNumber={2} onApply={vi.fn()} autoStart />);
+    expect(spy).toHaveBeenCalledWith('d1', { page: 2, ai: true });
+    expect(screen.getByTestId('ai-scale-run').hasAttribute('disabled')).toBe(true);
+  });
+
   it('takes an idle hint for the toolbar strip', () => {
     wrap(<AiScaleRead documentId="d1" pageNumber={1} onApply={vi.fn()} idleHint="Read the scale on this page with AI" />);
     expect(screen.getByTestId('ai-scale-message').textContent).toBe('Read the scale on this page with AI');

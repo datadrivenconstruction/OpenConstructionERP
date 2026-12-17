@@ -44,6 +44,7 @@ _EVENTS: dict[str, tuple[str, str]] = {
     "takeoff.measurement.deleted": ("measurement", "deleted"),
     "takeoff.measurement.bulk_created": ("measurement", "bulk"),
     "takeoff.measurement.linked": ("link", "created"),
+    "takeoff.document.page_scales_updated": ("page_scales", "updated"),
 }
 
 
