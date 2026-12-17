@@ -1427,6 +1427,7 @@
         "offer_licence": "Lizenz-Nr.",
         "offer_subtotal": "Zwischensumme {name}",
         "offer_net_total": "Nettosumme",
+        "offer_rounding": "Rundung",
         "offer_tax_on": "{label} {rate}% auf {base}",
         "offer_inclusions": "Leistungsumfang",
         "offer_exclusions": "Nicht enthalten",

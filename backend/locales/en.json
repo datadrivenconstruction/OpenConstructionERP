@@ -1451,6 +1451,7 @@
         "offer_licence": "Licence no.",
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Net total",
+        "offer_rounding": "Rounding",
         "offer_tax_on": "{label} {rate}% on {base}",
         "offer_inclusions": "Inclusions",
         "offer_exclusions": "Exclusions",

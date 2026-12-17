@@ -1451,6 +1451,7 @@
         "offer_licence": "لائسنس نمبر",
         "offer_subtotal": "ذیلی مجموعہ {name}",
         "offer_net_total": "خالص کل",
+        "offer_rounding": "راؤنڈنگ",
         "offer_tax_on": "{base} پر {label} {rate}%",
         "offer_inclusions": "شامل اشیاء",
         "offer_exclusions": "مستثنیات",

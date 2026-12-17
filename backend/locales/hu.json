@@ -1444,6 +1444,7 @@
         "offer_licence": "Engedély sz.",
         "offer_subtotal": "Részösszeg {name}",
         "offer_net_total": "Nettó összesen",
+        "offer_rounding": "Kerekítés",
         "offer_tax_on": "{label} {rate}% erre: {base}",
         "offer_inclusions": "Tartalmazza",
         "offer_exclusions": "Kizárások",

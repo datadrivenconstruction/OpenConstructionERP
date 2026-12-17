@@ -1444,6 +1444,7 @@
         "offer_licence": "Lisensnr.",
         "offer_subtotal": "Delsum {name}",
         "offer_net_total": "Sum netto",
+        "offer_rounding": "Avrunding",
         "offer_tax_on": "{label} {rate} % av {base}",
         "offer_inclusions": "Inkludert",
         "offer_exclusions": "Unntak",

@@ -9,6 +9,7 @@ reach this module: it prints only what the offer record holds.
 from __future__ import annotations
 
 import io
+import re
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
@@ -78,6 +79,30 @@ def _labels(locale: str) -> dict[str, str]:
     except Exception:  # noqa: BLE001 - labels fall back to English rather than losing the document
         found = {}
     return {**_DEFAULTS, **{k: v for k, v in found.items() if k.startswith("offer_")}}
+
+
+def email_or_url_lines(text: str, font: str, size: float, width: float) -> list[str]:
+    """Lines for a phone number, email address or URL that never cut a word in half.
+
+    A token that fits stays on one line. One that does not is broken only after
+    ``@``, ``.``, ``/`` or ``-``, so an address wraps where a reader expects.
+    """
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    if not text or stringWidth(text, font, size) <= width:
+        return [text] if text else []
+    parts = re.findall(r"[^@./-]*[@./-]|[^@./-]+", text)
+    lines: list[str] = []
+    current = ""
+    for part in parts:
+        if current and stringWidth(current + part, font, size) > width:
+            lines.append(current)
+            current = part
+        else:
+            current += part
+    if current:
+        lines.append(current)
+    return lines
 
 
 def is_rtl(locale: str) -> bool:
@@ -213,12 +238,16 @@ def render_offer(
         meta_rows.append((labels["offer_reference"], data["reference"]))
     person = data.get("contact_person") or {}
     if person.get("name"):
-        meta_rows.append(
-            (
-                labels["offer_contact"],
-                " / ".join(x for x in (person.get("name"), person.get("phone") or person.get("email")) if x),
-            )
-        )
+        window_left = float(window.get("left_mm") or 20) * MM
+        if window_left > page_w / 2:
+            value_w = frame_w * 0.4 - 26 * MM
+        else:
+            window_right_x = window_left + float(window.get("width_mm") or 85) * MM
+            value_w = page_w - side_r - max(window_right_x + 8 * MM, page_w * 0.58) - 26 * MM
+        reach = person.get("phone") or person.get("email")
+        contact_lines = [str(person["name"]), *email_or_url_lines(str(reach or ""), BODY_FONT, 8.5, value_w)]
+        meta_rows.append((labels["offer_contact"], contact_lines[0]))
+        meta_rows.extend(("", extra) for extra in contact_lines[1:] if extra)
     if data.get("licence_number"):
         meta_rows.append((labels["offer_licence"], data["licence_number"]))
     meta = Table(

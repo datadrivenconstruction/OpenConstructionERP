@@ -1444,6 +1444,7 @@
         "offer_licence": "Č. licence",
         "offer_subtotal": "Mezisoučet {name}",
         "offer_net_total": "Celkem netto",
+        "offer_rounding": "Zaokrouhlení",
         "offer_tax_on": "{label} {rate} % z {base}",
         "offer_inclusions": "Zahrnuje",
         "offer_exclusions": "Vyloučeno",

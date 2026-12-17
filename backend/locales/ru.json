@@ -1427,6 +1427,7 @@
         "offer_licence": "№ лицензии",
         "offer_subtotal": "Промежуточный итог {name}",
         "offer_net_total": "Итого нетто",
+        "offer_rounding": "Округление",
         "offer_tax_on": "{label} {rate}% от {base}",
         "offer_inclusions": "Включено в стоимость",
         "offer_exclusions": "Исключения",
