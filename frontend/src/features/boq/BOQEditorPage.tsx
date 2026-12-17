@@ -6151,6 +6151,7 @@ export function BOQEditorPage() {
         <div data-testid="boq-markup-panel">
           <MarkupPanel
             boqId={boqId}
+            countryCode={(project as { country_code?: string | null } | undefined)?.country_code ?? null}
             markups={markups}
             directCost={directCost}
             currencySymbol={currencySymbol}
