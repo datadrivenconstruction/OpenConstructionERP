@@ -71,8 +71,18 @@ export async function patchChatAction(id: string, payload: Record<string, unknow
  * Write the change. Returns the action in status `applied`, or in status
  * `failed` (still HTTP 200) when the domain write itself failed.
  */
-export async function applyChatAction(id: string): Promise<ChatAction> {
-  return normalizeChatAction(await apiPost<ChatAction>(`/v1/erp_chat/actions/${encodeURIComponent(id)}/apply/`));
+const applyInFlight = new Map<string, Promise<ChatAction>>();
+
+export function applyChatAction(id: string): Promise<ChatAction> {
+  // A second click while the first apply is on the wire joins it instead of
+  // sending a second request.
+  const pending = applyInFlight.get(id);
+  if (pending) return pending;
+  const request = apiPost<ChatAction>(`/v1/erp_chat/actions/${encodeURIComponent(id)}/apply/`)
+    .then(normalizeChatAction)
+    .finally(() => applyInFlight.delete(id));
+  applyInFlight.set(id, request);
+  return request;
 }
 
 /** Decline a proposal. Nothing is written to the project. */

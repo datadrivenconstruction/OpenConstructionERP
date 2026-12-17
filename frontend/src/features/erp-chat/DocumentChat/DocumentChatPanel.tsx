@@ -45,6 +45,11 @@ const WIDTH_KEY = 'oe_doc_chat_width_v1';
 const OPEN_KEY = 'oe_doc_chat_open_v1';
 const DEFAULT_WIDTH = 420;
 
+/** The chat width the person last dragged to, clamped. */
+export function readDocChatWidth(): number {
+  return readWidth();
+}
+
 function readWidth(): number {
   try {
     const raw = Number(localStorage.getItem(WIDTH_KEY));

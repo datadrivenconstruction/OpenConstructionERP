@@ -193,7 +193,7 @@ import {
 } from '../../features/takeoff/lib/measurement-format';
 import { localizedUnitCode } from '@/shared/lib/unitLabels';
 import { useDocumentChatStore } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
-import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { DocumentChatPanel, docChatMaxWidth, readDocChatWidth } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 import {
   groupColorCommit,
   groupColorIdentity,
@@ -241,6 +241,7 @@ import {
   type SymbolReview,
 } from '../../features/takeoff/lib/symbol-review';
 import { AiTakeoffPanel } from '../../features/takeoff/ai/AiTakeoffPanel';
+import { dockLayout } from '../../features/takeoff/lib/takeoff-dock-layout';
 import { committedOnly, exportSplit, PROPOSALS_BUCKET, sidebarBucket } from '../../features/takeoff/lib/takeoff-proposals';
 import { TagCountPanel } from './TagCountPanel';
 import { suggestionsFromTagCounts } from './tagCounts';
@@ -775,6 +776,18 @@ export default function TakeoffViewerModule({
   useEffect(() => {
     try { localStorage.setItem('takeoff.showSidebar', String(showSidebar)); } catch { /* ignore */ }
   }, [showSidebar]);
+  /** Width of the row that holds drawing, panel and chat; drives dockLayout. */
+  const [workspaceWidth, setWorkspaceWidth] = useState(0);
+  const workspaceObserver = useRef<ResizeObserver | null>(null);
+  const measureWorkspace = useCallback((aside: HTMLElement | null) => {
+    workspaceObserver.current?.disconnect();
+    const row = aside?.parentElement;
+    if (!row || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setWorkspaceWidth(row.clientWidth));
+    ro.observe(row);
+    setWorkspaceWidth(row.clientWidth);
+    workspaceObserver.current = ro;
+  }, []);
   /** Document chat docked beside the measurements panel; persisted like the panel. */
   const [showChat, setShowChat] = useState<boolean>(() => {
     try {
@@ -786,6 +799,13 @@ export default function TakeoffViewerModule({
   useEffect(() => {
     try { localStorage.setItem('takeoff.showChat', String(showChat)); } catch { /* ignore */ }
   }, [showChat]);
+  const chatDock = dockLayout({
+    workspace: workspaceWidth,
+    ledger: 340,
+    chat: Math.min(readDocChatWidth(), docChatMaxWidth(typeof window === 'undefined' ? 1440 : window.innerWidth)),
+    ledgerOpen: showSidebar,
+    chatOpen: showChat,
+  });
   /** Mirror of showSidebar so the keydown handler can tell whether the panel is
    *  collapsed (#315) without joining the handler's dependency array. */
   const showSidebarRef = useRef(showSidebar);
@@ -10307,7 +10327,8 @@ export default function TakeoffViewerModule({
               viewer row (#341), so it scrolls internally with `overflow-y-auto`
               + `min-h-0` rather than clipping a long measurement list. */}
           <aside
-            className={clsx('flex h-[45%] w-full shrink-0 min-h-0 flex-col border-t border-border-light bg-surface-primary md:h-auto md:w-[340px] md:border-l md:border-t-0', !showSidebar && 'hidden')}
+            ref={measureWorkspace}
+            className={clsx('flex h-[45%] w-full shrink-0 min-h-0 flex-col border-t border-border-light bg-surface-primary md:h-auto md:w-[340px] md:border-l md:border-t-0', !chatDock.showLedger && 'hidden')}
             aria-label={t('takeoff_viewer.panel_aria', { defaultValue: 'Measurements panel' })}
           >
             <div className="shrink-0 space-y-2 border-b border-border-light p-3">
@@ -11589,6 +11610,7 @@ export default function TakeoffViewerModule({
               document={{ kind: 'pdf', id: documentId, page: currentPage, title: fileName ?? undefined }}
               open={showChat}
               onOpenChange={setShowChat}
+              floating={chatDock.floatChat}
               className={clsx('min-h-0', showChat && 'flex')}
             />
           )}
