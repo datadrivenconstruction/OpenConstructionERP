@@ -1327,11 +1327,12 @@ class AssemblyService(AssemblyTaxMixin):
             region=data.region,
             parameter_values=dict(getattr(data, "parameter_values", None) or {}),
         )
-        ordinal = data.ordinal if data.ordinal else f"ASM-{assembly.code}"
+        boq_service = BOQService(self.session)
+        ordinal = data.ordinal or await boq_service.next_free_ordinal(data.boq_id)
         position_data = PositionCreate(
             boq_id=data.boq_id,
             ordinal=ordinal,
-            description=f"{assembly.name} [{assembly.code}]",
+            description=assembly.name,
             unit=assembly.unit,
             quantity=data.quantity,
             unit_rate=float(effective_rate),
@@ -1340,7 +1341,6 @@ class AssemblyService(AssemblyTaxMixin):
             metadata=metadata,
         )
 
-        boq_service = BOQService(self.session)
         position = await boq_service.add_position(position_data)
 
         await _safe_publish(
@@ -1778,6 +1778,11 @@ class AssemblyService(AssemblyTaxMixin):
                 else {}
             ),
         }
+        # The position prints its rate at the currency's minor unit; the total multiplies that rate.
+        rate_currency = project_currency if currency_converted else (asm_currency or project_currency)
+        from app.modules.boq.service import _rate_at_minor_unit
+
+        effective_rate = Decimal(_rate_at_minor_unit(Decimal(effective_rate), rate_currency or None))
         return assembly, effective_rate, metadata
 
     async def apply_to_position(

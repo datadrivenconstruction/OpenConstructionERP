@@ -826,12 +826,27 @@ def _derived_unit_rate_str(
     by the position quantity, computed from the entered quantities so a norm
     that does not terminate never enters the sum. A quantity of zero falls back
     to the per-unit sum, which the stored norms still carry.
+
+    The rate is rounded half up to the base currency's minor unit: the rate the
+    grid, the offer and the export print is the rate the total multiplies.
     """
     qty = _to_decimal(quantity)
     if resource_basis(metadata) == PER_POSITION and qty > 0:
         position_sum = _resource_total_in_base(rows_at_position_quantities(resources), fx_rates_map, base_currency)
-        return _quantize_money_str(position_sum / qty)
-    return _quantize_money_str(_resource_total_in_base(resources, fx_rates_map, base_currency))
+        return _rate_at_minor_unit(position_sum / qty, base_currency)
+    return _rate_at_minor_unit(_resource_total_in_base(resources, fx_rates_map, base_currency), base_currency)
+
+
+def _rate_at_minor_unit(rate: Decimal, currency: str | None) -> str:
+    """A derived unit rate rounded half up to the currency's minor unit, 2 places when unknown."""
+    from decimal import ROUND_HALF_UP
+
+    from app.core.money import minor_units
+
+    if not rate.is_finite():
+        return _quantize_money_str(rate)
+    places = minor_units(currency) if currency else 2
+    return _quantize_money_str(rate.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP))
 
 
 def _detect_resource_fx_warnings(
@@ -2862,6 +2877,26 @@ class BOQService:
                 return candidate
         # Astronomically unlikely fallthrough - append more entropy.
         return f"{_generate_internal_reference_code()}{uuid.uuid4().hex[:4].upper()}"[:64]
+
+    async def next_free_ordinal(self, boq_id: uuid.UUID) -> str:
+        """The next position number of a BOQ: one past the highest plain-number ordinal.
+
+        Keeps the zero padding of the highest number (``009`` -> ``010``); ``1`` when the BOQ
+        has no plain-number ordinal yet. Used where a position is placed without a number.
+        """
+        from sqlalchemy import select
+
+        rows = (await self.session.execute(select(Position.ordinal).where(Position.boq_id == boq_id))).scalars().all()
+        numbers = [str(o).strip() for o in rows if str(o or "").strip().isdigit()]
+        best = max(numbers, key=int, default="")
+        width = len(best) if best.startswith("0") else 0
+        nxt = int(best or 0) + 1
+        for _ in range(1000):
+            candidate = str(nxt).zfill(width)
+            if not await self.position_repo.ordinal_exists(boq_id, candidate):
+                return candidate
+            nxt += 1
+        return await self._next_free_ordinal(boq_id, str(nxt))
 
     async def _next_free_ordinal(self, boq_id: uuid.UUID, base: str) -> str:
         """Derive a fresh, BOQ-unique ordinal from ``base``.
