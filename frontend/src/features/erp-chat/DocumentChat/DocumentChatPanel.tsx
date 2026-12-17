@@ -43,7 +43,12 @@ import { useDocumentChatStore } from './useDocumentChatStore';
 
 const WIDTH_KEY = 'oe_doc_chat_width_v1';
 const OPEN_KEY = 'oe_doc_chat_open_v1';
-const DEFAULT_WIDTH = 420;
+const DEFAULT_WIDTH = 360;
+
+/** The drawing beside the chat keeps priority: the panel never takes more than 30% of the window. */
+export function docChatMaxWidth(viewportWidth: number): number {
+  return Math.min(DOCK_MAX_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.floor(viewportWidth * 0.3)));
+}
 
 function readWidth(): number {
   try {
@@ -280,7 +285,7 @@ export function DocumentChatPanel({
       /* storage is optional */
     }
   };
-  const maxWidth = Math.min(DOCK_MAX_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.floor(window.innerWidth / 2)));
+  const maxWidth = docChatMaxWidth(window.innerWidth);
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     dragRef.current = { startX: e.clientX, startWidth: width };
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -350,7 +355,7 @@ export function DocumentChatPanel({
             ? 'fixed inset-y-0 end-0 z-50 flex flex-col border-s border-border-light bg-surface-primary shadow-xl'
             : 'relative flex min-h-0 shrink-0 flex-col border-s border-border-light bg-surface-primary'
       }
-      style={fullScreen ? undefined : { width }}
+      style={fullScreen ? undefined : { width: Math.min(width, docChatMaxWidth(window.innerWidth)) }}
     >
       {!fullScreen && (
         <div

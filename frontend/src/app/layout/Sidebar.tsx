@@ -60,6 +60,7 @@ import { useCompanyWorkspace } from './useCompanyWorkspace';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useModuleStore } from '@/stores/useModuleStore';
 import { useToastStore } from '@/stores/useToastStore';
+import { copyToClipboard } from '@/shared/lib/browser';
 import { apiGet } from '@/shared/lib/api';
 import { UpdateBadge, UpdateNotification } from '@/shared/ui/UpdateChecker';
 import { AcademyMark } from '@/shared/ui/Logo';
@@ -2446,9 +2447,13 @@ function RowIconMenu({
     onClose();
   };
   const copyLink = () => {
-    void navigator.clipboard?.writeText(url).then(
-      () => addToast({ type: 'success', title: t('sidebar.row_link_copied', { defaultValue: 'Link copied' }) }),
-      () => undefined,
+    // Plain-http origins have no Clipboard API; the shared helper falls back, and every outcome gets a toast.
+    void copyToClipboard(url).then((ok) =>
+      addToast(
+        ok
+          ? { type: 'success', title: t('sidebar.row_link_copied', { defaultValue: 'Link copied' }) }
+          : { type: 'error', title: t('sidebar.row_link_copy_failed', { defaultValue: 'Could not copy the link' }), message: url },
+      ),
     );
     onClose();
   };

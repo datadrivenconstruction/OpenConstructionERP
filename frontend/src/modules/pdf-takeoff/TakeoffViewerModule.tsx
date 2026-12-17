@@ -803,6 +803,8 @@ export default function TakeoffViewerModule({
    *  bitmap without taking `thumbs` as an effect dependency (which would loop). */
   const thumbsRef = useRef(thumbs);
   thumbsRef.current = thumbs;
+  /** The document the thumbnails belong to: until the reset effect adopts a new file, show none. */
+  const thumbsDocRef = useRef<unknown>(null);
   /** in-flight guard so the render loop never renders the same page twice. */
   const thumbRenderQueueRef = useRef<Set<number>>(new Set());
 
@@ -1698,6 +1700,11 @@ export default function TakeoffViewerModule({
    * the previous file's previews / find a previous file's text. */
   useEffect(() => {
     setThumbs({});
+    // Clear synchronously too: the thumbnail effects below run in this same pass and
+    // would otherwise skip pages the previous file had rendered, or capture its canvas.
+    thumbsRef.current = {};
+    mainRenderedPageRef.current = 0;
+    thumbsDocRef.current = pdfDoc;
     thumbRenderQueueRef.current.clear();
     textLayerCacheRef.current.clear();
     setSearchQuery('');
@@ -1891,6 +1898,7 @@ export default function TakeoffViewerModule({
           await page.render({ canvas: off, viewport: vp }).promise;
           if (cancelled) { queue.delete(n); return; }
           const url = off.toDataURL('image/png');
+          if (thumbsDocRef.current !== pdfDoc) { queue.delete(n); return; }
           setThumbs((prev) => capThumbCache({ ...prev, [n]: url }, currentPage));
         } catch {
           /* a cancelled render or a bad page: drop it and move on */
@@ -6409,14 +6417,6 @@ export default function TakeoffViewerModule({
     return { total: quantifiable.length, linked, differs, unlinked: quantifiable.length - linked };
   })();
 
-  // Toolbar menus are <details>: close an open one on any press outside it.
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      document.querySelectorAll<HTMLDetailsElement>('details[data-tb-menu][open]').forEach((d) => {
-        if (!d.contains(e.target as Node)) d.removeAttribute('open');
-      });
-    };
-    document.addEventListener('mousedown', onDown);
   // Toolbar menus: fixed position inside the viewer card so a wrapped toolbar
   // never pushes a panel under a sidebar or past the card's clipping edge.
   useEffect(() => {
@@ -6448,6 +6448,14 @@ export default function TakeoffViewerModule({
     };
   }, []);
 
+  // Toolbar menus are <details>: close an open one on any press outside it.
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      document.querySelectorAll<HTMLDetailsElement>('details[data-tb-menu][open]').forEach((d) => {
+        if (!d.contains(e.target as Node)) d.removeAttribute('open');
+      });
+    };
+    document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, []);
 
@@ -9525,7 +9533,7 @@ export default function TakeoffViewerModule({
                   )}
                   title={t('takeoff_viewer.thumb_page', { defaultValue: 'Page {{n}}', n })}
                 >
-                  {thumbs[n] ? (
+                  {thumbsDocRef.current === pdfDoc && thumbs[n] ? (
                     <img src={thumbs[n]} alt={t('takeoff_viewer.thumb_page', { defaultValue: 'Page {{n}}', n })} className="block w-full" />
                   ) : (
                     <div className="flex aspect-[1/1.4] items-center justify-center text-content-tertiary">
@@ -9567,7 +9575,10 @@ export default function TakeoffViewerModule({
                 (issue #387). Nothing auto-applies - the user confirms via
                 "Use this" (CLAUDE.md rule 7). */}
             {/* Once the page has a scale the strip goes away; the AI ruler in the toolbar re-reads on demand. */}
-            {documentId && !calibrationMode && !settingScale && !isCalibrated && (
+            {/* Not before the sheet is read (no "no scale found" over a blank, loading pane),
+                and not beside the AI strip: one scale strip at a time. */}
+            {documentId && pdfDoc && !calibrationMode && !settingScale && !isCalibrated && !aiScaleOpen
+              && (sheetScale.status === 'done' || sheetScale.status === 'error') && (
               <ScaleAutoDetect
                 key={currentPage}
                 documentId={documentId}
@@ -11422,6 +11433,7 @@ export default function TakeoffViewerModule({
       {showCalibrationDialog && (
         <CalibrationDialog
           pixelDistance={calibrationPixels}
+          measurementSystem={measurementSystem === 'imperial' ? 'imperial' : 'metric'}
           onConfirm={handleCalibrationConfirm}
           onCancel={handleCalibrationCancel}
         />
