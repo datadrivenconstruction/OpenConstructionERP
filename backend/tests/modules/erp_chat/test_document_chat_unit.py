@@ -18,7 +18,9 @@ from app.modules.erp_chat.actions.bim_sum_to_boq import element_quantity
 from app.modules.erp_chat.actions.changeorder_draft import _line_delta, _read_lines
 from app.modules.erp_chat.actions.dwg_count_blocks import count_blocks
 from app.modules.erp_chat.context_providers import (
+    MAX_DWG_MEASUREMENTS,
     ResolvedDocument,
+    dwg_measurement_facts,
     page_scale_of,
     registered_kinds,
     render_document_block,
@@ -127,6 +129,36 @@ def test_page_scale_prefers_the_page_then_the_document_default() -> None:
         page_scales = None
 
     assert page_scale_of(Bare, 1) is None
+
+
+def test_dwg_measurements_are_totalled_per_type_and_unit_and_listed_compactly() -> None:
+    from types import SimpleNamespace
+
+    def ann(kind: str, value: str | None, unit: str | None, **kw: object) -> SimpleNamespace:
+        base = {"text": None, "layer_name": "", "linked_boq_position_id": None}
+        base.update(kw)
+        return SimpleNamespace(
+            annotation_type=kind,
+            measurement_value=None if value is None else Decimal(value),
+            measurement_unit=unit,
+            **base,
+        )
+
+    rows = [
+        ann("area", "12.5", "m2", text="Kitchen", layer_name="A-FLOR"),
+        ann("area", "7.50", "m2", linked_boq_position_id="p1"),
+        ann("distance", "3", "m"),
+        ann("text", None, None),
+    ]
+    facts = dwg_measurement_facts(rows)
+    assert facts["measurements"] == 3
+    assert facts["measurement_totals"] == {"area m2": "20 (2)", "distance m": "3 (1)"}
+    assert facts["measured_items"][0] == "area 12.50 m2 'Kitchen' on A-FLOR"
+    assert facts["measured_items"][1].endswith("linked to BOQ")
+
+    many = dwg_measurement_facts([ann("count", "1", "pcs") for _ in range(MAX_DWG_MEASUREMENTS + 10)])
+    assert len(many["measured_items"]) == MAX_DWG_MEASUREMENTS
+    assert many["measurement_totals"] == {"count pcs": f"{MAX_DWG_MEASUREMENTS + 10} ({MAX_DWG_MEASUREMENTS + 10})"}
 
 
 # ── Citations (C2) ──────────────────────────────────────────────────────────
