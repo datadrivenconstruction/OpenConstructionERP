@@ -6,7 +6,7 @@
  * drawings that go out with it.
  */
 
-import { fmtList } from '@/shared/lib/formatters';
+import { fmtList, formatDateValue } from '@/shared/lib/formatters';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -219,6 +219,14 @@ export function PriceRoundPanel({ pkg }: { pkg: PriceRoundPackage }) {
                   defaultValue: 'Matched lines: {{matched}}, priced: {{priced}}',
                   matched: preview.matched,
                   priced: preview.priced,
+                })}
+              </p>
+            )}
+            {preview.replaces_bid_id && (
+              <p className="text-semantic-warning" data-testid="xlsx-replaces">
+                {t('tendering.round.xlsx_replaces', {
+                  defaultValue: 'Replaces the bid of {{date}}; it is kept in the bid history.',
+                  date: preview.replaces_submitted_at ? formatDateValue(preview.replaces_submitted_at, { dateStyle: 'medium' }) : '-',
                 })}
               </p>
             )}

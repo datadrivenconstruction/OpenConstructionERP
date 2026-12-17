@@ -60,6 +60,21 @@ export function scopeToSend(rows: TenderScopeRow[], picked: ReadonlySet<string>)
   return rows.filter((r) => picked.has(r.id)).map((r) => r.id);
 }
 
+/**
+ * The name a new package starts with: the section's own name when exactly one
+ * section is chosen ("Hardscape"), else "Tender - <estimate>".
+ */
+export function defaultPackageName(
+  rows: TenderScopeRow[],
+  sectionIds: string[],
+  baseName: string,
+  fallback: (name: string) => string,
+): string {
+  const chosen = rows.filter((r) => sectionIds.includes(r.id));
+  const only = chosen.length === 1 ? chosen[0]!.description.trim() : '';
+  return only || fallback(baseName);
+}
+
 export function SendToTenderDialog({
   boqId,
   projectId,
@@ -90,13 +105,16 @@ export function SendToTenderDialog({
   useEffect(() => {
     if (isOpen) {
       setName(
-        t('boq.tender_default_name', {
-          defaultValue: 'Tender - {{name}}',
-          name: baseName || t('boq.untitled_estimate', { defaultValue: 'Estimate' }),
-        }),
+        defaultPackageName(scopeRows, sectionIds, baseName, (n) =>
+          t('boq.tender_default_name', {
+            defaultValue: 'Tender - {{name}}',
+            name: n || t('boq.untitled_estimate', { defaultValue: 'Estimate' }),
+          }),
+        ),
       );
       setDeadline('');
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, baseName, t]);
 
   // Start from the grid selection when there is one, else from every row.

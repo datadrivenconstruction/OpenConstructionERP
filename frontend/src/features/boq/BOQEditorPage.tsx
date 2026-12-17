@@ -3437,7 +3437,7 @@ export function BOQEditorPage() {
       // tendering page's package list (keyed on the active project) includes
       // the new package before we deep-link to it.
       if (boq?.project_id) setActiveProject(boq.project_id, project?.name ?? '');
-      navigate(`/tenders?package=${pkg.id}`);
+      navigate(`/tenders/edit/tendering?package=${encodeURIComponent(pkg.id)}`);
     },
     [navigate, setActiveProject, boq?.project_id, project?.name],
   );

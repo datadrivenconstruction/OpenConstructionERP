@@ -2871,12 +2871,12 @@ export function TenderingPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { activeProjectId } = useProjectContextStore();
+  const { activeProjectId, setActiveProject } = useProjectContextStore();
 
   const selectedProjectId = activeProjectId ?? '';
   const [selectedPackageId, setSelectedPackageId] = useState('');
-  const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [showCreateDialog, setShowCreateDialog] = useState(() => searchParams.get('new') === '1');
   const deepLinkPackageId = searchParams.get('package');
 
   // Fetch projects — used to resolve the active project's name + currency.
@@ -2913,6 +2913,34 @@ export function TenderingPage() {
   // Consume a ?package=<id> deep link (e.g. from "Send to tender" in the BOQ
   // editor): open that package once it appears in the loaded list, then drop
   // the param so a later manual selection is not overridden on re-render.
+  // A package of another project switches the project first, so a link from
+  // the BOQ or the tenders card never lands on a list that lacks it.
+  useEffect(() => {
+    if (!deepLinkPackageId || !packages || packages.some((p) => p.id === deepLinkPackageId)) return;
+    let live = true;
+    apiGet<{ project_id?: string }>(`/v1/bid-management/tenders/main-contract/packages/${deepLinkPackageId}`)
+      .then((pkg) => {
+        if (live && pkg?.project_id && pkg.project_id !== selectedProjectId) {
+          setActiveProject(pkg.project_id, projects?.find((p) => p.id === pkg.project_id)?.name ?? '');
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [deepLinkPackageId, packages, projects, selectedProjectId, setActiveProject]);
+
+  useEffect(() => {
+    if (!searchParams.has('new')) return;
+    setSearchParams(
+      (prev) => {
+        prev.delete('new');
+        return prev;
+      },
+      { replace: true },
+    );
+  }, [searchParams, setSearchParams]);
+
   useEffect(() => {
     if (!deepLinkPackageId) return;
     if (packages?.some((p) => p.id === deepLinkPackageId)) {
