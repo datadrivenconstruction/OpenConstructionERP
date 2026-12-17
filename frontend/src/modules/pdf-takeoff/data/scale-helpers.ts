@@ -341,6 +341,18 @@ const ARCH_SCALES: Record<number, string> = {
   24: '1/2"', 16: '3/4"', 12: '1"', 8: '1 1/2"', 4: '3"',
 };
 
+function inchFraction(num: number, den: number): string {
+  const whole = Math.floor(num / den);
+  let n = num % den;
+  let d = den;
+  while (n > 0 && n % 2 === 0 && d % 2 === 0) {
+    n /= 2;
+    d /= 2;
+  }
+  if (n === 0) return `${whole}"`;
+  return whole > 0 ? `${whole} ${n}/${d}"` : `${n}/${d}"`;
+}
+
 /** Scale as the drawing states it: 1:N in metric, 1/4" = 1'-0" or 1" = 20' in imperial. */
 export function formatScaleRatio(scale: ScaleConfig, system: 'metric' | 'imperial' = 'metric'): string {
   const ratio = ratioFromScale(scale);
@@ -348,6 +360,11 @@ export function formatScaleRatio(scale: ScaleConfig, system: 'metric' | 'imperia
   if (system !== 'imperial') return `1:${ratio}`;
   const arch = ARCH_SCALES[ratio];
   if (arch) return `${arch} = 1'-0"`;
+  if (ratio <= 192) {
+    // Architectural range: nearest 1/32" per foot, marked approximate, ratio kept.
+    const n32 = Math.max(1, Math.round((12 / ratio) * 32));
+    return `\u2248 ${inchFraction(n32, 32)} = 1'-0" (1:${ratio})`;
+  }
   const inches = Math.round(ratio);
   const ft = Math.floor(inches / 12);
   const inch = inches % 12;

@@ -5092,7 +5092,7 @@ export function DwgTakeoffPage() {
                 }
               }}
               className={clsx(
-                'w-full flex flex-col items-center gap-2 border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all',
+                'w-full min-w-0 flex flex-col items-center gap-2 border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all',
                 isDragActive && !uploadFile && 'border-oe-blue bg-oe-blue/10 scale-[1.01] shadow-md',
                 uploadFile && !isDragActive && 'border-oe-blue bg-oe-blue/5',
                 !uploadFile && !isDragActive && 'border-border-medium hover:border-oe-blue hover:bg-oe-blue/5',
@@ -5103,7 +5103,7 @@ export function DwgTakeoffPage() {
                   <div className="w-10 h-10 rounded-lg bg-oe-blue/10 flex items-center justify-center">
                     <FileText size={20} className="text-oe-blue" />
                   </div>
-                  <p className="text-sm font-semibold text-content-primary">{uploadFile.name}</p>
+                  <p className="w-full max-w-full truncate text-sm font-semibold text-content-primary" title={uploadFile.name} data-testid="dwg-upload-filename">{uploadFile.name}</p>
                   <p className="text-2xs text-content-quaternary">
                     {formatFileSize(uploadFile.size)}
                   </p>

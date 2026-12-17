@@ -234,6 +234,7 @@ describe('the panel', () => {
   });
 
   it('is resizable with the keyboard and remembers the width', () => {
+    vi.stubGlobal('innerWidth', 1440);
     mount();
     const handle = screen.getByRole('separator');
     const before = Number(handle.getAttribute('aria-valuenow'));
@@ -341,5 +342,13 @@ describe('chat history and new chat', () => {
     fireEvent.click(screen.getByTestId('document-chat-history'));
     expect(await screen.findByText('Latest question')).toBeTruthy();
     expect((screen.getByTestId('document-chat-new') as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('docChatMaxWidth', () => {
+  it('leaves the drawing most of a 1440 px window', async () => {
+    const { docChatMaxWidth } = await import('../DocumentChatPanel');
+    expect(docChatMaxWidth(1440)).toBe(432);
+    expect(docChatMaxWidth(800)).toBe(360);
   });
 });

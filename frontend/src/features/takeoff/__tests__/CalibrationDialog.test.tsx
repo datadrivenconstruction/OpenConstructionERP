@@ -141,3 +141,20 @@ describe('CalibrationDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('CalibrationDialog in an imperial project', () => {
+  it('states the scale in US notation, defaults to feet and shows no metres', () => {
+    render(<CalibrationDialog pixelDistance={500} onConfirm={vi.fn()} onCancel={vi.fn()} measurementSystem="imperial" />);
+    expect((screen.getByTestId('calibration-unit-select') as HTMLSelectElement).value).toBe('ft');
+    fireEvent.change(screen.getByTestId('calibration-length-input'), { target: { value: '15' } });
+    expect(screen.getByTestId('calibration-resulting-scale').textContent).toMatch(/= 1'-0"|= \d+'/);
+    expect(screen.queryByTestId('calibration-metric-note')).toBeNull();
+  });
+
+  it('formats a non-standard architectural ratio as the nearest fraction per foot', () => {
+    const scale = deriveScale(72, 0.0254 * 39); // 1 in on paper = 39 in real
+    expect(ratioFromScale(scale)).toBe(39);
+    expect(formatScaleRatio(scale, 'imperial')).toBe('\u2248 5/16" = 1\'-0" (1:39)');
+    expect(formatScaleRatio(deriveScale(72, 0.0254 * 48), 'imperial')).toBe('1/4" = 1\'-0"');
+  });
+});
