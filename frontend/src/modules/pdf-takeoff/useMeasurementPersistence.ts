@@ -1763,6 +1763,29 @@ export function useMeasurementPersistence({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Tab close or switch: the debounced writes have not fired yet, so a shape
+  // finished a second before closing was lost. Write the local copy now and
+  // start the server sync; hidden fires early enough for the request to leave.
+  useEffect(() => {
+    const flush = () => {
+      if (!hasUnsavedChanges()) return;
+      writeLocalNow();
+      void runServerSync();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Live sync (RFC 38 R10): re-read the document when a colleague changes a
   // measurement or its BOQ link, merging around anything we have not saved.
   const refreshingRef = useRef(false);
