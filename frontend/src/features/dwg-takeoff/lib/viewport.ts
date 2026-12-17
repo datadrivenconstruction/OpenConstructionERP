@@ -406,3 +406,13 @@ export function isImplausibleSpan(span: { w: number; h: number }): boolean {
   const largest = Math.max(span.w, span.h);
   return largest > 0 && (largest < 1 || largest > 100_000);
 }
+
+/** Zoom readout text. A metre-scale plan in millimetres fits below 1 %, and "0%" reads as broken. */
+export function formatZoomPercent(scale: number): string {
+  const pct = scale * 100;
+  if (!Number.isFinite(pct) || pct <= 0) return '<0.01%';
+  if (pct >= 10) return `${Math.round(pct)}%`;
+  if (pct >= 1) return `${Math.round(pct * 10) / 10}%`;
+  if (pct >= 0.01) return `${Number(pct.toPrecision(2))}%`;
+  return '<0.01%';
+}
