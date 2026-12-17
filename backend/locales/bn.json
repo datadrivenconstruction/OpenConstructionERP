@@ -1409,6 +1409,7 @@
         "offer_licence": "লাইসেন্স নং",
         "offer_subtotal": "উপমোট {name}",
         "offer_net_total": "নিট মোট",
+        "offer_rounding": "রাউন্ডিং",
         "offer_tax_on": "{base}-এর উপর {label} {rate}%",
         "offer_inclusions": "অন্তর্ভুক্ত বিষয়সমূহ",
         "offer_exclusions": "বাদ",

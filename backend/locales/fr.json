@@ -1448,6 +1448,7 @@
         "offer_contact": "Contact",
         "offer_subtotal": "Sous-total {name}",
         "offer_net_total": "Total HT",
+        "offer_rounding": "Arrondi",
         "offer_tax_on": "{label} {rate}% sur {base}",
         "offer_inclusions": "Prestations incluses",
         "offer_exclusions": "Exclusions",

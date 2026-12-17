@@ -1460,6 +1460,7 @@
         "offer_licence": "लाइसेंस सं.",
         "offer_subtotal": "उप-योग {name}",
         "offer_net_total": "शुद्ध कुल",
+        "offer_rounding": "पूर्णांकन",
         "offer_tax_on": "{base} पर {label} {rate}%",
         "offer_inclusions": "शामिल कार्य",
         "offer_exclusions": "अपवाद",

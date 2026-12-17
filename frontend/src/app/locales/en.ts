@@ -45649,6 +45649,7 @@ const resource = {
     "project_wizard.phase_opt.tender": "Tender",
     "project_wizard.unit_system": "Units",
     "project_wizard.unit_system_hint": "Pre-selected from the region. Changeable later in Project Settings.",
+    "project_wizard.subdivision_none": "Not specified",
     "propdev.development.sales_phase.closed": "Closed",
     "propdev.development.sales_phase.handover": "Handover",
     "propdev.development.sales_phase.launch": "Launch",

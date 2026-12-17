@@ -1444,6 +1444,7 @@
         "offer_licence": "№ ліцензії",
         "offer_subtotal": "Проміжний підсумок {name}",
         "offer_net_total": "Разом нетто",
+        "offer_rounding": "Округлення",
         "offer_tax_on": "{label} {rate}% від {base}",
         "offer_inclusions": "Включено",
         "offer_exclusions": "Виключення",

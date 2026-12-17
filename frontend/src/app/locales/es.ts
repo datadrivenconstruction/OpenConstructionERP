@@ -13574,6 +13574,7 @@ const resource = {
     "project_wizard.phase_opt.tender": "Licitación",
     "project_wizard.unit_system": "Unidades",
     "project_wizard.unit_system_hint": "Preseleccionado según la región. Se puede cambiar después en los ajustes del proyecto.",
+    "project_wizard.subdivision_none": "No especificado",
     "projects.address_hint": "Opcional - activa el mapa de ubicación y el pronóstico del tiempo",
     "projects.create.grp_description_sub": "Alcance, contexto - cualquier cosa útil más adelante. Opcional.",
     "projects.create.grp_identification_sub": "Código, tipo y cliente. Opcional - autocompletado cuando es posible.",

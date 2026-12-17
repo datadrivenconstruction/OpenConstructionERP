@@ -1444,6 +1444,7 @@
         "offer_licence": "N.º de licencia",
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total neto",
+        "offer_rounding": "Redondeo",
         "offer_tax_on": "{label} {rate} % sobre {base}",
         "offer_inclusions": "Incluye",
         "offer_exclusions": "Exclusiones",

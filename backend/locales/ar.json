@@ -1451,6 +1451,7 @@
         "offer_licence": "رقم الترخيص",
         "offer_subtotal": "المجموع الفرعي {name}",
         "offer_net_total": "الصافي الإجمالي",
+        "offer_rounding": "تقريب",
         "offer_tax_on": "{label} {rate}% على {base}",
         "offer_inclusions": "البنود المشمولة",
         "offer_exclusions": "الاستثناءات",

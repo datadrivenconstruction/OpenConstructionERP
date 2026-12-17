@@ -1451,6 +1451,7 @@
         "offer_licence": "מס' רישיון",
         "offer_subtotal": "סכום ביניים {name}",
         "offer_net_total": "סה\"כ נטו",
+        "offer_rounding": "עיגול",
         "offer_tax_on": "{label} {rate}% על {base}",
         "offer_inclusions": "כולל",
         "offer_exclusions": "החרגות",

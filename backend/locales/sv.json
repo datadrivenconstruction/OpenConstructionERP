@@ -1444,6 +1444,7 @@
         "offer_licence": "Licensnr",
         "offer_subtotal": "Delsumma {name}",
         "offer_net_total": "Summa netto",
+        "offer_rounding": "Avrundning",
         "offer_tax_on": "{label} {rate} % på {base}",
         "offer_inclusions": "Ingår",
         "offer_exclusions": "Undantag",

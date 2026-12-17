@@ -1460,6 +1460,7 @@
         "offer_licence": "Лицензия №",
         "offer_subtotal": "Аралык сумма {name}",
         "offer_net_total": "Нетто жыйынтыгы",
+        "offer_rounding": "Тегеректөө",
         "offer_tax_on": "{base} боюнча {label} {rate}%",
         "offer_inclusions": "Камтылат",
         "offer_exclusions": "Чыгарылып салынгандар",

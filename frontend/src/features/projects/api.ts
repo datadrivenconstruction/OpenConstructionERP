@@ -314,6 +314,15 @@ export const projectsApi = {
     if (params.region) q.set('region', params.region);
     return apiGet<{ unit_system: 'metric' | 'imperial' }>(`/v1/projects/unit-system-default?${q.toString()}`);
   },
+  /** States or provinces (ISO 3166-2) of a country or region; empty when none are listed. */
+  subdivisions: (params: { country_code?: string | null; region?: string | null }) => {
+    const q = new URLSearchParams();
+    if (params.country_code) q.set('country_code', params.country_code);
+    if (params.region) q.set('region', params.region);
+    return apiGet<{ country_code: string | null; subdivisions: { code: string; name: string }[] }>(
+      `/v1/projects/subdivisions?${q.toString()}`,
+    );
+  },
   // NOTE: kept as a zero-arg fn so it can be passed straight as a
   // react-query `queryFn` (callers do `queryFn: projectsApi.list`). For a
   // server-side status filter use `listByStatus` instead. Both read every

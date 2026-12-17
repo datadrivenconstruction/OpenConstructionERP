@@ -25141,6 +25141,7 @@ const resource = {
     "project_wizard.phase_opt.tender": "Ausschreibung",
     "project_wizard.unit_system": "Einheiten",
     "project_wizard.unit_system_hint": "Nach der Region vorausgewählt. Später in den Projekteinstellungen änderbar.",
+    "project_wizard.subdivision_none": "Nicht angegeben",
     "projects.address_hint": "Optional - aktiviert Standortkarte und Wettervorhersage",
     "projects.create.grp_description_sub": "Umfang, Kontext - alles, was später nützlich ist. Optional.",
     "projects.create.grp_identification_sub": "Code, Typ und Kunde. Optional - wo möglich automatisch ausgefüllt.",

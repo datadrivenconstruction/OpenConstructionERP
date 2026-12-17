@@ -25034,6 +25034,7 @@ const resource = {
     "project_wizard.phase_opt.tender": "Appel d'offres",
     "project_wizard.unit_system": "Unités",
     "project_wizard.unit_system_hint": "Présélectionné selon la région. Modifiable plus tard dans les paramètres du projet.",
+    "project_wizard.subdivision_none": "Non précisé",
     "projects.address_hint": "Facultatif - active la carte de localisation et les prévisions météo",
     "projects.create.grp_description_sub": "Périmètre, contexte - tout ce qui pourra servir plus tard. Facultatif.",
     "projects.create.grp_identification_sub": "Code, type et client. Facultatif - prérempli quand c'est possible.",

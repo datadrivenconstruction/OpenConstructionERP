@@ -1460,6 +1460,7 @@
         "offer_licence": "Лицензия №",
         "offer_subtotal": "Аралық сома {name}",
         "offer_net_total": "Нетто жиыны",
+        "offer_rounding": "Дөңгелектеу",
         "offer_tax_on": "{base} бойынша {label} {rate}%",
         "offer_inclusions": "Кіреді",
         "offer_exclusions": "Алып тасталғандар",

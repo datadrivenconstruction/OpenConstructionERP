@@ -1444,6 +1444,7 @@
         "offer_licence": "Br. licence",
         "offer_subtotal": "Međuzbroj {name}",
         "offer_net_total": "Ukupno neto",
+        "offer_rounding": "Zaokruživanje",
         "offer_tax_on": "{label} {rate}% na {base}",
         "offer_inclusions": "Uključeno",
         "offer_exclusions": "Isključenja",

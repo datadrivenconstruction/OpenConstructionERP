@@ -1420,6 +1420,7 @@
         "offer_licence": "Lisans no.",
         "offer_subtotal": "Ara toplam {name}",
         "offer_net_total": "Net toplam",
+        "offer_rounding": "Yuvarlama",
         "offer_tax_on": "{base} üzerinden {label} %{rate}",
         "offer_inclusions": "Dahil olanlar",
         "offer_exclusions": "Hariç tutulanlar",

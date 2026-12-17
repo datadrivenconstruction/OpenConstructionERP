@@ -15,6 +15,7 @@ import os
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
 
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse, Response
@@ -230,6 +231,25 @@ async def unit_system_default(
 
     country = (country_code or "").strip() or country_from_region(region)
     return {"unit_system": default_unit_system(country)}
+
+
+@router.get(
+    "/subdivisions",
+    summary="States or provinces of a country",
+    description="ISO 3166-2 subdivisions listed in country_data/subdivisions.json for the country, "
+    "or for the country a region label names. An empty list means the country has none listed.",
+)
+async def project_subdivisions(
+    _user_id: CurrentUserId,
+    country_code: str | None = Query(default=None, max_length=8),
+    region: str | None = Query(default=None, max_length=100),
+) -> dict[str, Any]:
+    """Return the state or province choices for a project's country."""
+    from app.core.subdivisions import subdivisions_for
+    from app.modules.projects.service import country_from_region
+
+    country = (country_code or "").strip().upper() or country_from_region(region)
+    return {"country_code": country, "subdivisions": subdivisions_for(country)}
 
 
 # ── Create ────────────────────────────────────────────────────────────────

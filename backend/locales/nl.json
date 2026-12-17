@@ -1444,6 +1444,7 @@
         "offer_licence": "Vergunningnr.",
         "offer_subtotal": "Subtotaal {name}",
         "offer_net_total": "Netto totaal",
+        "offer_rounding": "Afronding",
         "offer_tax_on": "{label} {rate}% over {base}",
         "offer_inclusions": "Inbegrepen",
         "offer_exclusions": "Uitsluitingen",

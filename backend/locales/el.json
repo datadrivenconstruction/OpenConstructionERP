@@ -1444,6 +1444,7 @@
         "offer_licence": "Αρ. άδειας",
         "offer_subtotal": "Μερικό σύνολο {name}",
         "offer_net_total": "Καθαρό σύνολο",
+        "offer_rounding": "Στρογγυλοποίηση",
         "offer_tax_on": "{label} {rate}% επί του {base}",
         "offer_inclusions": "Περιλαμβάνονται",
         "offer_exclusions": "Εξαιρέσεις",

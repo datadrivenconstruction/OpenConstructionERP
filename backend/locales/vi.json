@@ -1444,6 +1444,7 @@
         "offer_licence": "Số giấy phép",
         "offer_subtotal": "Cộng {name}",
         "offer_net_total": "Tổng chưa thuế",
+        "offer_rounding": "Làm tròn",
         "offer_tax_on": "{label} {rate}% trên {base}",
         "offer_inclusions": "Bao gồm",
         "offer_exclusions": "Loại trừ",

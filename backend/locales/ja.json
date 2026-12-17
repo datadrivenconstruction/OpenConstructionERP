@@ -1444,6 +1444,7 @@
         "offer_licence": "許可番号",
         "offer_subtotal": "小計 {name}",
         "offer_net_total": "税抜合計",
+        "offer_rounding": "端数処理",
         "offer_tax_on": "{base}に対する{label} {rate}%",
         "offer_inclusions": "含まれる作業",
         "offer_exclusions": "除外事項",

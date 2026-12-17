@@ -1444,6 +1444,7 @@
         "offer_licence": "No. izin",
         "offer_subtotal": "Subtotal {name}",
         "offer_net_total": "Total neto",
+        "offer_rounding": "Pembulatan",
         "offer_tax_on": "{label} {rate}% atas {base}",
         "offer_inclusions": "Termasuk",
         "offer_exclusions": "Pengecualian",
