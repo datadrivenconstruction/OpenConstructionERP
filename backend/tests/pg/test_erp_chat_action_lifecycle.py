@@ -345,16 +345,16 @@ async def test_applying_a_boq_line_goes_through_the_service_with_the_routes_acti
 
 
 @pytest.mark.asyncio
-async def test_applying_twice_is_a_conflict_not_a_second_record(pg_session, site) -> None:
+async def test_applying_twice_returns_the_same_result_not_a_second_record(pg_session, site) -> None:
     action = await _propose_task(pg_session, site)
     service = ChatActionService(pg_session)
     director = await service.viewer(site["director"].id)
-    await service.apply(action.id, director)
+    first = await service.apply(action.id, director)
+    first_result = dict(first.result or {})
 
-    with pytest.raises(ActionConflictError) as caught:
-        await service.apply(action.id, director)
-    assert caught.value.code == "not_pending"
-    assert caught.value.status_code == 409
+    again = await service.apply(action.id, director)
+    assert again.status == "applied"
+    assert dict(again.result or {}) == first_result
     assert await _count(pg_session, Task, Task.project_id == site["project"].id) == 1
 
 
@@ -731,11 +731,8 @@ async def test_the_router_answers_with_structured_refusals_and_counts(pg_session
 
     applied = await apply_action(action.id, str(site["director"].id), pg_session)
     assert applied.status == "applied"
-    with pytest.raises(HTTPException) as twice:
-        await apply_action(action.id, str(site["director"].id), pg_session)
-    assert twice.value.status_code == 409
-    assert twice.value.detail["code"] == "not_pending"
-    assert twice.value.detail["message"]
+    twice = await apply_action(action.id, str(site["director"].id), pg_session)
+    assert twice.status == "applied" and twice.id == applied.id
     with pytest.raises(HTTPException) as hidden:
         await get_action(action.id, str(site["stranger"].id), pg_session)
     assert hidden.value.status_code == 404
