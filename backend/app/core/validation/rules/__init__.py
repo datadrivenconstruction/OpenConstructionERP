@@ -4012,6 +4012,8 @@ class MasterFormatCompleteness(ValidationRule):
     description = "Core divisions (03, 05, 26) should be present"
 
     REQUIRED_DIVISIONS = {"03", "05", "26"}
+    GENERAL_DIVISIONS = frozenset({"00", "01", "02"})
+    SITE_DIVISIONS = frozenset({"31", "32", "33", "34", "35"})
     # Our own scope wording, not the proprietary division titles
     # (licensing denylist) - these feed user-facing rule messages.
     DIV_NAMES = {
@@ -4028,6 +4030,12 @@ class MasterFormatCompleteness(ValidationRule):
             mf = str(classification_code(pos, "masterformat"))
             if mf and len(mf) >= 2:
                 present_divs.add(mf[:2])
+
+        # A site, landscape or civil bill (only Divisions 31-35 beside general requirements) has
+        # no concrete, metal or electrical scope to miss.
+        trade_divs = present_divs - self.GENERAL_DIVISIONS
+        if trade_divs and trade_divs <= self.SITE_DIVISIONS:
+            return []
 
         results: list[RuleResult] = []
         for div in sorted(self.REQUIRED_DIVISIONS):
