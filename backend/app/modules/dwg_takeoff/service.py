@@ -14,7 +14,7 @@ import json
 import logging
 import os
 import uuid
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from contextlib import suppress
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -55,6 +55,9 @@ logger = logging.getLogger(__name__)
 # the task here until it finishes prevents that; the done-callback evicts
 # it so the set does not grow unbounded.
 _BACKGROUND_CONVERSION_TASKS: set["asyncio.Task[None]"] = set()
+
+#: Seconds between two progress writes while a drawing is read.
+_PROGRESS_INTERVAL_S = 2.0
 
 
 def _spawn_dwg_conversion(drawing_id: uuid.UUID, file_path: str) -> "asyncio.Task[None]":
@@ -732,7 +735,85 @@ _PARSE_FAILED_MESSAGE = (
 )
 
 
-def _process_dxf_sync(file_path: str, entities_key: str, thumbnail_key: str) -> dict[str, Any]:
+#: Bytes hashed per read when fingerprinting an upload.
+_HASH_CHUNK = 1 << 20
+
+#: Parse results kept from a finished conversion, so the same file uploaded again is not converted again.
+_CACHE_RESULT_FIELDS = ("layers", "extents", "units", "xrefs", "entity_count")
+
+
+def file_sha256(path: str) -> str:
+    """Hex SHA-256 of a file, read in chunks so a large drawing never sits in memory."""
+    import hashlib
+
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        while chunk := f.read(_HASH_CHUNK):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _cache_dir(content_hash: str) -> str:
+    return os.path.join(_get_entities_dir(), "_by_hash", content_hash[:2], content_hash)
+
+
+def _link_or_copy(src: str, dst: str) -> None:
+    import shutil
+
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with suppress(FileNotFoundError):
+        os.remove(dst)
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copyfile(src, dst)
+
+
+def store_parse_cache(content_hash: str, result: dict[str, Any], entities_key: str, thumbnail_key: str) -> None:
+    """Keep a finished parse under the file's hash. Entities and thumbnail are hard links, not copies."""
+    folder = _cache_dir(content_hash)
+    entities_src = os.path.join(_get_entities_dir(), entities_key)
+    thumb_src = os.path.join(_dwg_data_base(), "dwg_thumbnails", thumbnail_key)
+    if not os.path.isfile(entities_src):
+        return
+    _link_or_copy(entities_src, os.path.join(folder, "entities.json"))
+    if os.path.isfile(thumb_src):
+        _link_or_copy(thumb_src, os.path.join(folder, "thumbnail.svg"))
+    meta = {k: result.get(k) for k in _CACHE_RESULT_FIELDS}
+    tmp = os.path.join(folder, "result.json.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(meta, f)
+    os.replace(tmp, os.path.join(folder, "result.json"))
+
+
+def load_parse_cache(content_hash: str, entities_key: str, thumbnail_key: str) -> dict[str, Any] | None:
+    """Restore a cached parse into this drawing's keys, or None when the file was never parsed whole."""
+    folder = _cache_dir(content_hash)
+    result_path = os.path.join(folder, "result.json")
+    entities_path = os.path.join(folder, "entities.json")
+    if not (os.path.isfile(result_path) and os.path.isfile(entities_path)):
+        return None
+    try:
+        with open(result_path, encoding="utf-8") as f:
+            meta = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(meta, dict) or not isinstance(meta.get("layers"), list):
+        return None
+    _link_or_copy(entities_path, os.path.join(_get_entities_dir(), entities_key))
+    thumb_cached = os.path.join(folder, "thumbnail.svg")
+    if os.path.isfile(thumb_cached):
+        _link_or_copy(thumb_cached, os.path.join(_dwg_data_base(), "dwg_thumbnails", thumbnail_key))
+    meta["layers"] = [dict(layer) for layer in meta["layers"] if isinstance(layer, dict)]
+    return meta
+
+
+def _process_dxf_sync(
+    file_path: str,
+    entities_key: str,
+    thumbnail_key: str,
+    progress: Callable[[int, int], None] | None = None,
+) -> dict[str, Any]:
     """Synchronous DXF processing - runs in a thread via asyncio.to_thread.
 
     Parses the DXF file, saves entities JSON, and generates SVG thumbnail.
@@ -745,11 +826,14 @@ def _process_dxf_sync(file_path: str, entities_key: str, thumbnail_key: str) -> 
         svg_thumbnail_from_entities,
     )
 
-    result = parse_dxf(file_path)
+    result = parse_dxf(file_path, progress)
 
     # Save entities JSON to disk
     entities_path = os.path.join(_get_entities_dir(), entities_key)
     os.makedirs(os.path.dirname(entities_path), exist_ok=True)
+    # Unlink first: the old file may be a hard link into the parse cache.
+    with suppress(FileNotFoundError):
+        os.remove(entities_path)
     with open(entities_path, "w", encoding="utf-8") as f:
         json.dump(result["entities"], f)
 
@@ -761,6 +845,8 @@ def _process_dxf_sync(file_path: str, entities_key: str, thumbnail_key: str) -> 
     thumb_dir = os.path.join(_dwg_data_base(), "dwg_thumbnails")
     thumb_path = os.path.join(thumb_dir, thumbnail_key)
     os.makedirs(os.path.dirname(thumb_path), exist_ok=True)
+    with suppress(FileNotFoundError):
+        os.remove(thumb_path)
     with open(thumb_path, "w", encoding="utf-8") as f:
         f.write(svg_content)
 
@@ -1460,8 +1546,19 @@ class DwgTakeoffService:
                 return item
         return None
 
-    async def _process_drawing(self, drawing_id: uuid.UUID, file_path: str) -> None:
-        """Process a DXF file: parse layers/entities, generate thumbnail."""
+    async def _process_drawing(
+        self,
+        drawing_id: uuid.UUID,
+        file_path: str,
+        *,
+        content_hash: str | None = None,
+        cached: dict[str, Any] | None = None,
+    ) -> None:
+        """Process a DXF file: parse layers/entities, generate thumbnail.
+
+        ``cached`` is a parse already restored from the cache (no parse runs);
+        ``content_hash`` stores a fresh parse under that hash for the next upload.
+        """
         await self.drawing_repo.update_fields(drawing_id, status="processing")
         # Release the row lock before the parse: the heartbeat writes to this row
         # from its own session and would block for the whole parse, so a long one
@@ -1473,7 +1570,15 @@ class DwgTakeoffService:
         thumbnail_key = f"{drawing_id}/thumbnail.svg"
 
         try:
-            result = await asyncio.to_thread(_process_dxf_sync, file_path, entities_key, thumbnail_key)
+            if cached is not None:
+                result = cached
+            else:
+                result = await self._parse_with_progress(drawing_id, file_path, entities_key, thumbnail_key)
+                if content_hash:
+                    try:
+                        await asyncio.to_thread(store_parse_cache, content_hash, result, entities_key, thumbnail_key)
+                    except OSError:
+                        logger.warning("Parse cache not written for drawing %s", drawing_id, exc_info=True)
 
             # Create drawing version
             version_number = await self.version_repo.get_next_version_number(drawing_id)
@@ -1540,6 +1645,39 @@ class DwgTakeoffService:
             await self._mark_failed(drawing_id, "parse_failed", _PARSE_FAILED_MESSAGE)
             logger.exception("Failed to process drawing %s: %s", drawing_id, exc)
 
+    async def _parse_with_progress(
+        self, drawing_id: uuid.UUID, file_path: str, entities_key: str, thumbnail_key: str
+    ) -> dict[str, Any]:
+        """Parse in a worker thread and publish entities read / total while it runs."""
+        state: dict[str, int] = {}
+
+        def report(done: int, total: int) -> None:
+            state["done"] = done
+            state["total"] = total
+
+        task = asyncio.ensure_future(
+            asyncio.to_thread(_process_dxf_sync, file_path, entities_key, thumbnail_key, report)
+        )
+        published: tuple[int, int] | None = None
+        while not task.done():
+            await asyncio.wait({task}, timeout=_PROGRESS_INTERVAL_S)
+            current = (state.get("done", 0), state.get("total", 0))
+            if current != published and current[1] > 0:
+                published = current
+                with suppress(Exception):
+                    await self._set_progress(drawing_id, *current)
+        return task.result()
+
+    async def _set_progress(self, drawing_id: uuid.UUID, done: int, total: int) -> None:
+        """Record ``entities read / total`` of the running stage for the progress card."""
+        drawing = await self.drawing_repo.get_by_id(drawing_id)
+        if drawing is None:
+            return
+        meta = dict(drawing.metadata_ or {})
+        meta["conversion_progress"] = {"done": int(done), "total": int(total)}
+        await self.drawing_repo.update_fields(drawing_id, metadata_=meta)
+        await self.session.commit()
+
     async def _set_error_code(self, drawing_id: uuid.UUID, code: str | None) -> None:
         """Record (or clear) the stable failure code the page translates."""
         drawing = await self.drawing_repo.get_by_id(drawing_id)
@@ -1561,6 +1699,7 @@ class DwgTakeoffService:
             return
         meta = dict(drawing.metadata_ or {})
         meta["conversion_stage"] = stage
+        meta.pop("conversion_progress", None)
         if begin:
             meta["conversion_started_at"] = datetime.now(UTC).isoformat()
             meta["conversion_timeout_s"] = _dwg_convert_timeout_s()
@@ -1620,6 +1759,23 @@ class DwgTakeoffService:
                 f"format. Re-save it in DWG 2010 (R18) format or "
                 f"newer from your CAD application and upload again.",
             )
+            return
+
+        # The same file converted before: reuse that parse instead of running the
+        # converter again (it dominates the wait, minutes on a small server).
+        content_hash: str | None = None
+        try:
+            content_hash = await asyncio.to_thread(file_sha256, file_path)
+            cached = await asyncio.to_thread(
+                load_parse_cache, content_hash, f"{drawing_id}/entities.json", f"{drawing_id}/thumbnail.svg"
+            )
+        except OSError:
+            cached = None
+        if cached is not None:
+            logger.info("DWG %s restored from the parse cache", drawing_id)
+            await self._set_conversion_stage(drawing_id, "reading_entities", begin=True)
+            await self.session.commit()
+            await self._process_drawing(drawing_id, file_path, cached=cached)
             return
 
         try:
@@ -1704,6 +1860,7 @@ class DwgTakeoffService:
                     _Path(file_path),
                     work_dir,
                     timeout=convert_timeout_s,
+                    dxf_only=True,
                 )
             except subprocess.TimeoutExpired:
                 await self._mark_failed(
@@ -1757,7 +1914,7 @@ class DwgTakeoffService:
 
             logger.info("DWG converted via DDC: %s (%s)", drawing_id, run.status)
             await self._set_conversion_stage(drawing_id, "reading_entities")
-            await self._process_drawing(drawing_id, str(dxf_path))
+            await self._process_drawing(drawing_id, str(dxf_path), content_hash=content_hash)
         finally:
             shutil.rmtree(work_dir, ignore_errors=True)
 

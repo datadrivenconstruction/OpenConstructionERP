@@ -11,6 +11,7 @@ clear error message if it is not installed.
 
 import logging
 import math
+from collections.abc import Callable
 from typing import Any
 
 from app.modules.dwg_takeoff.extents import model_space_extents
@@ -556,7 +557,19 @@ def _serialize_block_definitions(
     return out
 
 
-def parse_dxf(file_path: str) -> dict[str, Any]:
+#: Entities between two progress reports while reading a drawing.
+PROGRESS_EVERY = 2000
+
+
+def _layout_entity_total(doc: Any) -> int:
+    """Entities across every layout, for the progress total; 0 when the document cannot say."""
+    try:
+        return sum(len(layout) for layout in doc.layouts)
+    except Exception:  # noqa: BLE001 - progress is a hint, never a reason to fail the parse
+        return 0
+
+
+def parse_dxf(file_path: str, progress: Callable[[int, int], None] | None = None) -> dict[str, Any]:
     """Parse a DXF file and extract layers, entities, extents, and units.
 
     Args:
@@ -642,11 +655,14 @@ def parse_dxf(file_path: str) -> dict[str, Any]:
     layout_names: list[str] = []
     skipped_count = 0
     total_count = 0
+    expected = _layout_entity_total(doc) if progress is not None else 0
     for layout in doc.layouts:
         layout_name = layout.name
         layout_names.append(layout_name)
         for entity in layout:
             total_count += 1
+            if progress is not None and total_count % PROGRESS_EVERY == 0:
+                progress(total_count, max(expected, total_count))
             try:
                 serialized = _serialize_entity(entity, layer_color_map, styles, layer_lineweights)
                 serialized["layout"] = layout_name
@@ -656,6 +672,9 @@ def parse_dxf(file_path: str) -> dict[str, Any]:
             except Exception:
                 skipped_count += 1
                 logger.debug("Skipping unprocessable entity: %s", entity.dxftype())
+
+    if progress is not None:
+        progress(total_count, total_count)
 
     # Block definitions travel alongside the layout entities, tagged ``block``
     # rather than ``layout``. They are counted in ``entity_count`` because they
