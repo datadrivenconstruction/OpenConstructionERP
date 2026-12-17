@@ -68,6 +68,9 @@ export function linkedQuantityDrift<P extends LinkedPositionLike>(
     : reportedMagnitude(m);
   if (measured === null || !Number.isFinite(measured)) return null;
   const measuredQuantity = round4(measured);
-  if (measuredQuantity === round4(billQuantity)) return null;
+  // Two rounding paths (server Decimal, client float) may land a unit of the
+  // last place apart; that is the same quantity, not a drift.
+  const tolerance = Math.max(0.0005, Math.abs(billQuantity) * 1e-6);
+  if (Math.abs(measuredQuantity - round4(billQuantity)) <= tolerance) return null;
   return { position, billQuantity, measuredQuantity, unit: positionUnit || metricUnit };
 }
