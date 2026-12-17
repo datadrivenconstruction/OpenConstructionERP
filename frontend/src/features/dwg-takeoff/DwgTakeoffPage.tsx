@@ -84,7 +84,7 @@ import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { useDwgUploadStore } from '@/stores/useDwgUploadStore';
 import { apiGet } from '@/shared/lib/api';
-import { boqApi, normalizePositions, type Position } from '@/features/boq/api';
+import { boqApi, isSection, normalizePositions, type Position } from '@/features/boq/api';
 import { projectsApi } from '@/features/projects/api';
 import { installBIMConverter } from '@/features/bim/api';
 import { converterPlatformMessage } from '@/features/bim/converterText';
@@ -111,6 +111,7 @@ import {
 } from './api';
 import { layersToRequest, seedVisibleLayerNames } from './lib/layer-seed';
 import { linkQuantity } from './lib/link-quantity';
+import { defaultSection, rememberSection, rememberedSection } from './lib/link-section';
 import { AnnotationLinkedBadge } from './AnnotationLinkedBadge';
 import { Undo2, Redo2, Target, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose, Sparkles } from 'lucide-react';
 import type {
@@ -1020,6 +1021,8 @@ export function DwgTakeoffPage() {
   const [linkingInProgress, setLinkingInProgress] = useState(false);
   const [linkPickerSearch, setLinkPickerSearch] = useState('');
   const [linkPickerMode, setLinkPickerMode] = useState<'pick' | 'create'>('pick');
+  /** Section a created position goes under; '' is the top level. */
+  const [linkPickerSectionId, setLinkPickerSectionId] = useState('');
 
   // Queries
   const { data: drawings = [], isLoading: loadingDrawings } = useQuery({
@@ -2734,9 +2737,12 @@ export function DwgTakeoffPage() {
     setLinkPositionsLoading(true);
     try {
       const boqData = await boqApi.get(boqId);
-      setLinkBoqPositions(normalizePositions(boqData.positions || []));
+      const positions = normalizePositions(boqData.positions || []);
+      setLinkBoqPositions(positions);
+      setLinkPickerSectionId(defaultSection(positions.filter(isSection), rememberedSection(boqId)));
     } catch {
       setLinkBoqPositions([]);
+      setLinkPickerSectionId('');
     } finally {
       setLinkPositionsLoading(false);
     }
@@ -2962,7 +2968,9 @@ export function DwgTakeoffPage() {
         unit,
         quantity: qty,
         unit_rate: 0,
+        ...(linkPickerSectionId ? { parent_id: linkPickerSectionId } : {}),
       });
+      rememberSection(linkPickerBoqId, linkPickerSectionId);
 
       const annotationId = await ensureAnnotationForEntity(
         entity,
@@ -3005,7 +3013,7 @@ export function DwgTakeoffPage() {
     } finally {
       setLinkingInProgress(false);
     }
-  }, [entities, linkPickerBoqId, linkBoqPositions, linkMeasurementFor, ensureAnnotationForEntity, selectedDrawingId, queryClient, addToast, t]);
+  }, [entities, linkPickerBoqId, linkPickerSectionId, linkBoqPositions, linkMeasurementFor, ensureAnnotationForEntity, selectedDrawingId, queryClient, addToast, t]);
 
   /**
    * One-click "group -> BOQ": roll the whole multi-entity selection up into a
@@ -4351,6 +4359,26 @@ export function DwgTakeoffPage() {
                                 : `0 ${normalizeUnit('pcs')}`}
                             </span>
                           </div>
+                          <label className="flex items-center gap-2 text-2xs">
+                            <span className="text-content-secondary shrink-0">
+                              {t('boq.section', { defaultValue: 'Section' })}:
+                            </span>
+                            <select
+                              value={linkPickerSectionId}
+                              onChange={(e) => setLinkPickerSectionId(e.target.value)}
+                              data-testid="dwg-link-section"
+                              className="oe-input-sm flex-1 min-w-0"
+                            >
+                              <option value="">
+                                {t('boq.no_section', { defaultValue: 'No section (top level)' })}
+                              </option>
+                              {linkBoqPositions.filter(isSection).map((sec) => (
+                                <option key={sec.id} value={sec.id}>
+                                  {[sec.ordinal, sec.description].filter(Boolean).join(' ')}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
                           <button
                             type="button"
                             onClick={() => handleCreateAndLink(selectedEntity.id)}
