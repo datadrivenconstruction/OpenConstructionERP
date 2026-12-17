@@ -71,10 +71,20 @@ export function previewShapesOf(actions: readonly ChatAction[]): PreviewShape[] 
         excluded: raw.excluded === true,
         label: typeof raw.label === 'string' ? raw.label : undefined,
         actionId: action.id,
+        space: raw.space === 'dwg_world' ? 'dwg_world' : 'pdf_pt',
+        documentId: typeof raw.document_id === 'string' ? raw.document_id : undefined,
       });
     }
   }
   return out;
+}
+
+/** The DWG objects a highlight_entities result lights up, or null. */
+export function highlightOf(result: ToolCallInfo['result'] | undefined): { drawingId: string; ids: string[] } | null {
+  if (result?.renderer !== 'dwg_highlight') return null;
+  const data = result.data as { drawing_id?: unknown; entity_ids?: unknown } | undefined;
+  if (!data || typeof data.drawing_id !== 'string' || !Array.isArray(data.entity_ids)) return null;
+  return { drawingId: data.drawing_id, ids: data.entity_ids.filter((id): id is string => typeof id === 'string') };
 }
 
 /** Rebuild messages from a stored session (same rows the full-page chat reads). */
@@ -314,6 +324,8 @@ export function useDocumentChat(doc: DocumentRef) {
             const result = data.result as ToolCallInfo['result'];
             const action = actionOf(result);
             if (action) useChatActionStore.getState().upsert(action);
+            const lit = highlightOf(result);
+            if (lit) useDocumentChatStore.getState().setHighlightEntities(lit);
             patch((m) => {
               const index = [...m.toolCalls].reverse().findIndex((c) => c.status === 'running');
               const at = index === -1 ? -1 : m.toolCalls.length - 1 - index;

@@ -250,6 +250,10 @@ def build_context_block(
                 + ". Write every quantity with its unit, in the project's unit system and currency, "
                 "and convert before you compare numbers that use different units."
             )
+        if system:
+            from app.modules.erp_chat.units import units_prompt_line
+
+            lines.append(units_prompt_line(system))
     if document_lines:
         lines.append(document_lines)
         lines.append(

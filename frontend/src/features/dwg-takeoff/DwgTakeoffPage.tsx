@@ -143,6 +143,8 @@ import {
 import { exportQuantifyToExcel } from './lib/dwg-quantify-export';
 import { annotationRealValue, annotationTotals, exportUnitLabel, quantifyTotals } from './lib/takeoff-totals';
 import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { useDocumentChatStore, useDocumentPreviewShapes } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
+import { ghostKey } from '@/features/erp-chat/DocumentChat/ghostShapes';
 import { DWG_CHAT_OPEN_KEY, dwgChatDock, dwgChatState, readDwgChatOpen } from './lib/dwgChatDock';
 import { conversionErrorText } from './lib/conversion-error';
 import { ConverterReleaseNotice } from '@/shared/ui/ConverterReleaseNotice';
@@ -1183,6 +1185,18 @@ export function DwgTakeoffPage() {
     return unitFactorToMetres(knownUnits);
   }, [knownUnits, entitiesMaxDim]);
   const effectiveScale = drawingScale * unitFactor;
+  // What the chat shows on this drawing: proposals waiting for a decision and the objects an answer names.
+  const allChatGhosts = useDocumentPreviewShapes(null, 'dwg_world');
+  const chatGhosts = useMemo(
+    () => allChatGhosts.filter((g) => !g.documentId || g.documentId === selectedDrawingId),
+    [allChatGhosts, selectedDrawingId],
+  );
+  const focusedGhost = useDocumentChatStore((s) => s.focusedPreview);
+  const chatHighlight = useDocumentChatStore((s) => s.highlightEntities);
+  const chatHighlightIds = useMemo(
+    () => (chatHighlight && chatHighlight.drawingId === selectedDrawingId ? new Set(chatHighlight.ids) : undefined),
+    [chatHighlight, selectedDrawingId],
+  );
   /** Width and height of the placed geometry in metres at the current scale,
    *  so a wrong declared unit (a 14 cm "floor plan") is visible, not silent. */
   const drawingSpanMetres = useMemo(() => {
@@ -3934,6 +3948,10 @@ export function DwgTakeoffPage() {
                 focusTarget={findFocusTarget}
                 textDisplay={textDisplay}
                 showLineWeights={showLineWeights}
+                ghostShapes={chatGhosts}
+                focusedGhostKey={focusedGhost}
+                onGhostClick={(g) => useDocumentChatStore.getState().focusPreview(ghostKey(g))}
+                highlightEntityIds={chatHighlightIds}
               />
 
               {/* Onion-skin overlay (Item 17) - a dim wash over the current

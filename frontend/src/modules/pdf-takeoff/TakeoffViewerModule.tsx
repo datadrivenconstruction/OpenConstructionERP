@@ -192,7 +192,9 @@ import {
   quantityDigits,
 } from '../../features/takeoff/lib/measurement-format';
 import { localizedUnitCode } from '@/shared/lib/unitLabels';
-import { useDocumentChatStore } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
+import { useDocumentChatStore, useDocumentPreviewShapes } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
+import { drawGhostShapes, ghostKey, hitGhostShape } from '@/features/erp-chat/DocumentChat/ghostShapes';
+import { useFloatingChatStore } from '@/features/erp-chat/useFloatingChat';
 import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 import { pdfChatState } from './pdfChatState';
 import {
@@ -1184,6 +1186,9 @@ export default function TakeoffViewerModule({
     });
     return () => setViewer({});
   }, [currentPage, selectedServerId, isCalibrated, scale.pixelsPerUnit, scale.unitLabel]);
+  // Shapes the chat proposed for this page, drawn as dashed ghosts until accepted or rejected.
+  const chatGhosts = useDocumentPreviewShapes(currentPage);
+  const focusedGhost = useDocumentChatStore((s) => s.focusedPreview);
   // "Copy to pages" target selection (issue #332 wave): pages the properties
   // panel will replicate the selected measurement / its group onto. Cleared
   // after a copy and whenever the selection changes.
@@ -2824,6 +2829,13 @@ export default function TakeoffViewerModule({
       ctx.restore();
     }
 
+    // Chat proposals waiting for a decision, coloured by confidence band.
+    drawGhostShapes(ctx, chatGhosts, {
+      toScreen: (p) => ({ x: p.x * dpr * zoom, y: p.y * dpr * zoom }),
+      dpr,
+      focusedKey: focusedGhost,
+    });
+
     // Region the hovered scale reading was found in (scale suggestion card).
     if (scaleHighlight) {
       ctx.save();
@@ -2850,7 +2862,7 @@ export default function TakeoffViewerModule({
         nearest: t('takeoff.snap_nearest', { defaultValue: 'On line' }),
       });
     }
-  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, vectorHit, scaleHighlight, showLabels, showDimensions, renderNonce, groupColorMap, symbolReview]);
+  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, vectorHit, scaleHighlight, showLabels, showDimensions, renderNonce, groupColorMap, symbolReview, chatGhosts, focusedGhost]);
 
   /* ── Canvas click handler ────────────────────────────────────────── */
 
@@ -3367,6 +3379,23 @@ export default function TakeoffViewerModule({
 
   // Keep the ref in sync so touch handler can call it
   handleCanvasClickRef.current = handleCanvasClick;
+
+  // In select mode a click on a chat ghost picks its row in the chat card instead of the page.
+  const handleOverlayClick = useCallback(
+    (e: React.MouseEvent<HTMLCanvasElement>) => {
+      const rect = overlayRef.current?.getBoundingClientRect();
+      if (activeTool === 'select' && chatGhosts.length > 0 && rect) {
+        const hit = hitGhostShape(chatGhosts, pagePointFromClient(e, rect, zoom || 1), 6 / (zoom || 1));
+        if (hit) {
+          useDocumentChatStore.getState().focusPreview(ghostKey(hit));
+          useFloatingChatStore.getState().open();
+          return;
+        }
+      }
+      handleCanvasClick(e);
+    },
+    [activeTool, chatGhosts, zoom, handleCanvasClick],
+  );
 
   /** Double-click to close an area/volume polygon or finish a polyline */
   const handleCanvasDblClick = useCallback(() => {
@@ -9949,7 +9978,7 @@ export default function TakeoffViewerModule({
                         ? (dragPreview ? 'grabbing' : 'default')
                         : 'crosshair',
                 }}
-                onClick={handleCanvasClick}
+                onClick={handleOverlayClick}
                 onDoubleClick={handleCanvasDblClick}
                 onContextMenu={handleCanvasContextMenu}
                 onMouseDown={handleCanvasMouseDown}

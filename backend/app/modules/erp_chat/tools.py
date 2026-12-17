@@ -1454,3 +1454,10 @@ from app.modules.erp_chat.document_tools import (  # noqa: E402
 TOOL_DEFINITIONS.extend(DOCUMENT_TOOL_DEFINITIONS)
 TOOL_HANDLER_MAP.update(DOCUMENT_TOOL_HANDLERS)
 TOOL_PERMISSIONS.update(DOCUMENT_TOOL_PERMISSIONS)  # type: ignore[arg-type]
+
+# Drawing tools (highlight DWG objects, read a selected region) are read only too.
+from app.modules.erp_chat.drawing_tools import DRAWING_TOOL_DEFINITIONS, DRAWING_TOOL_HANDLERS  # noqa: E402
+
+TOOL_DEFINITIONS.extend(DRAWING_TOOL_DEFINITIONS)
+TOOL_HANDLER_MAP.update(DRAWING_TOOL_HANDLERS)
+TOOL_PERMISSIONS.update(dict.fromkeys(DRAWING_TOOL_HANDLERS, "read"))  # type: ignore[arg-type]

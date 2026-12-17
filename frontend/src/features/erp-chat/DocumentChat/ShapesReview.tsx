@@ -1,6 +1,8 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { fmtNumber } from '@/shared/lib/formatters';
 import type { ChatAction } from '../actions/types';
 import { usePatchChatAction } from '../actions/useChatActions';
 import { useDocumentChatStore } from './useDocumentChatStore';
@@ -16,7 +18,16 @@ export function ShapesReview({ action }: { action: ChatAction }) {
   const patch = usePatchChatAction();
   const linkHost = useDocumentChatStore((s) => s.linkHost);
   const requestLink = useDocumentChatStore((s) => s.requestLink);
+  const focused = useDocumentChatStore((s) => s.focusedPreview);
+  const focusPreview = useDocumentChatStore((s) => s.focusPreview);
+  const listRef = useRef<HTMLUListElement>(null);
   const shapes = action.shapes ?? [];
+  // A ghost clicked on the drawing brings its row into view.
+  useEffect(() => {
+    if (!focused?.startsWith(`${action.id}:`)) return;
+    const row = listRef.current?.querySelector<HTMLElement>(`[data-shape-key="${CSS.escape(focused)}"]`);
+    row?.scrollIntoView?.({ block: 'nearest' });
+  }, [focused, action.id]);
   // Once accepted, the shapes are measurements: offer the viewer's own BOQ link flow.
   const measurementId = action.result?.entity_type === 'measurement' ? action.result.entity_id : '';
   if (action.status === 'applied' && measurementId && linkHost) {
@@ -46,6 +57,7 @@ export function ShapesReview({ action }: { action: ChatAction }) {
 
   return (
     <ul
+      ref={listRef}
       className="mt-2 divide-y divide-border-light rounded-md border border-border-light text-xs"
       aria-label={t('document_chat.shapes.list', { defaultValue: 'Proposed shapes' })}
     >
@@ -53,8 +65,15 @@ export function ShapesReview({ action }: { action: ChatAction }) {
         const id = String(shape.id);
         const confidence = typeof shape.confidence === 'number' ? Math.round(shape.confidence * 100) : null;
         const value = typeof shape.value === 'number' ? shape.value : null;
+        const key = `${action.id}:${id}`;
         return (
-          <li key={id} className="flex items-center gap-2 px-2 py-1.5">
+          <li
+            key={id}
+            data-shape-key={key}
+            data-focused={focused === key ? 'true' : undefined}
+            onMouseEnter={() => focusPreview(key)}
+            className={`flex items-center gap-2 px-2 py-1.5 ${focused === key ? 'bg-oe-blue/10' : ''}`}
+          >
             <input
               type="checkbox"
               checked={!excluded.has(id)}
@@ -63,8 +82,9 @@ export function ShapesReview({ action }: { action: ChatAction }) {
               aria-label={t('document_chat.shapes.keep', { defaultValue: 'Keep this shape' })}
             />
             <span className="flex-1 truncate text-content-primary">
-              {String(shape.type)}
-              {value !== null ? ` ${value} ${String(shape.unit ?? '')}` : ''}
+              {typeof shape.label === 'string' && shape.label ? `${shape.label} · ` : ''}
+              {t(`document_chat.shapes.type_${String(shape.type)}`, { defaultValue: String(shape.type) })}
+              {value !== null ? ` ${fmtNumber(value, shape.type === 'count' ? 0 : 2)} ${String(shape.unit ?? '')}` : ''}
             </span>
             {confidence !== null && (
               <span className={confidence < 60 ? 'text-semantic-warning' : 'text-content-tertiary'}>{confidence} %</span>
