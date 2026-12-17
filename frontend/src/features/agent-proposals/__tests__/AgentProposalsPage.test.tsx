@@ -16,6 +16,7 @@ vi.mock('@/features/erp-chat/actions/api', () => ({
 import * as api from '@/features/erp-chat/actions/api';
 import { useChatActionStore } from '@/features/erp-chat/actions';
 import { makeAction, renderWithClient } from '@/features/erp-chat/actions/__tests__/fixtures';
+import { ApiError } from '@/shared/lib/api';
 import AgentProposalsPage from '../AgentProposalsPage';
 
 const counts = (proposed: number) => ({ proposed, applied: 0, rejected: 0, reverted: 0, failed: 0 });
@@ -42,7 +43,8 @@ describe('AgentProposalsPage', () => {
   });
 
   it('shows an error state with retry', async () => {
-    vi.mocked(api.listChatActions).mockRejectedValue(new Error('boom'));
+    // A 4xx is not retried; a generic error would wait out the 1s+2s backoff and race the findBy timeout.
+    vi.mocked(api.listChatActions).mockRejectedValue(new ApiError(400, 'Bad Request', { detail: 'boom' }));
     mount();
     expect(await screen.findByText('The proposals could not be loaded')).toBeInTheDocument();
   });
