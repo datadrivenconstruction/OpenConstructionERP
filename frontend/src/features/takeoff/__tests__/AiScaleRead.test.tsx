@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { AiScaleRead } from '../components/AiScaleRead';
+import { AiScaleRead, AI_SCALE_TIMEOUT_MS } from '../components/AiScaleRead';
 import { ScaleAutoDetect } from '../components/ScaleAutoDetect';
 import { takeoffApi } from '../api';
 import { presetScale } from '../../../modules/pdf-takeoff/data/scale-helpers';
@@ -15,6 +15,46 @@ const base = { best: null, candidates: [], source: 'text_layer' };
 afterEach(() => vi.restoreAllMocks());
 
 describe('AiScaleRead', () => {
+  it('shows the printed scale beside a contradicting AI reading and prefers the printed one', async () => {
+    vi.spyOn(takeoffApi, 'detectScale').mockResolvedValue({
+      ...base,
+      decision: {
+        decision: 'ask',
+        reason: 'ai_disagrees_with_printed',
+        choices: [
+          { ratio: 128, label: '1:128', confidence: 0.7, kinds: ['printed_note'], evidence: ['3/32" = 1\'-0"'] },
+          { ratio: 48, label: '1:48', confidence: 0.6, kinds: ['ai_vision'] },
+        ],
+      },
+      vision: { ratio: 48, cached: false },
+      notes: [],
+    });
+    const onApply = vi.fn();
+    wrap(<AiScaleRead documentId="d1" pageNumber={1} onApply={onApply} />);
+    fireEvent.click(screen.getByTestId('ai-scale-run'));
+    const box = await screen.findByTestId('ai-scale-conflict');
+    expect(box.textContent).toContain('1:128');
+    expect(box.textContent).toContain('1:48');
+    expect(box.textContent).toMatch(/printed_note/);
+    fireEvent.click(screen.getByTestId('ai-scale-use-printed'));
+    expect(onApply.mock.calls[0][0].pixelsPerUnit).toBeCloseTo(presetScale(128).pixelsPerUnit, 6);
+  });
+
+  it('ends a slow read with a clear calibrate message instead of spinning', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.spyOn(takeoffApi, 'detectScale').mockReturnValue(new Promise(() => {}));
+      wrap(<AiScaleRead documentId="d1" pageNumber={2} onApply={vi.fn()} />);
+      fireEvent.click(screen.getByTestId('ai-scale-run'));
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(screen.getByTestId('ai-scale-message').textContent).toMatch(/3 s/);
+      await vi.advanceTimersByTimeAsync(AI_SCALE_TIMEOUT_MS);
+      expect(screen.getByTestId('ai-scale-message').textContent).toMatch(/Calibrate/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('asks the server only on a click, for the open page, with ai=true', async () => {
     const spy = vi.spyOn(takeoffApi, 'detectScale').mockResolvedValue({
       ...base,
