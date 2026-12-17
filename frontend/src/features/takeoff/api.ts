@@ -397,6 +397,8 @@ export interface TakeoffDocumentResponse {
   /** Live stage while the server parses (`queued`, `parsing`) and when it began (ISO). */
   stage?: string | null;
   processing_started_at?: string | null;
+  /** Parses ahead of this one in the server queue (0 = running or next). */
+  queue_ahead?: number | null;
   /** Why a failed document failed: `interrupted` or `unreadable`. */
   error_code?: string | null;
   /** How many pages came back with no text layer (likely scanned drawings

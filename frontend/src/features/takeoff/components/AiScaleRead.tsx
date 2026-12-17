@@ -27,7 +27,9 @@ const PRINTED_KINDS = ['printed_note', 'title_block'];
 export function pickAiScale(choices: ScaleChoice[]): { ai: ScaleChoice | null; printed: ScaleChoice | null } {
   const ai = choices.find((c) => (c.kinds ?? []).includes('ai_vision')) ?? null;
   const printed = choices.find((c) => (c.kinds ?? []).some((k) => PRINTED_KINDS.includes(k))) ?? null;
-  if (!ai || !printed || printed === ai || printed.ratio === ai.ratio) return { ai, printed: null };
+  // The server skips the paid read when the page prints its scale: that printed scale is the answer.
+  if (!ai) return { ai: printed ?? choices.find((c) => c.ratio > 0) ?? null, printed: null };
+  if (!printed || printed === ai || printed.ratio === ai.ratio) return { ai, printed: null };
   return { ai, printed };
 }
 
@@ -37,9 +39,11 @@ export interface AiScaleReadProps {
   onApply: (scale: ScaleConfig) => void;
   /** Idle line; the banner says nothing confident was found, the toolbar strip invites a read. */
   idleHint?: string;
+  /** Start the read on mount (the toolbar button is the explicit click). */
+  autoStart?: boolean;
 }
 
-export function AiScaleRead({ documentId, pageNumber, onApply, idleHint }: AiScaleReadProps) {
+export function AiScaleRead({ documentId, pageNumber, onApply, idleHint, autoStart = false }: AiScaleReadProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<AiState>({ status: 'idle' });
   const [elapsed, setElapsed] = useState(0);
@@ -76,6 +80,11 @@ export function AiScaleRead({ documentId, pageNumber, onApply, idleHint }: AiSca
       clearTimeout(timer);
     }
   };
+
+  useEffect(() => {
+    if (autoStart) void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart, documentId, pageNumber]);
 
   const applyRatio = (ratio: number) => {
     const sc = presetScale(ratio);
@@ -117,11 +126,16 @@ export function AiScaleRead({ documentId, pageNumber, onApply, idleHint }: AiSca
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 font-medium text-content-primary">
             <Sparkles size={12} className="shrink-0 text-purple-500" />
-            {t('takeoff.ai_scale_found', {
-              defaultValue: 'AI reads the scale as {{label}} ({{confidence}}% sure)',
-              label: choice.label,
-              confidence: Math.round(choice.confidence * 100),
-            })}
+            {(choice.kinds ?? []).includes('ai_vision')
+              ? t('takeoff.ai_scale_found', {
+                  defaultValue: 'AI reads the scale as {{label}} ({{confidence}}% sure)',
+                  label: choice.label,
+                  confidence: Math.round(choice.confidence * 100),
+                })
+              : t('takeoff.ai_scale_printed_found', {
+                  defaultValue: 'The sheet prints the scale {{label}}',
+                  label: choice.label,
+                })}
           </p>
           <p className="mt-0.5 truncate text-2xs text-content-tertiary" title={(choice.evidence ?? []).join(' · ')}>
             {t('takeoff.ai_scale_sources', {

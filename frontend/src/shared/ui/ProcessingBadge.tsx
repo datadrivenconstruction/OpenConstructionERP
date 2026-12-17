@@ -22,10 +22,12 @@ export interface ProcessingBadgeProps {
   startedAt?: string | null;
   /** Stable reason code from the server (`interrupted`, `unreadable`). */
   errorCode?: string | null;
+  /** Jobs ahead of this one in the server queue, when the server knows it. */
+  queueAhead?: number | null;
   onRetry?: () => void;
 }
 
-export function ProcessingBadge({ state, stage, startedAt, errorCode, onRetry }: ProcessingBadgeProps) {
+export function ProcessingBadge({ state, stage, startedAt, errorCode, queueAhead, onRetry }: ProcessingBadgeProps) {
   const { t } = useTranslation();
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -54,7 +56,9 @@ export function ProcessingBadge({ state, stage, startedAt, errorCode, onRetry }:
 
   const text =
     state === 'queued'
-      ? t('upload_progress.status_queued', { defaultValue: 'Waiting for its turn' })
+      ? queueAhead != null && queueAhead > 0
+        ? t('upload_progress.status_queued_ahead', { defaultValue: 'Queued ({{count}} ahead)', count: queueAhead })
+        : t('upload_progress.status_queued', { defaultValue: 'Waiting for its turn' })
       : state === 'processing'
         ? [stageLabel, elapsed ? t('upload_progress.elapsed', { defaultValue: 'Working for {{elapsed}}', elapsed }) : null]
             .filter(Boolean)
