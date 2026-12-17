@@ -24,7 +24,9 @@ vi.mock('../../actions/api', () => ({
   revertChatAction: vi.fn(),
 }));
 
-import { DocumentChatPanel } from '../DocumentChatPanel';
+import { DocumentChatBody, DocumentChatPanel } from '../DocumentChatPanel';
+import { useChatPageContextStore } from '../../chatPageContext';
+import { useFloatingChatStore } from '../../useFloatingChat';
 import { suggestedPrompts } from '../suggestedPrompts';
 import { buildDocumentClientContext } from '../useDocumentChatContext';
 import { fetchSessionMessages } from '../../api';
@@ -71,14 +73,12 @@ function setViewport(small: boolean) {
   })) as unknown as typeof window.matchMedia;
 }
 
-function mount(props: Partial<React.ComponentProps<typeof DocumentChatPanel>> = {}) {
+function mount(props: Partial<React.ComponentProps<typeof DocumentChatBody>> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <DocumentChatPanel document={PDF} {...props}>
-          <div data-testid="viewer">viewer</div>
-        </DocumentChatPanel>
+        <DocumentChatBody document={PDF} {...props} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -126,12 +126,12 @@ describe('what a message carries', () => {
 });
 
 describe('suggested prompts', () => {
-  it('differ by kind of document and always end with the shared one', () => {
+  it('are the four to six prompts of the module the kind of document belongs to', () => {
     const kinds = ['pdf', 'dwg', 'bim', 'boq', 'document', 'bid_package', 'change_order'] as const;
     for (const kind of kinds) {
       const prompts = suggestedPrompts(kind);
-      expect(prompts.length).toBeGreaterThanOrEqual(2);
-      expect(prompts[prompts.length - 1]!.key).toBe('document_chat.prompt.explain_number');
+      expect(prompts.length).toBeGreaterThanOrEqual(4);
+      expect(prompts.length).toBeLessThanOrEqual(6);
     }
     expect(suggestedPrompts('pdf')[0]!.key).not.toBe(suggestedPrompts('bim')[0]!.key);
   });
@@ -184,10 +184,9 @@ describe('reading what the server sends', () => {
   });
 });
 
-describe('the panel', () => {
-  it('shows the document left, the chat right, with model and usage in the header', async () => {
+describe('the document chat in the dock', () => {
+  it('shows the model and usage above the conversation', async () => {
     mount();
-    expect(screen.getByTestId('viewer')).toBeTruthy();
     expect(screen.getByTestId('document-chat-panel')).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('doc-chat-usage').textContent).toContain('1,200'));
     expect(screen.getByText(/claude-x/)).toBeTruthy();
@@ -220,42 +219,6 @@ describe('the panel', () => {
     expect(useDocumentChatStore.getState().highlight?.page).toBe(7);
     await waitFor(() => expect(screen.getByTestId('doc-chat-usage').textContent).toContain('1,500'));
     vi.unstubAllGlobals();
-  });
-
-  it('collapses with Alt+A and opens again', () => {
-    mount();
-    expect(screen.queryByTestId('document-chat-panel')).toBeTruthy();
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', altKey: true }));
-    });
-    expect(screen.queryByTestId('document-chat-panel')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Open the document chat/ }));
-    expect(screen.queryByTestId('document-chat-panel')).toBeTruthy();
-  });
-
-  it('is resizable with the keyboard and remembers the width', () => {
-    vi.stubGlobal('innerWidth', 1440);
-    mount();
-    const handle = screen.getByRole('separator');
-    const before = Number(handle.getAttribute('aria-valuenow'));
-    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
-    expect(Number(handle.getAttribute('aria-valuenow'))).toBeGreaterThan(before);
-    expect(Number(localStorage.getItem('oe_doc_chat_width_v1'))).toBeGreaterThan(before);
-  });
-
-  it('covers the whole screen on a small display', () => {
-    setViewport(true);
-    mount();
-    expect(screen.getByTestId('document-chat-panel').className).toContain('fixed inset-0');
-    expect(screen.queryByRole('separator')).toBeNull();
-  });
-
-  it('does not reopen over the screen on a phone, leaving the open button reachable', () => {
-    localStorage.setItem('oe_doc_chat_open_v1', '1');
-    setViewport(true);
-    mount({ floating: true });
-    expect(screen.queryByTestId('document-chat-panel')).toBeNull();
-    expect(screen.getByRole('button', { name: /open the document chat/i })).toBeTruthy();
   });
 
   it('offers the prompts of its kind and sends one on click', async () => {
@@ -345,10 +308,60 @@ describe('chat history and new chat', () => {
   });
 });
 
-describe('docChatMaxWidth', () => {
-  it('leaves the drawing most of a 1440 px window', async () => {
-    const { docChatMaxWidth } = await import('../DocumentChatPanel');
-    expect(docChatMaxWidth(1440)).toBe(432);
-    expect(docChatMaxWidth(800)).toBe(360);
+describe('the page side: a thin wrapper of the global chat', () => {
+  function mountPanel(props: Partial<React.ComponentProps<typeof DocumentChatPanel>> = {}) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = (p: Partial<React.ComponentProps<typeof DocumentChatPanel>>) => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <DocumentChatPanel document={PDF} {...p}>
+            <div data-testid="viewer">viewer</div>
+          </DocumentChatPanel>
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const view = render(ui(props));
+    return { ...view, rerenderWith: (p: Partial<React.ComponentProps<typeof DocumentChatPanel>>) => view.rerender(ui(p)) };
+  }
+
+  beforeEach(() => {
+    useFloatingChatStore.setState({ isOpen: false });
+    useChatPageContextStore.setState({ context: null, owner: null });
+  });
+
+  it('renders the page, no chat of its own, and registers the document as the chat context', () => {
+    const { unmount } = mountPanel();
+    expect(screen.getByTestId('viewer')).toBeTruthy();
+    expect(screen.queryByTestId('document-chat-panel')).toBeNull();
+    const ctx = useChatPageContextStore.getState().context;
+    expect(ctx?.module).toBe('pdf_takeoff');
+    expect(ctx?.title).toBe('Yard plan');
+    expect(ctx?.document).toMatchObject({ kind: 'pdf', id: 'doc-1', page: 2 });
+    unmount();
+    expect(useChatPageContextStore.getState().context).toBeNull();
+  });
+
+  it('opens and closes the global dock from the page button, and reports a close from the dock', () => {
+    const onOpenChange = vi.fn();
+    const { rerenderWith } = mountPanel({ open: false, onOpenChange });
+    expect(useFloatingChatStore.getState().isOpen).toBe(false);
+    rerenderWith({ open: true, onOpenChange });
+    expect(useFloatingChatStore.getState().isOpen).toBe(true);
+    act(() => useFloatingChatStore.getState().close());
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('never closes a dock the person opened elsewhere just by mounting with its button off', () => {
+    useFloatingChatStore.setState({ isOpen: true });
+    mountPanel({ open: false, onOpenChange: vi.fn() });
+    expect(useFloatingChatStore.getState().isOpen).toBe(true);
+  });
+
+  it('passes the live state of the page with the module in every message', () => {
+    mountPanel({ getState: () => ({ unit: 'm', measurements_on_page: 4 }) });
+    const ctx = buildDocumentClientContext(PDF, { route: '/takeoff', projectId: null, actions: [] });
+    expect(ctx.module).toBe('pdf_takeoff');
+    const page = useChatPageContextStore.getState().context;
+    expect(page?.getState?.()).toEqual({ unit: 'm', measurements_on_page: 4 });
   });
 });

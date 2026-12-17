@@ -27,3 +27,25 @@ export function readDwgChatOpen(): boolean {
     return false;
   }
 }
+
+/** What the DWG takeoff shows right now, for the global chat: units, layers, selection, measurements. */
+export function dwgChatState(opts: {
+  units: string | null | undefined;
+  layers: readonly string[];
+  visibleLayers: ReadonlySet<string>;
+  selected: readonly { type: string; layer: string }[];
+  annotations: readonly { measurement_value: number | null; linked_boq_position_id: string | null }[];
+}): Record<string, unknown> {
+  const measured = opts.annotations.filter((a) => a.measurement_value != null);
+  const hidden = opts.layers.filter((name) => opts.visibleLayers.size > 0 && !opts.visibleLayers.has(name));
+  return {
+    units: opts.units ?? 'unknown',
+    layers_total: opts.layers.length,
+    layers_hidden: hidden,
+    selected_count: opts.selected.length,
+    selected_types: [...new Set(opts.selected.map((e) => e.type))],
+    selected_layers: [...new Set(opts.selected.map((e) => e.layer))],
+    measurements_total: measured.length,
+    measurements_linked_to_boq: measured.filter((a) => Boolean(a.linked_boq_position_id)).length,
+  };
+}

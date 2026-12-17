@@ -39,6 +39,7 @@ from app.modules.erp_chat.context_providers import (
     ResolvedDocument,
     project_settings,
     render_document_block,
+    render_module_block,
     resolve_document,
 )
 from app.modules.erp_chat.models import ChatMessage, ChatSession, ChatTurnFeedback
@@ -310,6 +311,9 @@ class _TurnContext:
     route: str | None = None
     locale: str | None = None
     actions: tuple[str, ...] = ()
+    # Module page and its live state as the browser reports them: hints for the prompt.
+    module: str | None = None
+    page_state: dict[str, Any] | None = None
     project_region: str | None = None
     measurement_system: str | None = None
     # The open document, only when the person may open it and it belongs to ``project_id``.
@@ -553,6 +557,8 @@ class ERPChatService:
             route=client.route if client else None,
             locale=request.locale,
             actions=tuple(client.actions) if client else (),
+            module=client.module if client else None,
+            page_state=client.state if client else None,
         )
         candidate = (client.project_id if client else None) or request.project_id
         resolved_doc: ResolvedDocument | None = None
@@ -595,6 +601,8 @@ class ERPChatService:
             route=dropped.route,
             locale=dropped.locale,
             actions=dropped.actions,
+            module=dropped.module,
+            page_state=dropped.page_state,
             project_region=settings.region,
             measurement_system=settings.measurement_system,
             document=resolved_doc,
@@ -663,6 +671,7 @@ class ERPChatService:
                     if turn.document is not None and turn.document_ctx is not None
                     else None
                 ),
+                module_lines=render_module_block(turn.module, turn.page_state),
             )
             context_block += await self._company_block()
             self._system_prompt = SYSTEM_PROMPT + context_block

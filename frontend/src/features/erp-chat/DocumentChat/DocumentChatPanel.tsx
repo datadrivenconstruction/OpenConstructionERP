@@ -2,36 +2,24 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { fmtNumber } from '@/shared/lib/formatters';
 import {
-  useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import { Download, MessageSquare, PanelRightClose, Plus, Send, Settings2, Sparkles, Square, Undo2, X } from 'lucide-react';
+import { Download, Plus, Send, Settings2, Square, Undo2, X } from 'lucide-react';
 import { AiAssistantSettings } from '@/features/takeoff/ai/AiAssistantSettings';
 import { useToastStore } from '@/stores/useToastStore';
 import { AiKeyMissingNotice, isAiKeyMissingError } from '@/shared/ui/ai/AiKeyMissingNotice';
 import { ActionProposalCard } from '../actions/ActionProposalCard';
 import { useLiveChatActions } from '../actions/useChatActions';
-import {
-  DOCK_FULL_WIDTH_BELOW,
-  DOCK_MAX_WIDTH,
-  DOCK_MIN_WIDTH,
-  clampDockWidth,
-  isApplePlatform,
-  isDockShortcut,
-  isEditableElement,
-  useIsMobileViewport,
-  widthFromDrag,
-  widthFromKey,
-} from '../useFloatingChat';
+import { moduleForDocumentKind, useRegisterChatPageContext } from '../chatPageContext';
+import { useFloatingChatStore } from '../useFloatingChat';
 import { ChatHistoryMenu } from './ChatHistoryMenu';
 import { workingStep } from './chatSteps';
 import { docChatHtml } from './docChatMarkdown';
@@ -40,29 +28,6 @@ import { suggestedPrompts } from './suggestedPrompts';
 import type { ChatUsage, Citation, DocChatMessage, DocumentRef } from './types';
 import { historyOf, useDocumentChat } from './useDocumentChat';
 import { useDocumentChatStore } from './useDocumentChatStore';
-
-const WIDTH_KEY = 'oe_doc_chat_width_v1';
-const OPEN_KEY = 'oe_doc_chat_open_v1';
-const DEFAULT_WIDTH = 360;
-
-/** The drawing beside the chat keeps priority: the panel never takes more than 30% of the window. */
-export function docChatMaxWidth(viewportWidth: number): number {
-  return Math.min(DOCK_MAX_WIDTH, Math.max(DOCK_MIN_WIDTH, Math.floor(viewportWidth * 0.3)));
-}
-
-/** The chat width the person last dragged to, clamped. */
-export function readDocChatWidth(): number {
-  return readWidth();
-}
-
-function readWidth(): number {
-  try {
-    const raw = Number(localStorage.getItem(WIDTH_KEY));
-    return clampDockWidth(Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_WIDTH);
-  } catch {
-    return DEFAULT_WIDTH;
-  }
-}
 
 /** Short label of where a citation points: `p. 3`, an element id or a cell. */
 export function citationLabel(c: Citation, t: (key: string, o: { defaultValue: string; page?: number }) => string): string {
@@ -188,43 +153,20 @@ function MessageView({
   );
 }
 
-export interface DocumentChatPanelProps {
-  /** The open document; the chat is bound to its kind, id and version. */
+export interface DocumentChatBodyProps {
+  /** The open document; the conversation is bound to its kind, id and version. */
   document: DocumentRef;
-  /** The document viewer. Left of the chat. Omit to render only the chat beside a layout you already have. */
-  children?: ReactNode;
   /** Called when a citation is clicked, after it was published to the viewer through the store. */
   onCitationClick?: (citation: Citation) => void;
-  defaultOpen?: boolean;
-  className?: string;
-  /**
-   * Dock over the right edge of the page instead of sitting in a layout. This is the
-   * one-line mount for a page that has its own layout: the chat appears beside it
-   * and a slim tab on the edge opens it again.
-   */
-  floating?: boolean;
-  /** Controlled open state, for a page that has its own button for the chat. */
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
 
 /**
- * One chat panel for every document type: the document on the left, the chat
- * on the right, collapsible with Alt+A, resizable by dragging or with the
- * arrow keys, full screen on a small display. Same header (model and usage),
- * same composer, same suggested prompts everywhere; only the prompts differ
- * per kind of document.
+ * The conversation about one document, shown inside the global chat dock:
+ * toolbar (new chat, history, settings, export), usage, transcript with
+ * citations and proposals, the module's starter prompts and the composer.
+ * History is found again by (kind, id, version), so each entity keeps its own.
  */
-export function DocumentChatPanel({
-  document: doc,
-  children,
-  onCitationClick,
-  defaultOpen = true,
-  className,
-  floating = false,
-  open: openProp,
-  onOpenChange,
-}: DocumentChatPanelProps) {
+export function DocumentChatBody({ document: doc, onCitationClick }: DocumentChatBodyProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const addToast = useToastStore((s) => s.addToast);
@@ -232,87 +174,24 @@ export function DocumentChatPanel({
     useDocumentChat(doc);
   const history = useMemo(() => historyOf(sessions, version, sessionId), [sessions, version, sessionId]);
   const setHighlight = useDocumentChatStore((s) => s.setHighlight);
-  const fullScreen = useIsMobileViewport(DOCK_FULL_WIDTH_BELOW);
   const [configOpen, setConfigOpen] = useState(false);
-  const [openState, setOpenState] = useState<boolean>(() => {
-    try {
-      const stored = localStorage.getItem(OPEN_KEY);
-      // A remembered 'open' must not cover a phone screen on arrival.
-      if (fullScreen && stored === '1') return false;
-      return stored === null ? defaultOpen : stored === '1';
-    } catch {
-      return defaultOpen;
-    }
-  });
-  const open = openProp ?? openState;
-  const openRef = useRef(open);
-  openRef.current = open;
-  const [width, setWidth] = useState<number>(readWidth);
   const [draft, setDraft] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
-  const rtl = typeof document !== 'undefined' && window.document.dir === 'rtl';
-
-  const toggle = useCallback(() => {
-    const next = !openRef.current;
-    if (openProp === undefined) {
-      setOpenState(next);
-      try {
-        localStorage.setItem(OPEN_KEY, next ? '1' : '0');
-      } catch {
-        /* storage is optional */
-      }
-    }
-    onOpenChange?.(next);
-  }, [openProp, onOpenChange]);
-
-  // Alt+A, the same shortcut as the assistant dock.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const typingInField = isEditableElement(window.document.activeElement);
-      if (isDockShortcut(e, { applePlatform: isApplePlatform(), typingInField })) {
-        e.preventDefault();
-        toggle();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [toggle]);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const el = listRef.current;
     if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight });
-  }, [messages, open]);
+  }, [messages]);
 
-  const saveWidth = (w: number) => {
-    setWidth(w);
-    try {
-      localStorage.setItem(WIDTH_KEY, String(w));
-    } catch {
-      /* storage is optional */
-    }
-  };
-  const maxWidth = docChatMaxWidth(window.innerWidth);
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    dragRef.current = { startX: e.clientX, startWidth: width };
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const drag = dragRef.current;
-    if (!drag) return;
-    setWidth(widthFromDrag({ startWidth: drag.startWidth, startX: drag.startX, currentX: e.clientX, rtl, maxWidth }));
-  };
-  const onPointerUp = () => {
-    if (dragRef.current) saveWidth(width);
-    dragRef.current = null;
-  };
-  const onHandleKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const next = widthFromKey(e.key, { width, maxWidth, rtl });
-    if (next !== null) {
-      e.preventDefault();
-      saveWidth(next);
-    }
-  };
+  // A prompt staged elsewhere ("Ask AI about this element") lands in the composer for review, never sent.
+  const pendingPrompt = useFloatingChatStore((s) => s.pendingPrompt);
+  useEffect(() => {
+    if (!pendingPrompt) return;
+    setDraft(pendingPrompt);
+    useFloatingChatStore.getState().clearPendingPrompt();
+    composerRef.current?.focus();
+  }, [pendingPrompt]);
 
   const onCitation = (c: Citation) => {
     setHighlight(c);
@@ -342,66 +221,31 @@ export function DocumentChatPanel({
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       submit();
-    } else if (e.key === 'Escape') {
-      if (isStreaming) stop();
-      else if (fullScreen) toggle();
+    } else if (e.key === 'Escape' && isStreaming) {
+      stop();
     }
   };
 
   const prompts = suggestedPrompts(doc.kind);
-  const title = doc.title || t(`document_chat.kind.${doc.kind}`, { defaultValue: doc.kind });
 
-  const aside = open ? (
-    <aside
+  return (
+    <section
       aria-label={t('document_chat.title', { defaultValue: 'Document chat' })}
       data-testid="document-chat-panel"
-      className={
-        fullScreen
-          ? 'fixed inset-0 z-50 flex flex-col bg-surface-primary'
-          : floating
-            ? 'fixed inset-y-0 end-0 z-50 flex flex-col border-s border-border-light bg-surface-primary shadow-xl'
-            : 'relative flex min-h-0 shrink-0 flex-col border-s border-border-light bg-surface-primary'
-      }
-      style={fullScreen ? undefined : { width: Math.min(width, docChatMaxWidth(window.innerWidth)) }}
+      data-document-kind={doc.kind}
+      className="flex min-h-0 flex-1 flex-col"
     >
-      {!fullScreen && (
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={t('document_chat.resize', { defaultValue: 'Resize the chat' })}
-          aria-valuemin={DOCK_MIN_WIDTH}
-          aria-valuemax={maxWidth}
-          aria-valuenow={width}
-          tabIndex={0}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onKeyDown={onHandleKey}
-          className="absolute inset-y-0 start-0 z-10 w-1.5 -translate-x-1/2 cursor-col-resize hover:bg-oe-blue/40 focus-visible:bg-oe-blue/60 focus-visible:outline-none"
-        />
-      )}
-      <header className="flex items-center gap-2 border-b border-violet-500/20 bg-gradient-to-r from-violet-500/10 via-fuchsia-500/5 to-transparent px-3 py-2">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white shadow-sm" aria-hidden>
-          <Sparkles size={15} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-content-primary">
-            <span className="rounded bg-violet-600 px-1 py-px text-2xs font-semibold uppercase tracking-wide text-white">
-              {t('document_chat.ai_badge', { defaultValue: 'AI' })}
-            </span>
-            <span className="truncate">{title}</span>
-          </p>
-          <p className="truncate text-2xs text-content-tertiary">
-            {t('document_chat.subtitle', { defaultValue: 'Ask the AI about this drawing: quantities, areas, notes' })}
-          </p>
-        </div>
+      <div className="flex items-center gap-1 border-b border-border-light px-3 py-1.5">
+        <p className="min-w-0 flex-1 truncate text-2xs text-content-tertiary">
+          {t('document_chat.subtitle', { defaultValue: 'Ask the AI about this drawing: quantities, areas, notes' })}
+        </p>
         <button
           type="button"
           onClick={() => void newChat()}
           disabled={isStreaming || messages.length === 0}
           aria-label={t('document_chat.new_chat', { defaultValue: 'New chat' })}
           title={t('document_chat.new_chat', { defaultValue: 'New chat' })}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1.5 text-xs font-medium text-oe-blue hover:bg-surface-secondary disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-oe-blue hover:bg-surface-secondary disabled:opacity-40"
           data-testid="document-chat-new"
         >
           <Plus size={14} />
@@ -428,17 +272,7 @@ export function DocumentChatPanel({
         >
           <Download size={16} />
         </button>
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={t('document_chat.collapse', { defaultValue: 'Collapse the chat' })}
-          aria-keyshortcuts="Alt+A"
-          title={`${t('document_chat.collapse', { defaultValue: 'Collapse the chat' })} (Alt+A)`}
-          className="rounded-md p-1.5 text-content-secondary hover:bg-surface-secondary"
-        >
-          <PanelRightClose size={16} />
-        </button>
-      </header>
+      </div>
       {usage && (
         <div className="border-b border-border-light px-3 py-0.5 opacity-70 hover:opacity-100">
           <UsageMeter usage={usage} />
@@ -494,7 +328,7 @@ export function DocumentChatPanel({
       </div>
 
       <footer className="border-t border-border-light px-3 py-2">
-        <div className="mb-2 flex flex-wrap gap-1">
+        <div className="mb-2 flex flex-wrap gap-1" data-testid="document-chat-prompts">
           {prompts.map((p) => (
             <button
               key={p.key}
@@ -509,6 +343,7 @@ export function DocumentChatPanel({
         </div>
         <div className="flex items-end gap-2">
           <textarea
+            ref={composerRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onComposerKey}
@@ -539,31 +374,88 @@ export function DocumentChatPanel({
           )}
         </div>
       </footer>
-    </aside>
-  ) : openProp !== undefined ? null : (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={t('document_chat.open', { defaultValue: 'Open the document chat' })}
-      aria-keyshortcuts="Alt+A"
-      title={`${t('document_chat.open', { defaultValue: 'Open the document chat' })} (Alt+A)`}
-      className={
-        floating
-          ? 'fixed end-0 top-1/2 z-50 flex -translate-y-1/2 items-center rounded-s-md border border-e-0 border-border-light bg-surface-primary px-1.5 py-3 text-oe-blue shadow-md hover:bg-surface-secondary'
-          : 'flex shrink-0 items-start border-s border-border-light bg-surface-primary px-1.5 py-3 text-oe-blue hover:bg-surface-secondary'
-      }
-    >
-      <MessageSquare size={18} />
-    </button>
+    </section>
   );
+}
 
-  if (children === undefined) return <div className={className}>{aside}</div>;
-  return (
-    <div className={`flex min-h-0 w-full ${className ?? ''}`} data-testid="document-chat-layout">
-      <div className="min-w-0 flex-1">{children}</div>
-      {aside}
-    </div>
-  );
+export interface DocumentChatPanelProps {
+  /** The open document; the global chat binds its conversation to it while this is mounted. */
+  document: DocumentRef;
+  /** The page content; rendered as is, the chat docks beside the whole page. */
+  children?: ReactNode;
+  /** Called when a citation is clicked, after it was published to the viewer through the store. */
+  onCitationClick?: (citation: Citation) => void;
+  /** Open the global chat when the page mounts. */
+  defaultOpen?: boolean;
+  className?: string;
+  /** Kept for existing callers; the global chat decides how it docks. */
+  floating?: boolean;
+  /** Controlled open state of the global chat, for a page that has its own chat button. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** Live state of the page, read when a message is sent. */
+  getState?: () => Record<string, unknown>;
+}
+
+/**
+ * The page side of the one global chat: registers the open document as the
+ * chat's page context (module, entity, live state) and maps the page's own
+ * chat button to the global dock. The conversation itself lives in the dock.
+ */
+export function DocumentChatPanel({
+  document: doc,
+  children,
+  onCitationClick,
+  defaultOpen = false,
+  className,
+  open,
+  onOpenChange,
+  getState,
+}: DocumentChatPanelProps) {
+  useRegisterChatPageContext({
+    module: moduleForDocumentKind(doc.kind),
+    title: doc.title,
+    document: doc,
+    getState,
+    onCitationClick,
+  });
+  useGlobalChatOpen(open, onOpenChange, defaultOpen);
+  if (children === undefined) return null;
+  return <div className={`flex min-h-0 w-full ${className ?? ''}`} data-testid="document-chat-layout">{children}</div>;
+}
+
+/**
+ * Mirror a page's chat toggle onto the global dock and back. Only changes are
+ * pushed, so mounting a page with the toggle off never closes a dock the
+ * person opened elsewhere.
+ */
+export function useGlobalChatOpen(open: boolean | undefined, onOpenChange: ((open: boolean) => void) | undefined, defaultOpen = false): void {
+  const isOpen = useFloatingChatStore((s) => s.isOpen);
+  const prevOpen = useRef<boolean | undefined>(undefined);
+  const onChange = useRef(onOpenChange);
+  onChange.current = onOpenChange;
+
+  useEffect(() => {
+    const before = prevOpen.current;
+    prevOpen.current = open;
+    const store = useFloatingChatStore.getState();
+    if (open === undefined) {
+      if (before === undefined && defaultOpen && !store.isOpen) store.open();
+      return;
+    }
+    if (open === before) return;
+    if (open && !store.isOpen) store.open();
+    else if (!open && before !== undefined && store.isOpen) store.close();
+    // defaultOpen is read on mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const prevDock = useRef(isOpen);
+  useEffect(() => {
+    if (prevDock.current === isOpen) return;
+    prevDock.current = isOpen;
+    if (open !== undefined && open !== isOpen) onChange.current?.(isOpen);
+  }, [isOpen, open]);
 }
 
 export default DocumentChatPanel;

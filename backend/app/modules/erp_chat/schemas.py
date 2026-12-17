@@ -16,6 +16,12 @@ MAX_ROUTE_LENGTH = 200
 #: Palette action ids the browser can run, e.g. "boq.new" or "nav./finance".
 _ACTION_ID = re.compile(r"[a-z0-9][a-z0-9._/:-]{0,63}")
 MAX_CLIENT_ACTIONS = 120
+#: Module slug a page registers with the chat, e.g. "pdf_takeoff".
+_MODULE_SLUG = re.compile(r"[a-z][a-z0-9_]{0,39}")
+#: Live page state: key count, list length and text length are capped, nested values dropped.
+MAX_STATE_KEYS = 16
+MAX_STATE_LIST = 25
+MAX_STATE_TEXT = 200
 
 #: The kinds of document a chat can be bound to; each has a context provider.
 DOCUMENT_KINDS: tuple[str, ...] = ("pdf", "dwg", "bim", "boq", "document", "bid_package", "change_order")
@@ -64,6 +70,29 @@ class ChatDocumentContext(BaseModel):
         return {k: v for k, v in keep.items() if isinstance(v, str | int | float | bool)} or None
 
 
+def page_state(value: Any) -> dict[str, Any]:
+    """A page's live state cut to small scalars and short string lists; anything else is dropped."""
+    if not isinstance(value, dict):
+        return {}
+    out: dict[str, Any] = {}
+    for key, item in value.items():
+        if len(out) >= MAX_STATE_KEYS:
+            break
+        if not isinstance(key, str) or not _MODULE_SLUG.fullmatch(key):
+            continue
+        if isinstance(item, bool) or (isinstance(item, int | float) and item == item and abs(item) != float("inf")):
+            out[key] = item
+        elif isinstance(item, str) and item.strip():
+            out[key] = item.strip()[:MAX_STATE_TEXT]
+        elif isinstance(item, list):
+            items = [
+                str(v)[:MAX_STATE_TEXT] for v in item if isinstance(v, str | int | float) and not isinstance(v, bool)
+            ][:MAX_STATE_LIST]
+            if items:
+                out[key] = items
+    return out
+
+
 class ChatClientContext(BaseModel):
     """Where the person is in the app when they send a message.
 
@@ -83,6 +112,23 @@ class ChatClientContext(BaseModel):
     document: ChatDocumentContext | None = Field(
         default=None, description="The document open beside the chat, when there is one."
     )
+    module: str | None = Field(default=None, description="Module page the chat is open on, e.g. 'pdf_takeoff'.")
+    state: dict[str, Any] = Field(
+        default_factory=dict,
+        description="What the page shows now (layers, selection, totals): scalars and short lists only.",
+    )
+
+    @field_validator("module", mode="before")
+    @classmethod
+    def _module_slug(cls, value: Any) -> str | None:
+        if not isinstance(value, str) or not _MODULE_SLUG.fullmatch(value.strip()):
+            return None
+        return value.strip()
+
+    @field_validator("state", mode="before")
+    @classmethod
+    def _small_state(cls, value: Any) -> dict[str, Any]:
+        return page_state(value)
 
     @field_validator("document", mode="before")
     @classmethod

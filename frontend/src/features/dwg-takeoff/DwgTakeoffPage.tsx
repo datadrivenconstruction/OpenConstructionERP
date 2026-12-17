@@ -142,8 +142,8 @@ import {
 } from './lib/auto-quantify';
 import { exportQuantifyToExcel } from './lib/dwg-quantify-export';
 import { annotationRealValue, annotationTotals, exportUnitLabel, quantifyTotals } from './lib/takeoff-totals';
-import { DocumentChatPanel, docChatMaxWidth, readDocChatWidth } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
-import { DWG_CHAT_OPEN_KEY, dwgChatDock, readDwgChatOpen } from './lib/dwgChatDock';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { DWG_CHAT_OPEN_KEY, dwgChatDock, dwgChatState, readDwgChatOpen } from './lib/dwgChatDock';
 import { conversionErrorText } from './lib/conversion-error';
 import { ConverterReleaseNotice } from '@/shared/ui/ConverterReleaseNotice';
 import { ConversionStages } from '@/shared/ui/ConversionStages';
@@ -981,9 +981,11 @@ export function DwgTakeoffPage() {
     setWorkspaceWidth(row.clientWidth);
     workspaceObserver.current = ro;
   }, []);
+  // The global chat docks beside the page and the row shrinks with it, so the chat takes
+  // no width inside the row: the layers panel still gives way below 60% for the drawing.
   const chatDock = dwgChatDock({
     workspace: workspaceWidth,
-    chat: Math.min(readDocChatWidth(), docChatMaxWidth(typeof window === 'undefined' ? 1440 : window.innerWidth)),
+    chat: 0,
     panelOpen: true,
     chatOpen: showChat,
   });
@@ -5084,11 +5086,23 @@ export function DwgTakeoffPage() {
         )}
         {selectedDrawingId && (
           <DocumentChatPanel
-            document={{ kind: 'dwg', id: selectedDrawingId }}
+            document={{
+              kind: 'dwg',
+              id: selectedDrawingId,
+              title: selectedDrawingFromList?.name || selectedDrawingFromList?.filename || undefined,
+              selection: [...selectedEntityIds].slice(0, 50),
+            }}
             open={showChat}
             onOpenChange={setShowChat}
-            floating={chatDock.floatChat}
-            className={clsx('min-h-0', showChat && 'flex')}
+            getState={() =>
+              dwgChatState({
+                units: knownUnits,
+                layers: layers.map((l) => l.name),
+                visibleLayers,
+                selected: selectedEntities,
+                annotations,
+              })
+            }
           />
         )}
       </div>
