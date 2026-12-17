@@ -48,6 +48,7 @@ export interface ScaleAutoDetectProps {
   onHighlight?: (box: Box | null) => void;
   /** The AI read strip is open elsewhere (viewer toolbar): do not paint a second one. */
   hideAiRead?: boolean;
+  measurementSystem?: 'metric' | 'imperial';
   /** Optional extra classes for the outer container so the host can position
    *  the widget within its toolbar/sidebar. */
   className?: string;
@@ -114,6 +115,7 @@ export function ScaleAutoDetect({
   onCalibrateManually,
   onHighlight,
   hideAiRead = false,
+  measurementSystem,
 }: ScaleAutoDetectProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<DetectState>({ status: 'loading' });
@@ -202,6 +204,7 @@ export function ScaleAutoDetect({
         onCheckDimension={onCheckDimension}
         onCalibrateManually={onCalibrateManually}
         onHighlight={onHighlight}
+        measurementSystem={measurementSystem}
         className={className}
       />
       {fallbackToServer && serverFound}
