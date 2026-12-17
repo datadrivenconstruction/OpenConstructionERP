@@ -110,7 +110,8 @@ import {
   USER_MARKUP_LAYER,
 } from './api';
 import { layersToRequest, seedVisibleLayerNames } from './lib/layer-seed';
-import { linkQuantity } from './lib/link-quantity';
+import { linkQuantity, linkUnitSystem } from './lib/link-quantity';
+import { projectUnitSystem } from '@/features/projects/ProjectUnitSystemCard';
 import { defaultSection, rememberSection, rememberedSection } from './lib/link-section';
 import { AnnotationLinkedBadge } from './AnnotationLinkedBadge';
 import { Undo2, Redo2, Target, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose, Sparkles } from 'lucide-react';
@@ -129,7 +130,7 @@ import {
 } from './components/DxfViewer';
 import { aggregateEntities } from './lib/group-aggregation';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
-import { effectiveLayout, layoutNames, sceneEntities } from './lib/dxf-renderer';
+import { effectiveLayout, layoutNames, normalizeSheets, sceneEntities } from './lib/dxf-renderer';
 import { expandBlockReferences, groupBlockDefinitions } from './lib/blocks';
 import { findTextMatches, type DwgTextMatch } from './lib/dwg-textsearch';
 import {
@@ -688,6 +689,13 @@ export function DwgTakeoffPage() {
   });
   const projectId = activeProjectId || projects[0]?.id || '';
   useApplyProjectUnits(projectId);
+  // Same cache entry as useApplyProjectUnits; the link dialog follows the project's units.
+  const { data: activeProject } = useQuery({
+    queryKey: ['project', projectId],
+    queryFn: () => projectsApi.get(projectId),
+    enabled: !!projectId,
+    staleTime: 60_000,
+  });
   // The default above turns a failed request into an empty array, so this must
   // require the query to have SUCCEEDED before it calls the account empty.
   // Otherwise an unreachable backend renders "Create a project first" to
@@ -1060,6 +1068,7 @@ export function DwgTakeoffPage() {
         selectedDrawingId!,
         requestedLayers.length > 0 ? requestedLayers : undefined,
       ),
+    select: normalizeSheets,
     enabled: !!selectedDrawingId,
   });
 
@@ -1133,6 +1142,7 @@ export function DwgTakeoffPage() {
     liveDrawing?.latest_version?.units ??
     selectedDrawingFromList?.units ??
     null;
+  const linkSystem = linkUnitSystem(projectUnitSystem(activeProject), knownUnits, q.system);
   /** Largest extent of the loaded entities, in raw drawing units. Used only
    *  for the units guess; ``0`` while entities are still loading. */
   const entitiesMaxDim = useMemo(() => {
@@ -2753,8 +2763,8 @@ export function DwgTakeoffPage() {
   /** An entity's quantity as the link dialog shows it and the BOQ stores it. */
   const linkMeasurementFor = useCallback((entity: DxfEntity) => {
     const m = extractEntityMeasurement(entity, effectiveScale);
-    return m ? linkQuantity(m.value, m.unit, m.kind, q.system) : null;
-  }, [effectiveScale, q.system]);
+    return m ? linkQuantity(m.value, m.unit, m.kind, linkSystem) : null;
+  }, [effectiveScale, linkSystem]);
 
   /** Open the picker for the currently-selected DWG entity. */
   const handleOpenLinkToBoq = useCallback(async (entityId: string) => {
@@ -3257,7 +3267,7 @@ export function DwgTakeoffPage() {
         },
       };
       if (quantity > 0) {
-        patch['quantity'] = linkQuantity(quantity, unit, prefersArea ? 'area' : 'length', q.system).stored;
+        patch['quantity'] = linkQuantity(quantity, unit, prefersArea ? 'area' : 'length', linkSystem).stored;
         patch['unit'] = unit;
       }
       await boqApi.updatePosition(position.id, patch);
@@ -3283,7 +3293,7 @@ export function DwgTakeoffPage() {
     selectedEntityIds,
     selectedEntities,
     effectiveScale,
-    q.system,
+    linkSystem,
     queryClient,
     addToast,
     t,

@@ -35,13 +35,22 @@ def test_the_preview_draws_model_space_linework_and_skips_block_definitions() ->
     assert 'stroke="#ff0000"' in svg
 
 
+def test_the_preview_reads_model_space_under_any_spelling_and_untagged_rows() -> None:
+    dwg_model = {**_line(0.0), "layout": "*MODEL_SPACE"}
+    untagged = {k: v for k, v in _line(5.0).items() if k != "layout"}
+    null_tag = {**_line(7.0), "layout": None}
+    sheet = {**_line(9.0), "layout": "*Paper_Space"}
+    svg = dxf_processor.svg_thumbnail_from_entities([dwg_model, untagged, null_tag, sheet])
+    assert svg.count("<polyline") == 3
+
+
 def test_an_empty_drawing_still_gets_a_valid_preview() -> None:
     assert dxf_processor.svg_thumbnail_from_entities([]).startswith("<svg")
 
 
 def test_a_large_drawing_never_reaches_the_ezdxf_renderer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     many = [_line(float(i)) for i in range(dxf_processor.THUMBNAIL_RENDER_MAX_ENTITIES + 1)]
-    monkeypatch.setattr(dxf_processor, "parse_dxf", lambda _p: {"entities": many})
+    monkeypatch.setattr(dxf_processor, "parse_dxf", lambda _p, _progress=None: {"entities": many})
 
     def slow_render(_p: str) -> str:
         raise AssertionError("the ezdxf renderer must not run for a large drawing")

@@ -37,6 +37,12 @@ from typing import Any
 # name for it, "*Model_Space" is the DWG block-table record name the DDC
 # export carries.
 MODEL_SPACE_NAMES = frozenset({"Model", "*Model_Space"})
+_MODEL_SPACE_ALIASES = frozenset({"model", "*model_space", "model_space", "modelspace", "*modelspace"})
+
+
+def is_model_space_layout(layout: object) -> bool:
+    """True for an entity tag that means model space, whatever the exporter's spelling or case."""
+    return isinstance(layout, str) and layout.strip().lower() in _MODEL_SPACE_ALIASES
 
 
 def _iter_coordinates(geometry: dict[str, Any]) -> list[tuple[Any, Any]]:
@@ -139,7 +145,9 @@ def model_space_names_present(entities: list[dict[str, Any]]) -> set[str]:
     caller should fall back to every layout.
     """
     return {
-        layout for entity in entities if isinstance(layout := entity.get("layout"), str) and layout in MODEL_SPACE_NAMES
+        layout
+        for entity in entities
+        if isinstance(layout := entity.get("layout"), str) and is_model_space_layout(layout)
     }
 
 

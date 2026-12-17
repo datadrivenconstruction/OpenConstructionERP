@@ -53,6 +53,52 @@ export function isLayerVisible(entity: DxfEntity, visibleLayers: ReadonlySet<str
   return !entity.host_layer || visibleLayers.has(entity.host_layer);
 }
 
+const MODEL_SPACE_ALIASES = new Set(['model', '*model_space', 'model_space', 'modelspace', '*modelspace']);
+
+/** Whether a sheet name means model space; exporters disagree on spelling and case. */
+export function isModelSpaceName(name: string | null | undefined): boolean {
+  return !!name && MODEL_SPACE_ALIASES.has(name.trim().toLowerCase());
+}
+
+/**
+ * Files every sheet-less entity and every model-space alias under one model
+ * space name, so stray rows (no layout, `*MODEL_SPACE`, `MODEL`) are drawn and
+ * counted with the plan instead of being filtered out of every sheet.
+ *
+ * The name kept is the one the file already uses (`Model`, then
+ * `*Model_Space`, then any other alias), so calibration keys stay stable. A
+ * list where no entity names any sheet is returned as is: it has one implied
+ * sheet already. Definition members (`block`) are never touched.
+ */
+export function normalizeSheets<T extends DxfEntity>(entities: T[]): T[] {
+  let model: string | null = null;
+  let hasSheet = false;
+  let needsWork = false;
+  for (const e of entities) {
+    if (e.block) continue;
+    const l = e.layout;
+    if (!l) {
+      needsWork = true;
+      continue;
+    }
+    hasSheet = true;
+    if (!isModelSpaceName(l)) continue;
+    if (model === null || l === 'Model' || (l === '*Model_Space' && model !== 'Model')) {
+      if (model !== null && model !== l) needsWork = true;
+      model = l;
+    } else if (l !== model) {
+      needsWork = true;
+    }
+  }
+  if (!hasSheet || !needsWork) return entities;
+  const target = model ?? 'Model';
+  return entities.map((e) => {
+    if (e.block) return e;
+    if (!e.layout || (e.layout !== target && isModelSpaceName(e.layout))) return { ...e, layout: target };
+    return e;
+  });
+}
+
 /**
  * Sheet names present in an entity list, model space first and the rest
  * alphabetical - the order the sheet strip shows them in, so "the first sheet"
@@ -69,8 +115,8 @@ export function layoutNames(entities: DxfEntity[]): string[] {
   }
   if (set.size === 0) return [];
   return Array.from(set).sort((a, b) => {
-    const aIsModel = a === 'Model' || a === '*Model_Space';
-    const bIsModel = b === 'Model' || b === '*Model_Space';
+    const aIsModel = isModelSpaceName(a);
+    const bIsModel = isModelSpaceName(b);
     if (aIsModel && !bIsModel) return -1;
     if (!aIsModel && bIsModel) return 1;
     return a.localeCompare(b);
