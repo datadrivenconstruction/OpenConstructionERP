@@ -515,6 +515,7 @@ const resource = {
     "tendering.mirror_col_median": "Median",
     "tendering.mirror_other_currency": "other currency ({{cur}})",
     "tendering.mirror_missing_row": "Lines without a price",
+    "tendering.leveling.subtitle_median": "Normalise competing bids onto the reference BOQ. A line a bidder left unpriced is filled with the median rate the other bids gave that line (else the estimate rate), so a short quote cannot win on price.",
     "price_index.p0151.import": "Import Stats SA P0151.1 (South Africa CPAP)",
     "price_index.p0151.hint": "Upload the release file from Stats SA. Table 1 becomes one series per work group, with the Stats SA acknowledgement.",
     "price_index.p0151.done": "{{series}} work group series, {{created}} new and {{updated}} revised values",
