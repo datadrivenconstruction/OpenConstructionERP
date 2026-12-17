@@ -3267,5 +3267,15 @@
       "fail": "Berekende kolom {column} heeft geen formule",
       "suggestion": "Voer de formule in of wijzig het kolomtype"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Post {ordinal}: hoeveelheidsfactor {factor} ligt buiten het bereik 0 tot 10",
+      "suggestion": "Voer een factor groter dan 0 en hoogstens 10 in"
+    },
+    "no_reason": {
+      "fail": "Post {ordinal}: hoeveelheidsfactor {factor} heeft geen toelichting",
+      "suggestion": "Voeg een notitie toe met de reden: snijverlies, opbulking, overlappingen of overbraak"
+    }
   }
 }

@@ -3267,5 +3267,15 @@
       "fail": "Position {ordinal} is not numbered chapter.item (such as 1.1 or 2.3.1)",
       "suggestion": "Number each priced line by its chapter and item, the way a DQE lists its prices, for example 2.3"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Position {ordinal}: quantity factor {factor} is outside the range 0 to 10",
+      "suggestion": "Enter a factor greater than 0 and at most 10"
+    },
+    "no_reason": {
+      "fail": "Position {ordinal}: quantity factor {factor} has no reason note",
+      "suggestion": "Add a note saying why, for example waste, bulking, laps or overbreak"
+    }
   }
 }

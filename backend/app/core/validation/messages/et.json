@@ -3267,5 +3267,15 @@
       "fail": "Arvutatud veerul {column} puudub valem",
       "suggestion": "Sisestage valem või muutke veeru tüüpi"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Rida {ordinal}: koguse koefitsient {factor} on väljaspool vahemikku 0 kuni 10",
+      "suggestion": "Sisestage koefitsient, mis on suurem kui 0 ja kuni 10"
+    },
+    "no_reason": {
+      "fail": "Rida {ordinal}: koguse koefitsiendil {factor} puudub põhjendus",
+      "suggestion": "Lisage märkus põhjusega: jäägid, kobestumine, ülekatted või ülemurdmine"
+    }
   }
 }

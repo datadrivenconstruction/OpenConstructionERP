@@ -168,6 +168,8 @@ from app.modules.boq.schemas import (
     BOQFromTemplateRequest,
     BOQListByProjectsRequest,
     BOQListItem,
+    BOQQuantityFactorResult,
+    BOQQuantityFactorUpdate,
     BOQResponse,
     BOQRevisionLineage,
     BOQStatisticsResponse,
@@ -2448,6 +2450,27 @@ async def update_position(
     return await _position_to_response_with_links(service, position)
 
 
+@router.put(
+    "/boqs/{boq_id}/quantity-factor/",
+    response_model=BOQQuantityFactorResult,
+    summary="Set the bill's default quantity factor",
+    dependencies=[Depends(RequirePermission("boq.update"))],
+)
+async def set_boq_quantity_factor(
+    boq_id: uuid.UUID,
+    data: BOQQuantityFactorUpdate,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: BOQService = Depends(_get_service),
+) -> BOQQuantityFactorResult:
+    """Set or clear the default factor; lines with a net quantity are re-priced."""
+    await _verify_boq_owner(session, boq_id, user_id, payload)
+    repriced = await service.set_boq_quantity_factor(boq_id, data.quantity_factor)
+    value = None if data.quantity_factor is None else format(data.quantity_factor.normalize(), "f")
+    return BOQQuantityFactorResult(quantity_factor=value, repriced=repriced)
+
+
 # ── v3.12.0 Stream A - bulk update & per-field restore ─────────────────────
 
 
@@ -4289,6 +4312,9 @@ async def _run_import_validation(
                 "description": pos.description,
                 "unit": pos.unit,
                 "quantity": float(pos.quantity),
+                "net_quantity": getattr(pos, "net_quantity", None),
+                "quantity_factor": getattr(pos, "quantity_factor", None),
+                "quantity_factor_note": getattr(pos, "quantity_factor_note", None),
                 "unit_rate": float(pos.unit_rate),
                 "total": float(pos.total),
                 "classification": pos.classification,
@@ -4495,6 +4521,9 @@ async def validate_boq(
             # floats here so rule numeric comparisons are unchanged (the
             # exact value still round-trips in the API response).
             "quantity": float(pos.quantity),
+            "net_quantity": getattr(pos, "net_quantity", None),
+            "quantity_factor": getattr(pos, "quantity_factor", None),
+            "quantity_factor_note": getattr(pos, "quantity_factor_note", None),
             "unit_rate": float(pos.unit_rate),
             "total": float(pos.total),
             "classification": pos.classification,

@@ -160,6 +160,8 @@ export interface SectionGroupContext {
   onAddPosition: (sectionId?: string) => void;
   /** Issue #136 — create a section nested under this one (sub-section). */
   onAddSubSection?: (parentSectionId: string) => void;
+  /** Open the section's default quantity factor dialog. */
+  onSetSectionFactor?: (sectionId: string) => void;
   currencySymbol: string;
   currencyCode?: string;
   locale?: string;
@@ -460,6 +462,25 @@ export function SectionFullWidthRenderer(params: ICellRendererParams) {
       })()}
 
       <SectionImageButton {...params} />
+
+      {data.quantity_factor != null && String(data.quantity_factor) !== '' && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!readOnly) ctx.onSetSectionFactor?.(data.id);
+          }}
+          className="shrink-0 h-5 flex items-center px-1.5 rounded text-2xs font-semibold tabular-nums
+                     bg-oe-blue-subtle text-oe-blue-text hover:bg-oe-blue hover:text-white transition-colors"
+          title={t('boq.qty_factor_section_chip', {
+            defaultValue: 'Section default factor {{factor}}: lines here without their own factor use it',
+            factor: String(data.quantity_factor),
+          })}
+          data-testid="section-qty-factor"
+        >
+          x{String(data.quantity_factor)}
+        </button>
+      )}
 
       <div className="flex-1" />
 

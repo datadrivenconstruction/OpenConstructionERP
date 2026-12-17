@@ -3267,5 +3267,15 @@
       "fail": "Cột tính toán {column} chưa có công thức",
       "suggestion": "Nhập công thức hoặc đổi kiểu cột"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Hạng mục {ordinal}: hệ số khối lượng {factor} nằm ngoài khoảng 0 đến 10",
+      "suggestion": "Nhập hệ số lớn hơn 0 và tối đa 10"
+    },
+    "no_reason": {
+      "fail": "Hạng mục {ordinal}: hệ số khối lượng {factor} chưa có ghi chú lý do",
+      "suggestion": "Thêm ghi chú lý do, ví dụ hao hụt, độ nở rời, chồng mí hoặc đào vượt"
+    }
   }
 }

@@ -3267,5 +3267,15 @@
       "fail": "La columna calculada {column} no tiene fórmula",
       "suggestion": "Introduzca la fórmula o cambie el tipo de columna"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Partida {ordinal}: el factor de cantidad {factor} está fuera del rango 0 a 10",
+      "suggestion": "Introduzca un factor mayor que 0 y como máximo 10"
+    },
+    "no_reason": {
+      "fail": "Partida {ordinal}: el factor de cantidad {factor} no tiene nota justificativa",
+      "suggestion": "Añada una nota con el motivo: desperdicio, esponjamiento, solapes o sobreexcavación"
+    }
   }
 }

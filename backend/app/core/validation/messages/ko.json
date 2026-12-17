@@ -3267,5 +3267,15 @@
       "fail": "계산 열 {column}에 수식이 없습니다",
       "suggestion": "수식을 입력하거나 열 유형을 변경하세요"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "항목 {ordinal}: 수량 계수 {factor}이(가) 0~10 범위를 벗어났습니다",
+      "suggestion": "0보다 크고 10 이하인 계수를 입력하세요"
+    },
+    "no_reason": {
+      "fail": "항목 {ordinal}: 수량 계수 {factor}에 사유 메모가 없습니다",
+      "suggestion": "할증, 토량 변화, 겹침, 여굴 등 사유를 메모로 추가하세요"
+    }
   }
 }

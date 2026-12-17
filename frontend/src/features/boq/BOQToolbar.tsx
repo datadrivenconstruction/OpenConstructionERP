@@ -69,6 +69,7 @@ import {
   FileSearch,
   FileUp,
   Download,
+  Percent,
 } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
@@ -152,6 +153,9 @@ export interface BOQToolbarProps {
   onCycleResourceSplit?: () => void;
   // Per-BOQ named variables ($GFA, $LABOR_RATE, …)
   onManageVariables?: () => void;
+  /** The bill's default quantity factor, and the action that edits it. */
+  defaultQuantityFactor?: string | null;
+  onSetDefaultQuantityFactor?: () => void;
   // Renumber positions (gap-of-10 scheme)
   onRenumber?: () => void;
   /** Open the dialog that sets a level per row and rebuilds sections. */
@@ -267,6 +271,8 @@ export function BOQToolbar({
   onCycleResourceSplit,
   customColumnCount,
   onManageVariables,
+  defaultQuantityFactor,
+  onSetDefaultQuantityFactor,
   onRenumber,
   onStructure,
   onRecurringLines,
@@ -711,6 +717,22 @@ export function BOQToolbar({
               title={t('boq.manage_variables', { defaultValue: 'Manage Variables' })}
               onClick={onManageVariables}
               testId="boq-manage-variables-button"
+            />
+          )}
+          {onSetDefaultQuantityFactor && !readOnly && (
+            <IconBtn
+              icon={<Percent size={16} />}
+              title={
+                defaultQuantityFactor
+                  ? t('boq.qty_factor_boq_default_set', {
+                      defaultValue: 'Default quantity factor: {{factor}} (bill default)',
+                      factor: defaultQuantityFactor,
+                    })
+                  : t('boq.qty_factor_boq_default', { defaultValue: 'Default quantity factor for the bill' })
+              }
+              onClick={onSetDefaultQuantityFactor}
+              active={!!defaultQuantityFactor}
+              testId="boq-default-qty-factor-button"
             />
           )}
           {onRenumber && !readOnly && (

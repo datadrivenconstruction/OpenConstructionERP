@@ -3267,5 +3267,15 @@
       "fail": "{column} hesaplanmış sütununun formülü yok",
       "suggestion": "Formülü girin veya sütun türünü değiştirin"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Poz {ordinal}: {factor} miktar katsayısı 0 ile 10 aralığının dışında",
+      "suggestion": "0'dan büyük ve en fazla 10 olan bir katsayı girin"
+    },
+    "no_reason": {
+      "fail": "Poz {ordinal}: {factor} miktar katsayısının gerekçesi yok",
+      "suggestion": "Nedenini belirten bir not ekleyin: fire, kabarma, bindirme veya fazla kazı"
+    }
   }
 }

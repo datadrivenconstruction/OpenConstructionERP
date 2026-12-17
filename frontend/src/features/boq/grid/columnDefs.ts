@@ -27,6 +27,7 @@ import {
   type FormulaVariable,
 } from './formula';
 import type { Position } from '../api';
+import { parseFactorInput, type EffectiveFactor } from './quantityFactor';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { reuseNumberFormat } from '@/shared/lib/money';
 
@@ -144,6 +145,10 @@ export interface BOQColumnContext {
    * from. The references travel on the grid context (`drawingRefs`).
    */
   showDrawingRefs?: boolean;
+  /** Show the "Net qty" and "Factor" columns (on by default when any line has a factor other than 1). */
+  showQuantityFactor?: boolean;
+  /** Effective quantity factor of a row and its source (position, section, bill, default). */
+  quantityFactorOf?: (row: Record<string, unknown>) => EffectiveFactor | null;
   /**
    * ── Imperial-units display seam (Issue #285).
    * Carries the measurement-system-aware quantity API (built once by
@@ -841,6 +846,80 @@ export function getColumnDefs(context: BOQColumnContext): ColDef[] {
       // `!p-0`: the quartz cell padding (a theme rule) outranks a plain `p-0`
       // and would leave the 28px column 0px for its buttons.
       cellClass: '!p-0',
+    },
+    {
+      headerName: t('boq.net_quantity', { defaultValue: 'Net qty' }),
+      field: 'net_quantity',
+      width: 100,
+      hide: !context.showQuantityFactor,
+      editable: (params) => !params.data?._isSection && !params.data?._isFooter && !params.data?._isResource,
+      valueParser: (params) => {
+        const raw = String(params.newValue ?? '').trim();
+        if (raw === '') return null;
+        const val = typeof params.newValue === 'number' ? params.newValue : parseDecimalInput(raw);
+        if (val === null || !isFinite(val) || val < 0) return params.oldValue;
+        // Same display-unit seam as Qty (Issue #285): typed in the displayed unit, stored metric.
+        const unit = (params.data?.unit as string | undefined) ?? '';
+        return String(context.displayQuantity ? context.displayQuantity.toMetric(val, unit) : val);
+      },
+      valueFormatter: (params) => {
+        if (params.value === null || params.value === undefined || params.value === '') return '';
+        const unit = (params.data?.unit as string | undefined) ?? '';
+        const metric = Number(params.value);
+        const shown = context.displayQuantity ? context.displayQuantity.convert(metric, unit).value : metric;
+        return context.fmt.format(shown);
+      },
+      tooltipValueGetter: () =>
+        t('boq.net_quantity_tooltip', {
+          defaultValue: 'Measured net quantity. Priced quantity = net quantity x factor.',
+        }),
+      cellClass: 'text-right tabular-nums text-xs !pr-2 !pl-2',
+      headerClass: 'ag-right-aligned-header',
+      type: 'numericColumn',
+    },
+    {
+      headerName: t('boq.quantity_factor', { defaultValue: 'Factor' }),
+      field: 'quantity_factor',
+      width: 80,
+      hide: !context.showQuantityFactor,
+      editable: (params) => !params.data?._isFooter && !params.data?._isResource,
+      valueParser: (params) => {
+        const parsed = parseFactorInput(params.newValue);
+        return parsed === undefined ? params.oldValue : parsed;
+      },
+      valueFormatter: (params) => {
+        if (params.value !== null && params.value !== undefined && params.value !== '') return String(params.value);
+        if (params.data?._isSection || params.data?.net_quantity == null) return '';
+        return context.quantityFactorOf?.(params.data as Record<string, unknown>)?.factor ?? '';
+      },
+      tooltipValueGetter: (params) => {
+        if (!params.data || params.data._isFooter || params.data._isResource) return undefined;
+        const eff = context.quantityFactorOf?.(params.data as Record<string, unknown>);
+        if (!eff) return undefined;
+        const source = t(`boq.quantity_factor_source_${eff.source}`, {
+          defaultValue:
+            eff.source === 'position'
+              ? 'set on this line'
+              : eff.source === 'section'
+                ? 'inherited from the section'
+                : eff.source === 'boq'
+                  ? 'bill default'
+                  : 'no factor',
+        });
+        const note = (params.data?.quantity_factor_note as string | null | undefined) ?? '';
+        const head = t('boq.quantity_factor_tooltip', {
+          defaultValue: 'Factor {{factor}} ({{source}}). Priced quantity = net quantity x factor.',
+          factor: eff.factor,
+          source,
+        });
+        return note ? `${head}\n${note}` : head;
+      },
+      cellClass: (params) => {
+        const own = params.value !== null && params.value !== undefined && params.value !== '';
+        return `text-right tabular-nums text-xs !pr-2 !pl-2${own ? '' : ' italic text-content-tertiary'}`;
+      },
+      headerClass: 'ag-right-aligned-header',
+      type: 'numericColumn',
     },
     {
       headerName: t('boq.quantity', { defaultValue: 'Qty' }),

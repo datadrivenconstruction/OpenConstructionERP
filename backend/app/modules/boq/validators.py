@@ -600,6 +600,54 @@ class PricingModeIsConsistent(ValidationRule):
         return results
 
 
+class QuantityFactorIsSound(ValidationRule):
+    """A quantity factor lies in (0, 10] and a factor other than 1 says why.
+
+    Out of range is an ERROR: a factor of 0 prices nothing and one above 10 is
+    a typo. A factor without a reason note is a WARNING, since waste or bulking
+    nobody can explain is the first thing a reviewer strikes out.
+    """
+
+    rule_id = "boq.quantity_factor.sound"
+    name = "Quantity factor is in range and explained"
+    standard = "universal"
+    severity = Severity.ERROR
+    category = RuleCategory.CONSISTENCY
+    description = "A position's quantity factor lies above 0 and at most 10, and a factor other than 1 has a reason."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        """One finding per line whose own factor is out of range or unexplained."""
+        from app.modules.boq.quantity_factor import ONE, factor_in_range, parse_factor
+
+        locale = _locale(context)
+        results: list[RuleResult] = []
+        for position in _leaf_positions(context):
+            factor = parse_factor(position.get("quantity_factor"))
+            if factor is None:
+                continue
+            if not factor_in_range(factor):
+                key, severity = "out_of_range", Severity.ERROR
+            elif factor != ONE and not str(position.get("quantity_factor_note") or "").strip():
+                key, severity = "no_reason", Severity.WARNING
+            else:
+                continue
+            params = {"ordinal": str(position.get("ordinal") or "?"), "factor": format(factor.normalize(), "f")}
+            results.append(
+                RuleResult(
+                    rule_id=self.rule_id,
+                    rule_name=self.name,
+                    severity=severity,
+                    category=self.category,
+                    passed=False,
+                    message=translate(f"boq_quantity_factor.{key}.fail", locale, **params),
+                    element_ref=str(position.get("id")) if position.get("id") else None,
+                    suggestion=translate(f"boq_quantity_factor.{key}.suggestion", locale),
+                    details={"check": key, "factor": params["factor"]},
+                )
+            )
+        return results
+
+
 class _FindingRule(ValidationRule):
     """A rule whose verdict comes from a pure ``check_*`` function; the message key is the rule id tail."""
 
@@ -1173,6 +1221,7 @@ _BOQ_RESOURCE_RULES: tuple[ValidationRule, ...] = (
     AlignedPriceNotInRate(),
     UnitRateNotRederivedFromUntrustedBuildup(),
     PricingModeIsConsistent(),
+    QuantityFactorIsSound(),
     TradeTemplateIsSound(),
     LayoutIsSound(),
     EmbeddedExportRoundingGap(),

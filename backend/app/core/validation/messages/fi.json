@@ -3267,5 +3267,15 @@
       "fail": "Lasketulla sarakkeella {column} ei ole kaavaa",
       "suggestion": "Syötä kaava tai vaihda sarakkeen tyyppi"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Nimike {ordinal}: määräkerroin {factor} on välin 0–10 ulkopuolella",
+      "suggestion": "Anna kerroin, joka on suurempi kuin 0 ja enintään 10"
+    },
+    "no_reason": {
+      "fail": "Nimike {ordinal}: määräkertoimelle {factor} ei ole perustelua",
+      "suggestion": "Lisää huomautus syystä: hukka, kuohkeutuminen, limitys tai ylilouhinta"
+    }
   }
 }

@@ -30413,6 +30413,7 @@
         "pricing_mode.py",
         "public.py",
         "quantity_baseline.py",
+        "quantity_factor.py",
         "quantity_formula.py",
         "quantity_history_models.py",
         "quote_tiers.py",
@@ -30624,6 +30625,24 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
+            },
+            {
+              "name": "net_quantity",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "quantity_factor",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "quantity_factor_note",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
             },
             {
               "name": "unit_rate",
@@ -31683,6 +31702,13 @@
           "request_schema": "PositionUpdate"
         },
         {
+          "method": "PUT",
+          "path": "/boqs/{boq_id}/quantity-factor/",
+          "handler": "set_boq_quantity_factor",
+          "response_model": "BOQQuantityFactorResult",
+          "request_schema": "BOQQuantityFactorUpdate"
+        },
+        {
           "method": "PATCH",
           "path": "/boqs/{boq_id}/positions/bulk-update/",
           "handler": "bulk_update_positions",
@@ -32530,6 +32556,20 @@
               "description": "Measured quantity"
             },
             {
+              "name": "net_quantity",
+              "type": "FiniteDecimal | None",
+              "description": "Measured net quantity"
+            },
+            {
+              "name": "quantity_factor",
+              "type": "FiniteDecimal | None",
+              "description": "Waste / bulking factor; None inherits section or bill default"
+            },
+            {
+              "name": "quantity_factor_note",
+              "type": "str | None"
+            },
+            {
               "name": "unit_rate",
               "type": "FiniteDecimal",
               "description": "Price per unit"
@@ -32673,6 +32713,18 @@
             {
               "name": "quantity",
               "type": "float | None"
+            },
+            {
+              "name": "net_quantity",
+              "type": "FiniteDecimal | None"
+            },
+            {
+              "name": "quantity_factor",
+              "type": "FiniteDecimal | None"
+            },
+            {
+              "name": "quantity_factor_note",
+              "type": "str | None"
             },
             {
               "name": "unit_rate",
@@ -32826,6 +32878,36 @@
           ]
         },
         {
+          "class_name": "BOQQuantityFactorUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Default quantity factor of a bill; null clears it.",
+          "fields": [
+            {
+              "name": "quantity_factor",
+              "type": "FiniteDecimal | None"
+            }
+          ]
+        },
+        {
+          "class_name": "BOQQuantityFactorResult",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Outcome of setting a bill's default quantity factor.",
+          "fields": [
+            {
+              "name": "quantity_factor",
+              "type": "str | None"
+            },
+            {
+              "name": "repriced",
+              "type": "int"
+            }
+          ]
+        },
+        {
           "class_name": "BulkPositionUpdate",
           "bases": [
             "BaseModel"
@@ -32840,7 +32922,7 @@
             {
               "name": "updates",
               "type": "dict[str, Any] | None",
-              "description": "Optional direct-set payload. Allowed keys: 'unit', 'classification', 'validation_status', 'source'. Other keys are rejected with 422."
+              "description": "Optional direct-set payload. Allowed keys: 'unit', 'classification', 'validation_status', 'source', 'quantity_factor', 'quantity_factor_note'. Other keys are rejected with 422."
             },
             {
               "name": "rate_factor",
@@ -33158,6 +33240,21 @@
             {
               "name": "quantity",
               "type": "Decimal"
+            },
+            {
+              "name": "net_quantity",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "quantity_factor",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "quantity_factor_note",
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "unit_rate",
@@ -364918,10 +365015,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 340,
+      "ts_files": 344,
       "css_files": 0,
-      "test_files": 164,
-      "total_files": 340
+      "test_files": 166,
+      "total_files": 344
     },
     {
       "name": "buyer-portal",
@@ -368917,13 +369014,13 @@
     "backend_modules": 274,
     "modules_with_manifests": 274,
     "total_models": 1043,
-    "total_columns": 12236,
+    "total_columns": 12239,
     "total_relationships": 266,
-    "total_routes": 5907,
-    "total_schemas": 5565,
-    "total_python_files": 4438,
+    "total_routes": 5908,
+    "total_schemas": 5567,
+    "total_python_files": 4439,
     "frontend_features": 265,
-    "frontend_ts_files": 5068,
+    "frontend_ts_files": 5072,
     "frontend_backend_mapped": 234
   },
   "frontend_backend_mapping": {

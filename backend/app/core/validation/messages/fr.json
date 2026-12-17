@@ -3267,5 +3267,15 @@
       "fail": "La colonne calculée {column} n'a pas de formule",
       "suggestion": "Saisissez la formule ou changez le type de colonne"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Poste {ordinal} : le coefficient de quantité {factor} est hors de la plage 0 à 10",
+      "suggestion": "Saisissez un coefficient supérieur à 0 et au plus 10"
+    },
+    "no_reason": {
+      "fail": "Poste {ordinal} : le coefficient de quantité {factor} n'a pas de justification",
+      "suggestion": "Ajoutez une note expliquant la raison : chutes, foisonnement, recouvrements ou hors-profil"
+    }
   }
 }

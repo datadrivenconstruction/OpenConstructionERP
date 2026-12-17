@@ -3267,5 +3267,15 @@
       "fail": "Coloana calculată {column} nu are formulă",
       "suggestion": "Introduceți formula sau schimbați tipul coloanei"
     }
+  },
+  "boq_quantity_factor": {
+    "out_of_range": {
+      "fail": "Poziția {ordinal}: factorul de cantitate {factor} este în afara intervalului 0–10",
+      "suggestion": "Introduceți un factor mai mare decât 0 și cel mult 10"
+    },
+    "no_reason": {
+      "fail": "Poziția {ordinal}: factorul de cantitate {factor} nu are justificare",
+      "suggestion": "Adăugați o notă cu motivul: pierderi, afânare, suprapuneri sau supraexcavare"
+    }
   }
 }

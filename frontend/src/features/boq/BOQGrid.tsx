@@ -62,6 +62,7 @@ import {
   LockOpen,
   FileText,
   ShieldCheck,
+  Percent,
 } from 'lucide-react';
 
 import {
@@ -83,6 +84,7 @@ import {
 import { getColumnDefs, getCustomColumnDefs } from './grid/columnDefs';
 import { useAppearanceStore } from '@/stores/useAppearanceStore';
 import { applyColumnPrefs, boqColumnPref, isMovableColumn } from './grid/columnPrefs';
+import { effectiveQuantityFactor, hasActiveQuantityFactor, type FactorRow } from './grid/quantityFactor';
 import { auditRowTooltip } from './grid/auditMarkers';
 import type { FormulaVariable } from './grid/formula';
 import {
@@ -501,6 +503,8 @@ export interface BOQGridProps {
    * Optional: when omitted the context-menu item is hidden.
    */
   onScaleSection?: (sectionId: string) => void;
+  /** Open the default quantity factor dialog of a section. */
+  onSetSectionFactor?: (sectionId: string) => void;
   /**
    * Open the position actuals panel: what the estimate said against what has
    * since been budgeted, committed, contracted, installed and issued from the
@@ -662,6 +666,8 @@ export interface BOQGridProps {
   onOpenCostAllocation?: (positionId: string) => void;
   /** Show the read-only drawing reference column. */
   showDrawingRefs?: boolean;
+  /** The bill's default quantity factor (`metadata.quantity_factor`). */
+  boqQuantityFactor?: string | null;
   /** Drawing references of the bill's positions, keyed by position id. */
   drawingRefs?: Map<string, import('./drawingRefsApi').PositionDrawingRefs>;
   onOpenDrawingRef?: (ref: import('./drawingRefsApi').DrawingRef) => void;
@@ -770,6 +776,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   onOpenAICopilot,
   onPriceAnalysis,
   onScaleSection,
+  onSetSectionFactor,
   onShowPositionActuals,
   onShowProcurementTrace,
   onShowMeasurement,
@@ -813,6 +820,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   costAllocations,
   onOpenCostAllocation,
   showDrawingRefs,
+  boqQuantityFactor = null,
   drawingRefs,
   onOpenDrawingRef,
   onCompareDrawingRef,
@@ -1536,6 +1544,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       onToggleSection,
       onAddPosition,
       onAddSubSection,
+      onSetSectionFactor,
       expandedPositions,
       onToggleResources: toggleResources,
       onRemoveResource: onRemoveResource ?? (() => {}),
@@ -1622,7 +1631,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       projectId: projectId ?? null,
       unitsSystem,
     }) as FullGridContext,
-    [descDensity, openTextEditor, expandedSectionTexts, toggleSectionText, currencySymbol, currencyCode, fxRates, onUpsertProjectFxRate, displayCurrency, onOpenFxRateSettings, locale, fmt, t, collapsedSections, onToggleSection, onAddPosition, onAddSubSection,
+    [descDensity, openTextEditor, expandedSectionTexts, toggleSectionText, currencySymbol, currencyCode, fxRates, onUpsertProjectFxRate, displayCurrency, onOpenFxRateSettings, locale, fmt, t, collapsedSections, onToggleSection, onAddPosition, onAddSubSection, onSetSectionFactor,
      expandedPositions, toggleResources, onRemoveResource, onUpdateResource, onUpdateResourceFields, onSetResourceBasis,
      onSaveResourceToCatalog, onSaveVariantHeaderToCatalog, onOpenCostDbForPosition, onOpenCatalogForPosition, onRepickResourceVariant,
      openVariantPickerSignal, openVariantPickerFor, clearOpenVariantPicker, openPositionVariantPicker, onUpdateVariantHeader,
@@ -1655,8 +1664,17 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   // nothing to rebuild, and a stable empty list keeps the memo quiet.
   const customColumnPositions = customColumns && customColumns.length > 0 ? positions : NO_POSITIONS;
   const columnPrefs = boqColumnPref.use();
+  const quantityFactorIndex = useMemo(() => {
+    const byId = new Map(positions.map((p) => [p.id, p as FactorRow]));
+    return {
+      show: hasActiveQuantityFactor(positions as FactorRow[], boqQuantityFactor),
+      of: (row: Record<string, unknown>) =>
+        typeof row.id === 'string' ? effectiveQuantityFactor(row as unknown as FactorRow, byId, boqQuantityFactor) : null,
+    };
+  }, [positions, boqQuantityFactor]);
+
   const columnDefs = useMemo(() => {
-    const defs = getColumnDefs({ currencySymbol, currencyCode, locale, fmt, t: tRef.current, displayCurrency: displayCurrency ?? null, showResourceSplit, showCostAllocation, showDrawingRefs, displayQuantity, maxOrdinalChars, normBase: normBase ?? null });
+    const defs = getColumnDefs({ currencySymbol, currencyCode, locale, fmt, t: tRef.current, displayCurrency: displayCurrency ?? null, showResourceSplit, showCostAllocation, showDrawingRefs, showQuantityFactor: quantityFactorIndex.show, quantityFactorOf: quantityFactorIndex.of, displayQuantity, maxOrdinalChars, normBase: normBase ?? null });
     // Override ordinal column with custom renderer
     const ordinalCol = defs.find((c) => c.field === 'ordinal');
     if (ordinalCol) {
@@ -1697,7 +1715,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
     // A locked bill: no column opens an editor and no row drags.
     if (readOnly) return placed.map((c) => ({ ...c, editable: false, rowDrag: false }));
     return placed;
-  }, [columnPrefs, currencySymbol, currencyCode, locale, fmt, i18n.language, customColumns, customColumnPositions, boqVariablesMap, displayCurrency, showResourceSplit, showCostAllocation, showDrawingRefs, displayQuantity, maxOrdinalChars, readOnly, normBase]);
+  }, [columnPrefs, currencySymbol, currencyCode, locale, fmt, i18n.language, customColumns, customColumnPositions, boqVariablesMap, displayCurrency, showResourceSplit, showCostAllocation, showDrawingRefs, quantityFactorIndex, displayQuantity, maxOrdinalChars, readOnly, normBase]);
 
   /* ── Calculated-column refresh on positions change ──────────────────
    * AG Grid re-runs `valueGetter` on every refresh; for cross-position
@@ -3915,6 +3933,12 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                   <CtxItem icon={<Link2 size={14}/>}
                     label={t('boq.reuse_code_action', { defaultValue: 'Reuse Existing Code…' })}
                     onClick={() => { onReuseCode(d.id as string); closeContextMenu(); }}
+                  />
+                )}
+                {onSetSectionFactor && (
+                  <CtxItem icon={<Percent size={14}/>}
+                    label={t('boq.qty_factor_section_default', { defaultValue: 'Default quantity factor for the section' })}
+                    onClick={() => { onSetSectionFactor(d.id as string); closeContextMenu(); }}
                   />
                 )}
                 {onScaleSection && (
