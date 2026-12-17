@@ -349,3 +349,84 @@ describe('carriers', () => {
     frame.remove();
   });
 });
+
+describe('the chat reads the ERP and opens its revision step', () => {
+  const ERP_OPEN: OpenMsg = { ...OPEN, erp: { read: ['estimate', 'revision'], create_revision: true } };
+  const ANSWER = {
+    estimate: { currency: 'EUR', total: 2040, draft_revision_id: DRAFT.revision_id, positions: [
+      { code: '01.001', name: 'Wall', unit: 'm2', qty: 25.5, rate: 80, amount: 2040, elements: ['L01/wall/1'] },
+      { code: '01.002', name: 'Slab', unit: 'm3', qty: 12.5, rate: null, amount: 0, elements: [] }] },
+    rules: [{ id: 'x', title: 'not offered', elements: [] }],
+    revision: { number: 2, status: 'published', approval: 'accepted' },
+  };
+
+  async function opened(over: Partial<HostHandlers>) {
+    const { port, sent, emit } = memoryPort();
+    connectBridge(port, handlers({ open: vi.fn(async () => ERP_OPEN), ...over }));
+    emit(READY);
+    await flush();
+    return { sent, emit };
+  }
+
+  it('open carries the offer, and a query is answered with only the topics offered and asked', async () => {
+    expect(checkMessage(ERP_OPEN, 'host')).toEqual([]);
+    const erp = vi.fn(async () => ANSWER);
+    const { sent, emit } = await opened({ erp });
+    const q = { bridge: 1, type: 'erp_query', request_id: 'q1', topics: ['estimate', 'rules'], draft_revision_id: DRAFT.revision_id };
+    expect(checkMessage(q, 'editor')).toEqual([]);
+    emit(q);
+    await flush();
+    expect(erp).toHaveBeenCalledWith({ topics: ['estimate'], draft_revision_id: DRAFT.revision_id });
+    const r = sent.at(-1)!;
+    expect(r).toEqual({ bridge: 1, type: 'erp_result', request_id: 'q1', ok: true, estimate: ANSWER.estimate });
+    expect(checkMessage(r, 'host')).toEqual([]);
+  });
+
+  it('a failing ERP or a topic not offered answers ok false', async () => {
+    const down = Object.assign(new Error('gone'), { status: 503 });
+    const { sent, emit } = await opened({ erp: vi.fn(async () => { throw down; }) });
+    emit({ bridge: 1, type: 'erp_query', request_id: 'q1', topics: ['revision'] });
+    emit({ bridge: 1, type: 'erp_query', request_id: 'q2', topics: ['rules'] });
+    await flush();
+    const byId = Object.fromEntries(sent.filter((m) => m.type === 'erp_result').map((m) => [(m as { request_id: string }).request_id, m]));
+    expect(byId.q1).toMatchObject({ ok: false, error: { code: 'unavailable', status: 503 } });
+    expect(byId.q2).toMatchObject({ ok: false, error: { code: 'unavailable' } });
+    for (const m of Object.values(byId)) expect(checkMessage(m, 'host')).toEqual([]);
+  });
+
+  it('create_revision runs the page step only when offered and editable', async () => {
+    const createRevision = vi.fn();
+    const { emit } = await opened({ createRevision });
+    emit({ bridge: 1, type: 'create_revision', draft_revision_id: DRAFT.revision_id });
+    expect(createRevision).toHaveBeenCalledWith(DRAFT.revision_id);
+
+    const view = vi.fn();
+    const v = memoryPort();
+    connectBridge(v.port, handlers({ open: vi.fn(async () => ({ ...ERP_OPEN, mode: 'view' as const })), createRevision: view }));
+    v.emit(READY);
+    await flush();
+    v.emit({ bridge: 1, type: 'create_revision' });
+    const plain = vi.fn();
+    const p = memoryPort();
+    connectBridge(p.port, handlers({ createRevision: plain }));
+    p.emit(READY);
+    await flush();
+    p.emit({ bridge: 1, type: 'create_revision' });
+    expect(view).not.toHaveBeenCalled();
+    expect(plain).not.toHaveBeenCalled();
+  });
+
+  it('ai_setup opens the ERP AI settings only while no AI is set up', async () => {
+    const aiSetup = vi.fn();
+    const { emit } = await opened({ aiSetup });
+    emit({ bridge: 1, type: 'ai_setup' });
+    expect(aiSetup).toHaveBeenCalledTimes(1);
+    const on = vi.fn();
+    const p = memoryPort();
+    connectBridge(p.port, handlers({ open: vi.fn(async () => ({ ...ERP_OPEN, ai: { available: true } })), aiSetup: on }));
+    p.emit(READY);
+    await flush();
+    p.emit({ bridge: 1, type: 'ai_setup' });
+    expect(on).not.toHaveBeenCalled();
+  });
+});

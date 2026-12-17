@@ -107143,6 +107143,7 @@
         "data_paths.py",
         "drafts_api.py",
         "editor_api.py",
+        "editor_erp.py",
         "element_context.py",
         "estimate.py",
         "estimate_api.py",
@@ -369507,7 +369508,7 @@
     "total_relationships": 266,
     "total_routes": 5912,
     "total_schemas": 5577,
-    "total_python_files": 4457,
+    "total_python_files": 4458,
     "frontend_features": 265,
     "frontend_ts_files": 5140,
     "frontend_backend_mapped": 234

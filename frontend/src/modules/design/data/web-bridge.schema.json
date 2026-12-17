@@ -45,6 +45,18 @@
     },
     {
       "$ref": "#/$defs/state"
+    },
+    {
+      "$ref": "#/$defs/erp_query"
+    },
+    {
+      "$ref": "#/$defs/erp_result"
+    },
+    {
+      "$ref": "#/$defs/create_revision"
+    },
+    {
+      "$ref": "#/$defs/ai_setup"
     }
   ],
   "$defs": {
@@ -403,6 +415,29 @@
               "type": "boolean"
             }
           }
+        },
+        "erp": {
+          "description": "What the ERP offers beside the chat (all optional; an older ERP sends none): read = the topics it answers to erp_query (the editor's AI reads them with a read-only tool, the chat shows the estimate); create_revision = it opens its revision step when the person presses 'Create revision' in the chat.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "read": {
+              "type": "array",
+              "maxItems": 3,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "estimate",
+                  "rules",
+                  "revision"
+                ]
+              }
+            },
+            "create_revision": {
+              "type": "boolean"
+            }
+          }
         }
       }
     },
@@ -622,7 +657,7 @@
           "$ref": "#/$defs/error"
         },
         "reply": {
-          "description": "chat and models: the host's reply envelope, handed to the editor as is.",
+          "description": "action chat or models: the host_bridge reply object ({bridge, text, tool_calls, usage, finish} or {bridge, error:{kind, message}}, or {bridge, models}). usage may carry cost (the ERP's price of the request, a number in its billing unit): the chat shows tokens and cost per answer only when usage is present.",
           "type": "object"
         }
       }
@@ -776,6 +811,236 @@
         },
         "redo": {
           "type": "boolean"
+        }
+      }
+    },
+    "erp_query": {
+      "description": "editor -> host: ask what the ERP holds about the project, for the topics open.erp.read lists. Sent at open and after an answer of the AI changed the model; the editor saves the draft first and names it in draft_revision_id so the ERP prices that draft. Answered by erp_result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bridge",
+        "type",
+        "request_id",
+        "topics"
+      ],
+      "properties": {
+        "bridge": {
+          "$ref": "#/$defs/bridge"
+        },
+        "type": {
+          "const": "erp_query"
+        },
+        "request_id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "topics": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "estimate",
+              "rules",
+              "revision"
+            ]
+          }
+        },
+        "draft_revision_id": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    },
+    "erp_result": {
+      "description": "host -> editor: answer to erp_query. Each topic asked is present when the ERP has it; one it cannot give is left out. The estimate lists at most 2000 positions (truncated: true when it has more); rule findings at most 500.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bridge",
+        "type",
+        "request_id",
+        "ok"
+      ],
+      "properties": {
+        "bridge": {
+          "$ref": "#/$defs/bridge"
+        },
+        "type": {
+          "const": "erp_result"
+        },
+        "request_id": {
+          "$ref": "#/$defs/request_id"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        },
+        "estimate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "total"
+          ],
+          "properties": {
+            "currency": {
+              "type": "string",
+              "maxLength": 8
+            },
+            "total": {
+              "type": "number"
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "draft_revision_id": {
+              "$ref": "#/$defs/uuid"
+            },
+            "positions": {
+              "type": "array",
+              "maxItems": 2000,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "amount"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "unit": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "qty": {
+                    "type": "number"
+                  },
+                  "rate": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "elements": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "rules": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "severity": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "status": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "elements": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              }
+            }
+          }
+        },
+        "revision": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "number": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "status": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "approval": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        }
+      }
+    },
+    "create_revision": {
+      "description": "editor -> host: the person pressed 'Create revision' in the chat (only when open.erp.create_revision). The draft is saved first; draft_revision_id names it. The ERP opens its own revision step (review, acceptance, estimate); the editor expects no answer.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bridge",
+        "type"
+      ],
+      "properties": {
+        "bridge": {
+          "$ref": "#/$defs/bridge"
+        },
+        "type": {
+          "const": "create_revision"
+        },
+        "draft_revision_id": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    },
+    "ai_setup": {
+      "description": "editor -> host: the person pressed 'Set up in ERP' in the chat; the ERP opens its AI settings. Sent only when open.ai.available is false.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bridge",
+        "type"
+      ],
+      "properties": {
+        "bridge": {
+          "$ref": "#/$defs/bridge"
+        },
+        "type": {
+          "const": "ai_setup"
         }
       }
     }

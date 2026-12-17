@@ -7,7 +7,7 @@
 import { API_BASE, ApiError, apiGet, apiPost, apiPut, apiDelete, fetchWithAuth } from '@/shared/lib/api';
 import { LINK_VERSION } from './api';
 import type { RevisionView } from './data/revisions';
-import type { AiReply } from './bridge/protocol';
+import type { AiReply, ErpAnswer, ErpTopic } from './bridge/protocol';
 
 const HEADERS = { 'X-DDC-Link': LINK_VERSION };
 const P = (id: string) => `/v1/design/projects/${id}`;
@@ -75,6 +75,13 @@ export const fetchAiChoice = () => apiGet<AiChoice>('/v1/design/ai-choice', { he
 /** One editor AI envelope (op chat or models) answered with the person's ERP AI settings. */
 export const designAiChat = (projectId: string, request: Record<string, unknown>) =>
   apiPost<AiReply>(`${P(projectId)}/ai/chat`, request, { headers: HEADERS });
+
+/** Topics the ERP answers to the editor's erp_query for this project now. */
+export const fetchEditorErp = (projectId: string) =>
+  apiGet<{ read: ErpTopic[] }>(`${P(projectId)}/editor/erp`, { headers: HEADERS });
+/** One erp_query, read-only: the draft priced when named, the estimate as it stands otherwise. */
+export const queryEditorErp = (projectId: string, q: { topics: ErpTopic[]; draft_revision_id?: string; locale: string }) =>
+  apiPost<ErpAnswer>(`${P(projectId)}/editor/erp/query`, q, { headers: HEADERS });
 
 export const putAiChoice = (c: { preferred_model: string | null; model: string | null }) =>
   apiPut<AiChoice>('/v1/design/ai-choice', c, { headers: HEADERS });
