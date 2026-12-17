@@ -49,9 +49,10 @@ script.
 
 from __future__ import annotations
 
+import re
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Final
 
@@ -408,6 +409,64 @@ def format_date(
     return transliterate_digits(text, _chosen_digits(country_code, digits))
 
 
+def sheet_date_pattern(country_code: str | None) -> str:
+    """The date pattern for a spreadsheet: the country's own, ISO when the country is unknown."""
+    code = (country_code or "").strip().upper()
+    if code not in COUNTRY_DEFAULTS:
+        return "YYYY-MM-DD"
+    return date_format_for_country(code)
+
+
+def excel_date_number_format(pattern: str) -> str:
+    """An Excel ``number_format`` for a ``DD``/``MM``/``YYYY`` pattern (``MM/DD/YYYY`` -> ``mm/dd/yyyy``)."""
+    return pattern.replace("YYYY", "yyyy").replace("MM", "mm").replace("DD", "dd")
+
+
+_EXCEL_EPOCH: Final = date(1899, 12, 30)
+_DATE_TEXT: Final = re.compile(r"^\s*(\d{1,4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,4})\.?\s*(?:[T ].*)?$")
+
+
+def parse_sheet_date(value: object, country_code: str | None = None) -> date | None:
+    """Read a date cell written by a spreadsheet app, or ``None`` when it is not a date.
+
+    Takes a date or datetime, an Excel serial number, ISO text and day/month/year
+    text with ``-``, ``.`` or ``/``. Year-first text is read as year, month, day.
+    For year-last text the country's date order decides; when a part is above 12
+    the order is unambiguous and wins over the country.
+    """
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        if not 1 <= value < 2958466:
+            return None
+        return _EXCEL_EPOCH + timedelta(days=int(value))
+    text = str(value).strip()
+    if text.isdigit() and len(text) <= 6:
+        return parse_sheet_date(int(text))
+    match = _DATE_TEXT.match(text)
+    if not match:
+        return None
+    first, second, third = (int(g) for g in match.groups())
+    try:
+        if len(match.group(1)) == 4:
+            return date(first, second, third)
+        if len(match.group(3)) != 4:
+            return None
+        month_first = sheet_date_pattern(country_code).startswith("MM")
+        if first > 12:
+            month_first = False
+        elif second > 12:
+            month_first = True
+        month, day = (first, second) if month_first else (second, first)
+        return date(third, month, day)
+    except ValueError:
+        return None
+
+
 #: Languages with no country row in ``COUNTRY_DEFAULTS``: the number pattern
 #: and date order their readers expect (CLDR conventions).
 _LANGUAGE_FORMATS: Final[dict[str, tuple[str, str]]] = {
@@ -480,6 +539,9 @@ __all__ = [
     "country_for_language",
     "date_format_for_country",
     "date_format_for_language",
+    "excel_date_number_format",
+    "parse_sheet_date",
+    "sheet_date_pattern",
     "digit_system_for_country",
     "document_country",
     "document_digits",

@@ -1808,6 +1808,8 @@ const resource = {
     "changeorders.document_title": "Change order",
     "changeorders.source_kind_design": "Design revision",
     "changeorders.source_hint_design": "Open the design revision this change order was raised from",
+    "changeorders.items_locked_review": "Line items can only be changed while the variation order is a draft; this one is under review.",
+    "changeorders.items_locked_closed": "Line items are fixed once the variation order is decided.",
     "letter_templates.company_template": "Company template and look",
     "property_dev.doc_templates.company_layouts_link": "Layouts and clauses of the other company documents",
     "users.roles.surveyor": "Surveyor",
@@ -5215,6 +5217,9 @@ const resource = {
     "costmodel.sync_pick_boq": "Bill of quantities",
     "costmodel.sync_cta": "Sync new items",
     "costmodel.sync_result_none": "Nothing to add: every item already has a budget line.",
+    "offers.markups.distribute": "Distribute markups into unit rates",
+    "offers.markups.distribute_hint": "Overheads, profit, contingency and other percentage markups are built into each line's unit rate, so the client sees no markup lines. The lines add up to the offer total exactly: pennies lost to rounding of unit rates go to the largest line with quantity 1 or a lump sum, otherwise to the largest line.",
+    "offers.markups.lines_hint": "Lines show your rates before markups; each markup prints as its own line.",
   }
 } as { translation: Record<string, string> };
 

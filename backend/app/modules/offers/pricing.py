@@ -107,6 +107,7 @@ def build_lines(
     markup_section_label: str = "",
     default_tax_rate: Decimal = ZERO,
     rounding_label: str = "Rounding",
+    estimate_net: Decimal | None = None,
 ) -> dict[str, Any]:
     """Price the offer lines the customer sees.
 
@@ -117,9 +118,16 @@ def build_lines(
     unit rates, ``lines`` as lines with their own customer-facing label, ``section`` as a section.
     Cost, direct cost and markup percentages never appear in the output.
 
+    ``estimate_net`` is the figure the printed lines must add up to; without it, the direct cost
+    of ``items`` plus ``markups``. A caller that passes items already at sale rates (markups
+    folded in per bucket by the bill) passes the bill's net here.
+
     Every printed unit rate is rounded to the currency's minor unit and every line total is
-    quantity x printed rate. When those rounded totals miss the estimate's net, the remainder is
-    printed as one explicit rounding line, so the offer net always equals the estimate net.
+    quantity x printed rate. The cents those roundings lose or gain are put on one line, so the
+    lines always add up to the estimate net exactly and the client sees no rounding line: the
+    largest priced line with quantity 1 or a lump sum takes them (rate and total stay consistent);
+    when there is none, the largest priced line takes them in its total and carries
+    ``rounding_adjustment``. Only an offer with no priced line at all gets a separate rounding line.
     """
     pres = presentation if presentation in MARKUP_PRESENTATIONS else "spread"
     direct = ZERO
@@ -198,11 +206,14 @@ def build_lines(
                 }
             )
 
-    estimate_net = direct + markup_total
+    if estimate_net is None:
+        estimate_net = direct + markup_total
     printed = sum(
         (dec(ln["total"]) for ln in lines if ln.get("kind") == "item" and ln.get("role") in COUNTED_ROLES), ZERO
     )
     remainder = quantize(estimate_net - printed, currency)
+    if remainder != 0 and _absorb(lines, remainder, currency):
+        remainder = ZERO
     if remainder != 0 and any(ln.get("kind") == "item" for ln in lines):
         lines.append(
             {
@@ -223,6 +234,30 @@ def build_lines(
             }
         )
     return {"lines": lines, "estimate_net": estimate_net, "direct_total": direct, "markup_total": markup_total}
+
+
+def _absorb(lines: list[dict[str, Any]], remainder: Decimal, currency: str) -> bool:
+    """Put a rounding remainder on one printed line (see :func:`build_lines`). False when none fits."""
+    candidates = [
+        (idx, ln)
+        for idx, ln in enumerate(lines)
+        if ln.get("kind") == "item"
+        and ln.get("role") in ("base", "lump_sum", "provisional_sum")
+        and not ln.get("by_others")
+        and dec(ln.get("total")) != 0
+    ]
+    if not candidates:
+        return False
+    exact = [(i, ln) for i, ln in candidates if ln["role"] == "lump_sum" or dec(ln.get("quantity")) == 1]
+    _idx, line = max(exact or candidates, key=lambda c: (abs(dec(c[1]["total"])), c[0]))
+    new_total = dec(line["total"]) + remainder
+    line["total"] = money_str(new_total, currency)
+    if exact:
+        if line["unit_rate"] != "":
+            line["unit_rate"] = money_str(new_total, currency)
+    else:
+        line["rounding_adjustment"] = money_str(remainder, currency)
+    return True
 
 
 # -- Totals ----------------------------------------------------------------------------------
@@ -362,6 +397,7 @@ def compose(
     tax_mode: str = "standard",
     tax_rate: Decimal = ZERO,
     instalments: Sequence[Mapping[str, Any]] = (),
+    estimate_net: Decimal | None = None,
 ) -> dict[str, Any]:
     """Lines, totals and resolved schedule of an offer in one pass: what an offer record stores."""
     rate = tax_rate if tax_mode == "standard" else ZERO
@@ -373,6 +409,7 @@ def compose(
         markup_section_label=markup_section_label,
         default_tax_rate=rate,
         rounding_label=rounding_label,
+        estimate_net=estimate_net,
     )
     summed = totals(built["lines"], currency=currency, tax_mode=tax_mode, estimate_net=built["estimate_net"])
     resolved = schedule(instalments, net=dec(summed["net"]), tax_total=dec(summed["tax_total"]), currency=currency)

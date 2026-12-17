@@ -207,11 +207,9 @@ describe('a viewer reads the approval the way an approver does', () => {
     // The approvals section and its action are on screen for the viewer too.
     expect(screen.getByText('Approvals')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start approval chain' })).toBeDisabled();
-    // Line items need an editor: the add button stays, disabled with its reason.
-    expect(screen.getByRole('button', { name: /Add Item/ })).toHaveAttribute(
-      'title',
-      'Only an editor, manager or administrator can do this.',
-    );
+    // A submitted order takes no new lines; the page says so instead of a dead button.
+    expect(screen.queryByRole('button', { name: /Add Item/ })).toBeNull();
+    expect(screen.getByTestId('co-items-locked')).toBeInTheDocument();
   });
 
   it('gives a manager the same controls, enabled', async () => {

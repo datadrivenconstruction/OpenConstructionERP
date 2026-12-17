@@ -35,6 +35,7 @@ from typing import Any
 
 from app.core.csv_safety import neutralise_formula
 from app.core.document_catalogue import is_rtl
+from app.core.regional_format import excel_date_number_format, format_date, parse_sheet_date, sheet_date_pattern
 from app.modules.tendering.xlsx_translations import xt
 
 __all__ = [
@@ -508,6 +509,7 @@ def render_bidder_xlsx(
     deadline: str,
     locale: str,
     exported_at: datetime | None = None,
+    country_code: str | None = None,
 ) -> bytes:
     """Write the bill a bidder prices: quantities in, unit prices to fill, no contractor rates.
 
@@ -519,6 +521,8 @@ def render_bidder_xlsx(
         deadline: The return date as text, ``""`` when the package has none.
         locale: A member of the workbook catalogue.
         exported_at: The moment printed in the header, now when omitted.
+        country_code: The project's country; its date order is used for every
+            date in the sheet, ISO when it is unknown.
 
     Returns:
         The xlsx bytes.
@@ -556,7 +560,8 @@ def render_bidder_xlsx(
     bid_date.fill = input_fill
     bid_date.protection = open_cell
     bid_date.border = frame
-    bid_date.number_format = "yyyy-mm-dd"
+    date_pattern = sheet_date_pattern(country_code)
+    bid_date.number_format = excel_date_number_format(date_pattern)
     instructions = ws.cell(row=2, column=1, value=xt(locale, "instructions"))
     instructions.font = Font(italic=True)
     instructions.alignment = Alignment(wrap_text=True, vertical="top")
@@ -637,10 +642,11 @@ def render_bidder_xlsx(
     ws.protection.formatRows = False
     ws.protection.formatCells = False
 
-    when = (exported_at or datetime.now(tz=UTC)).astimezone(UTC).date().isoformat()
+    when = format_date((exported_at or datetime.now(tz=UTC)).astimezone(UTC).date(), country_code, date_pattern)
     third = [f"{xt(locale, 'currency')}: {currency}"] if currency else []
     if deadline:
-        third.append(f"{xt(locale, 'return_by')}: {deadline}")
+        due = parse_sheet_date(deadline)
+        third.append(f"{xt(locale, 'return_by')}: {format_date(due, country_code, date_pattern) if due else deadline}")
     third.append(f"{xt(locale, 'date')}: {when}")
     details = [
         f"{xt(locale, 'project')}: {project_name}" if project_name else None,

@@ -853,6 +853,13 @@ async def _project_name_and_currency(session: SessionDep, project_id: uuid.UUID)
     return str(getattr(project, "name", "") or ""), (getattr(project, "currency", "") or "").strip().upper()
 
 
+async def _project_country(session: SessionDep, project_id: uuid.UUID) -> str | None:
+    from app.modules.projects.repository import ProjectRepository
+
+    project = await ProjectRepository(session).get_by_id(project_id)
+    return (getattr(project, "country_code", None) or None) if project else None
+
+
 @router.get("/packages/{package_id}/comparison/export/")
 async def export_bid_comparison_xlsx(
     package_id: uuid.UUID,
@@ -938,6 +945,7 @@ async def export_bill_for_bidders_xlsx(
     positions = exportable_positions(boq_data.positions)
     lines = bidder_lines(positions, _positions_in_scope(positions, getattr(package, "metadata_", None)))
     project_name, project_currency = await _project_name_and_currency(session, package.project_id)  # type: ignore[attr-defined]
+    project_country = await _project_country(session, package.project_id)  # type: ignore[attr-defined]
     deadline = getattr(package, "deadline", None)
     sheet_locale = resolve_xlsx_locale(locale, accept_language)
     data = await asyncio.to_thread(
@@ -948,6 +956,7 @@ async def export_bill_for_bidders_xlsx(
         currency=project_currency,
         deadline=str(deadline)[:10] if deadline else "",
         locale=sheet_locale,
+        country_code=project_country,
     )
     filename = f"{getattr(package, 'name', '') or 'tender'} - {xt(sheet_locale, 'bidder_title')}.xlsx"
     return StreamingResponse(

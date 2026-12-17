@@ -258,6 +258,8 @@ import {
   sectionOptions,
 } from '../../features/takeoff/lib/takeoff-create-position';
 import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-drift';
+import { linkOverwriteChanges, type LinkChange } from '../../features/takeoff/lib/takeoff-link-overwrite';
+import { useLinkOverwriteConfirm } from '../../features/takeoff/components/LinkOverwriteConfirm';
 import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff-replicate';
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
 import { TakeoffMaterialsMount } from '../../features/takeoff/materials/TakeoffMaterialsMount';
@@ -6437,7 +6439,10 @@ export default function TakeoffViewerModule({
    *  sides of the link (measurement.linked_boq_position_id +
    *  position.metadata.pdf_measurement_source).
    */
-  const handleLinkToPosition = useCallback(async (measurementId: string, position: Position, serverPush = true) => {
+  const { confirm: confirmLinkOverwrite, dialog: linkOverwriteDialog } = useLinkOverwriteConfirm();
+
+  // ``confirmOverwrite=false`` is for callers that already showed the old and new figures.
+  const handleLinkToPosition = useCallback(async (measurementId: string, position: Position, serverPush = true, confirmOverwrite = true) => {
     const measurement = measurements.find((m) => m.id === measurementId);
     if (!measurement) return;
 
@@ -6512,6 +6517,14 @@ export default function TakeoffViewerModule({
       const displayUnit = unitToWrite ?? positionUnit;
       const existingMeta = (position.metadata ?? {}) as Record<string, unknown>;
 
+      if (confirmOverwrite) {
+        const changes = linkOverwriteChanges(
+          { quantity: position.quantity, unit: position.unit },
+          { quantity: newQty, unit: unitToWrite ?? positionUnit },
+        );
+        if (!(await confirmLinkOverwrite(position.ordinal, changes))) return;
+      }
+
       await boqApi.updatePosition(position.id, {
         quantity: newQty,
         // Keep the position's own unit when it already has one, so its
@@ -6584,7 +6597,7 @@ export default function TakeoffViewerModule({
     } finally {
       setLinkingInProgress(false);
     }
-  }, [measurements, addToast, t, normalizeUnit, queryClient]);
+  }, [measurements, addToast, t, normalizeUnit, queryClient, confirmLinkOverwrite]);
 
   // "Bill differs from the drawing": a linked measurement changed after its
   // quantity went into the bill. Nothing re-pushes it (the position may have
@@ -6711,7 +6724,7 @@ export default function TakeoffViewerModule({
   const handleUpdateLinkedQuantity = useCallback(async () => {
     if (!selectedMeasurement || !selectedLinkedDrift) return;
     // The link path refreshes ['takeoff-linked-boq'], which clears the proposal.
-    await handleLinkToPosition(selectedMeasurement.id, selectedLinkedDrift.position, false);
+    await handleLinkToPosition(selectedMeasurement.id, selectedLinkedDrift.position, false, false);
   }, [selectedMeasurement, selectedLinkedDrift, handleLinkToPosition]);
 
   /** "Update from takeoff" on a ledger row, the link popover or the summary
@@ -6719,12 +6732,26 @@ export default function TakeoffViewerModule({
   const linkDriftById = linkSummary.driftById;
   const handleUpdateFromTakeoff = useCallback(
     async (measurementIds: string[]) => {
+      // One confirmation for the whole batch, listing every old -> new quantity.
+      const changes: LinkChange[] = [];
+      let count = 0;
+      for (const id of measurementIds) {
+        const d = linkDriftById.get(id);
+        if (!d) continue;
+        count += 1;
+        for (const c of linkOverwriteChanges(
+          { quantity: d.billQuantity, unit: d.unit },
+          { quantity: d.measuredQuantity, unit: d.unit },
+        )) changes.push({ ...c, ref: d.position.ordinal });
+      }
+      if (count === 0) return;
+      if (!(await confirmLinkOverwrite('', changes))) return;
       for (const id of measurementIds) {
         const drift = linkDriftById.get(id);
-        if (drift) await handleLinkToPosition(id, drift.position, false);
+        if (drift) await handleLinkToPosition(id, drift.position, false, false);
       }
     },
-    [linkDriftById, handleLinkToPosition],
+    [linkDriftById, handleLinkToPosition, confirmLinkOverwrite],
   );
 
   /** Default text for a position created from a measurement. */
@@ -8919,6 +8946,7 @@ export default function TakeoffViewerModule({
 
   return (
     <div className="relative flex flex-1 min-h-0 flex-col">
+      {linkOverwriteDialog}
       {symbolReview && (
         <SymbolReviewPanel
           review={symbolReview}

@@ -197,3 +197,52 @@ export function AcceptDialog({
     </div>
   );
 }
+
+type MarkupPresentation = Offer['markup_presentation'];
+
+/** Whether markups are folded into the unit prices (the client sees no markup line) or printed as lines. */
+export function MarkupPresentationField({
+  value,
+  readOnly,
+  onChange,
+}: {
+  value: MarkupPresentation;
+  readOnly: boolean;
+  onChange: (next: MarkupPresentation) => void;
+}) {
+  const { t } = useTranslation();
+  const spread = value === 'spread';
+  return (
+    <fieldset className="mt-3" disabled={readOnly}>
+      <label className="inline-flex items-center gap-2 text-sm font-medium">
+        <input
+          type="checkbox"
+          data-testid="offer-spread-markups"
+          checked={spread}
+          onChange={(e) => onChange(e.target.checked ? 'spread' : 'lines')}
+        />
+        {t('offers.markups.distribute', { defaultValue: 'Distribute markups into unit prices' })}
+      </label>
+      <p className="mt-1 text-xs text-content-tertiary" data-testid="offer-rounding-note">
+        {spread
+          ? t('offers.markups.distribute_hint', {
+              defaultValue:
+                'Overhead, profit, contingency and the other percentage markups are folded into each line\'s unit price, so the client sees no markup lines. The lines add up to the offer total exactly: the cents lost by rounding unit prices go to the largest line with quantity 1 or a lump sum, otherwise to the largest line.',
+            })
+          : t('offers.markups.lines_hint', {
+              defaultValue: 'Lines show your prices before markups; each markup prints as its own line.',
+            })}
+      </p>
+      {!spread && (
+        <div className="mt-2">
+          {(['lines', 'section'] as const).map((m) => (
+            <label key={m} className="mr-4 inline-flex items-center gap-1 text-sm">
+              <input type="radio" name="markup" checked={value === m} onChange={() => onChange(m)} />
+              {t(`offers.markups.${m}`, { defaultValue: m })}
+            </label>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}

@@ -63,6 +63,7 @@ import { boqDeepLink, changeOrderWriteback, FINANCE_BUDGETS_LINK } from '@/share
 import { matchesSearch } from '@/shared/lib/highlightMatch';
 import { ProvabilityGauge, EvidenceThreadPanel } from '@/features/claims-evidence';
 import { ApprovalTimeline } from './ApprovalTimeline';
+import { itemsAreEditable, itemsLockedReason } from './itemsGate';
 import { ChangeOrderAllocations, type CommitmentAllocation } from './ChangeOrderAllocations';
 import { ImpactSimulator, type SavedScenario } from './ImpactSimulator';
 import { changeOrderSource } from './changeOrderSource';
@@ -1753,7 +1754,18 @@ function DetailView({
     );
   }
 
-  const canEdit = order.status === 'draft' || order.status === 'submitted';
+  const canEdit = itemsAreEditable(order.status);
+  const lockedKind = itemsLockedReason(order.status);
+  const itemsLockedText =
+    lockedKind === 'under_review'
+      ? t('changeorders.items_locked_review', {
+          defaultValue: 'Line items can only be changed while the change order is a draft; this one is under review.',
+        })
+      : lockedKind
+        ? t('changeorders.items_locked_closed', {
+            defaultValue: 'Line items are fixed once the change order is decided.',
+          })
+        : null;
 
   return (
     <div>
@@ -2435,6 +2447,12 @@ function DetailView({
           </Button>
         )}
       </div>
+
+      {itemsLockedText && (
+        <p className="mb-3 text-xs text-content-tertiary" role="note" data-testid="co-items-locked">
+          {itemsLockedText}
+        </p>
+      )}
 
       {order.items.length === 0 ? (
         <Card className="py-12">

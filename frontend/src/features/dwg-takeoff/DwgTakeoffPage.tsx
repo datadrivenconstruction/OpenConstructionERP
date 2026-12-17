@@ -73,6 +73,8 @@ import {
   FolderOpen,
   Layers,
 } from 'lucide-react';
+import { linkOverwriteChanges } from '../takeoff/lib/takeoff-link-overwrite';
+import { useLinkOverwriteConfirm } from '../takeoff/components/LinkOverwriteConfirm';
 import { Badge, Button, ConfirmDialog, DismissibleInfo, ElementInfoPopover, ModuleGuideButton, PageHeader, ProjectFilePicker, pickedProjectFileToFile, type DWGElementPayload, type PickedProjectFile } from '@/shared/ui';
 import { DWG_TAKEOFF_FORMATS } from '@/shared/lib/projectFileFormats';
 import type { FileKind } from '@/features/file-manager/types';
@@ -1035,6 +1037,7 @@ export function DwgTakeoffPage() {
   const [linkingEntityId, setLinkingEntityId] = useState<string | null>(null);
   const [linkPickerProjectId, setLinkPickerProjectId] = useState('');
   const [linkPickerBoqId, setLinkPickerBoqId] = useState('');
+  const { confirm: confirmLinkOverwrite, dialog: linkOverwriteDialog } = useLinkOverwriteConfirm();
   const [linkPickerProjects, setLinkPickerProjects] = useState<{ id: string; name: string }[]>([]);
   const [linkPickerBoqs, setLinkPickerBoqs] = useState<{ id: string; name: string }[]>([]);
   const [linkBoqPositions, setLinkBoqPositions] = useState<Position[]>([]);
@@ -2868,6 +2871,7 @@ export function DwgTakeoffPage() {
   const handlePickerProjectChange = useCallback(async (pid: string) => {
     setLinkPickerProjectId(pid);
     setLinkPickerBoqId('');
+    setLinkCreateSectionId(null);
     setLinkBoqPositions([]);
     await loadPickerBoqs(pid);
   }, [loadPickerBoqs]);
@@ -2924,6 +2928,16 @@ export function DwgTakeoffPage() {
     setLinkingInProgress(true);
     try {
       const measurement = linkMeasurementFor(entity);
+      if (measurement) {
+        const keepsUnit =
+          !!(position.unit ?? '').trim() &&
+          (position.unit ?? '').trim().toLowerCase() !== measurement.storedUnit.trim().toLowerCase();
+        const changes = linkOverwriteChanges(
+          { quantity: position.quantity, unit: position.unit },
+          { quantity: measurement.stored, unit: keepsUnit ? position.unit : measurement.storedUnit },
+        );
+        if (!(await confirmLinkOverwrite(position.ordinal, changes))) return;
+      }
       const annotationId = await ensureAnnotationForEntity(
         entity,
         measurement ? { value: measurement.stored, unit: measurement.storedUnit } : null,
@@ -3008,7 +3022,7 @@ export function DwgTakeoffPage() {
     } finally {
       setLinkingInProgress(false);
     }
-  }, [entities, selectedDrawingId, linkMeasurementFor, ensureAnnotationForEntity, queryClient, addToast, t]);
+  }, [entities, selectedDrawingId, linkMeasurementFor, ensureAnnotationForEntity, queryClient, addToast, t, confirmLinkOverwrite]);
 
   const handleCreateAndLink = useCallback(async (entityId: string) => {
     const entity = entities.find((e) => e.id === entityId);
@@ -3311,6 +3325,18 @@ export function DwgTakeoffPage() {
     setLinkingInProgress(true);
     try {
       const ids = Array.from(selectedEntityIds);
+      {
+        const pre = aggregateEntities(selectedEntities, effectiveScale);
+        const preArea = pre.area > 0 && pre.length === 0;
+        const preQty = preArea ? pre.area : pre.length > 0 ? pre.length : pre.perimeter;
+        if (preQty > 0) {
+          const changes = linkOverwriteChanges(
+            { quantity: position.quantity, unit: position.unit },
+            { quantity: Math.round(preQty * 100) / 100, unit: preArea ? 'm2' : 'm' },
+          );
+          if (!(await confirmLinkOverwrite(position.ordinal, changes))) return;
+        }
+      }
       const groupName = t('dwg_takeoff.group_default_name', {
         defaultValue: 'Group of {{count}}',
         count: ids.length,
@@ -3366,6 +3392,7 @@ export function DwgTakeoffPage() {
     queryClient,
     addToast,
     t,
+    confirmLinkOverwrite,
   ]);
 
   // Global keyboard shortcuts for the page (Q1 UX #1 + #2).
@@ -5590,6 +5617,7 @@ export function DwgTakeoffPage() {
 
       {/* Delete annotation confirmation */}
       <ConfirmDialog {...annotDeleteConfirmProps} />
+      {linkOverwriteDialog}
 
       {/* Revision compare with cost delta (Item 17) */}
       {selectedDrawingId && (

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AcceptDialog, CustomerEmpty, PlaceholderChips, SendAction } from './offerParts';
+import { AcceptDialog, CustomerEmpty, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 import { insertAt, type Offer } from './api';
 import { patternHasSequence } from './OfferSettingsPanel';
 
@@ -105,5 +105,26 @@ describe('numbering pattern', () => {
   it('needs a sequence part', () => {
     expect(patternHasSequence('ANG-{year}-{seq:4}')).toBe(true);
     expect(patternHasSequence('ANG-{year}')).toBe(false);
+  });
+});
+
+describe('MarkupPresentationField', () => {
+  it('folds markups into unit prices by default and hides the line options', () => {
+    const onChange = vi.fn();
+    render(<MarkupPresentationField value="spread" readOnly={false} onChange={onChange} />);
+    const box = screen.getByTestId('offer-spread-markups') as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.getByTestId('offer-rounding-note').textContent).toMatch(/no markup lines/);
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith('lines');
+  });
+
+  it('offers lines or a section once spreading is off, and turns it back on', () => {
+    const onChange = vi.fn();
+    render(<MarkupPresentationField value="lines" readOnly={false} onChange={onChange} />);
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    fireEvent.click(screen.getByTestId('offer-spread-markups'));
+    expect(onChange).toHaveBeenCalledWith('spread');
   });
 });

@@ -106,20 +106,39 @@ def test_spread_markups_into_unit_rates_and_gap() -> None:
     assert all("overhead" not in ln["description"].lower() for ln in built["lines"])
 
 
-def test_spread_rounding_goes_to_one_rounding_line_so_net_equals_the_estimate() -> None:
+def test_spread_rounding_goes_to_the_largest_line_so_net_equals_the_estimate() -> None:
     items = [
         {"kind": "item", "ordinal": "1", "description": "A", "quantity": "7", "unit_rate": "3.33", "role": "base"},
         {"kind": "item", "ordinal": "2", "description": "B", "quantity": "3", "unit_rate": "1.11", "role": "base"},
     ]
     built = pricing.build_lines(items, currency="EUR", markups=[{"label": "x", "amount": "1.00"}])
     t = pricing.totals(built["lines"], currency="EUR", estimate_net=built["estimate_net"])
-    *positions, rounding = built["lines"]
-    assert rounding["rounding"] is True and rounding["description"] == "Rounding"
-    for ln in positions:
-        assert Decimal(ln["total"]) == Decimal(ln["quantity"]) * Decimal(ln["unit_rate"])
-        assert len(ln["unit_rate"].split(".")[1]) == 2
+    assert not any(ln.get("rounding") for ln in built["lines"])
+    largest, other = built["lines"]
+    assert Decimal(other["total"]) == Decimal(other["quantity"]) * Decimal(other["unit_rate"])
+    shift = Decimal(largest["rounding_adjustment"])
+    assert Decimal(largest["total"]) == Decimal(largest["quantity"]) * Decimal(largest["unit_rate"]) + shift
+    assert all(len(ln["unit_rate"].split(".")[1]) == 2 for ln in built["lines"])
     assert Decimal(t["net"]) == built["estimate_net"]
     assert t["rounding_gap"] == "0.00"
+
+
+def test_a_line_with_quantity_one_takes_the_remainder_in_rate_and_total() -> None:
+    items = [
+        {"kind": "item", "ordinal": "1", "description": "A", "quantity": "7", "unit_rate": "3.33", "role": "base"},
+        {"kind": "item", "ordinal": "2", "description": "Sub", "quantity": "1", "unit_rate": "5.00", "role": "base"},
+    ]
+    built = pricing.build_lines(items, currency="EUR", markups=[{"label": "x", "amount": "1.00"}])
+    measured, sub = built["lines"]
+    assert "rounding_adjustment" not in measured and "rounding_adjustment" not in sub
+    assert sub["unit_rate"] == sub["total"]
+    assert sum(Decimal(ln["total"]) for ln in built["lines"]) == built["estimate_net"]
+
+
+def test_a_rounding_line_only_when_no_priced_line_can_take_it() -> None:
+    items = [{"kind": "item", "ordinal": "1", "description": "A", "quantity": "0", "unit_rate": "0", "role": "base"}]
+    built = pricing.build_lines(items, currency="EUR", estimate_net=Decimal("0.01"))
+    assert built["lines"][-1]["rounding"] is True
 
 
 def test_no_rounding_line_when_the_printed_lines_already_add_up() -> None:
@@ -148,8 +167,8 @@ def test_zero_decimal_currency() -> None:
         {"kind": "item", "ordinal": "1", "description": "A", "quantity": "3", "unit_rate": "333.5", "role": "base"}
     ]
     lines = pricing.build_lines(items, currency="JPY")["lines"]
-    assert (lines[0]["unit_rate"], lines[0]["total"]) == ("334", "1002")
-    assert (lines[-1]["description"], lines[-1]["total"]) == ("Rounding", "-1")
+    assert (lines[0]["unit_rate"], lines[0]["total"], lines[0]["rounding_adjustment"]) == ("334", "1001", "-1")
+    assert len(lines) == 1
 
 
 def test_daywork_rate_has_no_total() -> None:

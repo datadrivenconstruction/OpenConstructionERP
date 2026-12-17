@@ -1319,7 +1319,7 @@ class AssemblyService(AssemblyTaxMixin):
             HTTPException 404 if assembly or BOQ not found.
         """
         from app.modules.boq.schemas import PositionCreate
-        from app.modules.boq.service import BOQService
+        from app.modules.boq.service import BOQService, _is_section
 
         assembly, effective_rate, metadata = await self._price_for_boq(
             assembly_id,
@@ -1328,9 +1328,18 @@ class AssemblyService(AssemblyTaxMixin):
             parameter_values=dict(getattr(data, "parameter_values", None) or {}),
         )
         boq_service = BOQService(self.session)
+        parent_id = getattr(data, "parent_id", None)
+        if parent_id is not None:
+            section = await boq_service.position_repo.get_by_id(parent_id)
+            if section is None or section.boq_id != data.boq_id or not _is_section(section):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="parent_id must be a section of the target BOQ",
+                )
         ordinal = data.ordinal or await boq_service.next_free_ordinal(data.boq_id)
         position_data = PositionCreate(
             boq_id=data.boq_id,
+            parent_id=parent_id,
             ordinal=ordinal,
             description=assembly.name,
             unit=assembly.unit,

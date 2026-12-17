@@ -20,12 +20,14 @@ import io
 import logging
 import uuid
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.regional_format import parse_sheet_date
 from app.modules.tendering.schemas import BidCreate, BidLineItem, XlsxImportPreview, XlsxRowCheck
 
 logger = logging.getLogger(__name__)
@@ -86,11 +88,12 @@ class ParsedSheet:
     """The readable content of a bidder workbook."""
 
     bidder: str = ""
+    bid_date: date | None = None
     rows: list[SheetRow] = field(default_factory=list)
 
 
-def parse_bidder_xlsx(content: bytes) -> ParsedSheet:
-    """Read ids, quantities, prices and notes; raises ``ValueError`` when it is no workbook."""
+def parse_bidder_xlsx(content: bytes, country_code: str | None = None) -> ParsedSheet:
+    """Read ids, quantities, prices, notes and the bid date; raises ``ValueError`` when it is no workbook."""
     from openpyxl import load_workbook
 
     try:
@@ -110,6 +113,9 @@ def parse_bidder_xlsx(content: bytes) -> ParsedSheet:
     name_row = cells[header - 3] if header >= 3 else ()
     bidder = str(name_row[BIDDER_CELL[1] - 1] or "").strip() if len(name_row) >= BIDDER_CELL[1] else ""
     parsed = ParsedSheet(bidder=bidder)
+    date_row = cells[header - 1] if header >= 1 else ()
+    if len(date_row) >= BIDDER_CELL[1]:
+        parsed.bid_date = parse_sheet_date(date_row[BIDDER_CELL[1] - 1], country_code)
     for index, values in enumerate(cells[header + 1 :], start=header + 2):
         padded = list(values) + [None] * (COL_ID - len(values))
         pid = str(padded[COL_ID - 1] or "").strip()
@@ -227,7 +233,10 @@ class XlsxBidImportService:
         package = await self.tendering.get_package(package_id)
         file_issues: list[str] = []
         try:
-            sheet = parse_bidder_xlsx(content)
+            from app.modules.projects.repository import ProjectRepository
+
+            project = await ProjectRepository(self.tendering.session).get_by_id(package.project_id)
+            sheet = parse_bidder_xlsx(content, getattr(project, "country_code", None))
         except ValueError:
             sheet = ParsedSheet()
             file_issues.append("not_a_workbook")

@@ -34,7 +34,7 @@ import {
 } from './api';
 import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { ProposalLifecycle } from './ProposalLifecycle';
-import { AcceptDialog, CustomerEmpty, PlaceholderChips, SendAction } from './offerParts';
+import { AcceptDialog, CustomerEmpty, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 
 const SECTIONS: OfferSection[] = ['customer', 'details', 'items', 'schedule', 'texts', 'layout'];
 const STATUS_VARIANT: Record<OfferStatus, 'neutral' | 'blue' | 'success' | 'warning' | 'error'> = {
@@ -289,20 +289,11 @@ export function OfferPage() {
                 defaultValue: '{{count}} items · net {{net}}',
               })}
             </p>
-            <p className="mt-1 text-xs text-content-tertiary" data-testid="offer-rounding-note">
-              {t('offers.rounding_line_note', {
-                defaultValue: 'Unit prices are rounded to the cent and each line is quantity x printed unit price; any cent difference to the estimate is shown as one Rounding line, so the offer net equals the estimate net.',
-              })}
-            </p>
-            <fieldset className="mt-3" disabled={readOnly}>
-              <legend className="text-xs text-content-tertiary">{t('offers.markups_label', { defaultValue: 'How markups appear' })}</legend>
-              {(['spread', 'lines', 'section'] as const).map((m) => (
-                <label key={m} className="mr-4 inline-flex items-center gap-1 text-sm">
-                  <input type="radio" name="markup" checked={offer.markup_presentation === m} onChange={() => save({ markup_presentation: m })} />
-                  {t(`offers.markups.${m}`, { defaultValue: m })}
-                </label>
-              ))}
-            </fieldset>
+            <MarkupPresentationField
+              value={offer.markup_presentation}
+              readOnly={readOnly}
+              onChange={(m) => save({ markup_presentation: m })}
+            />
             <Link className="mt-3 inline-block text-sm underline" to={`/boq/${boqId}`}>
               {t('offers.edit_in_estimate', { defaultValue: 'Edit in estimate' })}
             </Link>

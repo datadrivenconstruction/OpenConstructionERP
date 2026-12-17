@@ -38,7 +38,7 @@ from app.modules.offers.schemas import (
 logger = logging.getLogger(__name__)
 
 FALLBACK_PAYMENT_DAYS = 14
-LUMP_SUM_UNITS = frozenset({"ls", "lsum", "lump sum", "psch", "pschl", "forfait", "ft", "gl", "global"})
+LUMP_SUM_UNITS = frozenset({"ls", "lsum", "lump sum", "psch", "pschl", "forfait", "gl", "global"})
 
 _SECTION_OF_RULE = {
     "offer.customer_present": "customer",
@@ -162,64 +162,98 @@ class OfferService:
 
         return await self.session.get(Contact, contact_id)
 
-    async def _gather_boq(self, boq_id: uuid.UUID) -> dict[str, Any]:
-        """Items in print order, active non-tax markups, currencies seen and the fingerprint."""
+    async def _gather_boq(self, boq_id: uuid.UUID, *, embed: bool = False) -> dict[str, Any]:
+        """Items in print order, active non-tax markups, currencies seen and the fingerprint.
+
+        With ``embed`` the items carry sale rates: the bill's own embedding engine folds every markup
+        that is included in unit rates into the rates of the lines it applies to (a scoped markup
+        only loads its own section), ``markups`` keeps only the visible non-tax lines, and
+        ``estimate_net`` is the bill's net without tax, the figure the printed lines must reach.
+        The fingerprint always reads the bill as stored.
+        """
+        from app.modules.boq.embedding import is_embedded
         from app.modules.boq.gaeb_common import is_excluded_from_total
         from app.modules.boq.service import BOQService
 
-        structured = await BOQService(self.session).get_boq_structured_for_export(boq_id)
-        items: list[dict[str, Any]] = []
+        boq_service = BOQService(self.session)
+        stored = await boq_service.get_boq_structured_for_export(boq_id)
         currencies: set[str] = set()
 
-        def add_position(pos: Any, section: str) -> None:
-            meta = pos.metadata if isinstance(pos.metadata, dict) else {}
-            role = str(meta.get("offer_role") or "")
-            unit = (pos.unit or "").strip()
-            if role not in pricing.LINE_ROLES:
-                if is_excluded_from_total(pos):
-                    role = "optional"
-                elif unit.lower() in LUMP_SUM_UNITS:
-                    role = "lump_sum"
-                else:
-                    role = "base"
-            if meta.get("currency"):
-                currencies.add(str(meta["currency"]).upper())
-            items.append(
-                {
-                    "kind": "item",
-                    "position_id": str(pos.id),
-                    "ordinal": pos.ordinal,
-                    "description": client_description(pos.description),
-                    "unit": client_unit(unit),
-                    "quantity": str(pos.quantity),
-                    "unit_rate": str(pos.unit_rate),
-                    "role": role,
-                    "alternative_of": str(meta.get("offer_alternative_of") or ""),
-                    "by_others": bool(meta.get("offer_by_others")),
-                    "section": section,
-                    "image_document_id": str(pos.image_document_id) if getattr(pos, "image_document_id", None) else "",
-                }
-            )
+        def collect(structured: Any) -> list[dict[str, Any]]:
+            items: list[dict[str, Any]] = []
 
-        for pos in structured.positions:
-            add_position(pos, "")
-        for sec in structured.sections:
-            items.append({"kind": "section", "ordinal": sec.ordinal, "description": sec.description, "level": 0})
-            for pos in sec.positions:
-                add_position(pos, sec.ordinal)
-        markups = [
-            {"label": m.name, "amount": str(m.amount)}
-            for m in structured.markups
-            if m.is_active and (m.category or "").lower() != "tax"
-        ]
-        priced = [i for i in items if i["kind"] == "item"]
+            def add_position(pos: Any, section: str) -> None:
+                meta = pos.metadata if isinstance(pos.metadata, dict) else {}
+                role = str(meta.get("offer_role") or "")
+                unit = (pos.unit or "").strip()
+                if role not in pricing.LINE_ROLES:
+                    if is_excluded_from_total(pos):
+                        role = "optional"
+                    elif unit.lower() in LUMP_SUM_UNITS:
+                        role = "lump_sum"
+                    else:
+                        role = "base"
+                if meta.get("currency"):
+                    currencies.add(str(meta["currency"]).upper())
+                items.append(
+                    {
+                        "kind": "item",
+                        "position_id": str(pos.id),
+                        "ordinal": pos.ordinal,
+                        "description": client_description(pos.description),
+                        "unit": client_unit(unit),
+                        "quantity": str(pos.quantity),
+                        "unit_rate": str(pos.unit_rate),
+                        "role": role,
+                        "alternative_of": str(meta.get("offer_alternative_of") or ""),
+                        "by_others": bool(meta.get("offer_by_others")),
+                        "section": section,
+                        "image_document_id": str(pos.image_document_id)
+                        if getattr(pos, "image_document_id", None)
+                        else "",
+                    }
+                )
+
+            for pos in structured.positions:
+                add_position(pos, "")
+            for sec in structured.sections:
+                items.append({"kind": "section", "ordinal": sec.ordinal, "description": sec.description, "level": 0})
+                for pos in sec.positions:
+                    add_position(pos, sec.ordinal)
+            return items
+
+        def visible(markups: Any) -> list[dict[str, str]]:
+            return [
+                {"label": m.name, "amount": str(m.amount)}
+                for m in markups
+                if m.is_active and (m.category or "").lower() != "tax"
+            ]
+
+        stored_items = collect(stored)
+        stored_markups = visible(stored.markups)
+        items, markups, estimate_net = stored_items, stored_markups, None
+        if embed:
+            sale = (await boq_service.embed_markups_in_export(stored))[0].payload
+            items = collect(sale)
+            markups = visible(sale.markups)
+            # The bill's net without tax: direct cost, every folded markup, every visible non-tax line.
+            estimate_net = pricing.dec(stored.direct_cost) + sum(
+                (
+                    pricing.dec(m.amount)
+                    for m in stored.markups
+                    if m.is_active and (is_embedded(m) or (m.category or "").lower() != "tax")
+                ),
+                pricing.ZERO,
+            )
+        priced = [i for i in stored_items if i["kind"] == "item"]
         return {
             "items": items,
             "markups": markups,
+            "estimate_net": estimate_net,
             "currencies": sorted(currencies),
-            "fingerprint": pricing.fingerprint(priced, markups),
-            "boq_name": structured.name,
-            "locked": bool(structured.is_locked),
+            "fingerprint": pricing.fingerprint(priced, stored_markups),
+            "boq_name": stored.name,
+            "locked": bool(stored.is_locked),
         }
 
     # -- settings and the text library --------------------------------------------------------
@@ -602,16 +636,20 @@ class OfferService:
         """Re-price a draft from the BOQ and refresh every figure the record stores."""
         project = await self._project(offer.project_id)
         pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
+        spread = offer.markup_presentation == "spread"
         boq = (
-            await self._gather_boq(offer.boq_id)
+            await self._gather_boq(offer.boq_id, embed=spread)
             if offer.boq_id
-            else {"items": [], "markups": [], "currencies": [], "fingerprint": ""}
+            else {"items": [], "markups": [], "currencies": [], "fingerprint": "", "estimate_net": None}
         )
         composed = pricing.compose(
             boq["items"],
             currency=offer.currency,
             markups=boq["markups"],
-            presentation=offer.markup_presentation,
+            # Spread items already carry sale rates; a markup the estimator keeps out of the unit
+            # rates prints as its own line instead of being spread a second time.
+            presentation="lines" if spread else offer.markup_presentation,
+            estimate_net=boq["estimate_net"],
             markup_section_label=self._markup_section_label(offer.locale),
             rounding_label=self._pdf_label(offer.locale, "offer_rounding", "Rounding"),
             tax_mode=offer.tax_mode,

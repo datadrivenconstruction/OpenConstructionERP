@@ -502,6 +502,10 @@ class ApplyToBOQRequest(BaseModel):
     quantity: float = Field(..., gt=0.0, le=_NUM_MAX, allow_inf_nan=False)
     ordinal: str = Field(default="", max_length=50, description="Position ordinal; auto-generated if empty")
     region: str | None = Field(default=None, description="Region key for regional factor lookup")
+    parent_id: UUID | None = Field(
+        default=None,
+        description="Section of the BOQ the position goes into; omitted = end of the BOQ, outside any section",
+    )
     # Issue #365 - values for the assembly's ``input`` parameters (by name).
     # Empty = use each parameter's stored default. Component ``quantity_formula``
     # lines are then computed against the resolved parameter values.

@@ -1,6 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Trash2, Loader2 } from 'lucide-react';
 import clsx from 'clsx';
@@ -12,7 +12,7 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   title: string;
-  message: string;
+  message: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'warning';
@@ -122,12 +122,12 @@ export function ConfirmDialog({
           </div>
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold text-content-primary">{title}</h2>
-            <p
+            <div
               id="confirm-dialog-message"
               className="mt-1 text-sm text-content-secondary leading-snug"
             >
               {message}
-            </p>
+            </div>
           </div>
         </div>
 
