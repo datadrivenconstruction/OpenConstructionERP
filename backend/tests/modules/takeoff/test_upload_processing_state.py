@@ -180,3 +180,50 @@ async def test_second_parse_waits_for_the_heavy_slot_and_shows_queued(monkeypatc
     doc = await task
     assert parsed.is_set()
     assert doc.status == "uploaded"
+
+
+@pytest.mark.asyncio
+async def test_long_queue_wait_never_reads_as_failed(monkeypatch, tmp_path):
+    import asyncio
+
+    from app.core.heavy_work import heavy_slot
+
+    monkeypatch.setattr(takeoff_service, "_takeoff_documents_dir", lambda: tmp_path)
+    monkeypatch.setattr(takeoff_service, "_parse_timeout_s", lambda: 1)
+    session = _Session()
+    repo = _Repo(session=session)
+    release = asyncio.Event()
+
+    async def _parse(*_a, **_k):
+        # The parse starts long after the upload joined the queue.
+        assert not takeoff_service.processing_is_stale(repo.doc)
+        await release.wait()
+        return PAGES
+
+    monkeypatch.setattr(takeoff_service, "_parse_pdf_isolated", _parse)
+    async with heavy_slot("another upload"):
+        task = asyncio.create_task(_upload(_service(repo, session)))
+        await asyncio.sleep(0.05)
+        repo.doc.metadata_ = {**repo.doc.metadata_, "processing_started_at": "2000-01-01T00:00:00+00:00"}
+        assert takeoff_service.parse_queue_ahead(repo.doc.id) == 0
+        assert not takeoff_service.processing_is_stale(repo.doc)
+    await asyncio.sleep(0.05)
+    assert repo.doc.metadata_["stage"] == "parsing"
+    assert "parse_started_at" in repo.doc.metadata_
+    release.set()
+    doc = await task
+    assert doc.status == "uploaded"
+    assert takeoff_service.parse_queue_ahead(doc.id) is None
+
+
+def test_stale_counts_from_the_parse_start_not_the_queue_time():
+    now = datetime.now(UTC)
+    row = SimpleNamespace(
+        id=uuid.uuid4(),
+        status="processing",
+        metadata_={
+            "processing_started_at": (now - timedelta(hours=1)).isoformat(),
+            "parse_started_at": now.isoformat(),
+        },
+    )
+    assert not takeoff_service.processing_is_stale(row)

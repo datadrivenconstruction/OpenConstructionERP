@@ -9751,6 +9751,7 @@ export default function TakeoffViewerModule({
                   key={`ai-scale-${currentPage}`}
                   documentId={documentId}
                   pageNumber={currentPage}
+                  autoStart
                   idleHint={t('takeoff.ai_scale_toolbar_hint', { defaultValue: 'Read the scale on this page with AI' })}
                   onApply={(next) => { setSettingScale(false); setScaleCheckMode(false); setScalePoints([]); setScale(next); setScaleHighlight(null); setAiScaleOpen(false); }}
                 />
