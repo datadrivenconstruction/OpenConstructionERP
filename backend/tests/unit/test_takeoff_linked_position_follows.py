@@ -195,3 +195,11 @@ async def test_a_page_rescale_announces_each_changed_measurement(
             },
         )
     ]
+
+
+async def test_imperial_bill_units_take_takeoff_quantities() -> None:
+    from app.core.unit_conversion import convert_between
+
+    assert convert_between(Decimal("3"), "pcs", "ea") == Decimal("3")
+    assert convert_between(Decimal("7.0151"), "m3", "yd3").quantize(Decimal("0.0001")) == Decimal("9.1754")
+    assert convert_between(Decimal("5.588"), "m", "ft").quantize(Decimal("0.0001")) == Decimal("18.3333")
