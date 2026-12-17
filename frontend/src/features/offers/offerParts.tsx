@@ -5,6 +5,7 @@ import { Send } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { TEXT_PLACEHOLDERS, createCustomer, type Offer } from './api';
 import { useDismiss } from '@/shared/hooks/useDismiss';
+import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 
 /** The primary action. While an error stands it is disabled and the first error is shown, not only hinted. */
 export function SendAction({
@@ -73,8 +74,8 @@ export function CustomerEmpty({
     try {
       const contact = await createCustomer({ name, email, country, projectId, setAsProjectClient: asClient });
       onCreated(contact.id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+    } catch {
+      setError(t('offers.customer_create_failed', { defaultValue: 'The customer could not be saved. Check the name and e-mail, then try again.' }));
     } finally {
       setBusy(false);
     }
@@ -82,8 +83,15 @@ export function CustomerEmpty({
 
   if (!open) {
     return (
-      <div className="rounded-lg border border-dashed border-border-light p-4">
-        <p className="mb-2 text-sm font-medium">{t('offers.customer_empty', { defaultValue: 'Who is this offer for?' })}</p>
+      <div className="space-y-2 rounded-lg border border-dashed border-border-light p-4">
+        <p className="text-sm font-medium">{t('offers.customer_empty', { defaultValue: 'Who is this offer for?' })}</p>
+        <div data-testid="offer-customer-picker">
+          <ContactSearchInput
+            value=""
+            placeholder={t('offers.customer_search', { defaultValue: 'Search your contacts' })}
+            onChange={(id) => id && onCreated(id)}
+          />
+        </div>
         <Button size="sm" onClick={() => setOpen(true)}>
           {t('offers.add_customer', { defaultValue: 'Add customer' })}
         </Button>

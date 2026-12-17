@@ -20,3 +20,15 @@ describe('offers list envelopes', () => {
     expect(apiGet).toHaveBeenCalledWith('/v1/offers/texts?project_id=p1&country=DE&limit=1000');
   });
 });
+
+describe('customerPayload', () => {
+  it('sends the party kinds the contacts API accepts', async () => {
+    const { customerPayload } = await import('./api');
+    expect(customerPayload({ name: 'Jane Doe', email: '', country: 'US' })).toMatchObject({
+      contact_type: 'client', party_kind: 'natural_person', first_name: 'Jane', last_name: 'Doe',
+    });
+    expect(customerPayload({ name: 'Acme LLC', email: 'a@b.co', country: 'US' })).toMatchObject({
+      party_kind: 'legal_entity', company_name: 'Acme LLC', primary_email: 'a@b.co',
+    });
+  });
+});
