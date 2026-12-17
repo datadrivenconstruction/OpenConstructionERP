@@ -24,7 +24,7 @@ vi.mock('../../actions/api', () => ({
   revertChatAction: vi.fn(),
 }));
 
-import { DocumentChatPanel } from '../DocumentChatPanel';
+import { DocumentChatBody } from '../DocumentChatPanel';
 import { workingStep } from '../chatSteps';
 import { pageScalesAfter, readableError } from '../useDocumentChat';
 import { useDocumentChatStore } from '../useDocumentChatStore';
@@ -75,9 +75,7 @@ function mount() {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <DocumentChatPanel document={{ kind: 'pdf', id: 'doc-1', page: 2, title: 'Site plan' }}>
-          <div />
-        </DocumentChatPanel>
+        <DocumentChatBody document={{ kind: 'pdf', id: 'doc-1', page: 2, title: 'Site plan' }} />
       </MemoryRouter>
     </QueryClientProvider>,
   );

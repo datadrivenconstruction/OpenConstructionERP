@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useModuleStore } from '@/stores/useModuleStore';
 import { assistantActionIds } from '@/shared/lib/actions/askAi';
+import { moduleClientContext, moduleForDocumentKind, useChatPageContextStore, type PageStateValue } from '../chatPageContext';
 import type { DocumentRef } from './types';
 import { useDocumentChatStore, type ViewerState } from './useDocumentChatStore';
 
@@ -12,6 +13,10 @@ export interface DocumentClientContext {
   route: string;
   project_id: string | null;
   actions: string[];
+  /** Module the chat is open on, e.g. `pdf_takeoff`. */
+  module?: string;
+  /** Live state the page reported (layers, selection, totals). */
+  state?: Record<string, PageStateValue>;
   document: {
     kind: string;
     id: string;
@@ -25,12 +30,14 @@ export interface DocumentClientContext {
 /** Build the context the server needs; pure, so it can be tested without React. */
 export function buildDocumentClientContext(
   doc: DocumentRef,
-  base: { route: string; projectId: string | null; actions: string[] },
+  base: { route: string; projectId: string | null; actions: string[]; module?: string; state?: Record<string, PageStateValue> },
 ): DocumentClientContext {
   return {
     route: base.route,
     project_id: base.projectId,
     actions: base.actions,
+    module: base.module ?? moduleForDocumentKind(doc.kind),
+    ...(base.state && Object.keys(base.state).length ? { state: base.state } : {}),
     document: {
       kind: doc.kind,
       id: doc.id,
@@ -59,9 +66,17 @@ export function useDocumentChatContext(doc: DocumentRef): () => DocumentClientCo
         route: window.location.pathname,
         projectId: projectId ?? null,
         actions: assistantActionIds(isModuleEnabled),
+        // The page registered with the global chat adds its module and live state.
+        ...pageFieldsFor(doc),
       }),
     [doc, viewer, projectId, isModuleEnabled],
   );
+}
+
+function pageFieldsFor(doc: DocumentRef): { module?: string; state?: Record<string, PageStateValue> } {
+  const page = useChatPageContextStore.getState().context;
+  if (!page?.document || page.document.kind !== doc.kind || page.document.id !== doc.id) return {};
+  return moduleClientContext(page);
 }
 
 function viewerFields(viewer: ViewerState): Partial<DocumentRef> {

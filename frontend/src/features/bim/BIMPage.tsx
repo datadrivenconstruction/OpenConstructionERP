@@ -4591,6 +4591,7 @@ export function BIMPage() {
           document={{
             kind: 'bim',
             id: activeModelId,
+            title: activeModel?.name || undefined,
             selection: multiSelectedIds.length > 0 ? multiSelectedIds : selectedElementId ? [selectedElementId] : [],
           }}
           floating

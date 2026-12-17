@@ -192,7 +192,8 @@ import {
 } from '../../features/takeoff/lib/measurement-format';
 import { localizedUnitCode } from '@/shared/lib/unitLabels';
 import { useDocumentChatStore } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
-import { DocumentChatPanel, docChatMaxWidth, readDocChatWidth } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { pdfChatState } from './pdfChatState';
 import {
   groupColorCommit,
   groupColorIdentity,
@@ -785,10 +786,12 @@ export default function TakeoffViewerModule({
   useEffect(() => {
     try { localStorage.setItem('takeoff.showChat', String(showChat)); } catch { /* ignore */ }
   }, [showChat]);
+  // The global chat docks beside the page and the workspace shrinks with it, so the chat
+  // takes no width inside the row: the panel still gives way when the drawing would drop below 60%.
   const chatDock = dockLayout({
     workspace: workspaceWidth,
     ledger: 340,
-    chat: Math.min(readDocChatWidth(), docChatMaxWidth(typeof window === 'undefined' ? 1440 : window.innerWidth)),
+    chat: 0,
     ledgerOpen: showSidebar,
     chatOpen: showChat,
   });
@@ -11540,8 +11543,7 @@ export default function TakeoffViewerModule({
               document={{ kind: 'pdf', id: documentId, page: currentPage, title: fileName ?? undefined }}
               open={showChat}
               onOpenChange={setShowChat}
-              floating={chatDock.floatChat}
-              className={clsx('min-h-0', showChat && 'flex')}
+              getState={() => pdfChatState({ page: currentPage, pageCount: totalPages, measurements, isCalibrated, unit: scale.unitLabel })}
             />
           )}
           </div>

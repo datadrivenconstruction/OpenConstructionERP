@@ -187,6 +187,7 @@ def build_context_block(
     project_region: str | None = None,
     measurement_system: str | None = None,
     document_lines: str | None = None,
+    module_lines: str | None = None,
 ) -> str:
     """The per-request facts appended to a system prompt.
 
@@ -203,6 +204,8 @@ def build_context_block(
         measurement_system: ``metric`` or ``imperial`` as the project's regional pack declares it.
         document_lines: The rendered block of the open document (see ``render_document_block``);
             pass it only after the caller checked the person may open that document.
+        module_lines: The rendered block of the module page the chat is open on
+            (see ``render_module_block``).
 
     Returns:
         A Markdown section beginning with a blank line, for appending.
@@ -268,6 +271,8 @@ def build_context_block(
             "for the page in view. A known length is not a scale: ask them to click its two ends with the Scale "
             "tool, or offer the scale printed on the sheet."
         )
+    if module_lines:
+        lines.append(module_lines)
     cleaned_route = _clean_route(route) if route else ""
     if cleaned_route:
         lines.append(f"- Current page: {cleaned_route}")

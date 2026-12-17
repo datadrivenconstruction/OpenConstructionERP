@@ -33,6 +33,8 @@
  */
 
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useId,
@@ -106,6 +108,19 @@ import { fetchChatSessions, fetchSessionMessages } from './api';
 import type { ChatMessage, ChatSession, ToolCallInfo } from './types';
 import { assistantActionIds } from '@/shared/lib/actions/askAi';
 import { useModuleStore } from '@/stores/useModuleStore';
+import {
+  GENERIC_PROMPTS,
+  chatHeaderLabel,
+  moduleClientContext,
+  modulePrompts,
+  useChatPageContext,
+  useChatPageContextStore,
+} from './chatPageContext';
+
+// The conversation about an open document; loaded with the first page that binds one.
+const DocumentChatBody = lazy(() =>
+  import('./DocumentChat/DocumentChatPanel').then((m) => ({ default: m.DocumentChatBody })),
+);
 import { DockTabsRow, dockTabId, dockTabPanelId, type DockTab } from './DockTabsRow';
 import { isProposalTool, toolLabel, toolRefusalText } from './toolLabels';
 import { proposalsInTranscript, transcriptFromPersisted } from './transcript';
@@ -275,9 +290,14 @@ function useDoSuggestions(pathname: string): string[] {
  * NOTE: we match on the URL prefix only (no params) so the chips work for
  * both /boq/abc-123 and any future /boq/abc-123/edit-style routes.
  */
-function useContextualSuggestions(pathname: string): string[] {
+function useContextualSuggestions(pathname: string, module?: string | null): string[] {
   const { t } = useTranslation();
   return useMemo(() => {
+    // A page that registered its module brings its own starter questions.
+    if (module) {
+      const own = modulePrompts(module);
+      if (own !== GENERIC_PROMPTS) return own.map((p) => t(p.key, { defaultValue: p.text }));
+    }
     if (/^\/boq\/[^/]+/.test(pathname)) {
       return [
         t('chat.panel.ctx_boq.validate', { defaultValue: 'Validate this BOQ' }),
@@ -339,7 +359,7 @@ function useContextualSuggestions(pathname: string): string[] {
     // We intentionally re-derive whenever pathname or t change. `t` keeps a
     // stable identity per language so this only fires on route change or
     // locale switch.
-  }, [pathname, t]);
+  }, [pathname, module, t]);
 }
 
 /**
@@ -691,7 +711,8 @@ function EmptyState({
   const doHintId = useId();
   const askHeadingId = useId();
   const suggestions = useDefaultSuggestions();
-  const contextualSuggestions = useContextualSuggestions(pathname);
+  const pageModule = useChatPageContext()?.module ?? null;
+  const contextualSuggestions = useContextualSuggestions(pathname, pageModule);
   const doSuggestions = useDoSuggestions(pathname);
   const hasContextual = contextualSuggestions.length > 0;
   const steps = [
@@ -1518,6 +1539,10 @@ export function FloatingChatPanel() {
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
   const activeProjectName = useProjectContextStore((s) => s.activeProjectName);
   const setConversationActionIds = useFloatingChatStore((s) => s.setConversationActionIds);
+  // The module page behind the dock. With a document bound, the conversation is
+  // that document's (one history per entity); otherwise the dock's own one.
+  const pageContext = useChatPageContext();
+  const boundDocument = suppressed ? null : (pageContext?.document ?? null);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [activeTab, setActiveTab] = useState<DockTab>('chat');
@@ -1715,7 +1740,8 @@ export function FloatingChatPanel() {
   // auto-send, matching the human-confirmed AI stance. Fires when the panel
   // is already open too (dep on `pendingPrompt`), not only on first open.
   useEffect(() => {
-    if (!isOpen || !pendingPrompt) return;
+    // A bound document's conversation takes the staged prompt into its own composer.
+    if (!isOpen || !pendingPrompt || boundDocument) return;
     setActiveTab('chat');
     setValue(pendingPrompt);
     clearPendingPrompt();
@@ -1729,7 +1755,7 @@ export function FloatingChatPanel() {
       el.setSelectionRange(end, end);
     });
     return () => window.cancelAnimationFrame(id);
-  }, [isOpen, pendingPrompt, clearPendingPrompt]);
+  }, [isOpen, pendingPrompt, clearPendingPrompt, boundDocument]);
 
   // The transcript. A callback ref, because the element comes and goes with
   // the dock. The observer keeps the end in view while the reader is there
@@ -1909,6 +1935,8 @@ export function FloatingChatPanel() {
                 project_id: activeProjectId ?? null,
                 // What the palette can run here, so a proposal names a real action.
                 actions: assistantActionIds(useModuleStore.getState().isModuleEnabled),
+                // The module page open behind the dock and what is on its screen now.
+                ...moduleClientContext(useChatPageContextStore.getState().context),
               },
             }),
             signal: controller.signal,
@@ -2428,29 +2456,46 @@ export function FloatingChatPanel() {
           >
             <Sparkles size={16} strokeWidth={2} />
           </span>
-          <input
-            value={panelTitle}
-            onChange={(e) => setTitle(e.target.value)}
-            aria-label={t('chat.panel.title_edit', { defaultValue: 'Conversation title' })}
-            title={t('chat.panel.title_edit', { defaultValue: 'Conversation title' })}
-            className="min-w-0 flex-1 truncate rounded-md border-none bg-transparent px-1.5 py-1 text-sm font-semibold outline-none transition-colors hover:bg-[color:var(--chat-surface-2)] focus:bg-[color:var(--chat-surface-2)] focus-visible:ring-2 focus-visible:ring-oe-blue"
-            style={{ color: 'var(--chat-text-primary)' }}
-          />
-          <DockHeaderButton
-            onClick={newSession}
-            label={t('chat.panel.new_session', { defaultValue: 'New conversation' })}
-            testId="floating-chat-new"
-          >
-            <MessageSquarePlus size={16} />
-          </DockHeaderButton>
-          <DockHeaderButton
-            onClick={() => setSessionsOpen((v) => !v)}
-            label={t('chat.panel.sessions_title', { defaultValue: 'Recent sessions' })}
-            testId="floating-chat-sessions-toggle"
-            expanded={sessionsOpen}
-          >
-            <History size={16} />
-          </DockHeaderButton>
+          {pageContext && !suppressed ? (
+            <span
+              className="min-w-0 flex-1 truncate px-1.5 py-1 text-sm font-semibold"
+              style={{ color: 'var(--chat-text-primary)' }}
+              title={chatHeaderLabel(pageContext, t)}
+              data-testid="floating-chat-module-label"
+              data-module={pageContext.module}
+            >
+              {chatHeaderLabel(pageContext, t)}
+            </span>
+          ) : (
+            <input
+              value={panelTitle}
+              onChange={(e) => setTitle(e.target.value)}
+              aria-label={t('chat.panel.title_edit', { defaultValue: 'Conversation title' })}
+              title={t('chat.panel.title_edit', { defaultValue: 'Conversation title' })}
+              className="min-w-0 flex-1 truncate rounded-md border-none bg-transparent px-1.5 py-1 text-sm font-semibold outline-none transition-colors hover:bg-[color:var(--chat-surface-2)] focus:bg-[color:var(--chat-surface-2)] focus-visible:ring-2 focus-visible:ring-oe-blue"
+              style={{ color: 'var(--chat-text-primary)' }}
+            />
+          )}
+          {/* A bound document has its own New chat and history in the body. */}
+          {!boundDocument && (
+            <>
+              <DockHeaderButton
+                onClick={newSession}
+                label={t('chat.panel.new_session', { defaultValue: 'New conversation' })}
+                testId="floating-chat-new"
+              >
+                <MessageSquarePlus size={16} />
+              </DockHeaderButton>
+              <DockHeaderButton
+                onClick={() => setSessionsOpen((v) => !v)}
+                label={t('chat.panel.sessions_title', { defaultValue: 'Recent sessions' })}
+                testId="floating-chat-sessions-toggle"
+                expanded={sessionsOpen}
+              >
+                <History size={16} />
+              </DockHeaderButton>
+            </>
+          )}
           {!geometry.fullWidth && (
             <DockHeaderButton
               onClick={toggleExpanded}
@@ -2515,6 +2560,16 @@ export function FloatingChatPanel() {
           className={activeTab === 'chat' ? 'flex min-h-0 flex-1 flex-col' : undefined}
           data-testid="floating-chat-chat-panel"
         >
+          {boundDocument ? (
+            <Suspense fallback={<HistoryLoading />}>
+              <DocumentChatBody
+                key={`${boundDocument.kind}:${boundDocument.id}:${boundDocument.version ?? ''}`}
+                document={boundDocument}
+                onCitationClick={pageContext?.onCitationClick}
+              />
+            </Suspense>
+          ) : (
+          <>
           {/* aria-live=polite so screen readers announce streaming assistant
               text and tool results as they arrive. */}
           <div
@@ -2689,6 +2744,8 @@ export function FloatingChatPanel() {
               {t('chat.kbd_hint', { defaultValue: 'Enter to send · Shift+Enter for newline' })}
             </span>
           </div>
+          </>
+          )}
         </div>
 
         {/* Changes tab: the assistant's ledger. Mounted the first time the tab

@@ -6196,7 +6196,7 @@ export function BOQEditorPage() {
       {/* ── AI Chat Panel ──────────────────────────────────────────────── */}
       {boqId && (
         <DocumentChatPanel
-          document={{ kind: 'boq', id: boqId }}
+          document={{ kind: 'boq', id: boqId, title: boq?.name || undefined }}
           floating
           open={aiChatOpen}
           onOpenChange={setAiChatOpen}
