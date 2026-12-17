@@ -609,6 +609,8 @@ class ActionDraft:
     # Geometry to draw over the document before the person accepts (kind "shapes"): one dict per
     # shape, ``{id, type, page, points, value, unit, confidence, label}``. Empty for most actions.
     shapes: list[dict[str, Any]] = field(default_factory=list)
+    # A card layout other than the field table (e.g. "assembly"); the dock reads the payload.
+    kind: str | None = None
 
     def preview(self) -> dict[str, Any]:
         """The JSON stored in ``ChatAction.preview``."""
@@ -618,6 +620,8 @@ class ActionDraft:
             "target": self.target.model_dump(mode="json") if self.target else None,
             "notes": [n.model_dump(mode="json") for n in self.notes],
         }
+        if self.kind:
+            out["kind"] = self.kind
         if self.shapes:
             out["kind"] = "shapes"
             out["shapes"] = self.shapes

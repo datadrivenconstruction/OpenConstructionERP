@@ -149,7 +149,7 @@ export interface ChatAction {
   /** `chat` for the in-app assistant, `mcp` for an external AI client. */
   source: string;
   /** `shapes` when the proposal carries geometry to draw on the document before it is accepted. */
-  preview_kind?: 'fields' | 'shapes';
+  preview_kind?: 'fields' | 'shapes' | 'assembly';
   /** Proposed shapes (preview kind `shapes`): `{id, type, page, points, value, unit, confidence, excluded}`. */
   shapes?: Record<string, unknown>[];
   /** Provider and model that made the proposal, for the audit trail. */
@@ -375,7 +375,7 @@ export function normalizeChatAction(raw: ChatAction | Record<string, unknown>): 
     revert_hint: str(r.revert_hint),
     batch_id: str(r.batch_id),
     source: str(r.source) ?? 'chat',
-    preview_kind: r.preview_kind === 'shapes' ? 'shapes' : 'fields',
+    preview_kind: r.preview_kind === 'shapes' || r.preview_kind === 'assembly' ? r.preview_kind : 'fields',
     shapes: Array.isArray(r.shapes) ? r.shapes.filter(isRecord) : [],
     ai_provider: str(r.ai_provider),
     ai_model: str(r.ai_model),
