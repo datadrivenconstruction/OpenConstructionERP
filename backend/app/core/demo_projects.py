@@ -2936,6 +2936,7 @@ _NOTICE_CLAUSE_BY_COUNTRY: dict[str, str] = {
 
 # Friendly project archetype label per pack demo project.
 _PACK_DEMO_TYPE: dict[str, str] = {
+    "landscape-denver": "Residential",
     "mixed-use-sydney": "Mixed-use",
     "commercial-auckland": "Commercial",
     "office-montreal": "Commercial",

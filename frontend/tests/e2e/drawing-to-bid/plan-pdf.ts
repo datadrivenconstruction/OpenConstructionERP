@@ -2,12 +2,12 @@
  * A one-page vector plan, built in memory so the E2E needs no binary fixture.
  *
  * The sheet is 36 x 24 in (2592 x 1728 pt) at 1/4" = 1'-0", so one foot is 18 pt.
- * The driveway outline is 360 x 270 pt = 20 ft x 15 ft = 300 sq ft, and the sheet
- * says so in its own text ("300 SF"), the way a drawn plan states an area.
+ * The driveway outline is 450 x 270 pt = 25 ft x 15 ft = 375 sq ft, and the sheet
+ * says so in its own text ("375 SF"), the way a drawn plan states an area.
  */
 export const SHEET = { width: 2592, height: 1728 };
 export const PT_PER_FOOT = 18;
-export const DRIVEWAY_PT = { x: 600, y: 600, w: 360, h: 270 };
+export const DRIVEWAY_PT = { x: 600, y: 600, w: 450, h: 270 };
 export const DRIVEWAY_SQFT = (DRIVEWAY_PT.w / PT_PER_FOOT) * (DRIVEWAY_PT.h / PT_PER_FOOT);
 export const SQ_FT_IN_SQ_M = 0.3048 * 0.3048;
 /** Points per metre of a 1/4" = 1'-0" sheet, as the takeoff scale math derives it. */
@@ -18,7 +18,7 @@ export function buildPlanPdf(): Buffer {
   const content = [
     '1 w',
     `${x} ${y} ${w} ${h} re S`,
-    'BT /F1 14 Tf 620 740 Td (DRIVEWAY 300 SF) Tj ET',
+    'BT /F1 14 Tf 620 740 Td (DRIVEWAY 375 SF) Tj ET',
     "BT /F1 12 Tf 80 80 Td (SCALE: 1/4\" = 1'-0\") Tj ET",
   ].join('\n');
   const objects = [

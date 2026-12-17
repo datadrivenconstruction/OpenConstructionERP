@@ -34,3 +34,15 @@ def test_the_sample_covers_the_landscape_trade_sections() -> None:
     for word in ("demolition", "excavation", "landscaping", "lighting"):
         assert word in titles
     assert len(_tpl().tender_companies) >= 2
+
+
+def test_the_sample_is_a_residential_site_phased_over_fourteen_months() -> None:
+    from datetime import date
+
+    acts = _tpl().schedule_activities
+    start = min(date.fromisoformat(a[1]) for a in acts)
+    end = max(date.fromisoformat(a[2]) for a in acts)
+    assert (end - start).days >= 395
+    assert any("375 sf" in a[0] for a in acts)
+    assert _tpl().total_months == 14
+    assert sum(len(s[3]) for s in _tpl().sections) >= 55

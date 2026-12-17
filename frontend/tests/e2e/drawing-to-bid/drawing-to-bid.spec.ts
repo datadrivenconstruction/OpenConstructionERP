@@ -7,9 +7,9 @@
  *
  * Data steps go through the REST API so the numbers can be asserted exactly; the
  * screens a new user steers by (guided route, bill, document chat) are driven in
- * the browser. A drawn rectangle is 20 ft x 15 ft on a 1/4" = 1'-0" sheet, so the
- * area must come back as 300 sq ft: tightly against the stored points, and against
- * the 300 SF the sheet itself states.
+ * the browser. A drawn rectangle is 25 ft x 15 ft on a 1/4" = 1'-0" sheet, so the
+ * area must come back as 375 sq ft: tightly against the stored points, and against
+ * the 375 SF the sheet itself states.
  *
  * Runs from playwright.drawing-to-bid.config.ts against a running single-server
  * build (OE_TEST_BASE_URL / OE_TEST_API_URL), the way e2e-cross-os.yml starts one.
@@ -132,7 +132,7 @@ test.describe('RFC 38 T15: drawing to bid on an imperial project', () => {
     await expect(page.getByTestId('guided-step-drawings')).toHaveAttribute('data-status', 'todo');
   });
 
-  test('the plan is read as 1/4" = 1\'-0" and calibrated; a 20 x 15 ft rectangle measures 300 sq ft', async () => {
+  test('the plan is read as 1/4" = 1\'-0" and calibrated; a 25 x 15 ft rectangle measures 375 sq ft', async () => {
     const form = new FormData();
     form.append('file', new Blob([new Uint8Array(buildPlanPdf())], { type: 'application/pdf' }), 'driveway-plan.pdf');
     const up = await fetch(`${API}/api/v1/takeoff/documents/upload/?project_id=${state.projectId}`, {
@@ -175,7 +175,7 @@ test.describe('RFC 38 T15: drawing to bid on an imperial project', () => {
     state.measurementId = created.id;
     // Against the shoelace sum of the stored points, then against the area the sheet states.
     expect(sqFt(created.measurement_value)).toBeCloseTo(DRIVEWAY_SQFT, 1);
-    expect(Math.abs(sqFt(created.measurement_value) - 300) / 300).toBeLessThan(0.001);
+    expect(Math.abs(sqFt(created.measurement_value) - 375) / 375).toBeLessThan(0.001);
 
     // Reload three times, change the scale, put it back: the stored value never drifts (T4).
     const stored = async (): Promise<number> =>
@@ -188,7 +188,7 @@ test.describe('RFC 38 T15: drawing to bid on an imperial project', () => {
     expect(await stored()).toBeCloseTo(first, 6);
   });
 
-  test('a person calibrates 20 ft and draws the rectangle with real clicks on the canvas', async ({ page }) => {
+  test('a person calibrates 25 ft and draws the rectangle with real clicks on the canvas', async ({ page }) => {
     test.setTimeout(240_000);
     await page.setViewportSize({ width: 1600, height: 1000 });
     // A second copy of the sheet, never calibrated, so the clicks below are the only calibration.
@@ -217,7 +217,7 @@ test.describe('RFC 38 T15: drawing to bid on an imperial project', () => {
     };
     const { x, y, w, h } = DRIVEWAY_PT;
 
-    // Two clicks on the two ends of the 20 ft side, then the length the plan states.
+    // Two clicks on the two ends of the 25 ft side, then the length the plan states.
     // The viewer proposes the scale from the title block; this person measures instead.
     await page.getByTestId('scale-suggestion-dismiss').click({ timeout: 10_000 }).catch(() => undefined);
     await page.getByTestId('calibrate-button').dispatchEvent('click');
@@ -225,7 +225,7 @@ test.describe('RFC 38 T15: drawing to bid on an imperial project', () => {
     const right = await toScreen(x + w, y + h);
     await page.mouse.click(left.x, left.y);
     await page.mouse.click(right.x, right.y);
-    await page.getByTestId('calibration-length-input').fill("20'");
+    await page.getByTestId('calibration-length-input').fill("25'");
     await page.getByTestId('calibration-confirm').click();
     await expect(page.getByTestId('calibration-dialog')).toHaveCount(0);
 
@@ -266,7 +266,7 @@ test.describe('RFC 38 T15: drawing to bid on an imperial project', () => {
     });
     state.positionId = pos.position_id;
     expect(pos.unit).toBe('ft2');
-    expect(Math.abs(pos.quantity - 300) / 300).toBeLessThan(0.001);
+    expect(Math.abs(pos.quantity - 375) / 375).toBeLessThan(0.001);
 
     const row = await api('GET', `/boq/positions/${state.positionId}`);
     expect(Number(row.unit_rate)).toBe(12.5);
@@ -287,9 +287,9 @@ test.describe('RFC 38 T15: drawing to bid on an imperial project', () => {
       company_name: `Brightfield Concrete ${RUN}`,
       currency: 'USD',
       status: 'submitted',
-      total_amount: '3300',
+      total_amount: '4125',
       line_items: [
-        { position_id: state.positionId, description: 'Driveway', unit: 'ft2', quantity: 300, unit_rate: '11.00', total: 3300 },
+        { position_id: state.positionId, description: 'Driveway', unit: 'ft2', quantity: 375, unit_rate: '11.00', total: 4125 },
       ],
     });
     state.bidId = bid.id;
