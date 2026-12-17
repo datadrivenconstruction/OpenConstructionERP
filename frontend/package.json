@@ -83,7 +83,7 @@
     "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
-    "vite": "^6.4.4",
+    "vite": "^6.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^4.1.12",
     "workbox-build": "^7.4.1",
@@ -97,7 +97,8 @@
     "undici": "^7.30.1",
     "ws": "^8.20.2",
     "js-yaml": "^4.2.0",
-    "vite": "^6.4.4",
+    "vite": "^6.4.6",
+    "terser": "^5.51.3",
     "@babel/core": "^7.29.6",
     "fflate": "^0.8.3",
     "fast-uri": "^3.1.9",
@@ -112,6 +113,9 @@
       "unzipper": "^0.12.5"
     },
     "workbox-build": {
+      "glob": "^14.0.6"
+    },
+    "archiver-utils": {
       "glob": "^14.0.6"
     },
     "minimatch@10": "^11.0.1",
