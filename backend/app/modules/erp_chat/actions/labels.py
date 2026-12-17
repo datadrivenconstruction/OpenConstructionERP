@@ -60,7 +60,6 @@ FIELDS: dict[str, str] = {
     "count_value": "Count",
     "depth": "Depth",
     "is_deduction": "Opening deduction",
-    "scale": "Sheet scale",
     "annotation": "Label",
     "name": "Name",
     "description": "Description",
