@@ -321,13 +321,11 @@ export async function uploadPunchPhoto(
   const formData = new FormData();
   formData.append('file', file);
   appendCaptureFields(formData, capture);
-  const token = localStorage.getItem('oe_access_token');
-  const res = await fetch(`/api/v1/punchlist/items/${id}/photos/`, {
+  // The session token lives in the auth store, not under a fixed storage key; fetchWithAuth
+  // also refreshes an expired token once, which a raw fetch never did (the 401 on upload).
+  const res = await fetchWithAuth(`/api/v1/punchlist/items/${id}/photos/`, {
     method: 'POST',
-    headers: {
-      Authorization: token ? `Bearer ${token}` : '',
-      'X-DDC-Client': 'OE/1.0',
-    },
+    headers: { 'X-DDC-Client': 'OE/1.0' },
     body: formData,
   });
   if (!res.ok) throw new Error(`Upload failed: ${res.statusText}`);
