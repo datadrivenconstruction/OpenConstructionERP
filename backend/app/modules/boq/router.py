@@ -6608,6 +6608,25 @@ async def export_boq_bc3(
 
 
 @router.get(
+    "/boqs/{boq_id}/export/source-workbook/available/",
+    summary="Whether the bill was imported from an Excel workbook it can be exported back into",
+    dependencies=[Depends(RequirePermission("boq.read"))],
+)
+async def boq_source_workbook_available(
+    boq_id: uuid.UUID,
+    _user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+) -> dict[str, bool]:
+    """``{"available": true}`` when the priced client workbook export has a workbook to fill."""
+    from app.modules.boq.exchange_source import latest_source
+
+    await _verify_boq_owner(session, boq_id, _user_id, payload)
+    source = await latest_source(session, boq_id)
+    return {"available": source is not None and source.format_id == "excel"}
+
+
+@router.get(
     "/boqs/{boq_id}/export/source-workbook/",
     summary="Export the priced bill inside the Excel workbook it was imported from",
     dependencies=[Depends(RequirePermission("boq.export"))],
