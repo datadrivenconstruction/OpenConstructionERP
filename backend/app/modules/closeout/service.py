@@ -31,6 +31,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.job_runner import submit_job
 from app.core.json_merge import merge_metadata
+from app.core.regional_format import format_timestamp
+from app.core.register_context import load_project_country
 from app.core.storage import find_existing_upload
 from app.modules.closeout import checklist_templates as templates
 from app.modules.closeout.cover_pdf import render_cover_pdf
@@ -741,6 +743,7 @@ class CloseoutService:
         notes = parts["notes"]
         project_name = parts["project_name"]
         date_iso = parts["date_iso"]
+        built_at_text = parts["built_at_text"]
         required_count = parts["required_count"]
         delivered_count = parts["delivered_count"]
         completeness_pct = parts["completeness_pct"]
@@ -759,7 +762,7 @@ class CloseoutService:
             "ready": ready,
             "gaps": gaps,
             "slots": slot_summaries,
-            "built_at": date_iso,
+            "built_at": built_at_text,
         }
         cover_pdf: bytes | None = None
         try:
@@ -827,7 +830,10 @@ class CloseoutService:
         bindings = await self.repo.list_bindings_for_package(package.id)
         project_name = await self._project_name(package.project_id)
 
-        date_iso = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+        now = datetime.now(UTC)
+        date_iso = now.strftime("%Y-%m-%d %H:%M UTC")
+        # The manifest keeps ISO; the printed cover follows the project country.
+        built_at_text = format_timestamp(now, await load_project_country(self.session, package.project_id))
 
         documents: list[tuple[str, bytes]] = []
         generated: list[tuple[str, bytes]] = []
@@ -910,6 +916,7 @@ class CloseoutService:
             "notes": notes,
             "project_name": project_name,
             "date_iso": date_iso,
+            "built_at_text": built_at_text,
             "required_count": required_count,
             "delivered_count": delivered_count,
             "completeness_pct": completeness_pct,

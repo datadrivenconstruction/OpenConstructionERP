@@ -544,7 +544,12 @@ def _draw_page_furniture(
             # Only the "auto" stamp setting keeps the date in this line; the
             # others print it on the line below, or not at all.
             if (appearance.get("print_stamp") or "auto") == "auto":
-                generated = datetime.now(tz=UTC).strftime("%Y-%m-%d")
+                # A document that knows its project country sets ``doc.country``; without
+                # one the date stays ISO.
+                from app.core.regional_format import format_date, sheet_date_pattern
+
+                country = getattr(doc, "country", None)
+                generated = format_date(datetime.now(tz=UTC), country, sheet_date_pattern(country))
                 suffix = f"  |  {furniture_text('generated', date=generated)}"
         else:
             footer_left = ""

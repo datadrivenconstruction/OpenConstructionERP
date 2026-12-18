@@ -22,6 +22,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.core.pdf_fonts import BODY_FONT, BOLD_FONT, pdf_font_for_text, register_pdf_fonts
+from app.core.regional_format import format_timestamp
 from app.modules.survey_core.calc_schemas import FieldTraverseOut
 
 register_pdf_fonts()
@@ -137,7 +138,9 @@ def sketch(out: FieldTraverseOut, width: float = 170 * mm, height: float = 110 *
     return d
 
 
-def render(out: FieldTraverseOut, title: str = "", labels: dict[str, str] | None = None) -> bytes:
+def render(
+    out: FieldTraverseOut, title: str = "", labels: dict[str, str] | None = None, country: str | None = None
+) -> bytes:
     """The report as PDF bytes."""
     lab = {**DEFAULT_LABELS, **{k: v for k, v in (labels or {}).items() if isinstance(v, str) and v}}
     buf = io.BytesIO()
@@ -146,7 +149,7 @@ def render(out: FieldTraverseOut, title: str = "", labels: dict[str, str] | None
     )
     h1, h2, body = _style("h1", 14, bold=True), _style("h2", 10, bold=True), _style("body", 9)
     story: list = [_p(title or lab["title"], h1), Spacer(1, 2 * mm)]
-    stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    stamp = format_timestamp(datetime.now(UTC), country)
     story.append(_p(f"{lab['generated']}: {stamp}", body))
     story.append(Spacer(1, 3 * mm))
 

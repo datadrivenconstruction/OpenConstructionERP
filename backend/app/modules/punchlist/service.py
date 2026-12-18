@@ -16,7 +16,7 @@ import html
 import logging
 import uuid
 from collections.abc import Iterable, Mapping
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -25,10 +25,17 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
-from app.core.calendar_day import calendar_day_iso
+from app.core.calendar_day import calendar_day_of
 from app.core.events import event_bus
 from app.core.json_merge import merge_metadata
 from app.core.party_names import resolve_party_names
+from app.core.regional_format import (
+    excel_date_number_format,
+    format_day,
+    format_timestamp,
+    sheet_date_pattern,
+)
+from app.core.register_context import load_project_country
 from app.core.storage import find_existing_upload, module_uploads_dir
 from app.modules.issues.linkage import resolve_file_version_id
 from app.modules.punchlist.models import PunchItem
@@ -927,6 +934,7 @@ class PunchListService:
         endpoint always returns a valid ``application/pdf``.
         """
         items = await self.repo.all_for_project(project_id)
+        country = await load_project_country(self.session, project_id)
         # The exported list is the artefact that leaves the building, so it
         # has to name the same party the screen names. An id in a printed
         # column cannot even be clicked.
@@ -939,9 +947,9 @@ class PunchListService:
         # rows and the name map, so no ORM instance crosses into the thread.
         plain = [_pdf_snapshot(item) for item in items]
         if _REPORTLAB_AVAILABLE:
-            pdf = await asyncio.to_thread(_build_reportlab_pdf, project_id, plain, names)
+            pdf = await asyncio.to_thread(_build_reportlab_pdf, project_id, plain, names, country)
         else:
-            pdf = await asyncio.to_thread(_build_minimal_pdf, _render_punchlist_text(project_id, plain, names))
+            pdf = await asyncio.to_thread(_build_minimal_pdf, _render_punchlist_text(project_id, plain, names, country))
 
         logger.info(
             "Punch list PDF exported for project %s (%d items, reportlab=%s)",
@@ -961,6 +969,7 @@ class PunchListService:
         """
         items = await self.repo.all_for_project(project_id)
         names = await self.resolve_party_names(item.assigned_to for item in items)
+        country = await load_project_country(self.session, project_id)
         rows = [
             [
                 item.title,
@@ -969,7 +978,7 @@ class PunchListService:
                 item.category or "",
                 item.trade or "",
                 _party_label(item, names),
-                calendar_day_iso(item.due_date) or "",
+                _due_cell(item.due_date, country),
                 (item.description or "")[:500],
                 (item.resolution_notes or "")[:500],
                 str(item.created_at) if item.created_at else "",
@@ -980,13 +989,13 @@ class PunchListService:
         # Writing the file walks every item and is pure CPU, so it runs in a
         # worker thread instead of holding up every other request on the event loop.
         if _OPENPYXL_AVAILABLE:
-            excel_bytes = await asyncio.to_thread(_render_punchlist_xlsx, rows)
+            excel_bytes = await asyncio.to_thread(_render_punchlist_xlsx, rows, country)
 
             logger.info("Punch list Excel exported for project %s (%d items)", project_id, len(items))
             return excel_bytes
 
         # Fallback: return CSV bytes if openpyxl is not installed
-        csv_bytes = await asyncio.to_thread(_render_punchlist_csv, rows)
+        csv_bytes = await asyncio.to_thread(_render_punchlist_csv, rows, country)
         logger.info(
             "Punch list CSV exported (openpyxl not available) for project %s (%d items)",
             project_id,
@@ -1010,7 +1019,15 @@ _PUNCHLIST_EXPORT_HEADERS = [
 ]
 
 
-def _render_punchlist_xlsx(rows: list[list[object]]) -> bytes:
+def _due_cell(value: object, country: str | None) -> object:
+    """The due date as a date for a project with a country, ISO text (as before) without one."""
+    day = calendar_day_of(value)
+    if day is None:
+        return ""
+    return day if country else day.isoformat()
+
+
+def _render_punchlist_xlsx(rows: list[list[object]], country: str | None = None) -> bytes:
     """Build the punch list workbook from plain cell values (pure CPU, no DB)."""
     import io
 
@@ -1028,7 +1045,9 @@ def _render_punchlist_xlsx(rows: list[list[object]]) -> bytes:
     for row_idx, values in enumerate(rows, 2):
         ws.cell(row=row_idx, column=1, value=row_idx - 1)
         for col_idx, value in enumerate(values, 2):
-            ws.cell(row=row_idx, column=col_idx, value=value)
+            cell = ws.cell(row=row_idx, column=col_idx, value=value)
+            if isinstance(value, date):
+                cell.number_format = excel_date_number_format(sheet_date_pattern(country))
 
     # Company letterhead above the table; a no-op without a company profile.
     from app.core.xlsx_branding import apply_company_header
@@ -1042,7 +1061,7 @@ def _render_punchlist_xlsx(rows: list[list[object]]) -> bytes:
     return output.getvalue()
 
 
-def _render_punchlist_csv(rows: list[list[object]]) -> bytes:
+def _render_punchlist_csv(rows: list[list[object]], country: str | None = None) -> bytes:
     """Write the punch list as UTF-8 CSV bytes, the fallback without openpyxl."""
     import csv
     import io as _io
@@ -1051,7 +1070,7 @@ def _render_punchlist_csv(rows: list[list[object]]) -> bytes:
     writer = csv.writer(output)
     writer.writerow(_PUNCHLIST_EXPORT_HEADERS)
     for idx, values in enumerate(rows, 1):
-        writer.writerow([idx, *values])
+        writer.writerow([idx, *[format_day(v, country) if isinstance(v, date) else v for v in values]])
     return output.getvalue().encode("utf-8")
 
 
@@ -1133,12 +1152,13 @@ def _render_punchlist_text(
     project_id: uuid.UUID,
     items: list[PunchItem],
     names: Mapping[str, str] | None = None,
+    country: str | None = None,
 ) -> str:
     """Render a flat text view of the punch list - used by the minimal-PDF fallback."""
     lines: list[str] = []
     lines.append("PUNCH LIST REPORT")
     lines.append(f"Project: {project_id}")
-    lines.append(f"Generated: {datetime.now(UTC).strftime('%Y-%m-%d %H:%M UTC')}")
+    lines.append(f"Generated: {format_timestamp(datetime.now(UTC), country)}")
     lines.append(f"Total Items: {len(items)}")
     lines.append("")
     lines.append("-" * 80)
@@ -1153,12 +1173,17 @@ def _render_punchlist_text(
         if item.assigned_to:
             lines.append(f"   Assigned to: {_party_label(item, names)}")
         if item.due_date:
-            lines.append(f"   Due: {calendar_day_iso(item.due_date)}")
+            lines.append(f"   Due: {format_day(calendar_day_of(item.due_date), country)}")
         if item.description:
             lines.append(f"   Description: {item.description[:200]}")
         if item.resolution_notes:
             lines.append(f"   Resolution: {item.resolution_notes[:200]}")
-        lines.append(f"   Created: {item.created_at}")
+        created = (
+            format_timestamp(item.created_at, country)
+            if country and isinstance(item.created_at, datetime)
+            else item.created_at
+        )
+        lines.append(f"   Created: {created}")
 
     return "\n".join(lines)
 
@@ -1242,6 +1267,7 @@ def _build_reportlab_pdf(
     project_id: uuid.UUID,
     items: list[PunchItem],
     names: Mapping[str, str] | None = None,
+    country: str | None = None,
 ) -> bytes:
     """Build a styled PDF using ReportLab.
 
@@ -1349,7 +1375,7 @@ def _build_reportlab_pdf(
     story.append(Paragraph(f"<b>Project:</b> {project_id}", body))
     story.append(
         Paragraph(
-            f"<b>Generated:</b> {datetime.now(UTC).strftime('%Y-%m-%d %H:%M UTC')}",
+            f"<b>Generated:</b> {format_timestamp(datetime.now(UTC), country)}",
             body,
         )
     )
@@ -1371,7 +1397,7 @@ def _build_reportlab_pdf(
                 "Assignee",
                 _party_label(item, names) or "-",
                 "Due Date",
-                calendar_day_iso(item.due_date) or "-",
+                (format_day(calendar_day_of(item.due_date), country) if calendar_day_of(item.due_date) else "-"),
             ],
             [
                 "Category",

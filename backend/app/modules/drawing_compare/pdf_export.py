@@ -35,6 +35,7 @@ from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Tabl
 
 from app.core.i18n import t
 from app.core.pdf_fonts import pdf_font, pdf_style_for_text
+from app.core.regional_format import format_timestamp
 
 _THUMB_W = 34 * mm
 _THUMB_H = 24 * mm
@@ -192,6 +193,7 @@ def build_change_report_pdf(
     project_name: str = "",
     rfi_numbers: dict[str, str] | None = None,
     locale: str | None = None,
+    country: str | None = None,
 ) -> bytes:
     """Render the change report of one compare as PDF bytes."""
     rfi_numbers = rfi_numbers or {}
@@ -212,7 +214,7 @@ def build_change_report_pdf(
     if isinstance(alignment.get("confidence"), (int, float)):
         align_text = f"{align_text}, " + tr("report.confidence", value=f"{alignment['confidence']:.0%}")
     summary = comparison.summary or {}
-    generated = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    generated = format_timestamp(datetime.now(UTC), country)
     details = [
         (tr("report.project"), project_name or ""),
         (tr("report.name"), comparison.name or ""),

@@ -16,6 +16,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.core.pdf_fonts import BODY_FONT, BOLD_FONT, pdf_style_for_text, register_pdf_fonts
+from app.core.regional_format import format_day
 
 register_pdf_fonts()
 
@@ -56,18 +57,22 @@ def _foreman_label(plan: dict[str, Any]) -> str:
     return f"{name} ({phone})" if phone else str(name)
 
 
-def render_daily_plan(day: date, plans: list[dict[str, Any]]) -> bytes:
+def _day(value: date, country: str | None) -> str:
+    return format_day(value, country)
+
+
+def render_daily_plan(day: date, plans: list[dict[str, Any]], country: str | None = None) -> bytes:
     """A4 landscape PDF, a page per foreman so each one can be handed out."""
     buf = io.BytesIO()
-    doc = _doc(buf, f"Daily plan {day.isoformat()}")
+    doc = _doc(buf, f"Daily plan {_day(day, country)}")
     story: list[Any] = []
     if not plans:
-        story.append(_p(f"Daily plan {day.isoformat()}", _HEAD))
+        story.append(_p(f"Daily plan {_day(day, country)}", _HEAD))
         story.append(_p("Nothing is dispatched for this day."))
     for i, plan in enumerate(plans):
         if i:
             story.append(PageBreak())
-        story.append(_p(f"Daily plan {day.isoformat()}: {_foreman_label(plan)}", _HEAD))
+        story.append(_p(f"Daily plan {_day(day, country)}: {_foreman_label(plan)}", _HEAD))
         story.append(Spacer(1, 3 * mm))
         rows: list[list[Any]] = [[_p(h, _TH) for h in ("Start", "Where", "Who / what", "Operator", "Phone", "Notes")]]
         for ln in plan.get("lines") or []:
@@ -88,18 +93,17 @@ def render_daily_plan(day: date, plans: list[dict[str, Any]]) -> bytes:
     return buf.getvalue()
 
 
-def render_weekly_plan(days: list[tuple[date, list[dict[str, Any]]]]) -> bytes:
+def render_weekly_plan(days: list[tuple[date, list[dict[str, Any]]]], country: str | None = None) -> bytes:
     """A4 landscape PDF, a page per day with every foreman's lines in one table."""
     buf = io.BytesIO()
     first, last = days[0][0], days[-1][0]
-    doc = _doc(buf, f"Weekly plan {first.isoformat()} to {last.isoformat()}")
+    span = f"{_day(first, country)} to {_day(last, country)}"
+    doc = _doc(buf, f"Weekly plan {span}")
     story: list[Any] = []
     for i, (day, plans) in enumerate(days):
         if i:
             story.append(PageBreak())
-        story.append(
-            _p(f"Weekly plan {first.isoformat()} to {last.isoformat()}: {day.strftime('%A')} {day.isoformat()}", _HEAD)
-        )
+        story.append(_p(f"Weekly plan {span}: {day.strftime('%A')} {_day(day, country)}", _HEAD))
         story.append(Spacer(1, 3 * mm))
         lines = [(plan, ln) for plan in plans for ln in plan.get("lines") or []]
         if not lines:

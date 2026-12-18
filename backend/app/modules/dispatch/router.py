@@ -32,6 +32,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 
+from app.core.active_markets import ActiveMarkets
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.dispatch.schemas import (
     BoardResponse,
@@ -267,11 +268,18 @@ async def daily_plan(session: SessionDep, day: date | None = None, _perm: None =
     return DailyPlanResponse(day=d, plans=await DispatchService(session).daily_plan(d))
 
 
+def _market_country(markets: list[str]) -> str | None:
+    """The one active market's country; with none or several there is no single date order."""
+    return markets[0] if len(markets) == 1 else None
+
+
 @router.get("/plan/pdf")
-async def daily_plan_pdf(session: SessionDep, day: date | None = None, _perm: None = _READ) -> Response:
+async def daily_plan_pdf(
+    session: SessionDep, markets: ActiveMarkets, day: date | None = None, _perm: None = _READ
+) -> Response:
     """The daily plan as a printable PDF, a page per foreman."""
     d = day or _today() + timedelta(days=1)
-    pdf = await DispatchService(session).daily_plan_pdf(d)
+    pdf = await DispatchService(session).daily_plan_pdf(d, _market_country(markets))
     return Response(
         content=pdf,
         media_type="application/pdf",
@@ -284,10 +292,12 @@ async def daily_plan_pdf(session: SessionDep, day: date | None = None, _perm: No
 
 
 @router.get("/plan/week/pdf")
-async def weekly_plan_pdf(session: SessionDep, day: date | None = None, _perm: None = _READ) -> Response:
+async def weekly_plan_pdf(
+    session: SessionDep, markets: ActiveMarkets, day: date | None = None, _perm: None = _READ
+) -> Response:
     """The Monday-to-Sunday plan of the week holding ``day`` as a printable PDF, a page per day."""
     d = day or _today() + timedelta(days=1)
-    pdf = await DispatchService(session).weekly_plan_pdf(d)
+    pdf = await DispatchService(session).weekly_plan_pdf(d, _market_country(markets))
     monday = d - timedelta(days=d.weekday())
     return Response(
         content=pdf,
