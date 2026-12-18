@@ -11,16 +11,18 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 
 import { Button, EmptyState, Skeleton } from '@/shared/ui';
-import { BIMViewer } from '@/shared/ui/BIMViewer';
+import { BIMViewer, type BIMElementData } from '@/shared/ui/BIMViewer';
 import { TimelineScrubber } from '@/shared/ui/BIMViewer/TimelineScrubber';
 import { useToastStore } from '@/stores/useToastStore';
 import { exportElementsData, fetchBIMElements, fetchBIMModels, getGeometryUrl } from '@/features/bim/api';
+import { useModelChat } from '@/features/bim/bimChatRegion';
 import { getZoneTimeline, writebackZoneStatus } from './api';
 import { MarkZoneDialog } from './MarkZoneDialog';
 import { StatusLegend } from './legends';
 import { elementColoursAt, timelineRange } from './zoneMath';
 
 type Speed = 1 | 4 | 16;
+const NO_ELEMENTS: BIMElementData[] = [];
 const DAY = 86_400_000;
 
 export function ZoneModelView({ projectId }: { projectId: string }) {
@@ -51,6 +53,12 @@ export function ZoneModelView({ projectId }: { projectId: string }) {
   const [speed, setSpeed] = useState<Speed>(1);
   const [selection, setSelection] = useState<string[]>([]);
   const [markOpen, setMarkOpen] = useState(false);
+  const modelChat = useModelChat(
+    activeModel || null,
+    models.data?.items.find((m) => m.id === activeModel)?.name,
+    elements.data?.items ?? NO_ELEMENTS,
+    selection.length,
+  );
   const [busy, setBusy] = useState(false);
   const now = Date.now();
   const at = cursor ?? now;
@@ -174,6 +182,7 @@ export function ZoneModelView({ projectId }: { projectId: string }) {
             colorByMode="zone_status"
             statusColorByElementId={colours}
             onSelectionChange={(ids) => setSelection(ids)}
+            {...modelChat}
           />
         ) : (
           <Skeleton className="h-full w-full" />

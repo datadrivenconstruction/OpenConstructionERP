@@ -9,6 +9,7 @@ import {
   type Point2,
   type RegionMode,
 } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
+import { useRegisterChatPageContext } from '@/features/erp-chat/chatPageContext';
 import type { ChatRegion } from '@/features/erp-chat/DocumentChat/types';
 import { formatQuantity } from '@/features/takeoff/lib/takeoff-display-units';
 import type { BIMElementData } from '@/shared/ui/BIMViewer';
@@ -111,4 +112,31 @@ export function useBimChatRegion(
   );
   const regionIds = region?.kind === 'bim' && region.doc_id === modelId ? region.element_ids ?? null : null;
   return { regionSelect, regionIds };
+}
+
+/**
+ * Binds the global chat to the model a focused page shows (zones, design
+ * revisions): asking about the model, selecting an area in it. Spread the
+ * result on its `BIMViewer`. Without a model nothing is registered.
+ */
+export function useModelChat(
+  modelId: string | null | undefined,
+  title: string | undefined,
+  elements: readonly BIMElementData[],
+  selected = 0,
+): Pick<ReturnType<typeof useBimChatRegion>, 'regionSelect'> & { highlightedIds: string[] | null } {
+  const displayUnits = usePreferencesStore((s) => s.measurementSystem);
+  const { regionSelect, regionIds } = useBimChatRegion(modelId, elements);
+  useRegisterChatPageContext(
+    modelId
+      ? {
+          module: 'bim',
+          title,
+          document: { kind: 'bim', id: modelId, title },
+          getState: () => bimChatState({ elementsLoaded: elements.length, selected, displayUnits }),
+          regionHost: storeRegionHost,
+        }
+      : null,
+  );
+  return { regionSelect, highlightedIds: regionIds };
 }

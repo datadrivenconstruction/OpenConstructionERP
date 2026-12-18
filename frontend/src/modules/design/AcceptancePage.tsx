@@ -13,6 +13,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Check, FileSignature, FolderOpen, Lock, ShieldAlert, X } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from '@/shared/ui';
 import { BIMViewer } from '@/shared/ui/BIMViewer';
+import { useModelChat } from '@/features/bim/bimChatRegion';
 import { useModelViewerData } from '@/features/bim/useModelViewerData';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
@@ -125,6 +126,7 @@ function Acceptance({ projectId }: { projectId: string }) {
   const { cmp, failed: compareFailed } = useRevisionCompare(base, rev);
   const overlay = useMemo(() => (cmp ? overlayFor(cmp, 'head') : null), [cmp]);
   const viewer = useModelViewerData(projectId, rev?.bim_model_id ?? null);
+  const modelChat = useModelChat(rev?.bim_model_id, rev ? `#${rev.number}` : undefined, viewer.elements);
   const isolated = useMemo(() => {
     if (!focusRow) return null;
     const keys = new Set(focusRow.elements.added);
@@ -277,6 +279,7 @@ function Acceptance({ projectId }: { projectId: string }) {
                 glbUpAxis={upAxis(rev)}
                 diffChangeByStableId={overlay}
                 isolatedIds={isolated}
+                {...modelChat}
                 onSceneReady={iso.onSceneReady}
                 onGeometryLoaded={isolated ? undefined : iso.onGeometryLoaded}
                 className="h-full"
