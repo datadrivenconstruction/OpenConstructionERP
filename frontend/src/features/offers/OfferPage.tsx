@@ -276,7 +276,9 @@ export function OfferPage() {
           </nav>
 
           <SectionCard id="customer" title={t('offers.section.customer', { defaultValue: 'Customer' })} findings={bySection('customer')}>
-            {offer.contact_id ? (
+            {readOnly && offer.contact_id ? (
+              <p className="text-sm font-medium">{String(offer.customer?.name ?? '')}</p>
+            ) : offer.contact_id ? (
               <ContactSearchInput
                 value={offer.contact_id}
                 displayValue={String(offer.customer?.name ?? '')}
@@ -559,7 +561,7 @@ function OfferPreview({ offerId, version, includeImages }: { offerId: string; ve
             : t('offers.preview_waiting', { defaultValue: 'The PDF preview appears here once the offer has items.' })}
         </div>
       )}
-      {url && <iframe title="offer-preview" src={url} className={`h-full w-full rounded-lg ${busy ? 'opacity-60' : ''}`} />}
+      {url && <iframe title={t('offers.page_title', { defaultValue: 'Customer offer' })} src={url} className={`h-full w-full rounded-lg ${busy ? 'opacity-60' : ''}`} />}
       {pages > 0 && <span className="absolute bottom-2 right-3 text-xs text-content-tertiary">{pages}</span>}
     </div>
   );
