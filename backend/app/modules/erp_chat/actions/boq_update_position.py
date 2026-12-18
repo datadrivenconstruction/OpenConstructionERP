@@ -7,8 +7,11 @@ Mirrors ``PATCH /api/v1/boq/positions/{position_id}``: permission
 for the person applying; then ``BOQService.update_position`` with that person
 as ``actor_id``, which writes the field-level ``BOQActivityLog`` diff itself.
 The route writes nothing else, so neither does apply. Only description,
-quantity, unit and unit rate can be proposed; ``source`` is never touched, so a
-hand-typed line does not start to look AI-made because its quantity changed.
+quantity, unit and unit rate can be proposed. A rate must come from a cost
+database row (``cost_item_id``; the server reads the number) or from what the
+person wrote; any other rate is refused. Only a rate taken from the database
+marks the line's ``source``, so a hand-typed line does not start to look
+AI-made because its quantity changed.
 
 The values the line held when the change was proposed are kept in
 ``before_state``. Apply (and every edit of the proposal) compares the fields
@@ -67,6 +70,8 @@ if TYPE_CHECKING:
 
 # The fields a proposal may change, in the order the card shows them.
 EDITABLE: tuple[str, ...] = ("description", "quantity", "unit", "unit_rate")
+#: ``Position.source`` of a line whose price the assistant found and a person accepted.
+SOURCE_ACCEPTED = "ai_copilot_accepted"
 _NUMERIC: frozenset[str] = frozenset({"quantity", "unit_rate"})
 # Changing these on a linked line propagates (master) or unlinks (instance).
 _DEFINITION_FIELDS: frozenset[str] = frozenset({"description", "unit", "unit_rate"})
@@ -129,6 +134,34 @@ async def _find_by_ordinal(
     return line
 
 
+async def find_line(ctx: ActionContext, args: dict[str, Any], errors: FieldErrors | None = None) -> LineRow:
+    """The line an action names, by ``position_id`` or by its number."""
+    raw_id = args.get("position_id")
+    if raw_id in (None, ""):
+        return await _find_by_ordinal(ctx, args, errors or FieldErrors())
+    position_id = coerce_uuid(raw_id)
+    line = await get_line(ctx, position_id) if position_id is not None else None
+    if line is None:
+        raise ActionValidationError(code="position_not_found")
+    return line
+
+
+async def provenance_of(ctx: ActionContext, position_id: uuid.UUID) -> dict[str, Any]:
+    """``source`` and ``confidence`` of a line, so undo can put them back."""
+    from sqlalchemy import select
+
+    from app.modules.boq.models import Position
+
+    stmt = select(Position.source, Position.confidence).where(Position.id == position_id)
+    row = (await ctx.session.execute(stmt)).one_or_none()
+    return {"source": row[0], "confidence": to_number(row[1])} if row is not None else {}
+
+
+def restorable_provenance(before: dict[str, Any]) -> dict[str, Any]:
+    """The update values that put a line's provenance back; empty when it was not changed."""
+    return {"source": before["source"], "confidence": before.get("confidence")} if before.get("source") else {}
+
+
 class BOQUpdatePositionSpec(ActionSpec):
     """Propose new values for an existing BOQ line."""
 
@@ -137,7 +170,9 @@ class BOQUpdatePositionSpec(ActionSpec):
     tool_description: ClassVar[str] = (
         "Propose new values for an existing line of a bill of quantities, e.g. 'set position 03.012 to "
         "120 m3'. Identify the line by position_id, or by its number (ordinal) plus boq_id when the project "
-        "has several bills. Pass only the fields that change: description, quantity, unit, unit_rate. "
+        "has several bills. Pass only the fields that change: description, quantity, unit, unit_rate. For a price "
+        "from the cost database pass cost_item_id of a row found with search_cwicr_database instead of unit_rate; "
+        "unit_rate is only for a price, or a percentage change, the person wrote. "
         "Nothing is saved: the user sees the old and new values on a card and applies, edits or rejects it."
     )
     input_properties: ClassVar[dict[str, Any]] = {
@@ -150,6 +185,7 @@ class BOQUpdatePositionSpec(ActionSpec):
         "quantity": {"type": "number", "minimum": 0, "description": "New quantity."},
         "unit": {"type": "string", "maxLength": 20, "description": "New unit of measurement."},
         "unit_rate": {"type": "number", "minimum": 0, "description": "New price per unit, project currency."},
+        "cost_item_id": {"type": "string", "description": "Cost database row (id or code) the new rate comes from."},
     }
     required_args: ClassVar[tuple[str, ...]] = ()
     entity_type: ClassVar[str] = "position"
@@ -166,14 +202,7 @@ class BOQUpdatePositionSpec(ActionSpec):
         prior: ChatAction | None = None,
     ) -> ActionDraft:
         errors = FieldErrors()
-        raw_id = args.get("position_id")
-        if raw_id not in (None, ""):
-            position_id = coerce_uuid(raw_id)
-            line = await get_line(ctx, position_id) if position_id is not None else None
-            if line is None:
-                raise ActionValidationError(code="position_not_found")
-        else:
-            line = await _find_by_ordinal(ctx, args, errors)
+        line = await find_line(ctx, args, errors)
         bill = await get_bill(ctx, line.boq_id)
         if bill is None:
             raise ActionValidationError(code="position_not_found")
@@ -185,6 +214,15 @@ class BOQUpdatePositionSpec(ActionSpec):
             raise ActionValidationError(code="position_is_section")
         if bill.is_locked:
             raise ActionConflictError(code="locked", params={"boq": bill.name})
+
+        price_notes: list[Any] = []
+        if prior is None:
+            args, price_source, price_notes = await self._ground_rate(ctx, args, line, bill.project_id)
+        else:
+            reviewed = prior.payload or {}
+            # A rate the person typed over on the card no longer comes from the database row.
+            kept = same_value(args.get("unit_rate"), reviewed.get("unit_rate"))
+            price_source = str(reviewed.get("price_source") or "") if kept else ""
 
         requested: dict[str, Any] = {}
         for key in EDITABLE:
@@ -264,7 +302,10 @@ class BOQUpdatePositionSpec(ActionSpec):
                 )
             )
 
-        notes = []
+        sourced = {"price_source": price_source} if price_source and "unit_rate" in changes else {}
+        if sourced:
+            fields.append(make_field("price_source", "longtext", price_source))
+        notes = list(price_notes)
         touches_definition = bool(_DEFINITION_FIELDS & set(changes))
         link_role = before.get("link_role")
         if touches_definition and link_role == "master" and int(before.get("linked_count") or 0) > 0:
@@ -277,6 +318,7 @@ class BOQUpdatePositionSpec(ActionSpec):
             "boq_id": str(bill.id),
             "position_id": str(line.id),
             **changes,
+            **sourced,
         }
         target_label = f"{before.get('ordinal') or line.ordinal} {str(before.get('description') or '')[:60]}"
         return ActionDraft(
@@ -293,6 +335,42 @@ class BOQUpdatePositionSpec(ActionSpec):
             before_state=before,
             notes=notes,
         )
+
+    async def _ground_rate(
+        self, ctx: ActionContext, args: dict[str, Any], line: LineRow, project_id: uuid.UUID
+    ) -> tuple[dict[str, Any], str, list[Any]]:
+        """The arguments with the rate read from its source, that source, and what to check about it.
+
+        ``_user_text`` is what the person wrote, added by the chat service; a caller without a
+        conversation (an API client proposing on its own) is not held to it.
+        """
+        from app.modules.boq.service import _project_fx_map, resource_fx_factor
+        from app.modules.erp_chat import rates
+        from app.modules.projects.models import Project
+
+        ref = args.get("cost_item_id")
+        if not ref:
+            text, rate = args.get("_user_text"), args.get("unit_rate")
+            if rate is not None and text is not None and not rates.rate_was_given(rate, line.unit_rate, str(text)):
+                raise ActionValidationError(code="rate_needs_source", params={"name": line.ordinal})
+            return args, "", []
+        project = await ctx.session.get(Project, project_id)
+        item = await rates.cost_item(ctx.session, ctx.user_id, ref, region=getattr(project, "region", None))
+        if item is None:
+            raise ActionValidationError(code="cost_item_not_found", params={"code": str(ref)[:64]})
+        base = (getattr(project, "currency", "") or "").strip().upper()
+        code = (item.currency or "").strip().upper()
+        rate = rates.rate_per_unit(item)
+        if base and code and code != base:
+            factor = resource_fx_factor(code, base, _project_fx_map(project))
+            if factor is None:
+                raise ActionValidationError(code="rate_no_fx", params={"currency": code, "base": base})
+            rate = rate * factor
+        unit = str(args.get("unit") or line.unit or "").strip()
+        notes = []
+        if item.unit and unit and item.unit.strip().casefold() != unit.casefold():
+            notes.append(make_note("source_unit_differs", params={"unit": item.unit, "line": unit}, tone="warning"))
+        return {**args, "unit_rate": rate.quantize(Decimal("0.0001"))}, rates.source_text(item), notes
 
     async def _gate_line(self, ctx: ActionContext, position_id: uuid.UUID | None) -> LineRow:
         line = await get_line(ctx, position_id) if position_id is not None else None
@@ -311,13 +389,17 @@ class BOQUpdatePositionSpec(ActionSpec):
 
         position_id = uuid.UUID(draft.payload["position_id"])
         changes = _changes(draft.payload)
+        priced = bool(draft.payload.get("price_source"))
+        provenance = await provenance_of(ctx, position_id) if priced else {}
+        stamp = {"source": SOURCE_ACCEPTED, "confidence": to_number(action.confidence)} if priced else {}
         position = await BOQService(ctx.session).update_position(
             position_id,
-            PositionUpdate(**_update_values(changes)),
+            PositionUpdate(**_update_values(changes), **stamp),
             actor_id=ctx.user_id,
         )
-        after_state = position_state(position)
+        after_state = {**position_state(position), **stamp}
         before_state = {key: value for key, value in (draft.before_state or {}).items() if key in after_state}
+        before_state |= provenance
         return AppliedResult(
             entity_type=self.entity_type,
             entity_id=str(position.id),
@@ -356,7 +438,7 @@ class BOQUpdatePositionSpec(ActionSpec):
         restore = {key: before[key] for key in changed if key in before}
         position = await BOQService(ctx.session).update_position(
             line.id,
-            PositionUpdate(**_update_values(restore)),
+            PositionUpdate(**_update_values(restore), **restorable_provenance(before)),
             actor_id=ctx.user_id,
         )
         return position_state(position)

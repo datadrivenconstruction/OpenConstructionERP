@@ -256,7 +256,7 @@ async def test_a_model_sum_and_a_model_price_use_the_region(env) -> None:
     }
     args = {"model_id": str(env.model.id), "boq_id": str(env.bill.id), "mappings": [mapping]}
     spec, ctx, scoped = await _build(env, "propose_boq_from_model", {**args, "_region": _bim(env)})
-    assert next(f for f in scoped.fields if f["key"] == "coverage")["value"].endswith("/2")
+    assert next(f for f in scoped.fields if f.key == "coverage").value.endswith("/2")
     # Accepting rebuilds from the stored payload: the same two walls, not the whole model.
     again = await spec.build(ctx, scoped.payload)
     assert again.payload["input_hash"] == scoped.payload["input_hash"]

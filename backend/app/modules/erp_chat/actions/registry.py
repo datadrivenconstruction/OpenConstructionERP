@@ -58,6 +58,7 @@ def _ensure_builtins() -> None:
     from app.modules.erp_chat.actions.bim_sum_to_boq import BIMSumToBOQSpec
     from app.modules.erp_chat.actions.boq_add_markup import BOQAddMarkupSpec
     from app.modules.erp_chat.actions.boq_add_position import BOQAddPositionSpec
+    from app.modules.erp_chat.actions.boq_add_resources import BOQAddResourcesSpec
     from app.modules.erp_chat.actions.boq_update_position import BOQUpdatePositionSpec
     from app.modules.erp_chat.actions.changeorder_draft import ChangeOrderDraftSpec
     from app.modules.erp_chat.actions.dwg_count_blocks import DwgCountBlocksSpec
@@ -85,6 +86,7 @@ def _ensure_builtins() -> None:
     builtins = (
         BOQAddPositionSpec(),
         BOQUpdatePositionSpec(),
+        BOQAddResourcesSpec(),
         TaskCreateSpec(),
         RFICreateSpec(),
         RiskCreateSpec(),

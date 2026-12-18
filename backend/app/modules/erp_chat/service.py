@@ -33,9 +33,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import publish_after_commit
 from app.modules.ai.ai_client import SELF_HOSTED_PROVIDERS, default_model_for
 from app.modules.erp_chat.actions import registry as action_registry
-from app.modules.erp_chat.actions.base import ActionConflictError
+from app.modules.erp_chat.actions.base import ActionConflictError, ActionContext
 from app.modules.erp_chat.actions.service import ChatActionService, propose_tool_result
 from app.modules.erp_chat.context_providers import (
+    COST_ADVISOR,
     ResolvedDocument,
     project_settings,
     render_document_block,
@@ -310,6 +311,12 @@ def strip_region(args: Any, region_args: dict[str, Any] | None) -> Any:
     if region_args is not None:
         clean["_region"] = region_args
     return clean
+
+
+def written_by_person(messages: list[dict[str, Any]], latest: str) -> str:
+    """The person's own recent messages, newest last."""
+    said = [m["content"] for m in messages if m.get("role") == "user" and isinstance(m.get("content"), str)]
+    return "\n".join([*said[-6:], latest])[-8000:]
 
 
 def attach_image(provider: str, messages: list[dict[str, Any]], data_b64: str, mime: str) -> list[dict[str, Any]]:
@@ -709,6 +716,14 @@ class ERPChatService:
         Yields SSE-formatted strings: session_id, tool_start, tool_result, text, done events.
         """
         try:
+            advisor = request.client_context is not None and request.client_context.module == COST_ADVISOR
+            if advisor:
+                # The advisor page asked for this permission; the same questions here still do.
+                person = await ActionContext.load(self.session, user_id)
+                if not person.has_permission("ai.estimate"):
+                    yield _sse("error", {"message": "Your role does not include AI cost advice."})
+                    yield _sse("done", {})
+                    return
             # 0. Where the person is: page, language, and the open project,
             # which only counts once the access check has passed. A new chat
             # session stores that checked project, never the raw request field.
@@ -733,6 +748,7 @@ class ERPChatService:
             context_block += await self._company_block()
             self._system_prompt = SYSTEM_PROMPT + context_block
             self._system_prompt_no_tools = SYSTEM_PROMPT_NO_TOOLS + context_block
+            advisor_region = str((turn.page_state or {}).get("price_region") or "") if advisor else ""
             # One batch per user turn: the proposals of this turn share it, so
             # the card tray can offer "apply all" and the assistant message can
             # be attached to them once it is stored.
@@ -799,6 +815,9 @@ class ERPChatService:
                     region_args = region.model_dump(exclude={"snapshot_png", "text"})
                     if read.image_b64:
                         messages = attach_image(provider, messages, read.image_b64, read.image_mime)
+
+            # What the person wrote: a price in a proposal must be in here or in the cost database.
+            user_text = written_by_person(messages, request.message)
 
             # 4. Agent loop
             all_tool_calls: list[dict[str, Any]] = []
@@ -891,6 +910,9 @@ class ERPChatService:
                     tool_name = tc["name"]
                     tool_args = strip_region(tc["args"], region_args)
                     tool_id = tc.get("id", str(uuid.uuid4()))
+                    if advisor_region and tool_name == "search_cwicr_database" and isinstance(tool_args, dict):
+                        # The region chosen on the page decides, not the model's guess.
+                        tool_args = {**tool_args, "region": advisor_region}
 
                     yield _sse("tool_start", {"tool": tool_name, "args": tool_args})
 
@@ -905,7 +927,7 @@ class ERPChatService:
                         tool_result = await propose_tool_result(
                             self.session,
                             tool_name=tool_name,
-                            args=tool_args if isinstance(tool_args, dict) else {},
+                            args={**(tool_args if isinstance(tool_args, dict) else {}), "_user_text": user_text},
                             user_id=user_id,
                             chat_session_id=chat_session.id,
                             project_id=turn.project_id,
