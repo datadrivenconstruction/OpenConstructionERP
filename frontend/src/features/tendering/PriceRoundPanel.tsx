@@ -16,6 +16,7 @@ import { getErrorMessage } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 
 import { bidsForAward, type BidTotalLike } from './analysis';
+import { refreshBidViews } from './bidQueries';
 import { searchProjectDocuments } from './awardExchange';
 import { priceRoundApi, sendBidderWorkbook, type XlsxImportPreview } from './priceRoundApi';
 
@@ -28,7 +29,16 @@ interface PriceRoundPackage {
 
 const CLOSED = new Set(['awarded', 'closed', 'cancelled']);
 
-export function PriceRoundPanel({ pkg, bidTotals }: { pkg: PriceRoundPackage; bidTotals?: BidTotalLike[] }) {
+export function PriceRoundPanel({
+  pkg,
+  bidTotals,
+  onImported,
+}: {
+  pkg: PriceRoundPackage;
+  bidTotals?: BidTotalLike[];
+  /** Called once the comparison has the imported bid, e.g. to bring it into view. */
+  onImported?: (bidId: string) => void;
+}) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const toast = useToastStore((s) => s.addToast);
@@ -82,12 +92,18 @@ export function PriceRoundPanel({ pkg, bidTotals }: { pkg: PriceRoundPackage; bi
   });
   const importBid = useMutation({
     mutationFn: () => sendBidderWorkbook<{ id: string }>(pkg.id, file!, { name: company.trim() }),
-    onSuccess: () => {
+    onSuccess: async (bid) => {
+      const name = company.trim();
       setFile(null);
       setPreview(null);
+      setCompany('');
       if (fileRef.current) fileRef.current.value = '';
-      refresh();
-      qc.invalidateQueries({ queryKey: ['tendering'] });
+      await refreshBidViews(qc, pkg.id);
+      toast({
+        type: 'success',
+        title: t('tendering.round.xlsx_imported', { defaultValue: 'Bid of {{name}} imported; the comparison is updated', name }),
+      });
+      onImported?.(bid.id);
     },
     onError: fail,
   });

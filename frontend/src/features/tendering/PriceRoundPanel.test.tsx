@@ -5,7 +5,7 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 
 const api = vi.hoisted(() => ({
   reminderPlan: vi.fn(),
@@ -35,13 +35,14 @@ const PKG = {
   ],
 };
 
-function mount(pkg = PKG) {
+function mount(pkg = PKG, onImported?: (id: string) => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <PriceRoundPanel pkg={pkg} />
+      <PriceRoundPanel pkg={pkg} onImported={onImported} />
     </QueryClientProvider>,
   );
+  return client;
 }
 
 beforeEach(() => {
@@ -131,6 +132,39 @@ describe('PriceRoundPanel', () => {
     expect(report.textContent).toContain('Matched lines: 4, priced: 3');
     expect(report.textContent).toContain('Extra work');
     expect(report.textContent).toContain('missing_id');
+  });
+
+  it('refreshes the comparison as soon as a bid is imported, before handing over', async () => {
+    api.sendBidderWorkbook
+      .mockResolvedValueOnce({
+        filename: 'bid.csv', bidder: 'Gamma', currency: 'USD', file_issues: [], rows: [],
+        matched: 3, priced: 3, unmatched: [], missing_ordinals: [], total_amount: '100.00', blocking: false,
+      })
+      .mockResolvedValueOnce({ id: 'b3' });
+    const order: string[] = [];
+    const onImported = vi.fn((id: string) => order.push(`imported:${id}`));
+    const client = mount(PKG, onImported);
+    // The comparison on the page: an active query that must refetch, not wait for a reload.
+    let comparisonFetches = 0;
+    const live = new QueryObserver(client, {
+      queryKey: ['tendering-comparison', 'pk1'],
+      queryFn: async () => {
+        comparisonFetches += 1;
+        order.push('comparison');
+        return { rows: [] };
+      },
+    });
+    const stop = live.subscribe(() => {});
+    await waitFor(() => expect(comparisonFetches).toBe(1));
+
+    fireEvent.change(await screen.findByTestId('xlsx-file'), { target: { files: [new File(['x'], 'bid.csv')] } });
+    await screen.findByTestId('xlsx-report');
+    fireEvent.click(screen.getByRole('button', { name: /import bid/i }));
+
+    await waitFor(() => expect(onImported).toHaveBeenCalledWith('b3'));
+    expect(comparisonFetches).toBe(2);
+    expect(order.lastIndexOf('comparison')).toBeLessThan(order.indexOf('imported:b3'));
+    stop();
   });
 
   it('offers no award or reminder once the package is closed', async () => {

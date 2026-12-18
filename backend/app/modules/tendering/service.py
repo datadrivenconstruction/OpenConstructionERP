@@ -192,6 +192,43 @@ def is_heading_row(position: object) -> bool:
         return False
 
 
+def line_sections(positions: list) -> dict[str, tuple[str, str, str]]:
+    """Top-level section of every bill row, as ``(id, ordinal, title)``.
+
+    A row nested under headings belongs to its outermost heading. A bill
+    imported flat (heading rows without parent links) puts a row under the
+    last top-level heading above it. A row above any heading maps to empty
+    strings.
+
+    Args:
+        positions: BOQ positions in bill order, exposing ``id``, ``parent_id``,
+            ``ordinal``, ``description`` and ``unit``.
+    """
+    by_id = {str(p.id): p for p in positions}
+    out: dict[str, tuple[str, str, str]] = {}
+    current: tuple[str, str, str] = ("", "", "")
+
+    def _label(p: object) -> tuple[str, str, str]:
+        return (str(p.id), getattr(p, "ordinal", "") or "", getattr(p, "description", "") or "")  # type: ignore[attr-defined]
+
+    for pos in positions:
+        top = None
+        parent = getattr(pos, "parent_id", None)
+        seen: set[str] = set()
+        while parent is not None and str(parent) in by_id and str(parent) not in seen:
+            seen.add(str(parent))
+            node = by_id[str(parent)]
+            if is_heading_row(node):
+                top = node
+            parent = getattr(node, "parent_id", None)
+        if top is None and getattr(pos, "parent_id", None) is None and is_heading_row(pos):
+            current = _label(pos)
+            out[str(pos.id)] = current
+            continue
+        out[str(pos.id)] = _label(top) if top is not None else current
+    return out
+
+
 def _is_bill_line(position: object) -> bool:
     """Whether a bill row is a line a bidder prices.
 
@@ -1223,6 +1260,7 @@ class TenderingService:
         from app.modules.tendering.package_contents import package_budget, read_scope, scoped_line
 
         scope = read_scope(package.metadata_)
+        sections = line_sections(list(boq_data.positions)) if budget_positions else {}
         position_map: dict[str, dict] = {}
         budget_total = Decimal("0")
         budget_provis_total = Decimal("0")
@@ -1356,6 +1394,9 @@ class TenderingService:
                     budget_total=_round2(pdata["total"]),
                     bids=bid_entries,
                     provis=pdata["provis"],
+                    section_id=sections.get(pid, ("", "", ""))[0],
+                    section_ordinal=sections.get(pid, ("", "", ""))[1],
+                    section_title=sections.get(pid, ("", "", ""))[2],
                 )
             )
 

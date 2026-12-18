@@ -366,6 +366,11 @@ class BidComparisonRow(BaseModel):
     # GAEB ``Provis`` flag of the bill line (``WithoutTotal`` / ``WithTotal``),
     # empty for a normal item. A ``WithoutTotal`` line is not in any total.
     provis: str = ""
+    # Top-level bill section of the line, so the comparison can filter and
+    # subtotal by section. Empty for a line above any heading.
+    section_id: str = ""
+    section_ordinal: str = ""
+    section_title: str = ""
 
     @field_serializer("budget_rate", "budget_total", when_used="json")
     def _ser_money(self, v: Decimal) -> str | None:
