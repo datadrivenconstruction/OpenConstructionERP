@@ -55,6 +55,7 @@ async def handle_highlight_entities(session: AsyncSession, args: dict[str, Any],
     """Light up entities of a drawing by layer, block, group or ids. Read only."""
     from app.modules.dwg_takeoff.models import DwgDrawing
     from app.modules.dwg_takeoff.service import DwgTakeoffService
+    from app.modules.erp_chat.regions import dwg_scope
     from app.modules.erp_chat.tools import ToolAuthError, _auth_error, _require_project_access
 
     try:
@@ -80,6 +81,9 @@ async def handle_highlight_entities(session: AsyncSession, args: dict[str, Any],
             "summary": "Nothing to highlight: name a layer, a block, a group or entity ids.",
         }
     entities = await DwgTakeoffService(session).get_entities(drawing.id)
+    scope = dwg_scope(args.get("_region"), drawing.id, entities)
+    if scope is not None:
+        entities = [e for e in entities if str(e.get("id")) in scope]
     found = select_entities(entities, layer=layer, block=block, group_id=group_id, entity_ids=ids)
     by_layer = Counter(str(e.get("layer") or "0") for e in found)
     by_type = Counter(str(e.get("type") or "?") for e in found)
@@ -90,6 +94,7 @@ async def handle_highlight_entities(session: AsyncSession, args: dict[str, Any],
             f"block {block}" if block else "",
             f"group {group_id}" if group_id else "",
             f"{len(ids)} ids" if ids else "",
+            "inside the selected region" if scope is not None else "",
         )
         if p
     )
@@ -155,6 +160,8 @@ async def handle_read_region(session: AsyncSession, args: dict[str, Any], user_i
     from app.modules.erp_chat.tools import _auth_error
 
     raw = args.get("_region")
+    if isinstance(raw, dict) and raw.get("kind") == "bim" and not (args.get("document_id") or args.get("drawing_id")):
+        return await _read_model_region(session, raw, user_id)
     doc_id = str(args.get("document_id") or args.get("drawing_id") or (raw or {}).get("doc_id") or "")
     kind = "dwg" if args.get("drawing_id") or (isinstance(raw, dict) and raw.get("kind") == "dwg") else "pdf"
     page = int(args.get("page") or (raw or {}).get("page") or 1) if kind == "pdf" else None
@@ -183,6 +190,36 @@ async def handle_read_region(session: AsyncSession, args: dict[str, Any], user_i
             "L outlines (areas), S segments (lengths), C symbol groups (counts), T text. Name them by id in "
             "propose_draw_area, propose_draw_polyline or propose_place_counts; never invent coordinates."
         ),
+    }
+
+
+async def _read_model_region(session: AsyncSession, raw: dict[str, Any], user_id: str) -> dict[str, Any]:
+    """Counts and quantity totals of the selected model elements."""
+    from app.modules.bim_hub.models import BIMModel
+    from app.modules.erp_chat.context_providers import project_settings
+    from app.modules.erp_chat.regions import element_uuids, read_region, region_for
+    from app.modules.erp_chat.tools import _auth_error
+
+    model_id = element_uuids([raw.get("doc_id")])
+    model = await session.get(BIMModel, model_id[0]) if model_id else None
+    region = region_for(raw, "bim", raw.get("doc_id"))
+    if model is None or region is None:
+        return _auth_error("Model not found")
+    system = (await project_settings(session, model.project_id)).measurement_system
+    read = await read_region(session, user_id, region, system=system)
+    if read is None:
+        return _auth_error("Model not found")
+    return {
+        "renderer": "region_features",
+        "data": {
+            "document_id": str(model.id),
+            "kind": "bim",
+            "page": None,
+            "selected_region": True,
+            "facts": read.facts,
+            "features": [],
+        },
+        "summary": f"{read.facts.get('elements', 0)} model elements in the selected region. Answer about these only.",
     }
 
 

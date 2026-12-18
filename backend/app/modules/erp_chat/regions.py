@@ -32,7 +32,7 @@ from app.modules.erp_chat.schemas import ChatRegion
 
 logger = logging.getLogger(__name__)
 
-#: Most entities of a DWG region listed or counted.
+#: Most entity ids of a DWG region handed on; counts always cover the whole region.
 MAX_REGION_ENTITIES = 500
 #: Most words, outlines, segments and symbols of a PDF region kept for the model.
 MAX_WORDS = 300
@@ -316,8 +316,10 @@ def entity_points(ent: dict[str, Any]) -> list[Pt]:
     return pts
 
 
-def dwg_entities_in(region: ChatRegion, entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Placed entities overlapping the region, bbox prefilter first, capped."""
+def dwg_entities_in(
+    region: ChatRegion, entities: list[dict[str, Any]], *, cap: int | None = None
+) -> list[dict[str, Any]]:
+    """Placed entities overlapping the region, bbox prefilter first; every one unless ``cap`` is given."""
     found = []
     for ent in entities:
         if ent.get("block"):
@@ -325,7 +327,7 @@ def dwg_entities_in(region: ChatRegion, entities: list[dict[str, Any]]) -> list[
         pts = entity_points(ent)
         if pts and overlaps(region, pts):
             found.append(ent)
-            if len(found) >= MAX_REGION_ENTITIES:
+            if cap is not None and len(found) >= cap:
                 break
     return found
 
@@ -398,6 +400,79 @@ def dwg_features(found: list[dict[str, Any]], factor: float) -> dict[str, dict[s
     return features
 
 
+def dwg_scope(raw: Any, drawing_id: Any, entities: list[dict[str, Any]]) -> set[str] | None:
+    """Ids of the entities a DWG region of this drawing limits a tool to, or ``None`` for the whole drawing."""
+    region = region_for(raw, "dwg", drawing_id)
+    return None if region is None else {str(e.get("id")) for e in dwg_entities_in(region, entities)}
+
+
+def region_scope(args: dict[str, Any], model_id: uuid.UUID) -> list[uuid.UUID] | None:
+    """Element ids a BIM region of this model limits a tool to, or ``None`` for the whole model.
+
+    The person's region (``_region``, added by the server) wins; a stored payload carries the
+    same set as ``scope_element_ids``. A region whose ids are all unusable is an empty set, never
+    the whole model.
+    """
+    raw: Any = None
+    region = args.get("_region")
+    if isinstance(region, dict) and region.get("kind") == "bim" and str(region.get("doc_id")) == str(model_id):
+        raw = region.get("element_ids") or []
+    elif isinstance(args.get("scope_element_ids"), list):
+        raw = args["scope_element_ids"]
+    return element_uuids(raw) if isinstance(raw, list) else None
+
+
+def element_uuids(raw: list[Any]) -> list[uuid.UUID]:
+    """The valid ids of a region's element list, in order."""
+    out = []
+    for value in raw:
+        try:
+            out.append(uuid.UUID(str(value)))
+        except ValueError:
+            continue
+    return out
+
+
+async def search_region_elements(
+    session: AsyncSession, user_id: str, region: ChatRegion, query: str, *, limit: int
+) -> tuple[list[dict[str, Any]], int] | None:
+    """Elements of a BIM region whose name, type, storey or discipline match every word of ``query``.
+
+    Returns the hits in the search-hit shape and how many matched, or ``None`` without access.
+    """
+    from app.modules.bim_hub.models import BIMElement, BIMModel
+    from app.modules.erp_chat.context_providers import _can_open
+
+    ids = element_uuids(region.element_ids or [])
+    models = element_uuids([region.doc_id])
+    model = await session.get(BIMModel, models[0]) if models else None
+    if model is None or not await _can_open(session, user_id, model.project_id):
+        return None
+    stmt = select(
+        BIMElement.id, BIMElement.name, BIMElement.element_type, BIMElement.storey, BIMElement.discipline
+    ).where(BIMElement.model_id == model.id, BIMElement.id.in_(ids))
+    words = [w for w in query.casefold().split() if w]
+    hits = []
+    for row in (await session.execute(stmt.order_by(BIMElement.name, BIMElement.id))).all():
+        _, name, etype, storey, discipline = row
+        text = " ".join(str(v) for v in (name, etype, storey, discipline) if v)
+        if not all(w in text.casefold() for w in words):
+            continue
+        hits.append(
+            {
+                "id": str(row[0]),
+                "title": name or etype or str(row[0]),
+                "snippet": text[:200],
+                "score": 1.0,
+                "module": "bim_elements",
+                "collection": "oe_bim_elements",
+                "project_id": str(model.project_id),
+                "payload": {"element_type": etype or "", "storey": storey or "", "model_id": str(model.id)},
+            }
+        )
+    return hits[:limit], len(hits)
+
+
 def region_for(raw: Any, kind: str, doc_id: Any, page: int | None = None) -> ChatRegion | None:
     """The turn's region (``tool_args['_region']``) when it lies on this document (and page)."""
     if not isinstance(raw, dict):
@@ -436,7 +511,7 @@ async def read_dwg_region(
         return None
     entities, factor = await load_dwg(session, drawing)
     found = dwg_entities_in(region, entities)
-    out = RegionRead(region=region, entity_ids=[str(e.get("id")) for e in found])
+    out = RegionRead(region=region, entity_ids=[str(e.get("id")) for e in found[:MAX_REGION_ENTITIES]])
     types = Counter(str(e.get("type") or "?") for e in found)
     layers = Counter(str(e.get("layer") or "0") for e in found)
     blocks = Counter(str(e.get("block_name")) for e in found if e.get("type") == "INSERT" and e.get("block_name"))
@@ -447,7 +522,6 @@ async def read_dwg_region(
         "where": f"drawing {drawing.name}",
         "region_area": fmt_quantity(area_m2, "area", system),
         "entities": len(found),
-        "capped": len(found) >= MAX_REGION_ENTITIES,
         "by_type": dict(types.most_common(12)),
         "by_layer": dict(layers.most_common(15)),
         "blocks": dict(blocks.most_common(15)),

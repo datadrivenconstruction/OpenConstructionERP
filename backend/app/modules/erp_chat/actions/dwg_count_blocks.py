@@ -95,6 +95,7 @@ class DwgCountBlocksSpec(ActionSpec):
     async def build(self, ctx: ActionContext, args: dict[str, Any], *, prior: ChatAction | None = None) -> ActionDraft:
         from app.modules.dwg_takeoff.models import DwgDrawing
         from app.modules.dwg_takeoff.service import DwgTakeoffService
+        from app.modules.erp_chat.regions import dwg_scope
 
         project = await resolve_project(ctx, args)
         drawing_id = coerce_uuid(args.get("drawing_id"))
@@ -111,6 +112,12 @@ class DwgCountBlocksSpec(ActionSpec):
         errors.raise_if_any()
 
         entities = await DwgTakeoffService(ctx.session).get_entities(drawing.id)
+        # The person's region wins; an edited card carries the same set in its payload.
+        scope = dwg_scope(args.get("_region"), drawing.id, entities)
+        if scope is None and isinstance(args.get("scope_entity_ids"), list):
+            scope = {str(i) for i in args["scope_entity_ids"]}
+        if scope is not None:
+            entities = [e for e in entities if str(e.get("id")) in scope]
         rows = count_blocks(entities, name=name, layer=layer)[:MAX_LINES]
         if not rows:
             raise ActionValidationError(code="no_blocks")
@@ -146,6 +153,11 @@ class DwgCountBlocksSpec(ActionSpec):
             "drawing_id": str(drawing.id),
             "block_name": name,
             "layer": layer,
+            "scope_entity_ids": sorted(
+                str(e.get("id")) for e in entities if e.get("type") == "INSERT" and not e.get("block")
+            )
+            if scope is not None
+            else None,
             "lines": items,
         }
         listing = "\n".join(f"{it['ordinal']}  {it['block_name']} / {it['layer']}: {it['count']} pcs" for it in items)

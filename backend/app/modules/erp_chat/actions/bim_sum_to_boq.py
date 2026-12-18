@@ -49,6 +49,7 @@ from app.modules.erp_chat.actions.base import (
     parse_text,
     to_number,
 )
+from app.modules.erp_chat.regions import region_scope
 
 if TYPE_CHECKING:
     from app.modules.erp_chat.models import ChatAction
@@ -66,24 +67,6 @@ def element_quantity(quantities: Any, kind: str) -> Decimal | None:
         return None
     value = derive_quantities_from_columns(quantities).get(kind)
     return Decimal(str(value)) if value is not None else None
-
-
-def region_scope(args: dict[str, Any], model_id: uuid.UUID) -> list[uuid.UUID] | None:
-    """Element ids a BIM region of this model limits the sum to, or ``None`` for the whole model.
-
-    The person's region (``_region``, added by the server) wins; a stored payload carries the
-    same set as ``scope_element_ids``.
-    """
-    raw: Any = None
-    region = args.get("_region")
-    if isinstance(region, dict) and region.get("kind") == "bim" and str(region.get("doc_id")) == str(model_id):
-        raw = region.get("element_ids")
-    elif isinstance(args.get("scope_element_ids"), list):
-        raw = args["scope_element_ids"]
-    if not isinstance(raw, list):
-        return None
-    out = [u for u in (coerce_uuid(v) for v in raw[:MAX_ELEMENTS]) if u is not None]
-    return out or None
 
 
 class BIMSumToBOQSpec(ActionSpec):

@@ -84,6 +84,16 @@ async def load_inputs(session, project, model_id: uuid.UUID, mappings: list[dict
     return elements, prices
 
 
+async def element_keys(session, model_id: uuid.UUID, ids: list[uuid.UUID]) -> set[str]:
+    """Stable ids of the given elements of a model, the key the pricing rules select by."""
+    from app.modules.bim_hub.models import BIMElement
+
+    rows = await session.execute(
+        select(BIMElement.stable_id).where(BIMElement.model_id == model_id, BIMElement.id.in_(ids))
+    )
+    return set(rows.scalars())
+
+
 def project_currency(project) -> str:
     return (getattr(project, "currency", None) or "").strip().upper()
 
@@ -118,6 +128,7 @@ class ModelPricingSpec(ActionSpec):
     async def _compute(self, ctx: ActionContext, args: dict[str, Any]):
         from app.modules.erp_chat.actions._boq import resolve_bill
         from app.modules.erp_chat.actions._common import resolve_project
+        from app.modules.erp_chat.regions import region_scope
 
         project = await resolve_project(ctx, args)
         model_id = coerce_uuid(args.get("model_id"))
@@ -131,16 +142,20 @@ class ModelPricingSpec(ActionSpec):
         if bill.is_locked:
             raise ActionConflictError(code="locked", params={"boq": bill.name})
         elements, prices = await load_inputs(ctx.session, project, model_id, mappings)
+        scope = region_scope(args, model_id)
+        if scope is not None:
+            keys = await element_keys(ctx.session, model_id, scope)
+            elements = [e for e in elements if e.key in keys]
         result = mp.price(elements, mappings, prices, currency=project_currency(project), model_id=str(model_id))
         pinned = args.get("input_hash")
         if pinned and pinned != result["input_hash"]:
             raise ActionConflictError(
                 "The model or a cited rate changed since this was computed; preview again.", code="stale_input"
             )
-        return project, bill, model_id, mappings, result
+        return project, bill, model_id, mappings, result, scope
 
     async def build(self, ctx: ActionContext, args: dict[str, Any], *, prior=None) -> ActionDraft:
-        project, bill, model_id, mappings, result = await self._compute(ctx, args)
+        project, bill, model_id, mappings, result, scope = await self._compute(ctx, args)
         cur = project_currency(project) or None
         cov = result["coverage"]
         fields = [
@@ -157,6 +172,7 @@ class ModelPricingSpec(ActionSpec):
                 "boq_id": str(bill.id),
                 "mappings": mappings,
                 "input_hash": result["input_hash"],
+                "scope_element_ids": [str(i) for i in scope] if scope is not None else None,
             },
             fields=fields,
             project_id=project.id,
@@ -179,7 +195,7 @@ class ModelPricingSpec(ActionSpec):
         from app.modules.erp_chat.actions._boq import AI_SOURCE, bill_lines, next_ordinal
 
         # build ran again on the stored payload just before this, so the pinned hash still holds.
-        project, bill, model_id, _mappings, result = await self._compute(ctx, draft.payload)
+        project, bill, model_id, _mappings, result, _scope = await self._compute(ctx, draft.payload)
         svc = BOQService(ctx.session)
         taken = {ln.ordinal for ln in await bill_lines(ctx, bill.id)}
         ids: list[str] = []
