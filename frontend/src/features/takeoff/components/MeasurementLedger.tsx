@@ -19,8 +19,10 @@ import {
   Filter,
   HelpCircle,
   Link2,
+  ListPlus,
   X,
 } from 'lucide-react';
+import { MEASURE_ICON } from '@/shared/ui/icons/conceptIcons';
 import type { Measurement } from '../lib/takeoff-types';
 import {
   emptyFilter,
@@ -274,7 +276,7 @@ export function MeasurementLedger({
               })}
               data-testid="ledger-add-all-to-boq"
             >
-              <Link2 size={10} />
+              <ListPlus size={12} aria-hidden />
               {t('takeoff_viewer.ledger_add_all_to_boq', {
                 defaultValue: 'Add to BOQ',
               })}{' '}
@@ -594,6 +596,18 @@ function GroupRows({
               className="px-1.5 py-1 text-content-primary truncate max-w-[140px]"
               title={measurement.annotation}
             >
+              {(() => {
+                const TypeIcon = MEASURE_ICON[measurement.type];
+                return TypeIcon ? (
+                  <>
+                    <TypeIcon size={12} className="mr-1 inline text-content-tertiary" aria-hidden />
+                    <span className="sr-only">
+                      {t(`takeoff_viewer.tool_${measurement.type}`, { defaultValue: measurement.type })}
+                      {': '}
+                    </span>
+                  </>
+                ) : null;
+              })()}
               {measurement.annotation || '—'}
             </td>
             <td className="px-1.5 py-1">

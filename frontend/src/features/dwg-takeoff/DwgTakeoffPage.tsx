@@ -69,7 +69,6 @@ import {
   RotateCcw,
   GitCompare,
   FileStack,
-  Hash,
   FolderOpen,
   Layers,
 } from 'lucide-react';
@@ -121,7 +120,8 @@ import { groupBookingQuantity } from './lib/group-quantity';
 import { linkQuantity, linkUnitSystem } from './lib/link-quantity';
 import { projectUnitSystem } from '@/features/projects/ProjectUnitSystemCard';
 import { AnnotationLinkedBadge } from './AnnotationLinkedBadge';
-import { Undo2, Redo2, Target, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose, Sparkles } from 'lucide-react';
+import { Undo2, Redo2, Magnet, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose, BotMessageSquare, ListPlus, FileSpreadsheet } from 'lucide-react';
+import { MEASURE_ICON } from '@/shared/ui/icons/conceptIcons';
 import type {
   DxfEntity,
   DxfLayer,
@@ -3567,7 +3567,7 @@ export function DwgTakeoffPage() {
                 : 'text-content-secondary hover:bg-surface-secondary hover:text-content-primary',
             )}
           >
-            <Target size={16} />
+            <Magnet size={16} aria-hidden />
             <span className="hidden xl:inline">{t('dwg_takeoff.snap_label', { defaultValue: 'Snap' })}</span>
             <ChevronDown size={14} className="text-content-tertiary" />
           </button>
@@ -3649,7 +3649,7 @@ export function DwgTakeoffPage() {
                 showChat && 'ring-2 ring-violet-300 ring-offset-1',
               )}
             >
-              <Sparkles size={14} />
+              <BotMessageSquare size={14} aria-hidden />
               <span>{t('takeoff_viewer.chat_short_ai', { defaultValue: 'AI Chat' })}</span>
             </button>
           )}
@@ -4066,6 +4066,7 @@ export function DwgTakeoffPage() {
                       disabled={textMatches.length === 0}
                       className="flex h-7 w-7 items-center justify-center rounded-lg text-content-secondary hover:bg-surface-secondary disabled:opacity-40"
                       title={t('dwg_takeoff.find_prev', { defaultValue: 'Previous (Shift+Enter)' })}
+                      aria-label={t('dwg_takeoff.find_prev', { defaultValue: 'Previous (Shift+Enter)' })}
                       data-testid="dwg-find-prev"
                     >
                       <ChevronUp size={14} />
@@ -4076,6 +4077,7 @@ export function DwgTakeoffPage() {
                       disabled={textMatches.length === 0}
                       className="flex h-7 w-7 items-center justify-center rounded-lg text-content-secondary hover:bg-surface-secondary disabled:opacity-40"
                       title={t('dwg_takeoff.find_next', { defaultValue: 'Next (Enter)' })}
+                      aria-label={t('dwg_takeoff.find_next', { defaultValue: 'Next (Enter)' })}
                       data-testid="dwg-find-next"
                     >
                       <ChevronDown size={14} />
@@ -4088,6 +4090,7 @@ export function DwgTakeoffPage() {
                       }}
                       className="flex h-7 w-7 items-center justify-center rounded-lg text-content-secondary hover:bg-surface-secondary"
                       title={t('common.close', { defaultValue: 'Close' })}
+                      aria-label={t('common.close', { defaultValue: 'Close' })}
                       data-testid="dwg-find-close"
                     >
                       <X size={14} />
@@ -4607,7 +4610,7 @@ export function DwgTakeoffPage() {
                       defaultValue: 'Book the group total as one BOQ position',
                     })}
                   >
-                    <Link2 size={12} />
+                    <ListPlus size={12} aria-hidden />
                     {t('dwg_takeoff.add_n_to_boq', {
                       defaultValue: 'Add {{count}} to BOQ',
                       count: selectedEntityIds.size,
@@ -4805,12 +4808,19 @@ export function DwgTakeoffPage() {
                             : 'text-foreground hover:bg-surface-secondary',
                         )}
                       >
-                        <span
-                          className="h-2.5 w-2.5 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: ann.color }}
-                        />
+                        {(() => {
+                          const AnnIcon = MEASURE_ICON[ann.type];
+                          return AnnIcon ? (
+                            <AnnIcon size={12} className="shrink-0" style={{ color: ann.color }} aria-hidden />
+                          ) : (
+                            <span
+                              className="h-2.5 w-2.5 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: ann.color }}
+                            />
+                          );
+                        })()}
                         <div className="flex-1 truncate">
-                          <span className="font-medium capitalize">{ann.type.replace('_', ' ')}</span>
+                          <span className="font-medium">{dwgToolLabel(t, ann.type as DwgTool)}</span>
                           {ann.text && <span className="ml-1 text-content-tertiary">- {ann.text}</span>}
                           {ann.measurement_value != null && (() => {
                             // The real-world value the canvas label shows,
@@ -5217,7 +5227,7 @@ export function DwgTakeoffPage() {
               <span className="tabular-nums text-content-secondary">{layers.length}</span>
             </span>
             <span className="ms-auto inline-flex items-center gap-1">
-              <Target size={12} />
+              <Magnet size={12} aria-hidden />
               {activeSnapLabels.length > 0 ? activeSnapLabels.join(' · ') : '—'}
             </span>
             <span>
@@ -6217,7 +6227,7 @@ function SummaryTab({
               defaultValue: 'Export quantities as Excel (.xlsx)',
             })}
           >
-            <Upload size={12} />
+            <FileSpreadsheet size={12} aria-hidden />
             {t('dwg_takeoff.export_excel_short', { defaultValue: 'Excel' })}
           </button>
           <button
@@ -6229,7 +6239,7 @@ function SummaryTab({
               defaultValue: 'Export measurements as CSV',
             })}
           >
-            <Upload size={12} />
+            <FileSpreadsheet size={12} aria-hidden />
             {t('dwg_takeoff.export_csv_short', { defaultValue: 'CSV' })}
           </button>
           <button
@@ -6241,7 +6251,7 @@ function SummaryTab({
               defaultValue: 'Export current viewport as PDF',
             })}
           >
-            <Upload size={12} />
+            <FileText size={12} aria-hidden />
             {t('dwg_takeoff.export_pdf_short', { defaultValue: 'PDF' })}
           </button>
         </div>
@@ -6283,7 +6293,6 @@ function SummaryTab({
         data-testid="dwg-summary-count-total"
       >
         <div className="flex items-center gap-1.5">
-          <Hash size={12} className="text-content-tertiary" />
           <span className="text-2xs font-medium text-content-secondary">
             {t('dwg_takeoff.summary_count_items', { defaultValue: 'Count items' })}
           </span>
@@ -6469,7 +6478,6 @@ function SummaryTab({
       {/* By Type */}
       <div data-testid="dwg-summary-by-type">
         <div className="flex items-center gap-1.5 mb-1.5">
-          <Sigma size={12} className="text-content-tertiary" />
           <h4 className="oe-overline">
             {t('dwg_takeoff.summary_by_type', { defaultValue: 'By entity type' })}
           </h4>
@@ -6499,7 +6507,6 @@ function SummaryTab({
       {byBlock.length > 0 && (
         <div data-testid="dwg-summary-by-block">
           <div className="flex items-center gap-1.5 mb-1.5">
-            <Hash size={12} className="text-content-tertiary" />
             <h4 className="oe-overline">
               {t('dwg_takeoff.summary_by_block', { defaultValue: 'Count by block' })}
             </h4>
