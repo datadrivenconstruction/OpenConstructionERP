@@ -1141,91 +1141,12 @@ export interface AIChatResponse {
   message: string;
 }
 
-/* ── Per-position AI copilot types ───────────────────────────────────── */
-
-/**
- * A single concrete change the copilot proposes for one BOQ position. Every
- * priced action is catalog-sourced — ``source`` carries the cost row's
- * code/description. Chat never writes: every action arrives ``needs_review``
- * and lands only when the estimator accepts it through the review endpoint.
- * ``confidence`` (0..1) is shown and decides what the review list preselects.
- * ``auto_applied`` only appears in threads stored before 18.1.
- *
- * ``payload`` carries the after-state and ``before`` the prior values, so the
- * dock can render a clean before -> after diff AND the editor can mirror the
- * change into the local cache + undo stack without re-deriving it.
- */
-export type CopilotActionType =
-  | 'update_description'
-  | 'set_quantity'
-  | 'set_unit_rate'
-  | 'add_resources';
-
-export type CopilotActionStatus =
-  | 'auto_applied'
-  | 'needs_review'
-  | 'applied'
-  | 'dismissed'
-  | 'failed';
-
-/** One catalog-sourced resource line proposed by an ``add_resources`` action. */
-export interface CopilotResource {
-  name: string;
-  type: string;
-  unit: string;
-  quantity: number;
-  unit_rate: number;
-  code?: string;
-  currency?: string;
-}
-
-export interface CopilotAction {
-  action_type: CopilotActionType;
-  /**
-   * The after-state. Shape depends on ``action_type``:
-   *  - update_description -> { description: string }
-   *  - set_quantity       -> { quantity: number; unit?: string }
-   *  - set_unit_rate      -> { unit_rate: number; currency?: string }
-   *  - add_resources      -> { resources: CopilotResource[] }
-   */
-  payload: Record<string, unknown>;
-  /** Prior values for the touched fields — drives the diff + undo oldData. */
-  before: Record<string, unknown>;
-  /** Model/catalog confidence (0..1). >= 0.85 is preselected for review. */
-  confidence: number;
-  /** Catalog provenance — code + human label of the source cost row. */
-  source: { code?: string; description?: string } | null;
-  status: CopilotActionStatus;
-  /** Human-readable failure note when ``status === 'failed'`` (empty otherwise). */
-  error?: string;
-}
-
-export interface CopilotMessage {
+/** A stored message of the former per-position chat; shown read only in the global chat. */
+export interface PositionThreadMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  /** Actions attached to an assistant turn — null/absent for plain chat. */
-  actions: CopilotAction[] | null;
   created_at: string;
-}
-
-/** POST chat response: the assistant turn plus the actions it produced. */
-export interface CopilotChatResponse {
-  assistant_message: CopilotMessage;
-  actions: CopilotAction[];
-}
-
-/** POST apply response: the updated position plus the action (status flipped). */
-export interface CopilotApplyResponse {
-  position: Position;
-  action: CopilotAction;
-}
-
-/** POST review response: the position after the accepted actions, plus the
- *  assistant turn with each action's new status. */
-export interface CopilotReviewResponse {
-  position: Position;
-  message: CopilotMessage;
 }
 
 /* ── Cost Breakdown types ─────────────────────────────────────────── */
@@ -2371,49 +2292,16 @@ export const boqApi = {
   /* ── Per-position AI copilot ──────────────────────────────────────── */
   /**
    * Replay the persisted chat history for a position. The backend returns a
-   * bare ``CopilotMessage[]``; we tolerate the ``{ messages: [...] }`` envelope
-   * too so the dock keeps working whichever shape the backend settles on.
+   * bare array; we tolerate the ``{ messages: [...] }`` envelope
+   * too.
    */
-  positionCopilotHistory: async (positionId: string): Promise<CopilotMessage[]> => {
-    const raw = await apiGet<CopilotMessage[] | { messages?: CopilotMessage[] }>(
+  positionCopilotHistory: async (positionId: string): Promise<PositionThreadMessage[]> => {
+    const raw = await apiGet<PositionThreadMessage[] | { messages?: PositionThreadMessage[] }>(
       `/v1/boq/positions/${positionId}/copilot/`,
     );
     if (Array.isArray(raw)) return raw;
     return raw?.messages ?? [];
   },
-  /** Send one user turn — returns the assistant turn plus its actions. */
-  positionCopilotChat: (positionId: string, message: string) =>
-    apiPost<CopilotChatResponse, { message: string }>(
-      `/v1/boq/positions/${positionId}/copilot/`,
-      { message },
-      { longRunning: true },
-    ),
-  /** Human-confirmed apply of a single ``needs_review`` action (server write). */
-  positionCopilotApply: (positionId: string, action: CopilotAction) =>
-    apiPost<CopilotApplyResponse, { action: CopilotAction }>(
-      `/v1/boq/positions/${positionId}/copilot/apply`,
-      { action },
-    ),
-  /**
-   * Accept and reject actions of one assistant turn by index. The server
-   * applies the accepted ones from what it stored with the turn and marks the
-   * rejected ones dismissed; indices in neither list stay pending.
-   */
-  positionCopilotReview: (
-    positionId: string,
-    messageId: string,
-    accept: number[],
-    reject: number[],
-  ) =>
-    apiPost<
-      CopilotReviewResponse,
-      { message_id: string; accept: number[]; reject: number[] }
-    >(`/v1/boq/positions/${positionId}/copilot/review`, {
-      message_id: messageId,
-      accept,
-      reject,
-    }),
-
   /* Recalculate rates from resource breakdowns */
   recalculateRates: (boqId: string) =>
     apiPost<{ updated: number; skipped: number; total: number }>(

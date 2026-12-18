@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import type { GroupImperativeHandle, Layout, LayoutChangedMeta } from 'react-resizable-panels';
 import './chat-tokens.css';
@@ -8,6 +9,7 @@ import { useChatFullPage } from './useChatFullPage';
 import ChatLeftPanel from './left/ChatLeftPanel';
 import DataRightPanel from './right/DataRightPanel';
 import AIConfigBanner from './AIConfigBanner';
+import { AdvisorBar, knownRegion } from './AdvisorBar';
 import { AiDisclosure } from '../AiDisclosure';
 import { useIsMobileViewport } from '../useFloatingChat';
 import { useThemeStore } from '@/stores/useThemeStore';
@@ -36,6 +38,20 @@ function loadSavedLayout(): Layout | undefined {
 
 export default function ChatFullPage() {
   const mobile = useIsMobileViewport(768);
+  // /chat?mode=advisor is the cost advisor: ?q= is put into the composer for review, never sent.
+  const [params, setParams] = useSearchParams();
+  const advisor = params.get('mode') === 'advisor';
+  const [region, setRegion] = useState('');
+  const [prefill, setPrefill] = useState('');
+  const linkQuestion = params.get('q');
+  const linkRegion = params.get('region');
+  useEffect(() => {
+    if (!advisor || (linkQuestion === null && linkRegion === null)) return;
+    if (linkQuestion) setPrefill(linkQuestion);
+    if (linkRegion) setRegion(knownRegion(linkRegion));
+    // Dropped once read, so a reload does not put them back over the person's edits.
+    setParams({ mode: 'advisor' }, { replace: true });
+  }, [advisor, linkQuestion, linkRegion, setParams]);
   const groupRef = useRef<GroupImperativeHandle>(null);
   useEffect(() => {
     groupRef.current?.setLayout(mobile
@@ -50,6 +66,8 @@ export default function ChatFullPage() {
     dataPanelEntries,
     activePanelIndex,
     aiConfigured,
+    aiProvider,
+    recheckAi,
     sessions,
     sessionsTotal,
     sessionsLoading,
@@ -59,7 +77,7 @@ export default function ChatFullPage() {
     setActivePanelIndex,
     loadSession,
     removeSession,
-  } = useChatFullPage();
+  } = useChatFullPage({ advisor: advisor ? { region } : undefined });
 
   // Mirror the site-wide theme so /chat respects light/dark preference.
   const resolvedTheme = useThemeStore((s) => s.resolved);
@@ -103,7 +121,8 @@ export default function ChatFullPage() {
       {/* The route header and old ChatTopBar are not the chat's persistent
           identity. Keep disclosure visible independently of setup or history. */}
       <AiDisclosure />
-      <AIConfigBanner />
+      <AIConfigBanner onRetry={recheckAi} />
+      {advisor && <AdvisorBar region={region} onRegion={setRegion} provider={aiProvider} />}
 
       <div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
         <Group
@@ -122,6 +141,8 @@ export default function ChatFullPage() {
               messages={messages}
               isStreaming={isStreaming}
               suggestions={suggestions}
+              prefill={prefill}
+              costBased={advisor}
               onSend={sendMessage}
               onClear={clearChat}
               aiConfigured={aiConfigured}

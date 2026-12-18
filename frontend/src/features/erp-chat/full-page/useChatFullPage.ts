@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { aiApi, type AISettings } from '@/features/ai/api';
+import { activeProviderLabel } from '@/features/ai/activeProvider';
 import { hasLlmKey } from '@/features/ai-estimator/useAiReadiness';
 import { uuid } from '@/shared/lib/browser';
 import {
@@ -39,6 +40,13 @@ const DEFAULT_SUGGESTIONS = [
   ['chat.suggestion.costs', 'Search CWICR database'],
 ] as const;
 
+const ADVISOR_SUGGESTIONS = [
+  ['ai.advisor_q1', 'What is the average cost per m² of plaster?'],
+  ['ai.advisor_q2', 'Compare concrete prices by region'],
+  ['ai.advisor_q3', 'Suggest cheaper alternatives for steel'],
+  ['ai.advisor_q4', 'What are typical labor rates for electricians?'],
+] as const;
+
 function uid(): string {
   return uuid();
 }
@@ -51,6 +59,9 @@ export interface UseChatFullPageReturn {
   dataPanelEntries: DataPanelEntry[];
   activePanelIndex: number;
   aiConfigured: boolean | null; // null = still loading
+  /** Display name of the provider that answers, "" when unknown. */
+  aiProvider: string;
+  recheckAi: () => void;
   sessions: ChatSession[];
   /** How many sessions the caller has, as the server counts them. The route
    *  serves a hardcoded 20 and takes no offset, so this is how the sidebar
@@ -119,7 +130,11 @@ function panelEntriesFromMessages(rows: PersistedMessage[]): DataPanelEntry[] {
   return entries;
 }
 
-export function useChatFullPage(): UseChatFullPageReturn {
+/** `advisor` opens the chat for cost questions, optionally pinned to one price region. */
+export function useChatFullPage({ advisor }: { advisor?: { region: string } } = {}): UseChatFullPageReturn {
+  const advisorRef = useRef(advisor);
+  advisorRef.current = advisor;
+  const [aiProvider, setAiProvider] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -137,10 +152,12 @@ export function useChatFullPage(): UseChatFullPageReturn {
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
   const { t, i18n } = useTranslation();
   const suggestions = showSuggestions
-    ? DEFAULT_SUGGESTIONS.map(([key, defaultValue]) => t(key, { defaultValue }))
+    ? (advisor ? ADVISOR_SUGGESTIONS : DEFAULT_SUGGESTIONS).map(([key, defaultValue]) => t(key, { defaultValue }))
     : [];
 
-  // Check if any AI provider is configured
+  // Check if any AI provider is configured; the banner can ask again after a failure.
+  const [aiCheck, setAiCheck] = useState(0);
+  const recheckAi = useCallback(() => setAiCheck((n) => n + 1), []);
   useEffect(() => {
     let cancelled = false;
     aiApi
@@ -153,6 +170,7 @@ export function useChatFullPage(): UseChatFullPageReturn {
         const ready =
           typeof settings.ai_ready === 'boolean' ? settings.ai_ready : hasLlmKey(settings);
         setAiConfigured(ready);
+        setAiProvider(activeProviderLabel(settings));
       })
       .catch(() => {
         if (!cancelled) setAiConfigured(false);
@@ -160,7 +178,7 @@ export function useChatFullPage(): UseChatFullPageReturn {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [aiCheck]);
 
   const refreshSessions = useCallback(async () => {
     setSessionsLoading(true);
@@ -339,6 +357,12 @@ export function useChatFullPage(): UseChatFullPageReturn {
                 route: window.location.pathname,
                 project_id: activeProjectId ?? null,
                 actions: assistantActionIds(useModuleStore.getState().isModuleEnabled),
+                ...(advisorRef.current
+                  ? {
+                      module: 'cost_advisor',
+                      ...(advisorRef.current.region ? { state: { price_region: advisorRef.current.region } } : {}),
+                    }
+                  : {}),
               },
             }),
             signal: controller.signal,
@@ -606,6 +630,8 @@ export function useChatFullPage(): UseChatFullPageReturn {
     dataPanelEntries,
     activePanelIndex,
     aiConfigured,
+    aiProvider,
+    recheckAi,
     sessions,
     sessionsTotal,
     sessionsLoading,

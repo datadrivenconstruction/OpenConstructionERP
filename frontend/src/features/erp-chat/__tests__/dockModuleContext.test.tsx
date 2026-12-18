@@ -58,6 +58,8 @@ beforeAll(async () => {
   ({ FloatingChatPanel } = await import('../FloatingChatPanel'));
   store = await import('../useFloatingChat');
   pageCtx = await import('../chatPageContext');
+  // The lazy document conversation: loading it here keeps a cold transform out of the tests.
+  await import('../DocumentChat/DocumentChatPanel');
   const { useAuthStore } = await import('@/stores/useAuthStore');
   useAuthStore.setState({ isAuthenticated: true, accessToken: 'test-token' });
 }, 300_000);

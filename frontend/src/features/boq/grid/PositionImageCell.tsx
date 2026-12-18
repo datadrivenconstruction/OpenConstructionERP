@@ -105,7 +105,7 @@ function targetOf(row: Row, ctx: PositionImageGridContext | undefined): ImageTar
 }
 
 const isImageRow = (d: Row | undefined): d is Row =>
-  Boolean(d && d.id && !d._isFooter && !d._isResource && !d._isAddResource && !d._isCopilot && !d._isVariantHeader);
+  Boolean(d && d.id && !d._isFooter && !d._isResource && !d._isAddResource && !d._isVariantHeader);
 
 /** Lines and sections in the order the grid shows them, for arrow-key navigation in the dialog. */
 function rowsInView(api: GridApi | undefined): Row[] {

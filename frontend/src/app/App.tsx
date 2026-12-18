@@ -3,6 +3,7 @@
 import { landingPath } from '@/shared/lib/workPrefs';
 import { Suspense, lazy, useState, useCallback, useEffect, useLayoutEffect, useContext, createContext } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation, useMatch, useParams } from 'react-router-dom';
+import { AdvisorRedirect } from '@/features/erp-chat/AdvisorRedirect';
 import { AppLayout } from './layout';
 import { DashboardPage } from '@/features/dashboard';
 import { LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage, AuthedHome } from '@/features/auth';
@@ -129,9 +130,6 @@ const CatalogPage = lazy(() =>
 );
 const ProjectCataloguePage = lazy(() =>
   import('@/features/project-catalogue').then((m) => ({ default: m.ProjectCataloguePage }))
-);
-const AdvisorPage = lazy(() =>
-  import('@/features/ai/AdvisorPage').then((m) => ({ default: m.AdvisorPage }))
 );
 const ERPChatPage = lazy(() =>
   import('@/features/erp-chat/full-page/ChatFullPage')
@@ -1513,7 +1511,7 @@ export default function App() {
         <Route path="/ai-agents/document" element={<P title="Document agent"><DocumentAgentPage /></P>} />
         <Route path="/document-assistant" element={<P title="Document Assistant"><DocAssistantPage /></P>} />
         <Route path="/project-skills" element={<P title="Project Skills"><ProjectSkillsPage /></P>} />
-        <Route path="/advisor" element={<P title="AI Cost Advisor"><AdvisorPage /></P>} />
+        <Route path="/advisor" element={<AdvisorRedirect />} />
         <Route path="/ai-agents/proposals" element={<P title="Agent proposals"><AgentProposalsPage /></P>} />
         <Route path="/chat" element={<P title="AI Chat"><ERPChatPage /></P>} />
         <Route path="/chat/admin" element={<P title="Chat Observability"><ERPChatAdminStatsPage /></P>} />

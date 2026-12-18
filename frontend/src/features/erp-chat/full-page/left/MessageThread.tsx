@@ -4,15 +4,20 @@ import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import type { ChatMessage } from '../../types';
+import { AnswerExtras, questionBefore, usedCostSearch } from '../../AnswerExtras';
 import MessageBubble from './MessageBubble';
 
 interface MessageThreadProps {
   messages: ChatMessage[];
   isStreaming: boolean;
   aiConfigured: boolean | null;
+  /** Cost questions: every answer offers the quick estimate. */
+  costBased?: boolean;
+  /** Sends a picked choice of the latest answer. */
+  onPick?: (option: string) => void;
 }
 
-export default function MessageThread({ messages, isStreaming, aiConfigured }: MessageThreadProps) {
+export default function MessageThread({ messages, isStreaming, aiConfigured, costBased, onPick }: MessageThreadProps) {
   const { t } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -161,7 +166,21 @@ export default function MessageThread({ messages, isStreaming, aiConfigured }: M
       {messages.map((msg, idx) => {
         const isLast = idx === messages.length - 1;
         const showCursor = isLast && msg.role === 'assistant' && isStreaming;
-        return <MessageBubble key={msg.id} message={msg} isStreaming={showCursor} />;
+        return (
+          <div key={msg.id}>
+            <MessageBubble message={msg} isStreaming={showCursor} />
+            {msg.role === 'assistant' && !showCursor && (
+              <div className="ps-3.5">
+                <AnswerExtras
+                  text={msg.content}
+                  question={questionBefore(messages, idx)}
+                  costBased={costBased || usedCostSearch(msg.toolCalls)}
+                  onPick={isLast && !isStreaming ? onPick : undefined}
+                />
+              </div>
+            )}
+          </div>
+        );
       })}
       <div ref={bottomRef} />
     </div>

@@ -70,7 +70,7 @@ import { alreadyImported, importFailureFromBody, importFailureText } from './imp
 import { toolbarImportRoute } from './importRoute';
 import { AICostFinderPanel } from './AICostFinderPanel';
 import { AISmartPanel } from './AISmartPanel';
-import { AIPositionCopilot } from './AIPositionCopilot';
+import { useChatPosition } from './useChatPosition';
 // ClassificationPicker used in sub-components
 // import { ClassificationPicker } from './ClassificationPicker';
 import { VersionHistoryDrawer, type VersionHistoryTab } from './VersionHistoryDrawer';
@@ -650,7 +650,7 @@ export function BOQEditorPage() {
   const trackedDeleteRef = useRef<((id: string) => void) | null>(null);
   /** Stable ref for handleExport — allows keyboard shortcut access before declaration. */
   const handleExportRef = useRef<((format: string) => void) | null>(null);
-  /** Stable ref for the AI-copilot toggle (Alt+I) — set after declaration so
+  /** Stable ref for the chat about the active position (Alt+I) — set after declaration so
    *  the keyboard handler can reach it without widening its dependency array. */
   const toggleAICopilotRef = useRef<(() => void) | null>(null);
 
@@ -1539,14 +1539,6 @@ export function BOQEditorPage() {
   const [aiChatOpen, setAiChatOpen] = useState(false);
   const [costFinderOpen, setCostFinderOpen] = useState(false);
   const [smartPanelOpen, setSmartPanelOpen] = useState(false);
-  /**
-   * Per-position AI copilot dock. ``aiCopilotOpen`` controls visibility;
-   * ``aiCopilotPositionId`` is the position it acts on. While open the dock
-   * follows the active row (see the effect below) so clicking another partida
-   * retargets the copilot to it and replays that row's persisted history.
-   */
-  const [aiCopilotOpen, setAiCopilotOpen] = useState(false);
-  const [aiCopilotPositionId, setAiCopilotPositionId] = useState<string | null>(null);
   const [costDbModalOpen, setCostDbModalOpen] = useState(false);
   const [assemblyModalOpen, setAssemblyModalOpen] = useState(false);
   const [insertAssemblyFor, setInsertAssemblyFor] = useState<string | null>(null);
@@ -1735,30 +1727,44 @@ export function BOQEditorPage() {
     [updatePositionMutate],
   );
 
-  /* ── Per-position AI copilot ──────────────────────────────────────── */
+  /* ── The position the global chat is about ───────────────────────── */
 
-  /** Open the copilot dock targeting a specific position. */
-  const handleOpenAICopilot = useCallback((posId: string) => {
-    setAiCopilotPositionId(posId);
-    setAiCopilotOpen(true);
+  /** Record an undo step for values the server already holds. */
+  const pushUndo = useCallback((positionId: string, oldData: UpdatePositionData, newData: UpdatePositionData) => {
+    undoStackRef.current.push({ type: 'update', positionId, oldData, newData });
+    if (undoStackRef.current.length > UNDO_STACK_LIMIT) undoStackRef.current.shift();
+    redoStackRef.current = [];
+    setUndoRedoVersion((v) => v + 1);
   }, []);
+  const { focus: chatFocus, select: selectChatPosition } = useChatPosition(boqId, boq?.positions, pushUndo);
 
-  // The inline copilot stays anchored to the position it was opened on (it
-  // renders as a full-width row directly under that position). It re-targets
-  // only on an explicit reopen (context menu / Alt+I), never on passive row
-  // selection, so the panel does not jump around as the user clicks the grid.
+  /** Open the chat about one position. */
+  const handleOpenAICopilot = useCallback(
+    (posId: string) => {
+      selectChatPosition(posId);
+      setCostFinderOpen(false);
+      setSmartPanelOpen(false);
+      setAiChatOpen(true);
+    },
+    [selectChatPosition],
+  );
+  const handleChatOpenChange = useCallback(
+    (open: boolean) => {
+      setAiChatOpen(open);
+      if (!open) selectChatPosition(null);
+    },
+    [selectChatPosition],
+  );
 
-  // Alt+I toggle: close if open, else open on the active/selected partida.
-  // Wired through a ref so the curated keydown effect can call it without
-  // listing every dependency (same pattern as addPositionRef et al.).
+  // The chat stays on the position it was opened for; only Alt+I or the row
+  // menu moves it, never a passive row selection. Alt+I on the same position
+  // closes it. Through a ref, so the keydown effect needs no more dependencies.
   toggleAICopilotRef.current = () => {
-    if (aiCopilotOpen) {
-      setAiCopilotOpen(false);
+    const target = activePositionId ?? (selectedPositionIds.length === 1 ? selectedPositionIds[0]! : null);
+    if (aiChatOpen && chatFocus && (!target || target === chatFocus.id)) {
+      handleChatOpenChange(false);
       return;
     }
-    const target =
-      activePositionId ??
-      (selectedPositionIds.length === 1 ? selectedPositionIds[0]! : null);
     if (!target) {
       addToast({
         type: 'info',
@@ -1770,79 +1776,6 @@ export function BOQEditorPage() {
     }
     handleOpenAICopilot(target);
   };
-
-  /**
-   * Mirror a copilot review into the grid cache + undo stack via
-   * ``trackedUpdate`` so the accepted changes are Ctrl+Z-undoable and the row
-   * repaints immediately.
-   *
-   * The server already wrote every accepted suggestion (the copilot never
-   * writes on its own; the user accepted these in the review list). ``after``
-   * is the server's position once ALL of them landed, so it is mirrored as ONE
-   * undo entry: the fields that differ from the cached row, old values from
-   * that row. Deriving the after-state from the server instead of re-applying
-   * each suggestion on the client keeps several suggestions accepted together
-   * (two resource additions, a rate and a quantity) from overwriting each
-   * other. The follow-up PATCH re-sends values the server already holds.
-   */
-  const handleCopilotReviewApplied = useCallback(
-    (after: Position) => {
-      const next = normalizePosition(after);
-      const pos = boq?.positions.find((p) => p.id === next.id);
-      if (!pos) return;
-
-      const newData: UpdatePositionData = {};
-      const oldData: UpdatePositionData = {};
-      if (next.description !== pos.description) {
-        newData.description = next.description;
-        oldData.description = pos.description;
-      }
-      if (next.unit !== pos.unit) {
-        newData.unit = next.unit;
-        oldData.unit = pos.unit;
-      }
-      if (next.quantity !== pos.quantity) {
-        newData.quantity = next.quantity;
-        oldData.quantity = pos.quantity;
-      }
-      if (next.unit_rate !== pos.unit_rate) {
-        newData.unit_rate = next.unit_rate;
-        oldData.unit_rate = pos.unit_rate;
-      }
-      if (JSON.stringify(next.metadata ?? {}) !== JSON.stringify(pos.metadata ?? {})) {
-        newData.metadata = next.metadata ?? {};
-        oldData.metadata = pos.metadata ?? {};
-      }
-      if (Object.keys(newData).length === 0) return;
-      trackedUpdate(next.id, newData, oldData);
-    },
-    [boq?.positions, trackedUpdate],
-  );
-
-  /**
-   * Render the inline copilot for the BOQ grid's injected full-width row. The
-   * grid calls this for the position the copilot is open on; we look the
-   * position up fresh from the cache so applies (which mirror into the cache)
-   * flow straight back into the panel.
-   */
-  const renderInlineCopilot = useCallback(
-    (posId: string) => {
-      if (!boqId) return null;
-      const pos = boq?.positions.find((p) => p.id === posId) ?? null;
-      return (
-        <AIPositionCopilot
-          variant="inline"
-          boqId={boqId}
-          positionId={posId}
-          position={pos}
-          isOpen
-          onClose={() => setAiCopilotOpen(false)}
-          onReviewApplied={handleCopilotReviewApplied}
-        />
-      );
-    },
-    [boqId, boq?.positions, handleCopilotReviewApplied],
-  );
 
   /* ── Batch action handlers ──────────────────────────────────────── */
 
@@ -6074,8 +6007,6 @@ export function BOQEditorPage() {
           onTraceLine={variationRequestId ? setTracePositionId : undefined}
           variationTraces={variationTraceBadges}
           variationUntracedBadge={variationUntracedBadge}
-          aiCopilotPositionId={aiCopilotOpen ? aiCopilotPositionId : null}
-          renderInlineCopilot={renderInlineCopilot}
           onAddManualResource={handleAddManualResource}
           onLookupResourceByCode={handleLookupResourceByCode}
           onDuplicatePosition={handleDuplicatePosition}
@@ -6131,9 +6062,6 @@ export function BOQEditorPage() {
         </div>
       )}
 
-      {/* The per-position AI copilot renders inline as a full-width row
-          directly under its position inside the grid (renderInlineCopilot +
-          BOQGrid aiCopilotPositionId), not as a dock under the grid. */}
 
       {/* ── Price Review Panel (shown after Price Check) ────────────── */}
       {anomalyMap.size > 0 && (
@@ -6226,10 +6154,16 @@ export function BOQEditorPage() {
       {/* ── AI Chat Panel ──────────────────────────────────────────────── */}
       {boqId && (
         <DocumentChatPanel
-          document={{ kind: 'boq', id: boqId, title: boq?.name || undefined }}
+          document={{
+            kind: 'boq',
+            id: boqId,
+            title: boq?.name || undefined,
+            selection: chatFocus ? [chatFocus.id] : undefined,
+          }}
+          focus={chatFocus}
           floating
           open={aiChatOpen}
-          onOpenChange={setAiChatOpen}
+          onOpenChange={handleChatOpenChange}
         />
       )}
 

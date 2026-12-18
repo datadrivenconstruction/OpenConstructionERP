@@ -2,9 +2,8 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /**
  * useLLMRun — shared hook for any AI/LLM-bound async operation in the
- * AI feature module. Replaces ad-hoc `useState + try/catch` patterns
- * (AdvisorPage) and direct `useMutation` blocks (QuickEstimatePage's 5
- * mutations) with one consistent surface.
+ * AI feature module. Replaces direct `useMutation` blocks
+ * (QuickEstimatePage's 5 mutations) with one consistent surface.
  *
  * Key wins over a bare `useMutation`:
  *   - First-class `AbortController` — every run is cancellable, and

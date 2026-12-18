@@ -15,12 +15,12 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckCheck, Eye, Inbox } from 'lucide-react';
+import { CheckCheck, Eye, Inbox, X } from 'lucide-react';
 import { fmtList } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import { ActionButton, ActionConfirmDialog } from './ActionControls';
 import { actionTitle } from './ActionProposalCard';
-import { useApplyChatActionsBatch, useLiveChatActions } from './useChatActions';
+import { useApplyChatActionsBatch, useLiveChatActions, useRejectChatActionsBatch } from './useChatActions';
 import type { ChatAction } from './types';
 import './actions.css';
 
@@ -65,6 +65,8 @@ export function ActionsReviewTray({ actions, onReview }: ActionsReviewTrayProps)
 function ReviewTrayBar({ waiting, onReview }: { waiting: ChatAction[]; onReview: () => void }) {
   const { t } = useTranslation();
   const batch = useApplyChatActionsBatch();
+  const rejectBatch = useRejectChatActionsBatch();
+  const rejectable = useMemo(() => waiting.filter((a) => a.can_reject), [waiting]);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const applicable = useMemo(() => waiting.filter((a) => a.can_apply), [waiting]);
   const skipped = waiting.length - applicable.length;
@@ -173,6 +175,17 @@ function ReviewTrayBar({ waiting, onReview }: { waiting: ChatAction[]; onReview:
         <ActionButton tone="secondary" onClick={onReview} icon={<Eye size={14} />} data-testid="actions-review-tray-review">
           {t('erp_chat.tray.review', { defaultValue: 'Review' })}
         </ActionButton>
+        {rejectable.length > 1 && (
+          <ActionButton
+            tone="secondary"
+            onClick={() => rejectBatch.mutate({ ids: rejectable.map((a) => a.id) })}
+            busy={rejectBatch.isPending}
+            icon={<X size={14} />}
+            data-testid="actions-review-tray-reject-all"
+          >
+            {t('boq.copilot.reject_all', { defaultValue: 'Reject all' })}
+          </ActionButton>
+        )}
         {applicable.length > 0 && (
           <ActionButton
             tone="primary"

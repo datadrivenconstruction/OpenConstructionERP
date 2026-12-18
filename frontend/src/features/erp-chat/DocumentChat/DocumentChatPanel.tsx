@@ -17,12 +17,15 @@ import { AiAssistantSettings } from '@/features/takeoff/ai/AiAssistantSettings';
 import { useToastStore } from '@/stores/useToastStore';
 import { AiKeyMissingNotice, isAiKeyMissingError } from '@/shared/ui/ai/AiKeyMissingNotice';
 import { ActionProposalCard } from '../actions/ActionProposalCard';
+import { ActionsReviewTray, revealFirstWaitingAction } from '../actions/ActionsReviewTray';
 import { useLiveChatActions } from '../actions/useChatActions';
-import { moduleForDocumentKind, useRegisterChatPageContext } from '../chatPageContext';
+import { AnswerExtras, questionBefore, usedCostSearch } from '../AnswerExtras';
+import { moduleForDocumentKind, useChatPageContext, useRegisterChatPageContext, type ChatFocus } from '../chatPageContext';
 import { useFloatingChatStore } from '../useFloatingChat';
 import { ChatHistoryMenu } from './ChatHistoryMenu';
 import { workingStep } from './chatSteps';
 import { docChatHtml } from './docChatMarkdown';
+import { FocusBar, FocusHistory } from './FocusBar';
 import { RegionChip, SelectAreaButton } from './RegionControls';
 import { ShapesReview } from './ShapesReview';
 import { suggestedPrompts } from './suggestedPrompts';
@@ -73,8 +76,14 @@ function MessageView({
   streaming = false,
   onCitation,
   onUndoBatch,
+  question,
+  onPick,
 }: {
   message: DocChatMessage;
+  /** The question this answer replies to. */
+  question?: string;
+  /** Set on the latest answer: sends the picked choice. */
+  onPick?: (option: string) => void;
   /** True while this answer is still arriving: show one readable step, hold back the sources. */
   streaming?: boolean;
   onCitation: (c: Citation) => void;
@@ -133,6 +142,9 @@ function MessageView({
             ))}
           </ul>
         )}
+        {!mine && !streaming && (
+          <AnswerExtras text={message.content} question={question} costBased={usedCostSearch(message.toolCalls)} onPick={onPick} />
+        )}
         {live.map((action) => (
           <div key={action.id} className="mt-2">
             <ActionProposalCard action={action} />
@@ -153,6 +165,9 @@ function MessageView({
     </div>
   );
 }
+
+/** Half-typed messages per entity, so moving to another position and back loses nothing. */
+const focusDrafts = new Map<string, string>();
 
 export interface DocumentChatBodyProps {
   /** The open document; the conversation is bound to its kind, id and version. */
@@ -176,7 +191,15 @@ export function DocumentChatBody({ document: doc, onCitationClick }: DocumentCha
   const history = useMemo(() => historyOf(sessions, version, sessionId), [sessions, version, sessionId]);
   const setHighlight = useDocumentChatStore((s) => s.setHighlight);
   const [configOpen, setConfigOpen] = useState(false);
-  const [draft, setDraft] = useState('');
+  const focus = useChatPageContext()?.focus;
+  const focusId = focus?.id;
+  const [draft, setDraftText] = useState(() => (focusId && focusDrafts.get(focusId)) || '');
+  const setDraft = (text: string) => {
+    setDraftText(text);
+    if (focusId) focusDrafts.set(focusId, text);
+  };
+  const actions = useMemo(() => messages.flatMap((m) => m.actions), [messages]);
+  const waiting = useLiveChatActions(actions).filter((a) => a.status === 'proposed').length;
   const listRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<HTMLTextAreaElement>(null);
 
@@ -184,6 +207,13 @@ export function DocumentChatBody({ document: doc, onCitationClick }: DocumentCha
     const el = listRef.current;
     if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight });
   }, [messages]);
+
+  // Asking about another entity brings its own draft and puts the cursor in the composer.
+  useEffect(() => {
+    if (!focusId) return;
+    setDraftText(focusDrafts.get(focusId) ?? '');
+    composerRef.current?.focus();
+  }, [focusId]);
 
   // A prompt staged elsewhere ("Ask AI about this element") lands in the composer for review, never sent.
   const pendingPrompt = useFloatingChatStore((s) => s.pendingPrompt);
@@ -312,6 +342,7 @@ export function DocumentChatBody({ document: doc, onCitationClick }: DocumentCha
         )}
 
       <div ref={listRef} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
+        {focus && <FocusHistory focus={focus} />}
         {messages.length === 0 && (
           <p className="text-sm text-content-tertiary">
             {t('document_chat.empty', { defaultValue: 'Ask about this document. Answers cite the page, element or cell they come from.' })}
@@ -324,12 +355,21 @@ export function DocumentChatBody({ document: doc, onCitationClick }: DocumentCha
             streaming={isStreaming && i === messages.length - 1}
             onCitation={onCitation}
             onUndoBatch={(b) => void onUndoBatch(b)}
+            question={questionBefore(messages, i)}
+            onPick={i === messages.length - 1 && !isStreaming ? (option) => void send(option) : undefined}
           />
         ))}
       </div>
 
       <footer className="border-t border-border-light px-3 py-2">
-        <div className="mb-2 flex flex-wrap gap-1" data-testid="document-chat-prompts">
+        {/* One proposal is decided on its own card; the tray is for several at once. */}
+        {waiting > 1 && (
+          <div className="mb-2">
+            <ActionsReviewTray actions={actions} onReview={() => listRef.current && revealFirstWaitingAction(listRef.current)} />
+          </div>
+        )}
+        {focus && <FocusBar focus={focus} disabled={isStreaming} onAsk={(text) => void send(text)} />}
+        <div className={focus ? 'hidden' : 'mb-2 flex flex-wrap gap-1'} data-testid="document-chat-prompts">
           {prompts.map((p) => (
             <button
               key={p.key}
@@ -400,6 +440,8 @@ export interface DocumentChatPanelProps {
   getState?: () => Record<string, unknown>;
   /** Set by a page that draws the area selection itself (PDF page, DWG canvas). */
   regionHost?: { arm(mode: 'rect' | 'lasso'): void; cancel(): void };
+  /** The one entity of the document the person is asking about, shown as a chip. */
+  focus?: ChatFocus;
 }
 
 /**
@@ -417,6 +459,7 @@ export function DocumentChatPanel({
   onOpenChange,
   getState,
   regionHost,
+  focus,
 }: DocumentChatPanelProps) {
   useRegisterChatPageContext({
     module: moduleForDocumentKind(doc.kind),
@@ -425,6 +468,7 @@ export function DocumentChatPanel({
     getState,
     onCitationClick,
     regionHost,
+    focus,
   });
   useGlobalChatOpen(open, onOpenChange, defaultOpen);
   if (children === undefined) return null;

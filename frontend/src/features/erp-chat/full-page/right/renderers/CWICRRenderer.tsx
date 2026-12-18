@@ -1,5 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { unwrapList, toNum } from './normalize';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 
@@ -11,9 +13,12 @@ interface CWICRItem {
   currency?: string;
   region?: string;
   category?: string;
+  /** Path of this row in the cost database. */
+  link?: string;
 }
 
 export default function CWICRRenderer({ data }: { data: unknown }) {
+  const { t } = useTranslation();
   // Backend `search_cwicr_database` returns `{ items: [...], total, query }`;
   // `rate` arrives as a string (Decimal serialized). Coerce to number so
   // the toLocaleString formatting below works.
@@ -48,7 +53,9 @@ export default function CWICRRenderer({ data }: { data: unknown }) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
             <div style={{ flex: 1 }}>
               {item.code && (
-                <span
+                <Link
+                  to={item.link?.startsWith('/costs') ? item.link : `/costs?q=${encodeURIComponent(item.code)}`}
+                  title={t('ai.advisor_source_open', { defaultValue: 'Open {{code}} in the Cost Database', code: item.code })}
                   style={{
                     fontFamily: 'var(--chat-font-mono)',
                     fontSize: 12,
@@ -58,7 +65,7 @@ export default function CWICRRenderer({ data }: { data: unknown }) {
                   }}
                 >
                   {item.code}
-                </span>
+                </Link>
               )}
               <span style={{ fontSize: 13, color: 'var(--chat-text-primary)', fontFamily: 'var(--chat-font-body)' }}>
                 {item.description ?? '-'}

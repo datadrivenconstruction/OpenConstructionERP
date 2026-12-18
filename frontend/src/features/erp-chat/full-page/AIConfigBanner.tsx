@@ -14,10 +14,11 @@ import { hasLlmKey } from '@/features/ai-estimator/useAiReadiness';
  * A configured local runtime (Ollama / vLLM) counts as ready even without a
  * cloud API key, so the banner stays hidden for local-only setups.
  */
-export default function AIConfigBanner() {
+export default function AIConfigBanner({ onRetry }: { onRetry?: () => void }) {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<AISettings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,7 +36,7 @@ export default function AIConfigBanner() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   if (loading) return null;
 
@@ -88,6 +89,16 @@ export default function AIConfigBanner() {
           })}
         </div>
       </div>
+      <button
+        type="button"
+        onClick={() => {
+          setAttempt((n) => n + 1);
+          onRetry?.();
+        }}
+        className="shrink-0 rounded-md border border-border-light px-3 py-1.5 text-xs font-medium text-content-secondary hover:text-content-primary"
+      >
+        {t('common.retry', { defaultValue: 'Retry' })}
+      </button>
       <Link
         to="/settings"
         style={{
