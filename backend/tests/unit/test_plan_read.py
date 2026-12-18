@@ -598,13 +598,14 @@ class TestGracefulDegradation:
     async def test_no_key_raises_400(self, monkeypatch) -> None:
         from fastapi import HTTPException
 
-        from app.modules.ai import ai_client as _ac
         from app.modules.takeoff.service import TakeoffService
 
-        def _no_key(_settings, _preferred=None):  # noqa: ANN001, ANN202
-            raise ValueError("No AI API key configured.")
+        from app.modules.ai import tenant_settings as _ts
 
-        monkeypatch.setattr(_ac, "resolve_provider_key_model", _no_key)
+        async def _no_key(_session, _uid):  # noqa: ANN001, ANN202
+            raise _ts.AINotConfiguredError("ai_not_configured")
+
+        monkeypatch.setattr(_ts, "resolve_for_user", _no_key)
 
         svc = object.__new__(TakeoffService)
         svc.session = SimpleNamespace(get=_no_row)
@@ -625,13 +626,14 @@ class TestGracefulDegradation:
     async def test_non_vision_provider_raises_400(self, monkeypatch) -> None:
         from fastapi import HTTPException
 
-        from app.modules.ai import ai_client as _ac
         from app.modules.takeoff.service import TakeoffService
 
-        def _ollama(_settings, _preferred=None):  # noqa: ANN001, ANN202
-            return "ollama", "", None
+        from app.modules.ai import tenant_settings as _ts
 
-        monkeypatch.setattr(_ac, "resolve_provider_key_model", _ollama)
+        async def _ollama(_session, _uid):  # noqa: ANN001, ANN202
+            return _ts.ResolvedAI("ollama", "", None, None, None, "user")
+
+        monkeypatch.setattr(_ts, "resolve_for_user", _ollama)
 
         svc = object.__new__(TakeoffService)
         svc.session = SimpleNamespace(get=_no_row)

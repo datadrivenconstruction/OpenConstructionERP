@@ -139,6 +139,7 @@ async def _drive(
         tool_results: Any,
         tokens_used: int,
         user_message_id: Any = None,
+        region: Any = None,
     ) -> uuid.UUID:
         captured_persist.update(
             {
@@ -486,6 +487,7 @@ async def _drive_tools(
         tool_results: Any,
         tokens_used: int,
         user_message_id: Any = None,
+        region: Any = None,
     ) -> uuid.UUID:
         captured_persist.update(
             {

@@ -4,7 +4,7 @@ import { regionsForCountry } from '../MarkupPanel';
 const regions = [
   { code: 'DACH', flag: '', standard: 'GAEB', countries: ['DE', 'AT', 'CH'] },
   { code: 'UK', flag: '', standard: 'NRM' },
-  { code: 'US', flag: '', standard: 'MasterFormat/AIA' },
+  { code: 'US', flag: '', standard: 'US scope list' },
 ];
 
 describe('regionsForCountry', () => {
