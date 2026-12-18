@@ -302,6 +302,24 @@ class TakeoffImportService:
         written = 0
         if job_id:
             cache.set_progress(user_id, job_id, 0, total)
+        checked: set[tuple[str, str, str]] = set()
+
+        async def check_link(position_id: str, row: Any) -> None:
+            """The unit rule of a link, once per position, type and unit."""
+            key = (position_id, row.type, row.unit or "m")
+            if key in checked or (row.is_deduction and row.type == "area"):
+                return
+            checked.add(key)
+            probe = TakeoffMeasurement(
+                project_id=project_id,
+                type=row.type,
+                measurement_value=row.value,
+                measurement_unit=row.unit or "m",
+                volume=row.value if row.type == "volume" else None,
+                count_value=int(row.value) if row.type == "count" else None,
+            )
+            await self.takeoff._check_new_link(position_id, probe)  # noqa: SLF001 - the shared link gate
+
         for r in importable:
             entry = cond_map.get(r.condition.strip(), {})
             group = (entry.get("group") or r.condition.strip() or "Imported")[:100]
@@ -336,6 +354,7 @@ class TakeoffImportService:
                     await resolve_provenance(self.session, project_id, document_id or None, page)
                 ).as_columns()
             if entry.get("boq_position_id"):
+                await check_link(entry["boq_position_id"], r)
                 linked += 1
             batch.append(
                 {
@@ -464,8 +483,12 @@ class TakeoffImportService:
         ).one()
         if not count:
             raise _http(404, "import_batch_not_found")
+        positions = set(
+            (await self.session.execute(select(TakeoffMeasurement.linked_boq_position_id).where(*where))).scalars()
+        )
         await self.session.execute(delete(TakeoffMeasurement).where(*where))
         await self.session.flush()
+        await self.takeoff._resync_positions(positions)  # noqa: SLF001 - the lines lose these shapes
         return {"batch_id": batch_id, "removed": count, "was_linked": linked}
 
 

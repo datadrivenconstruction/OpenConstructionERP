@@ -9,6 +9,7 @@ from app.modules.boq.measurement_link import (
     CHANGED,
     SKIPPED_NO_VALUE,
     SKIPPED_UNIT,
+    SKIPPED_UNLINKED,
     UNCHANGED,
     measurement_quantity,
     plan_change,
@@ -88,10 +89,15 @@ def test_a_position_fed_by_two_shapes_takes_their_sum() -> None:
     assert (change.outcome, change.old_quantity, change.new_quantity) == (CHANGED, "500", "34.84")
 
 
-def test_one_shape_without_value_does_not_count_and_none_never_zeroes() -> None:
-    change = plan_change_many("5", "m2", [_m(measurement_value=Decimal("7")), _m(measurement_value=None)])
-    assert change.new_quantity == "7"
-    assert plan_change_many("5", "m2", [_m(measurement_value=None)]).outcome == SKIPPED_NO_VALUE
+def test_one_shape_without_value_leaves_the_position_alone_and_is_named() -> None:
+    change = plan_change_many("5", "m2", [_m(measurement_value=Decimal("7")), _m(id="blank", measurement_value=None)])
+    assert (change.outcome, change.blocked_by, change.new_quantity) == (SKIPPED_NO_VALUE, "blank", "")
+
+
+def test_an_opening_next_to_a_shape_is_left_out_of_the_sum() -> None:
+    shapes = [_m(measurement_value=Decimal("7")), _m(measurement_value=Decimal("2"), is_deduction=True)]
+    assert plan_change_many("5", "m2", shapes).new_quantity == "7"
+    assert plan_change_many("5", "m2", shapes[1:]).outcome == SKIPPED_UNLINKED
 
 
 def test_one_incompatible_shape_leaves_the_position_alone() -> None:

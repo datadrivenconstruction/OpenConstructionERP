@@ -24,7 +24,10 @@ export interface TakeoffUpdateToast {
 }
 
 /** The toast that says what an update did, never a silent no-op. */
-export function takeoffUpdateToast(t: TFunction, r: PositionSyncResult): TakeoffUpdateToast {
+export function takeoffUpdateToast(
+  t: TFunction,
+  r: Pick<PositionSyncResult, 'outcome' | 'unit'> & Partial<PositionSyncResult>,
+): TakeoffUpdateToast {
   switch (r.outcome) {
     case 'changed':
       return {
@@ -48,6 +51,13 @@ export function takeoffUpdateToast(t: TFunction, r: PositionSyncResult): Takeoff
         title: t('boq.takeoff_update.unit', {
           defaultValue: 'The measurement cannot be stated in {{unit}}, the quantity was not changed',
           unit: r.unit,
+        }),
+      };
+    case 'skipped_foreign':
+      return {
+        type: 'error',
+        title: t('boq.takeoff_update.foreign', {
+          defaultValue: 'The linked measurement belongs to another project, the quantity was not changed',
         }),
       };
     default:

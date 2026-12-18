@@ -17,6 +17,7 @@ import { useToastStore } from '@/stores/useToastStore';
 
 import { estimateToolsApi, type PricingMode } from './estimateToolsApi';
 import { PricingModeSwitch } from './PricingModeSwitch';
+import { takeoffUpdateToast } from './updateFromTakeoff';
 
 interface ToolsPosition {
   id: string;
@@ -56,9 +57,13 @@ export function EstimateToolsBar({ boqId, boqName, projectId, positions, selecte
   const sync = useMutation({
     mutationFn: () => estimateToolsApi.syncMeasurementLinks(boqId),
     onSuccess: (r) => {
+      const skipped = r.skipped ?? [];
+      const lines = skipped.slice(0, 5).map((s) => `${s.ordinal}: ${takeoffUpdateToast(t, s).title}`);
+      if (skipped.length > lines.length) lines.push(`+${skipped.length - lines.length}`);
       toast({
-        type: 'success',
+        type: skipped.length > 0 ? 'warning' : 'success',
         title: t('boq.tools.sync_result', { defaultValue: 'Quantities updated: {{n}}', n: r.changed.length }),
+        ...(lines.length > 0 ? { message: lines.join('\n') } : {}),
       });
       refetch();
     },

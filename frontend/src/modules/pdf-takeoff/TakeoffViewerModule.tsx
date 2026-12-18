@@ -253,7 +253,9 @@ import {
   positionQuantityFor,
   positionUnitFor,
 } from '../../features/takeoff/lib/takeoff-create-position';
-import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-drift';
+import { linkedQuantityBlock, linkedQuantityDrift, linkedTotal, type MeasurementLink } from '../../features/takeoff/lib/takeoff-linked-drift';
+import { estimateToolsApi } from '../../features/boq/estimateToolsApi';
+import { takeoffUpdateToast } from '../../features/boq/updateFromTakeoff';
 import { linkOverwriteChanges, type LinkChange } from '../../features/takeoff/lib/takeoff-link-overwrite';
 import { useTakeoffLinkGuard } from '../../features/takeoff/components/useTakeoffLinkGuard';
 import { resolveLinkQuantity } from '../../features/takeoff/lib/link-units';
@@ -6440,10 +6442,21 @@ export default function TakeoffViewerModule({
       // Reported (effective) quantity: folds slope / wastage / typical-
       // multiplier so the BOQ receives the number the ledger and the exports
       // show. A magnitude, since a BOQ quantity is positive.
+      // The position takes the sum of everything linked to it, this one included.
+      const links = await estimateToolsApi.measurementLinks(position.boq_id);
+      const others = linkedTotal(position, measurements, links, measurement.id);
+      if (!others.ok) {
+        addToast({
+          type: 'error',
+          title: t('takeoff.link_failed', { defaultValue: 'Link failed' }),
+          message: takeoffUpdateToast(t, { outcome: others.outcome, unit: position.unit ?? '' }).title,
+        });
+        return;
+      }
       const plan = await planLink(
         position,
         { value: reportedMagnitude(measurement), unit: canonicalUnit },
-        { confirm: confirmOverwrite },
+        { confirm: confirmOverwrite, others: others.quantity },
       );
       if (plan.status === 'create') setLinkPickerMode('create');
       if (plan.status !== 'ok') return;
@@ -6460,11 +6473,14 @@ export default function TakeoffViewerModule({
         await takeoffApi.update(measurement.serverId, { metadata: reportedQuantityMetadata(measurement) });
         linkedVersion = (await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity: true }))?.version;
       }
+      const pushed = !!measurement.serverId && serverPush;
       await boqApi.updatePosition(position.id, {
-        quantity: newQty,
+        // The server already wrote the sum; a second figure from here could differ
+        // in the last place and read as a hand edit.
+        ...(pushed ? {} : { quantity: newQty }),
         // Keep the position's own unit when it already has one, so its
         // unit_rate stays valid; only set the unit when the position had none.
-        ...(plan.adoptsUnit ? { unit: plan.unit } : {}),
+        ...(plan.adoptsUnit && !pushed ? { unit: plan.unit } : {}),
         metadata: {
           ...existingMeta,
           pdf_measurement_source: sourceLabel,
@@ -6529,12 +6545,25 @@ export default function TakeoffViewerModule({
     enabled: !!selectedLinkedBoqId,
     staleTime: 30_000,
   });
+  const selectedBoqLinks = useQuery({
+    queryKey: ['takeoff-linked-boq', selectedLinkedBoqId, 'links'],
+    queryFn: () => estimateToolsApi.measurementLinks(selectedLinkedBoqId),
+    enabled: !!selectedLinkedBoqId,
+    staleTime: 30_000,
+  });
   const selectedLinkedDrift = useMemo(
     () =>
-      selectedMeasurement && selectedLinkedBoq.data
-        ? linkedQuantityDrift(selectedMeasurement, selectedLinkedBoq.data.positions ?? [], measurements)
+      selectedMeasurement && selectedLinkedBoq.data && selectedBoqLinks.data
+        ? linkedQuantityDrift(selectedMeasurement, selectedLinkedBoq.data.positions ?? [], measurements, selectedBoqLinks.data)
         : null,
-    [selectedMeasurement, selectedLinkedBoq.data, measurements],
+    [selectedMeasurement, selectedLinkedBoq.data, selectedBoqLinks.data, measurements],
+  );
+  const selectedLinkBlock = useMemo(
+    () =>
+      selectedMeasurement && selectedLinkedBoq.data && selectedBoqLinks.data
+        ? linkedQuantityBlock(selectedMeasurement, selectedLinkedBoq.data.positions ?? [], measurements, selectedBoqLinks.data)
+        : null,
+    [selectedMeasurement, selectedLinkedBoq.data, selectedBoqLinks.data, measurements],
   );
   // Panel summary: linked / differs / unlinked across every page. The drift
   // check reads the same per-BOQ cache the selected row uses, one query per BOQ.
@@ -6553,6 +6582,13 @@ export default function TakeoffViewerModule({
     queries: linkedBoqIds.map((id) => ({
       queryKey: ['takeoff-linked-boq', id],
       queryFn: () => apiGet<{ positions: Position[] }>(`/v1/boq/boqs/${id}`),
+      staleTime: 30_000,
+    })),
+  });
+  const boqLinkQueries = useQueries({
+    queries: linkedBoqIds.map((id) => ({
+      queryKey: ['takeoff-linked-boq', id, 'links'],
+      queryFn: () => estimateToolsApi.measurementLinks(id),
       staleTime: 30_000,
     })),
   });
@@ -6578,6 +6614,11 @@ export default function TakeoffViewerModule({
       const data = linkedBoqData[i];
       if (data) positionsByBoq.set(id, data.positions ?? []);
     });
+    const linksByBoq = new Map<string, MeasurementLink[]>();
+    linkedBoqIds.forEach((id, i) => {
+      const data = boqLinkQueries[i]?.data;
+      if (data) linksByBoq.set(id, data);
+    });
     const quantifiable = measurements.filter((m) => !isAnnotationType(m.type) && !m.suggested);
     let linked = 0;
     const driftById = new Map<string, NonNullable<ReturnType<typeof linkedQuantityDrift<Position>>>>();
@@ -6585,7 +6626,8 @@ export default function TakeoffViewerModule({
       if (!m.linkedPositionId) continue;
       linked += 1;
       const positions = m.linkedBoqId ? positionsByBoq.get(m.linkedBoqId) : undefined;
-      const drift = positions ? linkedQuantityDrift(m, positions, measurements) : null;
+      const links = m.linkedBoqId ? linksByBoq.get(m.linkedBoqId) : undefined;
+      const drift = positions && links ? linkedQuantityDrift(m, positions, measurements, links) : null;
       if (drift) driftById.set(m.id, drift);
     }
     return {
@@ -6651,20 +6693,21 @@ export default function TakeoffViewerModule({
   const handleUpdateFromTakeoff = useCallback(
     async (measurementIds: string[]) => {
       // One confirmation for the whole batch, listing every old -> new quantity.
+      // Shapes of one position share its sum, so each position is written once.
       const changes: LinkChange[] = [];
-      let count = 0;
+      const byPosition = new Map<string, string>();
       for (const id of measurementIds) {
         const d = linkDriftById.get(id);
-        if (!d) continue;
-        count += 1;
+        if (!d || byPosition.has(d.position.id)) continue;
+        byPosition.set(d.position.id, id);
         for (const c of linkOverwriteChanges(
           { quantity: d.billQuantity, unit: d.unit },
           { quantity: d.measuredQuantity, unit: d.unit },
         )) changes.push({ ...c, ref: d.position.ordinal });
       }
-      if (count === 0) return;
+      if (byPosition.size === 0) return;
       if (!(await confirmLinkOverwrite('', changes))) return;
-      for (const id of measurementIds) {
+      for (const id of byPosition.values()) {
         const drift = linkDriftById.get(id);
         if (drift) await handleLinkToPosition(id, drift.position, false, false);
       }
@@ -6837,10 +6880,11 @@ export default function TakeoffViewerModule({
     if (!measurement) return;
     setLinkingInProgress(true);
     try {
+      let version: number | undefined;
       if (measurement.serverId) {
         try {
-          await takeoffApi.update(measurement.serverId, { linked_boq_position_id: null });
-        } catch { /* non-critical */ }
+          version = (await takeoffApi.update(measurement.serverId, { linked_boq_position_id: null }))?.version;
+        } catch { /* the autosave sends the cleared link again */ }
       }
       setMeasurements((prev) => prev.map((m) =>
         m.id === measurementId
@@ -6850,9 +6894,13 @@ export default function TakeoffViewerModule({
               linkedPositionOrdinal: undefined,
               linkedBoqId: undefined,
               linkedPositionLabel: undefined,
+              ...(version !== undefined ? { version } : {}),
             }
           : m,
       ));
+      // The server took this shape's share out of the position.
+      queryClient.invalidateQueries({ queryKey: ['boq'] });
+      queryClient.invalidateQueries({ queryKey: ['takeoff-linked-boq'] });
       addToast({
         type: 'success',
         title: t('takeoff.unlinked', { defaultValue: 'Unlinked from BOQ' }),
@@ -6867,7 +6915,7 @@ export default function TakeoffViewerModule({
     } finally {
       setLinkingInProgress(false);
     }
-  }, [measurements, addToast, t]);
+  }, [measurements, addToast, t, queryClient]);
 
   /** Jump into the BOQ editor focused on the linked position. */
   const handleOpenLinkedPosition = useCallback((m: Measurement) => {
@@ -8375,6 +8423,13 @@ export default function TakeoffViewerModule({
                       </span>
                     </div>
                   </div>
+                )}
+
+                {selectedLinkBlock && (
+                  <p className="flex items-start gap-1 text-xs text-semantic-warning" data-testid="prop-linked-blocked">
+                    <AlertTriangle size={12} className="mt-0.5 shrink-0" aria-hidden />
+                    {takeoffUpdateToast(t, selectedLinkBlock).title}
+                  </p>
                 )}
 
                 <TakeoffMaterialsMount

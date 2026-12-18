@@ -344,7 +344,9 @@ async def test_a_changed_measurement_never_fills_a_lump_sum_or_a_section(session
     area = await _measurement(session, project_id, type="area", measurement_value=Decimal("50"), measurement_unit="m2")
     for position_id in (lump, section):
         before = (await _read(session, position_id)).quantity
-        change = await MeasurementLinkService(session).sync_position(position_id, area)
+        area.linked_boq_position_id = str(position_id)
+        await session.flush()
+        change = await MeasurementLinkService(session).sync_position(position_id)
         assert change.outcome == SKIPPED_UNIT
         assert (await _read(session, position_id)).quantity == before
 

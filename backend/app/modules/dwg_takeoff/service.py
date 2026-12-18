@@ -2966,7 +2966,14 @@ class DwgTakeoffService:
             await self._assert_position_in_project(fields["linked_boq_position_id"], item.project_id)
             if str(fields["linked_boq_position_id"]) != str(item.linked_boq_position_id or ""):
                 # A new link follows the unit rule, judged on the annotation as this patch leaves it.
-                read = ("id", "annotation_type", "measurement_value", "measurement_unit")
+                read = (
+                    "id",
+                    "drawing_id",
+                    "annotation_type",
+                    "measurement_value",
+                    "measurement_unit",
+                    "scale_override",
+                )
                 patched = SimpleNamespace(**{name: fields.get(name, getattr(item, name)) for name in read})
                 await self._plan_push(fields["linked_boq_position_id"], patched)
 
@@ -3169,7 +3176,10 @@ class DwgTakeoffService:
         user_id: str,
     ) -> DwgEntityGroup:
         """Create a saved group of DWG entity ids on a drawing."""
-        await self.get_drawing(data.drawing_id)
+        drawing = await self.get_drawing(data.drawing_id)
+        linked = (data.metadata or {}).get("linked_boq_position_id")
+        if linked:
+            await self._assert_position_in_project(str(linked), drawing.project_id)
 
         item = DwgEntityGroup(
             drawing_id=data.drawing_id,
