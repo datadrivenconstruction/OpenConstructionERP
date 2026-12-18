@@ -14,6 +14,7 @@ from httpx import ASGITransport, AsyncClient
 import app.core.audit_log  # noqa: F401 - registers ActivityLog with Base
 from app.core.validation.engine import ValidationContext, rule_registry
 from app.dependencies import get_current_user_id, get_current_user_payload, get_session
+from app.modules.boq.models import BOQ, Position
 from app.modules.markups.permissions import register_markups_permissions
 from app.modules.markups.router import router as markups_router
 from app.modules.markups.validators import (
@@ -133,6 +134,20 @@ async def ctx() -> AsyncIterator[tuple[AsyncClient, uuid.UUID]]:
             yield c, project.id
 
 
+async def _position(client: AsyncClient, project_id: uuid.UUID) -> str:
+    """A bill line of the project, which is what a markup may link to."""
+    override = client._transport.app.dependency_overrides[get_session]  # type: ignore[attr-defined]
+    async for session in override():
+        boq = BOQ(project_id=project_id, name="Bill")
+        session.add(boq)
+        await session.flush()
+        position = Position(boq_id=boq.id, ordinal="01.01", description="Edging", unit="m")
+        session.add(position)
+        await session.flush()
+        return str(position.id)
+    raise AssertionError("no session")
+
+
 def _body(project_id: uuid.UUID, **kw: object) -> dict:
     return {
         "project_id": str(project_id),
@@ -164,6 +179,7 @@ async def test_api_blocks_unit_that_does_not_fit_the_type(ctx: tuple[AsyncClient
 @pytest.mark.asyncio
 async def test_api_reports_missing_scale_as_warning_and_gates_link(ctx: tuple[AsyncClient, uuid.UUID]) -> None:
     c, pid = ctx
+    position_id = await _position(c, pid)
     r = await c.post("/v1/markups/", json=_body(pid, document_id="drawing-1"))
     assert r.status_code == 201, r.text
     assert [w["rule_id"] for w in r.json()["warnings"]] == ["markups.measurement_has_scale"]
@@ -172,11 +188,11 @@ async def test_api_reports_missing_scale_as_warning_and_gates_link(ctx: tuple[As
         "/v1/markups/", json={"project_id": str(pid), "type": "cloud", "geometry": {}, "measurement_value": None}
     )
     assert cloud.status_code == 201, cloud.text
-    link = await c.post(f"/v1/markups/{cloud.json()['id']}/link-to-boq/", json={"position_id": "pos-1"})
+    link = await c.post(f"/v1/markups/{cloud.json()['id']}/link-to-boq/", json={"position_id": position_id})
     assert link.status_code == 422, link.text
     assert link.json()["detail"]["code"] == "markups.link_needs_measurement"
 
-    good = await c.post(f"/v1/markups/{r.json()['id']}/link-to-boq/", json={"position_id": "pos-1"})
+    good = await c.post(f"/v1/markups/{r.json()['id']}/link-to-boq/", json={"position_id": position_id})
     assert good.status_code == 200, good.text
 
 

@@ -96,6 +96,7 @@ describe('PDF takeoff to the bill', () => {
     localStorage.clear();
     useProjectContextStore.setState({ activeProjectId: 'p1', activeBOQId: 'b1' });
     routes = {
+      'GET /v1/boq/boqs/b1/measurement-links/': { items: [], total: 0, offset: 0, limit: 1000 },
       'GET /v1/projects/': [{ id: 'p1', name: 'Project' }],
       [`GET /v1/takeoff/documents/${DOC}`]: { id: DOC, project_id: 'p1', filename: 'plan.pdf', status: 'ready' },
       'GET /v1/takeoff/measurements/': [area],
@@ -160,7 +161,7 @@ describe('PDF takeoff to the bill', () => {
 
   it('adds the shapes already linked to the position, and refuses a sum that is not complete', async () => {
     const other = { position_id: 'a1', measurement_id: 'm9', quantity: '100', outcome: 'ok' };
-    routes['GET /v1/boq/boqs/b1/measurement-links/'] = [other];
+    routes['GET /v1/boq/boqs/b1/measurement-links/'] = { items: [other], total: 1, offset: 0, limit: 1000 };
     await openLinkDialog();
     fireEvent.click(screen.getByRole('button', { name: /Row 01\.10/ }));
     const dialog = await screen.findByTestId('link-unit-conversion');
@@ -168,7 +169,7 @@ describe('PDF takeoff to the bill', () => {
     expect(document.body.textContent).toContain('692.0145');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    routes['GET /v1/boq/boqs/b1/measurement-links/'] = [{ ...other, quantity: null, outcome: 'skipped_no_value' }];
+    routes['GET /v1/boq/boqs/b1/measurement-links/'] = { items: [{ ...other, quantity: null, outcome: 'skipped_no_value' }], total: 1, offset: 0, limit: 1000 };
     await waitFor(() => expect(screen.queryByTestId('link-unit-conversion')).toBeNull());
     fireEvent.click(await screen.findByRole('button', { name: /Row 01\.10/ }));
     await waitFor(() =>

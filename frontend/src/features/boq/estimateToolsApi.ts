@@ -108,7 +108,17 @@ export const estimateToolsApi = {
     ),
   movePosition: (boqId: string, body: { position_id: string; parent_id: string | null; index: number }) =>
     apiPost<{ ok: boolean; order: string[] }>(`/v1/boq/boqs/${boqId}/positions/move/`, body),
-  measurementLinks: (boqId: string) => apiGet<MeasurementLink[]>(`/v1/boq/boqs/${boqId}/measurement-links/`),
+  /** Every linked measurement of the bill. A line takes their sum, so all pages are read. */
+  measurementLinks: async (boqId: string): Promise<MeasurementLink[]> => {
+    const rows: MeasurementLink[] = [];
+    for (;;) {
+      const page = await apiGet<Page<MeasurementLink>>(
+        `/v1/boq/boqs/${boqId}/measurement-links/${rows.length ? `?offset=${rows.length}` : ''}`,
+      );
+      rows.push(...page.items);
+      if (page.items.length === 0 || rows.length >= page.total) return rows;
+    }
+  },
   syncMeasurementLinks: (boqId: string) =>
     apiPost<MeasurementSyncResult>(`/v1/boq/boqs/${boqId}/measurement-links/sync/`, {}),
   /** "Update from takeoff": the linked measurement(s) overwrite the position quantity, hand edit included. */

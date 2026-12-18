@@ -34,6 +34,7 @@ async def test_review_bumps_version_and_publishes_update(action: str) -> None:
         review_status="proposed",
         metadata_={},
         type="area",
+        linked_boq_position_id=None,
     )
     svc = object.__new__(TakeoffService)
     svc.session = SimpleNamespace()

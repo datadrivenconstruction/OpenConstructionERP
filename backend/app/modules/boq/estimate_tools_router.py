@@ -74,6 +74,15 @@ class TradeTemplatePage(BaseModel):
     limit: int
 
 
+class MeasurementLinkPage(BaseModel):
+    """One page of the measurements that feed a bill's lines."""
+
+    items: list[dict[str, str | None]]
+    total: int
+    offset: int
+    limit: int
+
+
 class QuantityHistoryPage(BaseModel):
     """One page of a position's quantity changes, newest first."""
 
@@ -241,15 +250,25 @@ async def move_boq_position(
 
 @estimate_tools_router.get(
     "/boqs/{boq_id}/measurement-links/",
+    response_model=MeasurementLinkPage,
     summary="Measurements that feed the lines of a bill",
     dependencies=[Depends(RequirePermission("boq.read"))],
 )
 async def list_measurement_links(
-    boq_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep
-) -> list[dict[str, str | None]]:
-    """One row per linked measurement with its net quantity in the unit of the line; a line takes their sum."""
+    boq_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=1000, ge=1, le=1000),
+) -> MeasurementLinkPage:
+    """One row per linked measurement with its net quantity in the unit of the line.
+
+    A line takes the sum of its rows, so a caller that adds them up reads every page.
+    """
     await _verify_boq_access(session, boq_id, user_id)
-    return await MeasurementLinkService(session).boq_links(boq_id)
+    rows = await MeasurementLinkService(session).boq_links(boq_id)
+    rows.sort(key=lambda row: (str(row["position_id"]), str(row["measurement_id"])))
+    return MeasurementLinkPage(items=rows[offset : offset + limit], total=len(rows), offset=offset, limit=limit)
 
 
 @estimate_tools_router.post(
