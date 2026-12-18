@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Inbox } from 'lucide-react';
 import { Badge, Breadcrumb, Button, Card, EmptyState, ErrorState, KpiBand, SkeletonTable, TabBar } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
@@ -147,7 +147,7 @@ function TabBody({
   bidderName: (id: string | null | undefined) => string;
 }) {
   const { t, i18n } = useTranslation();
-  const empty = <EmptyState title={t('tenders.tab_empty', { defaultValue: 'Nothing recorded here yet.' })} />;
+  const empty = <EmptyState icon={<Inbox size={20} />} title={t('tenders.tab_empty', { defaultValue: 'Nothing recorded here yet.' })} />;
   const cur = tender.package.currency;
 
   if (tab === 'scope') {

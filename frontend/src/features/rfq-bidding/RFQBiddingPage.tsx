@@ -12,12 +12,13 @@ import {
   X,
   Loader2,
   Send,
-  Trophy,
-  BarChart3,
   Clock,
   CheckCircle2,
   Pencil,
+  Scale,
+  Award,
 } from 'lucide-react';
+import { STATUS_ICON } from '@/shared/ui/icons/conceptIcons';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PROCUREMENT_LINK, purchaseOrderDeepLink } from '@/shared/lib/awardChainLinks';
 import { RelatedRecordLink } from '@/shared/ui/RelatedRecordLink';
@@ -418,12 +419,12 @@ export function RFQBiddingPage() {
     {
       id: 'comparison',
       label: t('rfq_bidding.tab_comparison', { defaultValue: 'Bid Comparison' }),
-      icon: <BarChart3 className="h-4 w-4" />,
+      icon: <Scale className="h-4 w-4" />,
     },
     {
       id: 'awards',
       label: t('rfq_bidding.tab_awards', { defaultValue: 'Awards' }),
-      icon: <Trophy className="h-4 w-4" />,
+      icon: <Award className="h-4 w-4" />,
       badge: stats.awarded > 0 ? (
         <Badge variant="success" size="sm">{stats.awarded}</Badge>
       ) : undefined,
@@ -536,7 +537,7 @@ export function RFQBiddingPage() {
           <StatCard
             label={t('rfq_bidding.stat_awarded', { defaultValue: 'Awarded' })}
             value={stats.awarded}
-            icon={Trophy}
+            icon={Award}
             tone="success"
             tintValue={stats.awarded > 0}
           />
@@ -759,7 +760,7 @@ function RFQListPanel({
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-content-primary">{designRecordName(t, rfq.title)}</span>
-                  <Badge variant={STATUS_BADGE[rfq.status]} dot size="sm">
+                  <Badge variant={STATUS_BADGE[rfq.status]} icon={STATUS_ICON[rfq.status]} size="sm">
                     {statusLabel(rfq.status, t)}
                   </Badge>
                 </div>
@@ -814,7 +815,7 @@ function RFQListPanel({
                       font-medium text-content-secondary hover:bg-surface-secondary transition-colors"
                     title={t('rfq_bidding.compare_bids', { defaultValue: 'Compare bids' })}
                   >
-                    <BarChart3 className="h-3 w-3" aria-hidden />
+                    <Scale className="h-3 w-3" aria-hidden />
                     {t('rfq_bidding.compare', { defaultValue: 'Compare' })}
                   </button>
                 )}
@@ -903,7 +904,7 @@ function ComparisonPanel({
       {/* No selection */}
       {!selectedRfqId && (
         <EmptyState
-          icon={<BarChart3 className="h-12 w-12" />}
+          icon={<Scale className="h-5 w-5" />}
           title={t('rfq_bidding.no_rfq_selected', { defaultValue: 'Select an RFQ to compare bids' })}
           description={t('rfq_bidding.no_rfq_selected_desc', {
             defaultValue: 'Choose an RFQ from the dropdown above to see a side-by-side bid comparison.',
@@ -935,7 +936,7 @@ function ComparisonPanel({
       {/* No bids */}
       {selectedRfqId && !isLoading && comparison && quoteCount === 0 && (
         <EmptyState
-          icon={<BarChart3 className="h-12 w-12" />}
+          icon={<Scale className="h-5 w-5" />}
           title={t('rfq_bidding.no_bids', { defaultValue: 'No bids received yet' })}
           description={t('rfq_bidding.no_bids_desc', {
             defaultValue: 'Bids will appear here once vendors submit their quotations.',
@@ -1199,7 +1200,7 @@ function RankedQuoteRow({
             disabled:opacity-40 transition-colors"
           aria-label={`${t('rfq_bidding.award_action', { defaultValue: 'Award to' })} ${name}`}
         >
-          <Trophy className="h-3 w-3" aria-hidden />
+          <Award className="h-3 w-3" aria-hidden />
           {t('rfq_bidding.award', { defaultValue: 'Award' })}
         </button>
       </td>
@@ -1270,7 +1271,7 @@ function AwardsPanel({
   if (rfqs.length === 0) {
     return (
       <EmptyState
-        icon={<Trophy className="h-12 w-12" />}
+        icon={<Award className="h-5 w-5" />}
         title={t('rfq_bidding.no_awards', { defaultValue: 'No awards yet' })}
         description={t('rfq_bidding.no_awards_desc', {
           defaultValue: 'Awards will appear here once you select winning bids from the comparison view.',
