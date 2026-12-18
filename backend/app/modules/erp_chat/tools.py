@@ -1176,6 +1176,24 @@ async def handle_run_validation(session: AsyncSession, args: dict[str, Any], use
 # ── Semantic memory tool handlers ────────────────────────────────────────
 
 
+def _bim_region(args: dict[str, Any]) -> Any:
+    """The turn's region when it is a set of model elements, else ``None``."""
+    from app.modules.erp_chat.regions import region_for
+
+    raw = args.get("_region")
+    return region_for(raw, "bim", raw.get("doc_id")) if isinstance(raw, dict) else None
+
+
+async def _region_element_hits(
+    session: AsyncSession | None, user_id: str | None, region: Any, query: str, limit: int
+) -> tuple[list[dict[str, Any]], int] | None:
+    from app.modules.erp_chat.regions import search_region_elements
+
+    if session is None or user_id is None:
+        return None
+    return await search_region_elements(session, user_id, region, query, limit=limit)
+
+
 async def _generic_collection_search(
     args: dict[str, Any],
     *,
@@ -1223,6 +1241,25 @@ async def _generic_collection_search(
             # 404 posture - never confirm the project exists to a caller
             # who cannot see it; just return an empty, denied result.
             return _auth_error(str(exc))
+
+    region = _bim_region(args) if short_type == "bim" else None
+    if region is not None:
+        found = await _region_element_hits(session, user_id, region, query, limit)
+        if found is None:
+            return _auth_error("Model not found")
+        region_hits, matched = found
+        return {
+            "renderer": "semantic_search",
+            "data": {
+                "query": query,
+                "type": short_type,
+                "hits": region_hits,
+                "total": matched,
+                "facets": {"oe_bim_elements": matched},
+                "in_region": True,
+            },
+            "summary": f"{summary_label}: {matched} match(es) for '{query}' inside the selected region",
+        }
 
     response = await unified_search_service(
         query=query,
@@ -1360,19 +1397,28 @@ async def handle_search_anything(session: AsyncSession, args: dict[str, Any], us
         }
         for hit in response.hits
     ]
+    total, facets = response.total, dict(response.facets)
+    region = _bim_region(args)
+    if region is not None and (types is None or not types or "bim" in types or "oe_bim_elements" in types):
+        # Model elements come from the person's region only; the other collections hold no elements.
+        outside = sum(1 for h in hits_payload if h["collection"] == "oe_bim_elements")
+        hits_payload = [h for h in hits_payload if h["collection"] != "oe_bim_elements"]
+        inside, matched = await _region_element_hits(session, user_id, region, query, limit) or ([], 0)
+        hits_payload = [*inside, *hits_payload][:limit]
+        total = max(total + matched - max(facets.get("oe_bim_elements", 0), outside), len(hits_payload))
+        facets["oe_bim_elements"] = matched
     return {
         "renderer": "semantic_search",
         "data": {
             "query": query,
             "type": "all",
             "hits": hits_payload,
-            "total": response.total,
-            "facets": response.facets,
+            "total": total,
+            "facets": facets,
         },
         "summary": (
-            f"Unified search: {response.total} hit(s) across "
-            f"{sum(1 for v in response.facets.values() if v > 0)} module(s) for '{query}'"
-            if response.total
+            f"Unified search: {total} hit(s) across {sum(1 for v in facets.values() if v > 0)} module(s) for '{query}'"
+            if total
             else f"Unified search: no matches for '{query}'"
         ),
     }
