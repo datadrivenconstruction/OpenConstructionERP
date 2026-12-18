@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2, Ruler, X, ChevronDown, Percent, Hash, Tag, Replace, Equal } from 'lucide-react';
+import { Trash2, Ruler, X, ChevronDown, Hash, Tag, Replace, Equal, Scaling } from 'lucide-react';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { parseDecimalInput } from '@/shared/lib/parseDecimal';
 import { useHasPermission } from '@/shared/lib/permissionGates';
@@ -302,7 +302,7 @@ export function BatchActionBar({
               aria-label={t('boq.batch_rate_factor', { defaultValue: 'Multiply rate by factor' })}
               className="inline-flex items-center gap-1.5 rounded-lg bg-semantic-warning/10 px-3 py-1.5 text-xs font-medium text-semantic-warning hover:bg-semantic-warning/20 transition-colors"
             >
-              <Percent size={14} />
+              <Scaling size={14} />
               {t('boq.batch_rate_factor', { defaultValue: 'Multiply rate' })}
             </button>
           )}
@@ -329,7 +329,7 @@ export function BatchActionBar({
               data-testid="batch-set-qty-factor"
               className="inline-flex items-center gap-1.5 rounded-lg bg-oe-blue/10 px-3 py-1.5 text-xs font-medium text-oe-blue hover:bg-oe-blue/20 transition-colors"
             >
-              <Percent size={14} />
+              <Scaling size={14} />
               {t('boq.batch_set_qty_factor', { defaultValue: 'Set quantity factor' })}
             </button>
           )}

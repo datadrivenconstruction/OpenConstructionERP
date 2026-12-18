@@ -12,7 +12,7 @@ import {
   ChevronDown,
   ChevronRight,
   FileSpreadsheet,
-  Download,
+  Upload,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
@@ -532,7 +532,7 @@ export function ImportPreviewDialog({ open, onClose, boqId, onImported, onFideli
                     : 'border-border-light hover:border-oe-blue hover:bg-oe-blue/5'
                 }`}
               >
-                <Download size={24} className="text-content-tertiary" />
+                <Upload size={24} className="text-content-tertiary" />
                 <span className="text-sm font-medium">
                   {t('boq.import_preview.drop_zone', { defaultValue: 'Drop file here or click to browse' })}
                 </span>

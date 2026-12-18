@@ -14,7 +14,7 @@
 
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, X, AlertTriangle, CircleDollarSign, Hash, Sparkles, FileClock, Box } from 'lucide-react';
+import { Search, X, AlertTriangle, Hash, Sparkles, FileClock, Box, Coins } from 'lucide-react';
 
 export type BoqFilterKind = 'all' | 'errors' | 'no_price' | 'zero_qty' | 'ai' | 'drawing_revised' | 'design';
 
@@ -63,7 +63,7 @@ export function BOQFilterBar({
     {
       key: 'no_price',
       label: t('boq.filter_no_price', { defaultValue: 'No price' }),
-      icon: <CircleDollarSign size={12} />,
+      icon: <Coins size={12} />,
     },
     {
       key: 'zero_qty',

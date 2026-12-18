@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Lock, Scale, X } from 'lucide-react';
+import { AlertTriangle, Lock, Scale, X, Scaling } from 'lucide-react';
 import { Badge, Button } from '@/shared/ui';
 import { fmtList, fmtNumber } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
@@ -208,7 +208,7 @@ export function ResourceScalingDialog({
       >
         <div className="flex items-center justify-between px-5 pt-5 pb-3">
           <h3 id="boq-scaling-title" className="oe-card-title flex items-center gap-2">
-            <Scale size={16} />
+            <Scaling size={16} />
             {t('boq.scaling.title', { defaultValue: 'Scale to a target total' })}
             <span className="font-normal text-content-secondary">· {scope.label}</span>
           </h3>

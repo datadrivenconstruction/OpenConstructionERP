@@ -3,7 +3,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Clock, RotateCcw, Loader2, Save, History, Undo2, Trash2, Eye, GitCompare, Layers } from 'lucide-react';
+import { X, RotateCcw, Loader2, Save, History, Undo2, Trash2, Eye, GitCompare } from 'lucide-react';
 import clsx from 'clsx';
 import { boqApi, type BOQSnapshot, type ActivityEntry } from './api';
 import { useToastStore } from '@/stores/useToastStore';
@@ -380,7 +380,7 @@ export function VersionHistoryDrawer({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
-            <Clock size={16} className="text-oe-blue" />
+            <History size={16} className="text-oe-blue" />
             <h3 className="oe-card-title">
               {t('boq.version_history', { defaultValue: 'Version History' })}
             </h3>
@@ -408,7 +408,7 @@ export function VersionHistoryDrawer({
                   : 'text-content-secondary hover:text-content-primary hover:bg-surface-tertiary',
               )}
             >
-              <Layers size={12} />
+              <History size={12} />
               {t('boq.tab_revisions', { defaultValue: 'Revisions' })}
             </button>
           )}
@@ -527,14 +527,14 @@ export function VersionHistoryDrawer({
                 </div>
               ) : isError ? (
                 <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-                  <Clock size={32} className="text-semantic-error mb-3" />
+                  <History size={32} className="text-semantic-error mb-3" />
                   <p className="text-sm text-content-secondary">
                     {t('boq.snapshots_error', { defaultValue: 'Failed to load version history.' })}
                   </p>
                 </div>
               ) : !snapshots || snapshots.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-                  <Clock size={32} className="text-content-quaternary mb-3" />
+                  <History size={32} className="text-content-quaternary mb-3" />
                   <p className="text-sm text-content-secondary mb-1">
                     {t('boq.no_snapshots', { defaultValue: 'No snapshots yet' })}
                   </p>
@@ -708,6 +708,7 @@ export function VersionHistoryDrawer({
                               onClick={() => setConfirmRestoreId(snap.id)}
                               className="flex h-6 w-6 items-center justify-center rounded text-content-tertiary hover:text-semantic-warning hover:bg-semantic-warning-bg transition-colors"
                               title={t('boq.restore_snapshot', { defaultValue: 'Restore this version' })}
+                              aria-label={t('boq.restore_snapshot', { defaultValue: 'Restore this version' })}
                             >
                               <RotateCcw size={14} />
                             </button>

@@ -8,7 +8,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ListTree, Wand2, X } from 'lucide-react';
+import { ListTree, X, Sparkles } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { boqApi, type Position } from './api';
@@ -97,7 +97,7 @@ export function StructureBillDialog({ open, boqId, positions, onClose, onDone, o
         </div>
 
         <div className="p-6 space-y-3">
-          <Button variant="secondary" size="sm" icon={<Wand2 size={14} />} onClick={() => setLevels(suggestLevels(ordered))}>
+          <Button variant="secondary" size="sm" icon={<Sparkles size={14} />} onClick={() => setLevels(suggestLevels(ordered))}>
             {t('boq.structure_suggest', { defaultValue: 'Suggest from numbering' })}
           </Button>
           <div className="rounded-xl border border-border-light overflow-auto max-h-[55vh]">

@@ -29,7 +29,7 @@ import {
   Trash2,
   Pencil,
   FileText,
-  FileBox,
+  PencilRuler,
   CheckCircle2,
   ExternalLink,
   Check,
@@ -2016,14 +2016,14 @@ export function BimLinkCellRenderer(params: ICellRendererParams) {
           onClick={handleOpenPdf}
           onMouseDown={(e) => e.stopPropagation()}
           className="h-6 w-6 inline-flex items-center justify-center rounded
-                     bg-semantic-error/10 text-semantic-error
-                     hover:bg-semantic-error/25 transition-colors cursor-pointer"
+                     bg-oe-blue/10 text-oe-blue
+                     hover:bg-oe-blue/25 transition-colors cursor-pointer"
           title={pdfSource
             ? `${t('boq.pdf_link_tooltip_v2', { defaultValue: 'PDF takeoff - click for details & navigation' })} - ${pdfSource}`
             : t('boq.pdf_link_tooltip_v2', { defaultValue: 'PDF takeoff - click for details & navigation' })}
           aria-label={t('boq.pdf_link_tooltip_v2', { defaultValue: 'PDF takeoff - click for details & navigation' })}
         >
-          <FileText size={12} />
+          <Ruler size={12} aria-hidden />
         </button>
       )}
       {hasDwgLink && (
@@ -2032,14 +2032,14 @@ export function BimLinkCellRenderer(params: ICellRendererParams) {
           onClick={handleOpenDwg}
           onMouseDown={(e) => e.stopPropagation()}
           className="h-6 w-6 inline-flex items-center justify-center rounded
-                     bg-semantic-warning/10 text-semantic-warning
-                     hover:bg-semantic-warning/25 transition-colors cursor-pointer"
+                     bg-oe-blue/10 text-oe-blue
+                     hover:bg-oe-blue/25 transition-colors cursor-pointer"
           title={dwgSource
             ? `${t('boq.dwg_link_tooltip_v2', { defaultValue: 'DWG drawing - click for details & navigation' })} - ${dwgSource}`
             : t('boq.dwg_link_tooltip_v2', { defaultValue: 'DWG drawing - click for details & navigation' })}
           aria-label={t('boq.dwg_link_tooltip_v2', { defaultValue: 'DWG drawing - click for details & navigation' })}
         >
-          <FileBox size={12} />
+          <PencilRuler size={12} aria-hidden />
         </button>
       )}
 
@@ -2899,7 +2899,7 @@ const BimLinkPopover = forwardRef<
             window.location.href = bimHighlightUrl(modelId, elementIds);
           }}
         >
-          <Boxes size={14} />
+          <Cuboid size={14} />
           {t('boq.open_in_bim_viewer', { defaultValue: 'Open in BIM Viewer' })}
         </a>
       </div>
@@ -3044,9 +3044,7 @@ function PdfDwgSourcePopover(props: PdfDwgSourcePopoverProps) {
   const accent = kind === 'pdf'
     ? 'from-rose-500 to-rose-600 ring-semantic-error/20'
     : 'from-amber-500 to-amber-600 ring-semantic-warning/20';
-  const accentBg = kind === 'pdf'
-    ? 'bg-semantic-error/10 text-semantic-error'
-    : 'bg-semantic-warning/10 text-semantic-warning';
+  const accentBg = 'bg-oe-blue/10 text-oe-blue';
 
   return (
     <div
@@ -3063,7 +3061,7 @@ function PdfDwgSourcePopover(props: PdfDwgSourcePopoverProps) {
       <div className="flex items-center justify-between px-3.5 py-2 border-b border-border-light dark:border-border-dark bg-surface-secondary/30">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className={`h-5 w-5 inline-flex items-center justify-center rounded ${accentBg}`}>
-            {kind === 'pdf' ? <FileText size={12} /> : <FileBox size={12} />}
+            {kind === 'pdf' ? <Ruler size={12} /> : <PencilRuler size={12} />}
           </span>
           <span className="oe-overline">
             {kind === 'pdf'
@@ -4992,8 +4990,9 @@ export function EditableResourceRow({ data, ctx, slots, leftPad }: { data: Recor
                    text-content-tertiary hover:text-oe-blue-text hover:bg-oe-blue-subtle
                    opacity-0 group-hover/res:opacity-100 transition-all"
         title={ctx.t('boq.save_to_catalog', { defaultValue: 'Save to My Catalog' })}
+        aria-label={ctx.t('boq.save_to_catalog', { defaultValue: 'Save to My Catalog' })}
       >
-        <BookmarkPlus size={10} />
+        <BookmarkPlus size={12} />
       </button>
       <button aria-label={t('common.remove', { defaultValue: 'Remove' })}
         onClick={(e) => {
@@ -5426,8 +5425,11 @@ function VariantHeaderResourceRow({
           title={ctx.t('boq.rs_save_variant_to_catalog', {
             defaultValue: 'Save as a regular article in your catalog',
           })}
+          aria-label={ctx.t('boq.rs_save_variant_to_catalog', {
+            defaultValue: 'Save as a regular article in your catalog',
+          })}
         >
-          <BookmarkPlus size={10} />
+          <BookmarkPlus size={12} />
         </button>
       )}
     </span>
@@ -5828,11 +5830,11 @@ export function QuantityCellRenderer(params: ICellRendererParams) {
     );
   }
 
-  // Source badge: BIM → Cuboid, PDF → Ruler, DWG → FileBox. Same icons used
+  // Source badge: BIM → Cuboid, PDF → Ruler, DWG → PencilRuler. Same icons used
   // by the link-buttons next to the description column so provenance is
   // visually consistent across the grid.
   if (hasBimSource || hasPdfSource || hasDwgSource) {
-    const Icon = hasBimSource ? Cuboid : hasPdfSource ? Ruler : FileBox;
+    const Icon = hasBimSource ? Cuboid : hasPdfSource ? Ruler : PencilRuler;
     return (
       <span
         className={`flex items-center justify-end gap-1 w-full h-full text-xs tabular-nums leading-[32px] ${colorClass}`}

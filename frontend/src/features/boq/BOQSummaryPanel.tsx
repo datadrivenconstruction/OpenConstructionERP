@@ -10,21 +10,21 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   Plus,
+  Download,
+  Table2,
+  Coins,
+  FolderPlus,
   ShieldCheck,
   ChevronDown,
   ChevronRight,
   FileText,
-  Sparkles,
   Lightbulb,
-  Layers,
   ListPlus,
   Database,
   CheckCircle2,
   Hash,
-  DollarSign,
   Calculator,
   Percent,
-  Upload,
 } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import type { QualityBreakdown, Tip } from './boqHelpers';
@@ -152,7 +152,7 @@ export function QualityScoreRing({
               value={breakdown.withQuantity}
             />
             <QualityRow
-              icon={<DollarSign size={14} />}
+              icon={<Coins size={14} />}
               label={t('boq.quality_rates', { defaultValue: 'Rates set' })}
               value={breakdown.withRate}
             />
@@ -304,7 +304,7 @@ export function QuickAddFAB({
     },
     {
       id: 'section',
-      icon: <Layers size={16} />,
+      icon: <FolderPlus size={16} />,
       label: t('boq.quick_add_section', { defaultValue: 'Add Section' }),
       description: t('boq.quick_add_section_desc', { defaultValue: 'Create a new section to organize positions' }),
       onClick: onAddSection,
@@ -391,7 +391,7 @@ export function EmptyBOQOnboarding({
   const steps = [
     {
       id: 'sections',
-      icon: <Layers size={20} />,
+      icon: <FolderPlus size={20} />,
       title: t('boq.step_add_sections', { defaultValue: 'Add sections' }),
       description: t('boq.step_add_sections_desc', { defaultValue: 'Organize your estimate into sections (e.g., Foundations, Walls, Roof)' }),
       action: t('boq.add_section', { defaultValue: 'Add Section' }),
@@ -435,7 +435,7 @@ export function EmptyBOQOnboarding({
         {/* Header */}
         <div className="text-center mb-8">
           <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-oe-blue-subtle">
-            <Sparkles size={24} className="text-oe-blue" />
+            <Table2 size={20} className="text-oe-blue" aria-hidden />
           </div>
           <h3 className="oe-section-title">
             {t('boq.start_building', { defaultValue: 'Start building your estimate' })}
@@ -568,7 +568,7 @@ export function ExportWarningDialog({
             onClick={() => onConfirm(exportWarning.format)}
             className="flex h-8 items-center gap-1.5 rounded-lg bg-semantic-warning px-4 text-xs font-medium text-white hover:bg-semantic-warning transition-colors"
           >
-            <Upload size={14} />
+            <Download size={14} />
             {t('boq.export_anyway', { defaultValue: 'Export Anyway' })}
           </button>
         </div>
