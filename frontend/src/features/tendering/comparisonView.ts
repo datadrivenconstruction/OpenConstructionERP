@@ -7,6 +7,7 @@
  * bid and to our own estimate. Sums use exact decimal strings.
  */
 
+import { unpricedLineCount } from './analysis';
 import { isDecimalString, sumMoneyStrings, subtractDecimalStrings } from '@/shared/lib/exactDecimal';
 
 type Money = number | string | null | undefined;
@@ -158,22 +159,23 @@ export function scopeTotals(rows: readonly CmpRow[], bids: readonly CmpBid[], bu
   const comparable = comparableBidIds(bids);
   const counted = rows.filter(inTotals);
   const budget = sumMoneyStrings(counted.map((r) => wire(r.budget_total)));
-  const pricedByAnyone = counted.filter((r) => r.bids.some(isPriced));
+  const lines = counted.map((r) => {
+    const cells = new Map(r.bids.filter(isPriced).map((c) => [c.bid_id, c]));
+    return { cells, pricedByAnyone: cells.size > 0 };
+  });
   const result: BidScopeTotal[] = bids.map((b) => {
     const parts: (string | null)[] = [];
-    let priced = 0;
     let missing = 0;
-    for (const r of counted) {
-      const c = r.bids.find((x) => x.bid_id === b.bid_id);
-      if (c && isPriced(c)) {
-        priced += 1;
-        parts.push(wire(c.total));
-      } else missing += 1;
+    let complete = true;
+    for (const { cells, pricedByAnyone } of lines) {
+      const c = cells.get(b.bid_id);
+      if (c) parts.push(wire(c.total));
+      else {
+        missing += 1;
+        if (pricedByAnyone) complete = false;
+      }
     }
-    const complete = pricedByAnyone.every((r) => {
-      const c = r.bids.find((x) => x.bid_id === b.bid_id);
-      return !!c && isPriced(c);
-    });
+    const priced = parts.length;
     return {
       bid_id: b.bid_id,
       company_name: b.company_name,
@@ -210,6 +212,55 @@ export function scopeTotals(rows: readonly CmpRow[], bids: readonly CmpBid[], bu
     }
   }
   return { budget, lines: counted.length, lowestBidId: lowest?.bid_id ?? null, bids: result };
+}
+
+/** A bid total as the comparison endpoint states it, for the whole bid. */
+export interface WholeBid extends CmpBid {
+  total: number | string;
+  deviation_pct: number;
+  deviation_known?: boolean;
+  matched_lines?: number;
+  total_lines?: number;
+}
+
+export interface ChartBid {
+  bid_id: string;
+  company_name: string;
+  currency: string;
+  total: number;
+  /** Distance to the budget in percent; null when it cannot be stated. */
+  deviation_pct: number | null;
+  /** Lines the figure leaves out; above 0 the bar is marked incomplete. */
+  unpriced: number;
+  /** May be named the lowest: priced every line any bidder priced. */
+  rankable: boolean;
+}
+
+/**
+ * What the bar chart plots. A selection plots the sums of exactly its lines;
+ * without one the chart plots the bid totals as submitted, the TOTAL row's figures.
+ */
+export function chartFigures(
+  totals: ScopeTotals,
+  whole: readonly WholeBid[],
+  wholeBudget: number | string,
+  partial: boolean,
+): { bids: ChartBid[]; budget: number } {
+  const byId = new Map(totals.bids.map((b) => [b.bid_id, b]));
+  const bids = whole.map((w): ChartBid => {
+    const s = byId.get(w.bid_id);
+    const unpriced = partial ? (s?.missing ?? 0) : unpricedLineCount(w);
+    return {
+      bid_id: w.bid_id,
+      company_name: w.company_name,
+      currency: w.currency ?? '',
+      total: Number(partial ? (s?.total ?? 0) : w.total),
+      deviation_pct: partial ? (s?.deltaToBudgetPct ?? null) : w.deviation_known === false ? null : w.deviation_pct,
+      unpriced,
+      rankable: partial ? !!s?.complete && s.priced > 0 : unpriced === 0,
+    };
+  });
+  return { bids, budget: Number(partial ? totals.budget : wholeBudget) };
 }
 
 export interface SectionSubtotal<R extends CmpRow = CmpRow> extends SectionOption {

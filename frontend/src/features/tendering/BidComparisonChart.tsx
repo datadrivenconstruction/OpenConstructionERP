@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { fmtList, fmtPercent } from '@/shared/lib/formatters';
 import { formatCompactCurrency } from '@/shared/lib/money';
 import { unpricedLineCount } from './analysis';
+import { comparableBidIds, type SectionSubtotal } from './comparisonView';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -14,16 +15,25 @@ interface BidTotal {
   company_name: string;
   total: number;
   currency: string;
-  deviation_pct: number;
-  status: string;
+  /** Null when the distance to the budget cannot be stated. */
+  deviation_pct: number | null;
   matched_lines?: number;
   total_lines?: number;
+  /** Lines left out of ``total``; read from the coverage when absent. */
+  unpriced?: number;
+  /** Whether the bid may be named the lowest; a complete bid may. */
+  rankable?: boolean;
 }
+
+const leftOut = (b: BidTotal) => b.unpriced ?? unpricedLineCount(b);
+const canBeLowest = (b: BidTotal) => b.rankable ?? leftOut(b) === 0;
 
 interface BidComparisonChartProps {
   bidTotals: BidTotal[];
   budgetTotal: number;
   currency: string;
+  /** What a partial chart covers; absent when it shows whole bids. */
+  coverage?: string;
 }
 
 /* ── Helpers ───────────────────────────────────────────────────────────── */
@@ -71,9 +81,10 @@ function getBarColor(
   lowestTotal: number,
   highestTotal: number,
   bidCount: number,
+  rankable: boolean,
 ): string {
   if (bidCount <= 1) return 'var(--color-oe-blue, #3b82f6)';
-  if (total === lowestTotal) return 'var(--oe-success, #15803d)';
+  if (rankable && total === lowestTotal) return 'var(--oe-success, #15803d)';
   if (total === highestTotal) return 'var(--oe-error, #dc2626)';
   return 'var(--color-oe-blue, #3b82f6)';
 }
@@ -110,6 +121,7 @@ export function BidComparisonChart({
   bidTotals,
   budgetTotal,
   currency,
+  coverage,
 }: BidComparisonChartProps) {
   const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -169,7 +181,7 @@ export function BidComparisonChart({
 
   useEffect(() => {
     const node = containerNodeRef.current;
-    if (!node) return;
+    if (!node || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         setSvgWidth(entry.contentRect.width);
@@ -183,7 +195,7 @@ export function BidComparisonChart({
     const allValues = plottedBids.map((b) => b.total);
     // Only a complete bid can be the lowest: one that left lines unpriced is
     // cheaper by exactly what it left out. NaN matches no bar.
-    const completeValues = plottedBids.filter((b) => unpricedLineCount(b) === 0).map((b) => b.total);
+    const completeValues = plottedBids.filter(canBeLowest).map((b) => b.total);
     const lowest = completeValues.length > 0 ? Math.min(...completeValues) : Number.NaN;
     const highest = allValues.length > 0 ? Math.max(...allValues) : 0;
 
@@ -250,6 +262,7 @@ export function BidComparisonChart({
           </span>
         )}
       </h5>
+      <CoverageNote text={coverage} />
       {excludedCount > 0 && (
         <p className="mb-2 text-xs text-semantic-warning">
           {t('tendering.chart_mixed_currency', {
@@ -330,7 +343,10 @@ export function BidComparisonChart({
               lowestTotal,
               highestTotal,
               plottedBids.length,
+              canBeLowest(bar.bid),
             );
+            const missing = leftOut(bar.bid);
+            const deviation = bar.bid.deviation_pct;
             const isHovered = hoveredIndex === i;
             return (
               <g
@@ -349,25 +365,41 @@ export function BidComparisonChart({
                   fill={color}
                   opacity={isHovered ? 1 : 0.85}
                   className="transition-opacity duration-150"
+                  stroke={missing > 0 ? 'var(--oe-warning, #f59e0b)' : undefined}
+                  strokeWidth={missing > 0 ? 2 : undefined}
+                  strokeDasharray={missing > 0 ? '5 3' : undefined}
                 />
+                {missing > 0 && (
+                  <text
+                    x={bar.x + bar.width / 2}
+                    y={chartArea.y + chartArea.height + 32}
+                    textAnchor="middle"
+                    className="text-2xs font-semibold"
+                    fill="var(--oe-warning, #f59e0b)"
+                    data-testid="bid-chart-incomplete"
+                  >
+                    {t('tendering.compare.not_priced_n', { defaultValue: 'Not priced: {{n}}', n: missing })}
+                  </text>
+                )}
 
                 {/* Deviation label above bar */}
-                <text
+                {deviation !== null && <text
                   x={bar.x + bar.width / 2}
                   y={bar.y - 8}
                   textAnchor="middle"
                   className="text-2xs font-semibold"
                   fill={
-                    bar.bid.deviation_pct < -0.1
+                    // Below budget by what it left out is no saving.
+                    deviation < -0.1 && missing === 0
                       ? 'var(--oe-success, #15803d)'
-                      : bar.bid.deviation_pct > 0.1
+                      : deviation > 0.1
                         ? 'var(--oe-error, #dc2626)'
                         : 'var(--color-content-tertiary, #9ca3af)'
                   }
                 >
-                  {bar.bid.deviation_pct > 0 ? '+' : ''}
-                  {fmtPercent(bar.bid.deviation_pct)}
-                </text>
+                  {deviation > 0 ? '+' : ''}
+                  {fmtPercent(deviation)}
+                </text>}
 
                 {/* Company name on X axis */}
                 <text
@@ -455,6 +487,112 @@ export function BidComparisonChart({
             )}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Says that a chart covers a selection, so nobody reads it as whole bids. */
+function CoverageNote({ text }: { text?: string }) {
+  const { t } = useTranslation();
+  if (!text) return null;
+  return (
+    <p className="mb-2 text-xs text-content-secondary" data-testid="bid-chart-coverage">
+      <span className="font-semibold text-semantic-warning">
+        {t('tendering.compare.partial_total', { defaultValue: 'Partial totals, not whole bids' })}
+      </span>{' '}
+      ({text})
+    </p>
+  );
+}
+
+/** Bidders side by side per section, with our estimate, all on one scale. */
+export function SectionComparisonChart({
+  sections,
+  currency,
+  coverage,
+}: {
+  sections: (Pick<SectionSubtotal, 'id' | 'totals'> & { label: string })[];
+  currency: string;
+  coverage?: string;
+}) {
+  const { t } = useTranslation();
+  const code = (c: string) => (c || '').trim().toUpperCase();
+  const all = sections[0]?.totals.bids ?? [];
+  const comparable = comparableBidIds(all);
+  const excluded = all.filter((b) => !comparable.has(b.bid_id));
+  // One axis carries one currency; an estimate in another one is left off it.
+  const axis = code(all.find((b) => comparable.has(b.bid_id) && b.currency)?.currency ?? '') || code(currency);
+  const showEstimate = !code(currency) || axis === code(currency);
+  const max = Math.max(
+    0,
+    ...sections.flatMap((s) => [
+      showEstimate ? Number(s.totals.budget) : 0,
+      ...s.totals.bids.filter((b) => comparable.has(b.bid_id)).map((b) => Number(b.total)),
+    ]),
+  );
+  const width = (v: number) => `${max > 0 ? Math.max(0, (v / max) * 100) : 0}%`;
+  if (sections.length === 0) return null;
+
+  return (
+    <div className="mb-4" data-testid="section-chart">
+      <h5 className="mb-2 text-xs font-semibold text-content-secondary">
+        {t('tendering.compare.view_sections', { defaultValue: 'Section totals' })} {axis && `(${axis})`}
+      </h5>
+      <CoverageNote text={coverage} />
+      {excluded.length > 0 && (
+        <p className="mb-2 text-xs text-semantic-warning">
+          {t('tendering.chart_mixed_currency', {
+            defaultValue:
+              '{{count}} bid(s) in {{currencies}} are not shown - bids in a different currency cannot be plotted on the {{base}} axis without conversion.',
+            count: excluded.length,
+            currencies: fmtList([...new Set(excluded.map((b) => b.currency))]),
+            base: axis,
+          })}
+        </p>
+      )}
+      <div className="max-h-96 space-y-3 overflow-y-auto">
+        {sections.map((s) => (
+          <div key={s.id || '-'} data-testid="section-chart-group">
+            <div className="mb-0.5 truncate text-xs font-medium text-content-primary" title={s.label}>
+              {s.label}
+            </div>
+            {[
+              ...(showEstimate
+                ? [{ id: 'estimate', name: t('tendering.compare.our_estimate', { defaultValue: 'Our estimate' }), total: s.totals.budget, missing: 0, color: 'var(--oe-warning, #f59e0b)' }]
+                : []),
+              ...s.totals.bids
+                .filter((b) => comparable.has(b.bid_id))
+                .map((b) => ({
+                  id: b.bid_id,
+                  name: b.company_name,
+                  total: b.total,
+                  missing: b.missing,
+                  color: s.totals.lowestBidId === b.bid_id ? 'var(--oe-success, #15803d)' : 'var(--color-oe-blue, #3b82f6)',
+                })),
+            ].map((bar) => (
+              <div key={bar.id} className="flex items-center gap-2 text-2xs" data-testid={`section-bar-${bar.id}`}>
+                <span className="w-32 shrink-0 truncate text-content-secondary" title={bar.name}>
+                  {bar.name}
+                </span>
+                <span className="h-2.5 min-w-0 flex-1">
+                  <span
+                    className={`block h-full rounded-sm ${bar.missing > 0 ? 'border border-dashed border-semantic-warning opacity-50' : ''}`}
+                    style={{ width: width(Number(bar.total)), background: bar.color }}
+                  />
+                </span>
+                <span className="w-44 shrink-0 text-right tabular-nums">
+                  {formatFull(Number(bar.total), axis)}
+                  {bar.missing > 0 && (
+                    <span className="ml-1 font-medium text-semantic-warning">
+                      {t('tendering.compare.not_priced_n', { defaultValue: 'Not priced: {{n}}', n: bar.missing })}
+                    </span>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );
