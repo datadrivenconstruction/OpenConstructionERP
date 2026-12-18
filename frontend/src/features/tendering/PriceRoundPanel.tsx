@@ -190,7 +190,7 @@ export function PriceRoundPanel({ pkg, bidTotals }: { pkg: PriceRoundPackage; bi
           <input
             ref={fileRef}
             type="file"
-            accept=".xlsx"
+            accept=".xlsx,.csv"
             data-testid="xlsx-file"
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null;
