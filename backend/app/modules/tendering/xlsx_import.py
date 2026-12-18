@@ -15,10 +15,13 @@ may price the bill, not change it.
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import io
 import logging
+import re
 import uuid
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -47,19 +50,45 @@ FILE_ISSUES_BLOCKING = frozenset({"not_a_workbook", "no_bill", "nothing_priced"}
 _THOUSANDTH = Decimal("0.001")
 
 
+_LONE_THOUSANDS = re.compile(r"-?[1-9]\d{0,2},\d{3}")
+_NUMBER_BODY = re.compile(r"-?[\d.,]*\d[\d.,]*")
+
+
 def _decimal(value: object) -> Decimal | None:
+    """Read a number a spreadsheet app wrote, as a number or as text.
+
+    Text may carry a currency symbol or code, spaces (also no-break), apostrophes and either
+    thousand style (``$1,234.50``, ``1.234,50``, ``1 234,5``); accounting negatives ``(5)`` read
+    as negative. A lone comma is a decimal comma, except ``1,234`` (one to three digits, three after),
+    which is read as thousands; several commas are thousands.
+    """
     if value is None or isinstance(value, bool):
         return None
-    text = str(value).strip().replace(" ", "").replace(" ", "")
-    if not text:
+    if isinstance(value, (int, float, Decimal)):
+        out = Decimal(str(value))
+        return out if out.is_finite() else None
+    text = re.sub(r"[\s\u00a0\u202f'\u2019]", "", str(value))
+    negative = text.startswith("(") and text.endswith(")")
+    text = text.strip("()")
+    # Drop a leading and trailing symbol or code, keep what lies between.
+    text = re.sub(r"^[^\d.,-]+|[^\d.,]+$", "", text)
+    if not _NUMBER_BODY.fullmatch(text):
         return None
-    if "," in text and "." not in text:
+    if "," in text and "." in text:
+        decimal_sep = "," if text.rfind(",") > text.rfind(".") else "."
+        group_sep = "." if decimal_sep == "," else ","
+        text = text.replace(group_sep, "").replace(decimal_sep, ".")
+    elif text.count(",") > 1 or text.count(".") > 1 or _LONE_THOUSANDS.fullmatch(text):
+        text = text.replace(",", "").replace(".", "")
+    else:
         text = text.replace(",", ".")
     try:
         out = Decimal(text)
     except (InvalidOperation, ValueError):
         return None
-    return out if out.is_finite() else None
+    if not out.is_finite():
+        return None
+    return -out if negative else out
 
 
 def _header_index(rows: list[tuple[Any, ...]]) -> int | None:
@@ -92,8 +121,15 @@ class ParsedSheet:
     rows: list[SheetRow] = field(default_factory=list)
 
 
-def parse_bidder_xlsx(content: bytes, country_code: str | None = None) -> ParsedSheet:
-    """Read ids, quantities, prices, notes and the bid date; raises ``ValueError`` when it is no workbook."""
+def _sheet_grids(content: bytes) -> Iterator[list[tuple[Any, ...]]]:
+    """The first ``COL_ID`` columns of each sheet of an xlsx, or of a csv export of one sheet.
+
+    A web spreadsheet may add an empty sheet or save a csv, so the caller takes the first grid
+    that holds the bill. Raises ``ValueError`` when the bytes are neither.
+    """
+    if content[:2] != b"PK":
+        yield _csv_grid(content)
+        return
     from openpyxl import load_workbook
 
     try:
@@ -101,12 +137,36 @@ def parse_bidder_xlsx(content: bytes, country_code: str | None = None) -> Parsed
     except Exception as exc:  # noqa: BLE001 - any parser fault means "not a workbook we can read"
         raise ValueError("not_a_workbook") from exc
     try:
-        ws = wb.worksheets[0]
-        cells = list(ws.iter_rows(min_row=1, max_col=COL_ID, values_only=True))
+        for ws in wb.worksheets:
+            yield list(ws.iter_rows(min_row=1, max_col=COL_ID, values_only=True))
     finally:
         wb.close()
-    header = _header_index(cells)
+
+
+def _csv_grid(content: bytes) -> list[tuple[Any, ...]]:
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = content.decode("cp1252", errors="replace")
+    if "\x00" in text or not text.strip():
+        raise ValueError("not_a_workbook")
+    first = text.splitlines()[0]
+    delimiter = max(",;\t", key=first.count)
+    reader = csv.reader(io.StringIO(text), delimiter=delimiter)
+    return [tuple(cell if cell != "" else None for cell in row[:COL_ID]) for row in reader]
+
+
+def parse_bidder_xlsx(content: bytes, country_code: str | None = None) -> ParsedSheet:
+    """Read ids, quantities, prices, notes and the bid date; raises ``ValueError`` when it is no workbook."""
+    cells: list[tuple[Any, ...]] = []
+    header: int | None = None
+    for cells in _sheet_grids(content):
+        header = _header_index(cells)
+        if header is not None:
+            break
     if header is None:
+        if content[:2] != b"PK":
+            raise ValueError("not_a_workbook")  # text that is no bill is no csv export of one
         return ParsedSheet()
     # The company header above the table has no fixed height; the bidder's
     # name sits three rows above the column headings.
