@@ -55,7 +55,7 @@ publish a mitigation advisory as soon as one is available.
 
 | Version track                   | Security updates                                     |
 |---------------------------------|------------------------------------------------------|
-| Latest release (20.x)           | Yes                                                  |
+| Latest release (21.x)           | Yes                                                  |
 | Previous minor                  | Critical fixes only, for six months after superseded |
 | Older releases                  | No - upgrade path published in release notes         |
 

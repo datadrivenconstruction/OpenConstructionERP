@@ -9,13 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Planned for 20.10.1.
+## [21.0.0] - 2026-12-18
+
+Drawings, bills and offers now share one assistant that knows which page you are on, takeoff reads more from a sheet by itself, and a customer offer goes from the priced bill to an issued document without leaving the app.
 
 ### Added
 
-- Agents: no-code agent rules, a document agent that answers with citations, and a proposals review page that shows who made each proposal and on what evidence; the pages live under `/ai-agents/rules`, `/ai-agents/document` and `/ai-agents/proposals` (#650, #632).
-- Model pricing for agents: deterministic pricing of bill lines from a BIM model with a source for every line, and an open quantities-to-cost benchmark (#648).
+- One chat for the whole app: it follows the module you are in, works on an area you select in a drawing or a model, proposes measurements, prices and assemblies with their source, and changes nothing until you confirm.
+- Takeoff: the scale of a sheet can be read by AI on request, quantities written on the drawing and hatched areas become proposals, built-in profiles cover 22 more trades, and imperial projects show US plan scales.
 - Takeoff: on-device OCR for scanned sheets (#629), symbol search with a review step (#631), sheet revisions with change detection and a delta ledger (#633), import of measurements made elsewhere and export to XLSX, PDF and DXF (#634), a schedule reader with tag matching (#635), and materials order quantities with sheet stitching (#628).
+- DWG takeoff: progress is shown from upload to viewer and a failed conversion can be retried; the chat docks beside the drawing.
+- Bill of quantities: a quantity factor per position with a project default, a Pareto report of positions by cost, and gross profit with a target margin in the markups panel.
+- Offers: a live preview of how markups are shown, a confirmation before an offer is issued, and the missing billing address can be entered on the offer itself.
+- Tendering: the price comparison can be filtered, refreshes after an import, and its chart follows the selected lines.
+- Contracts: stored materials on payment applications and export of an application to XLSX; lines of a change order can be edited.
+- Finance: invoice categories, attached source documents, performance period and deductions on the invoice form, and an invoice created on approval.
+- Menu studio and quick setup: a company menu with versions and role views, and a short guided start.
+- Agents: no-code agent rules, a document agent that answers with citations, and a proposals review page that shows who made each proposal and on what evidence; the pages live under `/ai-agents/rules`, `/ai-agents/document` and `/ai-agents/proposals` (#650, #632).
+- MCP server for outside assistants: read tools and draft-only writes that a person reviews.
+- Model pricing for agents: deterministic pricing of bill lines from a BIM model with a source for every line, and an open quantities-to-cost benchmark (#648).
+- Design: the editor chat can read the project's estimate, rules and revisions and create a design revision.
+- AI transparency: a page that lists where AI is used, marks on AI output, and a switch that turns AI off.
+- Country pack for Senegal, with shared UEMOA and OHADA data.
 - Requirements: a specification per engineering article with source profiles, targets, releases and verification records (#697).
 - Interface register: entries can be limited to teams (#674).
 - Schedule: start, finish and duration can be edited in the task window; MSPDI import keeps the critical flag and total float (#652, #674).
@@ -26,15 +41,23 @@ Planned for 20.10.1.
 
 - Compliance exports: XRechnung, ZUGFeRD, GAEB and ZATCA output is validated and hardened; an e-invoice carries the buyer's electronic address (#649).
 - Design: faster edit loop and geometry benchmarks (#668, #684).
+- Large drawing PDFs and spreadsheets are read faster, and a drawing that was already converted is not parsed again.
+- Measuring, status and resource icons are the same across takeoff, bills, tendering and contracts.
+- Generated documents print dates in the order used in the project's country.
 
 ### Fixed
 
+- Offers: optional items no longer count towards the offer total, and the offer net equals the net of the estimate.
+- Takeoff: a linked bill line follows its measurement when it is edited or rescaled, AI proposals stay out of totals until accepted, and a measurement only links to a position with a matching unit.
+- DWG takeoff: reopening a drawing shows all of it, and Fit frames the drawing instead of stray objects.
+- Tendering: the recommendation goes to the lowest complete bid, and workbooks saved again by web spreadsheets can be read.
 - A stale session is cleared after an update and the 401 noise at start-up is quiet (#670).
 - A decimal comma inside parentheses is read in quantity formulas (#673).
 - The last first-run wizard step offers a test e-mail (#671).
 - Server start no longer logs a warning for every old tender package whose project was deleted; such packages are skipped quietly.
 - Two field labour reports for a project with no labour budget line yet no longer create two labour lines.
 - The Intel Mac desktop build installs again: it uses the last vector store release made for Intel Macs, and runs without the local search encoder, which no longer ships for that platform.
+- Security: patched versions of several frontend and desktop dependencies.
 
 ## [20.10.0] - 2026-12-16
 

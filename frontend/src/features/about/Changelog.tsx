@@ -73,6 +73,13 @@ const UNRELEASED: ChangelogEntry | null = {
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '21.0.0',
+    date: '2026-12-18',
+    tag: 'NEW',
+    summary:
+      'One chat follows you through drawings, models, bills and offers, and proposes measurements and prices that you confirm. Takeoff reads scales, symbols and scanned sheets, and an offer goes from the priced bill to an issued document in the app.',
+  },
+  {
     version: '20.10.0',
     date: '2026-12-16',
     tag: 'NEW',
