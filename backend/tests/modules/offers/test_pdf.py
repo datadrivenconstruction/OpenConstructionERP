@@ -95,3 +95,13 @@ def test_large_amounts_stay_on_one_line_and_the_footer_does_not_overprint() -> N
         words = [w["text"] for page in doc.pages for w in page.extract_words()]
     assert words.count("121.215.750,00") >= 3  # line, section subtotal, net total
     assert "AN-2026-0001-A" in words
+
+
+def test_the_draft_mark_is_faint() -> None:
+    raw, _ = pdf.render_offer(_data(), draft=True)
+    page = pypdf.PdfReader(io.BytesIO(raw)).pages[0]
+    content = page.get_contents().get_data().decode("latin1")
+    states = page["/Resources"]["/ExtGState"]
+    mark = content[: content.index("Td /F", content.index(" gs\n"))]
+    last = mark.rsplit(" gs", 1)[0].rsplit("/", 1)[1]
+    assert float(states[f"/{last}"]["/ca"]) < 0.2

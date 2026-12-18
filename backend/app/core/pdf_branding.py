@@ -1003,13 +1003,15 @@ def _draw_watermark_text(
     unit = stringWidth(text, face, 1.0) or 1.0
     wanted = max(_WATERMARK_MIN_SIZE, min(_WATERMARK_MAX_SIZE, room / unit))
     line, _face, size = pdf_fit_line(text, room, size=wanted, bold=True, base=BOLD_FONT)
+    # The alpha travels in the colour: a paragraph resets the canvas alpha to its text colour's.
+    red, green, blue = colors.HexColor(_WATERMARK_COLOR).rgb()
     style = ParagraphStyle(
         "Watermark",
         fontName=BOLD_FONT,
         fontSize=wanted,
         leading=wanted * 1.2,
         alignment=TA_CENTER,
-        textColor=colors.HexColor(_WATERMARK_COLOR),
+        textColor=colors.Color(red, green, blue, alpha=opacity),
     )
     mark = Paragraph(html.escape(line, quote=True), pdf_fitted_style(style, line, size))
     _, height = mark.wrap(room, page_h)

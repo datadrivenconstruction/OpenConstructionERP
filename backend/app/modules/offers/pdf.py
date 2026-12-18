@@ -214,6 +214,7 @@ def render_offer(
     cell = style("OfferCell", 8.5, leading=10.5)
     cell_r = style("OfferCellR", 8.5, leading=10.5, alignment=TA_LEFT if rtl else TA_RIGHT)
     head = style("OfferHead", 8.0, bold=True, textColor=colors.white)
+    head_r = style("OfferHeadR", 8.0, bold=True, textColor=colors.white, alignment=TA_LEFT if rtl else TA_RIGHT)
     title_style = style("OfferTitle", 15.0, bold=True, textColor=accent, spaceAfter=6)
     h2 = style("OfferH2", 10.5, bold=True, textColor=accent, spaceBefore=10, spaceAfter=4)
 
@@ -319,7 +320,7 @@ def render_offer(
         labels["offer_unit_price"],
         labels["offer_total"],
     ]
-    rows: list[list[Any]] = [[_para(c, head) for c in cols]]
+    rows: list[list[Any]] = [[_para(c, head_r if i in (2, 4, 5) else head) for i, c in enumerate(cols)]]
     styles_cmds: list[tuple[Any, ...]] = []
     open_section: dict[str, Any] | None = None
 
@@ -407,7 +408,7 @@ def render_offer(
         default=0,
     )
     # Seven figures fit the base width; a larger amount widens the column instead of breaking mid-number.
-    widths = [16 * MM, None, 20 * MM, 17 * MM, 24 * MM, min(max(26 * MM, total_w + 10), 45 * MM)]
+    widths = [16 * MM, None, 20 * MM, 20 * MM, 24 * MM, min(max(26 * MM, total_w + 10), 45 * MM)]
     widths[1] = frame_w - sum(w for w in widths if w)
     table_rows = [list(reversed(r)) for r in rows] if rtl else rows
     if rtl:
@@ -592,7 +593,7 @@ def render_offer(
         canvas.setFont(pdf_font_for_text(footer_label), 7)
         canvas.setFillColor(muted)
         # Centred: the shared furniture prints brand and date left, the page number right.
-        canvas.drawCentredString(page_w / 2, 9 * MM, footer_label)
+        canvas.drawCentredString(page_w / 2, 10 * MM, footer_label)
         canvas.restoreState()
         if draft:
             pdf_branding.draw_watermark(
