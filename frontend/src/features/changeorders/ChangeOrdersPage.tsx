@@ -26,7 +26,6 @@ import {
   Clock,
   AlertTriangle,
   Trash2,
-  Pencil,
   Sparkles,
   ShoppingCart,
   HelpCircle,
