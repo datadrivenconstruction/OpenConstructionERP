@@ -74,3 +74,24 @@ def test_address_fit_levels() -> None:
 def test_paper_follows_the_pack() -> None:
     assert pdf.paper_for({"paper": "LETTER"}) == (612.0, 792.0)
     assert pdf.paper_for(None)[0] < 600
+
+
+def test_large_amounts_stay_on_one_line_and_the_footer_does_not_overprint() -> None:
+    import pdfplumber
+
+    built = pricing.compose(
+        [
+            {"kind": "section", "ordinal": "01", "description": "Shell"},
+            {
+                "kind": "item", "ordinal": "01.01", "description": "Concrete", "unit": "m3",
+                "quantity": "1000", "unit_rate": "121215.75",
+            },
+        ],
+        currency="EUR",
+        tax_rate=pricing.dec("19"),
+    )  # fmt: skip
+    raw, _ = pdf.render_offer(_data(lines=built["lines"], totals=built["totals"]))
+    with pdfplumber.open(io.BytesIO(raw)) as doc:
+        words = [w["text"] for page in doc.pages for w in page.extract_words()]
+    assert words.count("121.215.750,00") >= 3  # line, section subtotal, net total
+    assert "AN-2026-0001-A" in words

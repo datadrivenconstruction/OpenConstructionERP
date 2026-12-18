@@ -231,10 +231,10 @@ export function AIAApplicationPanel({ claimId, currency }: AIAApplicationPanelPr
               <table className="oe-table-compact w-full text-right">
                 <thead className="text-2xs">
                   <tr>
-                    <th>
+                    <th className="text-left">
                       {t('contracts.aia.col_item', { defaultValue: 'Item' })}
                     </th>
-                    <th>
+                    <th className="text-left">
                       {t('contracts.aia.col_description', { defaultValue: 'Description' })}
                     </th>
                     <th>
@@ -264,10 +264,10 @@ export function AIAApplicationPanel({ claimId, currency }: AIAApplicationPanelPr
                 <tbody>
                   {appQ.data.lines.map((ln) => (
                     <tr key={`${ln.line_number}-${ln.item_number}`}>
-                      <td className="font-medium">
+                      <td className="text-left font-medium">
                         {ln.item_number}
                       </td>
-                      <td className="max-w-[16rem] truncate text-content-secondary">
+                      <td className="max-w-[16rem] truncate text-left text-content-secondary">
                         {ln.description}
                       </td>
                       <td>{moneyOrBlank(ln.scheduled_value)}</td>

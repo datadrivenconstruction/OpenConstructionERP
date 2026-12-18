@@ -167,6 +167,7 @@ def render_offer(
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_LEFT, TA_RIGHT
     from reportlab.lib.styles import ParagraphStyle
+    from reportlab.pdfbase.pdfmetrics import stringWidth
     from reportlab.platypus import (
         BaseDocTemplate,
         Frame,
@@ -400,7 +401,13 @@ def render_offer(
         )
     close_section()
 
-    widths = [16 * MM, None, 20 * MM, 14 * MM, 24 * MM, 26 * MM]
+    amounts = [*subtotals.values(), *(ln.get("total") for ln in lines)]
+    total_w = max(
+        (stringWidth(f"({_fmt_money(a, locale)})", BOLD_FONT, cell_r.fontSize) for a in amounts if a),
+        default=0,
+    )
+    # Seven figures fit the base width; a larger amount widens the column instead of breaking mid-number.
+    widths = [16 * MM, None, 20 * MM, 17 * MM, 24 * MM, min(max(26 * MM, total_w + 10), 45 * MM)]
     widths[1] = frame_w - sum(w for w in widths if w)
     table_rows = [list(reversed(r)) for r in rows] if rtl else rows
     if rtl:
@@ -584,7 +591,8 @@ def render_offer(
         canvas.saveState()
         canvas.setFont(pdf_font_for_text(footer_label), 7)
         canvas.setFillColor(muted)
-        canvas.drawString(side_l, 9 * MM, footer_label)
+        # Centred: the shared furniture prints brand and date left, the page number right.
+        canvas.drawCentredString(page_w / 2, 9 * MM, footer_label)
         canvas.restoreState()
         if draft:
             pdf_branding.draw_watermark(

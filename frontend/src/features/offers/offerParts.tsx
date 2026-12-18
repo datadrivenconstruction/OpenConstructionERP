@@ -5,6 +5,7 @@ import { Send } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { TEXT_PLACEHOLDERS, createCustomer, type MarkupPreview, type Offer } from './api';
+import { formatCurrency } from '@/shared/lib/money';
 import { useDismiss } from '@/shared/hooks/useDismiss';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 
@@ -256,7 +257,7 @@ export function MarkupPreviewTable({ preview, spread }: { preview: MarkupPreview
   const rows = preview.rows.filter((r) => r.role !== 'optional' && r.role !== 'alternative' && r.unit_rate_before !== '');
   if (rows.length === 0) return null;
   const shown = rows.slice(0, PREVIEW_ROWS);
-  const cur = preview.currency;
+  const money = (v: string) => formatCurrency(Number(v), preview.currency);
   return (
     <div className="mt-3 rounded-lg border border-border-light p-3" data-testid="offer-markup-preview">
       <p className="text-sm font-medium">{t('offers.markups.preview_title', { defaultValue: 'What the customer sees' })}</p>
@@ -274,9 +275,9 @@ export function MarkupPreviewTable({ preview, spread }: { preview: MarkupPreview
               <td className="max-w-[12rem] truncate pr-2" title={r.description}>
                 {r.ordinal} {r.description}
               </td>
-              <td className={`pr-2 text-right tabular-nums ${spread ? 'text-content-tertiary line-through' : ''}`}>{r.unit_rate_before}</td>
+              <td className={`pr-2 text-right tabular-nums ${spread ? 'text-content-tertiary line-through' : ''}`}>{money(r.unit_rate_before)}</td>
               <td className={`text-right tabular-nums ${spread ? 'font-medium' : 'text-content-tertiary'}`}>
-                {spread ? r.unit_rate_after : r.unit_rate_before}
+                {money(spread ? r.unit_rate_after : r.unit_rate_before)}
               </td>
             </tr>
           ))}
@@ -292,20 +293,20 @@ export function MarkupPreviewTable({ preview, spread }: { preview: MarkupPreview
           {preview.markups.map((m) => (
             <li key={m.label} className="flex justify-between">
               <span>{m.label}</span>
-              <span className="tabular-nums">{m.amount}</span>
+              <span className="tabular-nums">{money(m.amount)}</span>
             </li>
           ))}
         </ul>
       )}
       <p className="mt-2 text-xs font-medium" data-testid="offer-markup-preview-total">
         {preview.totals_match
-          ? t('offers.markups.total_same', { net: `${preview.net_folded} ${cur}`, defaultValue: 'Offer total {{net}}, the same in both views.' })
+          ? t('offers.markups.total_same', { net: money(preview.net_folded), defaultValue: 'Offer total {{net}}, the same in both views.' })
           : t('offers.markups.total_differs', { defaultValue: 'The two views differ in total. Check the estimate markups.' })}
       </p>
       {spread && preview.residual && (
         <p className="mt-1 text-xs text-content-tertiary" data-testid="offer-markup-preview-residual">
           {t('offers.markups.residual_note', {
-            amount: preview.residual.amount,
+            amount: money(preview.residual.amount),
             ordinal: preview.residual.ordinal,
             defaultValue: 'Rounding cents ({{amount}}) sit on item {{ordinal}}, so the lines add up to the total exactly.',
           })}
