@@ -4555,6 +4555,7 @@ export function DwgTakeoffPage() {
                     onClick={() => { setSelectedEntityIds(new Set()); setEntityPopup(null); }}
                     className="text-content-tertiary hover:text-content-primary"
                     title={t('dwg_takeoff.clear_selection', { defaultValue: 'Clear selection' })}
+                    aria-label={t('dwg_takeoff.clear_selection', { defaultValue: 'Clear selection' })}
                   >
                     <X size={12} />
                   </button>
@@ -4620,6 +4621,7 @@ export function DwgTakeoffPage() {
                     onClick={handleSaveSelectionAsGroup}
                     className="flex items-center justify-center rounded-md border border-border-medium bg-surface-secondary text-content-primary text-2xs px-2 py-1 hover:bg-surface-tertiary transition-colors"
                     title={t('dwg_takeoff.save_as_group', { defaultValue: 'Save as group' })}
+                    aria-label={t('dwg_takeoff.save_as_group', { defaultValue: 'Save as group' })}
                     data-testid="dwg-group-save"
                   >
                     <FolderPlus size={12} />
