@@ -1080,6 +1080,10 @@ def _build_revision_narrative(
     )
 
 
+# Drawn marks whose value is a length (1) or an area (2) in raw drawing units.
+_MEASURE_POWER = {"distance": 1, "line": 1, "polyline": 1, "area": 2, "circle": 2, "rectangle": 2}
+
+
 class DwgTakeoffService:
     """Business logic for DWG drawings, versions, and annotations."""
 
@@ -3049,6 +3053,41 @@ class DwgTakeoffService:
             raise HTTPException(status_code=404, detail="BOQ position not found")
         return boq
 
+    async def _real_measure(self, annotation: DwgAnnotation) -> float | None:
+        """The annotation's value in metres or square metres.
+
+        A drawn mark stores raw drawing units and the viewer applies the scale when it shows them,
+        so a pushed quantity needs the same scale. A ``text_pin`` backs an entity link and already
+        carries the converted value.
+        """
+        from app.modules.dwg_takeoff.units import max_span_of, metres_per_raw
+
+        value = _to_float(annotation.measurement_value)
+        power = _MEASURE_POWER.get((annotation.annotation_type or "").strip().lower(), 0)
+        if value is None or not power:
+            return value
+        drawing = await self.get_drawing(annotation.drawing_id)
+        version = await self.version_repo.get_latest_for_drawing(drawing.id)
+        units = version.units if version is not None else None
+        span = None
+        if (units or "").strip().lower() in ("", "unitless") and version is not None:
+            span = max_span_of(await self.get_entities(drawing.id))
+        denominator = annotation.scale_override or drawing.scale_denominator
+        return value * metres_per_raw(denominator, units, span) ** power
+
+    async def _linked_count(self, position_id: str, annotation: DwgAnnotation) -> float | None:
+        """Items counted for the position: every count marker of this drawing linked to it."""
+        if annotation.annotation_type != "count":
+            return None
+        rows = await self.session.execute(
+            select(DwgAnnotation.measurement_value).where(
+                DwgAnnotation.drawing_id == annotation.drawing_id,
+                DwgAnnotation.annotation_type == "count",
+                DwgAnnotation.linked_boq_position_id == str(position_id),
+            )
+        )
+        return sum(_to_float(v) or 0.0 for v in rows.scalars())
+
     async def _push_quantity_to_position(self, position_id: str, annotation: DwgAnnotation) -> None:
         """Write an annotation's value into a BOQ position.
 
@@ -3068,7 +3107,11 @@ class DwgTakeoffService:
         from app.modules.boq.measurement_link import TYPE_UNIT
         from app.modules.boq.service import BOQService
 
-        value = annotation.measurement_value
+        kind = (annotation.annotation_type or "").strip().lower()
+        value = await self._real_measure(annotation)
+        if kind == "count":
+            # Before the link exists no marker is counted yet, so the marker's own value stands in.
+            value = await self._linked_count(position_id, annotation) or value
         if value is None:
             logger.info(
                 "push_quantity: annotation %s has no usable value - leaving BOQ position %s untouched",
@@ -3080,7 +3123,9 @@ class DwgTakeoffService:
         if position is None:
             logger.warning("push_quantity: BOQ position %s not found - skipping", position_id)
             return None
-        unit = annotation.measurement_unit or TYPE_UNIT.get((annotation.annotation_type or "").strip().lower())
+        # ``_real_measure`` turned a drawn mark into metres; the unit it was labelled with no longer applies.
+        power = _MEASURE_POWER.get(kind, 0)
+        unit = {1: "m", 2: "m2"}.get(power) or annotation.measurement_unit or TYPE_UNIT.get(kind)
         return position, plan_linked_quantity(position, value, unit)
 
     async def link_group_to_boq(self, group_id: uuid.UUID, data: GroupBoqLinkRequest) -> DwgEntityGroup:

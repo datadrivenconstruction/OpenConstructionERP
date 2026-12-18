@@ -116,7 +116,7 @@ import {
   uploadDrawingRevision,
   USER_MARKUP_LAYER,
 } from './api';
-import { layersToRequest, seedVisibleLayerNames } from './lib/layer-seed';
+import { layersOfNewMarks, layersToRequest, seedVisibleLayerNames } from './lib/layer-seed';
 import { groupBookingQuantity } from './lib/group-quantity';
 import { linkQuantity, linkUnitSystem } from './lib/link-quantity';
 import { projectUnitSystem } from '@/features/projects/ProjectUnitSystemCard';
@@ -1728,6 +1728,18 @@ export function DwgTakeoffPage() {
     setVisibleLayers(seed);
     setLayersSeededFor(selectedDrawingId);
   }, [layers, fetchedLayers, entitiesLoaded, entitiesFetching, entities.length, selectedDrawingId]);
+
+  // A mark added from outside the canvas tools (an accepted chat drawing) sits on a virtual layer
+  // the seeded set may not know; show its layer, as the canvas does for a hand-drawn one.
+  const knownMarksRef = useRef<{ drawing: string; ids: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!selectedDrawingId || layersSeededFor !== selectedDrawingId) return;
+    const known = knownMarksRef.current?.drawing === selectedDrawingId ? knownMarksRef.current.ids : null;
+    knownMarksRef.current = { drawing: selectedDrawingId, ids: new Set(annotations.map((a) => a.id)) };
+    if (!known) return;
+    const added = layersOfNewMarks(known, annotations);
+    if (added.length) setVisibleLayers((prev) => (added.every((l) => prev.has(l)) ? prev : new Set([...prev, ...added])));
+  }, [annotations, layersSeededFor, selectedDrawingId]);
 
   // Initialize visible entity names when entities/layout change
   useEffect(() => {

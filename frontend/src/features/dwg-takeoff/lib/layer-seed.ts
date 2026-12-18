@@ -34,3 +34,11 @@ export function layersToRequest(
   if (!drawingId || seededFor !== drawingId) return [];
   return Array.from(visible).sort();
 }
+
+/** Virtual layers of the marks that appeared since `known`, e.g. the ones an accepted chat drawing wrote. */
+export function layersOfNewMarks(
+  known: ReadonlySet<string>,
+  marks: readonly { id: string; layer_name?: string | null }[],
+): string[] {
+  return [...new Set(marks.filter((m) => !known.has(m.id)).map((m) => m.layer_name || 'USER_MARKUP'))];
+}

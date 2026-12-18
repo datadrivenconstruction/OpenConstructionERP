@@ -52,6 +52,9 @@ MAX_POINTS = 500
 MAX_SHAPES = 60
 #: Fewer snapped points than this share of the drawn ones and the shape is refused.
 MIN_SNAPPED_SHARE = 0.5
+#: Virtual DWG layers of hand-drawn marks: primitives and counts, and distances and areas.
+MARKUP_LAYER = "USER_MARKUP"
+MEASURE_LAYER = "ANNOTATIONS"
 #: Snap reach on a DWG, as a share of the searched extent's diagonal.
 DWG_SNAP_SHARE = 0.005
 
@@ -564,7 +567,6 @@ class _DrawSpec(ActionSpec):
                 "project_id": payload["project_id"],
                 "drawing_id": payload["document_id"],
                 "text": payload.get("label") or None,
-                "layer_name": "ANNOTATIONS",
                 "linked_boq_position_id": payload.get("boq_position_id"),
                 "metadata": {"chat_action": str(action.id), "source": shape.get("source")},
             }
@@ -573,6 +575,7 @@ class _DrawSpec(ActionSpec):
                 rows = [
                     DwgAnnotationCreate(
                         **base,
+                        layer_name=MARKUP_LAYER,
                         annotation_type="count",
                         geometry={"points": _pts([p])},
                         measurement_value=1,
@@ -582,10 +585,13 @@ class _DrawSpec(ActionSpec):
                 ]
             else:
                 area = shape["type"] == "area"
+                mark = "area" if area else "polyline" if len(pts) > 2 else "distance"
                 rows = [
                     DwgAnnotationCreate(
                         **base,
-                        annotation_type="area" if area else "polyline" if len(pts) > 2 else "distance",
+                        # The layers the viewer's own tools file these marks under.
+                        layer_name=MARKUP_LAYER if mark == "polyline" else MEASURE_LAYER,
+                        annotation_type=mark,
                         geometry={"points": _pts(pts)},
                         # Raw drawing units, as a hand-drawn annotation: the viewer applies the scale.
                         measurement_value=raw_measure("area" if area else "polyline", pts),

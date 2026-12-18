@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { layersToRequest, seedVisibleLayerNames } from '../layer-seed';
+import { layersOfNewMarks, layersToRequest, seedVisibleLayerNames } from '../layer-seed';
 import { fitExtents, formatZoomPercent } from '../viewport';
 import type { DxfEntity } from '../../api';
 
@@ -67,5 +67,20 @@ describe('fitExtents', () => {
     const ext = fitExtents(ents);
     expect(ext.maxX).toBeLessThan(1000);
     expect(ext.maxY).toBeLessThan(1000);
+  });
+});
+
+describe('layersOfNewMarks', () => {
+  it('names the layers of marks that were not there before, legacy rows on the default layer', () => {
+    const known = new Set(['a']);
+    expect(layersOfNewMarks(known, [{ id: 'a', layer_name: 'HIDDEN' }])).toEqual([]);
+    expect(
+      layersOfNewMarks(known, [
+        { id: 'a', layer_name: 'HIDDEN' },
+        { id: 'b', layer_name: 'ANNOTATIONS' },
+        { id: 'c', layer_name: null },
+        { id: 'd', layer_name: 'ANNOTATIONS' },
+      ]),
+    ).toEqual(['ANNOTATIONS', 'USER_MARKUP']);
   });
 });
