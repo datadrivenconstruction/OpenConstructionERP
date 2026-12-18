@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Loader2 } from 'lucide-react';
 import { Badge, type BadgeVariant } from '@/shared/ui/Badge';
+import { STATUS_ICON } from '@/shared/ui/icons/conceptIcons';
 import type { ActionOp, ActionStatus } from './types';
 
 export interface ActionStatusPillProps {
@@ -72,7 +73,7 @@ export function ActionStatusPill({ status, busyOp, className }: ActionStatusPill
     );
   }
   return (
-    <Badge variant={VARIANT[status] ?? 'neutral'} size="sm" dot className={className}>
+    <Badge variant={VARIANT[status] ?? 'neutral'} size="sm" dot icon={STATUS_ICON[status]} className={className}>
       <span data-testid="action-status-pill" data-status={status}>
         {statusLabel(status, t)}
       </span>
