@@ -2330,7 +2330,6 @@ export function CostDatabaseSearchModal({
                     defaultValue: 'Choose where new items land in the BOQ',
                   })}
                 >
-                  <Layers size={12} className="text-content-tertiary" />
                   <span className="text-content-tertiary">
                     {t('boq.add_to_label', { defaultValue: 'Add to:' })}
                   </span>

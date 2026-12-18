@@ -7,16 +7,13 @@ import {
   ChevronDown,
   ChevronRight,
   Search,
-  Package,
-  HardHat,
-  Wrench,
-  Truck,
-  Users,
   Layers,
   BookmarkPlus,
   Check,
   Scale,
+  Scaling,
 } from 'lucide-react';
+import { RESOURCE_ICON } from '@/shared/ui/icons/conceptIcons';
 import { boqApi, type ResourceSummaryItem, type ResourceSummaryResponse } from './api';
 import { apiPost } from '@/shared/lib/api';
 import { currencyFractionDigits } from '@/shared/lib/money';
@@ -41,14 +38,9 @@ const TYPE_BADGE_STYLES: Record<string, string> = {
   other: 'bg-content-tertiary text-content-secondary',
 };
 
-const TYPE_ICONS: Record<string, React.ReactNode> = {
-  material: <Package size={14} />,
-  labor: <HardHat size={14} />,
-  machinery: <Truck size={14} />,
-  equipment: <Wrench size={14} />,
-  subcontractor: <Users size={14} />,
-  other: <Layers size={14} />,
-};
+const TYPE_ICONS: Record<string, React.ReactNode> = Object.fromEntries(
+  Object.entries(RESOURCE_ICON).map(([type, Icon]) => [type, <Icon key={type} size={14} aria-hidden />]),
+);
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -433,7 +425,7 @@ export function ResourceSummary({
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-2xs font-medium text-oe-blue-text hover:bg-oe-blue-subtle/40"
                 data-testid="rs-scale-type"
               >
-                <Scale size={12} />
+                <Scaling size={12} />
                 {t('boq.scaling.scale_type', { defaultValue: 'Scale this group…' })}
               </button>
             )}
@@ -888,6 +880,7 @@ function ResourceRow({
           <button
             onClick={() => onSaveToCatalog(resource)}
             title={t('boq.rs_save_to_catalog', { defaultValue: 'Save to My Catalog' })}
+            aria-label={t('boq.rs_save_to_catalog', { defaultValue: 'Save to My Catalog' })}
             className="inline-flex items-center justify-center h-6 w-6 rounded-md text-content-tertiary opacity-0 group-hover:opacity-100 hover:text-oe-blue-text hover:bg-oe-blue-subtle/40 transition-all"
           >
             <BookmarkPlus size={14} />
@@ -902,7 +895,7 @@ function ResourceRow({
             className="inline-flex items-center justify-center h-6 w-6 rounded-md text-content-tertiary opacity-0 group-hover:opacity-100 hover:text-oe-blue-text hover:bg-oe-blue-subtle/40 transition-all"
             data-testid={`rs-scale-${resource.type}-${resource.name}`}
           >
-            <Scale size={14} />
+            <Scaling size={14} />
           </button>
         )}
       </td>

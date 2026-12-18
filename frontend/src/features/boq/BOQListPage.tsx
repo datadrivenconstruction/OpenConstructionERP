@@ -5,9 +5,22 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Table, Table2, ArrowRight, Copy, Trash2, Plus, Pencil,
-  Search, ArrowUpDown, GitCompareArrows, X, Loader2,
-  CalendarDays, LayoutGrid, List, LayoutTemplate,
+  Table,
+  Table2,
+  ArrowRight,
+  Copy,
+  Trash2,
+  Plus,
+  Pencil,
+  Search,
+  ArrowUpDown,
+  GitCompareArrows,
+  X,
+  Loader2,
+  CalendarDays,
+  LayoutGrid,
+  List,
+  LayoutTemplate,
 } from 'lucide-react';
 import { Card, Badge, EmptyState, Skeleton, Button, Breadcrumb, FileTypeChips, DismissibleInfo, IntroRichText, RecoveryCard } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -1187,6 +1200,7 @@ export function BOQListPage() {
                 onClick={() => setViewMode('grid')}
                 aria-pressed={viewMode === 'grid'}
                 title={t('boq.view_grid', { defaultValue: 'Card grid' })}
+                aria-label={t('boq.view_grid', { defaultValue: 'Card grid' })}
                 className={`flex items-center justify-center px-2.5 rounded-md transition-colors ${
                   viewMode === 'grid'
                     ? 'bg-oe-blue text-white shadow-sm'
@@ -1200,6 +1214,7 @@ export function BOQListPage() {
                 onClick={() => setViewMode('table')}
                 aria-pressed={viewMode === 'table'}
                 title={t('boq.view_table', { defaultValue: 'Compact table' })}
+                aria-label={t('boq.view_table', { defaultValue: 'Compact table' })}
                 className={`flex items-center justify-center px-2.5 rounded-md transition-colors ${
                   viewMode === 'table'
                     ? 'bg-oe-blue text-white shadow-sm'
@@ -1256,7 +1271,7 @@ export function BOQListPage() {
         />
       ) : !allBoqs || allBoqs.length === 0 ? (
         <EmptyState
-          icon={<Table size={28} strokeWidth={1.5} />}
+          icon={<Table2 size={20} />}
           title={t('boq.no_boqs', { defaultValue: 'No BOQs yet' })}
           description={t('boq.no_boqs_hint', { defaultValue: 'A Bill of Quantities is the foundation of your estimate. Start by creating a project, then add sections (trade groups) and positions (work items) with quantities and rates.' })}
           action={{
@@ -1357,6 +1372,7 @@ export function BOQListPage() {
                         : 'text-content-tertiary hover:text-oe-blue-text hover:bg-oe-blue-subtle'
                     }`}
                     title={t('boq.compare', { defaultValue: 'Compare' })}
+                    aria-label={t('boq.compare', { defaultValue: 'Compare' })}
                   >
                     <GitCompareArrows size={14} />
                   </button>
@@ -1381,6 +1397,7 @@ export function BOQListPage() {
                     disabled={duplicateMutation.isPending}
                     className="flex h-7 w-7 items-center justify-center rounded-md text-content-tertiary hover:text-oe-blue-text hover:bg-oe-blue-subtle transition-all disabled:opacity-40"
                     title={t('boq.duplicate', { defaultValue: 'Duplicate' })}
+                    aria-label={t('boq.duplicate', { defaultValue: 'Duplicate' })}
                   >
                     <Copy size={14} />
                   </button>
@@ -1389,6 +1406,7 @@ export function BOQListPage() {
                       onClick={() => setConfirmDeleteId(boq.id)}
                       className="flex h-7 w-7 items-center justify-center rounded-md text-content-tertiary hover:text-semantic-error hover:bg-semantic-error-bg transition-all"
                       title={t('common.delete')}
+                      aria-label={t('common.delete')}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -1507,6 +1525,11 @@ export function BOQListPage() {
                             ? t('boq.compare_selected', { defaultValue: 'Selected for comparison' })
                             : t('boq.compare', { defaultValue: 'Compare' })
                         }
+                        aria-label={
+                          compareMode && selectedForCompare?.id === boq.id
+                            ? t('boq.compare_selected', { defaultValue: 'Selected for comparison' })
+                            : t('boq.compare', { defaultValue: 'Compare' })
+                        }
                       >
                         <GitCompareArrows size={14} />
                       </button>
@@ -1521,6 +1544,7 @@ export function BOQListPage() {
                         }}
                         className="flex h-7 w-7 items-center justify-center rounded-md text-content-tertiary hover:text-oe-blue-text hover:bg-oe-blue-subtle transition-all"
                         title={t('boq.build_schedule', { defaultValue: 'Build schedule from this BOQ' })}
+                        aria-label={t('boq.build_schedule', { defaultValue: 'Build schedule from this BOQ' })}
                       >
                         <CalendarDays size={14} />
                       </button>
@@ -1546,6 +1570,7 @@ export function BOQListPage() {
                         disabled={duplicateMutation.isPending}
                         className="flex h-7 w-7 items-center justify-center rounded-md text-content-tertiary hover:text-oe-blue-text hover:bg-oe-blue-subtle transition-all disabled:opacity-40"
                         title={t('boq.duplicate', { defaultValue: 'Duplicate' })}
+                        aria-label={t('boq.duplicate', { defaultValue: 'Duplicate' })}
                       >
                         <Copy size={14} />
                       </button>
@@ -1555,6 +1580,7 @@ export function BOQListPage() {
                           onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(boq.id); }}
                           className="flex h-7 w-7 items-center justify-center rounded-md text-content-tertiary hover:text-semantic-error hover:bg-semantic-error-bg transition-all"
                           title={t('common.delete')}
+                          aria-label={t('common.delete')}
                         >
                           <Trash2 size={14} />
                         </button>

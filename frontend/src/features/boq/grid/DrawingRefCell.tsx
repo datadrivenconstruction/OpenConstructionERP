@@ -72,6 +72,7 @@ export function DrawingRefCellRenderer(params: ICellRendererParams) {
           ctx?.onOpenDrawingRefs?.(id);
         }}
         title={t('boq.drawing_ref.add_tip', { defaultValue: 'Note the drawing this line comes from' })}
+        aria-label={t('boq.drawing_ref.add_tip', { defaultValue: 'Note the drawing this line comes from' })}
         data-testid={`drawing-ref-add-${id}`}
         className="flex h-full w-full items-center text-content-quaternary opacity-0 hover:opacity-100 focus:opacity-100"
       >

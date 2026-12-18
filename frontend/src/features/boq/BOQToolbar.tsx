@@ -45,18 +45,22 @@ import {
   Sparkles,
   Undo2,
   Redo2,
-  Clock,
   Columns3,
   ListOrdered,
   Repeat,
   Variable as VariableIcon,
   FileSpreadsheet,
+  FileBadge2,
+  FileCode2,
+  FolderPlus,
+  BotMessageSquare,
+  History,
+  Scaling,
   FileText,
   RefreshCw,
   AlertTriangle,
   SearchCheck,
   Check,
-  Brain,
   ChevronDown,
   Keyboard,
   Leaf,
@@ -66,11 +70,9 @@ import {
   UnfoldVertical,
   ListTree,
   ListCollapse,
-  Ruler,
   FileSearch,
   FileUp,
   Download,
-  Percent,
 } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
@@ -373,7 +375,7 @@ export function BOQToolbar({
             >
               {t('boq.add_position')}
             </Button>
-            <Button variant="secondary" size="sm" icon={<Layers size={16} />} onClick={onAddSection} title={t('boq.add_section')}>
+            <Button variant="secondary" size="sm" icon={<FolderPlus size={16} aria-hidden />} onClick={onAddSection} title={t('boq.add_section')}>
               <span className="hidden lg:inline">{t('boq.add_section')}</span>
             </Button>
             <Button
@@ -430,7 +432,7 @@ export function BOQToolbar({
               variant={aiChatOpen ? 'secondary' : 'ghost'}
               size="sm"
               aria-pressed={!!aiChatOpen}
-              icon={<Sparkles size={16} className={aiChatOpen ? 'text-violet-600' : 'text-violet-500'} />}
+              icon={<BotMessageSquare size={16} aria-hidden className={aiChatOpen ? 'text-oe-purple-text' : 'text-content-tertiary'} />}
               onClick={onToggleAiChat}
               title={t('boq.ai_assistant_tooltip', {
                 defaultValue:
@@ -471,7 +473,7 @@ export function BOQToolbar({
           {/* History */}
           <IconBtn icon={<Undo2 size={16} />} title={t('boq.undo', { defaultValue: 'Undo (Ctrl+Z)' })} onClick={onUndo} disabled={!canUndo} />
           <IconBtn icon={<Redo2 size={16} />} title={t('boq.redo', { defaultValue: 'Redo (Ctrl+Y)' })} onClick={onRedo} disabled={!canRedo} />
-          <IconBtn icon={<Clock size={16} />} title={t('boq.version_history', { defaultValue: 'Version History' })} onClick={onShowVersionHistory} />
+          <IconBtn icon={<History size={16} />} title={t('boq.version_history', { defaultValue: 'Version History' })} onClick={onShowVersionHistory} />
           {onToggleCollapseAll && (
             <IconBtn
               icon={allSectionsCollapsed ? <UnfoldVertical size={16} /> : <FoldVertical size={16} />}
@@ -515,7 +517,7 @@ export function BOQToolbar({
           {/* File: import / export / paste / density / carbon */}
           {!readOnly && canImport && (
             <IconBtn
-              icon={isImporting ? <RefreshCw size={16} className="animate-spin" /> : <Download size={16} />}
+              icon={isImporting ? <RefreshCw size={16} className="animate-spin" /> : <Upload size={16} />}
               title={t('common.import')}
               onClick={onImportClick}
               disabled={isImporting}
@@ -524,7 +526,7 @@ export function BOQToolbar({
           <input ref={importInputRef as React.RefObject<HTMLInputElement>} type="file" accept=".xlsx,.xls,.csv,.pdf,.jpg,.jpeg,.png,.tiff,.rvt,.ifc,.dwg,.x81,.x83,.x84,.x85,.x86,.x31,.x89,.xml,.bc3,.xpwe,.pwe,.dcf,.ods,.json,.yaml,.yml" className="hidden" onChange={onImportInputChange} aria-label={t('common.import')} />
           {onOpenGaebSiteExchange && (
             <IconBtn
-              icon={<Ruler size={16} />}
+              icon={<FileCode2 size={16} />}
               title={t('boq.gaeb_site.toolbar', { defaultValue: 'GAEB X31 / X89: measured quantities and invoices' })}
               onClick={onOpenGaebSiteExchange}
               testId="boq-gaeb-site-exchange"
@@ -545,7 +547,7 @@ export function BOQToolbar({
                   : 'text-content-secondary hover:bg-surface-secondary hover:text-content-primary'
               }`}
             >
-              <Upload size={16} />
+              <Download size={16} />
             </button>
             {showExportMenu && exportMenuPos &&
               createPortal(
@@ -562,9 +564,14 @@ export function BOQToolbar({
                     onClick={() => setShowExportMenu(false)}
                     className="flex w-full flex-col border-b border-border-light px-3 py-2.5 text-left text-sm leading-snug text-content-primary hover:bg-surface-secondary transition-colors"
                   >
-                    <span>{t('offers.export_menu_item', { defaultValue: 'Customer offer...' })}</span>
-                    <span className="text-xs text-content-tertiary">
-                      {t('offers.export_menu_hint', { defaultValue: 'Selling prices, terms, signature' })}
+                    <span className="flex items-start gap-2">
+                      <FileBadge2 size={16} className="mt-0.5 shrink-0 text-content-tertiary" aria-hidden />
+                      <span className="flex flex-col">
+                        <span>{t('offers.export_menu_item', { defaultValue: 'Customer offer...' })}</span>
+                        <span className="text-xs text-content-tertiary">
+                          {t('offers.export_menu_hint', { defaultValue: 'Selling prices, terms, signature' })}
+                        </span>
+                      </span>
                     </span>
                   </Link>
                   <ExportEmbeddingPanel t={t} boqId={boqId} enabled={exportEmbedMarkups} currency={summary?.currencyCode} readOnly={readOnly} />
@@ -719,7 +726,7 @@ export function BOQToolbar({
           )}
           {onSetDefaultQuantityFactor && !readOnly && (
             <IconBtn
-              icon={<Percent size={16} />}
+              icon={<Scaling size={16} />}
               title={
                 defaultQuantityFactor
                   ? t('boq.qty_factor_boq_default_set', {
@@ -1122,7 +1129,7 @@ function QualityAiMenu(props: QualityAiMenuProps) {
             {/* AI section */}
             <div className="px-3 pt-2.5 pb-1 border-b border-t border-border-light dark:border-border-dark bg-gradient-to-r from-violet-50/40 to-blue-50/40 dark:from-violet-950/20 dark:to-blue-950/20">
               <span className="oe-overline text-violet-700 dark:text-violet-300 inline-flex items-center gap-1">
-                <Sparkles size={10} /> AI
+                AI
               </span>
             </div>
             <div className="py-1">
@@ -1134,7 +1141,7 @@ function QualityAiMenu(props: QualityAiMenuProps) {
                 onClick={fire(onToggleCostFinder, false)}
               />
               <MenuRow
-                icon={<Brain size={14} className={smartPanelOpen ? 'text-fuchsia-600' : 'text-content-tertiary'} />}
+                icon={<Sparkles size={14} className={smartPanelOpen ? 'text-oe-purple-text' : 'text-content-tertiary'} />}
                 label={t('boq.ai_smart_short', { defaultValue: 'Analyze' })}
                 hint={t('boq.ai_smart_tooltip', { defaultValue: 'Enhance descriptions, find missing items, check scope completeness, escalate rates to current prices.' })}
                 active={smartPanelOpen}

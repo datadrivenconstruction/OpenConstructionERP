@@ -12,7 +12,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, GitCompare, Loader2, Lock, Layers } from 'lucide-react';
+import { ChevronLeft, ChevronRight, GitCompare, Loader2, Lock, History } from 'lucide-react';
 import clsx from 'clsx';
 import { boqApi, type BOQRevisionEntry } from './api';
 import { compareOrder } from './revisionHelpers';
@@ -118,7 +118,7 @@ export function RevisionsPanel({ boqId, onOpen, onCompare }: RevisionsPanelProps
 
       {revisions.length < 2 ? (
         <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-          <Layers size={32} className="mb-3 text-content-quaternary" />
+          <History size={32} className="mb-3 text-content-quaternary" />
           <p className="text-sm text-content-secondary">
             {t('boq.revisions_empty', {
               defaultValue: 'No other revisions yet. Use Create Revision to issue the next one.',

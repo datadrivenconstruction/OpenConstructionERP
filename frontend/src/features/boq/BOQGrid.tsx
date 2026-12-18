@@ -62,7 +62,8 @@ import {
   LockOpen,
   FileText,
   ShieldCheck,
-  Percent,
+  FolderPlus,
+  Scaling,
 } from 'lucide-react';
 
 import {
@@ -3932,7 +3933,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                   onClick={() => { onAddPosition(d.id as string); closeContextMenu(); }}
                 />
                 {onAddSubSection && (
-                  <CtxItem icon={<Plus size={14}/>}
+                  <CtxItem icon={<FolderPlus size={14}/>}
                     label={t('boq.add_sub_section', { defaultValue: 'Add Sub-section' })}
                     disabled={sectionCapped}
                     title={sectionCapped ? depthCapTooltip : undefined}
@@ -3946,13 +3947,13 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
                   />
                 )}
                 {onSetSectionFactor && (
-                  <CtxItem icon={<Percent size={14}/>}
+                  <CtxItem icon={<Scaling size={14}/>}
                     label={t('boq.qty_factor_section_default', { defaultValue: 'Default quantity factor for the section' })}
                     onClick={() => { onSetSectionFactor(d.id as string); closeContextMenu(); }}
                   />
                 )}
                 {onScaleSection && (
-                  <CtxItem icon={<Scale size={14}/>}
+                  <CtxItem icon={<Scaling size={14}/>}
                     label={t('boq.scaling.scale_section', { defaultValue: 'Scale hours or cost…' })}
                     onClick={() => { onScaleSection(d.id as string); closeContextMenu(); }}
                   />

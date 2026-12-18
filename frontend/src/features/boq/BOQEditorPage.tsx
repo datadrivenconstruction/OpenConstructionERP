@@ -10,7 +10,7 @@ import { useNormBaseColumns } from '@/features/norm-pricing/useNormBaseColumns';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useUnitsSystem } from '@/features/market/api';
 // lucide-react icons used by sub-components (BOQToolbar, BOQGrid, etc.) — none needed directly here
-import { Database, Download, ExternalLink, X, Sparkles, AlertTriangle as WarnTriangle, Lock, Copy, Wallet, Keyboard, GitCompare, RefreshCw, ShieldCheck, FlaskConical, Send, Percent, CheckCircle, ArrowLeft, LayoutList, SlidersHorizontal, LayoutTemplate, Layers } from 'lucide-react';
+import { Database, Download, ExternalLink, X, Sparkles, AlertTriangle as WarnTriangle, Lock, Copy, Wallet, Keyboard, GitCompare, RefreshCw, ShieldCheck, FlaskConical, Send, Percent, CheckCircle, ArrowLeft, LayoutList, SlidersHorizontal, LayoutTemplate, LockOpen, History } from 'lucide-react';
 import { Button, Badge, Breadcrumb, ModuleHelpButton, ModuleGuideButton, ConfirmDialog, DismissibleInfo, IntroRichText, PageHeader } from '@/shared/ui';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useProgressStore } from '@/shared/ui/GlobalProgress';
@@ -5504,7 +5504,7 @@ export function BOQEditorPage() {
             )}
             {boq.is_locked && isManager && (
               <Button variant="secondary" onClick={handleUnlock} disabled={unlockMutation.isPending}>
-                <Lock size={14} className="mr-1" />
+                <LockOpen size={14} className="mr-1" />
                 {t('boq.unlock', { defaultValue: 'Unlock' })}
               </Button>
             )}
@@ -5562,7 +5562,7 @@ export function BOQEditorPage() {
                 setShowVersionHistory(true);
               }}
             >
-              <Layers size={14} className="mr-1" />
+              <History size={14} className="mr-1" />
               {t('boq.tab_revisions', { defaultValue: 'Revisions' })}
             </Button>
             <Button
