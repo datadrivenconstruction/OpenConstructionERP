@@ -2463,6 +2463,18 @@ def _construction_tier_rate(
     return format_tax_rate(rate)
 
 
+def _next_suffix(suffixes: list[str]) -> str:
+    """The number after the sibling ``suffixes``, counted and padded the way they are.
+
+    Twin of ``nextSuffix`` in ``nextOrdinal.ts``: mostly multiples of five is the
+    gap-of-ten scheme, anything else counts one by one.
+    """
+    numbers = [int(x) for x in suffixes]
+    sequential = sum(1 for n in numbers if n % 5) * 2 > len(numbers)
+    width = max([2, *(len(x) for x in suffixes)])
+    return str(max(numbers, default=0) + (1 if sequential else 10)).zfill(width)
+
+
 class BOQService:
     """Business logic for BOQ, Position, and Markup operations."""
 
@@ -2897,7 +2909,8 @@ class BOQService:
         """Number for a new line in a section, as the BOQ editor numbers an added child.
 
         Twin of ``frontend/src/features/boq/nextOrdinal.ts``. Inside a section:
-        ten above the largest sibling suffix (``01.10``, ``01.20``). At top
+        the siblings' own scheme (``01.10``, ``01.20`` or ``01.001``, ``01.002``),
+        ten above the largest suffix when there is none to follow. At top
         level: a four-digit multiple of ten above the largest leading number
         (``0010``, ``0020``). Placed ``after`` a line: halfway to the next
         sibling when there is room (``01.20`` + ``01.30`` -> ``01.25``), else the
@@ -2925,12 +2938,10 @@ class BOQService:
         parent_ordinal = next((r.ordinal for r in rows if r.id == parent_id), None) if parent_id is not None else None
         if parent_ordinal:
             prefix = f"{parent_ordinal}."
-            highest = 0
-            for row in siblings:
-                if (row.ordinal or "").startswith(prefix):
-                    match = re.match(r"\d+", row.ordinal[len(prefix) :])
-                    highest = max(highest, int(match.group(0)) if match else 0)
-            candidate = f"{prefix}{highest + 10:02d}"
+            matches = (
+                re.match(r"\d+", r.ordinal[len(prefix) :]) for r in siblings if (r.ordinal or "").startswith(prefix)
+            )
+            candidate = prefix + _next_suffix([m.group(0) for m in matches if m])
         else:
             highest = 0
             for row in rows:

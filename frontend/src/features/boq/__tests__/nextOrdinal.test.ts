@@ -12,7 +12,18 @@ const rows = [
 describe('nextPositionOrdinal', () => {
   it('continues a nested section', () => {
     expect(nextPositionOrdinal(rows, 's52')).toBe('05.02.30');
-    expect(nextPositionOrdinal(rows, 's5')).toBe('05.12');
+    expect(nextPositionOrdinal(rows, 's5')).toBe('05.03');
+  });
+
+  it('keeps the numbering the section already uses', () => {
+    const numbered = (list: string[]) => [
+      { id: 's', ordinal: '03', parent_id: null },
+      ...list.map((n) => ({ id: n, ordinal: `03.${n}`, parent_id: 's' })),
+    ];
+    expect(nextPositionOrdinal(numbered(['001', '002', '003', '004', '005']), 's')).toBe('03.006');
+    expect(nextPositionOrdinal(numbered(['0010', '0020', '0030']), 's')).toBe('03.0040');
+    expect(nextPositionOrdinal(numbered(['10', '15', '20']), 's')).toBe('03.30');
+    expect(nextPositionOrdinal(numbered(['1', '2', '3']), 's')).toBe('03.04');
   });
 
   it('starts an empty section at .10', () => {

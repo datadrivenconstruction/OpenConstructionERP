@@ -7,7 +7,8 @@
  *   01.10, 01.20, 01.30   child positions of section 01
  *   0010, 0020            top-level positions (no section)
  *
- * The gap leaves room for a later 01.15 without renumbering. Shared by the BOQ
+ * The gap leaves room for a later 01.15 without renumbering. A section whose
+ * lines already count another way keeps its own way. Shared by the BOQ
  * editor and everything that creates a position from elsewhere; the server twin
  * is `BOQService.next_child_ordinal`.
  */
@@ -18,16 +19,27 @@ export interface OrdinalRow {
   parent_id?: string | null;
 }
 
-/** Ten above the largest numeric suffix among the siblings ("01.30" -> "01.40"). */
+/**
+ * The number after the sibling suffixes, counted and padded the way they are:
+ * mostly multiples of five is the gap-of-ten scheme, anything else ("001",
+ * "002") counts one by one.
+ */
+function nextSuffix(suffixes: readonly string[]): string {
+  const numbers = suffixes.map((s) => parseInt(s, 10));
+  const sequential = numbers.filter((n) => n % 5 !== 0).length * 2 > numbers.length;
+  const width = Math.max(2, ...suffixes.map((s) => s.length));
+  return String(Math.max(0, ...numbers) + (sequential ? 1 : 10)).padStart(width, '0');
+}
+
+/** The next number in the section, in the scheme its lines already use ("01.30" -> "01.40", "03.005" -> "03.006"). */
 export function nextChildOrdinal(parentOrdinal: string, siblings: readonly Pick<OrdinalRow, 'ordinal'>[]): string {
   const prefix = `${parentOrdinal}.`;
-  let maxSuffix = 0;
+  const suffixes: string[] = [];
   for (const sib of siblings) {
-    if (!sib.ordinal?.startsWith(prefix)) continue;
-    const suffix = parseInt(sib.ordinal.slice(prefix.length), 10);
-    if (!isNaN(suffix) && suffix > maxSuffix) maxSuffix = suffix;
+    const digits = sib.ordinal?.startsWith(prefix) ? /^\d+/.exec(sib.ordinal.slice(prefix.length)) : null;
+    if (digits) suffixes.push(digits[0]);
   }
-  return `${prefix}${String(maxSuffix + 10).padStart(2, '0')}`;
+  return prefix + nextSuffix(suffixes);
 }
 
 /** A four-digit multiple of ten above the largest leading number of the bill. */
