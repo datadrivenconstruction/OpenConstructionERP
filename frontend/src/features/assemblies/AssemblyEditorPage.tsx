@@ -20,19 +20,16 @@ import {
   Loader2,
   Check,
   GripVertical,
-  Share2,
+  Download,
   Tag,
-  Hammer,
-  HardHat,
-  Wrench,
   Layers as LayersIcon,
-  Briefcase,
   Boxes,
   ChevronDown,
   ChevronUp,
   Info,
   Play,
 } from 'lucide-react';
+import { RESOURCE_ICON } from '@/shared/ui/icons/conceptIcons';
 import clsx from 'clsx';
 import { Button, Badge, Card, Input, Breadcrumb, ConfirmDialog, DismissibleInfo } from '@/shared/ui';
 import { DataPathsButton } from '@/shared/ui/DataPaths/DataPathsButton';
@@ -425,7 +422,7 @@ export function AssemblyEditorPage() {
           <Button
             variant="secondary"
             size="sm"
-            icon={<Share2 size={16} />}
+            icon={<Download size={16} />}
             onClick={handleExportJson}
           >
             {t('assemblies.export_json', { defaultValue: 'Export JSON' })}
@@ -538,12 +535,12 @@ export function AssemblyEditorPage() {
                 >
                   {(
                     [
-                      { rt: 'material', icon: LayersIcon, color: 'text-semantic-success' },
-                      { rt: 'labor', icon: HardHat, color: 'text-blue-700' },
-                      { rt: 'equipment', icon: Wrench, color: 'text-semantic-warning' },
-                      { rt: 'operator', icon: Hammer, color: 'text-orange-700' },
-                      { rt: 'subcontractor', icon: Briefcase, color: 'text-violet-700' },
-                      { rt: 'overhead', icon: Plus, color: 'text-content-secondary' },
+                      { rt: 'material', icon: RESOURCE_ICON.material, color: 'text-content-tertiary' },
+                      { rt: 'labor', icon: RESOURCE_ICON.labor, color: 'text-content-tertiary' },
+                      { rt: 'equipment', icon: RESOURCE_ICON.equipment, color: 'text-content-tertiary' },
+                      { rt: 'operator', icon: RESOURCE_ICON.operator, color: 'text-content-tertiary' },
+                      { rt: 'subcontractor', icon: RESOURCE_ICON.subcontractor, color: 'text-content-tertiary' },
+                      { rt: 'overhead', icon: RESOURCE_ICON.overhead, color: 'text-content-tertiary' },
                     ] as const
                   ).map(({ rt, icon: Icon, color }) => (
                     <button
