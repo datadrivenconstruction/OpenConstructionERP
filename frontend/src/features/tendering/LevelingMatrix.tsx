@@ -18,7 +18,6 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  BarChart3,
   Building2,
   Calculator,
   Scale,
@@ -280,7 +279,7 @@ export function LevelingMatrix({ packageId, currency }: Props) {
 
       {!matrix || matrix.rows.length === 0 ? (
         <EmptyState
-          icon={<BarChart3 size={28} strokeWidth={1.5} />}
+          icon={<Scale size={20} />}
           title={t('tendering.leveling.empty_title', {
             defaultValue: 'No reference lines',
           })}

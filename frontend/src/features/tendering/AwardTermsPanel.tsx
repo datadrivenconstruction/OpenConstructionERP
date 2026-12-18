@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Flag, Gavel, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Flag, Award, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, EmptyState } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { fmtCurrency, fmtDate } from '@/shared/lib/formatters';
@@ -160,7 +160,7 @@ export function AwardTermsPanel({ packageId, packageStatus, bids, onAward, award
   if (candidates.length === 0) {
     return (
       <EmptyState
-        icon={<Gavel size={40} />}
+        icon={<Award size={20} />}
         title={t('tendering.award_panel.no_bids', { defaultValue: 'No bids to award yet' })}
         description={t('tendering.award_panel.no_bids_hint', {
           defaultValue: 'Once firms have priced the package, agree the award terms here.',
@@ -489,7 +489,7 @@ export function AwardTermsPanel({ packageId, packageStatus, bids, onAward, award
               {editable ? (
                 <Button
                   variant="primary"
-                  icon={<Gavel size={16} />}
+                  icon={<Award size={16} />}
                   disabled={!p.can_award || awarding || save.isPending}
                   loading={awarding}
                   onClick={async () => {
