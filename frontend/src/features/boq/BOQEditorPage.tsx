@@ -319,16 +319,16 @@ export function BOQEditorPage() {
     },
   });
 
-  // A bill opened by its URL names its project in the breadcrumb, while the
-  // header picker read "Select project" because nothing had set the context.
-  // Pin the bill's project once it is known, only when no project is active,
-  // so an explicit pick elsewhere is never overridden.
+  // The header picker and the chat work in the active project, so opening a bill
+  // makes its project the active one. Once per bill: a later pick in the header stays.
   const contextProjectId = useProjectContextStore((s) => s.activeProjectId);
   const pinActiveProject = useProjectContextStore((s) => s.setActiveProject);
+  const pinnedForBoq = useRef<string | null>(null);
   useEffect(() => {
-    if (!boq?.project_id || !project?.name || contextProjectId) return;
-    pinActiveProject(boq.project_id, project.name);
-  }, [boq?.project_id, project?.name, contextProjectId, pinActiveProject]);
+    if (!boq?.id || !boq.project_id || !project?.name || pinnedForBoq.current === boq.id) return;
+    pinnedForBoq.current = boq.id;
+    if (contextProjectId !== boq.project_id) pinActiveProject(boq.project_id, project.name);
+  }, [boq?.id, boq?.project_id, project?.name, contextProjectId, pinActiveProject]);
 
   /* ── Deferred warm-up for non-critical queries ─────────────────────
      The editor's first paint used to fire seven heavy requests at once

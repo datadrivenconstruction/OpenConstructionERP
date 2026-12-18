@@ -37,6 +37,7 @@ export function revisionNumber(bills: Pick<BillRow, 'id' | 'parent_estimate_id'>
   return n;
 }
 
+/** Below 1720 px the project name needs the room; the page breadcrumb names the bill there. */
 export function EstimateCrumb() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -55,7 +56,7 @@ export function EstimateCrumb() {
   const version = revisionNumber(bills.data ?? [], bill.id);
 
   return (
-    <nav aria-label={t('crumbs.estimate', { defaultValue: 'Estimate' })} className="hidden md:flex min-w-0 items-center gap-2 group-data-[fit~=title]/bar:hidden">
+    <nav aria-label={t('crumbs.estimate', { defaultValue: 'Estimate' })} className="hidden min-[1720px]:flex min-w-0 items-center gap-2 group-data-[fit~=extras]/bar:hidden">
       <ChevronRight size={14} strokeWidth={1.75} className="shrink-0 text-content-quaternary/60" aria-hidden data-decorative-icon />
       <Link
         to={`/boq/${bill.id}`}

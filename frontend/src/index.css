@@ -2764,7 +2764,7 @@ textarea[data-oe-check='error'] {
 }
 .oe-checks-toggle {
   position: fixed;
-  inset-inline-end: 1rem;
+  inset-inline-end: calc(1rem + var(--oe-ai-dock-widget-offset, 0px));
   bottom: 0.5rem;
   z-index: 45;
   display: inline-flex;
@@ -2796,7 +2796,7 @@ textarea[data-oe-check='error'] {
   position: fixed;
   top: 3.5rem;
   bottom: 3rem;
-  inset-inline-end: 1rem;
+  inset-inline-end: calc(1rem + var(--oe-ai-dock-widget-offset, 0px));
   z-index: 46;
   display: flex;
   width: min(24rem, calc(100vw - 2rem));
