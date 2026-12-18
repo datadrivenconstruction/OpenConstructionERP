@@ -245,6 +245,16 @@ class OfferService:
                 ),
                 pricing.ZERO,
             )
+            # The bill prices optional and alternative items into its net; the offer lists them as
+            # not included, so the printed lines must reach the net without their sale totals.
+            estimate_net -= sum(
+                (
+                    pricing.dec(i["quantity"]) * pricing.dec(i["unit_rate"])
+                    for i in items
+                    if i["kind"] == "item" and i["role"] in ("optional", "alternative")
+                ),
+                pricing.ZERO,
+            )
         priced = [i for i in stored_items if i["kind"] == "item"]
         return {
             "items": items,

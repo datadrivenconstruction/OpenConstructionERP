@@ -42960,7 +42960,7 @@ const resource = {
     "tendering.leveling.title": "Angebotsangleichung",
     "tendering.leveling.total_leveled": "TOTAL ANGEGLICHEN",
     "tendering.leveling.subtitle_median": "Vergleicht die Angebote auf Basis des Referenz-LV. Eine vom Bieter nicht bepreiste Position wird mit dem Median der anderen Angebote für diese Position ergänzt (sonst mit dem Kalkulationspreis), damit ein unvollständiges Angebot nicht über den Preis gewinnt.",
-    "tendering.leveling.imputed_median": "Ergänzt: Median aus {{count}} Angeboten",
+    "tendering.leveling.imputed_median_other": "Ergänzt: Median aus {{count}} Angeboten",
     "tendering.leveling.imputed_median_one": "Ergänzt: Preis aus 1 anderen Angebot",
     "tendering.leveling.imputed_reference": "Ergänzt: Kalkulationspreis",
     "tendering.leveling.imputed_none": "Ergänzt: kein Preis verfügbar",

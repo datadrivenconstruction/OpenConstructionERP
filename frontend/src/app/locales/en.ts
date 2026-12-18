@@ -40933,7 +40933,7 @@ const resource = {
     "tendering.leveling.title": "Bid Leveling",
     "tendering.leveling.total_leveled": "TOTAL LEVELED",
     "tendering.leveling.subtitle_median": "Normalize competing bids onto the reference BOQ. A line a bidder left unpriced is filled with the median rate the other bids gave that line (else the estimate rate), so a short quote cannot win on price.",
-    "tendering.leveling.imputed_median": "Imputed: median of {{count}} bids",
+    "tendering.leveling.imputed_median_other": "Imputed: median of {{count}} bids",
     "tendering.leveling.imputed_median_one": "Imputed: rate of 1 other bid",
     "tendering.leveling.imputed_reference": "Imputed: estimate rate",
     "tendering.leveling.imputed_none": "Imputed: no rate to use",

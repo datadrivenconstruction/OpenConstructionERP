@@ -2653,5 +2653,15 @@
     "en_value": "CO2e (t)",
     "note": "gas-equivalent symbol with an SI mass unit in brackets, written the same way in every locale we ship, the same shape as about.third_party_size ({{kb}} kB)",
     "reason_category": "abbreviation"
+  },
+  "takeoff_ai.units_imperial": {
+    "en_value": "SF / LF / CY / EA",
+    "note": "US trade abbreviations for imperial takeoff units (square foot, linear foot, cubic yard, each); kept as printed on US drawings",
+    "reason_category": "abbreviation"
+  },
+  "takeoff_notes.boq": {
+    "en_value": "BOQ",
+    "note": "bill of quantities abbreviation; these locales use BOQ as their own term throughout the bundle, others carry their national abbreviation",
+    "reason_category": "abbreviation"
   }
 }

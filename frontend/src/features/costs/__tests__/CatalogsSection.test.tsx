@@ -4,6 +4,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { CatalogsSection } from '../CatalogsSection';
 
 vi.mock('../api', () => ({
@@ -46,9 +47,9 @@ function renderSection(props = {}) {
   });
   const defaults = { selectedId: '', onSelect: () => undefined };
   return render(
-    <QueryClientProvider client={client}>
+    <MemoryRouter><QueryClientProvider client={client}>
       <CatalogsSection {...defaults} {...props} />
-    </QueryClientProvider>,
+    </QueryClientProvider></MemoryRouter>,
   );
 }
 
@@ -98,9 +99,9 @@ describe('CatalogsSection', () => {
     // Re-render with the catalog selected - clicking again clears the filter.
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     rerender(
-      <QueryClientProvider client={client}>
+      <MemoryRouter><QueryClientProvider client={client}>
         <CatalogsSection selectedId="cat-001" onSelect={onSelect} />
-      </QueryClientProvider>,
+      </QueryClientProvider></MemoryRouter>,
     );
     await waitFor(() => {
       expect(screen.getByText('My price book 2026')).toBeInTheDocument();

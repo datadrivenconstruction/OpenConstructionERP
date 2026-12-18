@@ -218,6 +218,15 @@ AFFECTIVE_TERMS: tuple[str, ...] = (
 #: that is not here fails, which is the point.
 CLEARED_BY_READING: dict[tuple[str, str, str], str] = {
     (
+        "backend/app/modules/takeoff/scale_vision.py",
+        "_fn",
+        "system",
+    ): (
+        "The closure's only caller is read_page_scale in takeoff/scale_vision.py, which passes the fixed "
+        "SYSTEM constant (one sentence naming the scale-reading task). The sheet image travels in "
+        "the image argument, never in system."
+    ),
+    (
         "backend/app/modules/design/brief_api.py",
         "complete",
         "system",

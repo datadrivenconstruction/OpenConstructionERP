@@ -239,7 +239,10 @@ export function ScaleSuggestion({ analysis, onApply, onCheckDimension, onCalibra
                         className="rounded border border-border px-2 py-0.5 font-medium tabular-nums hover:bg-surface-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue"
                         onClick={() => apply(c)}
                       >
-                        <ChoiceLabel choice={c} system={measurementSystem} />
+                        {scaleChoiceLabel(c, measurementSystem).primary}
+                        {scaleChoiceLabel(c, measurementSystem).ratio && (
+                          <span className="ml-1 text-2xs font-normal text-content-tertiary">{scaleChoiceLabel(c, measurementSystem).ratio}</span>
+                        )}
                       </button>
                       <KindChips kinds={c.kinds} />
                     </li>

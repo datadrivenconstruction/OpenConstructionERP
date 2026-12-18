@@ -468,6 +468,9 @@ class _MeasRepo:
         for k, v in f.items():
             setattr(self.rows[mid], k, v)
 
+    async def delete_open_proposals(self, _document_id: str, _page: int, *, source: str) -> int:
+        return 0
+
 
 class _Svc(AiPipelineService):
     async def _db_rows(self) -> list[Any]:

@@ -467,12 +467,12 @@ exports[`Visual Regression - ConfirmDialog > renders danger variant (open) 1`] =
           >
             Delete Project
           </h2>
-          <p
+          <div
             class="mt-1 text-sm text-content-secondary leading-snug"
             id="confirm-dialog-message"
           >
             Are you sure? This action cannot be undone.
-          </p>
+          </div>
         </div>
       </div>
       <div
@@ -562,12 +562,12 @@ exports[`Visual Regression - ConfirmDialog > renders loading state 1`] = `
           >
             Deleting...
           </h2>
-          <p
+          <div
             class="mt-1 text-sm text-content-secondary leading-snug"
             id="confirm-dialog-message"
           >
             Please wait while the item is being deleted.
-          </p>
+          </div>
         </div>
       </div>
       <div
@@ -665,12 +665,12 @@ exports[`Visual Regression - ConfirmDialog > renders warning variant (open) 1`] 
           >
             Discard Changes
           </h2>
-          <p
+          <div
             class="mt-1 text-sm text-content-secondary leading-snug"
             id="confirm-dialog-message"
           >
             You have unsaved changes. Do you want to discard them?
-          </p>
+          </div>
         </div>
       </div>
       <div
