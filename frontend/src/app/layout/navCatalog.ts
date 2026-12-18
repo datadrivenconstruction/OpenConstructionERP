@@ -41,7 +41,8 @@ import {
   Sparkles,
   MapPin,
   MessageSquare,
-  FileEdit,
+  FileDiff,
+  BotMessageSquare,
   Replace,
   ShieldAlert,
   ClipboardCheck,
@@ -682,7 +683,7 @@ export const navGroups: NavGroup[] = [
         defaultHelp: 'The estimate behind the contract rates, sealed and fingerprinted; price changes from it.',
       },
       { labelKey: 'moc.title', to: '/moc', icon: Replace, advancedOnly: true },
-      { labelKey: 'nav.change_orders', to: '/changeorders', icon: FileEdit, advancedOnly: true },
+      { labelKey: 'nav.change_orders', to: '/changeorders', icon: FileDiff, advancedOnly: true },
       { labelKey: 'nav.change_intelligence', to: '/change-intelligence', icon: BrainCircuit, advancedOnly: true },
       { labelKey: 'nav.claims_evidence', to: '/claims-evidence', icon: ShieldCheck, advancedOnly: true },
       { labelKey: 'nav.value', to: '/value', icon: TrendingUp, advancedOnly: true },
@@ -1075,7 +1076,7 @@ export const navGroups: NavGroup[] = [
       { labelKey: 'document_agent.title', defaultLabel: 'Document agent', to: '/ai-agents/document', icon: MessageSquare, moduleKey: 'doc_assistant' },
       { labelKey: 'nav.project_skills', defaultLabel: 'Project Skills', to: '/project-skills', icon: BookCheck, moduleKey: 'project_skills' },
       { labelKey: 'nav.ai_advisor', to: '/advisor', icon: MessageSquare },
-      { labelKey: 'nav.erp_chat', to: '/chat', icon: MessageSquare },
+      { labelKey: 'nav.erp_chat', to: '/chat', icon: BotMessageSquare },
       { labelKey: 'nav.pipelines', to: '/pipelines', icon: GitBranch, moduleKey: 'pipelines', advancedOnly: true, badge: 'BETA' },
       // The register of modules built on this instance. Readable by anyone, so
       // no role gate here: the build and remove controls on the page are what

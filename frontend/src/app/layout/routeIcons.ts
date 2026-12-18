@@ -80,7 +80,8 @@ import {
   Replace,
   ShoppingCart,
   Package,
-  FileEdit,
+  FileDiff,
+  BotMessageSquare,
   BookOpen,
   Wrench,
   Timer,
@@ -237,7 +238,7 @@ const EXTRA_ROUTE_ICONS: Record<string, LucideIcon> = {
   '/moc': Replace,
   '/supplier-catalogs': ShoppingCart,
   '/procurement': Package,
-  '/changeorders': FileEdit,
+  '/changeorders': FileDiff,
   // ── 10. Field Operations ──────────────────────────────────────────
   '/daily-diary': BookOpen,
   '/field-reports': ClipboardList,
@@ -310,7 +311,7 @@ const EXTRA_ROUTE_ICONS: Record<string, LucideIcon> = {
   '/ai-agents/rules': Bot,
   '/project-skills': BookCheck,
   '/advisor': MessageSquare,
-  '/chat': MessageSquare,
+  '/chat': BotMessageSquare,
   '/teams': ShieldCheck,
   '/pipelines': GitBranch,
   // ── Admin grid (bottom of sidebar) ────────────────────────────────
