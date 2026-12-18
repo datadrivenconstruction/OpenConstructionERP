@@ -191,7 +191,7 @@ import { drawGhostShapes, ghostKey, hitGhostShape } from '@/features/erp-chat/Do
 import { useFloatingChatStore } from '@/features/erp-chat/useFloatingChat';
 import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
 import { RegionSelectOverlay } from '@/features/erp-chat/DocumentChat/RegionSelectOverlay';
-import { decimatePolygon, useChatRegionStore, type Point2, type RegionMode } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
+import { decimatePolygon, storeRegionHost, useChatRegionStore, type Point2, type RegionMode } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
 import { clientPolygonToPage, countMeasurementsInRegion, pdfRegionShape, regionAreaM2 } from './data/region-select';
 import { pdfChatState } from './pdfChatState';
 import {
@@ -3579,13 +3579,7 @@ export default function TakeoffViewerModule({
 
   // Chat area selection: the person drags a rectangle or a loop over the page and the chat answers about that part.
   const chatRegionArmed = useChatRegionStore((st) => st.armed);
-  const chatRegionHost = useMemo(
-    () => ({
-      arm: (mode: RegionMode) => useChatRegionStore.getState().arm(mode),
-      cancel: () => useChatRegionStore.getState().cancel(),
-    }),
-    [],
-  );
+  const chatRegionHost = storeRegionHost;
   const finishChatRegion = useCallback(
     (clientPts: Point2[], mode: RegionMode) => {
       const rect = overlayRef.current?.getBoundingClientRect();
@@ -11642,7 +11636,17 @@ export default function TakeoffViewerModule({
               document={{ kind: 'pdf', id: documentId, page: currentPage, title: fileName ?? undefined }}
               open={showChat}
               onOpenChange={setShowChat}
-              getState={() => pdfChatState({ page: currentPage, pageCount: totalPages, measurements, isCalibrated, unit: scale.unitLabel })}
+              getState={() =>
+                pdfChatState({
+                  page: currentPage,
+                  pageCount: totalPages,
+                  measurements,
+                  isCalibrated,
+                  unit: scale.unitLabel,
+                  scaleLabel: isCalibrated ? formatScaleRatio(scale, measurementSystem) : null,
+                  displayUnits: measurementSystem,
+                })
+              }
               regionHost={chatRegionHost}
             />
           )}

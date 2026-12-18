@@ -71,9 +71,11 @@ class ChatDocumentContext(BaseModel):
 
 
 #: A selected region: kinds, coordinate spaces and caps (polygon points, snapshot size, text).
-REGION_KINDS: tuple[str, ...] = ("pdf", "dwg", "screen")
-REGION_SPACES: dict[str, str] = {"pdf": "pdf_pt", "dwg": "dwg_world", "screen": "css_px"}
+REGION_KINDS: tuple[str, ...] = ("pdf", "dwg", "bim", "screen")
+#: A BIM region is drawn on the screen; what it means is the element set picked in the viewer.
+REGION_SPACES: dict[str, str] = {"pdf": "pdf_pt", "dwg": "dwg_world", "bim": "css_px", "screen": "css_px"}
 MAX_REGION_POINTS = 200
+MAX_REGION_ELEMENTS = 5000
 MAX_SNAPSHOT_B64 = 820_000  # about 600 KB of image
 MAX_REGION_TEXT = 4000
 _B64 = re.compile(r"[A-Za-z0-9+/=]+")
@@ -95,6 +97,8 @@ class ChatRegion(BaseModel):
     snapshot_png: str | None = None
     snapshot_mime: Literal["image/png", "image/jpeg"] = "image/png"
     text: str | None = None
+    #: BIM elements inside the region, as the viewer picked them; capped, duplicates dropped.
+    element_ids: list[str] | None = None
 
     @field_validator("kind")
     @classmethod
@@ -146,10 +150,21 @@ class ChatRegion(BaseModel):
     def _cut_text(cls, value: Any) -> str | None:
         return value.strip()[:MAX_REGION_TEXT] or None if isinstance(value, str) else None
 
+    @field_validator("element_ids", mode="before")
+    @classmethod
+    def _cap_elements(cls, value: Any) -> list[str] | None:
+        if not isinstance(value, list):
+            return None
+        ids = [v.strip() for v in value if isinstance(v, str) and 0 < len(v.strip()) <= MAX_DOCUMENT_ID_LENGTH]
+        return list(dict.fromkeys(ids))[:MAX_REGION_ELEMENTS] or None
+
     def model_post_init(self, _ctx: Any) -> None:
         # The space follows the kind; a mismatch would make every coordinate wrong.
         if REGION_SPACES[self.kind] != self.space:
             raise ValueError("region space does not match its kind")
+        # A BIM region is its element set; without one there is nothing to answer about.
+        if self.kind == "bim" and not self.element_ids:
+            raise ValueError("a model region needs its elements")
 
 
 def page_state(value: Any) -> dict[str, Any]:

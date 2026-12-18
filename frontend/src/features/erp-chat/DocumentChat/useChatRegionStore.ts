@@ -33,6 +33,18 @@ export const useChatRegionStore = create<ChatRegionState>((set) => ({
   clear: () => set({ region: null, chip: null, armed: null }),
 }));
 
+/**
+ * The selection API a viewer plugs in: pass this as `regionHost` to
+ * `DocumentChatPanel`, render `RegionSelectOverlay` over the drawing while
+ * `armed` is set, and turn the finished gesture into a `ChatRegion` in the
+ * viewer's own coordinates with `setRegion(region, chip)`. A page without a
+ * host gets the whole-window screen selection instead.
+ */
+export const storeRegionHost = {
+  arm: (mode: RegionMode): void => useChatRegionStore.getState().arm(mode),
+  cancel: (): void => useChatRegionStore.getState().cancel(),
+};
+
 /** Evenly thin a polygon to at most `max` points, keeping the first and the last. */
 export function decimatePolygon<P extends Point2>(points: P[], max = 200): P[] {
   if (points.length <= max) return points;

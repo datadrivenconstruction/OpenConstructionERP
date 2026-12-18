@@ -138,6 +138,8 @@ import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { storeRegionHost } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
+import { bimChatState, useBimChatRegion } from './bimChatRegion';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useBIMLinkSelectionStore } from '@/stores/useBIMLinkSelectionStore';
 import { useBIMUploadStore, type BIMUploadJob } from '@/stores/useBIMUploadStore';
@@ -165,7 +167,7 @@ import { QuantityRuleOfferBanner } from './QuantityRuleOfferBanner';
 import { QuantityWarningBanner } from './QuantityWarningBanner';
 import { useDwgUploadStore } from '@/stores/useDwgUploadStore';
 import { fetchProjectList } from '@/shared/lib/projectList';
-import { getNumberLocale } from '@/stores/usePreferencesStore';
+import { getNumberLocale, usePreferencesStore } from '@/stores/usePreferencesStore';
 import {
   fetchBIMModels,
   fetchBIMModel,
@@ -3132,6 +3134,10 @@ export function BIMPage() {
     useFloatingChatStore.getState().seedPrompt(buildElementQuestion(element));
   }, []);
 
+  // Chat area selection over the model: the chat answers about the picked elements only.
+  const chatRegion = useBimChatRegion(activeModelId, elements);
+  const measurementSystem = usePreferencesStore((s) => s.measurementSystem);
+
   // Link a saved group to a BOQ position - looks up every member element
   // by id from the current `elements` list and opens AddToBOQModal with
   // the resolved subset.  If some member ids aren't in the loaded element
@@ -4267,7 +4273,8 @@ export function BIMPage() {
             selectedElementIds={selectedElementIds}
             onElementSelect={handleElementSelect}
             onSelectionChange={handleViewerSelectionChange}
-            highlightedIds={highlightedBIMElementIds.length > 0 ? highlightedBIMElementIds : null}
+            highlightedIds={chatRegion.regionIds ?? (highlightedBIMElementIds.length > 0 ? highlightedBIMElementIds : null)}
+            regionSelect={chatRegion.regionSelect}
             elements={elements}
             isLoading={elementsQuery.isLoading}
             error={elementsQuery.error ? t('bim.error_load_elements', { defaultValue: 'Failed to load model elements. Check the server connection.' }) : null}
@@ -4596,6 +4603,14 @@ export function BIMPage() {
           }}
           floating
           defaultOpen={false}
+          getState={() =>
+            bimChatState({
+              elementsLoaded: elements.length,
+              selected: multiSelectedIds.length || (selectedElementId ? 1 : 0),
+              displayUnits: measurementSystem,
+            })
+          }
+          regionHost={storeRegionHost}
         />
       )}
     </div>

@@ -14,6 +14,8 @@ import { useTranslation } from 'react-i18next';
 import { disciplineLabel } from '@/shared/lib/disciplineLabel';
 import { placeholderFromConverterWithoutMesh } from '@/shared/lib/placeholderGeometry';
 import { MatchSuggestionsPanel } from '@/features/match';
+import { RegionSelectOverlay } from '@/features/erp-chat/DocumentChat/RegionSelectOverlay';
+import { outlineOf, type Point2, type RegionMode } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
 import clsx from 'clsx';
 import {
   Home,
@@ -187,6 +189,14 @@ export interface BIMViewerProps {
    *  parent can drive the viewer directly - e.g. build a BCF capture bridge
    *  that snapshots the camera and canvas. */
   onSceneReady?: (scene: SceneManager | null) => void;
+  /** Draw an area over the model and hand back the elements inside it (chat area
+   *  selection). Null or absent while nothing is being selected. */
+  regionSelect?: {
+    mode: RegionMode;
+    /** Ids whose screen centre is inside the outline, and the outline in canvas px. */
+    onDone: (ids: string[], outline: Point2[]) => void;
+    onCancel: () => void;
+  } | null;
   /** Project WGS84 anchor. When present, a "locate me" control appears that
    *  drops a device-GPS pin into the model relative to this point. */
   geoAnchor?: { lat: number; lon: number } | null;
@@ -782,6 +792,7 @@ function BIMViewerInner({
   onSelectionChange,
   onElementHover,
   onSceneReady,
+  regionSelect = null,
   geoAnchor = null,
   metresToModelUnits = 1,
   viewMode: _viewMode = 'default',
@@ -3585,6 +3596,18 @@ function BIMViewerInner({
           defaultValue: '3D BIM model viewer - use mouse or touch to orbit, zoom, and pan',
         })}
       />
+      {regionSelect && (
+        <RegionSelectOverlay
+          mode={regionSelect.mode}
+          onCancel={regionSelect.onCancel}
+          onDone={(points, mode) => {
+            const r = canvasRef.current?.getBoundingClientRect();
+            const local = points.map((p) => ({ x: p.x - (r?.left ?? 0), y: p.y - (r?.top ?? 0) }));
+            const outline = outlineOf(local, mode);
+            regionSelect.onDone(selectionMgrRef.current?.pickIdsInOutline(outline) ?? [], outline);
+          }}
+        />
+      )}
 
       {/* WebGL-unavailable fallback. The WebGLRenderer constructor threw, so
           there is no 3D scene to show. Rather than letting that throw crash

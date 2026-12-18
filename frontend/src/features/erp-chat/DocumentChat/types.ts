@@ -75,8 +75,8 @@ export interface PreviewShape {
 
 /** A part of the screen or document the next chat turn is about; sent as `client_context.region`. */
 export interface ChatRegion {
-  kind: 'pdf' | 'dwg' | 'screen';
-  /** Takeoff PDF document id or DWG drawing id. */
+  kind: 'pdf' | 'dwg' | 'bim' | 'screen';
+  /** Takeoff PDF document id, DWG drawing id or BIM model id. */
   doc_id?: string;
   /** PDF page, 1-based. */
   page?: number;
@@ -90,4 +90,6 @@ export interface ChatRegion {
   snapshot_mime?: 'image/png' | 'image/jpeg';
   /** DOM text under a screen region. */
   text?: string;
+  /** BIM elements inside the region (at most 5000); `bbox` is then the drawn box in CSS px. */
+  element_ids?: string[];
 }

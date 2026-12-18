@@ -492,14 +492,29 @@ class _DrawSpec(ActionSpec):
         if doc is None:
             raise ActionNotFoundError(code="document_not_found")
         page = int(payload["page"])
-        factor = payload.get("metres_per_unit")
+        # The page's scale now, not at proposal time: a page calibrated after the proposal measures right,
+        # and a length or area on a page that still has no scale would be a guess, so it is refused.
+        ppm = px_per_metre(page_scale_of(doc, page))
+        if ppm is None and any(s.get("type") != "count" for s in kept):
+            raise ActionValidationError(code="draw_needs_scale")
         service = TakeoffService(ctx.session)
         stored = await service._persist_proposals(
             doc,
             page,
-            [{**s, "metadata": {"chat_action": str(action.id), "source": s.get("source")}} for s in kept],
+            [
+                {
+                    **s,
+                    "metadata": {
+                        "chat_action": str(action.id),
+                        "source": s.get("source"),
+                        # As a hand-drawn row on a calibrated page, so a reload restores the page scale from it.
+                        "scale_calibrated": ppm is not None,
+                    },
+                }
+                for s in kept
+            ],
             detector="document_chat",
-            scale_pixels_per_unit=(1.0 / factor) if factor else None,
+            scale_pixels_per_unit=ppm,
             user_id=str(ctx.user_id),
         )
         ids: list[str] = []
@@ -508,10 +523,15 @@ class _DrawSpec(ActionSpec):
             await service.review_measurement(
                 measurement_id, action="accept", note=f"chat action {action.id}", user_id=str(ctx.user_id)
             )
+            extra: dict[str, Any] = {}
             if payload.get("label"):
-                await service.measurement_repo.update_fields(
-                    measurement_id, group_name=payload["label"], annotation=payload["label"]
-                )
+                extra.update(group_name=payload["label"], annotation=payload["label"])
+            if item.get("type") == "polyline":
+                # The hand-drawn polyline keeps its length in ``perimeter`` too.
+                row = await service.measurement_repo.get_by_id(measurement_id)
+                extra["perimeter"] = row.measurement_value if row is not None else None
+            if extra:
+                await service.measurement_repo.update_fields(measurement_id, **extra)
             if payload.get("boq_position_id"):
                 await service.link_measurement_to_boq(measurement_id, payload["boq_position_id"])
             ids.append(str(measurement_id))

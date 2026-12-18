@@ -68,6 +68,24 @@ def element_quantity(quantities: Any, kind: str) -> Decimal | None:
     return Decimal(str(value)) if value is not None else None
 
 
+def region_scope(args: dict[str, Any], model_id: uuid.UUID) -> list[uuid.UUID] | None:
+    """Element ids a BIM region of this model limits the sum to, or ``None`` for the whole model.
+
+    The person's region (``_region``, added by the server) wins; a stored payload carries the
+    same set as ``scope_element_ids``.
+    """
+    raw: Any = None
+    region = args.get("_region")
+    if isinstance(region, dict) and region.get("kind") == "bim" and str(region.get("doc_id")) == str(model_id):
+        raw = region.get("element_ids")
+    elif isinstance(args.get("scope_element_ids"), list):
+        raw = args["scope_element_ids"]
+    if not isinstance(raw, list):
+        return None
+    out = [u for u in (coerce_uuid(v) for v in raw[:MAX_ELEMENTS]) if u is not None]
+    return out or None
+
+
 class BIMSumToBOQSpec(ActionSpec):
     """Propose one BOQ line holding the summed quantity of filtered BIM elements, linked to them."""
 
@@ -115,6 +133,9 @@ class BIMSumToBOQSpec(ActionSpec):
         errors.raise_if_any()
 
         stmt = select(BIMElement.id, BIMElement.quantities).where(BIMElement.model_id == model.id)
+        scope = region_scope(args, model.id)
+        if scope is not None:
+            stmt = stmt.where(BIMElement.id.in_(scope))
         if element_type:
             stmt = stmt.where(BIMElement.element_type.ilike(f"%{element_type}%"))
         if storey:
@@ -168,6 +189,8 @@ class BIMSumToBOQSpec(ActionSpec):
             "storey": storey,
             "quantity_kind": kind,
             "element_ids": ids,
+            # Kept so apply, which rebuilds from this payload, sums the same selected elements.
+            "scope_element_ids": [str(i) for i in scope] if scope is not None else None,
             "quantity": decimal_str(total),
             "unit": unit,
             "description": description,

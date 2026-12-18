@@ -31,6 +31,10 @@ export function readDwgChatOpen(): boolean {
 /** What the DWG takeoff shows right now, for the global chat: units, layers, selection, measurements. */
 export function dwgChatState(opts: {
   units: string | null | undefined;
+  /** Metres per drawing unit the viewer measures with (scale denominator times the unit factor). */
+  metresPerUnit?: number;
+  /** Measurement system of the values on screen. */
+  displayUnits?: 'metric' | 'imperial';
   layers: readonly string[];
   visibleLayers: ReadonlySet<string>;
   selected: readonly { type: string; layer: string }[];
@@ -40,6 +44,8 @@ export function dwgChatState(opts: {
   const hidden = opts.layers.filter((name) => opts.visibleLayers.size > 0 && !opts.visibleLayers.has(name));
   return {
     units: opts.units ?? 'unknown',
+    ...(opts.metresPerUnit && Number.isFinite(opts.metresPerUnit) ? { metres_per_unit: opts.metresPerUnit } : {}),
+    ...(opts.displayUnits ? { display_units: opts.displayUnits } : {}),
     layers_total: opts.layers.length,
     layers_hidden: hidden,
     selected_count: opts.selected.length,

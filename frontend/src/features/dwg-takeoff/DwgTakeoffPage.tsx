@@ -156,6 +156,7 @@ import {
   outlineOf,
   polygonArea,
   useChatRegionStore,
+  storeRegionHost,
   type RegionMode,
 } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
 import { formatQuantity as formatDisplayQuantity } from '@/features/takeoff/lib/takeoff-display-units';
@@ -2057,13 +2058,7 @@ export function DwgTakeoffPage() {
   // Entities filtered by both layer AND name visibility
   // Chat area selection: the person drags a rectangle or a loop on the drawing and the chat answers about that part.
   const chatRegionArmed = useChatRegionStore((st) => st.armed);
-  const chatRegionHost = useMemo(
-    () => ({
-      arm: (mode: RegionMode) => useChatRegionStore.getState().arm(mode),
-      cancel: () => useChatRegionStore.getState().cancel(),
-    }),
-    [],
-  );
+  const chatRegionHost = storeRegionHost;
   const cancelChatRegion = useCallback(() => useChatRegionStore.getState().cancel(), []);
   // A region belongs to one drawing.
   useEffect(() => {
@@ -5164,6 +5159,8 @@ export function DwgTakeoffPage() {
             getState={() =>
               dwgChatState({
                 units: knownUnits,
+                metresPerUnit: effectiveScale,
+                displayUnits: measurementSystem,
                 layers: layers.map((l) => l.name),
                 visibleLayers,
                 selected: selectedEntities,

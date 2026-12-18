@@ -84,6 +84,9 @@ import {
 } from './reviewFilters';
 import { buildReviewMinutesHtml, type ReviewDecision } from './reviewMinutes';
 import { useModelViewerData } from './useModelViewerData';
+import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { storeRegionHost } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
+import { useBimChatRegion } from './bimChatRegion';
 
 interface RawUser {
   id: string;
@@ -235,6 +238,9 @@ function ModelReviewInner({ projectId }: { projectId: string }) {
     sceneRef.current = scene;
     setSceneReady(!!scene);
   }, []);
+
+  // The global chat on this page is about the open model, or the part of it the person selects.
+  const chatRegion = useBimChatRegion(activeModelId, elements);
 
   // "Ask AI about this element" - seed the shared assistant with a full
   // element-context prompt. Same behaviour as on the main BIM page.
@@ -739,6 +745,8 @@ function ModelReviewInner({ projectId }: { projectId: string }) {
               onSelectionChange={handleSelectionChange}
               onSceneReady={handleSceneReady}
               onAskAiAboutElement={handleAskAiAboutElement}
+              highlightedIds={chatRegion.regionIds}
+              regionSelect={chatRegion.regionSelect}
               className="h-full"
             />
           ) : (
@@ -770,6 +778,13 @@ function ModelReviewInner({ projectId }: { projectId: string }) {
             </div>
           )}
         </div>
+
+        {activeModelId && (
+          <DocumentChatPanel
+            document={{ kind: 'bim', id: activeModelId, title: activeModel?.name || undefined }}
+            regionHost={storeRegionHost}
+          />
+        )}
 
         {issuesOpen && (
           <div className="flex w-[380px] shrink-0 flex-col border-s border-border-light bg-surface-primary min-h-0 overflow-hidden">
