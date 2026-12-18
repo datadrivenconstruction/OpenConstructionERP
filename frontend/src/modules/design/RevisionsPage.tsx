@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { Boxes, FolderOpen, GitCompare } from 'lucide-react';
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, PageHeader, Skeleton } from '@/shared/ui';
 import { BIMViewer, type BIMElementData } from '@/shared/ui/BIMViewer';
+import { useModelChat } from '@/features/bim/bimChatRegion';
 import { useModelViewerData } from '@/features/bim/useModelViewerData';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
@@ -80,6 +81,7 @@ function Revisions({ projectId }: { projectId: string }) {
   const latestWithModel = revisions.filter(hasModel).sort((a, b) => b.number - a.number)[0] ?? null;
 
   const viewer = useModelViewerData(projectId, modelId);
+  const modelChat = useModelChat(modelId, shown ? `#${shown.number}` : undefined, viewer.elements, selected ? 1 : 0);
   const { cmp, failed } = useRevisionCompare(comparing ? base : null, comparing ? head : null);
   const overlay = useMemo(() => (cmp ? overlayFor(cmp, side) : null), [cmp, side]);
 
@@ -196,6 +198,7 @@ function Revisions({ projectId }: { projectId: string }) {
                   isLoading={viewer.isLoadingElements}
                   glbUpAxis={upAxis(shown)}
                   diffChangeByStableId={overlay}
+                  {...modelChat}
                   onSceneReady={iso.onSceneReady}
                   onGeometryLoaded={iso.onGeometryLoaded}
                   onSelectionChange={(_ids, els) => setSelected(els[0] ?? null)}

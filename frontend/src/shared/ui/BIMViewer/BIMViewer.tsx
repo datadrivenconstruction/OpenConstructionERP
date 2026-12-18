@@ -2161,6 +2161,11 @@ function BIMViewerInner({
   const fourDHighlight = in4d ? highlightedIds : undefined;
   const fourDClash = in4d ? clashHighlightIds : undefined;
 
+  // A model comparison and the zone status are the point of their page: repaint
+  // them under a highlight, which drops every colour override.
+  const tintedHighlight =
+    colorByMode === 'zone_status' || (diffChangeByStableId && diffChangeByStableId.size > 0) ? highlightedIds : undefined;
+
   // Apply color-by mode when it changes.
   // Field-based modes use the existing hash-to-hue palette via colorBy().
   // Compliance modes use a fixed red/amber/green palette via colorByDirect()
@@ -2195,6 +2200,7 @@ function BIMViewerInner({
             return change === 'added' || change === 'modified' ? 1 : 0.35;
           },
         );
+        if (tintedHighlight?.length) mgr.paintHighlight(tintedHighlight);
       });
       return;
     }
@@ -2348,6 +2354,7 @@ function BIMViewerInner({
           (el) => (colours[el.id] ? new THREE.Color(colours[el.id]) : null),
           (el) => (colours[el.id] ? 1 : NO_LINK_OPACITY),
         );
+        if (tintedHighlight?.length) mgr.paintHighlight(tintedHighlight);
       });
     } else if (colorByMode === 'install_status') {
       // Install-status overlay - a discrete green / amber / grey bucket per
@@ -2398,6 +2405,7 @@ function BIMViewerInner({
     fourDGeometry,
     fourDHighlight,
     fourDClash,
+    tintedHighlight,
     fourDLooks,
   ]);
 

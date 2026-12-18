@@ -6,6 +6,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { BIMViewer } from '@/shared/ui/BIMViewer';
+import { useModelChat } from '@/features/bim/bimChatRegion';
 import { useModelViewerData } from '@/features/bim/useModelViewerData';
 import { tr } from './BriefFields';
 import { upAxis, type RevisionView } from './data/revisions';
@@ -18,6 +19,7 @@ export function TipModel({ projectId, revision, onSelect }: {
 }) {
   const { t } = useTranslation();
   const viewer = useModelViewerData(projectId, revision.bim_model_id);
+  const modelChat = useModelChat(revision.bim_model_id, `#${revision.number}`, viewer.elements);
   const iso = useIsoFrame();
   useQuietViewer();
   return (
@@ -31,7 +33,7 @@ export function TipModel({ projectId, revision, onSelect }: {
           const el = els[0];
           onSelect(el ? { element_key: el.stable_id ?? el.id, ifc_class: el.element_type ?? 'IfcBuildingElementProxy' } : null);
         }}
-        className="h-full" />
+        {...modelChat} className="h-full" />
       <span data-testid="tip-label" className="pointer-events-none absolute bottom-2 left-2 rounded bg-surface-primary/85 px-2 py-1 text-xs text-content-secondary">
         {tr(t, 'design.revisions.number', { number: revision.number })} · {tr(t, `design.revisions.status.${revision.status}`)}
       </span>

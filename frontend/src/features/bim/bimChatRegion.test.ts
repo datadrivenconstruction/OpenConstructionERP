@@ -2,12 +2,13 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useChatPageContextStore } from '@/features/erp-chat/chatPageContext';
 import { imageSlice } from '@/features/erp-chat/DocumentChat/ScreenRegion';
 import { storeRegionHost, useChatRegionStore } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
 import { dwgChatState } from '@/features/dwg-takeoff/lib/dwgChatDock';
 import { pdfChatState } from '@/modules/pdf-takeoff/pdfChatState';
 import type { BIMElementData } from '@/shared/ui/BIMViewer';
-import { bimChatRegion, bimRegionQuantities, MAX_REGION_ELEMENTS, useBimChatRegion } from './bimChatRegion';
+import { bimChatRegion, bimRegionQuantities, MAX_REGION_ELEMENTS, useBimChatRegion, useModelChat } from './bimChatRegion';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -99,5 +100,25 @@ describe('image snapshot', () => {
     const slice = imageSlice(box, { w: 400, h: 200 }, true, { x0: 0, y0: 0, x1: 100, y1: 100 });
     expect(slice).toEqual({ sx: 0, sy: 0, sw: 200, sh: 100, x0: 0, y0: 50, x1: 100, y1: 100 });
     expect(imageSlice(box, { w: 400, h: 200 }, true, { x0: 0, y0: 0, x1: 100, y1: 40 })).toBeNull();
+  });
+});
+
+describe('a focused page with a model (zones, design revisions)', () => {
+  it('binds the chat to the model, arms through the shared host and highlights the picked elements', () => {
+    const { result, unmount } = renderHook(() => useModelChat('m1', '#3', ELEMENTS, 2));
+    const context = useChatPageContextStore.getState().context!;
+    expect(context).toMatchObject({ module: 'bim', document: { kind: 'bim', id: 'm1' } });
+    expect(context.getState?.()).toMatchObject({ elements_loaded: 3, selected_count: 2 });
+    act(() => context.regionHost?.arm('rect'));
+    act(() => result.current.regionSelect?.onDone(['w1'], BOX));
+    expect(result.current.highlightedIds).toEqual(['w1']);
+    expect(useChatRegionStore.getState().region).toMatchObject({ kind: 'bim', doc_id: 'm1', element_ids: ['w1'] });
+    unmount();
+    expect(useChatPageContextStore.getState().context).toBeNull();
+  });
+
+  it('registers nothing without a model', () => {
+    renderHook(() => useModelChat(null, undefined, []));
+    expect(useChatPageContextStore.getState().context).toBeNull();
   });
 });
