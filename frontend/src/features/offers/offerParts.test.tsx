@@ -190,7 +190,7 @@ describe('draft watermark path', () => {
     expect(screen.getByText(/watermark disappears/)).toBeTruthy();
     expect(onConfirm).not.toHaveBeenCalled();
     const buttons = screen.getAllByRole('button', { name: 'Issue offer' });
-    fireEvent.click(buttons[buttons.length - 1]);
+    fireEvent.click(buttons[buttons.length - 1]!);
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 });
