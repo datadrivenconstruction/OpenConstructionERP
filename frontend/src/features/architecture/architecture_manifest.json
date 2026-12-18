@@ -11562,6 +11562,11 @@
               "description": "Section of the BOQ the position goes into; omitted = end of the BOQ, outside any section"
             },
             {
+              "name": "after_position_id",
+              "type": "UUID | None",
+              "description": "Position of that section the new one is placed after; omitted = end of the section"
+            },
+            {
               "name": "parameter_values",
               "type": "dict[str, float]"
             }
@@ -30438,6 +30443,7 @@
         "importers/onlv.py",
         "importers/xpwe.py",
         "layouts.py",
+        "link_quantity.py",
         "manifest.py",
         "markup_rule_inputs.py",
         "markup_templates.py",
@@ -73580,6 +73586,12 @@
           "path": "/progress-claims/{claim_id}/{form_slug}/pdf",
           "handler": "export_form_application_pdf",
           "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/progress-claims/{claim_id}/{form_slug}/xlsx",
+          "handler": "export_form_application_xlsx",
+          "request_schema": "None"
         }
       ],
       "schemas": [
@@ -75531,6 +75543,10 @@
               "type": "Decimal18_4"
             },
             {
+              "name": "materials_stored_value",
+              "type": "Decimal18_4"
+            },
+            {
               "name": "assessed_qty",
               "type": "Decimal18_4"
             },
@@ -75561,6 +75577,10 @@
             },
             {
               "name": "cumulative_completed_value",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "materials_stored_value",
               "type": "Decimal18_4 | None"
             },
             {
@@ -76382,6 +76402,127 @@
             {
               "name": "balance_to_finish",
               "type": "Decimal"
+            },
+            {
+              "name": "schedule_of_values_total",
+              "type": "Decimal"
+            },
+            {
+              "name": "schedule_difference",
+              "type": "Decimal"
+            }
+          ]
+        },
+        {
+          "class_name": "PayApplicationChangeRow",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Approved changes of one bucket, additions and deductions apart.",
+          "fields": [
+            {
+              "name": "additions",
+              "type": "Decimal18_4"
+            },
+            {
+              "name": "deductions",
+              "type": "Decimal18_4"
+            }
+          ]
+        },
+        {
+          "class_name": "PayApplicationChangeSummary",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The approved changes behind line 2, by when they were approved.",
+          "fields": [
+            {
+              "name": "previous",
+              "type": "PayApplicationChangeRow"
+            },
+            {
+              "name": "this_period",
+              "type": "PayApplicationChangeRow"
+            },
+            {
+              "name": "later",
+              "type": "PayApplicationChangeRow"
+            },
+            {
+              "name": "undated",
+              "type": "PayApplicationChangeRow"
+            },
+            {
+              "name": "additions_total",
+              "type": "Decimal"
+            },
+            {
+              "name": "deductions_total",
+              "type": "Decimal"
+            },
+            {
+              "name": "net",
+              "type": "Decimal"
+            }
+          ]
+        },
+        {
+          "class_name": "PayApplicationDocument",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Who and what the application is for. An empty string is a blank to fill in.",
+          "fields": [
+            {
+              "name": "country_code",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "project_name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "project_code",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "project_address",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "contract_code",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "contract_title",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "contract_date",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "owner",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "contractor",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "architect",
+              "type": "str",
+              "default": "''"
             }
           ]
         },
@@ -76390,8 +76531,18 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Architect / owner certification block stamped on the application.",
+          "docstring": "Certification recorded on the claim.\n\n``certified_*`` is what certifying the claim records. The architect and\nowner pairs are only present on a claim whose metadata names them.",
           "fields": [
+            {
+              "name": "certified_at",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "certified_by",
+              "type": "str | None",
+              "default": "None"
+            },
             {
               "name": "architect_certified_at",
               "type": "str | None",
@@ -76480,6 +76631,15 @@
             {
               "name": "certification",
               "type": "AIACertification"
+            },
+            {
+              "name": "document",
+              "type": "PayApplicationDocument"
+            },
+            {
+              "name": "change_order_summary",
+              "type": "PayApplicationChangeSummary | None",
+              "default": "None"
             }
           ]
         },
@@ -112964,13 +113124,13 @@
           "method": "GET",
           "path": "/plan/pdf",
           "handler": "daily_plan_pdf",
-          "request_schema": "date | None"
+          "request_schema": "ActiveMarkets"
         },
         {
           "method": "GET",
           "path": "/plan/week/pdf",
           "handler": "weekly_plan_pdf",
-          "request_schema": "date | None"
+          "request_schema": "ActiveMarkets"
         },
         {
           "method": "POST",
@@ -121017,6 +121177,13 @@
           "request_schema": "None"
         },
         {
+          "method": "POST",
+          "path": "/drawings/{drawing_id}/retry/",
+          "handler": "retry_drawing_conversion",
+          "response_model": "DwgDrawingResponse",
+          "request_schema": "None"
+        },
+        {
           "method": "DELETE",
           "path": "/drawings/{drawing_id}",
           "handler": "delete_drawing",
@@ -121149,6 +121316,13 @@
           "path": "/groups/{group_id}",
           "handler": "delete_entity_group",
           "request_schema": "None"
+        },
+        {
+          "method": "POST",
+          "path": "/groups/{group_id}/link-boq/",
+          "handler": "link_entity_group_to_boq",
+          "response_model": "DwgEntityGroupResponse",
+          "request_schema": "GroupBoqLinkRequest"
         },
         {
           "method": "GET",
@@ -121723,6 +121897,28 @@
           ]
         },
         {
+          "class_name": "GroupBoqLinkRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Request body for linking a saved entity group, with its summed quantity, to a BOQ position.",
+          "fields": [
+            {
+              "name": "position_id",
+              "type": "str"
+            },
+            {
+              "name": "quantity",
+              "type": "Decimal"
+            },
+            {
+              "name": "unit",
+              "type": "str",
+              "description": "Unit the summed quantity is measured in"
+            }
+          ]
+        },
+        {
           "class_name": "DwgMeasurementResult",
           "bases": [
             "BaseModel"
@@ -122072,7 +122268,6 @@
         "boq",
         "documents",
         "projects",
-        "takeoff",
         "variations"
       ]
     },
@@ -133803,6 +133998,7 @@
         "actions/bim_sum_to_boq.py",
         "actions/boq_add_markup.py",
         "actions/boq_add_position.py",
+        "actions/boq_add_resources.py",
         "actions/boq_update_position.py",
         "actions/changeorder_draft.py",
         "actions/dwg_count_blocks.py",
@@ -133831,6 +134027,7 @@
         "models.py",
         "permissions.py",
         "prompts.py",
+        "rates.py",
         "regions.py",
         "router.py",
         "schemas.py",
@@ -134411,6 +134608,11 @@
             {
               "name": "text",
               "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "element_ids",
+              "type": "list[str] | None",
               "default": "None"
             }
           ]
@@ -190258,6 +190460,7 @@
         }
       ],
       "import_dependencies": [
+        "boq",
         "documents",
         "file_versions",
         "issue_anchors",
@@ -209504,6 +209707,11 @@
           "path": "/{offer_id}/validate",
           "handler": "validate_offer",
           "response_model": "ValidationOut"
+        },
+        {
+          "method": "GET",
+          "path": "/{offer_id}/markup-preview",
+          "handler": "markup_preview"
         },
         {
           "method": "GET",
@@ -350593,6 +350801,21 @@
               "name": "provis",
               "type": "str",
               "default": "''"
+            },
+            {
+              "name": "section_id",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "section_ordinal",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "section_title",
+              "type": "str",
+              "default": "''"
             }
           ]
         },
@@ -354825,6 +355048,8 @@
       "files": [
         "__init__.py",
         "aia_pdf.py",
+        "aia_wording.py",
+        "aia_xlsx.py",
         "assembly_templates.py",
         "billing_forms.py",
         "config.py",
@@ -365404,10 +365629,10 @@
     },
     {
       "name": "assemblies",
-      "ts_files": 22,
+      "ts_files": 21,
       "css_files": 0,
       "test_files": 7,
-      "total_files": 22
+      "total_files": 21
     },
     {
       "name": "assets",
@@ -365481,10 +365706,10 @@
     },
     {
       "name": "bim",
-      "ts_files": 163,
+      "ts_files": 165,
       "css_files": 0,
-      "test_files": 65,
-      "total_files": 164
+      "test_files": 66,
+      "total_files": 166
     },
     {
       "name": "bim_requirements",
@@ -365502,10 +365727,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 351,
+      "ts_files": 356,
       "css_files": 0,
-      "test_files": 170,
-      "total_files": 351
+      "test_files": 172,
+      "total_files": 356
     },
     {
       "name": "buyer-portal",
@@ -365579,10 +365804,10 @@
     },
     {
       "name": "changeorders",
-      "ts_files": 21,
+      "ts_files": 22,
       "css_files": 0,
-      "test_files": 11,
-      "total_files": 21
+      "test_files": 12,
+      "total_files": 22
     },
     {
       "name": "china-tax",
@@ -365908,10 +366133,10 @@
     },
     {
       "name": "dwg-takeoff",
-      "ts_files": 75,
+      "ts_files": 80,
       "css_files": 0,
-      "test_files": 32,
-      "total_files": 75
+      "test_files": 34,
+      "total_files": 80
     },
     {
       "name": "eac",
@@ -365957,10 +366182,10 @@
     },
     {
       "name": "erp-chat",
-      "ts_files": 104,
+      "ts_files": 110,
       "css_files": 2,
-      "test_files": 27,
-      "total_files": 106
+      "test_files": 28,
+      "total_files": 112
     },
     {
       "name": "esg",
@@ -366349,10 +366574,10 @@
     },
     {
       "name": "match",
-      "ts_files": 9,
+      "ts_files": 10,
       "css_files": 0,
-      "test_files": 3,
-      "total_files": 9
+      "test_files": 4,
+      "total_files": 10
     },
     {
       "name": "match-elements",
@@ -367028,10 +367253,10 @@
     },
     {
       "name": "takeoff",
-      "ts_files": 219,
+      "ts_files": 222,
       "css_files": 0,
-      "test_files": 70,
-      "total_files": 225
+      "test_files": 71,
+      "total_files": 228
     },
     {
       "name": "tasks",
@@ -367070,10 +367295,10 @@
     },
     {
       "name": "tendering",
-      "ts_files": 57,
+      "ts_files": 62,
       "css_files": 0,
-      "test_files": 22,
-      "total_files": 57
+      "test_files": 24,
+      "total_files": 62
     },
     {
       "name": "tenders",
@@ -368005,7 +368230,6 @@
       "boq",
       "documents",
       "projects",
-      "takeoff",
       "variations"
     ],
     "eac": [
@@ -368448,6 +368672,7 @@
       "schedule_advanced"
     ],
     "markups": [
+      "boq",
       "documents",
       "file_versions",
       "issue_anchors",
@@ -369506,11 +369731,11 @@
     "total_models": 1044,
     "total_columns": 12243,
     "total_relationships": 266,
-    "total_routes": 5912,
-    "total_schemas": 5577,
-    "total_python_files": 4458,
+    "total_routes": 5916,
+    "total_schemas": 5581,
+    "total_python_files": 4463,
     "frontend_features": 265,
-    "frontend_ts_files": 5140,
+    "frontend_ts_files": 5167,
     "frontend_backend_mapped": 234
   },
   "frontend_backend_mapping": {
