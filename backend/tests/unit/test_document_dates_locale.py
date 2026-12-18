@@ -116,7 +116,7 @@ class TestRegisters:
 
 class TestGantt:
     def test_header_and_columns(self) -> None:
-        from app.modules.schedule.gantt_pdf import _day
+        from app.modules.schedule.gantt_pdf import _day_text as _day
 
         assert _day(date(2026, 10, 4), "US") == "10/04/2026"
         assert _day(date(2026, 10, 4), "DE") == "04.10.2026"

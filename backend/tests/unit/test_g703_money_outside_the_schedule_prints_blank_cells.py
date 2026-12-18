@@ -241,7 +241,7 @@ def test_a_printed_schedule_row_is_unchanged() -> None:
 def test_the_totals_row_adds_up_the_cells_that_have_an_answer() -> None:
     """C totals the schedule, as it did; H totals the schedule's balances, which the placeholder had pulled down."""
     rows, summary = _mixed_sheet()
-    printed_c, printed_g, printed_h, printed_i = _amounts(
+    printed_c, _d, _e, _f, printed_g, printed_h, printed_i = _amounts(
         _row_words(render_aia_application_pdf(_application(rows, summary)), "Grand")
     )
 

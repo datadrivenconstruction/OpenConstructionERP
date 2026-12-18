@@ -225,7 +225,7 @@ async def test_the_claims_backfill_writes_a_german_staged_ladder(pg_session) -> 
         # The contract holds 5% retention, so every claim must too.
         assert claim.retention_amount == (claim.gross_amount * Decimal("0.05")).quantize(Decimal("0.01"))
         assert claim.prior_claims_total == prior, "the cumulative prior-claims figure does not re-add"
-        prior += claim.gross_amount
+        prior += claim.gross_amount - claim.retention_amount
         if claim.submitted_at:
             assert datetime.fromisoformat(claim.submitted_at) <= now, "a claim was submitted in the future"
 

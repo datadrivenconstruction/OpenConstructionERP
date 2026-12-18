@@ -1235,8 +1235,8 @@ class AIAG702Summary(BaseModel):
 class PayApplicationChangeRow(BaseModel):
     """Approved changes of one bucket, additions and deductions apart."""
 
-    additions: Decimal = Decimal("0")
-    deductions: Decimal = Decimal("0")
+    additions: Decimal18_4 = Decimal("0")
+    deductions: Decimal18_4 = Decimal("0")
 
 
 class PayApplicationChangeSummary(BaseModel):

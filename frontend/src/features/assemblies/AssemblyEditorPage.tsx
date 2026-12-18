@@ -535,12 +535,12 @@ export function AssemblyEditorPage() {
                 >
                   {(
                     [
-                      { rt: 'material', icon: RESOURCE_ICON.material, color: 'text-content-tertiary' },
-                      { rt: 'labor', icon: RESOURCE_ICON.labor, color: 'text-content-tertiary' },
-                      { rt: 'equipment', icon: RESOURCE_ICON.equipment, color: 'text-content-tertiary' },
-                      { rt: 'operator', icon: RESOURCE_ICON.operator, color: 'text-content-tertiary' },
-                      { rt: 'subcontractor', icon: RESOURCE_ICON.subcontractor, color: 'text-content-tertiary' },
-                      { rt: 'overhead', icon: RESOURCE_ICON.overhead, color: 'text-content-tertiary' },
+                      { rt: 'material', icon: RESOURCE_ICON.material!, color: 'text-content-tertiary' },
+                      { rt: 'labor', icon: RESOURCE_ICON.labor!, color: 'text-content-tertiary' },
+                      { rt: 'equipment', icon: RESOURCE_ICON.equipment!, color: 'text-content-tertiary' },
+                      { rt: 'operator', icon: RESOURCE_ICON.operator!, color: 'text-content-tertiary' },
+                      { rt: 'subcontractor', icon: RESOURCE_ICON.subcontractor!, color: 'text-content-tertiary' },
+                      { rt: 'overhead', icon: RESOURCE_ICON.overhead!, color: 'text-content-tertiary' },
                     ] as const
                   ).map(({ rt, icon: Icon, color }) => (
                     <button

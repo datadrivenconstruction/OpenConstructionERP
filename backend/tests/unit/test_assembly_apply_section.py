@@ -151,7 +151,7 @@ async def test_ordinal_continues_the_nested_section(session):
     pos = await svc.apply_to_boq(asm.id, ApplyToBOQRequest(boq_id=boq.id, quantity=1.0, parent_id=sub.id))
     assert pos.ordinal == "03.02.30"
     in_top = await svc.apply_to_boq(asm.id, ApplyToBOQRequest(boq_id=boq.id, quantity=1.0, parent_id=top.id))
-    assert in_top.ordinal == "03.12"
+    assert in_top.ordinal == "03.03"
     for line, ordinal in zip(lines, ("03.02.10", "03.02.20"), strict=True):
         await session.refresh(line)
         assert line.ordinal == ordinal

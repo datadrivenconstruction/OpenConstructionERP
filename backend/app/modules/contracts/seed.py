@@ -400,7 +400,8 @@ async def seed_progress_claims_demo(
                     ),
                 )
             )
-            prior_total += gross
+            # A claim carries what earlier claims certified, net of retention (G702 line 7).
+            prior_total += gross - retention
             claims_written += 1
         contracts_touched += 1
 
@@ -1428,6 +1429,7 @@ async def seed_contracts_demo(
 
         # 4 progress claims
         statuses = ("paid", "approved", "submitted", "draft")
+        prior_total = Decimal("0")
         for ci, st in enumerate(statuses):
             gross = total_value * Decimal(str(0.1 * (ci + 1)))
             retention = gross * Decimal("0.05")
@@ -1444,12 +1446,13 @@ async def seed_contracts_demo(
                     **claim_dates_for_write(period),
                     gross_amount=gross,
                     retention_amount=retention,
-                    prior_claims_total=gross * Decimal(str(ci)),
+                    prior_claims_total=prior_total,
                     net_due=gross - retention,
                     status=st,
                     currency="EUR",
                 )
             )
+            prior_total += gross - retention
             claims_count += 1
 
         # Close two of the contracts with a FinalAccount
