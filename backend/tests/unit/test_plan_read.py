@@ -598,9 +598,8 @@ class TestGracefulDegradation:
     async def test_no_key_raises_400(self, monkeypatch) -> None:
         from fastapi import HTTPException
 
-        from app.modules.takeoff.service import TakeoffService
-
         from app.modules.ai import tenant_settings as _ts
+        from app.modules.takeoff.service import TakeoffService
 
         async def _no_key(_session, _uid):  # noqa: ANN001, ANN202
             raise _ts.AINotConfiguredError("ai_not_configured")
@@ -626,9 +625,8 @@ class TestGracefulDegradation:
     async def test_non_vision_provider_raises_400(self, monkeypatch) -> None:
         from fastapi import HTTPException
 
-        from app.modules.takeoff.service import TakeoffService
-
         from app.modules.ai import tenant_settings as _ts
+        from app.modules.takeoff.service import TakeoffService
 
         async def _ollama(_session, _uid):  # noqa: ANN001, ANN202
             return _ts.ResolvedAI("ollama", "", None, None, None, "user")
