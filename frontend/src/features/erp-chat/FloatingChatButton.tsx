@@ -24,7 +24,7 @@
 import { useId, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ClipboardCheck, MessageCircle } from 'lucide-react';
+import { BotMessageSquare, ClipboardCheck } from 'lucide-react';
 import {
   DOCK_SHORTCUT_ARIA,
   DOCK_SHORTCUT_KEYS,
@@ -116,7 +116,7 @@ export function FloatingChatButton() {
           'linear-gradient(135deg, var(--oe-blue, #2563eb) 0%, var(--oe-blue-dark, #1d4ed8) 100%)',
       }}
     >
-      <MessageCircle size={24} strokeWidth={2} aria-hidden className="shrink-0" />
+      <BotMessageSquare size={24} strokeWidth={2} aria-hidden className="shrink-0" />
       <span className="min-w-0 break-words text-start text-sm font-semibold leading-snug">
         {identity}
       </span>

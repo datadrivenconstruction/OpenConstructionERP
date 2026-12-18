@@ -74,7 +74,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
+  BotMessageSquare,
 } from 'lucide-react';
 import DOMPurify from 'isomorphic-dompurify';
 import { AiDisclosure } from './AiDisclosure';
@@ -2463,7 +2463,7 @@ export function FloatingChatPanel() {
                 'linear-gradient(135deg, var(--oe-blue, #2563eb) 0%, var(--oe-blue-dark, #1d4ed8) 100%)',
             }}
           >
-            <Sparkles size={16} strokeWidth={2} />
+            <BotMessageSquare size={16} strokeWidth={2} />
           </span>
           {pageContext && !suppressed ? (
             <span
