@@ -182,12 +182,13 @@ async def get_photo(ticket_id: uuid.UUID, photo_id: str, session: SessionDep, us
 
 @router.get("/tickets/{ticket_id}/pdf", dependencies=[_READ])
 async def ticket_pdf(ticket_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> Response:
+    from app.core.regional_format import project_country
     from app.modules.haul_tickets.pdf import render_ticket_pdf
     from app.modules.projects.models import Project
 
     _svc, row = await _load(ticket_id, session, user_id)
     project = await session.get(Project, row.project_id)
-    pdf = render_ticket_pdf(row, project_name=getattr(project, "name", "") or "")
+    pdf = render_ticket_pdf(row, project_name=getattr(project, "name", "") or "", country=project_country(project))
     name = f"haul-ticket-{row.ticket_number or row.id}.pdf".replace(" ", "_")
     return Response(
         content=pdf,

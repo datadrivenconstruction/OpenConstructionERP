@@ -23,6 +23,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.register_context import load_project_country
 from app.modules.land_parcels import (
     calc_validators,  # noqa: F401 - registers SRV-101 with the parcel rules
     parcel_io,
@@ -801,6 +802,7 @@ class ParcelService:
             locale=locale,
             printed_by=user_name,
             id_label=profile.id_label_default,
+            country=await load_project_country(self.session, project_id),
         )
 
     # ── Send compensation onward ───────────────────────────────────────────

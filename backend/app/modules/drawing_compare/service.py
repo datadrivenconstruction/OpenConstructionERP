@@ -810,6 +810,7 @@ class DrawingCompareService:
 
     async def report_pdf(self, cmp: DrawingComparison, *, locale: str | None = None) -> tuple[bytes, str]:
         """The printable change report and its file name."""
+        from app.core.regional_format import project_country
         from app.modules.drawing_compare.pdf_export import build_change_report_pdf
         from app.modules.projects.models import Project
 
@@ -830,6 +831,7 @@ class DrawingCompareService:
             project_name=getattr(project, "name", "") or "",
             rfi_numbers=rfi_numbers,
             locale=locale,
+            country=project_country(project),
         )
         stem = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in (cmp.new_label or "drawing"))[:60]
         return pdf, f"revision_compare_{stem}_{str(cmp.id)[:8]}.pdf"

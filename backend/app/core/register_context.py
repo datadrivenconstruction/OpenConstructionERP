@@ -103,6 +103,20 @@ async def load_project_header(session: AsyncSession, project_id: uuid.UUID) -> P
     )
 
 
+async def load_project_country(session: AsyncSession, project_id: uuid.UUID | str | None) -> str | None:
+    """The country a project's documents are written for, ``None`` when unknown or the project is missing."""
+    from app.core.regional_format import project_country
+    from app.modules.projects.models import Project
+
+    if project_id is None:
+        return None
+    try:
+        row = await session.get(Project, project_id)
+    except Exception:  # noqa: BLE001 - a document never fails because its date order is unknown
+        return None
+    return project_country(row)
+
+
 def generated_now(datetime_format: str, project: ProjectHeader | None = None) -> str:
     """The current UTC time in a catalogue's ``datetime_format``.
 

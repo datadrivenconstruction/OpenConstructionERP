@@ -21,6 +21,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.register_context import load_project_country
 from app.core.storage import is_within_safe_root
 from app.modules.takeoff.export_dxf import DxfOptions, build_dxf
 from app.modules.takeoff.export_model import ExportMeasurement
@@ -191,7 +192,13 @@ class TakeoffExportService:
         if scope.groups is not None:
             scope_text += f", {len(scope.groups)} condition(s)"
         data = await asyncio.to_thread(
-            build_workbook, ms, project_name=project_name, scope=scope_text, generated_by=user_label, boq_positions=boq
+            build_workbook,
+            ms,
+            project_name=project_name,
+            scope=scope_text,
+            generated_by=user_label,
+            boq_positions=boq,
+            country=await load_project_country(self.session, project_id),
         )
         return ExportResult(
             data,

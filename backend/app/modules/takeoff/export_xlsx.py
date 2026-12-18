@@ -21,6 +21,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from app.core.csv_safety import neutralise_formula
+from app.core.regional_format import excel_date_number_format, sheet_date_pattern
 from app.modules.takeoff.export_model import (
     ExportMeasurement,
     aggregate,
@@ -79,6 +80,23 @@ def _fmt_col(ws: Worksheet, col: int, first: int, last: int, fmt: str) -> None:
         ws.cell(row=r, column=col).number_format = fmt
 
 
+def _stamp_format(country: str) -> str:
+    """The number format of a UTC time stamp in the project country's date order."""
+    return f'{excel_date_number_format(sheet_date_pattern(country))} hh:mm "UTC"'
+
+
+def _utc_naive(value: Any) -> datetime | None:
+    """An ISO text or datetime as a naive UTC datetime, ``None`` when it is neither."""
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if not isinstance(value, datetime):
+        return None
+    return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
+
+
 def build_workbook(
     measurements: list[ExportMeasurement],
     *,
@@ -87,23 +105,31 @@ def build_workbook(
     generated_by: str = "",
     boq_positions: dict[str, dict[str, str]] | None = None,
     excluded: dict[str, int] | None = None,
+    country: str | None = None,
 ) -> bytes:
     """Build the workbook. ``boq_positions`` maps a position id to ``{ordinal, description, unit}``."""
     boq = boq_positions or {}
     real = [m for m in measurements if not m.is_annotation]
     wb = Workbook()
-    _summary(wb.active, real, project_name, scope, generated_by, boq, excluded or {})
+    _summary(wb.active, real, project_name, scope, generated_by, boq, excluded or {}, country)
     _by_sheet(wb.create_sheet("By sheet"), real)
     _floor_room(wb, real)
     _materials(wb.create_sheet("Materials"), real, boq)
-    _audit(wb.create_sheet("Audit trail"), measurements)
+    _audit(wb.create_sheet("Audit trail"), measurements, country)
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()
 
 
 def _summary(
-    ws: Worksheet, real: list[ExportMeasurement], project: str, scope: str, by: str, boq: dict, excluded: dict[str, int]
+    ws: Worksheet,
+    real: list[ExportMeasurement],
+    project: str,
+    scope: str,
+    by: str,
+    boq: dict,
+    excluded: dict[str, int],
+    country: str | None = None,
 ) -> None:
     ws.title = "Summary"
     ws["A1"] = _s(project or "Takeoff summary")
@@ -116,7 +142,11 @@ def _summary(
     ]
     for i, (k, v) in enumerate(meta, start=2):
         ws.cell(row=i, column=1, value=k).font = Font(color="6B7280")
-        ws.cell(row=i, column=2, value=_s(v))
+        cell = ws.cell(row=i, column=2, value=_s(v))
+        if k == "Generated" and country:
+            # A real date and time, shown in the project country's order.
+            cell.value = _utc_naive(datetime.now(UTC))
+            cell.number_format = _stamp_format(country)
     note = "Quantities are effective quantities (slope, wastage, typical multiplier and wall height applied). Net = measured minus deductions."
     ws.cell(row=7, column=1, value=note).font = Font(italic=True, color="6B7280")
     if excluded:
@@ -341,7 +371,7 @@ def _materials(ws: Worksheet, real: list[ExportMeasurement], boq: dict) -> None:
     _finish(ws, head, 10, r)
 
 
-def _audit(ws: Worksheet, measurements: list[ExportMeasurement]) -> None:
+def _audit(ws: Worksheet, measurements: list[ExportMeasurement], country: str | None = None) -> None:
     titles = [
         "ID",
         "Document",
@@ -403,7 +433,10 @@ def _audit(ws: Worksheet, measurements: list[ExportMeasurement]) -> None:
             m.linked_boq_position_id or "",
         ]
         for c, v in enumerate(row, start=1):
-            ws.cell(row=r, column=c, value=_s(v))
+            cell = ws.cell(row=r, column=c, value=_s(v))
+            if country and titles[c - 1] == "Created at" and (stamp := _utc_naive(v)) is not None:
+                cell.value = stamp
+                cell.number_format = _stamp_format(country)
     _fmt_col(ws, 9, 2, r, _NUM)
     _fmt_col(ws, 11, 2, r, _NUM)
     _widths(ws, [38, 24, 6, 12, 9, 24, 10, 24, 12, 8, 14, 8, 10, 12, 12, 10, 10, 22, 8, 22, 14, 18, 16, 26, 38])

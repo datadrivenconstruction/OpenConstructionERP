@@ -12,6 +12,7 @@ from xml.sax.saxutils import escape
 
 from app.core.pdf_branding import branded_doc_metadata, branded_footer, branded_header_footer, branded_letterhead
 from app.core.pdf_fonts import pdf_font
+from app.core.regional_format import format_timestamp
 from app.core.validation.messages import translate
 
 
@@ -30,6 +31,7 @@ def build_schedule_pdf(
     locale: str,
     printed_by: str,
     id_label: str,
+    country: str | None = None,
 ) -> bytes:
     """The schedule as PDF bytes (A4 landscape)."""
     from reportlab.lib import colors  # noqa: PLC0415
@@ -58,7 +60,7 @@ def build_schedule_pdf(
         [p(_t("project", locale)), p(project)],
         [p(_t("crs", locale)), p(crs)],
         [p(_t("method", locale)), p(_t("method_value", locale, decimals=decimals))],
-        [p(_t("printed", locale)), p(f"{printed_by} · {datetime.now(UTC).strftime('%Y-%m-%d %H:%M')} UTC")],
+        [p(_t("printed", locale)), p(f"{printed_by} · {format_timestamp(datetime.now(UTC), country)}")],
     ]
     mt = Table(meta, colWidths=[45 * mm, 200 * mm])
     mt.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("BOTTOMPADDING", (0, 0), (-1, -1), 1)]))

@@ -24,6 +24,7 @@ from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Tabl
 
 from app.core.pdf_branding import branded_doc_metadata, branded_header_footer, build_with_page_count
 from app.core.pdf_fonts import BODY_FONT, BOLD_FONT, pdf_style_for_text, register_pdf_fonts
+from app.core.regional_format import format_day
 from app.modules.haul_tickets.models import HaulTicket
 
 register_pdf_fonts()
@@ -72,22 +73,25 @@ def _signature_image(data_url: str | None) -> Image | None:
         return None
 
 
-def _v(value: Any) -> str:
+def _v(value: Any, country: str | None = None) -> str:
     if value is None or value == "":
         return "-"
     if hasattr(value, "strftime"):
-        return value.strftime("%Y-%m-%d %H:%M") if hasattr(value, "hour") else value.isoformat()
+        day = format_day(value, country)
+        return f"{day} {value:%H:%M}" if hasattr(value, "hour") else day
     return str(value)
 
 
-def render_ticket_pdf(row: HaulTicket, *, project_name: str = "", labels: dict[str, str] | None = None) -> bytes:
+def render_ticket_pdf(
+    row: HaulTicket, *, project_name: str = "", labels: dict[str, str] | None = None, country: str | None = None
+) -> bytes:
     lab = {**DEFAULT_LABELS, **(labels or {})}
     label_style = ParagraphStyle("lab", fontName=BODY_FONT, fontSize=7.5, textColor=colors.HexColor("#555555"))
     value_style = ParagraphStyle("val", fontName=BOLD_FONT, fontSize=9.5, leading=12)
     title_style = ParagraphStyle("title", fontName=BOLD_FONT, fontSize=15, leading=18)
 
     def para(text: Any, style: ParagraphStyle) -> Paragraph:
-        s = _v(text)
+        s = _v(text, country)
         return Paragraph(escape(s), pdf_style_for_text(style, s))
 
     buffer = io.BytesIO()

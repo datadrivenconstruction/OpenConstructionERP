@@ -21,6 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
 from app.core.pdf_branding import branded_cover_brand
+from app.core.regional_format import format_date_text, format_timestamp
+from app.core.register_context import load_project_country
 from app.core.validation.messages import translate
 from app.core.validation.quality_rules import gate_rule_set, warning_findings
 from app.core.weather_units import to_display_rounded
@@ -838,16 +840,17 @@ class FieldReportService:
         Returns raw PDF bytes.
         """
         report = await self.get_report(report_id)
+        country = await load_project_country(self.session, report.project_id)
 
         lines: list[str] = []
         # Workspace brand title line (issue #284); falls back to the default name.
         lines.append(branded_cover_brand())
         lines.append("FIELD REPORT")
         lines.append(f"Project: {report.project_id}")
-        lines.append(f"Date: {report.report_date}")
+        lines.append(f"Date: {format_date_text(report.report_date, country)}")
         lines.append(f"Type: {report.report_type}")
         lines.append(f"Status: {report.status}")
-        lines.append(f"Generated: {datetime.now(UTC).strftime('%Y-%m-%d %H:%M UTC')}")
+        lines.append(f"Generated: {format_timestamp(datetime.now(UTC), country)}")
         lines.append("")
         lines.append("-" * 80)
 

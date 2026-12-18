@@ -614,18 +614,18 @@ class DispatchService:
             )
         return sorted(plans.values(), key=lambda x: (x["foreman"] == "", x["foreman"]))
 
-    async def daily_plan_pdf(self, day: date) -> bytes:
+    async def daily_plan_pdf(self, day: date, country: str | None = None) -> bytes:
         from app.modules.dispatch.pdf import render_daily_plan
 
-        return render_daily_plan(day, await self.daily_plan(day))
+        return render_daily_plan(day, await self.daily_plan(day), country)
 
-    async def weekly_plan_pdf(self, day: date) -> bytes:
+    async def weekly_plan_pdf(self, day: date, country: str | None = None) -> bytes:
         """Monday to Sunday of the week holding ``day``, a page per day."""
         from app.modules.dispatch.pdf import render_weekly_plan
 
         monday = day - timedelta(days=day.weekday())
         days = [(d, await self.daily_plan(d)) for d in (monday + timedelta(days=i) for i in range(7))]
-        return render_weekly_plan(days)
+        return render_weekly_plan(days, country)
 
     async def share_plan(self, day: date) -> dict[str, Any]:
         """Send each foreman with a platform account a notification that links the plan."""

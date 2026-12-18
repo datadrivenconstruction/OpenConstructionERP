@@ -304,13 +304,14 @@ async def certify(
 async def report_pdf(
     period_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId, locale: str = _LOCALE
 ) -> Response:
+    from app.core.regional_format import project_country  # noqa: PLC0415
     from app.modules.mine_survey.report_pdf import build_period_report  # noqa: PLC0415
     from app.modules.projects.models import Project  # noqa: PLC0415
 
     service, p = await _period(period_id, session, user_id)
     data = await service.report_data(p, locale)
     project = await session.get(Project, p.project_id)
-    pdf = build_period_report(data, project.name if project else "")
+    pdf = build_period_report(data, project.name if project else "", project_country(project))
     return Response(
         content=pdf,
         media_type="application/pdf",

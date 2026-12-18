@@ -17,6 +17,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from app.core.pdf_branding import branded_doc_metadata, branded_header_logo, branded_letterhead
 from app.core.pdf_fonts import BODY_FONT, BOLD_FONT, register_pdf_fonts
+from app.core.regional_format import format_timestamp
 
 register_pdf_fonts()
 
@@ -37,12 +38,13 @@ def _signed(value: Any) -> str:
     return "-" if value is None else f"{float(value):+.2f} %"
 
 
-def build_period_report(data: dict[str, Any], project_name: str) -> bytes:
+def build_period_report(data: dict[str, Any], project_name: str, country: str | None = None) -> bytes:
     """Render one period as an A4 landscape PDF.
 
     Args:
         data: ``{"period", "entries", "totals", "crs_epsg"}`` as built by ``MineService.report_data``.
         project_name: shown under the title.
+        country: the project's country; the print stamp follows its date order.
 
     Returns:
         PDF bytes. The header names the profile and who confirmed each actual, so a printed compliance
@@ -146,7 +148,7 @@ def build_period_report(data: dict[str, Any], project_name: str) -> bytes:
     if findings:
         story.append(_p("Checks", bold))
         story += [_p(f, body) for f in findings]
-    story += [Spacer(1, 3 * mm), _p(f"Printed {datetime.now(UTC).strftime('%Y-%m-%d %H:%M UTC')}", body)]
+    story += [Spacer(1, 3 * mm), _p(f"Printed {format_timestamp(datetime.now(UTC), country)}", body)]
     letterhead = branded_letterhead(doc.width - 12, doc_type="mine_period_report")
     if letterhead is not None:
         story.insert(0, letterhead)

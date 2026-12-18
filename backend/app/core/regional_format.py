@@ -421,12 +421,13 @@ def format_date_text(value: object, country_code: str | None = None, *, empty: s
     """A stored date (ISO text, date or datetime) in the country's order; other text comes back as it is.
 
     ``None`` and blank text give ``empty``. ISO text is read as year, month, day,
-    so the stored value is never mistaken for day-first or month-first.
+    so the stored value is never mistaken for day-first or month-first. A country
+    that is not on file keeps ISO.
     """
     if value is None or (isinstance(value, str) and not value.strip()):
         return empty
     day = parse_sheet_date(value, country_code) if not isinstance(value, (int, float)) else None
-    return format_date(day, country_code) if day else str(value)
+    return format_day(day, country_code) if day else str(value)
 
 
 def project_country(project: object | None) -> str | None:
@@ -455,6 +456,11 @@ def format_timestamp(
     stamp = value.astimezone(UTC) if value.tzinfo else value
     chosen = pattern or sheet_date_pattern(country_code)
     return f"{format_date(stamp, country_code, chosen)} {stamp:%H:%M}{suffix}"
+
+
+def format_day(value: date | datetime, country_code: str | None = None) -> str:
+    """A day in the country's order, ISO when the country is not on file (what sheets and logs always printed)."""
+    return format_date(value, country_code, sheet_date_pattern(country_code))
 
 
 def excel_date_number_format(pattern: str) -> str:
@@ -586,6 +592,7 @@ __all__ = [
     "document_country",
     "document_digits",
     "format_date",
+    "format_day",
     "format_date_text",
     "format_timestamp",
     "project_country",

@@ -69,7 +69,8 @@ async def calc_traverse_report(body: TraverseReportIn, markets: ActiveMarkets, l
     from app.modules.survey_core.traverse_report import render  # noqa: PLC0415
 
     out = await CalcService.compute_traverse(body.traverse, markets, None, None, locale)
-    pdf = render(out, body.title, body.labels)
+    # One active market names the country; with several there is no single date order to print.
+    pdf = render(out, body.title, body.labels, markets[0] if len(markets) == 1 else None)
     name = "".join(c if c.isalnum() or c in "-_" else "_" for c in body.traverse.name)[:60] or "traverse"
     return Response(
         content=pdf,

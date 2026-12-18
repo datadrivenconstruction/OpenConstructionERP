@@ -37,6 +37,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
+from app.core.regional_format import format_timestamp
+from app.core.register_context import load_project_country
 from app.core.storage import module_uploads_dir
 from app.modules.closeout import dossier as dz
 from app.modules.closeout.models import CloseoutDelivery, CloseoutDossier, CloseoutPackage
@@ -346,13 +348,15 @@ class DossierService:
             members.append(("generated/commissioning_certificates.pdf", cx_pdf))
 
         file_index = [CloseoutService._index_entry(arc, data) for arc, data in members]
-        built_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+        now = datetime.now(UTC)
+        built_at = now.strftime("%Y-%m-%d %H:%M UTC")
+        built_at_text = format_timestamp(now, await load_project_country(self.session, package.project_id))
         index_summary = {
             "labels": pdf_labels(locale),
             "title": package.title,
             "project_name": parts["project_name"],
             "scope_label": dz.scope_label(scope),
-            "built_at": built_at,
+            "built_at": built_at_text,
             "check_status": dossier.check_status or "passed",
             "findings": [
                 {"severity": f.get("severity"), "message": f.get("message")} for f in dossier.check_results or []
