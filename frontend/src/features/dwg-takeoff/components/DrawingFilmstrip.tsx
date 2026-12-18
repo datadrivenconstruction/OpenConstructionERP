@@ -3,7 +3,8 @@
 import { useTranslation } from 'react-i18next';
 import { formatDistanceToNow } from 'date-fns';
 import clsx from 'clsx';
-import { FileText, Layers, Plus, Trash2 } from 'lucide-react';
+import { AlertTriangle, Layers, Loader2, Plus, Trash2 } from 'lucide-react';
+import { FileFormatTile, projectFileFormat } from '@/shared/ui/ProjectFilesRail';
 import { getDateFnsLocale } from '@/shared/lib/dateFnsLocale';
 import type { DxfEntity } from '../api';
 
@@ -14,6 +15,8 @@ interface DrawingFilmstripProps {
     discipline: string;
     entity_count: number;
     created_at?: string;
+    filename?: string;
+    status?: string;
   }[];
   isLoading: boolean;
   activeDrawingId: string | null;
@@ -111,21 +114,14 @@ export function DrawingFilmstrip({
                 }}
                 aria-current={activeDrawingId === d.id ? 'true' : undefined}
                 className={clsx(
-                  'group relative flex h-14 w-52 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border ps-2 pe-7 text-start transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/50',
+                  'group relative flex h-14 w-64 shrink-0 cursor-pointer items-center gap-2.5 rounded-xl border ps-2 pe-7 text-start transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/50',
                   activeDrawingId === d.id
                     ? 'border-oe-blue bg-oe-blue/5'
                     : 'border-border-light bg-surface-primary hover:border-border hover:bg-surface-secondary',
                 )}
                 data-testid="dwg-filmstrip-card"
               >
-                <span
-                  className={clsx(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-                    activeDrawingId === d.id ? 'bg-oe-blue/10 text-oe-blue' : 'bg-surface-secondary text-content-tertiary',
-                  )}
-                >
-                  <FileText size={16} />
-                </span>
+                <FileFormatTile format={projectFileFormat(d.filename) === 'dxf' ? 'dxf' : 'dwg'} />
                 <div className="flex min-w-0 flex-col">
                   <span
                     className={clsx(
@@ -136,14 +132,21 @@ export function DrawingFilmstrip({
                   >
                     {d.name}
                   </span>
-                  <div className="flex items-center gap-1 text-2xs text-content-tertiary">
-                    <span className="capitalize truncate">{d.discipline}</span>
+                  <div className="flex min-w-0 items-center gap-1 whitespace-nowrap text-2xs text-content-tertiary">
+                    <span className="min-w-0 capitalize truncate">{d.discipline}</span>
                     <span>&middot;</span>
-                    <span className="tabular-nums">
-                      {activeDrawingId === d.id && entities.length > 0
-                        ? entities.length
-                        : d.entity_count || '--'}
+                    <span className="shrink-0 tabular-nums">
+                      {t('project_files.objects', {
+                        defaultValue: 'Objects: {{n}}',
+                        n: activeDrawingId === d.id && entities.length > 0 ? entities.length : d.entity_count || 0,
+                      })}
                     </span>
+                    {d.status === 'processing' && (
+                      <Loader2 size={12} className="shrink-0 animate-spin text-oe-blue" aria-label={t('project_files.status_processing', { defaultValue: 'Processing' })} />
+                    )}
+                    {d.status === 'error' && (
+                      <AlertTriangle size={12} className="shrink-0 text-semantic-error" aria-label={t('project_files.status_failed', { defaultValue: 'Conversion failed' })} />
+                    )}
                   </div>
                   {uploadedLabel && (
                     <div

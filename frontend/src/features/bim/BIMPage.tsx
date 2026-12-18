@@ -19,6 +19,7 @@ import { ImportAsk } from '@/modules/design/ImportAsk';
 import { Fragment, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
+import { fileFormatToneClass, projectFileFormat } from '@/shared/ui/ProjectFilesRail';
 import { bimModelPath } from './bimModelPath';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -312,7 +313,7 @@ function ModelTab({ model, isActive, onClick, onDelete, layout = 'tab', nameTitl
         {model.name}
       </span>
       {fmt && (
-        <span className="shrink-0 rounded-sm border border-border-light px-1 text-2xs font-semibold text-content-tertiary">{fmt}</span>
+        <span className={clsx('shrink-0 rounded-sm px-1 text-2xs font-semibold', fileFormatToneClass(projectFileFormat(fmt)))}>{fmt}</span>
       )}
       <span className={clsx('shrink-0 whitespace-nowrap text-xs tabular-nums text-content-tertiary', !isRow && 'hidden 2xl:inline')}>
         {facts}
