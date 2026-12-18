@@ -8,6 +8,7 @@ Included into the BOQ ``router`` so the routes mount under ``/api/v1/boq``:
     GET    /boqs/trade-templates/                        - wizard templates visible in a market
     POST   /boqs/trade-templates/{id}/create/            - new estimate from a template
     POST   /boqs/{boq_id}/positions/move/                - move a section or position with its subtree
+    GET    /boqs/{boq_id}/measurement-links/             - measurements that feed each line
     POST   /boqs/{boq_id}/measurement-links/sync/        - pull linked measurements into quantities
     POST   /positions/{position_id}/measurement-link/sync/ - same for one position (?force=true: Update from takeoff)
     GET    /positions/{position_id}/quantity-history/    - why a quantity moved
@@ -238,6 +239,19 @@ async def move_boq_position(
 # ── Measurement links ────────────────────────────────────────────────────────
 
 
+@estimate_tools_router.get(
+    "/boqs/{boq_id}/measurement-links/",
+    summary="Measurements that feed the lines of a bill",
+    dependencies=[Depends(RequirePermission("boq.read"))],
+)
+async def list_measurement_links(
+    boq_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep
+) -> list[dict[str, str | None]]:
+    """One row per linked measurement with its net quantity in the unit of the line; a line takes their sum."""
+    await _verify_boq_access(session, boq_id, user_id)
+    return await MeasurementLinkService(session).boq_links(boq_id)
+
+
 @estimate_tools_router.post(
     "/boqs/{boq_id}/measurement-links/sync/",
     summary="Pull linked measurements into position quantities",
@@ -268,37 +282,22 @@ async def sync_position_measurement(
     explicit "Update from takeoff": a hand edit is overwritten and the position
     follows the drawing again.
     """
-    from app.modules.takeoff.models import TakeoffMeasurement
-
     await _verify_boq_access(session, await _boq_of_position(session, position_id), user_id)
-    measurements = list(
-        (
-            await session.execute(
-                select(TakeoffMeasurement)
-                .where(
-                    TakeoffMeasurement.linked_boq_position_id == str(position_id),
-                    TakeoffMeasurement.review_status != "rejected",
-                )
-                .order_by(TakeoffMeasurement.updated_at.desc())
-            )
-        )
-        .scalars()
-        .all()
-    )
-    measurements = [m for m in measurements if not getattr(m, "is_deduction", False)]
+    links = MeasurementLinkService(session)
+    shapes = (await links.linked_shapes([position_id])).get(str(position_id), [])
+    measurements = [m for m in shapes if not m.is_deduction]
     if not measurements:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="no_linked_measurement")
-    change = await MeasurementLinkService(session).sync_position(
-        position_id, measurements, user_id=user_id, force=force
-    )
+    latest, count = str(measurements[-1].id), len(measurements)
+    change = await links.sync_position(position_id, shapes=shapes, user_id=user_id, force=force)
     await session.commit()
     return {
         "outcome": change.outcome,
         "old_quantity": change.old_quantity,
         "new_quantity": change.new_quantity,
         "unit": change.unit,
-        "measurement_id": str(measurements[0].id),
-        "measurement_count": len(measurements),
+        "measurement_id": change.blocked_by or latest,
+        "measurement_count": count,
     }
 
 

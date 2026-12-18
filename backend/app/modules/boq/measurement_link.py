@@ -52,6 +52,13 @@ SKIPPED_NO_VALUE = "skipped_no_value"
 SKIPPED_UNIT = "skipped_unit"
 SKIPPED_MISSING = "skipped_missing"
 SKIPPED_OVERRIDDEN = "skipped_overridden"
+#: The linked measurement belongs to another project than the position.
+SKIPPED_FOREIGN = "skipped_foreign"
+#: No measurement feeds the position (any more): its quantity stays as it is.
+SKIPPED_UNLINKED = "skipped_unlinked"
+
+#: Outcomes the estimator has to act on: a linked position does not follow its drawing.
+BLOCKED = (SKIPPED_NO_VALUE, SKIPPED_UNIT, SKIPPED_FOREIGN)
 
 #: History note of a line in factor mode: the net quantity the takeoff wrote, next to the priced figures.
 _NET_NOTE = "net_quantity="
@@ -144,6 +151,12 @@ class QuantityChange:
     old_quantity: str = ""
     new_quantity: str = ""
     unit: str = ""
+    #: Measurement that keeps the position from following, when one does.
+    blocked_by: str = ""
+
+
+def _id(measurement: Any) -> str:
+    return str(getattr(measurement, "id", "") or "")
 
 
 def _text(value: Decimal) -> str:
@@ -164,36 +177,32 @@ def plan_change(position_quantity: object, position_unit: str, measurement: Any)
     """
     value, m_unit = reported_quantity(measurement)
     if value is None:
-        return QuantityChange(SKIPPED_NO_VALUE)
+        return QuantityChange(SKIPPED_NO_VALUE, blocked_by=_id(measurement))
     try:
         linked = resolve_link_quantity(value, m_unit, position_unit)
     except LinkUnitMismatchError:
-        return QuantityChange(SKIPPED_UNIT, unit=position_unit)
+        return QuantityChange(SKIPPED_UNIT, unit=position_unit, blocked_by=_id(measurement))
     return _decide(position_quantity, linked.quantity, linked.unit)
 
 
 def plan_change_many(position_quantity: object, position_unit: str, measurements: list[Any]) -> QuantityChange:
     """Decide the quantity of a position fed by several shapes: the sum, each restated in the position unit.
 
-    A shape without a value does not count; one that cannot be restated in the
-    position unit leaves the whole position alone, as a partial sum would be wrong.
+    An opening (deduction) is no bill quantity and is left out. A shape without a
+    value, or one that cannot be stated in the position unit, leaves the whole
+    position alone: a partial sum would look like a complete one.
     """
-    if len(measurements) == 1:
-        return plan_change(position_quantity, position_unit, measurements[0])
+    shapes = [m for m in measurements if not getattr(m, "is_deduction", False)]
+    if not shapes:
+        return QuantityChange(SKIPPED_UNLINKED, unit=position_unit)
     total = Decimal("0")
-    counted = 0
     unit = position_unit
-    for measurement in measurements:
+    for measurement in shapes:
         part = plan_change("0", unit, measurement)
-        if part.outcome == SKIPPED_NO_VALUE:
-            continue
-        if part.outcome == SKIPPED_UNIT:
+        if part.outcome in BLOCKED:
             return part
-        unit = unit or part.unit
+        unit = (unit or "").strip() or part.unit
         total += Decimal(part.new_quantity)
-        counted += 1
-    if counted == 0:
-        return QuantityChange(SKIPPED_NO_VALUE)
     return _decide(position_quantity, total, unit)
 
 
@@ -207,19 +216,61 @@ class MeasurementLinkService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def linked_shapes(self, position_ids: list[uuid.UUID]) -> dict[str, list[Any]]:
+        """Measurements that feed each position, keyed by position id, oldest first.
+
+        A rejected proposal does not count, and neither does a measurement carried
+        to a new revision that nobody confirmed: its original still feeds the line.
+        Rows of another project are returned too; :meth:`own_shapes` drops them.
+        """
+        from app.modules.takeoff.carry_over import is_carried_pending
+        from app.modules.takeoff.models import TakeoffMeasurement
+
+        out: dict[str, list[Any]] = {}
+        ids = [str(p) for p in position_ids]
+        for start in range(0, len(ids), 500):
+            stmt = (
+                select(TakeoffMeasurement)
+                .where(
+                    TakeoffMeasurement.linked_boq_position_id.in_(ids[start : start + 500]),
+                    TakeoffMeasurement.review_status != "rejected",
+                )
+                .order_by(TakeoffMeasurement.created_at, TakeoffMeasurement.id)
+            )
+            for row in (await self.session.execute(stmt)).scalars():
+                if not is_carried_pending(row):
+                    out.setdefault(str(row.linked_boq_position_id), []).append(row)
+        return out
+
+    @staticmethod
+    def own_shapes(shapes: list[Any], project_id: Any) -> list[Any]:
+        """The shapes of the position's own project. A stored link across projects never writes."""
+        own = [m for m in shapes if str(m.project_id) == str(project_id)]
+        if len(own) != len(shapes):
+            logger.warning("Ignored %d measurement link(s) from another project", len(shapes) - len(own))
+        return own
+
+    async def plan_with(self, position: Position, measurement: Any) -> QuantityChange:
+        """The net quantity of a position once ``measurement`` feeds it next to the shapes already linked."""
+        linked = (await self.linked_shapes([position.id])).get(str(position.id), [])
+        others = [m for m in self.own_shapes(linked, measurement.project_id) if m.id != measurement.id]
+        return plan_change_many(position.quantity, position.unit, [*others, measurement])
+
     async def sync_position(
         self,
         position_id: uuid.UUID,
-        measurement: Any,
         *,
+        shapes: list[Any] | None = None,
         user_id: str | None = None,
         source: str = SOURCE_SYNC,
         force: bool = False,
+        only_followed: bool = False,
     ) -> QuantityChange:
-        """Pull the measurement's quantity into one position and record the change.
+        """Write the sum of the linked measurements into one position and record the change.
 
-        ``measurement`` may be a list when several shapes feed the position (their
-        sum is written). ``force`` is the estimator's explicit "Update from
+        ``shapes`` are the rows of :meth:`linked_shapes` when the caller has them.
+        ``only_followed`` leaves a position alone that no takeoff ever wrote, for a
+        link that arrives with a new measurement. ``force`` is the estimator's explicit "Update from
         takeoff": it overwrites a hand-typed figure, and the history row it writes
         becomes the new baseline, so the position follows the drawing again.
 
@@ -230,16 +281,27 @@ class MeasurementLinkService:
         position = await self.session.get(Position, position_id)
         if position is None:
             return QuantityChange(SKIPPED_MISSING)
-        locked = (
-            await self.session.execute(select(BOQ.is_locked).where(BOQ.id == position.boq_id))
-        ).scalar_one_or_none()
+        locked, project_id = (
+            await self.session.execute(select(BOQ.is_locked, BOQ.project_id).where(BOQ.id == position.boq_id))
+        ).one()
+        linked_rows = shapes
+        if linked_rows is None:
+            linked_rows = (await self.linked_shapes([position_id])).get(str(position_id), [])
+        shapes = self.own_shapes(linked_rows, project_id)
+        if linked_rows and not shapes:
+            return QuantityChange(SKIPPED_FOREIGN, unit=position.unit, blocked_by=_id(linked_rows[0]))
+        shapes = [m for m in shapes if not m.is_deduction]
+        if not shapes:
+            return QuantityChange(SKIPPED_UNLINKED, unit=position.unit)
         if locked:
             return QuantityChange(SKIPPED_LOCKED, old_quantity=str(position.quantity))
-        shapes = list(measurement) if isinstance(measurement, list | tuple) else [measurement]
+        if only_followed and await self._last_written(position) is None:
+            return QuantityChange(SKIPPED_OVERRIDDEN, old_quantity=str(position.quantity), unit=position.unit)
         if await is_header(self.session, position):
             return QuantityChange(SKIPPED_UNIT, unit=position.unit)
         plan = plan_change_many(position.quantity, position.unit, shapes)
         if plan.outcome not in (CHANGED, UNCHANGED):
+            logger.warning("Position %s not synced: %s (measurement %s)", position_id, plan.outcome, plan.blocked_by)
             return plan
         linked = LinkedQuantity(Decimal(plan.new_quantity), plan.unit)
         change = _decide(position.quantity, await factored_quantity(self.session, position, linked), plan.unit)
@@ -249,7 +311,7 @@ class MeasurementLinkService:
             # The estimator typed their own figure after the last takeoff write:
             # keep it, the takeoff panel shows the difference with an update action.
             return QuantityChange(SKIPPED_OVERRIDDEN, change.old_quantity, change.new_quantity, change.unit)
-        source_ref = str(getattr(shapes[0], "id", "") or "")
+        source_ref = _id(shapes[-1])
         await write_linked_quantity(self.session, position, linked)
         self.session.add(
             BOQQuantityHistory(
@@ -274,16 +336,7 @@ class MeasurementLinkService:
         line in factor mode the net figures are compared, so a new factor is not
         mistaken for a quantity typed by hand.
         """
-        stmt = (
-            select(BOQQuantityHistory.new_quantity, BOQQuantityHistory.note)
-            .where(
-                BOQQuantityHistory.position_id == position.id,
-                BOQQuantityHistory.source.in_((SOURCE_SYNC, SOURCE_LINK)),
-            )
-            .order_by(BOQQuantityHistory.created_at.desc())
-            .limit(1)
-        )
-        last = (await self.session.execute(stmt)).first()
+        last = await self._last_written(position)
         if last is None:
             return False
         if position.net_quantity is not None and last.note.startswith(_NET_NOTE):
@@ -295,6 +348,19 @@ class MeasurementLinkService:
         if written is None or current is None:
             return False
         return abs(written - current) > _QUANT
+
+    async def _last_written(self, position: Position) -> Any:
+        """Quantity and note of the last figure the takeoff wrote, or ``None``."""
+        stmt = (
+            select(BOQQuantityHistory.new_quantity, BOQQuantityHistory.note)
+            .where(
+                BOQQuantityHistory.position_id == position.id,
+                BOQQuantityHistory.source.in_((SOURCE_SYNC, SOURCE_LINK)),
+            )
+            .order_by(BOQQuantityHistory.created_at.desc())
+            .limit(1)
+        )
+        return (await self.session.execute(stmt)).first()
 
     async def record_link(
         self,
@@ -338,45 +404,64 @@ class MeasurementLinkService:
             position_id = None
         if position_id is None:
             return None
-        return await self.sync_position(position_id, measurement, user_id=user_id)
+        return await self.sync_position(position_id, user_id=user_id)
+
+    async def _boq_shapes(self, boq_id: uuid.UUID) -> dict[str, list[Any]]:
+        ids = (await self.session.execute(select(Position.id).where(Position.boq_id == boq_id))).scalars()
+        return await self.linked_shapes(list(ids))
 
     async def sync_boq(self, boq_id: uuid.UUID, *, user_id: str | None = None) -> dict[str, Any]:
-        """Sync every linked position of a bill; returns counts and the changed rows."""
-        from app.modules.takeoff.models import TakeoffMeasurement
-
-        ids = [
-            str(pid)
-            for pid in (await self.session.execute(select(Position.id).where(Position.boq_id == boq_id))).scalars()
-        ]
+        """Sync every linked position of a bill: outcome counts, the changed rows and the ones left out."""
         counts: dict[str, int] = {}
         changed: list[dict[str, str]] = []
-        for start in range(0, len(ids), 500):
-            rows = (
-                (
-                    await self.session.execute(
-                        select(TakeoffMeasurement).where(
-                            TakeoffMeasurement.linked_boq_position_id.in_(ids[start : start + 500]),
-                            TakeoffMeasurement.review_status != "rejected",
-                        )
-                    )
+        skipped: list[dict[str, str]] = []
+        for position_id, shapes in (await self._boq_shapes(boq_id)).items():
+            result = await self.sync_position(uuid.UUID(position_id), shapes=shapes, user_id=user_id)
+            counts[result.outcome] = counts.get(result.outcome, 0) + 1
+            if result.outcome == CHANGED:
+                changed.append(
+                    {
+                        "position_id": position_id,
+                        "old_quantity": result.old_quantity,
+                        "new_quantity": result.new_quantity,
+                    }
                 )
-                .scalars()
-                .all()
-            )
-            for measurement in rows:
-                result = await self.sync_measurement(measurement, user_id=user_id)
-                if result is None:
+            elif result.outcome in BLOCKED:
+                position = await self.session.get(Position, uuid.UUID(position_id))
+                skipped.append(
+                    {
+                        "position_id": position_id,
+                        "ordinal": position.ordinal if position else "",
+                        "outcome": result.outcome,
+                        "unit": result.unit,
+                        "measurement_id": result.blocked_by,
+                    }
+                )
+        return {"counts": counts, "changed": changed, "skipped": skipped}
+
+    async def boq_links(self, boq_id: uuid.UUID) -> list[dict[str, str | None]]:
+        """Every measurement that feeds a line of the bill, its net quantity stated in the line's unit.
+
+        ``quantity`` is ``None`` for a shape that cannot be summed; ``outcome`` says why.
+        """
+        project_id = (await self.session.execute(select(BOQ.project_id).where(BOQ.id == boq_id))).scalar_one()
+        out: list[dict[str, str | None]] = []
+        for position_id, shapes in (await self._boq_shapes(boq_id)).items():
+            position = await self.session.get(Position, uuid.UUID(position_id))
+            for shape in self.own_shapes(shapes, project_id):
+                if position is None or shape.is_deduction:
                     continue
-                counts[result.outcome] = counts.get(result.outcome, 0) + 1
-                if result.outcome == CHANGED:
-                    changed.append(
-                        {
-                            "position_id": str(measurement.linked_boq_position_id),
-                            "old_quantity": result.old_quantity,
-                            "new_quantity": result.new_quantity,
-                        }
-                    )
-        return {"counts": counts, "changed": changed}
+                part = plan_change("0", position.unit, shape)
+                blocked = part.outcome in BLOCKED
+                out.append(
+                    {
+                        "position_id": position_id,
+                        "measurement_id": _id(shape),
+                        "quantity": None if blocked else part.new_quantity,
+                        "outcome": part.outcome if blocked else "ok",
+                    }
+                )
+        return out
 
     async def history(self, position_id: uuid.UUID, *, limit: int = 100, offset: int = 0) -> list[BOQQuantityHistory]:
         """Quantity changes of a position, newest first."""

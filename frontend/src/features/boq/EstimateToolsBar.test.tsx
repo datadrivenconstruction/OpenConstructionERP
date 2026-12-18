@@ -29,6 +29,7 @@ vi.mock('@/features/tendering/priceRoundApi', async () => {
   return { ...actual, priceRoundApi: { ...actual.priceRoundApi, ...round } };
 });
 
+import { useToastStore } from '@/stores/useToastStore';
 import { EstimateToolsBar } from './EstimateToolsBar';
 
 const POSITIONS = [
@@ -128,6 +129,24 @@ describe('EstimateToolsBar', () => {
     fireEvent.click(screen.getByRole('button', { name: /update from measurements/i }));
 
     await waitFor(() => expect(tools.syncMeasurementLinks).toHaveBeenCalledWith('b1'));
+  });
+
+  it('names the linked lines it had to leave alone', async () => {
+    tools.syncMeasurementLinks.mockResolvedValue({
+      counts: { skipped_no_value: 1 },
+      changed: [],
+      skipped: [{ position_id: 'p1', ordinal: '01.20', outcome: 'skipped_no_value', unit: 'm2', measurement_id: 'm1' }],
+    });
+    mount([]);
+    fireEvent.click(screen.getByRole('button', { name: /estimate tools/i }));
+    fireEvent.click(screen.getByRole('button', { name: /update from measurements/i }));
+
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.at(-1)).toMatchObject({
+        type: 'warning',
+        message: '01.20: The linked measurement has no quantity yet',
+      }),
+    );
   });
 
   it('applies a saved layout to this bill', async () => {

@@ -199,6 +199,16 @@ class MarkupsService:
         await raise_on_introduced(report, stored if before is not None else None, error="markups_rules_failed")
         return warnings_of(report)
 
+    async def _check_boq_link(self, position_id: str | None, project_id: uuid.UUID, value: Any, unit: Any) -> None:
+        """404 for a position of another project, 422 for a measured value it cannot hold."""
+        if not position_id:
+            return
+        from app.modules.boq.link_quantity import plan_linked_quantity, position_in_project  # noqa: PLC0415
+
+        position = await position_in_project(self.session, position_id, project_id)
+        if value is not None and unit:
+            await plan_linked_quantity(self.session, position, value, unit)
+
     async def _page_has_scale(self, document_id: str | None, page: int) -> bool | None:
         """Whether the page is calibrated; ``None`` for a markup that sits on no document."""
         if not document_id:
@@ -224,6 +234,9 @@ class MarkupsService:
             project_id=data.project_id,
             document_id=data.document_id,
             explicit=data.file_version_id,
+        )
+        await self._check_boq_link(
+            data.linked_boq_position_id, data.project_id, data.measurement_value, data.measurement_unit
         )
         item = Markup(
             project_id=data.project_id,
@@ -371,6 +384,14 @@ class MarkupsService:
             return item
 
         prior_status = item.status
+        new_link = fields.get("linked_boq_position_id")
+        if new_link and new_link != item.linked_boq_position_id:
+            await self._check_boq_link(
+                new_link,
+                item.project_id,
+                fields.get("measurement_value", item.measurement_value),
+                fields.get("measurement_unit", item.measurement_unit),
+            )
 
         await self.markup_repo.update_fields(markup_id, **fields)
         await self.session.refresh(item)
@@ -439,6 +460,9 @@ class MarkupsService:
                 type=data.type,
                 measurement_value=data.measurement_value,
                 measurement_unit=data.measurement_unit,
+            )
+            await self._check_boq_link(
+                data.linked_boq_position_id, data.project_id, data.measurement_value, data.measurement_unit
             )
             resolved_versions.append(
                 await self._resolve_file_version_id(
@@ -542,6 +566,7 @@ class MarkupsService:
             measurement_unit=item.measurement_unit,
             operation="link",
         )
+        await self._check_boq_link(position_id, item.project_id, item.measurement_value, item.measurement_unit)
 
         await self.markup_repo.update_fields(markup_id, linked_boq_position_id=position_id)
         await self.session.refresh(item)

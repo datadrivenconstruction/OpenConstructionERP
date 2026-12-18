@@ -13,6 +13,7 @@ Shared by the PDF takeoff link, the DWG annotation link and the DWG group link;
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Any
@@ -95,6 +96,24 @@ def resolve_link_quantity(value: Any, measured_unit: str | None, position_unit: 
             UNKNOWN_UNIT, f"A quantity in {measured or 'an unknown unit'} cannot be converted to {target}. {_HINT}"
         )
     return LinkedQuantity(_to_storage(converted), target)
+
+
+async def position_in_project(session: AsyncSession, position_id: Any, project_id: Any) -> Any:
+    """The position, or a 404 when it is missing or belongs to another project."""
+    from app.modules.boq.models import BOQ, Position
+
+    try:
+        wanted = uuid.UUID(str(position_id))
+    except ValueError:
+        wanted = None
+    row = None
+    if wanted is not None:
+        stmt = select(Position).join(BOQ, BOQ.id == Position.boq_id)
+        stmt = stmt.where(Position.id == wanted, BOQ.project_id == uuid.UUID(str(project_id)))
+        row = (await session.execute(stmt)).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BOQ position not found")
+    return row
 
 
 async def is_header(session: AsyncSession, position: Any) -> bool:

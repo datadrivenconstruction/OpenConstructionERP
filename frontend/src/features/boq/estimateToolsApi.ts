@@ -6,6 +6,7 @@
  * Quantities and money are strings, as everywhere in the bill.
  */
 
+import type { MeasurementLink } from '@/features/takeoff/lib/takeoff-linked-drift';
 import { apiDelete, apiGet, apiPost, type Page } from '@/shared/lib/api';
 
 export interface TradeSubsection {
@@ -57,6 +58,8 @@ export interface QuantityHistoryEntry {
 export interface MeasurementSyncResult {
   counts: Record<string, number>;
   changed: { position_id: string; old_quantity: string; new_quantity: string }[];
+  /** Linked lines left alone because one of their measurements cannot be summed. */
+  skipped?: { position_id: string; ordinal: string; outcome: string; unit: string; measurement_id: string }[];
 }
 
 /** Answer of a one-position sync; `outcome` is changed / unchanged / skipped_*. */
@@ -105,6 +108,7 @@ export const estimateToolsApi = {
     ),
   movePosition: (boqId: string, body: { position_id: string; parent_id: string | null; index: number }) =>
     apiPost<{ ok: boolean; order: string[] }>(`/v1/boq/boqs/${boqId}/positions/move/`, body),
+  measurementLinks: (boqId: string) => apiGet<MeasurementLink[]>(`/v1/boq/boqs/${boqId}/measurement-links/`),
   syncMeasurementLinks: (boqId: string) =>
     apiPost<MeasurementSyncResult>(`/v1/boq/boqs/${boqId}/measurement-links/sync/`, {}),
   /** "Update from takeoff": the linked measurement(s) overwrite the position quantity, hand edit included. */

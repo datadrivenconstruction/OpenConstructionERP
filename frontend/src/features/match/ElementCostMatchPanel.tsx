@@ -152,13 +152,17 @@ export function ElementCostMatchPanel({
 
       // Viewer-specific native back-link (PDF measurement / DWG annotation).
       // The BIM viewer links server-side via ``bim_element_id`` and passes
-      // no ``onApplied``. A back-link failure is non-fatal - the priced
-      // position is already in the BOQ either way.
+      // no ``onApplied``. A refused back-link does not undo the match: the
+      // priced position is in the BOQ, but the reader must know it is not linked.
       if (onApplied) {
         try {
           await onApplied(result, candidate);
-        } catch {
-          /* non-critical: the priced position is already in the BOQ */
+        } catch (err) {
+          addToast({
+            type: 'error',
+            title: t('takeoff.link_failed', { defaultValue: 'Link failed' }),
+            message: err instanceof Error ? err.message : '',
+          });
         }
       }
 

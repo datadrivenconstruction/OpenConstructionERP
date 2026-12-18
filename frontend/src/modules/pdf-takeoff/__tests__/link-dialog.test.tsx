@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
+import { useToastStore } from '@/stores/useToastStore';
 import { stubApi, type ApiCall } from '@/test/stubApi';
 
 vi.mock('@/shared/lib/pdfjs', async (original) => {
@@ -77,6 +78,7 @@ const ADD_POSITION = '/v1/boq/boqs/b1/positions/';
 
 describe('PDF takeoff to the bill', () => {
   let writes: ApiCall[];
+  let routes: Parameters<typeof stubApi>[0];
   const bill = () => writes.filter((w) => w.path.startsWith('/v1/boq/') || w.path.includes('link-to-boq'));
 
   beforeEach(() => {
@@ -93,7 +95,7 @@ describe('PDF takeoff to the bill', () => {
     );
     localStorage.clear();
     useProjectContextStore.setState({ activeProjectId: 'p1', activeBOQId: 'b1' });
-    writes = stubApi({
+    routes = {
       'GET /v1/projects/': [{ id: 'p1', name: 'Project' }],
       [`GET /v1/takeoff/documents/${DOC}`]: { id: DOC, project_id: 'p1', filename: 'plan.pdf', status: 'ready' },
       'GET /v1/takeoff/measurements/': [area],
@@ -111,7 +113,8 @@ describe('PDF takeoff to the bill', () => {
       },
       'POST /v1/takeoff/measurements/m1/link-to-boq/': { ...area, version: 3, linked_boq_position_id: 'a1' },
       [`POST ${ADD_POSITION}`]: ({ body }: ApiCall) => ({ id: `new-${body.ordinal}`, ...body }),
-    });
+    };
+    writes = stubApi(routes);
   });
 
   function open(documentId?: string) {
@@ -147,11 +150,31 @@ describe('PDF takeoff to the bill', () => {
     const [link, patch] = bill();
     expect(link!.body).toMatchObject({ boq_position_id: 'a1', push_quantity: true });
     expect(patch!.path).toBe('/v1/boq/positions/a1');
-    expect(patch!.body.quantity).toBeCloseTo(592.0145, 4);
+    // The server wrote the quantity with the link; the bill only gets the source.
+    expect(patch!.body).not.toHaveProperty('quantity');
     expect(patch!.body).not.toHaveProperty('unit');
     const flushed = writes.findIndex((w) => w.path === '/v1/takeoff/measurements/m1');
     expect(writes[flushed]!.body.metadata).toMatchObject({ wastage_pct: 10, slope_factor: null });
     expect(flushed).toBeLessThan(writes.indexOf(link!));
+  });
+
+  it('adds the shapes already linked to the position, and refuses a sum that is not complete', async () => {
+    const other = { position_id: 'a1', measurement_id: 'm9', quantity: '100', outcome: 'ok' };
+    routes['GET /v1/boq/boqs/b1/measurement-links/'] = [other];
+    await openLinkDialog();
+    fireEvent.click(screen.getByRole('button', { name: /Row 01\.10/ }));
+    const dialog = await screen.findByTestId('link-unit-conversion');
+    expect(dialog.textContent).toContain('592.0145 ft2');
+    expect(document.body.textContent).toContain('692.0145');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    routes['GET /v1/boq/boqs/b1/measurement-links/'] = [{ ...other, quantity: null, outcome: 'skipped_no_value' }];
+    await waitFor(() => expect(screen.queryByTestId('link-unit-conversion')).toBeNull());
+    fireEvent.click(await screen.findByRole('button', { name: /Row 01\.10/ }));
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.map((x) => x.message)).toContain('The linked measurement has no quantity yet'),
+    );
+    expect(bill()).toEqual([]);
   });
 
   it('blocks a position of another dimension and offers a new one in the chosen section', async () => {

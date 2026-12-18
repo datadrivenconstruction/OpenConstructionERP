@@ -13,6 +13,7 @@ import { QueryClientContext } from '@tanstack/react-query';
 import { ApiError } from '@/shared/lib/api';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useLiveSync } from '@/features/collab_locks/useLiveSync';
+import { createKeepingShapes, isLinkRefusal, withoutLink } from './refusedLinks';
 import { needsFallbackPolling, useLiveFallbackPolling } from './useLiveFallbackPolling';
 import type { PresenceStatus, PresenceUser } from '@/features/collab_locks/usePresenceWebSocket';
 import {
@@ -1403,12 +1404,12 @@ export function useMeasurementPersistence({
           ),
         );
       const createPromise =
-        toCreate.length > 0 ? takeoffApi.bulkCreate(toCreate) : null;
+        toCreate.length > 0 ? createKeepingShapes(toCreate) : null;
 
       await deletePromise;
 
       if (createPromise) {
-        const created = await createPromise;
+        const { created, dropped, complete } = await createPromise;
         // Map each created row's frontend id -> its new serverId.
         const newIdByFrontendId = new Map(
           created.map((c) => [c.metadata?.frontend_id as string, c.id]),
@@ -1424,7 +1425,7 @@ export function useMeasurementPersistence({
           if (m.serverId || m.suggested) continue;
           const newId = newIdByFrontendId.get(m.id);
           if (!newId) continue;
-          syncSigRef.current.set(newId, syncSignature(m));
+          syncSigRef.current.set(newId, syncSignature(dropped.has(m.id) ? { ...m, ...withoutLink } : m));
           geomSigRef.current.set(newId, geometrySignature(m));
         }
         // Stamp the serverId with a FUNCTIONAL update (issue #382) so we merge
@@ -1436,11 +1437,12 @@ export function useMeasurementPersistence({
           prev.map((m) => {
             if (m.serverId) return m;
             const newId = newIdByFrontendId.get(m.id);
-            return newId ? { ...m, serverId: newId } : m;
+            return newId ? { ...m, serverId: newId, ...(dropped.has(m.id) ? withoutLink : {}) } : m;
           }),
         );
         // Surface the new measurements in the unified Markups hub.
         qc?.invalidateQueries({ queryKey: ['unified-markups'] });
+        if (!complete) throw new Error('some measurements are not stored yet');
       }
       setSyncedToServer(true);
     } catch {
@@ -1511,7 +1513,7 @@ export function useMeasurementPersistence({
     patchTimerRef.current = setTimeout(async () => {
       // The debounce has fired: no longer pending (issue #336 unsaved-changes).
       patchTimerRef.current = null;
-      const reconciled: { frontendId: string; version?: number; value: number; area?: number }[] = [];
+      const reconciled: { frontendId: string; version?: number; value: number; area?: number; unlinked: boolean }[] = [];
       let patchFailed = false;
       await Promise.all(
         dirty.map(async (m) => {
@@ -1529,18 +1531,28 @@ export function useMeasurementPersistence({
             // own page scale so the server B8 recompute uses the ratio that
             // sheet was drawn at, plus the page's calibration intent so the
             // metadata round-trips without resurrecting the #277 phantom badge.
-            const updated = await takeoffApi.update(
-              serverId,
-              toApiUpdate(
-                m,
-                scaleForPage(pageScales, m.page),
-                pageIsCalibrated(pageScales, m.page),
-                geometryChanged,
-                inferredCalibrationsRef.current.has(m.page),
-              ),
-            );
+            const send = (row: typeof m) =>
+              takeoffApi.update(
+                serverId,
+                toApiUpdate(
+                  row,
+                  scaleForPage(pageScales, m.page),
+                  pageIsCalibrated(pageScales, m.page),
+                  geometryChanged,
+                  inferredCalibrationsRef.current.has(m.page),
+                ),
+              );
+            let unlinked = false;
+            let updated;
+            try {
+              updated = await send(m);
+            } catch (err) {
+              if (!m.linkedPositionId || !isLinkRefusal(err)) throw err;
+              updated = await send({ ...m, ...withoutLink });
+              unlinked = true;
+            }
             // Mark this signature as known-on-server so we don't re-PATCH it.
-            syncSigRef.current.set(serverId, sig);
+            syncSigRef.current.set(serverId, unlinked ? syncSignature({ ...m, ...withoutLink }) : sig);
             geomSigRef.current.set(serverId, geometrySignature(m));
             // Overwrite the optimistic value with the server-authoritative
             // recompute so the displayed quantity can never exceed what the
@@ -1552,6 +1564,7 @@ export function useMeasurementPersistence({
             reconciled.push({
               frontendId: m.id,
               version: updated.version,
+              unlinked,
               value: serverValue,
               area: (updated.metadata?.area as number) ?? updated.measurement_value ?? undefined,
             });
@@ -1598,6 +1611,7 @@ export function useMeasurementPersistence({
             return {
               ...m,
               ...(r.version !== undefined ? { version: r.version } : {}),
+              ...(r.unlinked ? withoutLink : {}),
               value: r.value,
               ...(m.type === 'volume' && r.area !== undefined ? { area: r.area } : {}),
             };

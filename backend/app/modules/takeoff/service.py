@@ -16,10 +16,11 @@ import subprocess
 import sys
 import tempfile
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -2653,8 +2654,11 @@ class TakeoffService:
             metadata_=data.metadata,
             created_by=created_by,
         )
+        if data.linked_boq_position_id:
+            await self._check_new_link(data.linked_boq_position_id, measurement)
         await self._stamp_drawing(measurement)
         measurement = await self.measurement_repo.create(measurement)
+        await self._resync_positions([data.linked_boq_position_id], only_followed=True)
         logger.info(
             "Measurement created: %s type=%s project=%s value=%s (client=%s)",
             measurement.id,
@@ -3444,6 +3448,8 @@ class TakeoffService:
         fields["version"] = int(item.version or 1) + 1
 
         await self.measurement_repo.update_fields(measurement_id, **fields)
+        if action == "reject":
+            await self._resync_positions([item.linked_boq_position_id])
         updated = await self.measurement_repo.get_by_id(measurement_id)
         if updated is None:  # pragma: no cover - the row was just written
             raise HTTPException(status_code=404, detail="Measurement not found")
@@ -3667,8 +3673,17 @@ class TakeoffService:
         if not fields:
             return item
 
+        previous_link = item.linked_boq_position_id
+        new_link = fields.get("linked_boq_position_id", previous_link) or None
+        if new_link and new_link != previous_link:
+            # Judged on the row as this patch leaves it. An unchanged link is echoed by every autosave.
+            state = {c.key: getattr(item, c.key) for c in TakeoffMeasurement.__mapper__.column_attrs}
+            await self._check_new_link(new_link, SimpleNamespace(**{**state, **fields}))
+
         fields["version"] = int(item.version or 1) + 1
         await self.measurement_repo.update_fields(measurement_id, **fields)
+        if previous_link and new_link != previous_link:
+            await self._resync_positions([previous_link])
         await self.session.refresh(item)
 
         logger.info("Measurement updated: %s (fields=%s)", measurement_id, list(fields.keys()))
@@ -3695,8 +3710,9 @@ class TakeoffService:
         router's IDOR check to avoid the duplicate ``get_by_id`` query.
         """
         row = existing if existing is not None else await self.get_measurement(measurement_id)  # 404 if missing
-        project_id, document_id = str(row.project_id), row.document_id
+        project_id, document_id, linked = str(row.project_id), row.document_id, row.linked_boq_position_id
         await self.measurement_repo.delete(measurement_id)
+        await self._resync_positions([linked])
         logger.info("Measurement deleted: %s", measurement_id)
         self._publish_live(
             "takeoff.measurement.deleted",
@@ -3790,8 +3806,12 @@ class TakeoffService:
                 )
             )
         for measurement in measurements:
+            if measurement.linked_boq_position_id:
+                await self._check_new_link(measurement.linked_boq_position_id, measurement)
+        for measurement in measurements:
             await self._stamp_drawing(measurement)
         result = await self.measurement_repo.create_bulk(measurements)
+        await self._resync_positions([data.linked_boq_position_id for data in items], only_followed=True)
         logger.info("Bulk created %d measurements (server-side recomputed)", len(result))
         for doc_id in {m.document_id for m in result if m.document_id}:
             self._publish_live(
@@ -3910,8 +3930,11 @@ class TakeoffService:
             await BOQService(self.session)._ensure_boq_writable(boq.id)  # noqa: SLF001 - the BOQ lock guard
         # A quantity the position cannot hold is refused before the link exists, pushed or
         # not: a plain link feeds the position as soon as the measurement changes.
-        await self._plan_push(boq_position_id, item)
+        await self._plan_push(boq_position_id, item, total=push_quantity)
+        previous_link = item.linked_boq_position_id
         await self.measurement_repo.update_fields(measurement_id, linked_boq_position_id=boq_position_id)
+        if previous_link and str(previous_link) != str(boq_position_id):
+            await self._resync_positions([previous_link])
         await self.session.refresh(item)
         logger.info(
             "Measurement %s linked to BOQ position %s",
@@ -3937,6 +3960,24 @@ class TakeoffService:
             # row inside the async context before handing it back.
             await self.session.refresh(item)
         return item
+
+    async def _check_new_link(self, boq_position_id: str, measurement: Any) -> None:
+        """What the link route checks, for a link that arrives with a create, a patch or an import.
+
+        404 for a position outside the measurement's project, 422 for a quantity the
+        position cannot hold. Like a plain link it writes no quantity, so it stays
+        allowed on a locked bill.
+        """
+        await self._assert_position_in_project(boq_position_id, measurement.project_id)
+        await self._plan_push(boq_position_id, measurement)
+
+    async def _resync_positions(self, position_ids: Iterable[str | None], *, only_followed: bool = False) -> None:
+        """Bring positions back to the sum of the measurements still linked to them."""
+        from app.modules.boq.measurement_link import MeasurementLinkService  # noqa: PLC0415 - avoid import cycle
+
+        for raw in {str(p) for p in position_ids if p}:
+            with contextlib.suppress(ValueError):
+                await MeasurementLinkService(self.session).sync_position(uuid.UUID(raw), only_followed=only_followed)
 
     async def _position_quantity(self, boq_position_id: str) -> str | None:
         from app.modules.boq.models import Position  # noqa: PLC0415 - avoid import cycle
@@ -3981,30 +4022,39 @@ class TakeoffService:
         if str(boq.project_id) != str(project_id):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="BOQ position not found in this project",
+                detail="BOQ position not found",
             )
         return boq
 
     async def _push_quantity_to_position(self, boq_position_id: str, measurement: Any) -> None:
-        """Write a measurement's reported quantity into a BOQ position.
+        """Write the sum of a position's measurements, this one included, into the position.
 
         A measurement with no usable number is a no-op: an existing quantity is
         never zeroed. A quantity the position cannot hold raises 422.
         """
-        plan = await self._plan_push(boq_position_id, measurement)
+        plan = await self._plan_push(boq_position_id, measurement, total=True)
         if plan is None:
             return
         position, linked = plan
         await write_linked_quantity(self.session, position, linked)
         logger.info("push_quantity: BOQ position %s quantity set to %s", boq_position_id, linked.quantity)
 
-    async def _plan_push(self, boq_position_id: str, measurement: Any) -> tuple[Any, LinkedQuantity] | None:
-        """The position and the quantity a push would write, or ``None`` when there is nothing to push.
+    async def _plan_push(
+        self, boq_position_id: str, measurement: Any, *, total: bool = False
+    ) -> tuple[Any, LinkedQuantity] | None:
+        """The position and the measurement's quantity in its unit, or ``None`` when there is nothing to push.
+
+        With ``total`` the quantity is the sum of every measurement linked to the position.
 
         Raises:
-            HTTPException: 422 when the quantity cannot be stated in the position's unit.
+            HTTPException: 422 when the quantity cannot be stated in the position's unit, or
+                when another linked measurement keeps the sum from being complete.
         """
-        from app.modules.boq.measurement_link import reported_quantity  # noqa: PLC0415 - avoid import cycle
+        from app.modules.boq.measurement_link import (  # noqa: PLC0415 - avoid import cycle
+            BLOCKED,
+            MeasurementLinkService,
+            reported_quantity,
+        )
         from app.modules.boq.service import BOQService  # noqa: PLC0415 - avoid import cycle
 
         value, unit = reported_quantity(measurement)
@@ -4024,7 +4074,19 @@ class TakeoffService:
         if position is None:
             logger.warning("push_quantity: BOQ position %s not found - skipping", boq_position_id)
             return None
-        return position, await plan_linked_quantity(self.session, position, value, unit)
+        own = await plan_linked_quantity(self.session, position, value, unit)
+        if not total:
+            return position, own
+        change = await MeasurementLinkService(self.session).plan_with(position, measurement)
+        if change.outcome in BLOCKED:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=(
+                    f"Position {position.ordinal}: another linked measurement has no quantity in its unit. "
+                    "Correct or unlink it first."
+                ),
+            )
+        return position, LinkedQuantity(Decimal(change.new_quantity), own.unit)
 
     async def create_boq_position_from_measurement(
         self,
@@ -4136,6 +4198,7 @@ class TakeoffService:
 
         # Link like a normal link, plus the label keys the viewer reads back on
         # reload, so the badge survives a refresh without a second PATCH.
+        previous_link = measurement.linked_boq_position_id
         existing_meta = measurement.metadata_ if isinstance(measurement.metadata_, dict) else {}
         await self.measurement_repo.update_fields(
             measurement.id,
@@ -4147,6 +4210,7 @@ class TakeoffService:
                 "linked_position_label": position.description,
             },
         )
+        await self._resync_positions([previous_link])
         await self.session.refresh(measurement)
         await self._record_link_baseline(str(position.id), measurement, "0")
         logger.info(

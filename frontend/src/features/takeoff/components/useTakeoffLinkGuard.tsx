@@ -27,13 +27,14 @@ export type LinkPlan =
 /**
  * The one path every takeoff link to an existing position goes through: apply
  * the unit rule, explain a block, and show the conversion and the overwritten
- * values before anything is written. Render `dialogs` once in the page.
+ * values before anything is written. `others` is what measurements already
+ * linked to the position give it, in its unit. Render `dialogs` once in the page.
  */
 export function useTakeoffLinkGuard(): {
   plan: (
     position: LinkTarget,
     measured: Measured,
-    options?: { shown?: Measured; confirm?: boolean },
+    options?: { shown?: Measured; confirm?: boolean; others?: number },
   ) => Promise<LinkPlan>;
   confirmOverwrite: ReturnType<typeof useLinkOverwriteConfirm>['confirm'];
   dialogs: ReactNode;
@@ -45,19 +46,24 @@ export function useTakeoffLinkGuard(): {
     async (
       position: LinkTarget,
       measured: Measured,
-      { shown = measured, confirm: needsConfirm = true }: { shown?: Measured; confirm?: boolean } = {},
+      {
+        shown = measured,
+        confirm: needsConfirm = true,
+        others = 0,
+      }: { shown?: Measured; confirm?: boolean; others?: number } = {},
     ): Promise<LinkPlan> => {
       const decision = resolveLinkQuantity(measured.value, measured.unit, position.unit);
       if (!decision.ok) {
         return { status: (await ask(position.ordinal, decision)) === 'create' ? 'create' : 'cancelled' };
       }
-      const { quantity, unit, adoptsUnit } = decision;
+      const { quantity: own, unit, adoptsUnit } = decision;
+      const quantity = own + others;
       if (needsConfirm) {
         const changes = linkOverwriteChanges(
           { quantity: position.quantity, unit: position.unit, factor: linkQuantityFactor(position) },
           { quantity, unit },
         );
-        const conversion = adoptsUnit ? null : linkConversion(shown, { quantity, unit });
+        const conversion = adoptsUnit ? null : linkConversion(shown, { quantity: own, unit });
         if (!(await confirm(position.ordinal, changes, conversion))) return { status: 'cancelled' };
       }
       return { status: 'ok', quantity, unit, adoptsUnit };
