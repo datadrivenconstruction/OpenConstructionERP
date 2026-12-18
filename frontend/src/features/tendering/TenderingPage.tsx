@@ -1004,17 +1004,15 @@ export function BidComparisonTable({
     [hasSections, scope, comparison.bid_totals, currency],
   );
   const coverage = partial
-    ? [
-        hasSections &&
+    ? fmtList([
+        hasSections ?
           t('tendering.compare.sections_some', {
             defaultValue: 'Sections: {{n}} of {{total}}',
             n: chartSections.length,
             total: sectionList.length,
-          }),
+          }) : '',
         t('tendering.compare.section_lines', { defaultValue: 'Lines: {{n}}', n: scope.length }),
-      ]
-        .filter(Boolean)
-        .join(', ')
+      ])
     : undefined;
   const linesBudget = comparison.budget_computed ?? comparison.budget_total;
   const budgetDiffers = comparison.budget_override != null && Number(comparison.budget_override) !== Number(linesBudget);
