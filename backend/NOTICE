@@ -162,6 +162,7 @@ Frontend (compiled into the static bundle shipped inside the wheel):
   * i18next ............................. MIT
   * react-i18next ....................... MIT
   * Lucide icons ........................ ISC
+    Licence text: backend/app/core/licenses/LICENSE_LUCIDE
   * AG Grid Community ................... MIT
   * PDF.js .............................. Apache-2.0
   * three.js ............................ MIT
