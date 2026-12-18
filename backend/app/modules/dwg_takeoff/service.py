@@ -18,6 +18,7 @@ from collections.abc import Callable, Collection
 from contextlib import suppress
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from types import SimpleNamespace
 from typing import Any
 
 from fastapi import HTTPException, UploadFile, status
@@ -2910,6 +2911,8 @@ class DwgTakeoffService:
             created_by=user_id,
             metadata_=data.metadata,
         )
+        if data.linked_boq_position_id:
+            await self._plan_push(data.linked_boq_position_id, item)
         item = await self.annotation_repo.create(item)
         logger.info(
             "Annotation created: %s type=%s drawing=%s",
@@ -2961,6 +2964,11 @@ class DwgTakeoffService:
             return item
         if fields.get("linked_boq_position_id"):
             await self._assert_position_in_project(fields["linked_boq_position_id"], item.project_id)
+            if str(fields["linked_boq_position_id"]) != str(item.linked_boq_position_id or ""):
+                # A new link follows the unit rule, judged on the annotation as this patch leaves it.
+                read = ("id", "annotation_type", "measurement_value", "measurement_unit")
+                patched = SimpleNamespace(**{name: fields.get(name, getattr(item, name)) for name in read})
+                await self._plan_push(fields["linked_boq_position_id"], patched)
 
         await self.annotation_repo.update_fields(annotation_id, **fields)
         await self.session.refresh(item)
@@ -3005,8 +3013,8 @@ class DwgTakeoffService:
             from app.modules.boq.service import BOQService
 
             await BOQService(self.session)._ensure_boq_writable(boq.id)  # noqa: SLF001 - the BOQ lock guard
-            # Same reason: a quantity the position cannot hold is refused before the link exists.
-            await self._plan_push(position_id, item)
+        # A quantity the position cannot hold is refused before the link exists, pushed or not.
+        await self._plan_push(position_id, item)
 
         await self.annotation_repo.update_fields(annotation_id, linked_boq_position_id=position_id)
         await self.session.refresh(item)
@@ -3102,7 +3110,7 @@ class DwgTakeoffService:
         await write_linked_quantity(self.session, position, linked)
         logger.info("push_quantity: BOQ position %s quantity set to %s", position_id, linked.quantity)
 
-    async def _plan_push(self, position_id: str, annotation: DwgAnnotation) -> tuple[Any, LinkedQuantity] | None:
+    async def _plan_push(self, position_id: str, annotation: Any) -> tuple[Any, LinkedQuantity] | None:
         """The position and the quantity a push would write, or ``None`` when there is nothing to push."""
         from app.modules.boq.measurement_link import TYPE_UNIT
         from app.modules.boq.service import BOQService
@@ -3126,7 +3134,7 @@ class DwgTakeoffService:
         # ``_real_measure`` turned a drawn mark into metres; the unit it was labelled with no longer applies.
         power = _MEASURE_POWER.get(kind, 0)
         unit = {1: "m", 2: "m2"}.get(power) or annotation.measurement_unit or TYPE_UNIT.get(kind)
-        return position, plan_linked_quantity(position, value, unit)
+        return position, await plan_linked_quantity(self.session, position, value, unit)
 
     async def link_group_to_boq(self, group_id: uuid.UUID, data: GroupBoqLinkRequest) -> DwgEntityGroup:
         """Write a group's summed quantity into a BOQ position and note the position on the group."""
@@ -3138,7 +3146,7 @@ class DwgTakeoffService:
         boq_service = BOQService(self.session)
         await boq_service._ensure_boq_writable(boq.id)  # noqa: SLF001 - the BOQ lock guard
         position = await boq_service.position_repo.get_by_id(uuid.UUID(data.position_id))
-        linked = plan_linked_quantity(position, data.quantity, data.unit)
+        linked = await plan_linked_quantity(self.session, position, data.quantity, data.unit)
         await write_linked_quantity(self.session, position, linked)
         await self.session.refresh(group)
         group.metadata_ = {**(group.metadata_ or {}), "linked_boq_position_id": data.position_id}

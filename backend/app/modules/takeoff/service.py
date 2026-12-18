@@ -3890,8 +3890,8 @@ class TakeoffService:
         When true, the measurement's reported quantity is restated in the
         target BOQ position's unit, written to its ``quantity`` and the
         position total is recomputed; units that measure different things
-        raise 422 and nothing is linked. A measurement with no usable value
-        leaves the quantity untouched.
+        raise 422 and nothing is linked, with or without ``push_quantity``. A
+        measurement with no usable value leaves the quantity untouched.
         """
         item = existing if existing is not None else await self.get_measurement(measurement_id)
         # IDOR guard: the target BOQ position must live in the SAME project as
@@ -3908,8 +3908,9 @@ class TakeoffService:
             from app.modules.boq.service import BOQService  # noqa: PLC0415 - avoid import cycle
 
             await BOQService(self.session)._ensure_boq_writable(boq.id)  # noqa: SLF001 - the BOQ lock guard
-            # Same reason: a quantity the position cannot hold is refused before the link exists.
-            await self._plan_push(boq_position_id, item)
+        # A quantity the position cannot hold is refused before the link exists, pushed or
+        # not: a plain link feeds the position as soon as the measurement changes.
+        await self._plan_push(boq_position_id, item)
         await self.measurement_repo.update_fields(measurement_id, linked_boq_position_id=boq_position_id)
         await self.session.refresh(item)
         logger.info(
@@ -4003,30 +4004,17 @@ class TakeoffService:
         Raises:
             HTTPException: 422 when the quantity cannot be stated in the position's unit.
         """
-        from app.modules.boq.measurement_link import (  # noqa: PLC0415 - avoid import cycle
-            measurement_quantity,
-            measurement_unit,
-        )
+        from app.modules.boq.measurement_link import reported_quantity  # noqa: PLC0415 - avoid import cycle
         from app.modules.boq.service import BOQService  # noqa: PLC0415 - avoid import cycle
 
-        reported = measurement_quantity(measurement)
-        if reported is None:
+        value, unit = reported_quantity(measurement)
+        if value is None:
             logger.info(
                 "push_quantity: measurement %s has no usable value - leaving BOQ position %s untouched",
                 getattr(measurement, "id", "?"),
                 boq_position_id,
             )
             return None
-        value: Decimal = reported
-        unit = measurement_unit(measurement)
-        raw = _pick_takeoff_value(measurement)
-        if raw is not None and quantity_basis(measurement) is None:
-            # The reported figure is rounded to 4 decimals; converting the unrounded one
-            # keeps 586 sq ft from coming back as 585.9996.
-            precise = Decimal(str(raw))
-            if precise.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP) == reported:
-                value = precise
-
         try:
             position_uuid = uuid.UUID(str(boq_position_id))
         except (ValueError, AttributeError):
@@ -4036,7 +4024,7 @@ class TakeoffService:
         if position is None:
             logger.warning("push_quantity: BOQ position %s not found - skipping", boq_position_id)
             return None
-        return position, plan_linked_quantity(position, value, unit)
+        return position, await plan_linked_quantity(self.session, position, value, unit)
 
     async def create_boq_position_from_measurement(
         self,

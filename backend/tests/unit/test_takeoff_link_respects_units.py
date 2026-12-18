@@ -18,9 +18,16 @@ from app.modules.boq.link_quantity import (
     LinkUnitMismatchError,
     resolve_link_quantity,
 )
+from app.modules.boq.measurement_link import (
+    CHANGED,
+    SKIPPED_OVERRIDDEN,
+    SKIPPED_UNIT,
+    UNCHANGED,
+    MeasurementLinkService,
+)
 from app.modules.boq.models import BOQ, Position
 from app.modules.dwg_takeoff.models import DwgAnnotation, DwgDrawing, DwgEntityGroup
-from app.modules.dwg_takeoff.schemas import GroupBoqLinkRequest
+from app.modules.dwg_takeoff.schemas import DwgAnnotationCreate, DwgAnnotationUpdate, GroupBoqLinkRequest
 from app.modules.dwg_takeoff.service import DwgTakeoffService
 from app.modules.takeoff.models import TakeoffMeasurement
 from app.modules.takeoff.service import TakeoffService
@@ -39,7 +46,7 @@ from tests._pg import transactional_session
         ("30.48", "m", "ft", "100.0000"),
         ("30.48", "m", "lf", "100.0000"),
         ("7.5", "m", "lm", "7.5"),
-        ("12.345678", "m2", "M²", "12.345678"),
+        ("12.345678", "m2", "M²", "12.3457"),
         ("3", "pcs", "ea", "3"),
     ],
 )
@@ -273,3 +280,149 @@ async def test_what_the_dwg_services_return_can_be_serialized(session) -> None:
     await session.flush()
     request = GroupBoqLinkRequest(position_id=str(metres), quantity=Decimal("6"), unit="m")
     assert _group_to_response(await service.link_group_to_boq(group.id, request)).entity_ids == ["1"]
+
+
+# ── A later change of the measurement ───────────────────────────────────────
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("plain", [False, True])
+async def test_a_changed_measurement_gives_what_a_fresh_link_gives(session, plain) -> None:
+    """An area of 54.441233 m2 on a ft2 line with factor 1.1 grows to 60.386 m2 (649.9889 sq ft)."""
+    project_id = await _project(session)
+    factor_line = {"quantity": "110", "net_quantity": "100", "quantity_factor": "1.1", "total": "1100"}
+    followed, fresh = [await _position(session, project_id, "ft2", **factor_line) for _ in range(2)]
+    area = await _measurement(
+        session, project_id, type="area", measurement_value=Decimal("54.441233"), measurement_unit="m2"
+    )
+    takeoff = TakeoffService(session)
+    await takeoff.link_measurement_to_boq(area.id, str(followed), existing=area, push_quantity=not plain)
+    area.measurement_value = Decimal("60.386")
+    await session.flush()
+
+    change = await MeasurementLinkService(session).sync_measurement(area)
+    assert change is not None
+    assert change.outcome == CHANGED
+
+    await takeoff.link_measurement_to_boq(area.id, str(fresh), existing=area, push_quantity=True)
+    synced, linked = await _read(session, followed), await _read(session, fresh)
+    assert Decimal(linked.net_quantity) == Decimal("649.9889")
+    assert Decimal(change.new_quantity) == Decimal(synced.quantity)
+    for field in ("net_quantity", "quantity", "total"):
+        assert Decimal(getattr(synced, field)) == Decimal(getattr(linked, field)), field
+    assert (await MeasurementLinkService(session).sync_measurement(area)).outcome == UNCHANGED
+
+
+@pytest.mark.asyncio
+async def test_a_new_factor_is_no_hand_edit_but_a_typed_net_quantity_is(session) -> None:
+    project_id = await _project(session)
+    position_id = await _position(session, project_id, "m2", quantity="110", net_quantity="100", quantity_factor="1.1")
+    area = await _measurement(session, project_id, type="area", measurement_value=Decimal("50"), measurement_unit="m2")
+    await TakeoffService(session).link_measurement_to_boq(area.id, str(position_id), existing=area, push_quantity=True)
+    links = MeasurementLinkService(session)
+
+    row = await _read(session, position_id)
+    row.quantity_factor, row.quantity = "1.2", "60"
+    area.measurement_value = Decimal("80")
+    await session.flush()
+    assert (await links.sync_measurement(area)).outcome == CHANGED
+    row = await _read(session, position_id)
+    assert (Decimal(row.net_quantity), Decimal(row.quantity)) == (Decimal("80"), Decimal("96"))
+
+    row.net_quantity, row.quantity = "90", "108"
+    area.measurement_value = Decimal("85")
+    await session.flush()
+    assert (await links.sync_measurement(area)).outcome == SKIPPED_OVERRIDDEN
+    assert Decimal((await _read(session, position_id)).quantity) == Decimal("108")
+
+
+@pytest.mark.asyncio
+async def test_a_changed_measurement_never_fills_a_lump_sum_or_a_section(session) -> None:
+    project_id = await _project(session)
+    lump = await _position(session, project_id, "lsum")
+    section = await _position(session, project_id, "section", quantity="0", unit_rate="0", total="0")
+    area = await _measurement(session, project_id, type="area", measurement_value=Decimal("50"), measurement_unit="m2")
+    for position_id in (lump, section):
+        before = (await _read(session, position_id)).quantity
+        change = await MeasurementLinkService(session).sync_position(position_id, area)
+        assert change.outcome == SKIPPED_UNIT
+        assert (await _read(session, position_id)).quantity == before
+
+
+# ── A link without a pushed quantity ────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_a_plain_link_follows_the_unit_rule_too(session) -> None:
+    project_id = await _project(session)
+    position_id = await _position(session, project_id, "m")
+    wall_position = await _position(session, project_id, "m2")
+    area = await _measurement(session, project_id, type="area", measurement_value=Decimal("5"), measurement_unit="m2")
+    # A 10 m run with a 2.5 m wall height reports 25 m2: the area line takes it, the metre line does not.
+    wall = await _measurement(
+        session,
+        project_id,
+        type="distance",
+        measurement_value=Decimal("10"),
+        measurement_unit="m",
+        metadata_={"wall_height": 2.5},
+    )
+    service = TakeoffService(session)
+    for row in (area, wall):
+        with pytest.raises(HTTPException) as exc:
+            await service.link_measurement_to_boq(row.id, str(position_id), existing=row)
+        assert exc.value.status_code == 422
+        await session.refresh(row)
+        assert row.linked_boq_position_id is None
+    await service.link_measurement_to_boq(wall.id, str(wall_position), existing=wall)
+    assert wall.linked_boq_position_id == str(wall_position)
+    assert Decimal((await _read(session, wall_position)).quantity) == Decimal("7")
+
+
+@pytest.mark.asyncio
+async def test_a_plain_dwg_link_follows_the_unit_rule_on_every_route(session) -> None:
+    project_id = await _project(session)
+    position_id = await _position(session, project_id, "m")
+    annotation = await _annotation(session, project_id, "5", "m2")
+    service = DwgTakeoffService(session)
+    with pytest.raises(HTTPException) as linked:
+        await service.link_annotation_to_boq(annotation.id, str(position_id))
+    with pytest.raises(HTTPException) as patched:
+        await service.update_annotation(annotation.id, DwgAnnotationUpdate(linked_boq_position_id=str(position_id)))
+    with pytest.raises(HTTPException) as created:
+        await service.create_annotation(
+            DwgAnnotationCreate(
+                project_id=project_id,
+                drawing_id=annotation.drawing_id,
+                annotation_type="area",
+                geometry={"points": []},
+                measurement_value=5,
+                measurement_unit="m2",
+                linked_boq_position_id=str(position_id),
+            ),
+            "",
+        )
+    assert {e.value.status_code for e in (linked, patched, created)} == {422}
+    await session.refresh(annotation)
+    assert annotation.linked_boq_position_id is None
+
+
+@pytest.mark.asyncio
+async def test_an_empty_line_without_a_unit_takes_a_link_but_a_header_with_rows_does_not(session) -> None:
+    project_id = await _project(session)
+    empty = {"quantity": "0", "unit_rate": "0", "total": "0"}
+    line = await _position(session, project_id, "", **empty)
+    header = await _position(session, project_id, "", **empty)
+    parent = await _read(session, header)
+    session.add(Position(boq_id=parent.boq_id, parent_id=header, ordinal="01.001.1", description="Row", unit="m2"))
+    area = await _measurement(session, project_id, type="area", measurement_value=Decimal("5"), measurement_unit="m2")
+    service = TakeoffService(session)
+    with pytest.raises(HTTPException) as exc:
+        await service.link_measurement_to_boq(area.id, str(header), existing=area)
+    assert exc.value.status_code == 422
+
+    await service.link_measurement_to_boq(area.id, str(line), existing=area)
+    assert area.linked_boq_position_id == str(line)
+    assert (await MeasurementLinkService(session).sync_measurement(area)).outcome == CHANGED
+    row = await _read(session, line)
+    assert (Decimal(row.quantity), row.unit) == (Decimal("5"), "m2")

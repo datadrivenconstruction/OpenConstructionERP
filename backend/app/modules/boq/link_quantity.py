@@ -18,6 +18,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 
 from app.core.unit_conversion import convert_between, unit_dimension
 
@@ -52,6 +53,12 @@ class LinkedQuantity:
     unit: str
 
 
+def _to_storage(value: Decimal) -> Decimal:
+    """Round to the 4 decimals a position stores; a shorter figure keeps its own spelling."""
+    rounded = value.quantize(_QUANT, rounding=ROUND_HALF_UP)
+    return value if rounded == value else rounded
+
+
 def _is_lump_sum(unit: str) -> bool:
     return unit.lower().replace(".", "").replace(" ", "").replace("-", "") in LUMP_SUM_UNITS
 
@@ -69,7 +76,7 @@ def resolve_link_quantity(value: Any, measured_unit: str | None, position_unit: 
     if not target:
         if not measured:
             raise LinkUnitMismatchError(UNKNOWN_UNIT, f"The measurement has no unit. {_HINT}")
-        return LinkedQuantity(amount, measured)
+        return LinkedQuantity(_to_storage(amount), measured)
     if _is_lump_sum(target):
         raise LinkUnitMismatchError(
             LUMP_SUM, f"The position is a lump sum ({target}) and cannot take a measured quantity. {_HINT}"
@@ -87,19 +94,33 @@ def resolve_link_quantity(value: Any, measured_unit: str | None, position_unit: 
         raise LinkUnitMismatchError(
             UNKNOWN_UNIT, f"A quantity in {measured or 'an unknown unit'} cannot be converted to {target}. {_HINT}"
         )
-    if converted != amount:
-        converted = converted.quantize(_QUANT, rounding=ROUND_HALF_UP)
-    return LinkedQuantity(converted, target)
+    return LinkedQuantity(_to_storage(converted), target)
 
 
-def plan_linked_quantity(position: Any, value: Any, measured_unit: str | None) -> LinkedQuantity:
+async def is_header(session: AsyncSession, position: Any) -> bool:
+    """True for a section header. A row without a unit is one only when it has rows below it.
+
+    An empty line somebody just added reads the same otherwise, and it may take a quantity.
+    """
+    from app.modules.boq.models import Position
+    from app.modules.boq.service import _is_section
+
+    if not _is_section(position):
+        return False
+    if (position.unit or "").strip():
+        return True
+    child = await session.execute(select(Position.id).where(Position.parent_id == position.id).limit(1))
+    return child.first() is not None
+
+
+async def plan_linked_quantity(
+    session: AsyncSession, position: Any, value: Any, measured_unit: str | None
+) -> LinkedQuantity:
     """:func:`resolve_link_quantity` for a stored position, as a 422 the caller can show.
 
     Call it before the link row is written, so a refused link leaves nothing half done.
     """
-    from app.modules.boq.service import _is_section
-
-    if _is_section(position):
+    if await is_header(session, position):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Position {position.ordinal} is a section header and takes no quantity. {_HINT}",
@@ -112,23 +133,31 @@ def plan_linked_quantity(position: Any, value: Any, measured_unit: str | None) -
         ) from exc
 
 
+async def factored_quantity(session: AsyncSession, position: Any, linked: LinkedQuantity) -> Decimal:
+    """The priced quantity: the measured (net) one, times the factor when the line is in factor mode."""
+    from app.modules.boq.quantity_factor import priced_quantity
+    from app.modules.boq.service import BOQService
+
+    if position.net_quantity is None:
+        return linked.quantity
+    factor = await BOQService(session)._effective_quantity_factor(  # noqa: SLF001 - the BOQ factor rule
+        position.boq_id, position.parent_id, position.quantity_factor
+    )
+    return Decimal(priced_quantity(linked.quantity, factor))
+
+
 async def write_linked_quantity(session: AsyncSession, position: Any, linked: LinkedQuantity) -> None:
     """Store a planned quantity and recompute the total.
 
     A measured quantity is a net quantity: on a line in factor mode it goes into
     ``net_quantity`` and the priced quantity is net x factor.
     """
-    from app.modules.boq.quantity_factor import priced_quantity
     from app.modules.boq.service import BOQService
 
     service = BOQService(session)
-    fields: dict[str, Any] = {"quantity": str(linked.quantity)}
+    fields: dict[str, Any] = {"quantity": str(await factored_quantity(session, position, linked))}
     if position.net_quantity is not None:
-        factor = await service._effective_quantity_factor(  # noqa: SLF001 - the BOQ factor rule
-            position.boq_id, position.parent_id, position.quantity_factor
-        )
         fields["net_quantity"] = str(linked.quantity)
-        fields["quantity"] = str(priced_quantity(linked.quantity, factor))
     if not (position.unit or "").strip():
         fields["unit"] = linked.unit
     await service.position_repo.update_fields(position.id, **fields)

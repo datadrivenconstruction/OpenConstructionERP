@@ -258,6 +258,22 @@ export function hasQuantityFactor(m: Measurement): boolean {
 }
 
 /**
+ * The inputs of the reported quantity as the server stores them. Sent before a
+ * create or a link so the server folds what is on screen, not a value still
+ * waiting for autosave. Explicit nulls clear a reset value (the server merges).
+ */
+export function reportedQuantityMetadata(m: Measurement): Record<string, unknown> {
+  return {
+    wall_height: m.wallHeight ?? null,
+    openings: m.openings ?? null,
+    slope_factor: m.slopeFactor ?? null,
+    wastage_pct: m.wastagePct ?? null,
+    multiplier: m.multiplier ?? null,
+    quantity_basis: m.quantityBasis ?? null,
+  };
+}
+
+/**
  * Signed reported quantity for a measurement: the raw measured value (or the
  * net wall area for a wall) scaled by {@link quantityFactor}, negated when the
  * measurement is an opening deduction (area void, so net = gross - openings).

@@ -13,6 +13,7 @@
 
 import { convertBetween } from '@/shared/lib/unitConversion';
 import type { Measurement } from './takeoff-types';
+import { linkQuantityFactor } from './takeoff-link-overwrite';
 import { reportedMagnitude } from './takeoff-quantity';
 import { canonicalReportedUnit } from './takeoff-create-position';
 
@@ -20,6 +21,9 @@ import { canonicalReportedUnit } from './takeoff-create-position';
 export interface LinkedPositionLike {
   id: string;
   quantity: number | string | null | undefined;
+  /** Set on a line in factor mode: `quantity` is then net x factor. */
+  net_quantity?: string | null;
+  quantity_factor?: string | null;
   unit?: string | null;
   metadata?: Record<string, unknown> | null;
 }
@@ -28,7 +32,7 @@ export interface LinkedQuantityDrift<P extends LinkedPositionLike> {
   position: P;
   /** Quantity the bill holds now, in the position's unit. */
   billQuantity: number;
-  /** The measurement's reported quantity restated in the position's unit. */
+  /** What the bill would hold: the reported quantity in the position's unit, times its factor. */
   measuredQuantity: number;
   /** The position's unit, or the measurement's when the position has none. */
   unit: string;
@@ -67,7 +71,7 @@ export function linkedQuantityDrift<P extends LinkedPositionLike>(
     ? convertBetween(reportedMagnitude(m), metricUnit, positionUnit)
     : reportedMagnitude(m);
   if (measured === null || !Number.isFinite(measured)) return null;
-  const measuredQuantity = round4(measured);
+  const measuredQuantity = round4(measured * linkQuantityFactor(position));
   // Two rounding paths (server Decimal, client float) may land a unit of the
   // last place apart; that is the same quantity, not a drift.
   const tolerance = Math.max(0.0005, Math.abs(billQuantity) * 1e-6);
