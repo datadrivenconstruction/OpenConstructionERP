@@ -9,6 +9,7 @@
 
 import { unpricedLineCount } from './analysis';
 import { isDecimalString, sumMoneyStrings, subtractDecimalStrings } from '@/shared/lib/exactDecimal';
+import { fmtNumberForInput } from '@/shared/lib/formatters';
 
 type Money = number | string | null | undefined;
 
@@ -88,7 +89,7 @@ function wire(v: Money): string | null {
   if (typeof v === 'string') return isDecimalString(v) ? v : null;
   if (!Number.isFinite(v)) return null;
   const s = String(v);
-  return isDecimalString(s) ? s : v.toFixed(2);
+  return isDecimalString(s) ? s : fmtNumberForInput(v, 2);
 }
 
 function isPriced(c: CmpCell): boolean {
