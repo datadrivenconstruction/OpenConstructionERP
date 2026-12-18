@@ -174,15 +174,17 @@ async def test_three_counted_doors_are_three_markers(env) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("spec", "shape", "points", "quantity"),
+    ("spec", "shape", "points", "quantity", "unit"),
     [
-        (TakeoffDrawAreaSpec, "area", ROOM, 80.0),
-        (TakeoffDrawPolylineSpec, "polyline", WALL, 15.0),
-        (TakeoffPlaceCountsSpec, "count", DOORS, 3.0),
+        (TakeoffDrawAreaSpec, "area", ROOM, 80.0, "m2"),
+        (TakeoffDrawPolylineSpec, "polyline", WALL, 15.0, "m"),
+        (TakeoffPlaceCountsSpec, "count", DOORS, 3.0, "pcs"),
     ],
 )
-async def test_linking_a_mark_fills_the_position_in_real_units(env, spec, shape, points, quantity) -> None:
+async def test_linking_a_mark_fills_the_position_in_real_units(env, spec, shape, points, quantity, unit) -> None:
     s, drawing, line = env
+    line.unit = unit
+    await s.flush()
     await _accept(spec(), s, drawing, shape, points, position=str(line.id))
     marks = await _marks(s, drawing)
     assert {m.linked_boq_position_id for m in marks} == {str(line.id)}

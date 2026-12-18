@@ -741,6 +741,7 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
         "upload_drawing",
         "list_drawings",
         "get_drawing",
+        "retry_drawing_conversion",
         "delete_drawing",
         "get_entities",
         "get_thumbnail",
