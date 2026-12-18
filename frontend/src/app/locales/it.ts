@@ -75068,6 +75068,7 @@ const resource = {
     "boq.takeoff_update.no_value": "La misura collegata non ha ancora una quantità",
     "boq.takeoff_update.unchanged": "La quantità corrisponde già al takeoff",
     "boq.takeoff_update.unit": "La misura non si può esprimere in {{unit}}, la quantità non è stata modificata",
+    "boq.takeoff_update.foreign": "La misura collegata appartiene a un altro progetto, la quantità non è stata modificata",
     "boq.row_picker_search": "Cerca per numero o nome",
     "file_references.target_type.issue": "Problema",
     "file_references.target_type.task": "Attività",

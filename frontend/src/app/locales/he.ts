@@ -74141,6 +74141,7 @@ const resource = {
     "boq.takeoff_update.no_value": "למדידה המקושרת אין עדיין כמות",
     "boq.takeoff_update.unchanged": "הכמות כבר תואמת את ה-takeoff",
     "boq.takeoff_update.unit": "לא ניתן לבטא את המדידה ביחידה {{unit}}, הכמות לא שונתה",
+    "boq.takeoff_update.foreign": "המדידה המקושרת שייכת לפרויקט אחר, הכמות לא שונתה",
     "boq.row_picker_search": "חיפוש לפי מספר או שם",
     "file_references.target_type.issue": "בעיה",
     "file_references.target_type.task": "משימה",

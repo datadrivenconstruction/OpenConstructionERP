@@ -18,6 +18,7 @@ from app.database import Base
 from app.database import engine as app_engine
 from app.modules.boq.models import BOQ, Position
 from app.modules.boq.quantity_history_models import BOQQuantityHistory
+from app.modules.dwg_takeoff.models import DwgAnnotation, DwgDrawing, DwgDrawingVersion
 from app.modules.erp_chat.actions.base import ActionContext, ActionDraft, ActionValidationError
 from app.modules.erp_chat.actions.takeoff_draw import (
     TakeoffDrawAreaSpec,
@@ -47,7 +48,8 @@ DOORS = [_m(1, 0), _m(4, 0), _m(7, 0)]
 @pytest.fixture
 async def env():
     engine = create_async_engine(app_engine.url)
-    models = (User, Project, TakeoffDocument, TakeoffMeasurement, BOQ, Position, BOQQuantityHistory)
+    marks = (DwgDrawing, DwgDrawingVersion, DwgAnnotation)
+    models = (User, Project, TakeoffDocument, TakeoffMeasurement, BOQ, Position, BOQQuantityHistory, *marks)
     tables = [m.__table__ for m in models]
     async with engine.begin() as conn:
         await conn.run_sync(lambda c: Base.metadata.create_all(c, tables=tables, checkfirst=True))

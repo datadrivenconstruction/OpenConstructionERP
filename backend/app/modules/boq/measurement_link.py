@@ -14,12 +14,15 @@ Quantities are ``Decimal`` and stored as strings, like everywhere in the bill.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
+from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -43,6 +46,8 @@ TYPE_UNIT = {"area": "m2", "volume": "m3", "count": "pcs", "distance": "m", "pol
 
 SOURCE_LINK = "measurement_link"
 SOURCE_SYNC = "measurement"
+#: A quantity written straight from a group of drawing entities; no sum may replace it unasked.
+SOURCE_GROUP = "drawing_group"
 
 # Outcomes of a sync of one position.
 CHANGED = "changed"
@@ -62,6 +67,17 @@ BLOCKED = (SKIPPED_NO_VALUE, SKIPPED_UNIT, SKIPPED_FOREIGN)
 
 #: History note of a line in factor mode: the net quantity the takeoff wrote, next to the priced figures.
 _NET_NOTE = "net_quantity="
+
+
+@dataclass(frozen=True)
+class DrawingMark:
+    """A DWG annotation as a shape that feeds a position: its real quantity, next to the PDF measurements."""
+
+    id: uuid.UUID | None
+    project_id: uuid.UUID
+    value: Decimal | None
+    unit: str
+    is_deduction: bool = False
 
 
 def _decimal(value: object) -> Decimal | None:
@@ -96,6 +112,8 @@ def reported_quantity(measurement: Any) -> tuple[Decimal | None, str]:
     """
     from app.modules.takeoff.service import _pick_takeoff_value, quantity_basis
 
+    if isinstance(measurement, DrawingMark):
+        return measurement.value, measurement.unit
     reported, unit = _effective(measurement)
     if reported is None or quantity_basis(measurement) is not None:
         return reported, unit
@@ -217,12 +235,13 @@ class MeasurementLinkService:
         self.session = session
 
     async def linked_shapes(self, position_ids: list[uuid.UUID]) -> dict[str, list[Any]]:
-        """Measurements that feed each position, keyed by position id, oldest first.
+        """PDF measurements and DWG marks that feed each position, keyed by position id.
 
         A rejected proposal does not count, and neither does a measurement carried
         to a new revision that nobody confirmed: its original still feeds the line.
         Rows of another project are returned too; :meth:`own_shapes` drops them.
         """
+        from app.modules.dwg_takeoff.service import DwgTakeoffService
         from app.modules.takeoff.carry_over import is_carried_pending
         from app.modules.takeoff.models import TakeoffMeasurement
 
@@ -240,6 +259,8 @@ class MeasurementLinkService:
             for row in (await self.session.execute(stmt)).scalars():
                 if not is_carried_pending(row):
                     out.setdefault(str(row.linked_boq_position_id), []).append(row)
+        for position_id, marks in (await DwgTakeoffService(self.session).linked_marks(ids)).items():
+            out.setdefault(position_id, []).extend(marks)
         return out
 
     @staticmethod
@@ -255,6 +276,29 @@ class MeasurementLinkService:
         linked = (await self.linked_shapes([position.id])).get(str(position.id), [])
         others = [m for m in self.own_shapes(linked, measurement.project_id) if m.id != measurement.id]
         return plan_change_many(position.quantity, position.unit, [*others, measurement])
+
+    async def plan_total(self, position: Position, shape: Any, own: LinkedQuantity) -> LinkedQuantity:
+        """What a push writes: ``own`` (the shape in the position unit) plus everything already linked.
+
+        Raises:
+            HTTPException: 422 when another linked shape keeps the sum from being complete.
+        """
+        change = await self.plan_with(position, shape)
+        if change.outcome in BLOCKED:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=(
+                    f"Position {position.ordinal}: another linked measurement has no quantity in its unit. "
+                    "Correct or unlink it first."
+                ),
+            )
+        return LinkedQuantity(Decimal(change.new_quantity), own.unit)
+
+    async def resync(self, position_ids: Iterable[object], *, only_followed: bool = False) -> None:
+        """Bring positions back to the sum of the shapes still linked to them."""
+        for raw in {str(p) for p in position_ids if p}:
+            with contextlib.suppress(ValueError):
+                await self.sync_position(uuid.UUID(raw), only_followed=only_followed)
 
     async def sync_position(
         self,
@@ -339,6 +383,8 @@ class MeasurementLinkService:
         last = await self._last_written(position)
         if last is None:
             return False
+        if last.source == SOURCE_GROUP:
+            return True
         if position.net_quantity is not None and last.note.startswith(_NET_NOTE):
             written = _decimal(last.note.removeprefix(_NET_NOTE))
             current = _decimal(position.net_quantity)
@@ -352,10 +398,10 @@ class MeasurementLinkService:
     async def _last_written(self, position: Position) -> Any:
         """Quantity and note of the last figure the takeoff wrote, or ``None``."""
         stmt = (
-            select(BOQQuantityHistory.new_quantity, BOQQuantityHistory.note)
+            select(BOQQuantityHistory.new_quantity, BOQQuantityHistory.note, BOQQuantityHistory.source)
             .where(
                 BOQQuantityHistory.position_id == position.id,
-                BOQQuantityHistory.source.in_((SOURCE_SYNC, SOURCE_LINK)),
+                BOQQuantityHistory.source.in_((SOURCE_SYNC, SOURCE_LINK, SOURCE_GROUP)),
             )
             .order_by(BOQQuantityHistory.created_at.desc())
             .limit(1)
@@ -369,6 +415,7 @@ class MeasurementLinkService:
         *,
         old_quantity: object,
         user_id: str | None = None,
+        source: str = SOURCE_LINK,
     ) -> None:
         """Write the baseline the takeoff set on a position when it was linked or created.
 
@@ -387,7 +434,7 @@ class MeasurementLinkService:
                 old_quantity=format(old.normalize(), "f") if old else "0",
                 new_quantity=format(new.normalize(), "f") if new else "0",
                 unit=position.unit,
-                source=SOURCE_LINK,
+                source=source,
                 source_ref=str(getattr(measurement, "id", "") or ""),
                 note=_net_note(position),
                 changed_by=str(user_id) if user_id else None,

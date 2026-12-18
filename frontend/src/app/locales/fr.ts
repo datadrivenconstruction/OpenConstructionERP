@@ -76907,6 +76907,7 @@ const resource = {
     "boq.takeoff_update.no_value": "La mesure liée n'a pas encore de quantité",
     "boq.takeoff_update.unchanged": "La quantité correspond déjà au takeoff",
     "boq.takeoff_update.unit": "La mesure ne peut pas être exprimée en {{unit}}, la quantité n'a pas été modifiée",
+    "boq.takeoff_update.foreign": "La mesure liée appartient à un autre projet, la quantité n'a pas été modifiée",
     "boq.row_picker_search": "Rechercher par numéro ou nom",
     "file_references.target_type.issue": "Problème",
     "file_references.target_type.task": "Tâche",

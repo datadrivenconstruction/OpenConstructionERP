@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
+import { useToastStore } from '@/stores/useToastStore';
 import { stubApi, type ApiCall } from '@/test/stubApi';
 
 vi.mock('../components/DxfViewer', () => ({
@@ -54,13 +55,14 @@ const row = (id: string, ordinal: string, unit: string, parent_id: string | null
 
 describe('DWG link dialog', () => {
   let writes: ApiCall[];
+  let routes: Parameters<typeof stubApi>[0];
   // The price suggestion the panel asks for saves nothing.
   const saved = () => writes.filter((w) => !w.path.startsWith('/v1/match/'));
 
   beforeEach(async () => {
     localStorage.clear();
     useProjectContextStore.setState({ activeProjectId: 'p1', activeBOQId: 'b1' });
-    writes = stubApi({
+    routes = {
       'GET /v1/projects/': [{ id: 'p1', name: 'Project' }],
       'GET /v1/projects/p1': { id: 'p1', name: 'Project', metadata: {} },
       'GET /v1/dwg_takeoff/drawings/': [drawing],
@@ -79,7 +81,8 @@ describe('DWG link dialog', () => {
       },
       'POST /v1/dwg_takeoff/annotations/': { id: 'n1' },
       'POST /v1/boq/boqs/b1/positions/': { ...row('new', '01.30.10', 'm2', 's2') },
-    });
+    };
+    writes = stubApi(routes);
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <MemoryRouter initialEntries={['/dwg-takeoff?drawingId=d1']}>
@@ -112,8 +115,26 @@ describe('DWG link dialog', () => {
     expect(link.body).toMatchObject({ position_id: 'a1', push_quantity: true });
     const patch = writes.find((w) => w.method === 'PATCH')!;
     expect(patch.path).toBe('/v1/boq/positions/a1');
-    expect(patch.body.quantity).toBeCloseTo(538.195, 4);
+    // The server wrote the quantity with the link; the bill only gets the source.
+    expect(patch.body).not.toHaveProperty('quantity');
     expect(patch.body).not.toHaveProperty('unit');
+  });
+
+  it('shows the sum with what is already linked, and refuses one that is not complete', async () => {
+    const other = { position_id: 'a1', measurement_id: 'm9', quantity: null, outcome: 'skipped_no_value' };
+    routes['GET /v1/boq/boqs/b1/measurement-links/'] = [other];
+    fireEvent.click(screen.getByRole('button', { name: /Row 01\.10/ }));
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.at(-1)?.message).toBe('The linked measurement has no quantity yet'),
+    );
+    expect(saved()).toEqual([]);
+
+    routes['GET /v1/boq/boqs/b1/measurement-links/'] = [{ ...other, quantity: '100', outcome: 'ok' }];
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole('button', { name: /Row 01\.10/ }));
+      expect(screen.getByTestId('link-unit-conversion').textContent).toContain('538.195 ft2');
+    });
+    expect(document.body.textContent).toContain('638.195');
   });
 
   it('blocks a position of another dimension and offers a new one in the chosen section', async () => {

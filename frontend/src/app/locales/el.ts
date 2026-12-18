@@ -73749,6 +73749,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Η συνδεδεμένη μέτρηση δεν έχει ακόμη ποσότητα",
     "boq.takeoff_update.unchanged": "Η ποσότητα ήδη συμφωνεί με το takeoff",
     "boq.takeoff_update.unit": "Η μέτρηση δεν μπορεί να εκφραστεί σε {{unit}}, η ποσότητα δεν άλλαξε",
+    "boq.takeoff_update.foreign": "Η συνδεδεμένη μέτρηση ανήκει σε άλλο έργο, η ποσότητα δεν άλλαξε",
     "boq.row_picker_search": "Αναζήτηση με αριθμό ή όνομα",
     "file_references.target_type.issue": "Ζήτημα",
     "file_references.target_type.task": "Εργασία",

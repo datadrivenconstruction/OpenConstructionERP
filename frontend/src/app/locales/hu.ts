@@ -76344,6 +76344,7 @@ const resource = {
     "boq.takeoff_update.no_value": "A kapcsolt méréshez még nincs mennyiség",
     "boq.takeoff_update.unchanged": "A mennyiség már megegyezik a takeoff-fal",
     "boq.takeoff_update.unit": "A mérés nem fejezhető ki ebben: {{unit}}, a mennyiség nem változott",
+    "boq.takeoff_update.foreign": "A kapcsolt mérés egy másik projekthez tartozik, a mennyiség nem változott",
     "boq.row_picker_search": "Keresés szám vagy név szerint",
     "file_references.target_type.issue": "Probléma",
     "file_references.target_type.task": "Feladat",

@@ -74179,6 +74179,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Măsurătoarea asociată nu are încă o cantitate",
     "boq.takeoff_update.unchanged": "Cantitatea corespunde deja cu takeoff-ul",
     "boq.takeoff_update.unit": "Măsurătoarea nu poate fi exprimată în {{unit}}, cantitatea nu a fost modificată",
+    "boq.takeoff_update.foreign": "Măsurătoarea asociată aparține altui proiect, cantitatea nu a fost modificată",
     "boq.row_picker_search": "Căutați după număr sau nume",
     "file_references.target_type.issue": "Problemă",
     "file_references.target_type.task": "Sarcină",

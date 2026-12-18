@@ -73895,6 +73895,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Байланган өлчөмдүн көлөмү али жок",
     "boq.takeoff_update.unchanged": "Көлөм мурунтан эле takeoff'ка дал",
     "boq.takeoff_update.unit": "Өлчөм {{unit}} бирдигинде көрсөтүлө албайт, көлөм өзгөргөн жок",
+    "boq.takeoff_update.foreign": "Байланган өлчөм башка долбоорго таандык, көлөм өзгөргөн жок",
     "boq.row_picker_search": "Номери же аталышы боюнча издөө",
     "file_references.target_type.issue": "Маселе",
     "file_references.target_type.task": "Тапшырма",

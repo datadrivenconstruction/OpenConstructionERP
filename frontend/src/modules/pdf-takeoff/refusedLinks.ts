@@ -19,10 +19,16 @@ export function isLinkRefusal(err: unknown): boolean {
   return err instanceof ApiError && (err.status === 404 || err.status === 422);
 }
 
+export function refusalReason(err: unknown): string {
+  return err instanceof Error ? err.message : '';
+}
+
 export interface CreatedRows {
   created: MeasurementResponse[];
   /** Frontend ids of the rows stored without their link. */
   dropped: Set<string>;
+  /** Why the links were refused, in the server's words; empty when none was. */
+  reason: string;
   /** False when some rows are still not on the server. */
   complete: boolean;
 }
@@ -31,7 +37,7 @@ export interface CreatedRows {
 export async function createKeepingShapes(rows: MeasurementCreate[]): Promise<CreatedRows> {
   const dropped = new Set<string>();
   try {
-    return { created: await takeoffApi.bulkCreate(rows), dropped, complete: true };
+    return { created: await takeoffApi.bulkCreate(rows), dropped, reason: '', complete: true };
   } catch (err) {
     if (!isLinkRefusal(err) || !rows.some((r) => r.linked_boq_position_id)) throw err;
   }
@@ -39,6 +45,7 @@ export async function createKeepingShapes(rows: MeasurementCreate[]): Promise<Cr
   // returned even if a later row fails, so the next pass cannot store it twice.
   const created: MeasurementResponse[] = [];
   let complete = true;
+  let reason = '';
   const plain = rows.filter((r) => !r.linked_boq_position_id);
   try {
     if (plain.length > 0) created.push(...(await takeoffApi.bulkCreate(plain)));
@@ -57,10 +64,11 @@ export async function createKeepingShapes(rows: MeasurementCreate[]): Promise<Cr
       try {
         created.push(...(await takeoffApi.bulkCreate([{ ...row, linked_boq_position_id: null }])));
         dropped.add(String(row.metadata?.frontend_id ?? ''));
+        reason = reason || refusalReason(err);
       } catch {
         complete = false;
       }
     }
   }
-  return { created, dropped, complete };
+  return { created, dropped, reason, complete };
 }

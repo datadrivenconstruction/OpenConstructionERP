@@ -75022,6 +75022,7 @@ const resource = {
     "boq.takeoff_update.no_value": "リンクされた計測にはまだ数量がありません",
     "boq.takeoff_update.unchanged": "数量はすでに takeoff と一致しています",
     "boq.takeoff_update.unit": "計測値を {{unit}} で表せないため、数量は変更されていません",
+    "boq.takeoff_update.foreign": "リンクされた計測は別のプロジェクトのものであるため、数量は変更されていません",
     "boq.row_picker_search": "番号または名称で検索",
     "file_references.target_type.issue": "課題",
     "file_references.target_type.task": "タスク",

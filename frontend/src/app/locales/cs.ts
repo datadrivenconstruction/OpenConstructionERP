@@ -75188,6 +75188,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Propojené měření zatím nemá množství",
     "boq.takeoff_update.unchanged": "Množství již odpovídá takeoffu",
     "boq.takeoff_update.unit": "Měření nelze vyjádřit v {{unit}}, množství nebylo změněno",
+    "boq.takeoff_update.foreign": "Propojené měření patří k jinému projektu, množství nebylo změněno",
     "boq.row_picker_search": "Hledat podle čísla nebo názvu",
     "file_references.target_type.issue": "Problém",
     "file_references.target_type.task": "Úkol",

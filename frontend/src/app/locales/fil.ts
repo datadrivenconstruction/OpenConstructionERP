@@ -73742,6 +73742,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Wala pang dami ang naka-link na sukat",
     "boq.takeoff_update.unchanged": "Tugma na sa takeoff ang dami",
     "boq.takeoff_update.unit": "Hindi maipahayag sa {{unit}} ang sukat, hindi binago ang dami",
+    "boq.takeoff_update.foreign": "Kabilang sa ibang proyekto ang naka-link na sukat, hindi binago ang dami",
     "boq.row_picker_search": "Maghanap ayon sa numero o pangalan",
     "file_references.target_type.issue": "Isyu",
     "file_references.target_type.task": "Gawain",

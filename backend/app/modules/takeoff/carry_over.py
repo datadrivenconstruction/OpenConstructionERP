@@ -597,12 +597,14 @@ async def confirm_carried(
 ) -> dict[str, Any]:
     """Confirm carried measurements; release the superseded original's BOQ link.
 
-    With ``push_quantity`` the confirmed value is written into the linked BOQ
-    position through the same guarded path as a link-and-push.
+    The confirmed copy takes the place of its original in the sum of the linked
+    BOQ position at once. With ``push_quantity`` the sum also replaces a quantity
+    typed by hand, through the same guarded path as a link-and-push.
     """
     confirmed: list[str] = []
     pushed: list[str] = []
     not_pending = 0
+    follow: set[str] = set()
     for raw in measurement_ids:
         try:
             mid = uuid.UUID(str(raw))
@@ -632,10 +634,16 @@ async def confirm_carried(
                 await service.measurement_repo.update_fields(
                     origin.id, linked_boq_position_id=None, metadata_=origin_meta
                 )
-        if push_quantity and m.linked_boq_position_id:
-            await service._push_quantity_to_position(m.linked_boq_position_id, m)  # noqa: SLF001
+        position_id = m.linked_boq_position_id
+        if push_quantity and position_id:
+            before = await service._position_quantity(position_id)  # noqa: SLF001
+            await service._push_quantity_to_position(position_id, m)  # noqa: SLF001
+            await service._record_link_baseline(position_id, m, before)  # noqa: SLF001
             pushed.append(str(m.id))
+        elif position_id:
+            follow.add(position_id)
         confirmed.append(str(m.id))
+    await service._resync_positions(follow)  # noqa: SLF001
     return {"confirmed": len(confirmed), "confirmed_ids": confirmed, "pushed": len(pushed), "not_pending": not_pending}
 
 

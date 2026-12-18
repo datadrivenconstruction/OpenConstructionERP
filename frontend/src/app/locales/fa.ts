@@ -73738,6 +73738,7 @@ const resource = {
     "boq.takeoff_update.no_value": "اندازه‌گیری پیوندشده هنوز مقدار ندارد",
     "boq.takeoff_update.unchanged": "مقدار از قبل با takeoff برابر است",
     "boq.takeoff_update.unit": "اندازه‌گیری به واحد {{unit}} قابل بیان نیست، مقدار تغییر نکرد",
+    "boq.takeoff_update.foreign": "اندازه‌گیری پیوندشده به پروژه دیگری تعلق دارد، مقدار تغییر نکرد",
     "boq.row_picker_search": "جستجو بر اساس شماره یا نام",
     "file_references.target_type.issue": "مسئله",
     "file_references.target_type.task": "وظیفه",

@@ -75984,6 +75984,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Пов'язане вимірювання ще не має обсягу",
     "boq.takeoff_update.unchanged": "Обсяг уже відповідає takeoff",
     "boq.takeoff_update.unit": "Вимірювання неможливо виразити в одиницях {{unit}}, обсяг не змінено",
+    "boq.takeoff_update.foreign": "Пов'язане вимірювання належить до іншого проєкту, обсяг не змінено",
     "boq.row_picker_search": "Пошук за номером або назвою",
     "file_references.target_type.issue": "Проблема",
     "file_references.target_type.task": "Завдання",

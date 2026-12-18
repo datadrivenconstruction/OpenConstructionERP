@@ -13,6 +13,7 @@ from app.database import Base
 from app.database import engine as app_engine
 from app.modules.boq.models import BOQ, Position
 from app.modules.documents.models import Document
+from app.modules.dwg_takeoff.models import DwgAnnotation, DwgDrawing, DwgDrawingVersion
 from app.modules.projects.models import Project
 from app.modules.takeoff import io_router
 from app.modules.takeoff import table_import as ti
@@ -45,6 +46,9 @@ async def session():
         BOQ.__table__,
         Position.__table__,
         Document.__table__,
+        DwgDrawing.__table__,
+        DwgDrawingVersion.__table__,
+        DwgAnnotation.__table__,
     ]
     async with engine.begin() as conn:
         await conn.run_sync(lambda c: Base.metadata.create_all(c, tables=tables, checkfirst=True))

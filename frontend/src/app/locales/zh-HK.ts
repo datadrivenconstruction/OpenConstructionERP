@@ -76260,6 +76260,7 @@ const resource = {
     "boq.takeoff_update.no_value": "所連結的量度尚未有數量",
     "boq.takeoff_update.unchanged": "數量已與 takeoff 相符",
     "boq.takeoff_update.unit": "量度無法以 {{unit}} 表示，數量未有更改",
+    "boq.takeoff_update.foreign": "所連結的量度屬於其他項目，數量未有更改",
     "boq.row_picker_search": "按編號或名稱搜尋",
     "file_references.target_type.issue": "問題",
     "file_references.target_type.task": "任務",

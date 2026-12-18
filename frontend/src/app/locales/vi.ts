@@ -73498,6 +73498,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Phép đo liên kết chưa có khối lượng",
     "boq.takeoff_update.unchanged": "Khối lượng đã khớp với takeoff",
     "boq.takeoff_update.unit": "Không thể biểu thị phép đo bằng {{unit}}, khối lượng không thay đổi",
+    "boq.takeoff_update.foreign": "Phép đo liên kết thuộc dự án khác, khối lượng không thay đổi",
     "boq.row_picker_search": "Tìm theo số hoặc tên",
     "file_references.target_type.issue": "Vấn đề",
     "file_references.target_type.task": "Công việc",

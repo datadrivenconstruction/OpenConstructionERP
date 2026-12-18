@@ -73787,6 +73787,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Den koblede opmåling har endnu ingen mængde",
     "boq.takeoff_update.unchanged": "Mængden stemmer allerede med takeoff",
     "boq.takeoff_update.unit": "Opmålingen kan ikke angives i {{unit}}, mængden blev ikke ændret",
+    "boq.takeoff_update.foreign": "Den koblede opmåling hører til et andet projekt, mængden blev ikke ændret",
     "boq.row_picker_search": "Søg efter nummer eller navn",
     "file_references.target_type.issue": "Sag",
     "file_references.target_type.task": "Opgave",

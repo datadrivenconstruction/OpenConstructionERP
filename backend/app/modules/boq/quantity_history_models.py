@@ -40,7 +40,7 @@ class BOQQuantityHistory(Base):
     old_quantity: Mapped[str] = mapped_column(String(50), nullable=False, default="0")
     new_quantity: Mapped[str] = mapped_column(String(50), nullable=False, default="0")
     unit: Mapped[str] = mapped_column(String(20), nullable=False, default="")
-    #: ``measurement`` (a linked takeoff shape), ``measurement_link`` (first link) or ``manual``.
+    #: ``measurement`` (linked takeoff shapes), ``measurement_link`` (first link), ``drawing_group`` or ``manual``.
     source: Mapped[str] = mapped_column(String(30), nullable=False, default="measurement")
     source_ref: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     note: Mapped[str] = mapped_column(Text, nullable=False, default="")

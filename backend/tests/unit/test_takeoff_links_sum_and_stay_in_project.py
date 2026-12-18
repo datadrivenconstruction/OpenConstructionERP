@@ -21,15 +21,17 @@ from app.modules.boq.measurement_link import (
     SKIPPED_FOREIGN,
     SKIPPED_LOCKED,
     SKIPPED_NO_VALUE,
+    SKIPPED_OVERRIDDEN,
     SKIPPED_UNIT,
     MeasurementLinkService,
 )
 from app.modules.boq.models import BOQ, Position
-from app.modules.dwg_takeoff.models import DwgDrawing
-from app.modules.dwg_takeoff.schemas import DwgEntityGroupCreate
+from app.modules.dwg_takeoff.models import DwgAnnotation, DwgDrawing, DwgDrawingVersion, DwgEntityGroup
+from app.modules.dwg_takeoff.schemas import DwgAnnotationUpdate, DwgEntityGroupCreate, GroupBoqLinkRequest
 from app.modules.dwg_takeoff.service import DwgTakeoffService
 from app.modules.markups.schemas import MarkupCreate, MarkupUpdate
 from app.modules.markups.service import MarkupsService
+from app.modules.takeoff.carry_over import confirm_carried
 from app.modules.takeoff.io_import_service import TakeoffImportService
 from app.modules.takeoff.models import TakeoffMeasurement
 from app.modules.takeoff.schemas import (
@@ -359,3 +361,136 @@ async def test_rejecting_a_linked_proposal_takes_its_share_back(session) -> None
     assert await _quantity(session, line) == Decimal("15")
     await service.review_measurement(proposal.id, action="reject", user_id="u")
     assert await _quantity(session, line) == Decimal("10")
+
+
+# ── Drawing marks ───────────────────────────────────────────────────────────
+
+
+async def _drawing(session, project_id, units: str = "mm", scale: float = 1.0) -> DwgDrawing:
+    row = DwgDrawing(
+        project_id=project_id, name="d", filename="d.dwg", file_format="dwg", file_path="", scale_denominator=scale
+    )
+    session.add(row)
+    await session.flush()
+    session.add(DwgDrawingVersion(drawing_id=row.id, version_number=1, units=units, status="ready"))
+    await session.flush()
+    return row
+
+
+async def _mark(session, drawing, kind: str, value, unit: str = "mm", position=None, **extra) -> DwgAnnotation:
+    row = DwgAnnotation(
+        project_id=drawing.project_id,
+        drawing_id=drawing.id,
+        annotation_type=kind,
+        geometry={"points": []},
+        measurement_value=None if value is None else Decimal(str(value)),
+        measurement_unit=unit,
+        linked_boq_position_id=str(position.id) if position is not None else None,
+        **extra,
+    )
+    session.add(row)
+    await session.flush()
+    return row
+
+
+async def test_marks_of_two_drawings_and_a_pdf_shape_add_up(session) -> None:
+    """2 m drawn in mm + 3 m drawn in m + a 4 m pin + 5 m on the PDF = 14 m, priced x 1.1 = 15.4."""
+    project_id = await _project(session)
+    line = await _line(session, project_id, "m", net_quantity="1", quantity="1.1", quantity_factor="1.1")
+    dwg, pdf = DwgTakeoffService(session), TakeoffService(session)
+    plan, detail = await _drawing(session, project_id), await _drawing(session, project_id, "m")
+    marks = [
+        await _mark(session, plan, "distance", 2000),
+        await _mark(session, detail, "line", 3, "m"),
+        await _mark(session, plan, "text_pin", 4, "m"),
+    ]
+    for mark in marks:
+        await dwg.link_annotation_to_boq(mark.id, str(line.id), push_quantity=True)
+    assert await _quantity(session, line) == Decimal("9.9")
+    kerb = await _shape(session, project_id, 5, type="distance", measurement_unit="m")
+    await pdf.link_measurement_to_boq(kerb.id, str(line.id), existing=kerb, push_quantity=True)
+    assert (await _quantity(session, line), Decimal(line.net_quantity)) == (Decimal("15.4"), Decimal("14"))
+    rows = await MeasurementLinkService(session).boq_links(line.boq_id)
+    assert sorted(Decimal(r["quantity"]) for r in rows) == [2, 3, 4, 5]
+
+    await dwg.update_annotation(marks[0].id, DwgAnnotationUpdate(measurement_value=3000))
+    assert Decimal((await _fresh(session, line)).net_quantity) == Decimal("15")
+    await dwg.update_drawing_scale(plan.id, scale_denominator=2, scale_mode="custom")
+    assert Decimal((await _fresh(session, line)).net_quantity) == Decimal("18")
+    await dwg.update_annotation(marks[1].id, DwgAnnotationUpdate(linked_boq_position_id=None))
+    assert Decimal((await _fresh(session, line)).net_quantity) == Decimal("15")
+    await dwg.delete_annotation(marks[2].id)
+    assert Decimal((await _fresh(session, line)).net_quantity) == Decimal("11")
+    await dwg.delete_drawing(plan.id)
+    assert Decimal((await _fresh(session, line)).net_quantity) == Decimal("5")
+
+
+async def _fresh(session, position: Position) -> Position:
+    await session.refresh(position)
+    return position
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "outcome"), [("distance", None, SKIPPED_NO_VALUE), ("area", 5, SKIPPED_UNIT)]
+)
+async def test_a_mark_that_cannot_be_summed_blocks_the_line(session, kind, value, outcome) -> None:
+    project_id = await _project(session)
+    line = await _line(session, project_id, "m")
+    drawing = await _drawing(session, project_id, "m")
+    stopper = await _mark(session, drawing, kind, value, "m", line)
+    good = await _mark(session, drawing, "distance", 4, "m")
+    with pytest.raises(HTTPException) as exc:
+        await DwgTakeoffService(session).link_annotation_to_boq(good.id, str(line.id), push_quantity=True)
+    assert exc.value.status_code == 422
+    await session.refresh(good)
+    assert good.linked_boq_position_id is None
+    [skipped] = (await MeasurementLinkService(session).sync_boq(line.boq_id))["skipped"]
+    assert (skipped["outcome"], skipped["measurement_id"]) == (outcome, str(stopper.id))
+    assert await _quantity(session, line) == Decimal("7")
+
+
+async def test_a_note_without_a_value_does_not_block(session) -> None:
+    project_id = await _project(session)
+    line = await _line(session, project_id, "m")
+    drawing = await _drawing(session, project_id, "m")
+    await _mark(session, drawing, "text_pin", None, "", line)
+    length = await _mark(session, drawing, "distance", 4, "m")
+    await DwgTakeoffService(session).link_annotation_to_boq(length.id, str(line.id), push_quantity=True)
+    assert await _quantity(session, line) == Decimal("4")
+
+
+async def test_a_hand_edit_and_a_group_quantity_survive_a_changed_mark(session) -> None:
+    project_id = await _project(session)
+    typed, grouped = await _line(session, project_id, "m"), await _line(session, project_id, "m")
+    drawing = await _drawing(session, project_id, "m")
+    service, links = DwgTakeoffService(session), MeasurementLinkService(session)
+    first = await _mark(session, drawing, "distance", 4, "m")
+    await service.link_annotation_to_boq(first.id, str(typed.id), push_quantity=True)
+    typed.quantity = "50"
+    await session.flush()
+    await service.update_annotation(first.id, DwgAnnotationUpdate(measurement_value=6))
+    assert await _quantity(session, typed) == Decimal("50")
+
+    await _mark(session, drawing, "distance", 4, "m", grouped)
+    group = DwgEntityGroup(drawing_id=drawing.id, name="G", entity_ids=["1"])
+    session.add(group)
+    await session.flush()
+    await service.link_group_to_boq(
+        group.id, GroupBoqLinkRequest(position_id=str(grouped.id), quantity=Decimal("30"), unit="m")
+    )
+    assert (await links.sync_position(grouped.id)).outcome == SKIPPED_OVERRIDDEN
+    assert await _quantity(session, grouped) == Decimal("30")
+
+
+async def test_confirming_a_carried_copy_updates_the_line_at_once(session) -> None:
+    project_id = await _project(session)
+    line = await _line(session, project_id)
+    service = TakeoffService(session)
+    old, other = await _shape(session, project_id, 10), await _shape(session, project_id, 3)
+    for shape in (old, other):
+        await service.link_measurement_to_boq(shape.id, str(line.id), existing=shape, push_quantity=True)
+    carry = {"carry_over": {"status": "needs_review", "from_measurement_id": str(old.id)}}
+    copy = await _shape(session, project_id, 12, line, metadata_=carry)
+    done = await confirm_carried(service, project_id, [str(copy.id)], user_id="u")
+    assert (done["confirmed"], done["pushed"]) == (1, 0)
+    assert await _quantity(session, line) == Decimal("15")

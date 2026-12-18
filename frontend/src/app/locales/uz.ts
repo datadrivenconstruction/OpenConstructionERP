@@ -74710,6 +74710,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Bogʻlangan oʻlchovda hali miqdor yoʻq",
     "boq.takeoff_update.unchanged": "Miqdor allaqachon takeoff bilan mos",
     "boq.takeoff_update.unit": "Oʻlchovni {{unit}} birligida ifodalab boʻlmaydi, miqdor oʻzgartirilmadi",
+    "boq.takeoff_update.foreign": "Bogʻlangan oʻlchov boshqa loyihaga tegishli, miqdor oʻzgartirilmadi",
     "boq.row_picker_search": "Raqami yoki nomi boʻyicha qidirish",
     "file_references.target_type.issue": "Muammo",
     "file_references.target_type.task": "Vazifa",

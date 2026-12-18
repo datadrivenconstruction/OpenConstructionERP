@@ -77368,6 +77368,7 @@ const resource = {
     "boq.takeoff_update.no_value": "У связанного измерения ещё нет количества",
     "boq.takeoff_update.failed": "Не удалось обновить из обмера",
     "boq.takeoff_update.locked": "Ведомость заблокирована, количество не изменено",
+    "boq.takeoff_update.foreign": "Связанное измерение относится к другому проекту, количество не изменено",
     "boq.row_picker_search": "Поиск по номеру или названию",
     "file_references.target_type.issue": "Замечание",
     "file_references.target_type.task": "Задача",

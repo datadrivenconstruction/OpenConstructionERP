@@ -73490,6 +73490,7 @@ const resource = {
     "boq.takeoff_update.no_value": "การวัดที่เชื่อมโยงยังไม่มีปริมาณ",
     "boq.takeoff_update.unchanged": "ปริมาณตรงกับ takeoff อยู่แล้ว",
     "boq.takeoff_update.unit": "ไม่สามารถแสดงการวัดเป็นหน่วย {{unit}} จึงไม่ได้เปลี่ยนปริมาณ",
+    "boq.takeoff_update.foreign": "การวัดที่เชื่อมโยงเป็นของโครงการอื่น จึงไม่ได้เปลี่ยนปริมาณ",
     "boq.row_picker_search": "ค้นหาด้วยหมายเลขหรือชื่อ",
     "file_references.target_type.issue": "ปัญหา",
     "file_references.target_type.task": "งาน",
