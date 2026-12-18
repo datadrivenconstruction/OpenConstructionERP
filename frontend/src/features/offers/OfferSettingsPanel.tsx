@@ -30,8 +30,37 @@ export function OfferSettingsPanel() {
   return (
     <div className="space-y-4" data-testid="offer-settings">
       <NumberingCard />
+      <MarkupDefaultCard />
       <TextLibraryCard />
     </div>
+  );
+}
+
+/** The company default for how markups appear on a new offer; each offer remembers its own choice. */
+function MarkupDefaultCard() {
+  const { t } = useTranslation();
+  const q = useOfferSettings();
+  const save = useSaveOfferSettings();
+  const spread = (q.data?.markup_presentation ?? 'spread') === 'spread';
+  return (
+    <Card padding="md">
+      <h2 className="mb-2 text-sm font-semibold">{t('offers.settings.markups_title', { defaultValue: 'Markups on new offers' })}</h2>
+      <label className="inline-flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          data-testid="offer-default-spread"
+          checked={spread}
+          disabled={!q.data || save.isPending}
+          onChange={(e) => save.mutate({ markup_presentation: e.target.checked ? 'spread' : 'lines' })}
+        />
+        {t('offers.markups.distribute', { defaultValue: 'Distribute markups into unit prices' })}
+      </label>
+      <p className="mt-1 text-xs text-content-tertiary">
+        {t('offers.settings.markups_hint', {
+          defaultValue: 'Used for every new offer. Each offer keeps its own choice, which you can change on the offer page while it is a draft.',
+        })}
+      </p>
+    </Card>
   );
 }
 

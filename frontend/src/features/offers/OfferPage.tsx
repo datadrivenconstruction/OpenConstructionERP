@@ -24,6 +24,7 @@ import {
   useOffer,
   useOfferAction,
   useOfferContext,
+  useMarkupPreview,
   useOfferValidation,
   usePatchOffer,
   type Offer,
@@ -34,7 +35,7 @@ import {
 } from './api';
 import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { ProposalLifecycle } from './ProposalLifecycle';
-import { AcceptDialog, CustomerEmpty, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
+import { AcceptDialog, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 
 const SECTIONS: OfferSection[] = ['customer', 'details', 'items', 'schedule', 'texts', 'layout'];
 const STATUS_VARIANT: Record<OfferStatus, 'neutral' | 'blue' | 'success' | 'warning' | 'error'> = {
@@ -110,6 +111,8 @@ export function OfferPage() {
   const decline = useOfferAction(offerId ?? '', 'decline');
   const accept = useAcceptOffer(offerId ?? '');
   const [accepting, setAccepting] = useState(false);
+  const [issuing, setIssuing] = useState(false);
+  const markupQ = useMarkupPreview(offerId, offer ? `${offer.totals.net}|${offer.markup_presentation}|${offer.updated_at}` : undefined);
 
   const save = useCallback(
     (change: OfferPatch) => {
@@ -177,7 +180,9 @@ export function OfferPage() {
             <span>
               {offer.number} · {t('offers.revision', { defaultValue: 'Rev' })} {offer.revision}
             </span>
-            <Badge variant={STATUS_VARIANT[offer.status]}>{t(`offers.status.${offer.status}`, { defaultValue: offer.status })}</Badge>
+            <span data-testid="offer-status" title={offer.status === 'draft' ? t('offers.status_draft_hint', { defaultValue: 'Draft: PDFs carry a DRAFT watermark until the offer is issued.' }) : undefined}>
+              <Badge variant={STATUS_VARIANT[offer.status]}>{t(`offers.status.${offer.status}`, { defaultValue: offer.status })}</Badge>
+            </span>
             {valQ.data && valQ.data.errors + valQ.data.warnings > 0 && (
               <span className="inline-flex items-center gap-1 text-semantic-warning">
                 <AlertTriangle size={14} />
@@ -193,7 +198,7 @@ export function OfferPage() {
                 canSend={valQ.data?.can_send !== false}
                 firstError={valQ.data?.first_error ?? null}
                 pending={send.isPending}
-                onSend={() => run(send, t('offers.send', { defaultValue: 'Send offer' }), (r) => void downloadPdf(r as Offer, includeImages))}
+                onSend={() => setIssuing(true)}
               />
             )}
             <label className="flex items-center gap-1.5 text-xs text-content-secondary">
@@ -205,6 +210,18 @@ export function OfferPage() {
             </Button>
           </>
         }
+      />
+
+      {offer.status === 'draft' && <DraftNotice canIssue={valQ.data?.can_send !== false} onIssue={() => setIssuing(true)} />}
+      <IssueConfirm
+        open={issuing}
+        number={`${offer.number} ${offer.revision}`}
+        pending={send.isPending}
+        onCancel={() => setIssuing(false)}
+        onConfirm={() => {
+          setIssuing(false);
+          run(send, t('offers.send', { defaultValue: 'Send offer' }), (r) => void downloadPdf(r as Offer, includeImages));
+        }}
       />
 
       {offer.status !== 'draft' && (
@@ -294,6 +311,7 @@ export function OfferPage() {
               readOnly={readOnly}
               onChange={(m) => save({ markup_presentation: m })}
             />
+            {markupQ.data && <MarkupPreviewTable preview={markupQ.data} spread={offer.markup_presentation === 'spread'} />}
             <Link className="mt-3 inline-block text-sm underline" to={`/boq/${boqId}`}>
               {t('offers.edit_in_estimate', { defaultValue: 'Edit in estimate' })}
             </Link>

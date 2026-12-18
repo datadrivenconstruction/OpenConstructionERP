@@ -130,7 +130,8 @@ def test_a_line_with_quantity_one_takes_the_remainder_in_rate_and_total() -> Non
     ]
     built = pricing.build_lines(items, currency="EUR", markups=[{"label": "x", "amount": "1.00"}])
     measured, sub = built["lines"]
-    assert "rounding_adjustment" not in measured and "rounding_adjustment" not in sub
+    assert "rounding_adjustment" not in measured
+    assert sub["rounding_adjustment"] == "-0.02"
     assert sub["unit_rate"] == sub["total"]
     assert sum(Decimal(ln["total"]) for ln in built["lines"]) == built["estimate_net"]
 

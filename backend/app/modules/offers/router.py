@@ -213,6 +213,13 @@ async def validate_offer(offer_id: uuid.UUID, session: SessionDep, user_id: Curr
     return await service.validate(offer)
 
 
+@router.get("/{offer_id}/markup-preview", dependencies=[_READ])
+async def markup_preview(offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> dict[str, Any]:
+    """Line prices with markups folded in against markups as lines; the net is the same in both."""
+    service, offer = await _load(session, user_id, offer_id)
+    return await service.markup_preview(offer)
+
+
 @router.get("/{offer_id}/preview", response_model=PreviewResponse, dependencies=[_READ])
 async def preview_offer(
     offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId, include_images: bool = Query(True)
