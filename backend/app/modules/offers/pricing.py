@@ -127,7 +127,9 @@ def build_lines(
     lines always add up to the estimate net exactly and the client sees no rounding line: the
     largest priced line with quantity 1 or a lump sum takes them (rate and total stay consistent);
     when there is none, the largest priced line takes them in its total and carries
-    ``rounding_adjustment``. Only an offer with no priced line at all gets a separate rounding line.
+    ``rounding_adjustment``. Both carry ``rounding_adjustment`` (never shown to the client) so the
+    editor can say which line took the cents. Only an offer with no priced line at all gets a
+    separate rounding line.
     """
     pres = presentation if presentation in MARKUP_PRESENTATIONS else "spread"
     direct = ZERO
@@ -252,12 +254,66 @@ def _absorb(lines: list[dict[str, Any]], remainder: Decimal, currency: str) -> b
     _idx, line = max(exact or candidates, key=lambda c: (abs(dec(c[1]["total"])), c[0]))
     new_total = dec(line["total"]) + remainder
     line["total"] = money_str(new_total, currency)
-    if exact:
-        if line["unit_rate"] != "":
-            line["unit_rate"] = money_str(new_total, currency)
-    else:
-        line["rounding_adjustment"] = money_str(remainder, currency)
+    if exact and line["unit_rate"] != "":
+        line["unit_rate"] = money_str(new_total, currency)
+    line["rounding_adjustment"] = money_str(remainder, currency)
     return True
+
+
+def markup_comparison(
+    folded: Sequence[Mapping[str, Any]],
+    itemised: Sequence[Mapping[str, Any]],
+    *,
+    currency: str,
+) -> dict[str, Any]:
+    """Line-by-line picture of "markups in unit prices" against "markups as lines".
+
+    ``folded`` and ``itemised`` are the printed lines of the same bill built both ways. Rows pair the
+    priced item lines by position; markup and rounding lines exist only in ``itemised``. The net is
+    the sum of the printed totals and is identical in both pictures; ``totals_match`` says so.
+    """
+
+    def priced(lines: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+        return [
+            ln for ln in lines if ln.get("kind") == "item" and ln.get("role") != "markup" and not ln.get("rounding")
+        ]
+
+    after_items, before_items = priced(folded), priced(itemised)
+    rows: list[dict[str, Any]] = []
+    residual: dict[str, str] | None = None
+    for a, b in zip(after_items, before_items, strict=False):
+        adjusted = a.get("rounding_adjustment") or ""
+        rows.append(
+            {
+                "ordinal": str(a.get("ordinal") or ""),
+                "description": str(a.get("description") or ""),
+                "unit": str(a.get("unit") or ""),
+                "quantity": str(a.get("quantity") or ""),
+                "role": str(a.get("role") or ""),
+                "unit_rate_before": str(b.get("unit_rate") or ""),
+                "unit_rate_after": str(a.get("unit_rate") or ""),
+                "total_before": str(b.get("total") or ""),
+                "total_after": str(a.get("total") or ""),
+                "rounding_adjustment": str(adjusted),
+            }
+        )
+        if adjusted and residual is None:
+            residual = {"ordinal": rows[-1]["ordinal"], "amount": str(adjusted)}
+    folded_net = sum((dec(ln.get("total")) for ln in folded if ln.get("role") in COUNTED_ROLES), ZERO)
+    itemised_net = sum((dec(ln.get("total")) for ln in itemised if ln.get("role") in COUNTED_ROLES), ZERO)
+    markups = [
+        {"label": str(ln.get("description") or ""), "amount": str(ln.get("total") or "")}
+        for ln in itemised
+        if ln.get("kind") == "item" and ln.get("role") == "markup"
+    ]
+    return {
+        "rows": rows,
+        "markups": markups,
+        "net_folded": money_str(folded_net, currency),
+        "net_itemised": money_str(itemised_net, currency),
+        "totals_match": folded_net == itemised_net,
+        "residual": residual,
+    }
 
 
 # -- Totals ----------------------------------------------------------------------------------

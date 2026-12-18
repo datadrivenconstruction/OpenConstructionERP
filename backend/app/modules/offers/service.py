@@ -1070,6 +1070,30 @@ class OfferService:
             gross=str((offer.totals or {}).get("gross", "0")), valid_until=offer.valid_until, issue_date=offer.issue_date,
         )  # fmt: skip
 
+    async def markup_preview(self, offer: Offer) -> dict[str, Any]:
+        """What the client sees with markups folded into unit prices against markups as lines.
+
+        Both pictures are priced from the current bill; the offer record is not touched.
+        """
+        if not offer.boq_id:
+            return {"currency": offer.currency, "rows": [], "markups": [], "totals_match": True, "residual": None,
+                    "net_folded": "0", "net_itemised": "0", "mode": offer.markup_presentation}  # fmt: skip
+        built: dict[bool, dict[str, Any]] = {}
+        for fold in (True, False):
+            boq = await self._gather_boq(offer.boq_id, embed=fold)
+            built[fold] = pricing.build_lines(
+                boq["items"],
+                currency=offer.currency,
+                markups=boq["markups"],
+                presentation="lines",
+                rounding_label=self._pdf_label(offer.locale, "offer_rounding", "Rounding"),
+                estimate_net=boq["estimate_net"],
+            )
+        out = pricing.markup_comparison(built[True]["lines"], built[False]["lines"], currency=offer.currency)
+        out["currency"] = offer.currency
+        out["mode"] = offer.markup_presentation
+        return out
+
     async def response(self, offer: Offer) -> OfferResponse:
         stale = False
         if offer.status in ("sent", "accepted") and offer.boq_id:
