@@ -104,6 +104,7 @@ def _punch_list(monkeypatch: pytest.MonkeyPatch, *, note: str | None = None) -> 
         return {}
 
     service = PunchListService.__new__(PunchListService)
+    service.session = SimpleNamespace()  # no project row, so no country to order the dates by
     service.repo = SimpleNamespace(all_for_project=_all_for_project)
     service.resolve_party_names = _names  # type: ignore[method-assign]
     return lambda: asyncio.run(service.export_excel(_PROJECT))

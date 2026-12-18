@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Lock, Scale, X, Scaling } from 'lucide-react';
+import { AlertTriangle, Lock, X, Scaling } from 'lucide-react';
 import { Badge, Button } from '@/shared/ui';
 import { fmtList, fmtNumber } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';

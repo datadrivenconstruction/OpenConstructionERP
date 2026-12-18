@@ -278,7 +278,7 @@ async def test_the_proposal_is_stored_on_the_turns_chat_session_and_batch(monkey
 
     [call] = seen["proposals"]
     assert call["tool_name"] == PROPOSE_TOOL
-    assert call["args"] == args
+    assert {k: v for k, v in call["args"].items() if not k.startswith("_")} == args
     assert call["chat_session_id"] == seen["chat_row"].id
     assert call["project_id"] is None  # no project open in the request
     assert call["batch_id"]

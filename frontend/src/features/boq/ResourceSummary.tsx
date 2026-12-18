@@ -10,7 +10,6 @@ import {
   Layers,
   BookmarkPlus,
   Check,
-  Scale,
   Scaling,
 } from 'lucide-react';
 import { RESOURCE_ICON } from '@/shared/ui/icons/conceptIcons';

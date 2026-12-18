@@ -438,6 +438,9 @@ class _StubSession:
     async def execute(self, _statement: Any) -> _OneRow:
         return _OneRow(self._answers.pop(0))
 
+    async def get(self, _model: Any, _key: Any) -> None:
+        """No project row, so no country to order the dates by."""
+
 
 async def meeting_export_pdf(monkeypatch: pytest.MonkeyPatch, **meeting_fields: Any) -> bytes:
     from app.modules.meetings import router as meetings_router

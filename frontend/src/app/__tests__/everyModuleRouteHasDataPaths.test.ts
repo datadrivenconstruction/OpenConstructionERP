@@ -69,6 +69,7 @@ const NO_MODULE: Record<string, string> = {
 const NO_BUTTON: Record<string, string> = {
   '/assemblies/new': 'modal dialog over the assemblies list',
   '/projects/:projectId/boq/new': 'creation dialog over the BOQ list',
+  '/advisor': 'redirects to the chat page, which has the button',
   '/tendering': 'redirects to the tenders page, which has the button',
   '/rfq-bidding': 'redirects to the tenders page, which has the button',
   '/projects/:projectId/rfq-bidding': 'redirects to the tenders page, which has the button',

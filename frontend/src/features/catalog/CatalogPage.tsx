@@ -26,6 +26,7 @@ import {
   TrendingUp,
   AlertTriangle,
   Download,
+  type LucideIcon,
 } from 'lucide-react';
 import { RESOURCE_ICON } from '@/shared/ui/icons/conceptIcons';
 import { Button, Card, Badge, ConfirmDialog, EmptyState, Skeleton, DismissibleInfo, IntroRichText, CountryFlag, CountryFlagBackdrop, Breadcrumb, ModuleGuideButton } from '@/shared/ui';

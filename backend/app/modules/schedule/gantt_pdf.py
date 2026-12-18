@@ -459,7 +459,7 @@ def _x_mapper(chart_x: float, origin: date, ppd: float) -> Any:
     return x_of
 
 
-def _day(value: date, country: str | None) -> str:
+def _day_text(value: date, country: str | None) -> str:
     """A date in the project country's order, ISO when no country is on file."""
     return format_date(value, country, sheet_date_pattern(country))
 
@@ -471,7 +471,7 @@ def _header(c: Any, meta: GanttMeta, labels: dict[str, str], page_w: float, page
         c,
         page_w - _MARGIN,
         top - 12,
-        f"{labels['exported']}: {_day(meta.exported_on, meta.country)}",
+        f"{labels['exported']}: {_day_text(meta.exported_on, meta.country)}",
         8,
         align="right",
         color=_MUTED,
@@ -480,7 +480,7 @@ def _header(c: Any, meta: GanttMeta, labels: dict[str, str], page_w: float, page
         f"{labels['project']}: {meta.project_name}",
         f"{labels['schedule']}: {meta.schedule_name}",
         f"{labels['baseline']}: {meta.baseline_label or labels['no_baseline']}",
-        f"{labels['data_date']}: {_day(meta.data_date or meta.exported_on, meta.country)}",
+        f"{labels['data_date']}: {_day_text(meta.data_date or meta.exported_on, meta.country)}",
     ]
     _put(c, _MARGIN, top - 30, "   |   ".join(parts), 9, width=page_w - 2 * _MARGIN)
 
@@ -522,9 +522,9 @@ def _row_cells(
     indent = min(row.level, 6) * 6.0
     _put(c, x + 3 + indent, base, row.name, size, bold=row.summary, width=widths["col_activity"] - 5 - indent)
     x += widths["col_activity"]
-    _put(c, x + 3, base, _day(row.start, country) if row.start else "", size, width=widths["col_start"] - 5)
+    _put(c, x + 3, base, _day_text(row.start, country) if row.start else "", size, width=widths["col_start"] - 5)
     x += widths["col_start"]
-    _put(c, x + 3, base, _day(row.end, country) if row.end else "", size, width=widths["col_finish"] - 5)
+    _put(c, x + 3, base, _day_text(row.end, country) if row.end else "", size, width=widths["col_finish"] - 5)
     x += widths["col_finish"]
     days = row.duration_days
     if days is None and row.start and row.end:

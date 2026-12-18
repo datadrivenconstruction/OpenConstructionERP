@@ -16565,7 +16565,7 @@ const resource = {
     "tendering.compare.vs_estimate": "Rispetto alla nostra stima: {{amount}} ({{pct}})",
     "tendering.compare.partial_total": "Totali parziali, non offerte complete",
     "tendering.compare.whole_bid": "Offerte complete, tutte le voci",
-    "tendering.compare.estimate_vs_budget": "Budget inserito a mano: {{entered}}, usato per la riga TOTALE e per le offerte complete. La nostra stima, somma di tutte le voci del BOQ: {{computed}}, usata per voci, sezioni e selezioni.",
+    "tendering.compare.estimate_vs_budget": "Budget inserito a mano: {{entered}}, usato per la riga TOTALE e per le offerte complete. La nostra stima, somma di tutte le voci del computo metrico: {{computed}}, usata per voci, sezioni e selezioni.",
     "tendering.evaluate": "Valuta offerte",
     "tendering.exported": "Confronto esportato",
     "tendering.mark_awarded": "Segna come aggiudicato",

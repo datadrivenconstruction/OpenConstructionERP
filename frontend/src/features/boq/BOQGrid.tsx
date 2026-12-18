@@ -57,7 +57,6 @@ import {
   Activity,
   Ruler,
   ShoppingCart,
-  Scale,
   Lock,
   LockOpen,
   FileText,

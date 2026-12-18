@@ -16968,7 +16968,7 @@ const resource = {
     "tendering.compare.vs_estimate": "与我方估价相比：{{amount}} ({{pct}})",
     "tendering.compare.partial_total": "部分合计，非整体投标",
     "tendering.compare.whole_bid": "整体投标，全部清单项",
-    "tendering.compare.estimate_vs_budget": "手工输入的预算：{{entered}}，用于合计行和整体投标。我方估价，即 BOQ 全部清单项之和：{{computed}}，用于清单项、分部和所选项。",
+    "tendering.compare.estimate_vs_budget": "手工输入的预算：{{entered}}，用于合计行和整体投标。我方估价，即工程量清单全部清单项之和：{{computed}}，用于清单项、分部和所选项。",
     "tendering.evaluate": "评标",
     "tendering.exported": "对比已导出",
     "tendering.mark_awarded": "标记已定标",

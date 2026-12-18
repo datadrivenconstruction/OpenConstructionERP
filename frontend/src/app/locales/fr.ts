@@ -16230,7 +16230,7 @@ const resource = {
     "tendering.compare.vs_estimate": "Par rapport à notre estimation : {{amount}} ({{pct}})",
     "tendering.compare.partial_total": "Totaux partiels, pas des offres complètes",
     "tendering.compare.whole_bid": "Offres complètes, toutes les lignes",
-    "tendering.compare.estimate_vs_budget": "Budget saisi à la main : {{entered}}, utilisé pour la ligne TOTAL et pour les offres complètes. Notre estimation, la somme de toutes les lignes du BOQ : {{computed}}, utilisée pour les lignes, les sections et les sélections.",
+    "tendering.compare.estimate_vs_budget": "Budget saisi à la main : {{entered}}, utilisé pour la ligne TOTAL et pour les offres complètes. Notre estimation, la somme de toutes les lignes du DQE : {{computed}}, utilisée pour les lignes, les sections et les sélections.",
     "tendering.evaluate": "Évaluer les offres",
     "tendering.exported": "Comparaison exportée",
     "tendering.mark_awarded": "Marquer comme attribué",

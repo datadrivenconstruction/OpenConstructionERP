@@ -26,6 +26,7 @@ import {
   Network,
   Gavel,
   ShoppingCart,
+  Package,
 } from 'lucide-react';
 import { STATUS_ICON } from '@/shared/ui/icons/conceptIcons';
 import {
@@ -429,7 +430,7 @@ function HowBidManagementWorks() {
 
   const steps: { icon: React.ReactNode; title: string; desc: string }[] = [
     {
-      icon: <PackageIcon size={14} className="text-oe-blue" />,
+      icon: <Package size={14} className="text-oe-blue" />,
       title: t('bid_management.flow_1_title', { defaultValue: 'Package scope' }),
       desc: t('bid_management.flow_1_desc', {
         defaultValue: 'Bundle a slice of the project into a bid package.',
@@ -661,7 +662,7 @@ export function BidManagementPage() {
           items={[{ label: t('nav.bid_management', { defaultValue: 'Bid Management' }) }]}
         />
         <EmptyState
-          icon={<PackageIcon size={22} />}
+          icon={<Package size={22} />}
           title={t('bid_management.no_project', {
             defaultValue: 'Select a project to manage bid packages',
           })}
@@ -766,7 +767,7 @@ export function BidManagementPage() {
               {
                 id: 'packages',
                 label: t('bid_management.tab_packages', { defaultValue: 'Packages' }),
-                icon: PackageIcon,
+                icon: Package,
               },
               {
                 id: 'invitations',
@@ -911,7 +912,7 @@ function PackageTable({
   if (rows.length === 0) {
     return (
       <EmptyState
-        icon={<PackageIcon size={22} />}
+        icon={<Package size={22} />}
         title={t('bid_management.empty_packages', { defaultValue: 'No bid packages yet' })}
         description={t('bid_management.empty_packages_desc', {
           defaultValue: 'Bundle scope, invite bidders and award the best offer.',

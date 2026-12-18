@@ -16919,7 +16919,7 @@ const resource = {
     "tendering.compare.vs_estimate": "自社見積との差: {{amount}} ({{pct}})",
     "tendering.compare.partial_total": "部分合計（一括応札ではありません）",
     "tendering.compare.whole_bid": "一括応札、全明細",
-    "tendering.compare.estimate_vs_budget": "手入力の予算：{{entered}}。合計行と一括応札に使用します。自社見積、BOQ全明細の合計：{{computed}}。明細、セクション、選択に使用します。",
+    "tendering.compare.estimate_vs_budget": "手入力の予算：{{entered}}。合計行と一括応札に使用します。自社見積、内訳書の全明細の合計：{{computed}}。明細、セクション、選択に使用します。",
     "tendering.evaluate": "応札を評価",
     "tendering.exported": "比較をエクスポートしました",
     "tendering.mark_awarded": "受注済みにマーク",

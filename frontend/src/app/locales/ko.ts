@@ -16919,7 +16919,7 @@ const resource = {
     "tendering.compare.vs_estimate": "자체 견적 대비: {{amount}} ({{pct}})",
     "tendering.compare.partial_total": "부분 합계, 전체 입찰 아님",
     "tendering.compare.whole_bid": "전체 입찰, 모든 항목",
-    "tendering.compare.estimate_vs_budget": "직접 입력한 예산: {{entered}}, 합계 행과 전체 입찰에 사용됩니다. 자체 견적, BOQ 전체 항목의 합: {{computed}}, 항목, 섹션, 선택에 사용됩니다.",
+    "tendering.compare.estimate_vs_budget": "직접 입력한 예산: {{entered}}, 합계 행과 전체 입찰에 사용됩니다. 자체 견적, 내역서 전체 항목의 합: {{computed}}, 항목, 섹션, 선택에 사용됩니다.",
     "tendering.evaluate": "입찰 평가",
     "tendering.exported": "비교 내보내기 완료",
     "tendering.mark_awarded": "낙찰 처리",

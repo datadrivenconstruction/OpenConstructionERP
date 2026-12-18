@@ -166,6 +166,7 @@ async def test_the_award_letter_is_drawn_off_the_loop(monkeypatch: pytest.Monkey
 
     package_id = uuid.uuid4()
     service = TenderingService.__new__(TenderingService)
+    service._project_country = AsyncMock(return_value=None)  # type: ignore[method-assign]
     service.get_package = AsyncMock(  # type: ignore[method-assign]
         return_value=SimpleNamespace(name="Shell and core", metadata_={})
     )

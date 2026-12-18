@@ -315,6 +315,9 @@ class _Session:
     async def execute(self, _statement: Any) -> _Result:
         return _Result(self._answers.pop(0))
 
+    async def get(self, _model: Any, _key: Any) -> None:
+        """No project row, so no country to order the dates by."""
+
 
 def _meeting_export(monkeypatch: pytest.MonkeyPatch, long: bool = False) -> bytes:
     """The minutes as the meeting page exports them, from the router's own renderer."""
