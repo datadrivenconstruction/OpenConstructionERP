@@ -9,6 +9,10 @@ interface ChatLeftPanelProps {
   messages: ChatMessage[];
   isStreaming: boolean;
   suggestions: string[];
+  /** A question from a link, put into the composer for review. */
+  prefill?: string;
+  /** Cost questions: every answer offers the quick estimate. */
+  costBased?: boolean;
   onSend: (text: string) => void;
   onClear: () => void;
   aiConfigured: boolean | null;
@@ -25,6 +29,8 @@ export default function ChatLeftPanel({
   messages,
   isStreaming,
   suggestions,
+  prefill,
+  costBased,
   onSend,
   onClear,
   aiConfigured,
@@ -56,13 +62,20 @@ export default function ChatLeftPanel({
         onDelete={onDeleteSession}
         onNew={onClear}
       />
-      <MessageThread messages={messages} isStreaming={isStreaming} aiConfigured={aiConfigured} />
+      <MessageThread
+        messages={messages}
+        isStreaming={isStreaming}
+        aiConfigured={aiConfigured}
+        costBased={costBased}
+        onPick={onSend}
+      />
       <InputBar
         onSend={onSend}
         onClear={onClear}
         hasMessages={messages.length > 0}
         isStreaming={isStreaming}
         suggestions={suggestions}
+        prefill={prefill}
       />
     </div>
   );

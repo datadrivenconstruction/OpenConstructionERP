@@ -360,37 +360,12 @@ interface VariantHeaderRow {
   total: number;
 }
 
-/**
- * Fixed height (px) of the injected inline AI copilot row. Compact by design:
- * enough for the header, a few message bubbles (the list scrolls internally),
- * the quick-prompt chips and the input, without dominating the grid.
- */
-const BOQ_COPILOT_ROW_HEIGHT = 380;
-
-/**
- * Synthetic full-width row that hosts the per-position AI copilot inline,
- * injected directly beneath its position while the copilot is open for it.
- * Rendered by ResourceFullWidthRenderer through ``ctx.renderInlineCopilot``.
- */
-interface CopilotRow {
-  _isCopilot: true;
-  _copilotPositionId: string;
-  id: string;
-  description: string;
-  ordinal: string;
-  unit: string;
-  quantity: number;
-  unit_rate: number;
-  total: number;
-}
-
 type GridRow =
   | (Position & Partial<SectionRow>)
   | (FooterRow & Record<string, unknown>)
   | (ResourceRow & Record<string, unknown>)
   | (AddResourceRow & Record<string, unknown>)
-  | (VariantHeaderRow & Record<string, unknown>)
-  | (CopilotRow & Record<string, unknown>);
+  | (VariantHeaderRow & Record<string, unknown>);
 
 export interface ManualResource {
   name: string;
@@ -490,7 +465,7 @@ export interface BOQGridProps {
   onOpenCostDbForPosition?: (positionId: string) => void;
   onOpenCatalogForPosition?: (positionId: string) => void;
   /**
-   * Open the per-position AI copilot dock for this position. Optional — when
+   * Open the AI chat about this position. Optional — when
    * omitted the context-menu item is hidden (graceful degrade).
    */
   onOpenAICopilot?: (positionId: string) => void;
@@ -557,18 +532,6 @@ export interface BOQGridProps {
    */
   variationTraces?: Record<string, VariationLineTraceBadge>;
   variationUntracedBadge?: VariationLineTraceBadge;
-  /**
-   * Position id the AI copilot is currently open on. When set (and the
-   * position is visible), a full-width copilot row is injected directly under
-   * that position. Null/undefined ⇒ no inline copilot row.
-   */
-  aiCopilotPositionId?: string | null;
-  /**
-   * Render the inline copilot for a given position id. Supplied by the host so
-   * the grid stays decoupled from the copilot component; called from the
-   * full-width row renderer. Optional — when omitted no copilot row renders.
-   */
-  renderInlineCopilot?: (positionId: string) => JSX.Element | null;
   /**
    * Re-pick the variant on an already-added resource row (v2.6.26+).
    * Reads ``available_variants`` cached on the resource entry and PATCHes
@@ -792,8 +755,6 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   onTraceLine,
   variationTraces,
   variationUntracedBadge,
-  aiCopilotPositionId,
-  renderInlineCopilot,
   onRepickResourceVariant,
   onAddManualResource,
   onLookupResourceByCode,
@@ -1359,7 +1320,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       const cell = api?.getFocusedCell();
       if (!api || !cell) return false;
       const d = api.getDisplayedRowAtIndex(cell.rowIndex)?.data as Record<string, unknown> | undefined;
-      if (!d || typeof d.id !== 'string' || d._isFooter || d._isResource || d._isAddResource || d._isVariantHeader || d._isCopilot) {
+      if (!d || typeof d.id !== 'string' || d._isFooter || d._isResource || d._isAddResource || d._isVariantHeader) {
         return false;
       }
       openTextEditor(d.id, 'long');
@@ -1579,7 +1540,6 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       },
       onDuplicatePosition: onDuplicatePosition ?? (() => {}),
       onShowContextMenu: showContextMenu,
-      renderInlineCopilot,
       anomalyMap,
       onApplyAnomalySuggestion,
       bimModelId,
@@ -1643,7 +1603,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
      onDeletePosition, onSaveToDatabase, onAddComment,
      onDuplicatePosition, showContextMenu, anomalyMap, onApplyAnomalySuggestion, bimModelId,
      onUpdatePosition, onHighlightBIMElements, onLinkFromModel, onDeleteSection, onReorderSections, onFormulaApplied,
-     positions, boqVariablesMap, customColumns, showResourceSplit, showResourceSplitPill, showCostAllocation, costAllocations, onOpenCostAllocation, drawingRefs, onOpenDrawingRef, onCompareDrawingRef, onOpenDrawingRefs, onPositionImageChanged, groupImages, showGroupImages, renderInlineCopilot, displayQuantity,
+     positions, boqVariablesMap, customColumns, showResourceSplit, showResourceSplitPill, showCostAllocation, costAllocations, onOpenCostAllocation, drawingRefs, onOpenDrawingRef, onCompareDrawingRef, onOpenDrawingRefs, onPositionImageChanged, groupImages, showGroupImages, displayQuantity,
      sectionTotalBasis, variationTraces, variationUntracedBadge, readOnly, canDelete, addToast, projectId, unitsSystem,
      gridBoqId, quantityLinksByPosition, quantityLinkWarnings],
   );
@@ -2233,22 +2193,6 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
         for (const child of kids) emit(child, depth + 1);
       } else {
         insertResourceRows(rows, pos, depth);
-        // Inject the inline AI copilot directly beneath this position when it
-        // is the one the copilot is open on. Placed after the position's own
-        // resource rows so it reads as a panel belonging to the position above.
-        if (aiCopilotPositionId === pos.id) {
-          rows.push({
-            _isCopilot: true,
-            _copilotPositionId: pos.id,
-            id: `${pos.id}__copilot`,
-            description: '',
-            ordinal: '',
-            unit: '',
-            quantity: 0,
-            unit_rate: 0,
-            total: 0,
-          } as GridRow);
-        }
         for (const child of sortSiblings(childrenOf.get(pos.id) ?? [])) emit(child, depth + 1);
       }
     };
@@ -2266,7 +2210,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       }
     }
     return rows;
-  }, [positions, collapsedSections, insertResourceRows, currencyCode, fxRates, aiCopilotPositionId]);
+  }, [positions, collapsedSections, insertResourceRows, currencyCode, fxRates]);
 
   /* ── Bug #220: redraw section banners when subtotals change ───────────
    * Mirror of the displayCurrency effect above, but keyed on the actual
@@ -2417,7 +2361,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   const isFullWidthRow = useCallback(
     (params: IsFullWidthRowParams) => {
       const d = params.rowNode.data;
-      return !!d?._isSection || !!d?._isResource || !!d?._isAddResource || !!d?._isVariantHeader || !!d?._isCopilot;
+      return !!d?._isSection || !!d?._isResource || !!d?._isAddResource || !!d?._isVariantHeader;
     },
     [],
   );
@@ -2442,7 +2386,6 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
     if (params.data?._isResource) return 28;
     if (params.data?._isAddResource) return 30;
     if (params.data?._isVariantHeader) return 36;
-    if (params.data?._isCopilot) return BOQ_COPILOT_ROW_HEIGHT;
     const compact = tightRowsRef.current;
     if (params.data?._isFooter) return densityRowHeight(32, compact);
     // Position rows grow with the Langtext mode (and when unfolded by their
@@ -2668,7 +2611,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       // Skip footer rows entirely
       if (movedData._isFooter || overData._isFooter) return;
       // Resource and helper rows are not positions; they move with their parent.
-      if (movedData._isResource || movedData._isAddResource || movedData._isVariantHeader || movedData._isCopilot) return;
+      if (movedData._isResource || movedData._isAddResource || movedData._isVariantHeader) return;
 
       // Section-to-section reorder
       // A section may be dropped on any row of the bill; the editor resolves the
@@ -2698,7 +2641,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
         }
 
         // Collect the current row order from the grid: real positions only, never the
-        // synthetic resource, add-resource, variant or copilot rows rendered under them.
+        // synthetic resource, add-resource or variant rows rendered under them.
         const reorderedIds: string[] = [];
         api.forEachNode((node) => {
           const d = node.data;
@@ -2710,7 +2653,6 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
             !d._isResource &&
             !d._isAddResource &&
             !d._isVariantHeader &&
-            !d._isCopilot &&
             !d._isLangtext
           ) {
             reorderedIds.push(node.data.id);
@@ -4263,7 +4205,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
         if (row) {
           gridApiRef.current?.forEachNodeAfterFilterAndSort((n) => {
             const d = n.data as Record<string, unknown> | undefined;
-            if (d && typeof d.id === 'string' && !d._isFooter && !d._isResource && !d._isAddResource && !d._isVariantHeader && !d._isCopilot) {
+            if (d && typeof d.id === 'string' && !d._isFooter && !d._isResource && !d._isAddResource && !d._isVariantHeader) {
               order.push(d.id);
             }
           });

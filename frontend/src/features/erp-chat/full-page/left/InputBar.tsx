@@ -1,6 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { useState, useRef, useCallback, type KeyboardEvent, type ChangeEvent } from 'react';
+import { useState, useRef, useCallback, useEffect, type KeyboardEvent, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MessageSquarePlus } from 'lucide-react';
 import { VoiceDictation, appendDictation } from '@/features/voice/VoiceDictation';
@@ -11,10 +11,15 @@ interface InputBarProps {
   hasMessages: boolean;
   isStreaming: boolean;
   suggestions: string[];
+  /** Text put into the composer for review; a new value replaces what is there. */
+  prefill?: string;
 }
 
-export default function InputBar({ onSend, onClear, hasMessages, isStreaming, suggestions }: InputBarProps) {
+export default function InputBar({ onSend, onClear, hasMessages, isStreaming, suggestions, prefill }: InputBarProps) {
   const [value, setValue] = useState('');
+  useEffect(() => {
+    if (prefill) setValue(prefill);
+  }, [prefill]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();

@@ -121,6 +121,7 @@ import {
 const DocumentChatBody = lazy(() =>
   import('./DocumentChat/DocumentChatPanel').then((m) => ({ default: m.DocumentChatBody })),
 );
+import { AnswerExtras, questionBefore, usedCostSearch } from './AnswerExtras';
 import { DockTabsRow, dockTabId, dockTabPanelId, type DockTab } from './DockTabsRow';
 import { isProposalTool, toolLabel, toolRefusalText } from './toolLabels';
 import { proposalsInTranscript, transcriptFromPersisted } from './transcript';
@@ -2611,10 +2612,12 @@ export function FloatingChatPanel() {
                 <EmptyState pathname={location.pathname} onAsk={sendMessage} onDraft={draftInstruction} />
               ) : (
                 <>
-                  {messages.map((msg) => (
+                  {messages.map((msg, i) => (
                     <MessageRow
                       key={msg.id}
                       msg={msg}
+                      question={questionBefore(messages, i)}
+                      onPick={i === messages.length - 1 && !isStreaming ? sendMessage : undefined}
                       onConfigureAI={handleConfigureAI}
                       onRetry={handleRetryFromError}
                     />
@@ -2928,10 +2931,16 @@ function readDockExpanded(): boolean {
 // ── Individual message row ─────────────────────────────────────────────────
 function MessageRow({
   msg,
+  question,
+  onPick,
   onConfigureAI,
   onRetry,
 }: {
   msg: ChatMessage;
+  /** The question this answer replies to. */
+  question?: string;
+  /** Set on the latest answer: sends the picked choice. */
+  onPick?: (option: string) => void;
   onConfigureAI: () => void;
   onRetry: (msgId: string, prompt: string) => void;
 }) {
@@ -3013,6 +3022,7 @@ function MessageRow({
           dangerouslySetInnerHTML={{ __html: html }}
         />
       )}
+      <AnswerExtras text={msg.content} question={question} costBased={usedCostSearch(msg.toolCalls)} onPick={onPick} />
       {html && (
         <div className="mt-0.5 flex justify-end">
           <CopyMessageButton text={msg.content} />

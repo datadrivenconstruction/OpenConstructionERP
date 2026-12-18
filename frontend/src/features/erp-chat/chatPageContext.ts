@@ -11,6 +11,17 @@ export type PageStateValue = string | number | boolean | string[];
  * What a module page tells the one global chat about itself: which module it is,
  * the entity open in it and, read at send time, what is on screen right now.
  */
+export interface ChatFocus {
+  id: string;
+  /** Data text for the chip, e.g. the ordinal and description of a position. */
+  label: string;
+  clear: () => void;
+  /** Translated quick questions about it: what the button says and what is sent. */
+  prompts?: { label: string; text: string }[];
+  /** Messages exchanged about it before it was part of this chat. */
+  loadHistory?: () => Promise<{ id: string; role: string; content: string }[]>;
+}
+
 export interface ChatPageContext {
   /** Module slug, e.g. `pdf_takeoff`; picks the header label and the starter prompts. */
   module: string;
@@ -18,6 +29,8 @@ export interface ChatPageContext {
   title?: string;
   /** The entity the conversation is bound to; history is kept per document. */
   document?: DocumentRef;
+  /** The one entity of the document the person is asking about. */
+  focus?: ChatFocus;
   /** Live state of the page (layers, selection, units, totals); called when a message is sent. */
   getState?: () => Record<string, unknown>;
   /** The page's own reaction to a clicked citation (scroll, highlight). */
@@ -69,6 +82,8 @@ export function useRegisterChatPageContext(context: ChatPageContext | null): voi
         doc?.title ?? null,
         doc?.selection ?? null,
         doc?.calibration ?? null,
+        context.focus?.id ?? null,
+        context.focus?.label ?? null,
       ])
     : null;
   useEffect(() => {
@@ -80,6 +95,13 @@ export function useRegisterChatPageContext(context: ChatPageContext | null): voi
     }
     useChatPageContextStore.getState().set(me, {
       ...current,
+      focus: current.focus
+        ? {
+            ...current.focus,
+            clear: () => latest.current?.focus?.clear(),
+            loadHistory: async () => (await latest.current?.focus?.loadHistory?.()) ?? [],
+          }
+        : undefined,
       getState: current.getState ? () => latest.current?.getState?.() ?? {} : undefined,
       onCitationClick: current.onCitationClick ? (c) => latest.current?.onCitationClick?.(c) : undefined,
       regionHost: current.regionHost

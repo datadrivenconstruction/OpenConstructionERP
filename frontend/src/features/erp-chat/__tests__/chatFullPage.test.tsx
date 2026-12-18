@@ -425,3 +425,22 @@ describe('ToolCallCard on /chat', () => {
     expect(view.container.textContent).toContain('A task needs a title.');
   });
 });
+
+describe('the advisor mode of the page', () => {
+  it('asks cost questions with the chosen price region; the plain page does not', async () => {
+    const { body } = stubStream();
+    const view = renderHook(({ advisor }: { advisor?: { region: string } }) => useChatFullPage({ advisor }), {
+      initialProps: { advisor: { region: 'DE_BERLIN' } } as { advisor?: { region: string } },
+    });
+    await waitFor(() => expect(view.result.current.sessionsLoading).toBe(false));
+    await waitFor(() => expect(view.result.current.aiConfigured).toBe(true));
+    expect(view.result.current.suggestions).toContain('Compare concrete prices by region');
+    act(() => view.result.current.sendMessage('plaster?'));
+    await waitFor(() => expect(view.result.current.isStreaming).toBe(false));
+    expect(body(0).client_context).toMatchObject({ module: 'cost_advisor', state: { price_region: 'DE_BERLIN' } });
+    view.rerender({ advisor: undefined });
+    act(() => view.result.current.sendMessage('projects?'));
+    await waitFor(() => expect(view.result.current.isStreaming).toBe(false));
+    expect(body(1).client_context).not.toHaveProperty('module');
+  });
+});

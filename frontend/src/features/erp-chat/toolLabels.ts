@@ -75,6 +75,10 @@ export function toolLabel(name: string, t: TFunction): string {
       return String(t('erp_chat.tool.propose_add_boq_position', { defaultValue: 'Add a BOQ position' }));
     case 'propose_update_boq_position':
       return String(t('erp_chat.tool.propose_update_boq_position', { defaultValue: 'Change a BOQ position' }));
+    case 'propose_add_position_resources':
+      return String(
+        t('erp_chat.tool.propose_add_position_resources', { defaultValue: 'Add resources to a BOQ position' }),
+      );
     case 'propose_create_task':
       return String(t('erp_chat.tool.propose_create_task', { defaultValue: 'Create a task' }));
     case 'propose_create_rfi':
