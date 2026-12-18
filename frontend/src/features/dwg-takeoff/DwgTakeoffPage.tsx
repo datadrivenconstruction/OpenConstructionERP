@@ -160,6 +160,7 @@ import {
   type RegionMode,
 } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
 import { formatQuantity as formatDisplayQuantity } from '@/features/takeoff/lib/takeoff-display-units';
+import { regionOutlineOn } from '@/features/erp-chat/DocumentChat/regionOutline';
 import { countEntitiesInRegion } from './lib/region-select';
 import { useDocumentChatStore, useDocumentPreviewShapes } from '@/features/erp-chat/DocumentChat/useDocumentChatStore';
 import { ghostKey } from '@/features/erp-chat/DocumentChat/ghostShapes';
@@ -2071,12 +2072,17 @@ export function DwgTakeoffPage() {
   // Chat area selection: the person drags a rectangle or a loop on the drawing and the chat answers about that part.
   const chatRegionArmed = useChatRegionStore((st) => st.armed);
   const chatRegionHost = storeRegionHost;
+  const chatRegion = useChatRegionStore((st) => st.region);
+  const chatRegionOutline = useMemo(
+    () => regionOutlineOn(chatRegion, { kind: 'dwg', docId: selectedDrawingId }),
+    [chatRegion, selectedDrawingId],
+  );
   const cancelChatRegion = useCallback(() => useChatRegionStore.getState().cancel(), []);
-  // A region belongs to one drawing.
+  // A region belongs to one drawing and one of its layouts.
   useEffect(() => {
     const st = useChatRegionStore.getState();
     if (st.region?.kind === 'dwg' || st.armed) st.clear();
-  }, [selectedDrawingId]);
+  }, [selectedDrawingId, selectedLayout]);
 
   const viewerEntities = useMemo(() => {
     // If all names are visible (or no names extracted yet), skip the name check
@@ -3997,6 +4003,7 @@ export function DwgTakeoffPage() {
                 regionMode={chatRegionArmed}
                 onRegionSelected={finishChatRegion}
                 onRegionCancel={cancelChatRegion}
+                regionOutline={chatRegionOutline}
                 textDisplay={textDisplay}
                 showLineWeights={showLineWeights}
                 ghostShapes={chatGhosts}

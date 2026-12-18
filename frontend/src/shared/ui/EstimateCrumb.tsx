@@ -55,7 +55,7 @@ export function EstimateCrumb() {
   const version = revisionNumber(bills.data ?? [], bill.id);
 
   return (
-    <nav aria-label={t('crumbs.estimate', { defaultValue: 'Estimate' })} className="hidden md:flex min-w-0 items-center gap-2">
+    <nav aria-label={t('crumbs.estimate', { defaultValue: 'Estimate' })} className="hidden md:flex min-w-0 items-center gap-2 group-data-[fit~=title]/bar:hidden">
       <ChevronRight size={14} strokeWidth={1.75} className="shrink-0 text-content-quaternary/60" aria-hidden data-decorative-icon />
       <Link
         to={`/boq/${bill.id}`}

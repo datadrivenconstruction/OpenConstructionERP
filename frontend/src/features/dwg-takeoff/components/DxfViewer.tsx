@@ -23,6 +23,7 @@ import {
 } from '../lib/viewport';
 import { layoutNames, renderEntities, sceneEntities } from '../lib/dxf-renderer';
 import type { BlockDefs } from '../lib/blocks';
+import { drawRegionOutline } from '@/features/erp-chat/DocumentChat/regionOutline';
 import { RegionSelectOverlay } from '@/features/erp-chat/DocumentChat/RegionSelectOverlay';
 import { clientPolygonToWorld } from '../lib/region-select';
 import { expandBlockReferences } from '../lib/blocks';
@@ -196,6 +197,8 @@ interface Props {
   regionMode?: 'rect' | 'lasso' | null;
   onRegionSelected?: (worldPoints: { x: number; y: number }[], mode: 'rect' | 'lasso') => void;
   onRegionCancel?: () => void;
+  /** Outline of the area the chat is about, in world units; display only. */
+  regionOutline?: readonly { x: number; y: number }[] | null;
 }
 
 export function DxfViewer({
@@ -229,7 +232,10 @@ export function DxfViewer({
   regionMode,
   onRegionSelected,
   onRegionCancel,
+  regionOutline,
 }: Props) {
+  const regionOutlineRef = useRef(regionOutline);
+  regionOutlineRef.current = regionOutline;
   const ghostShapesRef = useRef(ghostShapes);
   ghostShapesRef.current = ghostShapes;
   const focusedGhostKeyRef = useRef(focusedGhostKey);
@@ -695,6 +701,8 @@ export function DxfViewer({
         drawingScaleRef.current,
         calibrationRef.current ?? undefined,
       );
+
+      drawRegionOutline(ctx, regionOutlineRef.current, { toScreen: (p) => worldToScreen(p.x, p.y, vp), dpr: 1 });
 
       const ghosts = ghostShapesRef.current;
       if (ghosts && ghosts.length > 0) {

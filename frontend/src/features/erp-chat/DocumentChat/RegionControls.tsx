@@ -71,7 +71,20 @@ export function SelectAreaButton({ disabled = false }: { disabled?: boolean }) {
   );
 }
 
-/** What the next message is about; the cross removes the selection. */
+/** On a sent question: the area it was asked about, read-only. Colours come from the bubble. */
+export function SentRegionChip({ label }: { label: string }) {
+  return (
+    <span
+      data-testid="chat-sent-region"
+      className="mb-1 flex w-fit max-w-full items-center gap-1 rounded-full border border-current px-2 py-0.5 text-2xs opacity-80"
+    >
+      <SquareDashedMousePointer size={12} className="shrink-0" aria-hidden />
+      <span className="min-w-0 truncate" title={label}>{label}</span>
+    </span>
+  );
+}
+
+/** What the messages are about; stays after sending, the cross removes the selection. */
 export function RegionChip() {
   const { t } = useTranslation();
   const chip = useChatRegionStore((s) => s.chip);

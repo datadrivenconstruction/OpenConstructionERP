@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
 import type { ChatRegion } from './types';
 
@@ -11,7 +12,10 @@ export interface Point2 {
 }
 
 interface ChatRegionState {
-  /** The region the next message is about; one turn only. */
+  /**
+   * The region every message is about until the person removes it, selects
+   * another one, starts a new chat or leaves the document (`useRegionScope`).
+   */
   region: ChatRegion | null;
   /** Short label of the region shown above the composer. */
   chip: string | null;
@@ -44,6 +48,20 @@ export const storeRegionHost = {
   arm: (mode: RegionMode): void => useChatRegionStore.getState().arm(mode),
   cancel: (): void => useChatRegionStore.getState().cancel(),
 };
+
+/**
+ * Drop the region (and an armed gesture) when what the chat stands next to
+ * changes, so a question never carries an area of another drawing. `scope`
+ * names the project, the page and the document; the first value drops nothing.
+ */
+export function useRegionScope(scope: string): void {
+  const seen = useRef(scope);
+  useEffect(() => {
+    if (seen.current === scope) return;
+    seen.current = scope;
+    useChatRegionStore.getState().clear();
+  }, [scope]);
+}
 
 /** Evenly thin a polygon to at most `max` points, keeping the first and the last. */
 export function decimatePolygon<P extends Point2>(points: P[], max = 200): P[] {

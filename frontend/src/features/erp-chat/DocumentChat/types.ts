@@ -44,6 +44,8 @@ export interface DocChatMessage {
   citations: Citation[];
   actions: ChatAction[];
   error?: string;
+  /** Label of the selected area the question was sent with. */
+  regionLabel?: string;
   ts: number;
 }
 
@@ -73,7 +75,11 @@ export interface PreviewShape {
   documentId?: string;
 }
 
-/** A part of the screen or document the next chat turn is about; sent as `client_context.region`. */
+/**
+ * A part of the screen or document the chat is about; sent as `client_context.region`
+ * with every message while it is selected. The server reads it anew each turn and keeps
+ * no snapshot, so a screen region carries its image every time, captured only once.
+ */
 export interface ChatRegion {
   kind: 'pdf' | 'dwg' | 'bim' | 'screen';
   /** Takeoff PDF document id, DWG drawing id or BIM model id. */

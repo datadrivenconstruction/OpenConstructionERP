@@ -26,7 +26,7 @@ import { ChatHistoryMenu } from './ChatHistoryMenu';
 import { workingStep } from './chatSteps';
 import { docChatHtml } from './docChatMarkdown';
 import { FocusBar, FocusHistory } from './FocusBar';
-import { RegionChip, SelectAreaButton } from './RegionControls';
+import { RegionChip, SelectAreaButton, SentRegionChip } from './RegionControls';
 import { ShapesReview } from './ShapesReview';
 import { suggestedPrompts } from './suggestedPrompts';
 import type { ChatUsage, Citation, DocChatMessage, DocumentRef } from './types';
@@ -115,6 +115,7 @@ function MessageView({
             {step}
           </p>
         )}
+        {message.regionLabel && <SentRegionChip label={message.regionLabel} />}
         {message.content && (mine
           ? <p className="whitespace-pre-wrap break-words">{message.content}</p>
           : <div className="break-words [&_table]:w-full [&_td]:align-top" dangerouslySetInnerHTML={{ __html: docChatHtml(message.content) }} />)}

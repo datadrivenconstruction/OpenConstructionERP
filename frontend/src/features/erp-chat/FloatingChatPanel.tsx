@@ -131,9 +131,9 @@ import { pendingActions, useLiveChatActions } from './actions/useChatActions';
 import type { ChatAction } from './actions/types';
 // Direct import, not the feature barrel: the dock is always loaded and the
 // barrel also carries the voice-to-draft modal.
-import { RegionChip, SelectAreaButton } from './DocumentChat/RegionControls';
+import { RegionChip, SelectAreaButton, SentRegionChip } from './DocumentChat/RegionControls';
 import { ScreenRegionHost } from './DocumentChat/ScreenRegion';
-import { useChatRegionStore } from './DocumentChat/useChatRegionStore';
+import { useChatRegionStore, useRegionScope } from './DocumentChat/useChatRegionStore';
 import { VoiceDictation, appendDictation } from '@/features/voice/VoiceDictation';
 
 // Reuse the full-page renderer registry so the tool-result cards inside the
@@ -1547,6 +1547,18 @@ export function FloatingChatPanel() {
   // that document's (one history per entity); otherwise the dock's own one.
   const pageContext = useChatPageContext();
   const boundDocument = suppressed ? null : (pageContext?.document ?? null);
+  // The selected area belongs to this project, page and document. A page turn
+  // inside one document keeps it: the region names its own page.
+  useRegionScope(
+    JSON.stringify([
+      activeProjectId ?? null,
+      location.pathname,
+      pageContext?.module ?? null,
+      pageContext?.document?.kind ?? null,
+      pageContext?.document?.id ?? null,
+      pageContext?.document?.version ?? null,
+    ]),
+  );
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [activeTab, setActiveTab] = useState<DockTab>('chat');
@@ -1894,11 +1906,14 @@ export function FloatingChatPanel() {
         return;
       }
 
+      // The selected area stays for the following messages too, also when this one fails.
+      const { region, chip } = useChatRegionStore.getState();
       const userMsg: ChatMessage = {
         id: uid(),
         role: 'user',
         content: trimmed,
         ts: new Date(),
+        regionLabel: (region && chip) || undefined,
       };
       const aiMsg: ChatMessage = {
         id: uid(),
@@ -1915,9 +1930,6 @@ export function FloatingChatPanel() {
       setIsStreaming(true);
 
       const aiMsgId = aiMsg.id;
-      // The selected area is for this one turn only.
-      const region = useChatRegionStore.getState().region;
-      if (region) useChatRegionStore.getState().clear();
       const token = useAuthStore.getState().accessToken;
       const controller = new AbortController();
       abortRef.current = controller;
@@ -2226,6 +2238,7 @@ export function FloatingChatPanel() {
 
   const newSession = useCallback(() => {
     if (abortRef.current) abortRef.current.abort();
+    useChatRegionStore.getState().clear();
     historySeqRef.current += 1;
     setHistoryLoad({ status: 'idle' });
     setMessages([]);
@@ -2267,7 +2280,7 @@ export function FloatingChatPanel() {
         .then(() => fetchSessionMessages(id))
         .then((rows) => {
           if (seq !== historySeqRef.current) return;
-          setMessages(transcriptFromPersisted(rows));
+          setMessages(transcriptFromPersisted(rows, t));
           setHistoryLoad({ status: 'idle' });
         })
         .catch(() => {
@@ -2275,7 +2288,7 @@ export function FloatingChatPanel() {
           setHistoryLoad({ status: 'error', sessionId: id, title: sessionTitle });
         });
     },
-    [setActiveSession],
+    [setActiveSession, t],
   );
 
   const openProject = useCallback(() => {
@@ -2971,6 +2984,7 @@ function MessageRow({
             whiteSpace: 'pre-wrap',
           }}
         >
+          {msg.regionLabel && <SentRegionChip label={msg.regionLabel} />}
           {msg.content}
         </div>
       </div>

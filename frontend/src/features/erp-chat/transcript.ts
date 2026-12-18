@@ -16,7 +16,9 @@
  * proposal from yesterday comes back as a card (which re-reads its status on
  * mount) rather than as text.
  */
+import type { TFunction } from 'i18next';
 import { isChatAction, normalizeChatAction, type ChatAction } from './actions/types';
+import { storedRegionLabel } from './DocumentChat/regionOutline';
 import type { ChatMessage, ToolCallInfo } from './types';
 
 /** One stored message as the history route returns it. */
@@ -119,7 +121,7 @@ const ROLE_ORDER: Record<string, number> = { user: 0, assistant: 1 };
  * share a timestamp, so on a tie the question goes first; otherwise the
  * server's order stands.
  */
-export function transcriptFromPersisted(raw: unknown): ChatMessage[] {
+export function transcriptFromPersisted(raw: unknown, t?: TFunction): ChatMessage[] {
   const rows = historyRows(raw)
     .filter((r) => r.role === 'user' || r.role === 'assistant')
     .map((row, index) => ({ row, index, time: Date.parse(str(row.created_at) ?? '') }));
@@ -143,6 +145,7 @@ export function transcriptFromPersisted(raw: unknown): ChatMessage[] {
       content,
       ts: new Date(Number.isFinite(time) ? time : 0),
       toolCalls,
+      ...(t && role === 'user' ? { regionLabel: storedRegionLabel(persisted, t) } : {}),
     });
   }
   return out;
