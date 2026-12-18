@@ -376,7 +376,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
     },
     {
         "name": "search_cwicr_database",
-        "description": "Search the CWICR construction cost database (55,000+ items across 48 regions) by keyword. Returns matching cost items with codes, descriptions, units, and rates.",
+        "description": "Search the CWICR construction cost database (55,000+ items across 48 regions) in plain words. "
+        "Returns cost items with id, code, description, unit, rate, currency and region, and the resource build-up "
+        "of the best match. Cite the code of every rate you state, and pass an item's id as cost_item_id to "
+        "propose_update_boq_position or propose_add_position_resources.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -387,6 +390,10 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 "region": {
                     "type": "string",
                     "description": "Optional region filter (e.g. 'DE_BERLIN', 'UK_LONDON')",
+                },
+                "unit": {
+                    "type": "string",
+                    "description": "Unit of the line being priced (m2, m3, pcs); rows in that unit rank higher.",
                 },
             },
             "required": ["query"],
@@ -970,37 +977,31 @@ async def handle_get_risk_register(session: AsyncSession, args: dict[str, Any], 
 
 
 async def handle_search_cwicr_database(session: AsyncSession, args: dict[str, Any], user_id: str) -> dict[str, Any]:
-    """Search the CWICR cost database."""
+    """Cost database rows for a plain-language query, with currency, region, source link and build-up."""
+    from app.modules.erp_chat.rates import find_rates, rate_citation, rate_result
+
     try:
-        from app.modules.costs.repository import CostItemRepository
-
-        query = args.get("query", "")
-        region = args.get("region")
-        repo = CostItemRepository(session)
-        items, total = await repo.search(q=query, region=region, limit=20)
-
-        results = []
-        for item in items:
-            results.append(
-                {
-                    "id": str(item.id),
-                    "code": item.code,
-                    "description": item.description or "",
-                    "unit": item.unit or "",
-                    "rate": str(item.rate) if item.rate else "0",
-                    "source": getattr(item, "source", ""),
-                    "region": getattr(item, "region", ""),
-                }
-            )
-
-        return {
-            "renderer": "cost_items_table",
-            "data": {"items": results, "total": total, "query": query},
-            "summary": f"{total} cost items found for '{query}'",
-        }
+        query = _parse_str(args.get("query"), "query", required=True, max_length=300) or ""
+        region = _parse_str(args.get("region"), "region", max_length=50) or None
+        unit = _parse_str(args.get("unit"), "unit", max_length=20) or None
+        async with session.begin_nested():
+            items = await find_rates(session, user_id, query, region=region, unit=unit)
     except Exception as exc:
         logger.exception("handle_search_cwicr_database failed")
         return {"renderer": "error", "data": {"error": str(exc)}, "summary": f"Error: {exc}"}
+    where = f" in {region}" if region else ""
+    return {
+        "renderer": "cost_items_table",
+        "data": {
+            # The build-up of the best match only: enough to propose its resources, small enough to read.
+            "items": [rate_result(item, with_resources=n == 0) for n, item in enumerate(items)],
+            "total": len(items),
+            "query": query,
+            "region": region,
+            "citations": [rate_citation(item) for item in items[:8]],
+        },
+        "summary": f"{len(items)} cost items found for '{query}'{where}",
+    }
 
 
 async def handle_get_cost_model(session: AsyncSession, args: dict[str, Any], user_id: str) -> dict[str, Any]:

@@ -88,7 +88,7 @@ def test_clipping_by_rectangle_and_lasso() -> None:
     assert not overlaps(rect, [(400, 400), (500, 400), (500, 500)])
 
 
-def test_dwg_region_keeps_overlapping_placed_entities_capped() -> None:
+def test_dwg_region_keeps_every_overlapping_placed_entity() -> None:
     region = ChatRegion.model_validate({"kind": "dwg", "doc_id": "x", "space": "dwg_world", "bbox": [0, 0, 10, 10]})
     ents = [
         {"id": "in", "type": "LINE", "start": {"x": 1, "y": 1}, "end": {"x": 2, "y": 2}},
@@ -98,7 +98,8 @@ def test_dwg_region_keeps_overlapping_placed_entities_capped() -> None:
     ]
     assert [e["id"] for e in dwg_entities_in(region, ents)] == ["in", "ins"]
     many = [{"id": str(i), "type": "POINT", "start": {"x": 1, "y": 1}} for i in range(MAX_REGION_ENTITIES + 50)]
-    assert len(dwg_entities_in(region, many)) == MAX_REGION_ENTITIES
+    # Counts and sums read this list, so it is never cut; only what the prompt lists is.
+    assert len(dwg_entities_in(region, many)) == len(many)
 
 
 def _path(*items: tuple) -> dict:

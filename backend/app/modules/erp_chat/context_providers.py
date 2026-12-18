@@ -430,6 +430,50 @@ async def _bim(session: AsyncSession, doc: ChatDocumentContext, user_id: str) ->
     )
 
 
+async def _selected_positions(
+    session: AsyncSession, boq_id: uuid.UUID, selection: list[str]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """The selected lines of this bill in full, and for a single one the lines around it."""
+    from app.modules.boq.models import Position
+
+    ids = [i for i in (_uuid(v) for v in selection[:10]) if i is not None]
+    if not ids:
+        return [], []
+    stmt = select(Position).where(Position.boq_id == boq_id, Position.id.in_(ids)).order_by(Position.sort_order)
+    rows = (await session.execute(stmt)).scalars().all()
+    chosen = []
+    for p in rows:
+        meta = p.metadata_ if isinstance(p.metadata_, dict) else {}
+        resources = [r for r in meta.get("resources") or [] if isinstance(r, dict)]
+        chosen.append(
+            {
+                "position_id": str(p.id),
+                "ordinal": p.ordinal,
+                "description": _clip(p.description, 400 if len(rows) == 1 else 100),
+                "unit": p.unit,
+                "quantity": str(p.quantity),
+                "unit_rate": str(p.unit_rate),
+                "resource_count": len(resources),
+                "resources": [
+                    f"{_clip(str(r.get('name') or ''), 50)}: {r.get('quantity')} {r.get('unit') or ''} x "
+                    f"{r.get('unit_rate')} {r.get('currency') or ''}".rstrip()
+                    for r in resources[: 8 if len(rows) == 1 else 0]
+                ],
+            }
+        )
+    if len(rows) != 1:
+        return chosen, []
+    near = (
+        await session.execute(
+            select(Position.ordinal, Position.description, Position.unit)
+            .where(Position.boq_id == boq_id, Position.id != rows[0].id, Position.unit != "section")
+            .order_by(func.abs(Position.sort_order - rows[0].sort_order))
+            .limit(6)
+        )
+    ).all()
+    return chosen, [f"{o} {_clip(d, 60)} ({u})" for o, d, u in near]
+
+
 async def _boq(session: AsyncSession, doc: ChatDocumentContext, user_id: str) -> ResolvedDocument | None:
     from app.modules.boq.models import BOQ, Position
 
@@ -448,11 +492,13 @@ async def _boq(session: AsyncSession, doc: ChatDocumentContext, user_id: str) ->
             .limit(MAX_LIST_ITEMS)
         )
     ).all()
+    chosen, nearby = await _selected_positions(session, row.id, doc.selection)
     facts = {
         "locked": bool(row.is_locked),
         "positions": int(count or 0),
+        "selected_positions": chosen,
+        "nearby_positions": nearby,
         "top_level": [f"{o} {_clip(d, 60)}".strip() for o, d in sections],
-        "selected_positions": doc.selection[:10],
     }
     return ResolvedDocument(
         kind="boq", id=str(row.id), title=row.name, project_id=row.project_id, version=doc.version, facts=facts
@@ -682,6 +728,9 @@ def scale_unknown_line(doc: ResolvedDocument, ctx: ChatDocumentContext) -> str |
     return None
 
 
+#: The chat opened for cost questions (the former advisor page).
+COST_ADVISOR = "cost_advisor"
+
 # What the person is doing in each module, so "this" in a question reads right.
 MODULE_GUIDANCE: dict[str, str] = {
     "pdf_takeoff": (
@@ -702,7 +751,20 @@ MODULE_GUIDANCE: dict[str, str] = {
     ),
     "boq": (
         "Bill of quantities: the person edits positions. Name positions by their ordinal; amounts are in the "
-        "project currency."
+        "project currency. 'This position' is the one in selected_positions. To improve a text, change a quantity "
+        "or set a rate call propose_update_boq_position; to add materials, labour or equipment call "
+        "propose_add_position_resources. Never invent a price: look it up with search_cwicr_database (pass the "
+        "position's unit and the project's region) and give the row's id as cost_item_id. When no row fits, say "
+        "what is missing instead of proposing a price. Propose only what was asked for."
+    ),
+    COST_ADVISOR: (
+        "Cost advice: the person asks what something should cost. Call search_cwicr_database before you state a "
+        "rate, ignore rows that do not match the question, and cite the code of every rate you use. Always say "
+        "region, currency, unit and whether the price includes labour, material or both; give a range, not one "
+        "number, and suggest a cheaper alternative where one makes sense. A number from general knowledge is "
+        "marked as an estimate without a source. When the question is broad (no region, grade or scope), ask one "
+        "short question and end with two to five numbered choices; use the open project's region and currency as "
+        "the default."
     ),
     "tendering": (
         "Tendering: the person compares bids of a package. Compare like for like and name the bidder and line."

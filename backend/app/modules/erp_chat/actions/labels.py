@@ -24,6 +24,7 @@ BLOCKED_PREFIX = "erp_chat.action.blocked."
 TITLES: dict[str, str] = {
     "boq.add_position": "Add BOQ position",
     "boq.update_position": "Change BOQ position",
+    "boq.add_resources": "Add resources to BOQ position",
     "task.create": "Create task",
     "rfi.create": "Create RFI",
     "risk.create": "Log risk",
@@ -47,6 +48,9 @@ TITLES: dict[str, str] = {
 }
 
 FIELDS: dict[str, str] = {
+    # boq.update_position, boq.add_resources
+    "resources": "Resources",
+    "price_source": "Price source",
     # boq.model_pricing
     "lines": "Lines",
     "priced_lines": "Priced lines",
@@ -245,6 +249,13 @@ OPTIONS: dict[str, dict[str, str]] = {
 }
 
 NOTES: dict[str, str] = {
+    "source_unit_differs": (
+        "The cost database prices this per {{unit}}, the position is measured in {{line}}. Check the rate."
+    ),
+    "resources_no_fx": (
+        "No exchange rate for {{currencies}} in this project, so those resources are left out of the unit rate. "
+        "Add the rate in the project settings."
+    ),
     "unpriced_lines": (
         "Some lines have no rate: the cost row is missing or its unit or currency does not fit. They are added "
         "with a zero rate for you to price."
@@ -332,6 +343,12 @@ REVERT_HINTS: dict[str, str] = {
 }
 
 ERRORS: dict[str, str] = {
+    "rate_needs_source": (
+        "That price is neither in the cost database nor in what you wrote. Pick a cost database item, or say the price."
+    ),
+    "cost_item_not_found": "The cost database item {{code}} was not found, or its code exists in several regions.",
+    "rate_no_fx": "This rate is in {{currency}} and the project has no exchange rate to {{base}}. Add it first.",
+    "no_resources": "There are no resources to add.",
     "sheet_not_found": "That sheet was not found in this project.",
     "scale_missing": (
         "This sheet has no scale yet, so a length or area cannot be measured. Calibrate the sheet first, "
