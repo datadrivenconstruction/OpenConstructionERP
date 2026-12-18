@@ -18,7 +18,7 @@
 
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Download } from 'lucide-react';
+import { FileText, Download, Vault, Warehouse } from 'lucide-react';
 
 import { Button, Card, RecoveryCard, SkeletonTable } from '@/shared/ui';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
@@ -136,7 +136,12 @@ export function AIAApplicationPanel({ claimId, currency }: AIAApplicationPanelPr
                 {money(appQ.data.summary.total_completed_stored)}
               </SummaryRow>
               <SummaryRow
-                label={t('contracts.aia.retainage', { defaultValue: 'Retainage' })}
+                label={
+                  <span className="inline-flex items-center gap-1.5">
+                    <Vault size={16} aria-hidden />
+                    {t('contracts.aia.retainage', { defaultValue: 'Retainage' })}
+                  </span>
+                }
               >
                 {money(appQ.data.summary.retainage)}
               </SummaryRow>
@@ -154,9 +159,14 @@ export function AIAApplicationPanel({ claimId, currency }: AIAApplicationPanelPr
               )}
               {appQ.data.summary.retainage_stored_materials !== undefined && (
                 <SummaryRow
-                  label={t('contracts.aia.retainage_stored_materials', {
-                    defaultValue: 'Retainage on stored material',
-                  })}
+                  label={
+                    <span className="inline-flex items-center gap-1.5">
+                      <Warehouse size={16} aria-hidden />
+                      {t('contracts.aia.retainage_stored_materials', {
+                        defaultValue: 'Retainage on stored material',
+                      })}
+                    </span>
+                  }
                 >
                   {money(appQ.data.summary.retainage_stored_materials)}
                 </SummaryRow>

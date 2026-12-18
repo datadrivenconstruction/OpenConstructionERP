@@ -23,7 +23,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, HardHat, Plus, X, AlertTriangle, Info, ListTree, Download } from 'lucide-react';
+import { Loader2, HardHat, Plus, X, AlertTriangle, Info, ListTree, ListPlus } from 'lucide-react';
 import type { TFunction } from 'i18next';
 
 import { Badge, Button, Card } from '@/shared/ui';
@@ -277,7 +277,7 @@ export function SubRollupPanel({ claimId, contractId, currency, editable }: SubR
               <Button
                 variant="secondary"
                 size="sm"
-                icon={<Download size={12} />}
+                icon={<ListPlus size={12} />}
                 onClick={() => setSuggesting(true)}
                 data-testid="sub-rollup-suggest"
               >

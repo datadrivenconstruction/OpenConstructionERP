@@ -9,8 +9,10 @@ import { roleAtLeast, useRoleReason } from '@/shared/lib/permissionReason';
 import { normalizeListResponse } from '@/shared/lib/apiHelpers';
 import { resolvePartyName } from '@/shared/lib/partyName';
 import {
-  FileEdit,
+  FileDiff,
   FileText,
+  Minus,
+  Pencil,
   Plus,
   Send,
   CheckCircle2,
@@ -20,7 +22,7 @@ import {
   ArrowLeft,
   ArrowUp,
   ArrowDown,
-  DollarSign,
+  Coins,
   Clock,
   AlertTriangle,
   Trash2,
@@ -33,6 +35,7 @@ import {
   Table2,
   Wallet,
 } from 'lucide-react';
+import { STATUS_ICON } from '@/shared/ui/icons/conceptIcons';
 import { Button, Card, Badge, EmptyState, Breadcrumb, InfoHint, DismissibleInfo, IntroRichText, ConfirmDialog, RecoveryCard, SkeletonTable, SkeletonCard, ModuleGuideButton } from '@/shared/ui';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SubcontractChangesPanel } from '@/features/subcontractors/SubcontractChangesPanel';
@@ -1931,7 +1934,7 @@ function DetailView({
                   gets its <h1> from PageHeader's srTitle); style class keeps
                   the prior visual size so nothing shifts. */}
               <h1 className="text-xl font-semibold text-content-primary">{order.code}</h1>
-              <Badge variant={STATUS_COLORS[order.status] || 'neutral'}>{translateStatus(order.status, t)}</Badge>
+              <Badge variant={STATUS_COLORS[order.status] || 'neutral'} icon={STATUS_ICON[order.status]}>{translateStatus(order.status, t)}</Badge>
             </div>
             <h2 className="mt-1 text-lg text-content-secondary">{designRecordName(t, order.title)}</h2>
             {order.description && (
@@ -2457,7 +2460,7 @@ function DetailView({
       {order.items.length === 0 ? (
         <Card className="py-12">
           <EmptyState
-            icon={<FileEdit size={28} strokeWidth={1.5} />}
+            icon={<FileDiff size={20} />}
             title={t('changeorders.no_items', { defaultValue: 'No items yet' })}
             description={t('changeorders.no_items_desc', { defaultValue: 'Add line items to define the scope change' })}
             action={
@@ -2513,7 +2516,7 @@ function DetailView({
                       />
                     </td>
                     <td>
-                      <Badge variant={item.change_type === 'added' ? 'success' : item.change_type === 'removed' ? 'error' : 'neutral'}>
+                      <Badge variant={item.change_type === 'added' ? 'success' : item.change_type === 'removed' ? 'error' : 'neutral'} icon={item.change_type === 'added' ? Plus : item.change_type === 'removed' ? Minus : Pencil}>
                         {t(`changeorders.type_${item.change_type}`, { defaultValue: item.change_type })}
                       </Badge>
                     </td>
@@ -2848,7 +2851,7 @@ export function ChangeOrdersPage() {
           <Card className="p-4">
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-secondary">
-                <FileEdit size={16} className="text-content-tertiary" />
+                <FileDiff size={16} className="text-content-tertiary" />
               </div>
               <div>
                 <p className="text-2xs text-content-tertiary uppercase tracking-wide">
@@ -2861,7 +2864,7 @@ export function ChangeOrdersPage() {
           <Card className="p-4">
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-secondary">
-                <DollarSign size={16} className="text-content-tertiary" />
+                <Coins size={16} className="text-content-tertiary" />
               </div>
               <div>
                 <p className="text-2xs text-content-tertiary uppercase tracking-wide">
@@ -2961,7 +2964,7 @@ export function ChangeOrdersPage() {
         ) : orders.length === 0 ? (
           <Card>
             <EmptyState
-              icon={<FileEdit size={28} strokeWidth={1.5} />}
+              icon={<FileDiff size={20} />}
               title={t('changeorders.empty', { defaultValue: 'No change orders' })}
               description={t('changeorders.empty_desc', {
                 defaultValue: 'Create a change order to track scope changes with cost and schedule impact',
@@ -3022,7 +3025,7 @@ export function ChangeOrdersPage() {
                         {designRecordName(t, order.title)}
                       </td>
                       <td>
-                        <Badge variant={STATUS_COLORS[order.status] || 'neutral'}>{translateStatus(order.status, t)}</Badge>
+                        <Badge variant={STATUS_COLORS[order.status] || 'neutral'} icon={STATUS_ICON[order.status]}>{translateStatus(order.status, t)}</Badge>
                       </td>
                       <td className="text-content-secondary">
                         {t(`changeorders.reason_${order.reason_category}`, {

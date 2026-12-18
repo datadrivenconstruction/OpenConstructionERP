@@ -15,7 +15,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Check, X, Plus, AlertTriangle } from 'lucide-react';
+import { Pencil, Check, X, Plus, AlertTriangle, Receipt } from 'lucide-react';
 
 import { Button, EmptyState } from '@/shared/ui';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
@@ -99,6 +99,7 @@ export function ProgressClaimLineTable({
     return (
       <>
         <EmptyState
+          icon={<Receipt size={20} />}
           title={t('contracts.claim_no_lines', { defaultValue: 'No claim lines yet' })}
           description={t('contracts.claim_no_lines_desc', {
             defaultValue:
