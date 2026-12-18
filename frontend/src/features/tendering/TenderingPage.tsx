@@ -1,6 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { useState, useMemo, useCallback, useEffect, Fragment, type ReactNode } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef, Fragment, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -94,6 +94,9 @@ import {
 import { PackageContentsPanel } from './PackageContentsPanel';
 import { ExchangePanel } from './ExchangePanel';
 import { PriceRoundPanel } from './PriceRoundPanel';
+import { refreshBidViews } from './bidQueries';
+import { ComparisonSummary, SearchBox, SectionPicker, sectionLabel } from './ComparisonControls';
+import { cheapestBidIds, comparableBidIds, filterRows, scopeTotals, sectionOptions, sectionSubtotals } from './comparisonView';
 import { PackageHeaderCard } from './PackageHeaderCard';
 import { AwardFollowUpPanel } from './AwardFollowUpPanel';
 import { BuyerPricesDialog } from './BuyerPricesDialog';
@@ -191,6 +194,11 @@ interface PackageWithBids extends TenderPackage {
 
 interface BidComparisonRow {
   position_id: string | null;
+  /** Top-level bill section of the line; empty above any heading. */
+  section_id?: string;
+  section_ordinal?: string;
+  section_title?: string;
+  provis?: string;
   /** The bill's position number. */
   ordinal?: string;
   description: string;
@@ -938,9 +946,30 @@ export function BidComparisonTable({
     return m;
   }, [carbon]);
 
+  // What is in view: sections, search, unpriced-only and ticked lines.
+  const [sectionFilter, setSectionFilter] = useState<Set<string> | null>(null);
+  const [search, setSearch] = useState('');
+  const [onlyUnpriced, setOnlyUnpriced] = useState(false);
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set());
+  const [onlyTicked, setOnlyTicked] = useState(false);
+  const [view, setView] = useState<'lines' | 'sections'>('lines');
+  const sectionList = useMemo(() => sectionOptions(comparison.rows), [comparison.rows]);
+  const hasSections = sectionList.some((s) => s.id);
+  const filtered = useMemo(
+    () =>
+      filterRows(comparison.rows, {
+        sections: sectionFilter,
+        search,
+        onlyUnpriced,
+        selected: ticked,
+        onlySelected: onlyTicked,
+      }),
+    [comparison.rows, sectionFilter, search, onlyUnpriced, ticked, onlyTicked],
+  );
+
   const visibleRows = useMemo(() => {
-    if (!hideLowVariance) return comparison.rows;
-    return comparison.rows.filter((row) => {
+    if (!hideLowVariance) return filtered;
+    return filtered.filter(({ row }) => {
       const rates = pricedRates(row.bids).filter((r) => r > 0);
       if (rates.length < 2) return true;
       const mean = rates.reduce((s, r) => s + r, 0) / rates.length;
@@ -950,7 +979,39 @@ export function BidComparisonTable({
       const spreadPct = ((max - min) / mean) * 100;
       return spreadPct > varianceThreshold;
     });
-  }, [comparison.rows, hideLowVariance, varianceThreshold]);
+  }, [filtered, hideLowVariance, varianceThreshold]);
+
+  // Totals follow the ticked lines when some are ticked, else every line in view.
+  const tickedInView = useMemo(() => visibleRows.filter((r) => ticked.has(r.key)), [visibleRows, ticked]);
+  const scope = tickedInView.length > 0 ? tickedInView : visibleRows;
+  const totals = useMemo(() => scopeTotals(scope.map((r) => r.row), comparison.bid_totals, currency), [scope, comparison.bid_totals, currency]);
+  const groups = useMemo(() => {
+    const keyOf = new Map(visibleRows.map((r) => [r.row, r] as const));
+    const list = hasSections
+      ? sectionSubtotals(visibleRows.map((r) => r.row), comparison.bid_totals, currency)
+      : [{ id: '', ordinal: '', title: '', lines: visibleRows.length, rows: visibleRows.map((r) => r.row), totals: null }];
+    return list.map((g) => ({ ...g, items: g.rows.map((row) => keyOf.get(row)!) }));
+  }, [visibleRows, hasSections, comparison.bid_totals, currency]);
+  const comparable = useMemo(() => comparableBidIds(comparison.bid_totals), [comparison.bid_totals]);
+  const allTicked = visibleRows.length > 0 && visibleRows.every((r) => ticked.has(r.key));
+  const toggleTick = (key: string) => {
+    const next = new Set(ticked);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setTicked(next);
+    // With no line ticked the "only ticked" switch is off screen, so it must not stay on.
+    if (next.size === 0) setOnlyTicked(false);
+  };
+  const toggleAllTicks = () => {
+    const next = new Set(ticked);
+    for (const r of visibleRows) {
+      if (allTicked) next.delete(r.key);
+      else next.add(r.key);
+    }
+    setTicked(next);
+    if (next.size === 0) setOnlyTicked(false);
+  };
+  const noSection = t('tendering.compare.no_section', { defaultValue: 'Without section' });
 
   if (comparison.bid_count === 0) {
     return (
@@ -971,6 +1032,75 @@ export function BidComparisonTable({
 
   return (
     <div>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs" data-testid="comparison-filters">
+        <SearchBox value={search} onChange={setSearch} />
+        {hasSections && <SectionPicker options={sectionList} value={sectionFilter} onChange={setSectionFilter} />}
+        <label className="inline-flex items-center gap-1.5 text-content-secondary cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={onlyUnpriced}
+            onChange={(e) => setOnlyUnpriced(e.target.checked)}
+            className="h-3.5 w-3.5 rounded border-border text-oe-blue focus:ring-oe-blue/30"
+          />
+          {t('tendering.compare.only_unpriced', { defaultValue: 'Only lines with missing prices' })}
+        </label>
+        {ticked.size > 0 && (
+          <>
+            <label className="inline-flex items-center gap-1.5 text-content-secondary cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={onlyTicked}
+                onChange={(e) => setOnlyTicked(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-border text-oe-blue focus:ring-oe-blue/30"
+              />
+              {t('tendering.compare.only_ticked', { defaultValue: 'Only ticked lines ({{n}})', n: ticked.size })}
+            </label>
+            <button
+              type="button"
+              className="text-oe-blue-text hover:underline"
+              onClick={() => {
+                setTicked(new Set());
+                setOnlyTicked(false);
+              }}
+            >
+              {t('common.clear_selection', { defaultValue: 'Clear selection' })}
+            </button>
+          </>
+        )}
+        {hasSections && (
+          <span className="ml-auto inline-flex overflow-hidden rounded-md border border-border-light" role="group">
+            {(['lines', 'sections'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+                className={`px-2 py-1 ${view === v ? 'bg-oe-blue text-white' : 'text-content-secondary hover:bg-surface-secondary'}`}
+              >
+                {v === 'lines'
+                  ? t('tendering.compare.view_lines', { defaultValue: 'Lines' })
+                  : t('tendering.compare.view_sections', { defaultValue: 'Section totals' })}
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+      <ComparisonSummary
+        totals={totals}
+        currency={currency}
+        scopeText={
+          tickedInView.length > 0
+            ? t('tendering.compare.scope_ticked', {
+                defaultValue: 'Totals of the ticked lines: {{n}}',
+                n: tickedInView.length,
+              })
+            : t('tendering.compare.scope_view', {
+                defaultValue: 'Totals of the lines in view: {{n}} of {{total}}',
+                n: visibleRows.length,
+                total: comparison.rows.length,
+              })
+        }
+      />
       <div className="mb-3 flex flex-wrap items-center justify-end gap-3 text-xs">
         <label className="inline-flex items-center gap-2 text-content-secondary cursor-pointer select-none">
           <input
@@ -1022,7 +1152,18 @@ export function BidComparisonTable({
               <th
                 className={`whitespace-nowrap text-left font-semibold text-content-primary ${stickyColClass} z-20`}
               >
-                {t('tendering.position', 'Position')}
+                <span className="inline-flex items-center gap-2">
+                  {view === 'lines' && (
+                    <input
+                      type="checkbox"
+                      checked={allTicked}
+                      onChange={toggleAllTicks}
+                      aria-label={t('common.select_all', { defaultValue: 'Select all' })}
+                      className="h-3.5 w-3.5 rounded border-border text-oe-blue"
+                    />
+                  )}
+                  {t('tendering.position', 'Position')}
+                </span>
               </th>
               <th className="text-right">
                 {t('tendering.budget', 'Budget')}
@@ -1051,85 +1192,156 @@ export function BidComparisonTable({
             </tr>
           </thead>
           <tbody>
-            {visibleRows.map((row, idx) => (
-              <tr
-                key={`${row.description}-${row.unit}-${idx}`}
-                className="group"
-              >
-                <td className={`${stickyColClass} z-20 group-hover:bg-surface-secondary/30`}>
-                  {/* GAEB long texts run to paragraphs: one line here, full text on hover. */}
-                  <div className="flex min-w-0 max-w-md items-baseline gap-2">
-                    <span className="truncate text-content-primary" title={row.description || undefined}>
-                      {row.description || '-'}
-                    </span>
-                    <span className="shrink-0 text-xs text-content-tertiary">
-                      {localizedUnitCode(row.unit, i18n.language)}
-                    </span>
-                  </div>
-                </td>
-                <td className="whitespace-nowrap text-right tabular-nums text-content-secondary">
-                  {formatNumber(row.budget_rate)}
-                </td>
-                {showCarbon && (
-                  <td className="whitespace-nowrap text-right tabular-nums text-content-secondary" data-testid="bid-carbon-cell">
-                    {(() => {
-                      const kg = carbonByRef.get(row.position_id ?? `row-${idx}`);
-                      return kg == null ? '-' : kgToTonnes(kg, getNumberLocale());
-                    })()}
-                  </td>
-                )}
-                {row.bids.map((bid) => {
-                  // A missing price is not a price: it is never flagged, never
-                  // the low end of the line and never shown as 0.
-                  const rate = cellRate(bid);
-                  const flag = rate === null ? null : classifyCell(rate, pricedRates(row.bids));
-                  const flagCls =
-                    flag === 'high'
-                      ? 'bg-semantic-error-bg/50'
-                      : flag === 'low'
-                        ? 'bg-semantic-warning-bg/40'
-                        : '';
-                  const flagLabel =
-                    flag === 'high'
-                      ? t('tendering.outlier_high', 'High outlier vs median')
-                      : flag === 'low'
-                        ? t('tendering.outlier_low', 'Low outlier vs median')
-                        : undefined;
-                  return (
-                    <td
-                      key={`bid-${bid.bid_id}`}
-                      className={`whitespace-nowrap text-right tabular-nums ${flagCls}`}
-                      title={
-                        rate === null
-                          ? t('tendering.not_priced_hint', {
-                              defaultValue: 'This bidder gave no price for this line.',
-                            })
-                          : flagLabel
-                      }
-                      aria-label={flagLabel}
-                    >
-                      {rate === null ? (
-                        <span className="italic text-semantic-warning" data-testid="bid-cell-unpriced">
-                          {'- '}
-                          {t('tendering.not_priced', { defaultValue: 'not priced' })}
+            {groups.map((group) => (
+              <Fragment key={group.id || '-'}>
+                {hasSections && group.totals && (
+                  <tr className="bg-surface-secondary/60" data-testid="comparison-section">
+                    <td className={`sticky left-0 z-20 bg-surface-secondary font-semibold text-content-primary`}>
+                      <div className="flex min-w-0 max-w-md items-center gap-2">
+                        <span className="truncate" title={sectionLabel(group, noSection)}>
+                          {sectionLabel(group, noSection)}
                         </span>
-                      ) : (
-                        <span className="text-content-primary">{formatNumber(rate)}</span>
-                      )}
-                      {flag && (
-                        <span className="ml-1 text-xs" aria-hidden="true">
-                          {flag === 'high' ? '▲' : '▼'}
+                        <span className="shrink-0 text-xs font-normal text-content-tertiary">
+                          {t('tendering.compare.section_lines', { defaultValue: 'Lines: {{n}}', n: group.items.length })}
                         </span>
-                      )}
-                      {rate !== null && rate > 0 && (
-                        <span className="ml-1.5">
-                          <DeviationBadge pct={bid.deviation_pct} />
-                        </span>
-                      )}
+                        {view === 'sections' && (
+                          <button
+                            type="button"
+                            className="shrink-0 text-xs font-normal text-oe-blue-text hover:underline"
+                            onClick={() => {
+                              setSectionFilter(new Set([group.id]));
+                              setView('lines');
+                            }}
+                          >
+                            {t('tendering.compare.view_lines', { defaultValue: 'Lines' })}
+                          </button>
+                        )}
+                      </div>
                     </td>
-                  );
-                })}
-              </tr>
+                    <td className="whitespace-nowrap text-right tabular-nums font-medium">
+                      {formatCurrency(group.totals.budget, currency)}
+                    </td>
+                    {showCarbon && <td />}
+                    {group.totals.bids.map((b) => {
+                      const lowest = group.totals!.lowestBidId === b.bid_id;
+                      return (
+                        <td
+                          key={`sec-${b.bid_id}`}
+                          data-lowest={lowest || undefined}
+                          className={`whitespace-nowrap text-right tabular-nums ${
+                            lowest ? 'bg-semantic-success-bg/70 font-semibold' : 'font-medium'
+                          }`}
+                          title={lowest ? t('tendering.compare.lowest', { defaultValue: 'Lowest' }) : undefined}
+                        >
+                          {b.priced === 0 ? '-' : formatCurrency(b.total, b.currency || currency)}
+                          {b.missing > 0 && (
+                            <div className="text-2xs font-medium text-semantic-warning">
+                              {t('tendering.compare.not_priced_n', {
+                                defaultValue: 'Not priced: {{n}}',
+                                n: b.missing,
+                              })}
+                            </div>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                )}
+                {(view === 'lines' || !hasSections) &&
+                  group.items.map(({ row, key, idx }) => {
+                    const cheapest = cheapestBidIds(row, comparable);
+                    return (
+                      <tr key={key} className="group" data-testid="comparison-line">
+                        <td className={`${stickyColClass} z-20 group-hover:bg-surface-secondary/30`}>
+                          {/* GAEB long texts run to paragraphs: one line here, full text on hover. */}
+                          <div className="flex min-w-0 max-w-md items-baseline gap-2">
+                            <input
+                              type="checkbox"
+                              checked={ticked.has(key)}
+                              onChange={() => toggleTick(key)}
+                              aria-label={[row.ordinal, row.description].filter(Boolean).join(' ')}
+                              className="h-3.5 w-3.5 shrink-0 self-center rounded border-border text-oe-blue"
+                            />
+                            {row.ordinal && <span className="shrink-0 text-xs tabular-nums text-content-tertiary">{row.ordinal}</span>}
+                            <span className="truncate text-content-primary" title={row.description || undefined}>
+                              {row.description || '-'}
+                            </span>
+                            <span className="shrink-0 text-xs text-content-tertiary">
+                              {localizedUnitCode(row.unit, i18n.language)}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap text-right tabular-nums text-content-secondary">
+                          {formatNumber(row.budget_rate)}
+                        </td>
+                        {showCarbon && (
+                          <td className="whitespace-nowrap text-right tabular-nums text-content-secondary" data-testid="bid-carbon-cell">
+                            {(() => {
+                              const kg = carbonByRef.get(row.position_id ?? `row-${idx}`);
+                              return kg == null ? '-' : kgToTonnes(kg, getNumberLocale());
+                            })()}
+                          </td>
+                        )}
+                        {row.bids.map((bid) => {
+                          // A missing price is not a price: it is never flagged, never
+                          // the low end of the line and never shown as 0.
+                          const rate = cellRate(bid);
+                          const flag = rate === null ? null : classifyCell(rate, pricedRates(row.bids));
+                          const lowest = rate !== null && cheapest.has(bid.bid_id);
+                          const flagCls = lowest
+                            ? 'bg-semantic-success-bg/70 font-semibold'
+                            : flag === 'high'
+                              ? 'bg-semantic-error-bg/50'
+                              : flag === 'low'
+                                ? 'bg-semantic-warning-bg/40'
+                                : '';
+                          const flagLabel =
+                            flag === 'high'
+                              ? t('tendering.outlier_high', 'High outlier vs median')
+                              : flag === 'low'
+                                ? t('tendering.outlier_low', 'Low outlier vs median')
+                                : undefined;
+                          return (
+                            <td
+                              key={`bid-${bid.bid_id}`}
+                              className={`whitespace-nowrap text-right tabular-nums ${flagCls}`}
+                              title={
+                                rate === null
+                                  ? t('tendering.not_priced_hint', {
+                                      defaultValue: 'This bidder gave no price for this line.',
+                                    })
+                                  : lowest
+                                    ? t('tendering.compare.lowest', { defaultValue: 'Lowest' })
+                                    : flagLabel
+                              }
+                              aria-label={flagLabel}
+                              data-lowest={lowest || undefined}
+                            >
+                              {rate === null ? (
+                                <span className="italic text-semantic-warning" data-testid="bid-cell-unpriced">
+                                  {'- '}
+                                  {t('tendering.not_priced', { defaultValue: 'not priced' })}
+                                </span>
+                              ) : (
+                                <span className="text-content-primary">{formatNumber(rate)}</span>
+                              )}
+                              {flag && (
+                                <span className="ml-1 text-xs" aria-hidden="true">
+                                  {flag === 'high' ? '▲' : '▼'}
+                                </span>
+                              )}
+                              {rate !== null && rate > 0 && (
+                                <span className="ml-1.5">
+                                  <DeviationBadge pct={bid.deviation_pct} />
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
+              </Fragment>
             ))}
           </tbody>
           <tfoot>
@@ -1808,10 +2020,15 @@ function PackageDetail({
   });
 
   const handleBidCreated = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['tendering-package', packageId] });
-    queryClient.invalidateQueries({ queryKey: ['tendering-comparison', packageId] });
-    queryClient.invalidateQueries({ queryKey: ['tendering-packages'] });
+    void refreshBidViews(queryClient, packageId);
   }, [queryClient, packageId]);
+
+  // After an import the comparison already holds the new bid; bring it into view.
+  const comparisonRef = useRef<HTMLDivElement>(null);
+  const handleBidImported = useCallback(() => {
+    setActiveTab('bids');
+    requestAnimationFrame(() => comparisonRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, []);
 
   const handleExport = useCallback(() => {
     if (!comparison) return;
@@ -2360,7 +2577,7 @@ function PackageDetail({
 
       {/* Bill file, award file, documents out and files back */}
       {activeTab === 'bids' && <ExchangePanel pkg={pkg} />}
-      {activeTab === 'bids' && <PriceRoundPanel pkg={pkg} bidTotals={comparison?.bid_totals} />}
+      {activeTab === 'bids' && <PriceRoundPanel pkg={pkg} bidTotals={comparison?.bid_totals} onImported={handleBidImported} />}
       {activeTab === 'bids' && (pkg.status === 'awarded' || pkg.status === 'closed') && (
         <AwardFollowUpPanel packageId={packageId} />
       )}
@@ -2540,7 +2757,7 @@ function PackageDetail({
       {/* Comparison chart + table */}
       {activeTab === 'bids' && (
       <Card>
-        <div className="flex items-center justify-between mb-4">
+        <div ref={comparisonRef} className="flex items-center justify-between mb-4 scroll-mt-4" data-testid="bid-comparison-card">
           <h4 className="text-sm font-semibold text-content-primary flex items-center gap-2">
             <BarChart3 size={16} className="text-oe-blue" />
             {t('tendering.bid_comparison', 'Bid Comparison')}
@@ -2724,7 +2941,10 @@ function PackageDetail({
         open={showX84}
         onClose={() => setShowX84(false)}
         packageId={packageId}
-        onImported={handleBidCreated}
+        onImported={() => {
+          handleBidCreated();
+          handleBidImported();
+        }}
       />
       {letterEdit && pkg?.project_id && (
         <LetterEditDialog
