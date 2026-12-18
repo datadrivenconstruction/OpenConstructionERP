@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Send } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
-import { TEXT_PLACEHOLDERS, createCustomer, type MarkupPreview, type Offer } from './api';
+import { TEXT_PLACEHOLDERS, createCustomer, saveBillingAddress, type MarkupPreview, type Offer, type PostalAddress } from './api';
 import { formatCurrency } from '@/shared/lib/money';
+import { getErrorMessage } from '@/shared/lib/api';
 import { useDismiss } from '@/shared/hooks/useDismiss';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 
@@ -131,6 +132,63 @@ export function CustomerEmpty({
       <Button size="sm" type="submit" disabled={busy || !name.trim()}>
         {t('offers.add_customer', { defaultValue: 'Add customer' })}
       </Button>
+    </form>
+  );
+}
+
+/** The customer's missing billing address, entered where the offer asks for it. */
+export function CustomerAddressForm({ contactId, address, onSaved }: { contactId: string; address: PostalAddress; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState<PostalAddress>(address);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const fields = [
+    { key: 'street', label: t('projects.address_street', { defaultValue: 'Street' }), autoComplete: 'street-address', wide: true },
+    { key: 'postcode', label: t('contacts.field_postcode', { defaultValue: 'Postcode' }), autoComplete: 'postal-code', wide: false },
+    { key: 'city', label: t('contacts.field_city', { defaultValue: 'City' }), autoComplete: 'address-level2', wide: false },
+    { key: 'state', label: t('contacts.field_state', { defaultValue: 'State / region' }), autoComplete: 'address-level1', wide: true },
+  ] as const;
+  const complete = Boolean(draft.street?.trim() && draft.city?.trim());
+
+  const save = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await saveBillingAddress(contactId, draft);
+      onSaved();
+    } catch (e) {
+      setError(getErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form
+      className="mt-3 grid grid-cols-2 gap-2"
+      data-testid="offer-customer-address"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (complete) void save();
+      }}
+    >
+      {fields.map((f) => (
+        <input
+          key={f.key}
+          className={`oe-input w-full ${f.wide ? 'col-span-2' : ''}`}
+          value={draft[f.key] ?? ''}
+          autoComplete={f.autoComplete}
+          onChange={(e) => setDraft((d) => ({ ...d, [f.key]: e.target.value }))}
+          aria-label={f.label}
+          placeholder={f.label}
+        />
+      ))}
+      {error && <p className="col-span-2 text-xs text-semantic-error">{error}</p>}
+      <span className="col-span-2">
+        <Button size="sm" type="submit" disabled={busy || !complete}>
+          {t('common.save', { defaultValue: 'Save' })}
+        </Button>
+      </span>
     </form>
   );
 }

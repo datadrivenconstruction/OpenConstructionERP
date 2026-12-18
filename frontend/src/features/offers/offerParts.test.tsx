@@ -1,15 +1,17 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AcceptDialog, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
+import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 import { insertAt, type MarkupPreview, type Offer } from './api';
 import { patternHasSequence } from './OfferSettingsPanel';
 
 const created = vi.fn();
 const failNext = { value: false };
+const addressSaved = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('./api', async (orig) => {
   const mod = await orig<typeof import('./api')>();
   return {
     ...mod,
+    saveBillingAddress: (...a: unknown[]) => addressSaved(...a),
     createCustomer: (...a: unknown[]) => (failNext.value ? Promise.reject(new Error('422 Unprocessable Entity')) : created(...a)),
   };
 });
@@ -192,5 +194,18 @@ describe('draft watermark path', () => {
     const buttons = screen.getAllByRole('button', { name: 'Issue offer' });
     fireEvent.click(buttons[buttons.length - 1]!);
     expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CustomerAddressForm', () => {
+  it('saves once street and city are there, then lets the offer reread the customer', async () => {
+    const onSaved = vi.fn();
+    render(<CustomerAddressForm contactId="c1" address={{ country: 'US' }} onSaved={onSaved} />);
+    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/street/i), { target: { value: '1 Garden Way' } });
+    fireEvent.change(screen.getByLabelText(/city/i), { target: { value: 'Napa' } });
+    fireEvent.click(screen.getByRole('button'));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(addressSaved).toHaveBeenCalledWith('c1', { country: 'US', street: '1 Garden Way', city: 'Napa' });
   });
 });

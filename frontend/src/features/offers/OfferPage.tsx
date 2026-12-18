@@ -33,10 +33,11 @@ import {
   type OfferPatch,
   type OfferSection,
   type OfferStatus,
+  type PostalAddress,
 } from './api';
 import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { ProposalLifecycle } from './ProposalLifecycle';
-import { AcceptDialog, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
+import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 
 const SECTIONS: OfferSection[] = ['customer', 'details', 'items', 'schedule', 'texts', 'layout'];
 const STATUS_VARIANT: Record<OfferStatus, 'neutral' | 'blue' | 'success' | 'warning' | 'error'> = {
@@ -284,6 +285,14 @@ export function OfferPage() {
               />
             ) : (
               <CustomerEmpty projectId={projectId} country={String(ctxQ.data?.pack.country ?? '')} onCreated={(id) => save({ contact_id: id })} />
+            )}
+            {offer.contact_id && !readOnly && bySection('customer').some((f) => f.rule_id === 'offer.billing_address_present') && (
+              <CustomerAddressForm
+                key={offer.contact_id}
+                contactId={offer.contact_id}
+                address={(offer.customer?.billing_address ?? {}) as PostalAddress}
+                onSaved={() => save({ contact_id: offer.contact_id })}
+              />
             )}
             {ctxQ.data?.pack.consumer_rule === true && (
               <div className="mt-3" role="group" aria-label={t('offers.customer_kind_label', { defaultValue: 'Customer type' })}>

@@ -299,6 +299,19 @@ export async function createCustomer(input: {
   return contact;
 }
 
+export interface PostalAddress {
+  street?: string;
+  postcode?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+}
+
+/** Write the billing address to the contact, where every other document reads it too. */
+export async function saveBillingAddress(contactId: string, address: PostalAddress): Promise<void> {
+  await apiPatch(`/v1/contacts/${contactId}`, { billing_address: address });
+}
+
 export interface OfferSettings {
   number_pattern: string;
   validity_days: number | null;
