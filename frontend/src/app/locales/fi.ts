@@ -46576,6 +46576,8 @@ const resource = {
   "assemblies.cat_pools": "Uima-altaat",
   "assemblies.apply_section": "Osio",
   "assemblies.apply_section_end": "Urakkaerittelyn loppu (ei osiota)",
+  "assemblies.apply_after": "Sijoita tämän jälkeen",
+  "assemblies.apply_after_end": "Osion loppu",
     "units.m": "Metri",
     "units.lm": "Metri",
     "units.m2": "Neliömetri",
@@ -73728,6 +73730,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Liitetyllä mittauksella ei vielä ole määrää",
     "boq.takeoff_update.unchanged": "Määrä vastaa jo takeoffia",
     "boq.takeoff_update.unit": "Mittausta ei voi ilmaista yksikössä {{unit}}, määrää ei muutettu",
+    "boq.row_picker_search": "Hae numerolla tai nimellä",
     "file_references.target_type.issue": "Ongelma",
     "file_references.target_type.task": "Tehtävä",
     "file_references.target_type.submittal": "Hyväksyntäaineisto",
@@ -74282,6 +74285,12 @@ const resource = {
     "takeoff_notes.title": "Piirustukseen kirjoitetut määrät",
     "takeoff_notes.toggle": "Piirustukseen kirjoitetut määrät",
     "takeoff_notes.zoom_hint": "Näytä piirustuksella",
+    "takeoff_link_units.lump_sum_msg": "Rivi {{posOrdinal}} on kertakorvaus, joten mitattua määrää ei voi kirjata siihen. Valitse toinen rivi tai luo uusi.",
+    "takeoff_link_units.create_new": "Luo uusi rivi",
+    "takeoff_link_units.choose_other": "Valitse toinen rivi",
+    "takeoff_link_units.conversion": "Mitattu {{from}} on {{to}} rivin {{posOrdinal}} yksikössä.",
+    "takeoff_link_units.convert_title": "Muunnetaanko rivin yksikköön?",
+    "takeoff_link_units.convert_confirm": "Muunna ja linkitä",
   }
 } as { translation: Record<string, string> };
 

@@ -45514,6 +45514,8 @@ const resource = {
     "assemblies.cat_pools": "পুল",
     "assemblies.apply_section": "বিভাগ",
     "assemblies.apply_section_end": "BOQ-এর শেষ (কোনো বিভাগ নেই)",
+    "assemblies.apply_after": "এর পরে রাখুন",
+    "assemblies.apply_after_end": "বিভাগের শেষ",
     "units.m": "মিটার",
     "units.lm": "রৈখিক মিটার",
     "units.m2": "বর্গমিটার",
@@ -73984,6 +73986,7 @@ const resource = {
     "boq.takeoff_update.no_value": "সংযুক্ত পরিমাপে এখনও কোনো পরিমাণ নেই",
     "boq.takeoff_update.unchanged": "পরিমাণ ইতিমধ্যে takeoff-এর সঙ্গে মিলে আছে",
     "boq.takeoff_update.unit": "পরিমাপটি {{unit}}-এ প্রকাশ করা যায় না, পরিমাণ বদলানো হয়নি",
+    "boq.row_picker_search": "নম্বর বা নাম দিয়ে খুঁজুন",
     "file_references.target_type.issue": "সমস্যা",
     "file_references.target_type.task": "কাজ",
     "file_references.target_type.submittal": "জমার নথি",
@@ -74538,6 +74541,12 @@ const resource = {
     "takeoff_notes.title": "ড্রয়িংয়ে লেখা পরিমাণ",
     "takeoff_notes.toggle": "ড্রয়িংয়ে লেখা পরিমাণ",
     "takeoff_notes.zoom_hint": "ড্রয়িংয়ে দেখান",
+    "takeoff_link_units.lump_sum_msg": "আইটেম {{posOrdinal}} থোক মূল্যের, এতে পরিমাপ করা পরিমাণ বসানো যায় না। অন্য আইটেম বাছুন বা নতুন তৈরি করুন।",
+    "takeoff_link_units.create_new": "নতুন আইটেম তৈরি করুন",
+    "takeoff_link_units.choose_other": "অন্য আইটেম বাছুন",
+    "takeoff_link_units.conversion": "পরিমাপ {{from}}, আইটেম {{posOrdinal}}-এর এককে {{to}}।",
+    "takeoff_link_units.convert_title": "আইটেমের এককে রূপান্তর করবেন?",
+    "takeoff_link_units.convert_confirm": "রূপান্তর ও লিঙ্ক করুন",
   }
 } as { translation: Record<string, string> };
 

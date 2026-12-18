@@ -25,6 +25,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import async_session_factory
+from app.modules.boq.link_quantity import LinkedQuantity, plan_linked_quantity, write_linked_quantity
 from app.modules.dwg_takeoff.extents import model_space_extents
 from app.modules.dwg_takeoff.models import (
     DwgAnnotation,
@@ -42,6 +43,7 @@ from app.modules.dwg_takeoff.schemas import (
     DwgAnnotationCreate,
     DwgAnnotationUpdate,
     DwgEntityGroupCreate,
+    GroupBoqLinkRequest,
 )
 
 logger = logging.getLogger(__name__)
@@ -2934,9 +2936,10 @@ class DwgTakeoffService:
         """Link an annotation to a BOQ position.
 
         Estimation-cluster wave (2026-05-28) - opt-in ``push_quantity``.
-        When true, the annotation's measured value is copied into the
-        target BOQ position's ``quantity`` and the position total is
-        recomputed. An annotation with no usable value is a no-op.
+        When true, the annotation's measured value is restated in the target
+        BOQ position's unit, written to its ``quantity`` and the position
+        total is recomputed; units that measure different things raise 422 and
+        nothing is linked. An annotation with no usable value is a no-op.
         """
         item = await self.get_annotation(annotation_id)
 
@@ -2954,6 +2957,8 @@ class DwgTakeoffService:
             from app.modules.boq.service import BOQService
 
             await BOQService(self.session)._ensure_boq_writable(boq.id)  # noqa: SLF001 - the BOQ lock guard
+            # Same reason: a quantity the position cannot hold is refused before the link exists.
+            await self._plan_push(position_id, item)
 
         await self.annotation_repo.update_fields(annotation_id, linked_boq_position_id=position_id)
         await self.session.refresh(item)
@@ -2962,6 +2967,8 @@ class DwgTakeoffService:
 
         if push_quantity:
             await self._push_quantity_to_position(position_id, item)
+            # The BOQ write expires ``item``; the router serializes it synchronously.
+            await self.session.refresh(item)
         return item
 
     async def _assert_position_in_project(
@@ -2999,53 +3006,57 @@ class DwgTakeoffService:
         return boq
 
     async def _push_quantity_to_position(self, position_id: str, annotation: DwgAnnotation) -> None:
-        """Copy an annotation's value into a BOQ position's quantity.
+        """Write an annotation's value into a BOQ position.
 
-        Reuses the takeoff module's :func:`_pick_takeoff_value` value
-        picker and the BOQ module's canonical total-recompute path. The
-        ``DwgAnnotation`` ORM only carries a scalar ``measurement_value``
-        (no separate volume/count columns), so we adapt it to the shape
-        the picker expects. A ``None`` picked value is a no-op - we never
-        zero an existing BOQ quantity from an annotation with no number.
+        An annotation with no number is a no-op: an existing quantity is never
+        zeroed. A quantity the position cannot hold raises 422.
         """
-        from types import SimpleNamespace
+        plan = await self._plan_push(position_id, annotation)
+        if plan is None:
+            return
 
-        from app.modules.takeoff.service import _pick_takeoff_value
+        position, linked = plan
+        await write_linked_quantity(self.session, position, linked)
+        logger.info("push_quantity: BOQ position %s quantity set to %s", position_id, linked.quantity)
 
-        adapter = SimpleNamespace(
-            type=annotation.annotation_type,
-            measurement_value=annotation.measurement_value,
-            volume=None,
-            count_value=None,
-            id=annotation.id,
-        )
-        value = _pick_takeoff_value(adapter)
+    async def _plan_push(self, position_id: str, annotation: DwgAnnotation) -> tuple[Any, LinkedQuantity] | None:
+        """The position and the quantity a push would write, or ``None`` when there is nothing to push."""
+        from app.modules.boq.measurement_link import TYPE_UNIT
+        from app.modules.boq.service import BOQService
+
+        value = annotation.measurement_value
         if value is None:
             logger.info(
                 "push_quantity: annotation %s has no usable value - leaving BOQ position %s untouched",
                 annotation.id,
                 position_id,
             )
-            return
-
-        from app.modules.boq.service import BOQService
-
-        try:
-            position_uuid = uuid.UUID(str(position_id))
-        except (ValueError, AttributeError):
-            logger.warning("push_quantity: BOQ position id %r is not a UUID - skipping", position_id)
-            return
-
-        boq_service = BOQService(self.session)
-        position = await boq_service.position_repo.get_by_id(position_uuid)
+            return None
+        position = await BOQService(self.session).position_repo.get_by_id(uuid.UUID(str(position_id)))
         if position is None:
             logger.warning("push_quantity: BOQ position %s not found - skipping", position_id)
-            return
+            return None
+        unit = annotation.measurement_unit or TYPE_UNIT.get((annotation.annotation_type or "").strip().lower())
+        return position, plan_linked_quantity(position, value, unit)
 
-        await boq_service.position_repo.update_fields(position.id, quantity=str(value))
-        await self.session.refresh(position)
-        await boq_service._recompute_position_total(position)  # noqa: SLF001 - reuse canonical recompute path
-        logger.info("push_quantity: BOQ position %s quantity set to %s", position_id, value)
+    async def link_group_to_boq(self, group_id: uuid.UUID, data: GroupBoqLinkRequest) -> DwgEntityGroup:
+        """Write a group's summed quantity into a BOQ position and note the position on the group."""
+        from app.modules.boq.service import BOQService
+
+        group = await self.get_entity_group(group_id)
+        drawing = await self.get_drawing(group.drawing_id)
+        boq = await self._assert_position_in_project(data.position_id, drawing.project_id)
+        boq_service = BOQService(self.session)
+        await boq_service._ensure_boq_writable(boq.id)  # noqa: SLF001 - the BOQ lock guard
+        position = await boq_service.position_repo.get_by_id(uuid.UUID(data.position_id))
+        linked = plan_linked_quantity(position, data.quantity, data.unit)
+        await write_linked_quantity(self.session, position, linked)
+        await self.session.refresh(group)
+        group.metadata_ = {**(group.metadata_ or {}), "linked_boq_position_id": data.position_id}
+        await self.session.flush()
+        await self.session.refresh(group)
+        logger.info("Entity group %s linked to BOQ position %s (%s)", group_id, data.position_id, linked.quantity)
+        return group
 
     # ── Pins (task/punchlist) ───────────────────────────────────────────
 

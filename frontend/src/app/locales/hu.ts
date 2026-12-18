@@ -46462,6 +46462,8 @@ const resource = {
     "assemblies.cat_pools": "Medencék",
     "assemblies.apply_section": "Fejezet",
     "assemblies.apply_section_end": "Költségvetés vége (nincs fejezet)",
+    "assemblies.apply_after": "Elhelyezés ez után",
+    "assemblies.apply_after_end": "A szakasz vége",
     "units.m": "Méter",
     "units.lm": "Folyóméter",
     "units.m2": "Négyzetméter",
@@ -76279,6 +76281,7 @@ const resource = {
     "boq.takeoff_update.no_value": "A kapcsolt méréshez még nincs mennyiség",
     "boq.takeoff_update.unchanged": "A mennyiség már megegyezik a takeoff-fal",
     "boq.takeoff_update.unit": "A mérés nem fejezhető ki ebben: {{unit}}, a mennyiség nem változott",
+    "boq.row_picker_search": "Keresés szám vagy név szerint",
     "file_references.target_type.issue": "Probléma",
     "file_references.target_type.task": "Feladat",
     "file_references.target_type.submittal": "Jóváhagyandó dokumentum",
@@ -76833,6 +76836,12 @@ const resource = {
     "takeoff_notes.title": "A rajzra írt mennyiségek",
     "takeoff_notes.toggle": "A rajzra írt mennyiségek",
     "takeoff_notes.zoom_hint": "Megjelenítés a rajzon",
+    "takeoff_link_units.lump_sum_msg": "A(z) {{posOrdinal}} tétel átalányáras, mért mennyiség nem írható bele. Válasszon másik tételt, vagy hozzon létre újat.",
+    "takeoff_link_units.create_new": "Új tétel létrehozása",
+    "takeoff_link_units.choose_other": "Másik tétel választása",
+    "takeoff_link_units.conversion": "Mért érték: {{from}}, ez {{to}} a(z) {{posOrdinal}} tétel egységében.",
+    "takeoff_link_units.convert_title": "Átváltja a tétel egységére?",
+    "takeoff_link_units.convert_confirm": "Átváltás és csatolás",
   }
 } as { translation: Record<string, string> };
 

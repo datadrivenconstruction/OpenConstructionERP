@@ -110,6 +110,9 @@ class _FakeBoq:
     async def _get(self, _id: Any) -> None:
         return None
 
+    async def next_child_ordinal(self, *_a: Any) -> str:
+        return f"{len(_FakeBoq.created) + 1:04d}"
+
     async def add_position(self, data: Any) -> Any:
         _FakeBoq.created.append(data)
         return SimpleNamespace(id=uuid.uuid4(), ordinal=data.ordinal, boq_id=data.boq_id)
@@ -121,7 +124,6 @@ class _FakeBoq:
 def boq(monkeypatch: pytest.MonkeyPatch) -> type[_FakeBoq]:
     import app.core.audit as audit
     import app.modules.boq.service as boq_service
-    import app.modules.takeoff.router as takeoff_router
 
     _FakeBoq.created = []
     _FakeBoq.project = PROJECT
@@ -130,13 +132,8 @@ def boq(monkeypatch: pytest.MonkeyPatch) -> type[_FakeBoq]:
     async def fake_audit(session: Any, **kw: Any) -> None:
         audits.append(kw)
 
-    class _Svc:
-        async def _next_position_ordinal(self, *_a: Any) -> str:
-            return f"{len(_FakeBoq.created) + 1:04d}"
-
     monkeypatch.setattr(boq_service, "BOQService", _FakeBoq)
     monkeypatch.setattr(audit, "audit_log", fake_audit)
-    monkeypatch.setattr(takeoff_router, "_get_service", lambda session: _Svc())
     _FakeBoq.audits = audits  # type: ignore[attr-defined]
     return _FakeBoq
 

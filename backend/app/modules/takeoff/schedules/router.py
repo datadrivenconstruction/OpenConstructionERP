@@ -167,7 +167,6 @@ async def apply_proposals(
     from app.core.audit import audit_log
     from app.modules.boq.schemas import PositionCreate
     from app.modules.boq.service import BOQService
-    from app.modules.takeoff.router import _get_service
 
     doc, _ = await _doc_and_pdf(doc_id, user_id, session, request)
     cached = svc.read_cache(doc_id)
@@ -178,14 +177,12 @@ async def apply_proposals(
     boq = await boq_service.get_boq(body.boq_id)
     if str(boq.project_id) != str(doc.project_id):
         raise HTTPException(status_code=404, detail="BOQ not found in this project")
-    parent_ordinal: str | None = None
     if body.parent_id is not None:
         parent = await boq_service.position_repo.get_by_id(body.parent_id)
         if parent is None or parent.boq_id != boq.id:
             raise HTTPException(
                 status_code=404, detail=translate("errors.takeoff_section_not_found", locale=get_locale())
             )
-        parent_ordinal = parent.ordinal
     state = svc.state_of(doc)
     applied: dict[str, Any] = dict(state.get("applied", {}))
     plan: list[tuple[dict[str, Any], Decimal, str]] = []
@@ -209,10 +206,9 @@ async def apply_proposals(
         plan.append((p, q, (it.description or p["description"]).strip()))
     if problems and not plan:
         raise HTTPException(status_code=422, detail={"problems": problems})
-    takeoff = _get_service(session)
     created: list[dict[str, str]] = []
     for p, q, desc in plan:
-        ordinal = await takeoff._next_position_ordinal(boq_service, boq.id, body.parent_id, parent_ordinal)
+        ordinal = await boq_service.next_child_ordinal(boq.id, body.parent_id)
         pos = await boq_service.add_position(
             PositionCreate(
                 boq_id=boq.id,

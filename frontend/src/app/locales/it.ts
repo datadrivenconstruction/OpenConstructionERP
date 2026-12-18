@@ -47065,6 +47065,8 @@ const resource = {
   "assemblies.cat_pools": "Piscine",
   "assemblies.apply_section": "Sezione",
   "assemblies.apply_section_end": "Fine del computo (nessuna sezione)",
+  "assemblies.apply_after": "Inserisci dopo",
+  "assemblies.apply_after_end": "Fine della sezione",
     "units.m": "Metro",
     "units.lm": "Metro lineare",
     "units.m2": "Metro quadro",
@@ -75003,6 +75005,7 @@ const resource = {
     "boq.takeoff_update.no_value": "La misura collegata non ha ancora una quantità",
     "boq.takeoff_update.unchanged": "La quantità corrisponde già al takeoff",
     "boq.takeoff_update.unit": "La misura non si può esprimere in {{unit}}, la quantità non è stata modificata",
+    "boq.row_picker_search": "Cerca per numero o nome",
     "file_references.target_type.issue": "Problema",
     "file_references.target_type.task": "Attività",
     "file_references.target_type.submittal": "Documento di approvazione",
@@ -75557,6 +75560,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Prezzo unitario",
     "takeoff_link_overwrite.confirm": "Sovrascrivi",
     "takeoff_link_overwrite.cancel": "Annulla",
+    "takeoff_link_units.lump_sum_msg": "La voce {{posOrdinal}} è a corpo, una quantità misurata non può riempirla. Scegli un'altra voce o creane una nuova.",
+    "takeoff_link_units.create_new": "Crea una nuova voce",
+    "takeoff_link_units.choose_other": "Scegli un'altra voce",
+    "takeoff_link_units.conversion": "Misurato: {{from}}, pari a {{to}} nell'unità della voce {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Convertire nell'unità della voce?",
+    "takeoff_link_units.convert_confirm": "Converti e collega",
   }
 } as { translation: Record<string, string> };
 

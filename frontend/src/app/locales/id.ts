@@ -46341,6 +46341,8 @@ const resource = {
   "assemblies.cat_pools": "Kolam renang",
   "assemblies.apply_section": "Bagian",
   "assemblies.apply_section_end": "Akhir BOQ (tanpa bagian)",
+  "assemblies.apply_after": "Tempatkan setelah",
+  "assemblies.apply_after_end": "Akhir bagian",
     "units.m": "Meter",
     "units.lm": "Meter linier",
     "units.m2": "Meter persegi",
@@ -73424,6 +73426,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Pengukuran yang ditautkan belum memiliki kuantitas",
     "boq.takeoff_update.unchanged": "Kuantitas sudah sesuai dengan takeoff",
     "boq.takeoff_update.unit": "Pengukuran tidak dapat dinyatakan dalam {{unit}}, kuantitas tidak diubah",
+    "boq.row_picker_search": "Cari berdasarkan nomor atau nama",
     "file_references.target_type.issue": "Isu",
     "file_references.target_type.task": "Tugas",
     "file_references.target_type.submittal": "Pengajuan",
@@ -73978,6 +73981,12 @@ const resource = {
     "takeoff_notes.title": "Kuantitas yang tertulis di gambar",
     "takeoff_notes.toggle": "Kuantitas yang tertulis di gambar",
     "takeoff_notes.zoom_hint": "Tampilkan di gambar",
+    "takeoff_link_units.lump_sum_msg": "Item {{posOrdinal}} bersifat lumpsum, jadi kuantitas terukur tidak dapat mengisinya. Pilih item lain atau buat yang baru.",
+    "takeoff_link_units.create_new": "Buat item baru",
+    "takeoff_link_units.choose_other": "Pilih item lain",
+    "takeoff_link_units.conversion": "Terukur {{from}}, yaitu {{to}} dalam satuan item {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Konversi ke satuan item?",
+    "takeoff_link_units.convert_confirm": "Konversi dan tautkan",
   }
 } as { translation: Record<string, string> };
 

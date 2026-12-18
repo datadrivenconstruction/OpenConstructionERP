@@ -47134,6 +47134,8 @@ const resource = {
   "assemblies.cat_pools": "Havuzlar",
   "assemblies.apply_section": "Bölüm",
   "assemblies.apply_section_end": "Metraj cetvelinin sonu (bölümsüz)",
+  "assemblies.apply_after": "Şundan sonra yerleştir",
+  "assemblies.apply_after_end": "Bölümün sonu",
     "units.m": "Metre",
     "units.lm": "Metre",
     "units.m2": "Metrekare",
@@ -74595,6 +74597,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Bağlı ölçümün henüz miktarı yok",
     "boq.takeoff_update.unchanged": "Miktar zaten takeoff ile eşleşiyor",
     "boq.takeoff_update.unit": "Ölçüm {{unit}} biriminde ifade edilemiyor, miktar değiştirilmedi",
+    "boq.row_picker_search": "Numara veya ada göre ara",
     "file_references.target_type.issue": "Sorun",
     "file_references.target_type.task": "Görev",
     "file_references.target_type.submittal": "Onay belgesi",
@@ -75149,6 +75152,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Birim fiyat",
     "takeoff_link_overwrite.confirm": "Üzerine yaz",
     "takeoff_link_overwrite.cancel": "İptal",
+    "takeoff_link_units.lump_sum_msg": "{{posOrdinal}} pozu götürü bedeldir, ölçülen miktar yazılamaz. Başka bir poz seçin veya yeni bir poz oluşturun.",
+    "takeoff_link_units.create_new": "Yeni poz oluştur",
+    "takeoff_link_units.choose_other": "Başka bir poz seç",
+    "takeoff_link_units.conversion": "Ölçülen {{from}}, {{posOrdinal}} pozunun biriminde {{to}} eder.",
+    "takeoff_link_units.convert_title": "Pozun birimine dönüştürülsün mü?",
+    "takeoff_link_units.convert_confirm": "Dönüştür ve bağla",
   }
 } as { translation: Record<string, string> };
 

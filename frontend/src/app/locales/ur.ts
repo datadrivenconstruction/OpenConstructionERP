@@ -45623,6 +45623,8 @@ const resource = {
     "assemblies.cat_pools": "سوئمنگ پول",
     "assemblies.apply_section": "سیکشن",
     "assemblies.apply_section_end": "BOQ کا اختتام (کوئی سیکشن نہیں)",
+    "assemblies.apply_after": "اس کے بعد رکھیں",
+    "assemblies.apply_after_end": "سیکشن کا اختتام",
     "units.m": "میٹر",
     "units.lm": "لینیئر میٹر",
     "units.m2": "مربع میٹر",
@@ -73679,6 +73681,7 @@ const resource = {
     "boq.takeoff_update.no_value": "منسلک پیمائش کی ابھی مقدار نہیں ہے",
     "boq.takeoff_update.unchanged": "مقدار پہلے ہی takeoff سے میل کھاتی ہے",
     "boq.takeoff_update.unit": "پیمائش کو {{unit}} میں ظاہر نہیں کیا جا سکتا، مقدار تبدیل نہیں ہوئی",
+    "boq.row_picker_search": "نمبر یا نام سے تلاش کریں",
     "file_references.target_type.issue": "مسئلہ",
     "file_references.target_type.task": "ٹاسک",
     "file_references.target_type.submittal": "سبمیٹل",
@@ -74233,6 +74236,12 @@ const resource = {
     "takeoff_notes.title": "ڈرائنگ پر لکھی ہوئی مقداریں",
     "takeoff_notes.toggle": "ڈرائنگ پر لکھی ہوئی مقداریں",
     "takeoff_notes.zoom_hint": "ڈرائنگ پر دکھائیں",
+    "takeoff_link_units.lump_sum_msg": "آئٹم {{posOrdinal}} یکمشت ہے، اس میں پیمائش شدہ مقدار نہیں لکھی جا سکتی۔ کوئی دوسرا آئٹم چنیں یا نیا بنائیں۔",
+    "takeoff_link_units.create_new": "نیا آئٹم بنائیں",
+    "takeoff_link_units.choose_other": "دوسرا آئٹم چنیں",
+    "takeoff_link_units.conversion": "پیمائش {{from}} آئٹم {{posOrdinal}} کی اکائی میں {{to}} ہے۔",
+    "takeoff_link_units.convert_title": "آئٹم کی اکائی میں تبدیل کریں؟",
+    "takeoff_link_units.convert_confirm": "تبدیل کریں اور منسلک کریں",
   }
 } as { translation: Record<string, string> };
 

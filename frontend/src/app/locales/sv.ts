@@ -46770,6 +46770,8 @@ const resource = {
   "assemblies.cat_pools": "Pooler",
   "assemblies.apply_section": "Avsnitt",
   "assemblies.apply_section_end": "Slutet på mängdförteckningen (inget avsnitt)",
+  "assemblies.apply_after": "Placera efter",
+  "assemblies.apply_after_end": "Slutet av avsnittet",
     "units.m": "Meter",
     "units.lm": "Löpande meter",
     "units.m2": "Kvadratmeter",
@@ -74337,6 +74339,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Den kopplade mätningen har ännu ingen mängd",
     "boq.takeoff_update.unchanged": "Mängden stämmer redan med takeoffen",
     "boq.takeoff_update.unit": "Mätningen kan inte anges i {{unit}}, mängden ändrades inte",
+    "boq.row_picker_search": "Sök på nummer eller namn",
     "file_references.target_type.issue": "Ärende",
     "file_references.target_type.task": "Uppgift",
     "file_references.target_type.submittal": "Inlämnandehandling",
@@ -74891,6 +74894,12 @@ const resource = {
     "takeoff_notes.title": "Mängder angivna på ritningen",
     "takeoff_notes.toggle": "Mängder angivna på ritningen",
     "takeoff_notes.zoom_hint": "Visa på ritningen",
+    "takeoff_link_units.lump_sum_msg": "Post {{posOrdinal}} är en klumpsumma, en uppmätt mängd kan inte fylla den. Välj en annan post eller skapa en ny.",
+    "takeoff_link_units.create_new": "Skapa en ny post",
+    "takeoff_link_units.choose_other": "Välj en annan post",
+    "takeoff_link_units.conversion": "Uppmätt: {{from}}, vilket är {{to}} i enheten för post {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Omvandla till postens enhet?",
+    "takeoff_link_units.convert_confirm": "Omvandla och länka",
   }
 } as { translation: Record<string, string> };
 

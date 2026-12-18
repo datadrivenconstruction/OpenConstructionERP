@@ -45473,6 +45473,8 @@ const resource = {
     "assemblies.cat_pools": "Бассейндер",
     "assemblies.apply_section": "Бөлім",
     "assemblies.apply_section_end": "ВОМ соңы (бөлімсіз)",
+    "assemblies.apply_after": "Мынадан кейін қою",
+    "assemblies.apply_after_end": "Бөлімнің соңы",
     "units.m": "Метр",
     "units.lm": "Сызықтық метр",
     "units.m2": "Шаршы метр",
@@ -73674,6 +73676,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Байланысқан өлшемнің саны әлі жоқ",
     "boq.takeoff_update.unchanged": "Сан takeoff-пен бұрыннан сәйкес",
     "boq.takeoff_update.unit": "Өлшем {{unit}} өлшем бірлігінде көрсетілмейді, сан өзгерген жоқ",
+    "boq.row_picker_search": "Нөмірі немесе атауы бойынша іздеу",
     "file_references.target_type.issue": "Мәселе",
     "file_references.target_type.task": "Тапсырма",
     "file_references.target_type.submittal": "Ұсыну құжаты",
@@ -74228,6 +74231,12 @@ const resource = {
     "takeoff_notes.title": "Сызбада жазылған сандар",
     "takeoff_notes.toggle": "Сызбада жазылған сандар",
     "takeoff_notes.zoom_hint": "Сызбада көрсету",
+    "takeoff_link_units.lump_sum_msg": "{{posOrdinal}} позициясы біртұтас сомамен берілген, оған өлшенген көлемді жазуға болмайды. Басқа позицияны таңдаңыз немесе жаңасын жасаңыз.",
+    "takeoff_link_units.create_new": "Жаңа позиция жасау",
+    "takeoff_link_units.choose_other": "Басқа позицияны таңдау",
+    "takeoff_link_units.conversion": "Өлшенгені {{from}}, бұл {{posOrdinal}} позициясының бірлігінде {{to}}.",
+    "takeoff_link_units.convert_title": "Позицияның бірлігіне түрлендіру керек пе?",
+    "takeoff_link_units.convert_confirm": "Түрлендіру және байланыстыру",
   }
 } as { translation: Record<string, string> };
 

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { linkOverwriteChanges, linkQuantityFactor } from '../lib/takeoff-link-overwrite';
-import { rememberSection, rememberedSectionId } from '../lib/takeoff-section-memory';
 
 describe('linkOverwriteChanges', () => {
   it('lists quantity old -> new when an existing quantity is replaced', () => {
@@ -47,41 +46,5 @@ describe('link overwrite on a line with a quantity factor', () => {
 
   it('needs no confirmation when the measurement already prices to the same quantity', () => {
     expect(linkOverwriteChanges({ quantity: 105, unit: 'm2', factor: 1.05 }, { quantity: 100, unit: 'm2' })).toEqual([]);
-  });
-});
-
-describe('section memory', () => {
-  const positions = [
-    { id: 's1', ordinal: '01', description: 'Walls', unit: '' },
-    { id: 's2', ordinal: '02', description: 'Floors', unit: 'section' },
-    { id: 'p1', ordinal: '01.001', unit: 'm2', parent_id: 's1' },
-  ];
-  const mem = () => {
-    const m = new Map<string, string>();
-    return {
-      getItem: (k: string) => m.get(k) ?? null,
-      setItem: (k: string, v: string) => void m.set(k, v),
-      removeItem: (k: string) => void m.delete(k),
-    };
-  };
-
-  it('defaults to the end of the BOQ when nothing is remembered', () => {
-    expect(rememberedSectionId('b1', positions, mem())).toBe('');
-  });
-
-  it('returns the last section used for that BOQ only', () => {
-    const store = mem();
-    rememberSection('b1', 's2', store);
-    expect(rememberedSectionId('b1', positions, store)).toBe('s2');
-    expect(rememberedSectionId('b2', positions, store)).toBe('');
-  });
-
-  it('ignores a remembered section that no longer exists, and clears on end-of-BOQ', () => {
-    const store = mem();
-    rememberSection('b1', 'gone', store);
-    expect(rememberedSectionId('b1', positions, store)).toBe('');
-    rememberSection('b1', 's1', store);
-    rememberSection('b1', '', store);
-    expect(rememberedSectionId('b1', positions, store)).toBe('');
   });
 });

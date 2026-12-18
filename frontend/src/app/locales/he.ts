@@ -45835,6 +45835,8 @@ const resource = {
     "assemblies.cat_pools": "בריכות",
     "assemblies.apply_section": "פרק",
     "assemblies.apply_section_end": "סוף כתב הכמויות (ללא פרק)",
+    "assemblies.apply_after": "מיקום אחרי",
+    "assemblies.apply_after_end": "סוף הפרק",
     "units.m": "מטר",
     "units.lm": "מטר רץ",
     "units.m2": "מטר רבוע",
@@ -74076,6 +74078,7 @@ const resource = {
     "boq.takeoff_update.no_value": "למדידה המקושרת אין עדיין כמות",
     "boq.takeoff_update.unchanged": "הכמות כבר תואמת את ה-takeoff",
     "boq.takeoff_update.unit": "לא ניתן לבטא את המדידה ביחידה {{unit}}, הכמות לא שונתה",
+    "boq.row_picker_search": "חיפוש לפי מספר או שם",
     "file_references.target_type.issue": "בעיה",
     "file_references.target_type.task": "משימה",
     "file_references.target_type.submittal": "הגשה לאישור",
@@ -74630,6 +74633,12 @@ const resource = {
     "takeoff_notes.title": "כמויות הכתובות על השרטוט",
     "takeoff_notes.toggle": "כמויות הכתובות על השרטוט",
     "takeoff_notes.zoom_hint": "הצג על השרטוט",
+    "takeoff_link_units.lump_sum_msg": "סעיף {{posOrdinal}} הוא סכום כולל, ולא ניתן למלא אותו בכמות מדודה. בחרו סעיף אחר או צרו סעיף חדש.",
+    "takeoff_link_units.create_new": "יצירת סעיף חדש",
+    "takeoff_link_units.choose_other": "בחירת סעיף אחר",
+    "takeoff_link_units.conversion": "נמדד {{from}}, שהם {{to}} ביחידה של סעיף {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "להמיר ליחידה של הסעיף?",
+    "takeoff_link_units.convert_confirm": "המרה וקישור",
   }
 } as { translation: Record<string, string> };
 

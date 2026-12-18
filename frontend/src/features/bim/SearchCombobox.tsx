@@ -16,7 +16,7 @@
  * options at all the list stays closed and the input is a plain text field.
  */
 
-import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface ComboOption {
@@ -24,6 +24,8 @@ export interface ComboOption {
   label: string;
   /** Right-aligned secondary text, e.g. an element count. */
   hint?: string;
+  /** Nesting level of the row, 0 = top. */
+  indent?: number;
 }
 
 interface SearchComboboxProps {
@@ -45,6 +47,9 @@ interface SearchComboboxProps {
   /** Shown in the list when nothing matches the typed text. */
   emptyText?: ReactNode;
   className?: string;
+  inputClassName?: string;
+  /** Lay the list out in the flow instead of floating it, for a container that scrolls. */
+  inlineList?: boolean;
 }
 
 export function SearchCombobox({
@@ -62,6 +67,8 @@ export function SearchCombobox({
   maxVisible = 200,
   emptyText,
   className,
+  inputClassName = 'oe-input-sm w-full min-w-0',
+  inlineList = false,
 }: SearchComboboxProps) {
   const { t } = useTranslation();
   const listId = useId();
@@ -142,6 +149,11 @@ export function SearchCombobox({
     }
   };
 
+  // Arrow keys can walk past the visible part of a long list.
+  useEffect(() => {
+    if (open && active >= 0) document.getElementById(`${listId}-opt-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, active, listId]);
+
   const activeId = open && active >= 0 && visible[active] ? `${listId}-opt-${active}` : undefined;
 
   return (
@@ -175,7 +187,7 @@ export function SearchCombobox({
           close();
           onBlur?.();
         }}
-        className="oe-input-sm w-full min-w-0"
+        className={inputClassName}
         data-testid={testId}
       />
       {open && options.length > 0 && (
@@ -183,7 +195,7 @@ export function SearchCombobox({
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute z-dropdown mt-1 max-h-64 w-full overflow-auto rounded-md border border-border-light bg-surface-primary py-1 shadow-lg"
+          className={`${inlineList ? '' : 'absolute z-dropdown '}mt-1 max-h-64 w-full overflow-auto rounded-md border border-border-light bg-surface-primary py-1 shadow-lg`}
           data-testid={`${testId}-listbox`}
         >
           {visible.map((option, i) => {
@@ -195,6 +207,7 @@ export function SearchCombobox({
                 id={`${listId}-opt-${i}`}
                 role="option"
                 aria-selected={isSelected}
+                style={option.indent ? { paddingInlineStart: `${0.5 + option.indent * 0.75}rem` } : undefined}
                 // mousedown, not click: the input's blur would close the list first.
                 onMouseDown={(e) => {
                   e.preventDefault();

@@ -755,6 +755,7 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
         "create_entity_group",
         "list_entity_groups",
         "delete_entity_group",
+        "link_entity_group_to_boq",
         # Route census (test_object_scoped_routes_are_all_pinned)
         "compare_drawing_versions",
         "create_variation_from_drawing_diff",

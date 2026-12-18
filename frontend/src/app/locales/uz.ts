@@ -46652,6 +46652,8 @@ const resource = {
     "assemblies.cat_pools": "Hovuzlar",
     "assemblies.apply_section": "Boʻlim",
     "assemblies.apply_section_end": "BOQ oxiri (boʻlimsiz)",
+    "assemblies.apply_after": "Shundan keyin joylash",
+    "assemblies.apply_after_end": "Boʻlim oxiri",
     "units.m": "Hisoblagich",
     "units.lm": "Chiziqli metr",
     "units.m2": "Kvadrat metr",
@@ -74645,6 +74647,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Bogʻlangan oʻlchovda hali miqdor yoʻq",
     "boq.takeoff_update.unchanged": "Miqdor allaqachon takeoff bilan mos",
     "boq.takeoff_update.unit": "Oʻlchovni {{unit}} birligida ifodalab boʻlmaydi, miqdor oʻzgartirilmadi",
+    "boq.row_picker_search": "Raqami yoki nomi boʻyicha qidirish",
     "file_references.target_type.issue": "Muammo",
     "file_references.target_type.task": "Vazifa",
     "file_references.target_type.submittal": "Taqdim etish hujjati",
@@ -75199,6 +75202,12 @@ const resource = {
     "takeoff_notes.title": "Chizmada yozilgan miqdorlar",
     "takeoff_notes.toggle": "Chizmada yozilgan miqdorlar",
     "takeoff_notes.zoom_hint": "Chizmada koʻrsatish",
+    "takeoff_link_units.lump_sum_msg": "{{posOrdinal}} pozitsiyasi umumiy summada berilgan, unga oʻlchangan miqdorni yozib boʻlmaydi. Boshqa pozitsiyani tanlang yoki yangisini yarating.",
+    "takeoff_link_units.create_new": "Yangi pozitsiya yaratish",
+    "takeoff_link_units.choose_other": "Boshqa pozitsiyani tanlash",
+    "takeoff_link_units.conversion": "Oʻlchangan {{from}}, {{posOrdinal}} pozitsiyasi birligida {{to}}.",
+    "takeoff_link_units.convert_title": "Pozitsiya birligiga oʻgirilsinmi?",
+    "takeoff_link_units.convert_confirm": "Oʻgirish va bogʻlash",
   }
 } as { translation: Record<string, string> };
 

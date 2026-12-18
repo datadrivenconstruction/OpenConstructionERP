@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 _QUANT = Decimal("0.0001")
 
 #: Position unit a measurement type reads in when the bill has no unit yet.
-_TYPE_UNIT = {"area": "m2", "volume": "m3", "count": "pcs", "distance": "m", "polyline": "m"}
+TYPE_UNIT = {"area": "m2", "volume": "m3", "count": "pcs", "distance": "m", "polyline": "m"}
 
 SOURCE_LINK = "measurement_link"
 SOURCE_SYNC = "measurement"
@@ -67,7 +67,7 @@ def _effective(measurement: Any) -> tuple[Decimal | None, str]:
     if quantity is None or quantity < 0:
         return None, ""
     mtype = str(getattr(measurement, "type", "") or "").strip().lower()
-    return quantity, str(unit or "") or _TYPE_UNIT.get(mtype, "")
+    return quantity, str(unit or "") or TYPE_UNIT.get(mtype, "")
 
 
 def measurement_quantity(measurement: Any) -> Decimal | None:

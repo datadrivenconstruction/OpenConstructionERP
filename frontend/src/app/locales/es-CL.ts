@@ -45518,6 +45518,8 @@ const resource = {
   "assemblies.cat_pools": "Piscinas",
   "assemblies.apply_section": "Capítulo",
   "assemblies.apply_section_end": "Fin del presupuesto (sin capítulo)",
+  "assemblies.apply_after": "Colocar después de",
+  "assemblies.apply_after_end": "Final de la sección",
     "units.m": "Metro",
     "units.lm": "Metro lineal",
     "units.m2": "Metro cuadrado",
@@ -66147,6 +66149,7 @@ const resource = {
     "boq.takeoff_update.no_value": "La medición vinculada aún no tiene cantidad",
     "boq.takeoff_update.unchanged": "La cantidad ya coincide con el takeoff",
     "boq.takeoff_update.unit": "La medición no se puede expresar en {{unit}}, la cantidad no se ha cambiado",
+    "boq.row_picker_search": "Buscar por número o nombre",
     "file_references.target_type.issue": "Incidencia",
     "file_references.target_type.task": "Tarea",
     "file_references.target_type.submittal": "Submittal",
@@ -66701,6 +66704,12 @@ const resource = {
     "takeoff_notes.title": "Cantidades escritas en el plano",
     "takeoff_notes.toggle": "Cantidades escritas en el plano",
     "takeoff_notes.zoom_hint": "Mostrar en el plano",
+    "takeoff_link_units.lump_sum_msg": "La partida {{posOrdinal}} es a suma alzada y no admite una cantidad medida. Elija otra partida o cree una nueva.",
+    "takeoff_link_units.create_new": "Crear una partida nueva",
+    "takeoff_link_units.choose_other": "Elegir otra partida",
+    "takeoff_link_units.conversion": "Medido: {{from}}, que son {{to}} en la unidad de la partida {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "¿Convertir a la unidad de la partida?",
+    "takeoff_link_units.convert_confirm": "Convertir y vincular",
   }
 } as { translation: Record<string, string> };
 

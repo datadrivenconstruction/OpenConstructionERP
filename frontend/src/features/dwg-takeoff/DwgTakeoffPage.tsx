@@ -73,8 +73,8 @@ import {
   FolderOpen,
   Layers,
 } from 'lucide-react';
-import { linkOverwriteChanges, linkQuantityFactor } from '../takeoff/lib/takeoff-link-overwrite';
-import { useLinkOverwriteConfirm } from '../takeoff/components/LinkOverwriteConfirm';
+import { linkConversion } from '../takeoff/lib/link-units';
+import { useTakeoffLinkGuard } from '../takeoff/components/useTakeoffLinkGuard';
 import { Badge, Button, ConfirmDialog, DismissibleInfo, ElementInfoPopover, ModuleGuideButton, PageHeader, ProjectFilePicker, pickedProjectFileToFile, type DWGElementPayload, type PickedProjectFile } from '@/shared/ui';
 import { DWG_TAKEOFF_FORMATS } from '@/shared/lib/projectFileFormats';
 import type { FileKind } from '@/features/file-manager/types';
@@ -86,7 +86,10 @@ import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { useDwgUploadStore } from '@/stores/useDwgUploadStore';
 import { apiGet } from '@/shared/lib/api';
-import { boqApi, isSection, normalizePositions, type Position } from '@/features/boq/api';
+import { boqApi, normalizePositions, type Position } from '@/features/boq/api';
+import { BillRowPicker } from '@/features/boq/BillRowPicker';
+import { nextPositionOrdinal } from '@/features/boq/nextOrdinal';
+import { isSectionHeader, rememberSection, rememberedSection, sectionOptions } from '@/features/boq/sectionChoice';
 import { projectsApi } from '@/features/projects/api';
 import { installBIMConverter } from '@/features/bim/api';
 import { converterPlatformMessage } from '@/features/bim/converterText';
@@ -104,6 +107,7 @@ import {
   createAnnotation,
   deleteAnnotation,
   linkAnnotationToBoq,
+  linkGroupToBoq,
   createEntityGroup,
   fetchOfflineReadiness,
   updateDrawingScale,
@@ -112,9 +116,9 @@ import {
   USER_MARKUP_LAYER,
 } from './api';
 import { layersToRequest, seedVisibleLayerNames } from './lib/layer-seed';
+import { groupBookingQuantity } from './lib/group-quantity';
 import { linkQuantity, linkUnitSystem } from './lib/link-quantity';
 import { projectUnitSystem } from '@/features/projects/ProjectUnitSystemCard';
-import { defaultSection, rememberSection, rememberedSection } from './lib/link-section';
 import { AnnotationLinkedBadge } from './AnnotationLinkedBadge';
 import { Undo2, Redo2, Target, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose, Sparkles } from 'lucide-react';
 import type {
@@ -1037,7 +1041,7 @@ export function DwgTakeoffPage() {
   const [linkingEntityId, setLinkingEntityId] = useState<string | null>(null);
   const [linkPickerProjectId, setLinkPickerProjectId] = useState('');
   const [linkPickerBoqId, setLinkPickerBoqId] = useState('');
-  const { confirm: confirmLinkOverwrite, dialog: linkOverwriteDialog } = useLinkOverwriteConfirm();
+  const { plan: planLink, dialogs: linkDialogs } = useTakeoffLinkGuard();
   const [linkPickerProjects, setLinkPickerProjects] = useState<{ id: string; name: string }[]>([]);
   const [linkPickerBoqs, setLinkPickerBoqs] = useState<{ id: string; name: string }[]>([]);
   const [linkBoqPositions, setLinkBoqPositions] = useState<Position[]>([]);
@@ -2793,7 +2797,7 @@ export function DwgTakeoffPage() {
   /* ── BOQ-link picker handlers ──────────────────────────────────────
    * Mirror the PDF-takeoff pattern: self-contained picker loads projects,
    * BOQs, and positions on demand.  "Pick existing" pushes quantity onto
-   * the chosen position.  "Create new" mints a DW.NNN ordinal. */
+   * the chosen position.  "Create new" numbers it like the BOQ editor. */
 
   /** Canonical unit normalization - maps display glyph → canonical backend unit. */
   const normalizeUnit = useCallback((unit: string) => {
@@ -2821,7 +2825,7 @@ export function DwgTakeoffPage() {
       const boqData = await boqApi.get(boqId);
       const positions = normalizePositions(boqData.positions || []);
       setLinkBoqPositions(positions);
-      setLinkPickerSectionId(defaultSection(positions.filter(isSection), rememberedSection(boqId)));
+      setLinkPickerSectionId(rememberedSection(boqId, positions));
     } catch {
       setLinkBoqPositions([]);
       setLinkPickerSectionId('');
@@ -2928,23 +2932,19 @@ export function DwgTakeoffPage() {
     setLinkingInProgress(true);
     try {
       const measurement = linkMeasurementFor(entity);
-      if (measurement) {
-        const keepsUnit =
-          !!(position.unit ?? '').trim() &&
-          (position.unit ?? '').trim().toLowerCase() !== measurement.storedUnit.trim().toLowerCase();
-        const changes = linkOverwriteChanges(
-          { quantity: position.quantity, unit: position.unit, factor: linkQuantityFactor(position) },
-          { quantity: measurement.stored, unit: keepsUnit ? position.unit : measurement.storedUnit },
-        );
-        if (!(await confirmLinkOverwrite(position.ordinal, changes))) return;
-      }
+      const plan = measurement
+        ? await planLink(position, { value: measurement.stored, unit: measurement.storedUnit }, { shown: measurement })
+        : null;
+      if (plan?.status === 'create') setLinkPickerMode('create');
+      if (plan && plan.status !== 'ok') return;
       const annotationId = await ensureAnnotationForEntity(
         entity,
         measurement ? { value: measurement.stored, unit: measurement.storedUnit } : null,
       );
 
       if (annotationId) {
-        try { await linkAnnotationToBoq(annotationId, position.id); } catch { /* non-critical */ }
+        // The server applies the same unit rule; its refusal must reach the reader.
+        await linkAnnotationToBoq(annotationId, position.id, { pushQuantity: !!plan });
       }
 
       const existingMeta = (position.metadata ?? {}) as Record<string, unknown>;
@@ -2955,61 +2955,29 @@ export function DwgTakeoffPage() {
           dwg_entity_id: entity.id,
           dwg_entity_type: entity.type,
           linked_annotation_id: annotationId ?? undefined,
+          // Marks a measured (net) quantity, so a line factor is applied to it.
+          dwg_annotation_source: `DWG: ${entity.layer}`,
         },
       };
 
-      // Unit-safety: linking a measured entity to an EXISTING position must
-      // not silently change its unit of measure. An area measurement (m\u00b2)
-      // pushed onto a position priced per metre or per piece would corrupt
-      // the estimate. We only adopt the measurement's unit when the
-      // existing position has none or the two already agree; otherwise we
-      // keep the position's unit and push the quantity only, and tell the
-      // user about the kept unit so the mismatch is never invisible.
-      const existingUnit = (position.unit ?? '').trim();
-      const measuredUnit = measurement ? measurement.storedUnit.trim() : '';
-      const unitsMatch =
-        !existingUnit || existingUnit.toLowerCase() === measuredUnit.toLowerCase();
-      let unitKept = false;
-      if (measurement) {
-        patch['quantity'] = measurement.stored;
-        if (unitsMatch) {
-          patch['unit'] = measurement.storedUnit;
-        } else {
-          // Keep position.unit; only the quantity is updated.
-          unitKept = true;
-        }
+      if (plan) {
+        patch['quantity'] = plan.quantity;
+        if (plan.adoptsUnit) patch['unit'] = plan.unit;
       }
       await boqApi.updatePosition(position.id, patch);
 
       queryClient.invalidateQueries({ queryKey: ['dwg-annotations', selectedDrawingId] });
       queryClient.invalidateQueries({ queryKey: ['boq', position.boq_id] });
 
-      let message: string;
-      if (!measurement) {
-        message = position.ordinal;
-      } else if (unitKept) {
-        // Surface the old\u2192new unit difference so the user knows we kept
-        // their unit and pushed only the quantity. Plain-template head
-        // (value \u2192 ordinal) plus a translated "kept unit" explanation with
-        // two interpolated units.
-        const note = t('dwg_takeoff.linked_unit_kept_note', {
-          defaultValue: 'kept unit {{kept}} (measured {{measured}})',
-          kept: existingUnit,
-          measured: measurement.unit,
-        });
-        message = `${formatLinkQuantity(measurement.value)} \u2192 ${position.ordinal} \u00b7 ${note}`;
-      } else {
-        message = `${formatLinkQuantity(measurement.value)} ${measurement.unit} \u2192 ${position.ordinal}`;
-      }
-
+      const conversion = measurement && plan ? linkConversion(measurement, plan) : null;
       addToast({
-        type: unitKept ? 'warning' : 'success',
-        title: unitKept
-          ? t('dwg_takeoff.linked_unit_mismatch', {
-              defaultValue: 'Linked \u00b7 unit kept',
-            })
-          : t('dwg_takeoff.linked_to_boq', { defaultValue: 'Linked to BOQ' }),
-        message,
+        type: 'success',
+        title: t('dwg_takeoff.linked_to_boq', { defaultValue: 'Linked to BOQ' }),
+        message: !measurement
+          ? position.ordinal
+          : conversion
+            ? `${conversion.from} = ${conversion.to} \u2192 ${position.ordinal}`
+            : `${formatLinkQuantity(measurement.value)} ${measurement.unit} \u2192 ${position.ordinal}`,
       });
       setLinkingEntityId(null);
       setEntityPopup(null);
@@ -3022,7 +2990,7 @@ export function DwgTakeoffPage() {
     } finally {
       setLinkingInProgress(false);
     }
-  }, [entities, selectedDrawingId, linkMeasurementFor, ensureAnnotationForEntity, queryClient, addToast, t, confirmLinkOverwrite]);
+  }, [entities, selectedDrawingId, linkMeasurementFor, ensureAnnotationForEntity, queryClient, addToast, t, planLink]);
 
   const handleCreateAndLink = useCallback(async (entityId: string) => {
     const entity = entities.find((e) => e.id === entityId);
@@ -3036,15 +3004,7 @@ export function DwgTakeoffPage() {
     }
     setLinkingInProgress(true);
     try {
-      // Derive next DW.NNN ordinal from existing positions.
-      const dwgOrdinals = linkBoqPositions
-        .map((p) => {
-          const match = /^DW\.(\d+)$/.exec(p.ordinal || '');
-          return match ? parseInt(match[1]!, 10) : 0;
-        })
-        .filter((n) => n > 0);
-      const nextNum = (dwgOrdinals.length ? Math.max(...dwgOrdinals) : 0) + 1;
-      const ordinal = `DW.${String(nextNum).padStart(3, '0')}`;
+      const ordinal = nextPositionOrdinal(linkBoqPositions, linkPickerSectionId);
 
       const measurement = linkMeasurementFor(entity);
       const qty = measurement?.stored ?? 0;
@@ -3117,20 +3077,12 @@ export function DwgTakeoffPage() {
    * are surfaced in the toast (never a silent write), and the per-entity picker
    * stays available for precise single-element linking.
    */
-  const handleCreateBoqFromGroup = useCallback(async () => {
+  const handleCreateBoqFromGroup = useCallback(async (target?: { boqId: string; sectionId: string }) => {
     const ids = Array.from(selectedEntityIds);
     if (ids.length === 0) return;
     const sel = entities.filter((e) => ids.includes(e.id));
     const agg = aggregateEntities(sel, effectiveScale);
-    let quantity = ids.length;
-    let unit = 'pcs';
-    if (agg.area > 0) {
-      quantity = agg.area;
-      unit = 'm2';
-    } else if (agg.length > 0) {
-      quantity = agg.length;
-      unit = 'm';
-    }
+    const { quantity, unit } = groupBookingQuantity(agg, ids.length);
 
     const drawing = drawings.find((d) => d.id === selectedDrawingId);
     const effectiveProjectId = drawing?.project_id || projectId;
@@ -3148,7 +3100,7 @@ export function DwgTakeoffPage() {
     setLinkingInProgress(true);
     try {
       // Resolve a destination BOQ without forcing the user through a picker.
-      let boqId = activeBoqIdFromStore || '';
+      let boqId = target?.boqId || activeBoqIdFromStore || '';
       if (!boqId) {
         const boqs = await apiGet<{ id: string; name: string }[]>(
           `/v1/boq/boqs/?project_id=${effectiveProjectId}`,
@@ -3166,14 +3118,8 @@ export function DwgTakeoffPage() {
 
       const boqData = await boqApi.get(boqId);
       const positions = boqData.positions || [];
-      const dwgNums = positions
-        .map((p) => {
-          const m = /^DW\.(\d+)$/.exec(p.ordinal || '');
-          return m ? parseInt(m[1]!, 10) : 0;
-        })
-        .filter((n) => n > 0);
-      const nextNum = (dwgNums.length ? Math.max(...dwgNums) : 0) + 1;
-      const ordinal = `DW.${String(nextNum).padStart(3, '0')}`;
+      const sectionId = target?.sectionId ?? '';
+      const ordinal = nextPositionOrdinal(positions, sectionId);
       const layersInSel = Array.from(new Set(sel.map((e) => e.layer)));
       const description =
         layersInSel.length === 1
@@ -3195,7 +3141,9 @@ export function DwgTakeoffPage() {
         unit,
         quantity: roundedQty,
         unit_rate: 0,
+        ...(sectionId ? { parent_id: sectionId } : {}),
       });
+      if (target) rememberSection(boqId, sectionId);
       try {
         await boqApi.updatePosition(newPos.id, {
           metadata: {
@@ -3216,6 +3164,7 @@ export function DwgTakeoffPage() {
       });
       setSelectedEntityIds(new Set());
       setEntityPopup(null);
+      setLinkingEntityId(null);
     } catch (err) {
       addToast({
         type: 'error',
@@ -3325,18 +3274,16 @@ export function DwgTakeoffPage() {
     setLinkingInProgress(true);
     try {
       const ids = Array.from(selectedEntityIds);
-      {
-        const pre = aggregateEntities(selectedEntities, effectiveScale);
-        const preArea = pre.area > 0 && pre.length === 0;
-        const preQty = preArea ? pre.area : pre.length > 0 ? pre.length : pre.perimeter;
-        if (preQty > 0) {
-          const changes = linkOverwriteChanges(
-            { quantity: position.quantity, unit: position.unit, factor: linkQuantityFactor(position) },
-            { quantity: Math.round(preQty * 100) / 100, unit: preArea ? 'm2' : 'm' },
-          );
-          if (!(await confirmLinkOverwrite(position.ordinal, changes))) return;
-        }
-      }
+      const agg = aggregateEntities(selectedEntities, effectiveScale);
+      const prefersArea = agg.area > 0 && agg.length === 0;
+      const total = prefersArea ? agg.area : agg.length > 0 ? agg.length : agg.perimeter;
+      const measured =
+        total > 0 ? linkQuantity(total, prefersArea ? 'm2' : 'm', prefersArea ? 'area' : 'length', linkSystem) : null;
+      const plan = measured
+        ? await planLink(position, { value: measured.stored, unit: measured.storedUnit }, { shown: measured })
+        : null;
+      if (plan?.status === 'create') setLinkPickerMode('create');
+      if (plan && plan.status !== 'ok') return;
       const groupName = t('dwg_takeoff.group_default_name', {
         defaultValue: 'Group of {{count}}',
         count: ids.length,
@@ -3347,10 +3294,9 @@ export function DwgTakeoffPage() {
         name: groupName,
       });
 
-      const agg = aggregateEntities(selectedEntities, effectiveScale);
-      const prefersArea = agg.area > 0 && agg.length === 0;
-      const quantity = prefersArea ? agg.area : agg.length > 0 ? agg.length : agg.perimeter;
-      const unit = prefersArea ? 'm2' : 'm';
+      if (measured) {
+        await linkGroupToBoq(group.id, { positionId: position.id, quantity: measured.stored, unit: measured.storedUnit });
+      }
 
       const existingMeta = (position.metadata ?? {}) as Record<string, unknown>;
       const patch: Record<string, unknown> = {
@@ -3359,11 +3305,12 @@ export function DwgTakeoffPage() {
           dwg_drawing_id: selectedDrawingId,
           dwg_group_id: group.id,
           dwg_entity_ids: ids,
+          dwg_annotation_source: `DWG: ${groupName}`,
         },
       };
-      if (quantity > 0) {
-        patch['quantity'] = linkQuantity(quantity, unit, prefersArea ? 'area' : 'length', linkSystem).stored;
-        patch['unit'] = unit;
+      if (plan) {
+        patch['quantity'] = plan.quantity;
+        if (plan.adoptsUnit) patch['unit'] = plan.unit;
       }
       await boqApi.updatePosition(position.id, patch);
 
@@ -3392,7 +3339,7 @@ export function DwgTakeoffPage() {
     queryClient,
     addToast,
     t,
-    confirmLinkOverwrite,
+    planLink,
   ]);
 
   // Global keyboard shortcuts for the page (Q1 UX #1 + #2).
@@ -4256,6 +4203,10 @@ export function DwgTakeoffPage() {
                   canvas. */}
               {linkingEntityId && selectedEntity && (() => {
                 const measurement = linkMeasurementFor(selectedEntity);
+                const groupBooking =
+                  selectedEntityIds.size > 1
+                    ? groupBookingQuantity(aggregateEntities(selectedEntities, effectiveScale), selectedEntityIds.size)
+                    : null;
                 const alreadyLinked = annotations.find(
                   (a) => a.type === 'text_pin'
                     && (a.metadata as Record<string, unknown> | undefined)?.['dwg_entity_id']
@@ -4393,7 +4344,7 @@ export function DwgTakeoffPage() {
                               {t('common.loading', 'Loading...')}
                             </span>
                           </div>
-                        ) : linkBoqPositions.filter((p) => p.unit).length === 0 ? (
+                        ) : linkBoqPositions.every(isSectionHeader) ? (
                           <p className="text-2xs text-content-secondary py-2 text-center">
                             {t('dwg_takeoff.link_boq_empty', {
                               defaultValue: 'BOQ is empty - switch to "Create new".',
@@ -4412,7 +4363,7 @@ export function DwgTakeoffPage() {
                             />
                             <div className="max-h-56 overflow-y-auto space-y-0.5">
                               {linkBoqPositions
-                                .filter((p) => p.unit)
+                                .filter((p) => !isSectionHeader(p))
                                 .filter((p) => {
                                   if (!linkPickerSearch) return true;
                                   const q = linkPickerSearch.toLowerCase();
@@ -4467,34 +4418,35 @@ export function DwgTakeoffPage() {
                               {t('dwg_takeoff.quantity', { defaultValue: 'Quantity' })}:
                             </span>
                             <span className="text-content-secondary font-mono">
-                              {measurement
+                              {groupBooking
+                                ? `${formatLinkQuantity(groupBooking.quantity)} ${groupBooking.unit}`
+                                : measurement
                                 ? `${formatLinkQuantity(measurement.value)} ${measurement.unit}`
                                 : `0 ${normalizeUnit('pcs')}`}
                             </span>
                           </div>
-                          <label className="flex items-center gap-2 text-2xs">
-                            <span className="text-content-secondary shrink-0">
+                          <div className="text-2xs">
+                            <span className="text-content-secondary">
                               {t('boq.section', { defaultValue: 'Section' })}:
                             </span>
-                            <select
+                            <BillRowPicker
+                              options={sectionOptions(linkBoqPositions)}
                               value={linkPickerSectionId}
-                              onChange={(e) => setLinkPickerSectionId(e.target.value)}
-                              data-testid="dwg-link-section"
-                              className="oe-input-sm flex-1 min-w-0"
-                            >
-                              <option value="">
-                                {t('boq.no_section', { defaultValue: 'No section (top level)' })}
-                              </option>
-                              {linkBoqPositions.filter(isSection).map((sec) => (
-                                <option key={sec.id} value={sec.id}>
-                                  {[sec.ordinal, sec.description].filter(Boolean).join(' ')}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
+                              onChange={setLinkPickerSectionId}
+                              noneLabel={t('boq.no_section', { defaultValue: 'No section (top level)' })}
+                              ariaLabel={t('boq.section', { defaultValue: 'Section' })}
+                              testId="dwg-link-section"
+                              inlineList
+                              className="mt-0.5"
+                            />
+                          </div>
                           <button
                             type="button"
-                            onClick={() => handleCreateAndLink(selectedEntity.id)}
+                            onClick={() =>
+                              selectedEntityIds.size > 1
+                                ? handleCreateBoqFromGroup({ boqId: linkPickerBoqId, sectionId: linkPickerSectionId })
+                                : handleCreateAndLink(selectedEntity.id)
+                            }
                             disabled={linkingInProgress || !linkPickerBoqId}
                             className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-sm text-2xs font-semibold bg-oe-blue text-white hover:bg-oe-blue-hover disabled:opacity-50 transition-colors"
                           >
@@ -4626,7 +4578,7 @@ export function DwgTakeoffPage() {
                 </div>
                 <div className="flex items-center gap-1.5 mt-2">
                   <button
-                    onClick={handleCreateBoqFromGroup}
+                    onClick={() => handleCreateBoqFromGroup()}
                     disabled={linkingInProgress}
                     className="flex-1 flex items-center justify-center gap-1 rounded-md bg-oe-blue text-white text-2xs font-semibold px-2 py-1 hover:bg-oe-blue-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     data-testid="dwg-group-create-boq"
@@ -5617,7 +5569,7 @@ export function DwgTakeoffPage() {
 
       {/* Delete annotation confirmation */}
       <ConfirmDialog {...annotDeleteConfirmProps} />
-      {linkOverwriteDialog}
+      {linkDialogs}
 
       {/* Revision compare with cost delta (Item 17) */}
       {selectedDrawingId && (

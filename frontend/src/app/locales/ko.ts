@@ -46439,6 +46439,8 @@ const resource = {
   "assemblies.cat_pools": "수영장 공사",
   "assemblies.apply_section": "공종",
   "assemblies.apply_section_end": "내역서 끝 (공종 없음)",
+  "assemblies.apply_after": "다음 항목 뒤에 배치",
+  "assemblies.apply_after_end": "섹션 끝",
     "units.m": "미터",
     "units.lm": "선형 미터",
     "units.m2": "제곱미터",
@@ -74041,6 +74043,7 @@ const resource = {
     "boq.takeoff_update.no_value": "연결된 측정값에 아직 수량이 없습니다",
     "boq.takeoff_update.unchanged": "수량이 이미 테이크오프와 일치합니다",
     "boq.takeoff_update.unit": "측정값을 {{unit}} 단위로 표시할 수 없어 수량을 변경하지 않았습니다",
+    "boq.row_picker_search": "번호 또는 이름으로 검색",
     "file_references.target_type.issue": "이슈",
     "file_references.target_type.task": "작업",
     "file_references.target_type.submittal": "제출물",
@@ -74595,6 +74598,12 @@ const resource = {
     "takeoff_notes.title": "도면에 적힌 수량",
     "takeoff_notes.toggle": "도면에 적힌 수량",
     "takeoff_notes.zoom_hint": "도면에서 보기",
+    "takeoff_link_units.lump_sum_msg": "항목 {{posOrdinal}}은(는) 일식 항목이므로 측정 수량을 입력할 수 없습니다. 다른 항목을 선택하거나 새로 만드세요.",
+    "takeoff_link_units.create_new": "새 항목 만들기",
+    "takeoff_link_units.choose_other": "다른 항목 선택",
+    "takeoff_link_units.conversion": "측정값 {{from}}은(는) 항목 {{posOrdinal}}의 단위로 {{to}}입니다.",
+    "takeoff_link_units.convert_title": "항목의 단위로 변환할까요?",
+    "takeoff_link_units.convert_confirm": "변환 후 연결",
   }
 } as { translation: Record<string, string> };
 

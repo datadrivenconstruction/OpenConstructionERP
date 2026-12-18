@@ -46725,6 +46725,8 @@ const resource = {
   "assemblies.cat_pools": "स्विमिंग पूल",
   "assemblies.apply_section": "खंड",
   "assemblies.apply_section_end": "BOQ का अंत (कोई खंड नहीं)",
+  "assemblies.apply_after": "इसके बाद रखें",
+  "assemblies.apply_after_end": "अनुभाग का अंत",
     "units.m": "मीटर",
     "units.lm": "रैखिक मीटर",
     "units.m2": "वर्ग मीटर",
@@ -73717,6 +73719,7 @@ const resource = {
     "boq.takeoff_update.no_value": "जुड़े माप में अभी मात्रा नहीं है",
     "boq.takeoff_update.unchanged": "मात्रा पहले से takeoff से मेल खाती है",
     "boq.takeoff_update.unit": "माप को {{unit}} में नहीं बताया जा सकता, मात्रा नहीं बदली गई",
+    "boq.row_picker_search": "संख्या या नाम से खोजें",
     "file_references.target_type.issue": "समस्या",
     "file_references.target_type.task": "कार्य",
     "file_references.target_type.submittal": "सबमिटल",
@@ -74271,6 +74274,12 @@ const resource = {
     "takeoff_notes.title": "ड्रॉइंग पर लिखी मात्राएँ",
     "takeoff_notes.toggle": "ड्रॉइंग पर लिखी मात्राएँ",
     "takeoff_notes.zoom_hint": "ड्रॉइंग पर दिखाएँ",
+    "takeoff_link_units.lump_sum_msg": "मद {{posOrdinal}} एकमुश्त है, इसमें मापी गई मात्रा नहीं भरी जा सकती। कोई दूसरी मद चुनें या नई बनाएँ।",
+    "takeoff_link_units.create_new": "नई मद बनाएँ",
+    "takeoff_link_units.choose_other": "दूसरी मद चुनें",
+    "takeoff_link_units.conversion": "मापा गया {{from}}, मद {{posOrdinal}} की इकाई में {{to}} है।",
+    "takeoff_link_units.convert_title": "मद की इकाई में बदलें?",
+    "takeoff_link_units.convert_confirm": "बदलें और जोड़ें",
   }
 } as { translation: Record<string, string> };
 

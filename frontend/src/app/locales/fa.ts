@@ -45563,6 +45563,8 @@ const resource = {
     "assemblies.cat_pools": "استخرها",
     "assemblies.apply_section": "فصل",
     "assemblies.apply_section_end": "پایان فهرست بها (بدون فصل)",
+    "assemblies.apply_after": "قرار دادن پس از",
+    "assemblies.apply_after_end": "پایان بخش",
     "units.m": "متر",
     "units.lm": "متر طولی",
     "units.m2": "متر مربع",
@@ -73673,6 +73675,7 @@ const resource = {
     "boq.takeoff_update.no_value": "اندازه‌گیری پیوندشده هنوز مقدار ندارد",
     "boq.takeoff_update.unchanged": "مقدار از قبل با takeoff برابر است",
     "boq.takeoff_update.unit": "اندازه‌گیری به واحد {{unit}} قابل بیان نیست، مقدار تغییر نکرد",
+    "boq.row_picker_search": "جستجو بر اساس شماره یا نام",
     "file_references.target_type.issue": "مسئله",
     "file_references.target_type.task": "وظیفه",
     "file_references.target_type.submittal": "ارسال مدارک",
@@ -74227,6 +74230,12 @@ const resource = {
     "takeoff_notes.title": "مقادیر نوشته‌شده روی نقشه",
     "takeoff_notes.toggle": "مقادیر نوشته‌شده روی نقشه",
     "takeoff_notes.zoom_hint": "نمایش روی نقشه",
+    "takeoff_link_units.lump_sum_msg": "ردیف {{posOrdinal}} مقطوع است و مقدار اندازه‌گیری‌شده را نمی‌پذیرد. ردیف دیگری انتخاب کنید یا ردیف تازه‌ای بسازید.",
+    "takeoff_link_units.create_new": "ایجاد ردیف جدید",
+    "takeoff_link_units.choose_other": "انتخاب ردیف دیگر",
+    "takeoff_link_units.conversion": "مقدار اندازه‌گیری‌شده {{from}} برابر {{to}} در واحد ردیف {{posOrdinal}} است.",
+    "takeoff_link_units.convert_title": "به واحد ردیف تبدیل شود؟",
+    "takeoff_link_units.convert_confirm": "تبدیل و پیوند",
   }
 } as { translation: Record<string, string> };
 

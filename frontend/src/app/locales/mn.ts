@@ -46425,6 +46425,8 @@ const resource = {
   "assemblies.cat_pools": "Усан сан",
   "assemblies.apply_section": "Хэсэг",
   "assemblies.apply_section_end": "BOQ-ийн төгсгөл (хэсэггүй)",
+  "assemblies.apply_after": "Дараах зүйлийн ард байрлуулах",
+  "assemblies.apply_after_end": "Хэсгийн төгсгөл",
     "units.m": "Метр",
     "units.lm": "Шугаман метр",
     "units.m2": "Дөрвөлжин метр",
@@ -73732,6 +73734,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Холбогдсон хэмжилтэд тоо хэмжээ байхгүй байна",
     "boq.takeoff_update.unchanged": "Тоо хэмжээ аль хэдийн takeoff-тай таарч байна",
     "boq.takeoff_update.unit": "Хэмжилтийг {{unit}} нэгжээр илэрхийлэх боломжгүй тул тоо хэмжээг өөрчилсөнгүй",
+    "boq.row_picker_search": "Дугаар эсвэл нэрээр хайх",
     "file_references.target_type.issue": "Асуудал",
     "file_references.target_type.task": "Даалгавар",
     "file_references.target_type.submittal": "Баримт илгээлт",
@@ -74286,6 +74289,12 @@ const resource = {
     "takeoff_notes.title": "Зурган дээр бичсэн тоо хэмжээ",
     "takeoff_notes.toggle": "Зурган дээр бичсэн тоо хэмжээ",
     "takeoff_notes.zoom_hint": "Зурган дээр харуулах",
+    "takeoff_link_units.lump_sum_msg": "{{posOrdinal}} зүйл нь бөөн дүнтэй тул хэмжсэн тоо хэмжээг оруулах боломжгүй. Өөр зүйл сонгох эсвэл шинээр үүсгэнэ үү.",
+    "takeoff_link_units.create_new": "Шинэ зүйл үүсгэх",
+    "takeoff_link_units.choose_other": "Өөр зүйл сонгох",
+    "takeoff_link_units.conversion": "Хэмжсэн {{from}} нь {{posOrdinal}} зүйлийн нэгжээр {{to}} байна.",
+    "takeoff_link_units.convert_title": "Зүйлийн нэгж рүү хөрвүүлэх үү?",
+    "takeoff_link_units.convert_confirm": "Хөрвүүлж холбох",
   }
 } as { translation: Record<string, string> };
 

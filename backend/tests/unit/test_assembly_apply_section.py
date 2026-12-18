@@ -109,3 +109,89 @@ async def test_foreign_or_non_section_parent_is_400(session):
         with pytest.raises(HTTPException) as exc:
             await svc.apply_to_boq(asm.id, ApplyToBOQRequest(boq_id=boq.id, quantity=1.0, parent_id=bad))
         assert exc.value.status_code == 400
+
+
+async def _nested_boq(session):
+    """03 > 03.02 > two lines, as a manual bill numbers them."""
+    from app.modules.boq.models import BOQ, Position
+
+    boq = BOQ(project_id=PROJECT_ID, name="Nested BOQ")
+    session.add(boq)
+    await session.flush()
+    top = Position(boq_id=boq.id, ordinal="03", description="Shell", unit="section", sort_order=0)
+    session.add(top)
+    await session.flush()
+    sub = Position(boq_id=boq.id, parent_id=top.id, ordinal="03.02", description="Walls", unit="section", sort_order=1)
+    session.add(sub)
+    await session.flush()
+    lines = [
+        Position(
+            boq_id=boq.id,
+            parent_id=sub.id,
+            ordinal=f"03.02.{n}",
+            description=f"Line {n}",
+            unit="m3",
+            quantity="1",
+            unit_rate="1",
+            sort_order=order,
+        )
+        for order, n in ((2, "10"), (3, "20"))
+    ]
+    last = Position(boq_id=boq.id, ordinal="32", description="Loose", unit="m3", quantity="1", sort_order=4)
+    session.add_all([*lines, last])
+    await session.flush()
+    return boq, top, sub, lines
+
+
+@pytest.mark.asyncio
+async def test_ordinal_continues_the_nested_section(session):
+    svc, asm = await _assembly(session)
+    boq, top, sub, lines = await _nested_boq(session)
+
+    pos = await svc.apply_to_boq(asm.id, ApplyToBOQRequest(boq_id=boq.id, quantity=1.0, parent_id=sub.id))
+    assert pos.ordinal == "03.02.30"
+    in_top = await svc.apply_to_boq(asm.id, ApplyToBOQRequest(boq_id=boq.id, quantity=1.0, parent_id=top.id))
+    assert in_top.ordinal == "03.12"
+    for line, ordinal in zip(lines, ("03.02.10", "03.02.20"), strict=True):
+        await session.refresh(line)
+        assert line.ordinal == ordinal
+
+
+@pytest.mark.asyncio
+async def test_first_child_and_top_level_ordinals(session):
+    svc, asm = await _assembly(session)
+    boq, sec_a, _sec_b = await _boq_with_two_sections(session)
+
+    first = await svc.apply_to_boq(asm.id, ApplyToBOQRequest(boq_id=boq.id, quantity=1.0, parent_id=sec_a.id))
+    assert first.ordinal == "01.10"
+    top = await svc.apply_to_boq(asm.id, ApplyToBOQRequest(boq_id=boq.id, quantity=1.0))
+    assert top.ordinal == "0010"
+
+
+@pytest.mark.asyncio
+async def test_placed_after_a_chosen_position(session):
+    svc, asm = await _assembly(session)
+    boq, _top, sub, lines = await _nested_boq(session)
+
+    pos = await svc.apply_to_boq(
+        asm.id,
+        ApplyToBOQRequest(boq_id=boq.id, quantity=1.0, parent_id=sub.id, after_position_id=lines[0].id),
+    )
+    for line in lines:
+        await session.refresh(line)
+    assert lines[0].sort_order < pos.sort_order < lines[1].sort_order
+    assert pos.ordinal == "03.02.15"
+
+
+@pytest.mark.asyncio
+async def test_anchor_outside_the_section_is_400(session):
+    svc, asm = await _assembly(session)
+    boq, top, sub, lines = await _nested_boq(session)
+
+    for parent, anchor in ((top.id, lines[0].id), (top.id, sub.id), (None, lines[0].id), (sub.id, uuid.uuid4())):
+        with pytest.raises(HTTPException) as exc:
+            await svc.apply_to_boq(
+                asm.id,
+                ApplyToBOQRequest(boq_id=boq.id, quantity=1.0, parent_id=parent, after_position_id=anchor),
+            )
+        assert exc.value.status_code == 400

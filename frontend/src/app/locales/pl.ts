@@ -47696,6 +47696,8 @@ const resource = {
   "assemblies.cat_pools": "Baseny",
   "assemblies.apply_section": "Dział",
   "assemblies.apply_section_end": "Koniec kosztorysu (bez działu)",
+  "assemblies.apply_after": "Umieść po",
+  "assemblies.apply_after_end": "Koniec działu",
     "units.m": "Metr",
     "units.lm": "Metr bieżący",
     "units.m2": "Metr kwadratowy",
@@ -75384,6 +75386,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Powiązany pomiar nie ma jeszcze ilości",
     "boq.takeoff_update.unchanged": "Ilość już zgadza się z takeoff",
     "boq.takeoff_update.unit": "Pomiaru nie można wyrazić w {{unit}}, ilość nie została zmieniona",
+    "boq.row_picker_search": "Szukaj po numerze lub nazwie",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Zadanie",
     "file_references.target_type.submittal": "Zgłoszenie do zatwierdzenia",
@@ -75938,6 +75941,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Cena jednostkowa",
     "takeoff_link_overwrite.confirm": "Nadpisz",
     "takeoff_link_overwrite.cancel": "Anuluj",
+    "takeoff_link_units.lump_sum_msg": "Pozycja {{posOrdinal}} jest ryczałtowa, zmierzonej ilości nie można do niej wpisać. Wybierz inną pozycję lub utwórz nową.",
+    "takeoff_link_units.create_new": "Utwórz nową pozycję",
+    "takeoff_link_units.choose_other": "Wybierz inną pozycję",
+    "takeoff_link_units.conversion": "Zmierzono {{from}}, czyli {{to}} w jednostce pozycji {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Przeliczyć na jednostkę pozycji?",
+    "takeoff_link_units.convert_confirm": "Przelicz i połącz",
   }
 } as { translation: Record<string, string> };
 

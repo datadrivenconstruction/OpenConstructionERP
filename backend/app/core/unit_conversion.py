@@ -306,6 +306,11 @@ _DIMENSION_FACTORS: Final[dict[str, dict[str, str]]] = {
         "km": "0.001",
         "ft": "3.2808399",
         "lft": "3.2808399",
+        "lf": "3.2808399",
+        "rft": "3.2808399",
+        "ml": "1",
+        "rmt": "1",
+        "lfm": "1",
         "in": "39.3700787",
         "yd": "1.0936133",
         "mi": "0.000621371",
@@ -319,6 +324,8 @@ _DIMENSION_FACTORS: Final[dict[str, dict[str, str]]] = {
         "ft2": "10.7639",
         "sft": "10.7639",
         "sqft": "10.7639",
+        "sf": "10.7639",
+        "sqm": "1",
         "in2": "1550.0031",
         "yd2": "1.19599",
         "sqyd": "1.19599",
@@ -331,6 +338,10 @@ _DIMENSION_FACTORS: Final[dict[str, dict[str, str]]] = {
         "l": "1000",
         "ft3": "35.3147",
         "cft": "35.3147",
+        "cf": "35.3147",
+        "cuft": "35.3147",
+        "cum": "1",
+        "cbm": "1",
         # Cubic yard and its common spellings (GitHub #320).
         "cy": "1.30795",
         "cuyd": "1.30795",
@@ -385,9 +396,9 @@ _UNIT_DIMENSION: Final[dict[str, str]] = {
 
 
 def _dimension_key(unit: str | None) -> str:
-    """Fold a unit code to its dimension-table key (superscripts -> 2 / 3)."""
+    """Fold a unit code to its table key: superscripts -> 2 / 3, ``sq ft`` / ``cu.yd`` without separators."""
     key = _normalise_key(unit).lower()
-    return key.replace("²", "2").replace("³", "3")
+    return key.replace("²", "2").replace("³", "3").replace("^", "").replace(" ", "").replace(".", "")
 
 
 def convert_between(

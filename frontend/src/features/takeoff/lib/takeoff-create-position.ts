@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /**
  * Form logic for "Create new position" in the takeoff link-to-bill picker:
- * which sections the position can go into, the default section, the unit the
+ * the default section, the unit the
  * position is stated in and the quantity preview the estimator confirms.
  *
  * The server creates the position and computes its quantity
@@ -14,55 +14,18 @@
  */
 
 import type { MeasurementSystem } from '@/stores/usePreferencesStore';
+import { rememberedSection, sectionOptions, type BillRow } from '@/features/boq/sectionChoice';
 import { convertUnit } from '@/shared/lib/unitConversion';
 import type { Measurement } from './takeoff-types';
 import { effectiveUnit, reportedMagnitude } from './takeoff-quantity';
 
-/** The fields of a BOQ position the section picker reads. */
-export interface PositionLike {
-  id: string;
-  ordinal: string;
-  description?: string | null;
-  unit?: string | null;
-  parent_id?: string | null;
-  sort_order?: number;
-}
-
-export interface SectionOption {
-  id: string;
-  label: string;
-}
-
-/** A section is a position without a unit (the BOQ's `isSection` rule). */
-function isSectionRow(p: PositionLike): boolean {
-  const unit = (p.unit ?? '').trim().toLowerCase();
-  return unit === '' || unit === 'section';
-}
-
-/** Sections of a bill in bill order, labelled "ordinal description". */
-export function sectionOptions(positions: readonly PositionLike[]): SectionOption[] {
-  return positions
-    .filter(isSectionRow)
-    .slice()
-    .sort((a, b) =>
-      (a.sort_order ?? 0) !== (b.sort_order ?? 0)
-        ? (a.sort_order ?? 0) - (b.sort_order ?? 0)
-        : (a.ordinal ?? '').localeCompare(b.ordinal ?? '', undefined, { numeric: true }),
-    )
-    .map((p) => ({
-      id: p.id,
-      label: [p.ordinal, (p.description ?? '').trim()].filter(Boolean).join(' '),
-    }));
-}
-
 /**
- * Default section for a new position: the last section of the bill, the same
- * place the BOQ editor's "Add position" puts a line when nothing is selected.
- * Empty string (top level) when the bill has no sections.
+ * Default section for a new position: the one last used for this bill, else its
+ * last section, the place the BOQ editor's "Add position" puts a line when
+ * nothing is selected. Empty string (top level) when the bill has no sections.
  */
-export function defaultSectionId(positions: readonly PositionLike[]): string {
-  const sections = sectionOptions(positions);
-  return sections.length > 0 ? sections[sections.length - 1]!.id : '';
+export function defaultSectionId(positions: readonly BillRow[], boqId = ''): string {
+  return rememberedSection(boqId, positions) || (sectionOptions(positions).at(-1)?.id ?? '');
 }
 
 /** Canonical metric unit code of a reported quantity (`m²` -> `m2`). */
