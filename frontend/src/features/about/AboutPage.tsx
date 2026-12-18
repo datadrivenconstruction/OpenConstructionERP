@@ -1054,7 +1054,7 @@ export function AboutPage() {
               title={t('about.book_cta', { defaultValue: 'Pick your language on datadrivenconstruction.io' })}
             >
               <img
-                src={publicAsset('/brand/ddc-book.png')}
+                src={publicAsset('/brand/ddc-book.webp')}
                 alt={t('about.book_title', { defaultValue: 'Data-Driven Construction' })}
                 className="block w-full h-auto transition-transform duration-500 group-hover:scale-[1.02]"
                 loading="lazy"
