@@ -73739,6 +73739,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Байланысқан өлшемнің саны әлі жоқ",
     "boq.takeoff_update.unchanged": "Сан takeoff-пен бұрыннан сәйкес",
     "boq.takeoff_update.unit": "Өлшем {{unit}} өлшем бірлігінде көрсетілмейді, сан өзгерген жоқ",
+    "boq.takeoff_update.foreign": "Байланысқан өлшем басқа жобаға тиесілі, сан өзгерген жоқ",
     "boq.row_picker_search": "Нөмірі немесе атауы бойынша іздеу",
     "file_references.target_type.issue": "Мәселе",
     "file_references.target_type.task": "Тапсырма",

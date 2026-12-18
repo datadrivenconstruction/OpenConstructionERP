@@ -74180,6 +74180,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Povezano mjerenje još nema količinu",
     "boq.takeoff_update.unchanged": "Količina se već podudara s takeoff-om",
     "boq.takeoff_update.unit": "Mjerenje se ne može izraziti u {{unit}}, količina nije promijenjena",
+    "boq.takeoff_update.foreign": "Povezano mjerenje pripada drugom projektu, količina nije promijenjena",
     "boq.row_picker_search": "Pretraži po broju ili nazivu",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Zadatak",

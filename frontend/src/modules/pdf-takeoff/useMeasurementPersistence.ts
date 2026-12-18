@@ -13,7 +13,7 @@ import { QueryClientContext } from '@tanstack/react-query';
 import { ApiError } from '@/shared/lib/api';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useLiveSync } from '@/features/collab_locks/useLiveSync';
-import { createKeepingShapes, isLinkRefusal, withoutLink } from './refusedLinks';
+import { createKeepingShapes, isLinkRefusal, refusalReason, withoutLink } from './refusedLinks';
 import { needsFallbackPolling, useLiveFallbackPolling } from './useLiveFallbackPolling';
 import type { PresenceStatus, PresenceUser } from '@/features/collab_locks/usePresenceWebSocket';
 import {
@@ -917,6 +917,8 @@ export function pageScalesFromServer(rows: MeasurementResponse[]): PageScales | 
 /* ── Hook ─────────────────────────────────────────────────────────────── */
 
 interface UseMeasurementPersistenceOptions {
+  /** A shape was stored without its bill link because the server refused the link; called once per save. */
+  onLinkRefused?: (reason: string) => void;
   /** Display-only filename. Used for the legacy-key migration on load and
    *  for the unsaved-changes UX; NEVER used as a storage or server key. */
   fileName: string | null;
@@ -992,6 +994,7 @@ export function useMeasurementPersistence({
   setPageScales,
   scale,
   projectId,
+  onLinkRefused,
 }: UseMeasurementPersistenceOptions): UseMeasurementPersistenceResult {
   // Server identity (issue #238): both a project AND a stable document UUID
   // must be present before we touch the server or use the composite local
@@ -1002,6 +1005,8 @@ export function useMeasurementPersistence({
   // stays in the local copy instead of being pushed to a server that refuses
   // it. Without this, opening an already calibrated drawing as a viewer fired
   // the PATCH on load and failed.
+  const onLinkRefusedRef = useRef(onLinkRefused);
+  onLinkRefusedRef.current = onLinkRefused;
   const canPersistScales = useHasPermission('takeoff.update');
   // Local-storage key. With a server UUID this is the project+document
   // composite (shared with the server-load path). A freshly dropped local
@@ -1409,7 +1414,7 @@ export function useMeasurementPersistence({
       await deletePromise;
 
       if (createPromise) {
-        const { created, dropped, complete } = await createPromise;
+        const { created, dropped, reason, complete } = await createPromise;
         // Map each created row's frontend id -> its new serverId.
         const newIdByFrontendId = new Map(
           created.map((c) => [c.metadata?.frontend_id as string, c.id]),
@@ -1442,6 +1447,7 @@ export function useMeasurementPersistence({
         );
         // Surface the new measurements in the unified Markups hub.
         qc?.invalidateQueries({ queryKey: ['unified-markups'] });
+        if (dropped.size > 0) onLinkRefusedRef.current?.(reason);
         if (!complete) throw new Error('some measurements are not stored yet');
       }
       setSyncedToServer(true);
@@ -1515,6 +1521,7 @@ export function useMeasurementPersistence({
       patchTimerRef.current = null;
       const reconciled: { frontendId: string; version?: number; value: number; area?: number; unlinked: boolean }[] = [];
       let patchFailed = false;
+      let refused: string | null = null;
       await Promise.all(
         dirty.map(async (m) => {
           const serverId = m.serverId!;
@@ -1550,6 +1557,7 @@ export function useMeasurementPersistence({
               if (!m.linkedPositionId || !isLinkRefusal(err)) throw err;
               updated = await send({ ...m, ...withoutLink });
               unlinked = true;
+              refused = refused || refusalReason(err);
             }
             // Mark this signature as known-on-server so we don't re-PATCH it.
             syncSigRef.current.set(serverId, unlinked ? syncSignature({ ...m, ...withoutLink }) : sig);
@@ -1597,6 +1605,7 @@ export function useMeasurementPersistence({
       );
 
       setSyncedToServer(!patchFailed);
+      if (refused !== null) onLinkRefusedRef.current?.(refused);
       if (reconciled.length > 0) {
         const reconciledById = new Map(reconciled.map((r) => [r.frontendId, r]));
         // Functional update (issue #382): merge the server-authoritative value

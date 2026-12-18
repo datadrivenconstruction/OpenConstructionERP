@@ -73782,6 +73782,7 @@ const resource = {
     "boq.takeoff_update.no_value": "जुड़े माप में अभी मात्रा नहीं है",
     "boq.takeoff_update.unchanged": "मात्रा पहले से takeoff से मेल खाती है",
     "boq.takeoff_update.unit": "माप को {{unit}} में नहीं बताया जा सकता, मात्रा नहीं बदली गई",
+    "boq.takeoff_update.foreign": "जुड़ा माप किसी दूसरी परियोजना का है, मात्रा नहीं बदली गई",
     "boq.row_picker_search": "संख्या या नाम से खोजें",
     "file_references.target_type.issue": "समस्या",
     "file_references.target_type.task": "कार्य",

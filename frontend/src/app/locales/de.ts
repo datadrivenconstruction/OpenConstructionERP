@@ -76548,6 +76548,7 @@ const resource = {
     "boq.takeoff_update.unit": "Die Messung lässt sich nicht in {{unit}} ausdrücken, die Menge wurde nicht geändert",
     "boq.takeoff_update.no_value": "Die verknüpfte Messung hat noch keine Menge",
     "boq.takeoff_update.failed": "Aktualisierung aus dem Aufmaß fehlgeschlagen",
+    "boq.takeoff_update.foreign": "Die verknüpfte Messung gehört zu einem anderen Projekt, die Menge wurde nicht geändert",
     "boq.row_picker_search": "Nach Nummer oder Name suchen",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Aufgabe",

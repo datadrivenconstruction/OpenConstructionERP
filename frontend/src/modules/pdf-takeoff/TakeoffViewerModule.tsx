@@ -1338,6 +1338,10 @@ export default function TakeoffViewerModule({
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingXlsx, setIsExportingXlsx] = useState(false);
   const { hasPersistedData, saveNow, clearPersisted, syncing, syncedToServer, registerDeletion, hasUnsavedChanges, conflicts, resolveConflict, presenceUsers, liveStatus, pollingFallback, refreshFromServer } = useMeasurementPersistence({
+    onLinkRefused: (reason) => {
+      addToast({ type: 'error', title: t('takeoff.link_failed', { defaultValue: 'Link failed' }), message: reason });
+      queryClient.invalidateQueries({ queryKey: ['takeoff-linked-boq'] });
+    },
     fileName,
     // Stable document UUID drives both the localStorage key and server sync
     // (issue #238); a null id (fresh local drop) keeps everything local.

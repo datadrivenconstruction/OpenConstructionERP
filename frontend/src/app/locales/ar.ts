@@ -77101,6 +77101,7 @@ const resource = {
     "boq.takeoff_update.no_value": "القياس المرتبط لا توجد له كمية بعد",
     "boq.takeoff_update.unchanged": "الكمية تطابق الحصر بالفعل",
     "boq.takeoff_update.unit": "لا يمكن التعبير عن القياس بوحدة {{unit}}، لم تتغير الكمية",
+    "boq.takeoff_update.foreign": "القياس المرتبط ينتمي إلى مشروع آخر، لم تتغير الكمية",
     "boq.row_picker_search": "ابحث بالرقم أو الاسم",
     "file_references.target_type.issue": "مسألة",
     "file_references.target_type.task": "مهمة",

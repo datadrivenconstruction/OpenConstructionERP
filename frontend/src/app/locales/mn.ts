@@ -73797,6 +73797,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Холбогдсон хэмжилтэд тоо хэмжээ байхгүй байна",
     "boq.takeoff_update.unchanged": "Тоо хэмжээ аль хэдийн takeoff-тай таарч байна",
     "boq.takeoff_update.unit": "Хэмжилтийг {{unit}} нэгжээр илэрхийлэх боломжгүй тул тоо хэмжээг өөрчилсөнгүй",
+    "boq.takeoff_update.foreign": "Холбогдсон хэмжилт өөр төсөлд хамаарах тул тоо хэмжээг өөрчилсөнгүй",
     "boq.row_picker_search": "Дугаар эсвэл нэрээр хайх",
     "file_references.target_type.issue": "Асуудал",
     "file_references.target_type.task": "Даалгавар",

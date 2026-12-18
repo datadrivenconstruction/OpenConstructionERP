@@ -73793,6 +73793,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Liitetyllä mittauksella ei vielä ole määrää",
     "boq.takeoff_update.unchanged": "Määrä vastaa jo takeoffia",
     "boq.takeoff_update.unit": "Mittausta ei voi ilmaista yksikössä {{unit}}, määrää ei muutettu",
+    "boq.takeoff_update.foreign": "Liitetty mittaus kuuluu toiseen projektiin, määrää ei muutettu",
     "boq.row_picker_search": "Hae numerolla tai nimellä",
     "file_references.target_type.issue": "Ongelma",
     "file_references.target_type.task": "Tehtävä",

@@ -74402,6 +74402,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Den kopplade mätningen har ännu ingen mängd",
     "boq.takeoff_update.unchanged": "Mängden stämmer redan med takeoffen",
     "boq.takeoff_update.unit": "Mätningen kan inte anges i {{unit}}, mängden ändrades inte",
+    "boq.takeoff_update.foreign": "Den kopplade mätningen tillhör ett annat projekt, mängden ändrades inte",
     "boq.row_picker_search": "Sök på nummer eller namn",
     "file_references.target_type.issue": "Ärende",
     "file_references.target_type.task": "Uppgift",

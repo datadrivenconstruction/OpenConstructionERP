@@ -73489,6 +73489,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Pengukuran yang ditautkan belum memiliki kuantitas",
     "boq.takeoff_update.unchanged": "Kuantitas sudah sesuai dengan takeoff",
     "boq.takeoff_update.unit": "Pengukuran tidak dapat dinyatakan dalam {{unit}}, kuantitas tidak diubah",
+    "boq.takeoff_update.foreign": "Pengukuran yang ditautkan milik proyek lain, kuantitas tidak diubah",
     "boq.row_picker_search": "Cari berdasarkan nomor atau nama",
     "file_references.target_type.issue": "Isu",
     "file_references.target_type.task": "Tugas",

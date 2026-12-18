@@ -73744,6 +73744,7 @@ const resource = {
     "boq.takeoff_update.no_value": "منسلک پیمائش کی ابھی مقدار نہیں ہے",
     "boq.takeoff_update.unchanged": "مقدار پہلے ہی takeoff سے میل کھاتی ہے",
     "boq.takeoff_update.unit": "پیمائش کو {{unit}} میں ظاہر نہیں کیا جا سکتا، مقدار تبدیل نہیں ہوئی",
+    "boq.takeoff_update.foreign": "منسلک پیمائش کسی دوسرے پروجیکٹ کی ہے، مقدار تبدیل نہیں ہوئی",
     "boq.row_picker_search": "نمبر یا نام سے تلاش کریں",
     "file_references.target_type.issue": "مسئلہ",
     "file_references.target_type.task": "ٹاسک",

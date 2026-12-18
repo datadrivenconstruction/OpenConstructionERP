@@ -73738,6 +73738,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Seotud mõõtmisel pole veel kogust",
     "boq.takeoff_update.unchanged": "Kogus vastab juba takeoff'ile",
     "boq.takeoff_update.unit": "Mõõtmist ei saa väljendada ühikus {{unit}}, kogust ei muudetud",
+    "boq.takeoff_update.foreign": "Seotud mõõtmine kuulub teise projekti, kogust ei muudetud",
     "boq.row_picker_search": "Otsi numbri või nime järgi",
     "file_references.target_type.issue": "Probleem",
     "file_references.target_type.task": "Ülesanne",

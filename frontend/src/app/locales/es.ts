@@ -76772,6 +76772,7 @@ const resource = {
     "boq.takeoff_update.no_value": "La medición vinculada aún no tiene cantidad",
     "boq.takeoff_update.unchanged": "La cantidad ya coincide con el takeoff",
     "boq.takeoff_update.unit": "La medición no se puede expresar en {{unit}}, la cantidad no se ha cambiado",
+    "boq.takeoff_update.foreign": "La medición vinculada pertenece a otro proyecto, la cantidad no se ha cambiado",
     "boq.row_picker_search": "Buscar por número o nombre",
     "file_references.target_type.issue": "Incidencia",
     "file_references.target_type.task": "Tarea",

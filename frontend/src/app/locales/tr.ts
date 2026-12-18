@@ -74660,6 +74660,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Bağlı ölçümün henüz miktarı yok",
     "boq.takeoff_update.unchanged": "Miktar zaten takeoff ile eşleşiyor",
     "boq.takeoff_update.unit": "Ölçüm {{unit}} biriminde ifade edilemiyor, miktar değiştirilmedi",
+    "boq.takeoff_update.foreign": "Bağlı ölçüm başka bir projeye ait, miktar değiştirilmedi",
     "boq.row_picker_search": "Numara veya ada göre ara",
     "file_references.target_type.issue": "Sorun",
     "file_references.target_type.task": "Görev",

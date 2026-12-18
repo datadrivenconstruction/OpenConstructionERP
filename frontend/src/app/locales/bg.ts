@@ -73787,6 +73787,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Свързаното измерване още няма количество",
     "boq.takeoff_update.unchanged": "Количеството вече съвпада с takeoff",
     "boq.takeoff_update.unit": "Измерването не може да се изрази в {{unit}}, количеството не е променено",
+    "boq.takeoff_update.foreign": "Свързаното измерване принадлежи към друг проект, количеството не е променено",
     "boq.row_picker_search": "Търсене по номер или име",
     "file_references.target_type.issue": "Проблем",
     "file_references.target_type.task": "Задача",

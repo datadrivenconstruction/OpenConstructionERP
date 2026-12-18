@@ -66347,6 +66347,7 @@ const resource = {
     "boq.takeoff_update.no_value": "A medição vinculada ainda não tem quantidade",
     "boq.takeoff_update.unchanged": "A quantidade já corresponde ao takeoff",
     "boq.takeoff_update.unit": "A medição não pode ser expressa em {{unit}}, a quantidade não foi alterada",
+    "boq.takeoff_update.foreign": "A medição vinculada pertence a outro projeto, a quantidade não foi alterada",
     "boq.row_picker_search": "Buscar por número ou nome",
     "file_references.target_type.issue": "Pendência",
     "file_references.target_type.task": "Tarefa",

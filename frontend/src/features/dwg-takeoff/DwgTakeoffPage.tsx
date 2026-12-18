@@ -106,6 +106,7 @@ import {
   fetchAnnotations,
   createAnnotation,
   deleteAnnotation,
+  updateAnnotation,
   linkAnnotationToBoq,
   linkGroupToBoq,
   createEntityGroup,
@@ -118,6 +119,8 @@ import {
 import { layersOfNewMarks, layersToRequest, seedVisibleLayerNames } from './lib/layer-seed';
 import { groupBookingQuantity } from './lib/group-quantity';
 import { linkQuantity, linkUnitSystem } from './lib/link-quantity';
+import { linkedElsewhere, pinOfEntity } from './lib/linked-marks';
+import { takeoffUpdateToast } from '../boq/updateFromTakeoff';
 import { projectUnitSystem } from '@/features/projects/ProjectUnitSystemCard';
 import { AnnotationLinkedBadge } from './AnnotationLinkedBadge';
 import { Undo2, Redo2, Magnet, Search, ChevronUp, ChevronDown, PanelRightOpen, PanelRightClose, BotMessageSquare, ListPlus, FileSpreadsheet } from 'lucide-react';
@@ -1888,6 +1891,8 @@ export function DwgTakeoffPage() {
   >({
     mutationFn: ({ id }) => deleteAnnotation(id),
     onSuccess: (_res, vars) => {
+      // A linked mark takes its share out of the bill.
+      queryClient.invalidateQueries({ queryKey: ['boq'] });
       queryClient.invalidateQueries({ queryKey: ['dwg-annotations', selectedDrawingId] });
       queryClient.invalidateQueries({ queryKey: ['unified-markups'] });
       setSelectedAnnotationId(null);
@@ -2912,11 +2917,14 @@ export function DwgTakeoffPage() {
     if (!effectiveProjectId) return null;
 
     // Reuse an existing text_pin annotation anchored to this entity, if any.
-    const existing = annotations.find(
-      (a) => a.type === 'text_pin'
-        && (a.metadata as Record<string, unknown> | undefined)?.['dwg_entity_id'] === entity.id,
-    );
-    if (existing) return existing.id;
+    const existing = pinOfEntity(annotations, entity.id);
+    if (existing) {
+      // The server sums the stored value, so it must be the one shown now (a new scale, say).
+      if (measurement) {
+        await updateAnnotation(existing.id, { measurement_value: measurement.value, measurement_unit: measurement.unit });
+      }
+      return existing.id;
+    }
 
     const centroid = computeEntityCentroid(entity);
     try {
@@ -2944,8 +2952,16 @@ export function DwgTakeoffPage() {
     setLinkingInProgress(true);
     try {
       const measurement = linkMeasurementFor(entity);
+      const others = measurement ? await linkedElsewhere(position, pinOfEntity(annotations, entity.id)?.id) : null;
+      if (others && !others.ok) {
+        throw new Error(takeoffUpdateToast(t, { outcome: others.outcome, unit: position.unit ?? '' }).title);
+      }
       const plan = measurement
-        ? await planLink(position, { value: measurement.stored, unit: measurement.storedUnit }, { shown: measurement })
+        ? await planLink(
+            position,
+            { value: measurement.stored, unit: measurement.storedUnit },
+            { shown: measurement, others: others?.quantity },
+          )
         : null;
       if (plan?.status === 'create') setLinkPickerMode('create');
       if (plan && plan.status !== 'ok') return;
@@ -2972,7 +2988,8 @@ export function DwgTakeoffPage() {
         },
       };
 
-      if (plan) {
+      // With a mark on the server the link above already wrote the sum.
+      if (plan && !annotationId) {
         patch['quantity'] = plan.quantity;
         if (plan.adoptsUnit) patch['unit'] = plan.unit;
       }
@@ -2981,7 +2998,8 @@ export function DwgTakeoffPage() {
       queryClient.invalidateQueries({ queryKey: ['dwg-annotations', selectedDrawingId] });
       queryClient.invalidateQueries({ queryKey: ['boq', position.boq_id] });
 
-      const conversion = measurement && plan ? linkConversion(measurement, plan) : null;
+      const own = plan ? { quantity: plan.quantity - (others?.quantity ?? 0), unit: plan.unit } : null;
+      const conversion = measurement && own ? linkConversion(measurement, own) : null;
       addToast({
         type: 'success',
         title: t('dwg_takeoff.linked_to_boq', { defaultValue: 'Linked to BOQ' }),
@@ -3002,7 +3020,7 @@ export function DwgTakeoffPage() {
     } finally {
       setLinkingInProgress(false);
     }
-  }, [entities, selectedDrawingId, linkMeasurementFor, ensureAnnotationForEntity, queryClient, addToast, t, planLink]);
+  }, [entities, annotations, selectedDrawingId, linkMeasurementFor, ensureAnnotationForEntity, queryClient, addToast, t, planLink]);
 
   const handleCreateAndLink = useCallback(async (entityId: string) => {
     const entity = entities.find((e) => e.id === entityId);

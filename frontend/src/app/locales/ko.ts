@@ -74106,6 +74106,7 @@ const resource = {
     "boq.takeoff_update.no_value": "연결된 측정값에 아직 수량이 없습니다",
     "boq.takeoff_update.unchanged": "수량이 이미 테이크오프와 일치합니다",
     "boq.takeoff_update.unit": "측정값을 {{unit}} 단위로 표시할 수 없어 수량을 변경하지 않았습니다",
+    "boq.takeoff_update.foreign": "연결된 측정값이 다른 프로젝트에 속해 있어 수량을 변경하지 않았습니다",
     "boq.row_picker_search": "번호 또는 이름으로 검색",
     "file_references.target_type.issue": "이슈",
     "file_references.target_type.task": "작업",

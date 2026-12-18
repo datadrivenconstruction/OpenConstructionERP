@@ -74670,6 +74670,7 @@ const resource = {
     "boq.takeoff_update.no_value": "De gekoppelde meting heeft nog geen hoeveelheid",
     "boq.takeoff_update.unchanged": "De hoeveelheid komt al overeen met de takeoff",
     "boq.takeoff_update.unit": "De meting kan niet in {{unit}} worden uitgedrukt, de hoeveelheid is niet gewijzigd",
+    "boq.takeoff_update.foreign": "De gekoppelde meting hoort bij een ander project, de hoeveelheid is niet gewijzigd",
     "boq.row_picker_search": "Zoeken op nummer of naam",
     "file_references.target_type.issue": "Issue",
     "file_references.target_type.task": "Taak",

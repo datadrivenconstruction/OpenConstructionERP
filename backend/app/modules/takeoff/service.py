@@ -3975,9 +3975,7 @@ class TakeoffService:
         """Bring positions back to the sum of the measurements still linked to them."""
         from app.modules.boq.measurement_link import MeasurementLinkService  # noqa: PLC0415 - avoid import cycle
 
-        for raw in {str(p) for p in position_ids if p}:
-            with contextlib.suppress(ValueError):
-                await MeasurementLinkService(self.session).sync_position(uuid.UUID(raw), only_followed=only_followed)
+        await MeasurementLinkService(self.session).resync(position_ids, only_followed=only_followed)
 
     async def _position_quantity(self, boq_position_id: str) -> str | None:
         from app.modules.boq.models import Position  # noqa: PLC0415 - avoid import cycle
@@ -4051,7 +4049,6 @@ class TakeoffService:
                 when another linked measurement keeps the sum from being complete.
         """
         from app.modules.boq.measurement_link import (  # noqa: PLC0415 - avoid import cycle
-            BLOCKED,
             MeasurementLinkService,
             reported_quantity,
         )
@@ -4077,16 +4074,7 @@ class TakeoffService:
         own = await plan_linked_quantity(self.session, position, value, unit)
         if not total:
             return position, own
-        change = await MeasurementLinkService(self.session).plan_with(position, measurement)
-        if change.outcome in BLOCKED:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=(
-                    f"Position {position.ordinal}: another linked measurement has no quantity in its unit. "
-                    "Correct or unlink it first."
-                ),
-            )
-        return position, LinkedQuantity(Decimal(change.new_quantity), own.unit)
+        return position, await MeasurementLinkService(self.session).plan_total(position, measurement, own)
 
     async def create_boq_position_from_measurement(
         self,

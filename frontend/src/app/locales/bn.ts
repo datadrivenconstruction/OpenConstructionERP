@@ -74049,6 +74049,7 @@ const resource = {
     "boq.takeoff_update.no_value": "সংযুক্ত পরিমাপে এখনও কোনো পরিমাণ নেই",
     "boq.takeoff_update.unchanged": "পরিমাণ ইতিমধ্যে takeoff-এর সঙ্গে মিলে আছে",
     "boq.takeoff_update.unit": "পরিমাপটি {{unit}}-এ প্রকাশ করা যায় না, পরিমাণ বদলানো হয়নি",
+    "boq.takeoff_update.foreign": "সংযুক্ত পরিমাপটি অন্য একটি প্রকল্পের, পরিমাণ বদলানো হয়নি",
     "boq.row_picker_search": "নম্বর বা নাম দিয়ে খুঁজুন",
     "file_references.target_type.issue": "সমস্যা",
     "file_references.target_type.task": "কাজ",

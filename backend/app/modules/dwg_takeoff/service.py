@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import async_session_factory
 from app.modules.boq.link_quantity import LinkedQuantity, plan_linked_quantity, write_linked_quantity
+from app.modules.boq.measurement_link import SOURCE_GROUP, TYPE_UNIT, DrawingMark, MeasurementLinkService
 from app.modules.dwg_takeoff.extents import model_space_extents
 from app.modules.dwg_takeoff.models import (
     DwgAnnotation,
@@ -2152,8 +2153,17 @@ class DwgTakeoffService:
             scale_denominator=scale_denominator,
             scale_mode=scale_mode,
         )
+        # Every drawn mark of the sheet now measures something else.
+        await self._resync_positions(await self._positions_of(drawing_id))
         await self.session.refresh(drawing)
         return drawing
+
+    async def _positions_of(self, drawing_id: uuid.UUID) -> list[str]:
+        """BOQ positions that marks of the drawing are linked to."""
+        stmt = select(DwgAnnotation.linked_boq_position_id).where(
+            DwgAnnotation.drawing_id == drawing_id, DwgAnnotation.linked_boq_position_id.is_not(None)
+        )
+        return list((await self.session.execute(stmt.distinct())).scalars())
 
     async def delete_drawing(self, drawing_id: uuid.UUID) -> None:
         """Delete a drawing and all associated files (upload, entities, thumbnails)."""
@@ -2196,7 +2206,9 @@ class DwgTakeoffService:
                 except OSError:
                     logger.warning("Could not delete thumbnail file: %s", thumb_path)
 
+        positions = await self._positions_of(drawing_id)
         await self.drawing_repo.delete(drawing_id)
+        await self._resync_positions(positions)
         logger.info("Drawing deleted: %s", drawing_id)
 
     # ── Drawing version & entities ──────────────────────────────────────
@@ -2914,6 +2926,9 @@ class DwgTakeoffService:
         if data.linked_boq_position_id:
             await self._plan_push(data.linked_boq_position_id, item)
         item = await self.annotation_repo.create(item)
+        if data.linked_boq_position_id:
+            await self._resync_positions([data.linked_boq_position_id], only_followed=True)
+            await self.session.refresh(item)
         logger.info(
             "Annotation created: %s type=%s drawing=%s",
             item.id,
@@ -2968,6 +2983,7 @@ class DwgTakeoffService:
                 # A new link follows the unit rule, judged on the annotation as this patch leaves it.
                 read = (
                     "id",
+                    "project_id",
                     "drawing_id",
                     "annotation_type",
                     "measurement_value",
@@ -2977,7 +2993,15 @@ class DwgTakeoffService:
                 patched = SimpleNamespace(**{name: fields.get(name, getattr(item, name)) for name in read})
                 await self._plan_push(fields["linked_boq_position_id"], patched)
 
+        previous_link = item.linked_boq_position_id
         await self.annotation_repo.update_fields(annotation_id, **fields)
+        await self.session.refresh(item)
+        link = item.linked_boq_position_id
+        if link != previous_link:
+            await self._resync_positions([previous_link])
+            await self._resync_positions([link], only_followed=True)
+        elif fields.keys() & {"annotation_type", "measurement_value", "measurement_unit", "scale_override"}:
+            await self._resync_positions([link])
         await self.session.refresh(item)
 
         logger.info("Annotation updated: %s (fields=%s)", annotation_id, list(fields.keys()))
@@ -2985,8 +3009,9 @@ class DwgTakeoffService:
 
     async def delete_annotation(self, annotation_id: uuid.UUID) -> None:
         """Delete an annotation."""
-        await self.get_annotation(annotation_id)  # Raises 404 if not found
+        linked = (await self.get_annotation(annotation_id)).linked_boq_position_id  # Raises 404 if not found
         await self.annotation_repo.delete(annotation_id)
+        await self._resync_positions([linked])
         logger.info("Annotation deleted: %s", annotation_id)
 
     async def link_annotation_to_boq(
@@ -2999,10 +3024,10 @@ class DwgTakeoffService:
         """Link an annotation to a BOQ position.
 
         Estimation-cluster wave (2026-05-28) - opt-in ``push_quantity``.
-        When true, the annotation's measured value is restated in the target
-        BOQ position's unit, written to its ``quantity`` and the position
-        total is recomputed; units that measure different things raise 422 and
-        nothing is linked. An annotation with no usable value is a no-op.
+        When true, the sum of everything linked to the target BOQ position, this
+        annotation included, is written to its ``quantity`` in the position's unit
+        and the position total is recomputed; units that measure different things
+        raise 422 and nothing is linked. An annotation with no usable value is a no-op.
         """
         item = await self.get_annotation(annotation_id)
 
@@ -3021,18 +3046,39 @@ class DwgTakeoffService:
 
             await BOQService(self.session)._ensure_boq_writable(boq.id)  # noqa: SLF001 - the BOQ lock guard
         # A quantity the position cannot hold is refused before the link exists, pushed or not.
-        await self._plan_push(position_id, item)
+        await self._plan_push(position_id, item, total=push_quantity)
 
+        previous_link = item.linked_boq_position_id
         await self.annotation_repo.update_fields(annotation_id, linked_boq_position_id=position_id)
+        if previous_link and str(previous_link) != str(position_id):
+            await self._resync_positions([previous_link])
         await self.session.refresh(item)
 
         logger.info("Annotation %s linked to BOQ position %s", annotation_id, position_id)
 
+        before = await self._position_quantity(position_id)
         if push_quantity:
             await self._push_quantity_to_position(position_id, item)
-            # The BOQ write expires ``item``; the router serializes it synchronously.
-            await self.session.refresh(item)
+        # The figure later syncs compare against to tell a hand edit apart.
+        await self._record_baseline(position_id, item, before)
+        # The BOQ write expires ``item``; the router serializes it synchronously.
+        await self.session.refresh(item)
         return item
+
+    async def _position_quantity(self, position_id: str) -> str:
+        from app.modules.boq.models import Position
+
+        position = await self.session.get(Position, uuid.UUID(str(position_id)))
+        return "0" if position is None else str(position.quantity)
+
+    async def _record_baseline(self, position_id: str, source_row: Any, before: str, **extra: str) -> None:
+        await MeasurementLinkService(self.session).record_link(
+            uuid.UUID(str(position_id)), source_row, old_quantity=before, **extra
+        )
+
+    async def _resync_positions(self, position_ids: list[str | None], *, only_followed: bool = False) -> None:
+        """Bring positions back to the sum of the marks and measurements still linked to them."""
+        await MeasurementLinkService(self.session).resync(position_ids, only_followed=only_followed)
 
     async def _assert_position_in_project(
         self,
@@ -3068,12 +3114,12 @@ class DwgTakeoffService:
             raise HTTPException(status_code=404, detail="BOQ position not found")
         return boq
 
-    async def _real_measure(self, annotation: DwgAnnotation) -> float | None:
+    async def _real_measure(self, annotation: Any, scales: dict[Any, tuple[Any, ...]] | None = None) -> float | None:
         """The annotation's value in metres or square metres.
 
         A drawn mark stores raw drawing units and the viewer applies the scale when it shows them,
         so a pushed quantity needs the same scale. A ``text_pin`` backs an entity link and already
-        carries the converted value.
+        carries the converted value. ``scales`` keeps what was read per drawing between calls.
         """
         from app.modules.dwg_takeoff.units import max_span_of, metres_per_raw
 
@@ -3081,35 +3127,60 @@ class DwgTakeoffService:
         power = _MEASURE_POWER.get((annotation.annotation_type or "").strip().lower(), 0)
         if value is None or not power:
             return value
-        drawing = await self.get_drawing(annotation.drawing_id)
-        version = await self.version_repo.get_latest_for_drawing(drawing.id)
-        units = version.units if version is not None else None
-        span = None
-        if (units or "").strip().lower() in ("", "unitless") and version is not None:
-            span = max_span_of(await self.get_entities(drawing.id))
-        denominator = annotation.scale_override or drawing.scale_denominator
-        return value * metres_per_raw(denominator, units, span) ** power
+        scales = {} if scales is None else scales
+        if annotation.drawing_id not in scales:
+            drawing = await self.get_drawing(annotation.drawing_id)
+            version = await self.version_repo.get_latest_for_drawing(drawing.id)
+            units = version.units if version is not None else None
+            span = None
+            if (units or "").strip().lower() in ("", "unitless") and version is not None:
+                span = max_span_of(await self.get_entities(drawing.id))
+            scales[annotation.drawing_id] = (drawing.scale_denominator, units, span)
+        denominator, units, span = scales[annotation.drawing_id]
+        return value * metres_per_raw(annotation.scale_override or denominator, units, span) ** power
 
-    async def _linked_count(self, position_id: str, annotation: DwgAnnotation) -> float | None:
-        """Items counted for the position: every count marker of this drawing linked to it."""
-        if annotation.annotation_type != "count":
-            return None
-        rows = await self.session.execute(
-            select(DwgAnnotation.measurement_value).where(
-                DwgAnnotation.drawing_id == annotation.drawing_id,
-                DwgAnnotation.annotation_type == "count",
-                DwgAnnotation.linked_boq_position_id == str(position_id),
-            )
+    async def _as_mark(self, annotation: Any, scales: dict[Any, tuple[Any, ...]] | None = None) -> DrawingMark:
+        """The annotation as a shape of the shared sum, in metres, square metres or its own unit."""
+        kind = (annotation.annotation_type or "").strip().lower()
+        value = await self._real_measure(annotation, scales)
+        # ``_real_measure`` turned a drawn mark into metres; the unit it was labelled with no longer applies.
+        unit = {1: "m", 2: "m2"}.get(_MEASURE_POWER.get(kind, 0)) or annotation.measurement_unit
+        return DrawingMark(
+            id=annotation.id,
+            project_id=annotation.project_id,
+            value=None if value is None or value < 0 else Decimal(str(value)),
+            unit=unit or TYPE_UNIT.get(kind, ""),
         )
-        return sum(_to_float(v) or 0.0 for v in rows.scalars())
+
+    async def linked_marks(self, position_ids: list[str]) -> dict[str, list[DrawingMark]]:
+        """The marks of every drawing that feed each position, keyed by position id.
+
+        A pin or an arrow without a value is a note, not a measurement, and is left
+        out; a drawn length, area or count without one stays in and blocks the sum.
+        """
+        out: dict[str, list[DrawingMark]] = {}
+        scales: dict[Any, tuple[Any, ...]] = {}
+        for start in range(0, len(position_ids), 500):
+            stmt = (
+                select(DwgAnnotation)
+                .where(DwgAnnotation.linked_boq_position_id.in_(position_ids[start : start + 500]))
+                .order_by(DwgAnnotation.created_at, DwgAnnotation.id)
+            )
+            for row in (await self.session.execute(stmt)).scalars():
+                kind = (row.annotation_type or "").strip().lower()
+                if row.measurement_value is None and kind != "count" and kind not in _MEASURE_POWER:
+                    continue
+                mark = await self._as_mark(row, scales)
+                out.setdefault(str(row.linked_boq_position_id), []).append(mark)
+        return out
 
     async def _push_quantity_to_position(self, position_id: str, annotation: DwgAnnotation) -> None:
-        """Write an annotation's value into a BOQ position.
+        """Write the sum of everything linked to a BOQ position, this annotation included.
 
         An annotation with no number is a no-op: an existing quantity is never
         zeroed. A quantity the position cannot hold raises 422.
         """
-        plan = await self._plan_push(position_id, annotation)
+        plan = await self._plan_push(position_id, annotation, total=True)
         if plan is None:
             return
 
@@ -3117,17 +3188,17 @@ class DwgTakeoffService:
         await write_linked_quantity(self.session, position, linked)
         logger.info("push_quantity: BOQ position %s quantity set to %s", position_id, linked.quantity)
 
-    async def _plan_push(self, position_id: str, annotation: Any) -> tuple[Any, LinkedQuantity] | None:
-        """The position and the quantity a push would write, or ``None`` when there is nothing to push."""
-        from app.modules.boq.measurement_link import TYPE_UNIT
+    async def _plan_push(
+        self, position_id: str, annotation: Any, *, total: bool = False
+    ) -> tuple[Any, LinkedQuantity] | None:
+        """The position and the annotation's quantity in its unit, or ``None`` when there is nothing to push.
+
+        With ``total`` the quantity is the sum of every mark and measurement linked to the position.
+        """
         from app.modules.boq.service import BOQService
 
-        kind = (annotation.annotation_type or "").strip().lower()
-        value = await self._real_measure(annotation)
-        if kind == "count":
-            # Before the link exists no marker is counted yet, so the marker's own value stands in.
-            value = await self._linked_count(position_id, annotation) or value
-        if value is None:
+        mark = await self._as_mark(annotation)
+        if mark.value is None:
             logger.info(
                 "push_quantity: annotation %s has no usable value - leaving BOQ position %s untouched",
                 annotation.id,
@@ -3138,10 +3209,10 @@ class DwgTakeoffService:
         if position is None:
             logger.warning("push_quantity: BOQ position %s not found - skipping", position_id)
             return None
-        # ``_real_measure`` turned a drawn mark into metres; the unit it was labelled with no longer applies.
-        power = _MEASURE_POWER.get(kind, 0)
-        unit = {1: "m", 2: "m2"}.get(power) or annotation.measurement_unit or TYPE_UNIT.get(kind)
-        return position, await plan_linked_quantity(self.session, position, value, unit)
+        own = await plan_linked_quantity(self.session, position, mark.value, mark.unit)
+        if not total:
+            return position, own
+        return position, await MeasurementLinkService(self.session).plan_total(position, mark, own)
 
     async def link_group_to_boq(self, group_id: uuid.UUID, data: GroupBoqLinkRequest) -> DwgEntityGroup:
         """Write a group's summed quantity into a BOQ position and note the position on the group."""
@@ -3154,7 +3225,9 @@ class DwgTakeoffService:
         await boq_service._ensure_boq_writable(boq.id)  # noqa: SLF001 - the BOQ lock guard
         position = await boq_service.position_repo.get_by_id(uuid.UUID(data.position_id))
         linked = await plan_linked_quantity(self.session, position, data.quantity, data.unit)
+        before = str(position.quantity)
         await write_linked_quantity(self.session, position, linked)
+        await self._record_baseline(data.position_id, group, before, source=SOURCE_GROUP)
         await self.session.refresh(group)
         group.metadata_ = {**(group.metadata_ or {}), "linked_boq_position_id": data.position_id}
         await self.session.flush()

@@ -68099,6 +68099,7 @@ const resource = {
     "boq.takeoff_update.unit": "The measurement cannot be stated in {{unit}}, the quantity was not changed",
     "boq.takeoff_update.no_value": "The linked measurement has no quantity yet",
     "boq.takeoff_update.failed": "Could not update from takeoff",
+    "boq.takeoff_update.foreign": "The linked measurement belongs to another project, the quantity was not changed",
     "boq.row_picker_search": "Search by number or name",
     "file_references.target_type.issue": "Issue",
     "file_references.target_type.task": "Task",

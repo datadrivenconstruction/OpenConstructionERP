@@ -76501,6 +76501,7 @@ const resource = {
     "boq.takeoff_update.unit": "测量值无法以 {{unit}} 表示，工程量未更改",
     "boq.takeoff_update.no_value": "关联的测量尚无工程量数值",
     "boq.takeoff_update.failed": "无法从算量更新",
+    "boq.takeoff_update.foreign": "关联的测量属于其他项目，工程量未更改",
     "boq.row_picker_search": "按编号或名称搜索",
     "file_references.target_type.issue": "问题",
     "file_references.target_type.task": "任务",

@@ -73787,6 +73787,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Den koblede målingen har ingen mengde ennå",
     "boq.takeoff_update.unchanged": "Mengden stemmer allerede med takeoff",
     "boq.takeoff_update.unit": "Målingen kan ikke oppgis i {{unit}}, mengden ble ikke endret",
+    "boq.takeoff_update.foreign": "Den koblede målingen tilhører et annet prosjekt, mengden ble ikke endret",
     "boq.row_picker_search": "Søk etter nummer eller navn",
     "file_references.target_type.issue": "Sak",
     "file_references.target_type.task": "Oppgave",
