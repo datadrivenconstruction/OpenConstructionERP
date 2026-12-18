@@ -68,7 +68,7 @@ export function ConversionStages({
   const share = Math.min(100, (elapsedS / (minutes * 60)) * 100);
   const isUpload = current === 'upload';
   const percent = Math.max(0, Math.min(100, Math.round(uploadPercent ?? 0)));
-  const longStep = current === 'convert' || current === 'model3d' || current === 'table' || current === 'entities';
+  const longStep = current === 'convert' || current === 'model3d' || current === 'table' || current === 'entities' || current === 'layers';
   const history = useMemo(() => readConversionHistory(), []);
   const estimateS = fileBytes ? estimateConversionSeconds(fileBytes, history) : null;
   const expectLine = startedAt && !isUpload && longStep ? (

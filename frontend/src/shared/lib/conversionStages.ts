@@ -8,13 +8,13 @@
  * process no matter where the file went in.
  */
 
-export type ConversionStageId = 'upload' | 'queue' | 'converter' | 'convert' | 'model3d' | 'table' | 'entities';
+export type ConversionStageId = 'upload' | 'queue' | 'converter' | 'convert' | 'model3d' | 'table' | 'entities' | 'layers';
 
 /** Stages of a BIM model (RVT, IFC), in the order the server runs them. */
 export const BIM_STAGES: readonly ConversionStageId[] = ['upload', 'converter', 'convert', 'model3d', 'table'];
 
 /** Stages of a DWG drawing. */
-export const DWG_STAGES: readonly ConversionStageId[] = ['upload', 'converter', 'convert', 'entities'];
+export const DWG_STAGES: readonly ConversionStageId[] = ['upload', 'converter', 'convert', 'entities', 'layers'];
 
 /** Backend `conversion_stage` value to UI stage. Unknown values read as the long conversion step. */
 export function stageFromServer(value: string | null | undefined): ConversionStageId {
@@ -29,6 +29,8 @@ export function stageFromServer(value: string | null | undefined): ConversionSta
       return 'table';
     case 'reading_entities':
       return 'entities';
+    case 'building_layers':
+      return 'layers';
     default:
       return 'convert';
   }
@@ -195,6 +197,11 @@ export function stageText(t: Translate, id: ConversionStageId, vars: { format?: 
       return {
         label: t('conv.stage_table', { defaultValue: 'Reading the element table' }),
         hint: t('conv.stage_table_hint', { defaultValue: 'Storing every element with its properties and quantities.' }),
+      };
+    case 'layers':
+      return {
+        label: t('conv.stage_layers', { defaultValue: 'Building layers' }),
+        hint: t('conv.stage_layers_hint', { defaultValue: 'Grouping the shapes into layers and saving the drawing. Almost done.' }),
       };
     default:
       return {

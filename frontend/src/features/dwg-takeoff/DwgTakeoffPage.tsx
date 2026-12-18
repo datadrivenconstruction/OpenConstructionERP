@@ -100,6 +100,7 @@ import {
   fetchDrawings,
   deleteDrawing,
   fetchEntities,
+  retryDrawingConversion,
   fetchAnnotations,
   createAnnotation,
   deleteAnnotation,
@@ -159,6 +160,8 @@ import { useDocumentChatStore, useDocumentPreviewShapes } from '@/features/erp-c
 import { ghostKey } from '@/features/erp-chat/DocumentChat/ghostShapes';
 import { DWG_CHAT_OPEN_KEY, dwgChatDock, dwgChatState, readDwgChatOpen } from './lib/dwgChatDock';
 import { conversionErrorText } from './lib/conversion-error';
+import { ViewerLoadProgress } from './components/ViewerLoadProgress';
+import type { EntityLoadProgress } from './lib/entity-load-progress';
 import { ConverterReleaseNotice } from '@/shared/ui/ConverterReleaseNotice';
 import { ConversionStages } from '@/shared/ui/ConversionStages';
 import { DWG_STAGES, stageFromServer, type ConversionStageId } from '@/shared/lib/conversionStages';
@@ -1073,6 +1076,7 @@ export function DwgTakeoffPage() {
     [visibleLayers, layersSeededFor, selectedDrawingId],
   );
 
+  const [entityLoad, setEntityLoad] = useState<EntityLoadProgress | null>(null);
   const {
     data: entities = [],
     isLoading: loadingEntities,
@@ -1084,6 +1088,7 @@ export function DwgTakeoffPage() {
       fetchEntities(
         selectedDrawingId!,
         requestedLayers.length > 0 ? requestedLayers : undefined,
+        setEntityLoad,
       ),
     select: normalizeSheets,
     enabled: !!selectedDrawingId,
@@ -3926,6 +3931,7 @@ export function DwgTakeoffPage() {
               stageId={stageFromServer((liveDrawing?.metadata ?? selectedDrawingFromList?.metadata)?.conversion_stage as string | undefined)}
               limitS={(selectedDrawingFromList?.metadata?.conversion_timeout_s as number | undefined) ?? null}
               drawingId={selectedDrawingId}
+              sizeBytes={selectedDrawingFromList?.size_bytes ?? liveDrawing?.size_bytes ?? null}
               onCancel={() => setConfirmDeleteId(selectedDrawingId)}
             />
           ) : isErrorStatus ? (
@@ -3935,10 +3941,17 @@ export function DwgTakeoffPage() {
               errorCode={drawingErrorCode}
               converterError={drawingConverterError}
               onRetry={() => {
-                // Backend has no reconvert endpoint; "retry" reopens the upload
-                // modal. The failed row is kept: deleting it would also delete
-                // every earlier version of the drawing without asking.
-                setShowUpload(true);
+                // Re-runs the conversion from the stored file. When the server
+                // cannot (file gone, row no longer failed) the upload modal
+                // opens instead. The failed row is kept: deleting it would also
+                // delete every earlier version of the drawing without asking.
+                const id = selectedDrawingId!;
+                retryDrawingConversion(id)
+                  .then(() => {
+                    queryClient.invalidateQueries({ queryKey: ['dwg-drawing', id] });
+                    queryClient.invalidateQueries({ queryKey: ['dwg-drawings', projectId] });
+                  })
+                  .catch(() => setShowUpload(true));
               }}
               onDelete={canDelete ? () => setConfirmDeleteId(selectedDrawingId) : undefined}
             />
@@ -3956,6 +3969,7 @@ export function DwgTakeoffPage() {
                 <p className="text-sm text-content-secondary">
                   {t('dwg_takeoff.loading_drawing', { defaultValue: 'Loading drawing…' })}
                 </p>
+                <ViewerLoadProgress progress={entityLoad} />
                 <UploadProgressInline />
               </div>
             </div>
@@ -6733,6 +6747,7 @@ function ConversionProgressCard({
   stageId = 'convert',
   limitS = null,
   drawingId = null,
+  sizeBytes = null,
   onCancel,
 }: {
   drawingName: string;
@@ -6742,6 +6757,7 @@ function ConversionProgressCard({
   stageId?: ConversionStageId;
   limitS?: number | null;
   drawingId?: string | null;
+  sizeBytes?: number | null;
   onCancel?: () => void;
 }) {
   const { t } = useTranslation();
@@ -6813,7 +6829,7 @@ function ConversionProgressCard({
             startedAt={startedAt}
             limitS={limitS}
             uploadPercent={100}
-            fileBytes={drawingId ? Array.from(useDwgUploadStore.getState().jobs.values()).find((j) => j.drawingId === drawingId)?.fileSize : null}
+            fileBytes={sizeBytes || (drawingId ? Array.from(useDwgUploadStore.getState().jobs.values()).find((j) => j.drawingId === drawingId)?.fileSize : null)}
           />
         </div>
 
@@ -7039,8 +7055,8 @@ function ConversionErrorCard({
                       ? t('dwg_takeoff.conv_retry_after_install', {
                           defaultValue: 'Re-upload after install',
                         })
-                      : t('dwg_takeoff.conv_retry', {
-                          defaultValue: 'Retry - upload again',
+                      : t('dwg_takeoff.conv_retry_convert', {
+                          defaultValue: 'Retry conversion',
                         })}
                   </button>
                 )}
