@@ -38,6 +38,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.regional_format import project_country
 from app.modules.methodology import templates as templates_mod
 from app.modules.methodology.bases import resolve_bases
 from app.modules.methodology.cascade import CascadeError, compute_cascade
@@ -940,6 +941,7 @@ class MethodologyService:
             "methodology_slug": compute["methodology_slug"],
             "project_id": str(project_id),
             "project_name": project_name,
+            "country": project_country(project),
             "prepared_by": prepared_by,
             "currency": compute["currency"],
             "decimals": compute["decimals"],

@@ -217,6 +217,7 @@ async def render_pdf(session: AsyncSession, meeting: Meeting, minutes: MeetingMi
 
     from types import SimpleNamespace
 
+    from app.core.regional_format import project_country
     from app.modules.meetings.pdf import build_minutes_pdf, resolve_minutes_locale
     from app.modules.projects.models import Project
 
@@ -228,7 +229,12 @@ async def render_pdf(session: AsyncSession, meeting: Meeting, minutes: MeetingMi
     )
     minutes_snapshot = SimpleNamespace(content=minutes.content, status=minutes.status, issued_at=minutes.issued_at)
     return await asyncio.to_thread(
-        build_minutes_pdf, meeting_snapshot, minutes_snapshot, project.name if project else "", doc_locale
+        build_minutes_pdf,
+        meeting_snapshot,
+        minutes_snapshot,
+        project.name if project else "",
+        doc_locale,
+        project_country(project),
     )
 
 

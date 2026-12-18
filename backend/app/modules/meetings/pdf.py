@@ -17,6 +17,8 @@ from datetime import UTC, datetime
 from html import escape
 from typing import TYPE_CHECKING, Any
 
+from app.core.regional_format import format_date_text, format_timestamp
+
 if TYPE_CHECKING:
     from app.modules.meetings.models import Meeting, MinutesRecord
 
@@ -178,7 +180,13 @@ def minutes_pdf_filename(meeting: Meeting, content: dict) -> str:
     return f"minutes_{meeting.meeting_number}_{safe_title}.pdf"
 
 
-def build_minutes_pdf(meeting: Meeting, minutes: MinutesRecord, project_name: str, locale: str | None = None) -> bytes:
+def build_minutes_pdf(
+    meeting: Meeting,
+    minutes: MinutesRecord,
+    project_name: str,
+    locale: str | None = None,
+    country: str | None = None,
+) -> bytes:
     """Render the confirmed meeting minutes to PDF bytes.
 
     Args:
@@ -187,6 +195,7 @@ def build_minutes_pdf(meeting: Meeting, minutes: MinutesRecord, project_name: st
             source of truth for the rendered document, with the meeting row as
             fallback for a few header fields).
         project_name: display name of the owning project for the header.
+        country: the project's country; dates print in its order (ISO when unknown).
         locale: document language; defaults to the meeting language stored in
             the minutes content, then English (see :func:`resolve_minutes_locale`).
 
@@ -320,12 +329,12 @@ def build_minutes_pdf(meeting: Meeting, minutes: MinutesRecord, project_name: st
     if type_label.startswith(_PDF_KEY):
         type_label = raw_type.replace("_", " ").title()
     info_data = [
-        [L("date"), str(content.get("meeting_date") or meeting.meeting_date or na)],
+        [L("date"), format_date_text(content.get("meeting_date") or meeting.meeting_date, country, empty=na)],
         [L("location"), str(content.get("location") or na) or na],
         [L("type"), type_label],
         [L("number"), str(content.get("meeting_number") or meeting.meeting_number)],
         [L("chairperson"), str(content.get("chairperson") or na) or na],
-        [L("next_meeting"), str(content.get("next_meeting_date") or L("not_scheduled"))],
+        [L("next_meeting"), format_date_text(content.get("next_meeting_date"), country, empty=L("not_scheduled"))],
     ]
     # Paragraph cells rather than bare strings. A bare cell is drawn through
     # canvas.drawString, which neither wraps nor shapes: a site address longer
@@ -416,7 +425,9 @@ def build_minutes_pdf(meeting: Meeting, minutes: MinutesRecord, project_name: st
                 status_str = raw_status.replace("_", " ").title()
             if ai.get("overdue"):
                 status_str += f" {L('overdue')}"
-            act_data.append([str(idx), desc, str(ai.get("owner") or ""), str(ai.get("due_date") or ""), status_str])
+            act_data.append(
+                [str(idx), desc, str(ai.get("owner") or ""), format_date_text(ai.get("due_date"), country), status_str]
+            )
         # Paragraph cells for the reason given at the info table above. The
         # description is the column this matters most in: it is a sentence in
         # a 44 percent column and it was printed over the owner beside it.
@@ -464,10 +475,10 @@ def build_minutes_pdf(meeting: Meeting, minutes: MinutesRecord, project_name: st
 
     elements.extend(signature_block(signers_for("meeting_minutes", _sig_look("meeting_minutes")), USABLE_WIDTH))
     elements.append(Spacer(1, 8 * mm))
-    stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    stamp = format_timestamp(datetime.now(UTC), country)
     issued_note = ""
     if minutes.status == "issued" and minutes.issued_at:
-        issued_note = " &middot; " + escape(L("issued_at", stamp=minutes.issued_at.strftime("%Y-%m-%d %H:%M UTC")))
+        issued_note = " &middot; " + escape(L("issued_at", stamp=format_timestamp(minutes.issued_at, country)))
     generated = escape(L("generated", stamp=stamp)) + issued_note
     elements.append(Paragraph(generated, pdf_style_for_text(style_small, generated)))
 

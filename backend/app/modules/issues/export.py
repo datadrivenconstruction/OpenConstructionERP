@@ -22,6 +22,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.document_forms_i18n import register_form_catalogue
+from app.core.regional_format import format_timestamp
 from app.core.register_context import load_project_header
 from app.core.register_export import (
     RegisterColumn,
@@ -96,7 +97,9 @@ def register_document(items: list[IssueOut], *, project: Any, locale: str, gener
 def render(items: list[IssueOut], *, project: Any, locale: str, fmt: str) -> tuple[bytes, str]:
     """The export's bytes and its file name."""
     now = datetime.now(tz=UTC)
-    doc = register_document(items, project=project, locale=locale, generated=now.strftime("%Y-%m-%d %H:%M UTC"))
+    doc = register_document(
+        items, project=project, locale=locale, generated=format_timestamp(now, getattr(project, "country", None))
+    )
     data = build_register_pdf(doc) if fmt == "pdf" else build_register_xlsx(doc).getvalue()
     stem = f"{CATALOGUE.tr(locale, 'register_filename')}-{now:%Y%m%d-%H%M}"
     return data, export_filename(stem, "issues-register", fmt)

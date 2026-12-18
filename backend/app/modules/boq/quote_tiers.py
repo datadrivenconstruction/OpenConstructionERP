@@ -28,8 +28,8 @@ from decimal import Decimal
 from typing import Any
 
 from app.core.i18n import t
-from app.core.regional_format import number_style
-from app.core.register_export import RegisterColumn, RegisterDocument, format_amount
+from app.core.regional_format import format_timestamp, number_style
+from app.core.register_export import RegisterColumn, RegisterDocument, country_date_format, format_amount
 from app.modules.boq.branch_diff import lineage_of, to_decimal
 
 SPLIT_CATEGORIES: tuple[str, ...] = (
@@ -211,7 +211,8 @@ def comparison_document(
         details=details,
         locale=locale,
         number_style=style,
-        generated=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        generated=format_timestamp(datetime.now(UTC), country),
+        date_format=country_date_format(country) or "%Y-%m-%d",
         empty_text=tr("empty"),
         sheet_title=title,
         totals_label=shared("total"),

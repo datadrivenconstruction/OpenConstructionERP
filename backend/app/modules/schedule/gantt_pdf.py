@@ -37,6 +37,7 @@ from app.core import pdf_fonts
 from app.core.document_forms_i18n import form_strings
 from app.core.paper_size import PAPER_SIZES
 from app.core.pdf_rtl import visual_text
+from app.core.regional_format import format_date, sheet_date_pattern
 
 __all__ = [
     "MAX_SHEETS_WIDE",
@@ -126,6 +127,7 @@ class GanttMeta:
     baseline_label: str | None
     exported_on: date
     data_date: date | None = None
+    country: str | None = None
 
 
 @dataclass(frozen=True)
@@ -430,7 +432,7 @@ def render_gantt_pdf(rows: list[GanttRow], meta: GanttMeta, *, paper: str = "A3"
             if offset % 2:
                 c.setFillColor(_ZEBRA)
                 c.rect(_MARGIN, y, sheet_right - _MARGIN, _ROW_H, stroke=0, fill=1)
-            _row_cells(c, cols, row, y)
+            _row_cells(c, cols, row, y, meta.country)
             _row_bars(c, row, y, x_of, sheet, data_date)
         if not rows:
             _put(c, _MARGIN + 4, grid_top - _ROW_H + 4, labels["no_activities"], 9, color=_MUTED)
@@ -457,6 +459,11 @@ def _x_mapper(chart_x: float, origin: date, ppd: float) -> Any:
     return x_of
 
 
+def _day(value: date, country: str | None) -> str:
+    """A date in the project country's order, ISO when no country is on file."""
+    return format_date(value, country, sheet_date_pattern(country))
+
+
 def _header(c: Any, meta: GanttMeta, labels: dict[str, str], page_w: float, page_h: float) -> None:
     top = page_h - _MARGIN
     _put(c, _MARGIN, top - 14, labels["title"], 14, bold=True, width=page_w / 2)
@@ -464,7 +471,7 @@ def _header(c: Any, meta: GanttMeta, labels: dict[str, str], page_w: float, page
         c,
         page_w - _MARGIN,
         top - 12,
-        f"{labels['exported']}: {meta.exported_on.isoformat()}",
+        f"{labels['exported']}: {_day(meta.exported_on, meta.country)}",
         8,
         align="right",
         color=_MUTED,
@@ -473,7 +480,7 @@ def _header(c: Any, meta: GanttMeta, labels: dict[str, str], page_w: float, page
         f"{labels['project']}: {meta.project_name}",
         f"{labels['schedule']}: {meta.schedule_name}",
         f"{labels['baseline']}: {meta.baseline_label or labels['no_baseline']}",
-        f"{labels['data_date']}: {(meta.data_date or meta.exported_on).isoformat()}",
+        f"{labels['data_date']}: {_day(meta.data_date or meta.exported_on, meta.country)}",
     ]
     _put(c, _MARGIN, top - 30, "   |   ".join(parts), 9, width=page_w - 2 * _MARGIN)
 
@@ -503,7 +510,9 @@ def _timescale(c: Any, major: list, minor: list, x_of: Any, right: float, grid_t
                 _put(c, x + 2, base + 3.5, text, 6.5, width=nxt - x - 3, color=_MUTED)
 
 
-def _row_cells(c: Any, cols: tuple[tuple[str, float], ...], row: GanttRow, y: float) -> None:
+def _row_cells(
+    c: Any, cols: tuple[tuple[str, float], ...], row: GanttRow, y: float, country: str | None = None
+) -> None:
     widths = dict(cols)
     x = _MARGIN
     base = y + 4
@@ -513,9 +522,9 @@ def _row_cells(c: Any, cols: tuple[tuple[str, float], ...], row: GanttRow, y: fl
     indent = min(row.level, 6) * 6.0
     _put(c, x + 3 + indent, base, row.name, size, bold=row.summary, width=widths["col_activity"] - 5 - indent)
     x += widths["col_activity"]
-    _put(c, x + 3, base, row.start.isoformat() if row.start else "", size, width=widths["col_start"] - 5)
+    _put(c, x + 3, base, _day(row.start, country) if row.start else "", size, width=widths["col_start"] - 5)
     x += widths["col_start"]
-    _put(c, x + 3, base, row.end.isoformat() if row.end else "", size, width=widths["col_finish"] - 5)
+    _put(c, x + 3, base, _day(row.end, country) if row.end else "", size, width=widths["col_finish"] - 5)
     x += widths["col_finish"]
     days = row.duration_days
     if days is None and row.start and row.end:

@@ -751,6 +751,7 @@ async def _render(
     svc: StakeholderService, project_id: uuid.UUID, which: str, fmt: str, can_read_personal: bool
 ) -> tuple[bytes, str, str]:
     """The document, its file name and the language it was written in."""
+    from app.core.regional_format import project_country
     from app.modules.projects.models import Project
     from app.modules.stakeholders import export
 
@@ -767,6 +768,7 @@ async def _render(
             matrix=await _run(svc.matrix(project_id, today=day)),
             project_name=name,
             locale=locale,
+            country=project_country(project),
         )
         stem = "project_organisation_and_mandates"
     else:
@@ -777,6 +779,7 @@ async def _render(
             commitments=[svc.commitment_out(c, day) for c in await svc.repo.commitments(project_id)],
             project_name=name,
             locale=locale,
+            country=project_country(project),
         )
         stem = "stakeholder_and_communication_plan"
     return export.render(docs, fmt), f"{stem}.{fmt}", locale

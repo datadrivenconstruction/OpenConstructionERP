@@ -55,6 +55,7 @@ from app.core.pdf_fonts import (
     pdf_style_for_text,
     register_pdf_fonts,
 )
+from app.core.regional_format import format_date
 
 # Register the bundled Unicode (DejaVu) faces with reportlab. Idempotent and
 # safe at import time because reportlab is imported at module level here.
@@ -425,7 +426,7 @@ def _build_cover_page(
         ("Project:", data.get("project_name", "")),
         ("Methodology:", data.get("methodology_name", "")),
         ("Method ID:", data.get("methodology_slug", "")),
-        ("Date:", datetime.now(tz=UTC).strftime("%d.%m.%Y")),
+        ("Date:", format_date(datetime.now(tz=UTC), data.get("country"))),
         ("Currency:", currency or "-"),
     ]
     info_table_data = [
@@ -704,7 +705,7 @@ def generate_methodology_pdf(data: dict[str, Any]) -> bytes:
         PDF file contents as bytes.
     """
     styles = _build_styles()
-    generated_date = datetime.now(tz=UTC).strftime("%d.%m.%Y")
+    generated_date = format_date(datetime.now(tz=UTC), data.get("country"))
     project_name = str(data.get("project_name", "") or "")
     methodology_name = str(data.get("methodology_name", "") or "")
 

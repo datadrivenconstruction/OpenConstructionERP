@@ -25,6 +25,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from app.core.i18n import get_locale
+from app.core.regional_format import project_country
 from app.core.tenant_scope import resolve_tenant_id
 from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
 from app.modules.engineering_brief.catalogue import ENGINEERING_BRIEF_KIND
@@ -569,6 +570,7 @@ async def export(
         "catalogue": catalogue,
         "project_name": getattr(project, "name", "") or "",
         "locale": get_locale() or "en",
+        "country": project_country(project),
     }
     if what == "concept":
         doc = ex.concept_document(await _run(svc.concept_views(project_id)), **labels)

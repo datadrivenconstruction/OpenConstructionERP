@@ -25,7 +25,14 @@ from copy import copy
 from datetime import UTC, datetime
 from typing import Any
 
-from app.core.register_export import RegisterColumn, RegisterDocument, build_register_pdf, build_register_xlsx
+from app.core.regional_format import format_timestamp
+from app.core.register_export import (
+    RegisterColumn,
+    RegisterDocument,
+    build_register_pdf,
+    build_register_xlsx,
+    country_date_format,
+)
 from app.modules.stakeholders.catalogue import StakeholderFramework
 from app.modules.stakeholders.messages import DEFAULT_LOCALE, available_locales, translate
 
@@ -63,6 +70,7 @@ def _document(
     *,
     project_name: str,
     locale: str,
+    country: str | None = None,
 ) -> RegisterDocument:
     def t(key: str) -> str:
         return translate(f"stakeholders.export.{key}", locale=locale)
@@ -73,7 +81,8 @@ def _document(
         rows=rows,
         details=[(t("project"), project_name), (t("framework"), f"{fw.id} v{fw.version}")],
         locale=locale,
-        generated=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        generated=format_timestamp(datetime.now(UTC), country),
+        date_format=country_date_format(country) or "%Y-%m-%d",
         empty_text=t("empty"),
         sheet_title=sheet,
     )
@@ -87,6 +96,7 @@ def register_documents(
     commitments: Sequence[dict[str, Any]],
     project_name: str,
     locale: str,
+    country: str | None = None,
 ) -> list[RegisterDocument]:
     """Stakeholders, communication plan and commitments, one table each."""
 
@@ -153,7 +163,7 @@ def register_documents(
             ]
         )
     title = t("register_title")
-    common = {"project_name": project_name, "locale": locale}
+    common = {"project_name": project_name, "locale": locale, "country": country}
     return [
         _document(
             fw,
@@ -198,7 +208,7 @@ def register_documents(
                 RegisterColumn(t("col_audience"), weight=2.0, wrap=True, xlsx_width=30),
                 RegisterColumn(t("col_commitment_category"), wrap=True),
                 RegisterColumn(t("col_source"), weight=1.5, wrap=True, xlsx_width=24),
-                RegisterColumn(t("col_due"), nobreak=True),
+                RegisterColumn(t("col_due"), nobreak=True, kind="date"),
                 RegisterColumn(t("col_status")),
             ],
             commitment_rows,
@@ -215,6 +225,7 @@ def organisation_documents(
     matrix: dict[str, Any],
     project_name: str,
     locale: str,
+    country: str | None = None,
 ) -> list[RegisterDocument]:
     """Role holders, governance bodies and the mandate matrix, one table each."""
 
@@ -264,7 +275,7 @@ def organisation_documents(
             ]
         )
     title = t("organisation_title")
-    common = {"project_name": project_name, "locale": locale}
+    common = {"project_name": project_name, "locale": locale, "country": country}
     return [
         _document(
             fw,

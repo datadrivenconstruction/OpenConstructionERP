@@ -14,7 +14,14 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from app.core.register_export import RegisterColumn, RegisterDocument, build_register_pdf, build_register_xlsx
+from app.core.regional_format import format_timestamp
+from app.core.register_export import (
+    RegisterColumn,
+    RegisterDocument,
+    build_register_pdf,
+    build_register_xlsx,
+    country_date_format,
+)
 from app.modules.engineering_brief.catalogue import label_of
 from app.modules.engineering_brief.messages import translate
 
@@ -31,7 +38,7 @@ def _label(catalogue: Any, finder: str, code: str, locale: str) -> str:
 
 
 def requirements_document(
-    rows: list[dict[str, Any]], *, catalogue: Any, project_name: str, locale: str
+    rows: list[dict[str, Any]], *, catalogue: Any, project_name: str, locale: str, country: str | None = None
 ) -> RegisterDocument:
     body = [
         [
@@ -64,10 +71,14 @@ def requirements_document(
         RegisterColumn(_t("col_origin", locale), wrap=True, xlsx_width=24),
         RegisterColumn(_t("col_answered_by", locale), nobreak=True),
     ]
-    return _doc(_t("requirements_title", locale), columns, body, [(_t("project", locale), project_name)], locale)
+    return _doc(
+        _t("requirements_title", locale), columns, body, [(_t("project", locale), project_name)], locale, country
+    )
 
 
-def concept_document(rows: list[dict[str, Any]], *, catalogue: Any, project_name: str, locale: str) -> RegisterDocument:
+def concept_document(
+    rows: list[dict[str, Any]], *, catalogue: Any, project_name: str, locale: str, country: str | None = None
+) -> RegisterDocument:
     body = [
         [
             c["code"],
@@ -85,11 +96,11 @@ def concept_document(rows: list[dict[str, Any]], *, catalogue: Any, project_name
         RegisterColumn(_t("col_decision", locale), weight=3, wrap=True, xlsx_width=50),
         RegisterColumn(_t("col_status", locale)),
     ]
-    return _doc(_t("concept_title", locale), columns, body, [(_t("project", locale), project_name)], locale)
+    return _doc(_t("concept_title", locale), columns, body, [(_t("project", locale), project_name)], locale, country)
 
 
 def programme_document(
-    rows: list[dict[str, Any]], *, catalogue: Any, project_name: str, locale: str
+    rows: list[dict[str, Any]], *, catalogue: Any, project_name: str, locale: str, country: str | None = None
 ) -> RegisterDocument:
     body = [
         [
@@ -110,11 +121,11 @@ def programme_document(
         RegisterColumn(_t("col_unit", locale), nobreak=True),
         RegisterColumn(_t("col_basis", locale), weight=2, wrap=True, xlsx_width=40),
     ]
-    return _doc(_t("programme_title", locale), columns, body, [(_t("project", locale), project_name)], locale)
+    return _doc(_t("programme_title", locale), columns, body, [(_t("project", locale), project_name)], locale, country)
 
 
 def schedule_document(
-    rows: list[dict[str, Any]], *, catalogue: Any, project_name: str, locale: str
+    rows: list[dict[str, Any]], *, catalogue: Any, project_name: str, locale: str, country: str | None = None
 ) -> RegisterDocument:
     by_id = {m["id"]: m for m in rows}
     body = [
@@ -138,11 +149,16 @@ def schedule_document(
         RegisterColumn(_t("col_successor", locale), nobreak=True),
         RegisterColumn(_t("col_gate", locale), wrap=True),
     ]
-    return _doc(_t("schedule_title", locale), columns, body, [(_t("project", locale), project_name)], locale)
+    return _doc(_t("schedule_title", locale), columns, body, [(_t("project", locale), project_name)], locale, country)
 
 
 def _doc(
-    title: str, columns: list[RegisterColumn], rows: list[list[Any]], details: list[tuple[str, Any]], locale: str
+    title: str,
+    columns: list[RegisterColumn],
+    rows: list[list[Any]],
+    details: list[tuple[str, Any]],
+    locale: str,
+    country: str | None = None,
 ) -> RegisterDocument:
     return RegisterDocument(
         title=title,
@@ -150,7 +166,8 @@ def _doc(
         rows=rows,
         details=details,
         locale=locale,
-        generated=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        generated=format_timestamp(datetime.now(UTC), country),
+        date_format=country_date_format(country) or "%Y-%m-%d",
         empty_text=_t("empty", locale),
         sheet_title=title[:31],
     )
