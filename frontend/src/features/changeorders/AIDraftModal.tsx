@@ -14,7 +14,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Sparkles, AlertTriangle, Wand2 } from 'lucide-react';
+import { Sparkles, AlertTriangle } from 'lucide-react';
 import { Button, Badge } from '@/shared/ui';
 import { WideModal, WideModalSection, WideModalField } from '@/shared/ui/WideModal';
 import { apiPost } from '@/shared/lib/api';
@@ -140,7 +140,7 @@ export function AIDraftModal({
               disabled={!sourceText.trim() || draftMut.isPending}
               onClick={() => draftMut.mutate()}
             >
-              <Wand2 size={16} className="mr-1.5" />
+              <Sparkles size={16} className="mr-1.5" />
               {draftMut.isPending
                 ? t('changeorders.ai_generating', { defaultValue: 'Generating…' })
                 : t('changeorders.ai_generate', { defaultValue: 'Generate draft' })}

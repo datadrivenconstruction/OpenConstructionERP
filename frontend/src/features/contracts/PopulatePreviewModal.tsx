@@ -30,7 +30,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Loader2, Download, AlertTriangle, Info, RotateCcw } from 'lucide-react';
+import { Loader2, ListPlus, AlertTriangle, Info, RotateCcw } from 'lucide-react';
 
 import { Button } from '@/shared/ui';
 import {
@@ -316,7 +316,7 @@ export function PopulatePreviewModal({
             onClick={() => commitMut.mutate()}
             loading={commitMut.isPending}
             disabled={selectedRows.length === 0 || previewQ.isLoading || anyInvalid}
-            icon={commitMut.isPending ? <Loader2 size={14} /> : <Download size={14} />}
+            icon={commitMut.isPending ? <Loader2 size={14} /> : <ListPlus size={14} />}
           >
             {t('contracts.populate_commit', { defaultValue: 'Commit lines' })}
           </Button>

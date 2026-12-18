@@ -26,7 +26,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
-import { Banknote, Check, FileCheck2, Plus, Undo2 } from 'lucide-react';
+import { Vault, Check, FileCheck2, Plus, Undo2 } from 'lucide-react';
 
 import { Badge, Button } from '@/shared/ui';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
@@ -339,7 +339,7 @@ export function RetentionReleasePanel({
     <div className="rounded-lg border border-border-light">
       <header className="flex items-center justify-between gap-2 border-b border-border-light px-4 py-2.5">
         <div className="flex items-center gap-2">
-          <Banknote size={16} className="text-content-tertiary" />
+          <Vault size={16} className="text-content-tertiary" aria-hidden />
           <span className="oe-overline">
             {t('contracts.retention_ledger', { defaultValue: 'Retention ledger' })}
           </span>

@@ -23,9 +23,10 @@ import {
   Send,
   CheckCircle2,
   XCircle,
-  DollarSign,
-  Download,
+  Banknote,
+  ListPlus,
 } from 'lucide-react';
+import { STATUS_ICON } from '@/shared/ui/icons/conceptIcons';
 
 import {
   Button,
@@ -288,7 +289,7 @@ export function ProgressClaimDetailPage() {
                 defaultValue: 'Progress claim {{number}}',
               })}
             </span>
-            <Badge variant={CLAIM_STATUS_VARIANT[claim.status]} dot>
+            <Badge variant={CLAIM_STATUS_VARIANT[claim.status]} dot icon={STATUS_ICON[claim.status]}>
               {claimStatusLabel(t, claim.status)}
             </Badge>
             <span data-testid="claim-period">
@@ -302,7 +303,7 @@ export function ProgressClaimDetailPage() {
           {linesEditable && (
             <Button
               variant="primary"
-              icon={<Download size={14} />}
+              icon={<ListPlus size={14} />}
               onClick={() => setPopulateOpen(true)}
               data-testid="populate-button"
             >
@@ -353,7 +354,7 @@ export function ProgressClaimDetailPage() {
           {claim.status === 'certified' && canManageClaim && (
             <Button
               variant="primary"
-              icon={<DollarSign size={14} />}
+              icon={<Banknote size={14} />}
               onClick={() => paid.mutate()}
               loading={paid.isPending}
             >
