@@ -192,6 +192,11 @@ async def test_a_search_names_currency_region_source_and_build_up(env) -> None:
     [cite] = out["data"]["citations"]
     assert cite["deep_link"] == f"/costs?q={TAG}-WALL&region=DE_BERLIN" and "215.00 EUR/m3" in cite["quote"]
 
+    # A region without a price base: the rates found elsewhere come with their own region, said plainly.
+    other = await handle_search_cwicr_database(env.s, {"query": f"reinforced wall {TAG}", "region": "DACH"}, str(USER))
+    assert {i["region"] for i in other["data"]["items"]} == {"DE_BERLIN", "USA_USD"}
+    assert "none of them in DACH" in other["summary"]
+
 
 # ── the position copilot's edits ────────────────────────────────────────────
 

@@ -389,7 +389,7 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 },
                 "region": {
                     "type": "string",
-                    "description": "Optional region filter (e.g. 'DE_BERLIN', 'UK_LONDON')",
+                    "description": "Optional region filter (e.g. 'DE_BERLIN', 'UK_GBP')",
                 },
                 "unit": {
                     "type": "string",
@@ -986,10 +986,16 @@ async def handle_search_cwicr_database(session: AsyncSession, args: dict[str, An
         unit = _parse_str(args.get("unit"), "unit", max_length=20) or None
         async with session.begin_nested():
             items = await find_rates(session, user_id, query, region=region, unit=unit)
+            elsewhere = not items and region is not None
+            if elsewhere:
+                # A project region ("DACH") is not always a price base: say so rather than answer "nothing".
+                items = await find_rates(session, user_id, query, unit=unit)
     except Exception as exc:
         logger.exception("handle_search_cwicr_database failed")
         return {"renderer": "error", "data": {"error": str(exc)}, "summary": f"Error: {exc}"}
     where = f" in {region}" if region else ""
+    if elsewhere and items:
+        where = f", none of them in {region}: the region of each rate is given"
     return {
         "renderer": "cost_items_table",
         "data": {

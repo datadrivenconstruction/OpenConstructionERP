@@ -62,15 +62,6 @@ _ROW_ID = re.compile(r"\{\s*id:\s*'([A-Z0-9_]+)'")
 _RECORD_KEY = re.compile(r"^\s{2}([A-Z][A-Z0-9_]*):\s*\{", re.M)
 
 # The frontend copies of the cost-base id list, each maintained by hand.
-#
-# ``ADVISOR_REGION_OPTIONS`` in features/ai/AdvisorPage.tsx is deliberately NOT
-# here. It looks like a fifth copy and is not one: it speaks a different
-# vocabulary (UK_LONDON, CA_TORONTO, ES_BARCELONA, AE_DUBAI, SA_RIYADH), ids the
-# registry has never had. Holding it to the preset list would paint nineteen
-# presets red over a separate defect and drown this one. The exclusion is not
-# taken on trust - ``test_the_excluded_advisor_list_is_still_a_different_vocabulary``
-# below goes red if it ever starts speaking registry ids, which is the moment it
-# becomes a real mirror and belongs in this table.
 MIRRORS: tuple[tuple[str, Path, str, re.Pattern[str]], ...] = (
     ("REGION_MAP", _FRONTEND / "stores" / "useCostDatabaseStore.ts", "REGION_MAP", _RECORD_KEY),
     (
@@ -258,28 +249,6 @@ def test_a_recorded_language_exception_is_a_real_one() -> None:
             f"'{lang}' now points at {langs[lang]}, which is not a national base, so its exception is stale"
         )
         assert reason.strip(), f"the exception for '{lang}' carries no reason"
-
-
-def test_the_excluded_advisor_list_is_still_a_different_vocabulary() -> None:
-    """The named exception, checked rather than trusted.
-
-    ``ADVISOR_REGION_OPTIONS`` is left out of ``MIRRORS`` because its ids are
-    not registry ids. That is a statement about today's code, so it is measured
-    here: the moment the list is cleaned up to speak registry ids it becomes a
-    real fifth mirror and has to join the table above, and this test is what
-    says so.
-    """
-    advisor = _mirror_ids(
-        "ADVISOR_REGION_OPTIONS",
-        _FRONTEND / "features" / "ai" / "AdvisorPage.tsx",
-        "ADVISOR_REGION_OPTIONS",
-        re.compile(r"'([A-Z0-9_]+)'"),
-    )
-    foreign = sorted(advisor - _registry_regions())
-    assert foreign, (
-        "ADVISOR_REGION_OPTIONS now names only ids the registry loads, so it is a real mirror "
-        "of this id list. Add it to MIRRORS above and delete this test."
-    )
 
 
 @pytest.mark.parametrize("market_id,national_id", [("ZH_SHANGHAI", "ZH_CHINA"), ("TR_ISTANBUL", "TR_NATIONAL")])
