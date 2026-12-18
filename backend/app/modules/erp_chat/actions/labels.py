@@ -363,6 +363,10 @@ ERRORS: dict[str, str] = {
         "click its two ends with the Scale tool."
     ),
     "page_out_of_range": "That page does not exist in the document.",
+    "draw_needs_scale": (
+        "This page has no calibrated scale, so a length or area drawn on it would be a guess. Calibrate the page "
+        "with the Scale tool, then accept again."
+    ),
     "markup_not_found": "That markup no longer exists.",
     "order_not_found": "That change order no longer exists.",
     "order_not_draft": "Only a change order that is still a draft can be undone.",

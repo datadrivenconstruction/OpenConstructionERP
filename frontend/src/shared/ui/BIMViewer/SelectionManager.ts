@@ -31,6 +31,7 @@ import {
   type Pt,
   type Rect,
 } from './boxSelect';
+import { pointInPolygon } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
 
 export interface SelectionCallbacks {
   onElementSelect?: (elementId: string | null) => void;
@@ -319,6 +320,28 @@ export class SelectionManager {
       candidates.push({ id, screen: screenRectOf(corners, viewport) });
     }
     return pickInBox(candidates, box, mode);
+  }
+
+  /**
+   * Visible elements whose screen centre lies inside a drawn outline (canvas px,
+   * rectangle corners or a lasso). The centre decides, so a long slab behind a
+   * small room does not join the room's selection.
+   */
+  pickIdsInOutline(outline: Pt[]): string[] {
+    const camera = this.sceneManager.camera;
+    camera.updateMatrixWorld();
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    const v = new THREE.Vector3();
+    const out: string[] = [];
+    for (const id of this.elementManager.getVisibleElementIds()) {
+      const bounds = this.elementManager.getElementBounds(id);
+      if (!bounds) continue;
+      bounds.getCenter(v).project(camera);
+      if (v.z < -1 || v.z > 1) continue;
+      if (pointInPolygon({ x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h }, outline)) out.push(id);
+    }
+    return out;
   }
 
   private getMouseCoords(e: MouseEvent): THREE.Vector2 {

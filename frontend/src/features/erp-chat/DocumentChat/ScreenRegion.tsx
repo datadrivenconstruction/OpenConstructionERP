@@ -30,7 +30,52 @@ function isHidden(el: Element): boolean {
   return cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0';
 }
 
-/** Every visible canvas that overlaps the rect, drawn into one image of the rect's size. */
+/** Smallest side of an image worth sending; icons and avatars are not documents. */
+const MIN_IMAGE_SIDE = 48;
+
+/**
+ * Where an image's pixels land on the page and which part of them lies in the
+ * rect. `object-fit: contain` letterboxes the picture inside its box, so the box
+ * is first reduced to the drawn picture.
+ */
+export function imageSlice(
+  box: { left: number; top: number; width: number; height: number },
+  natural: { w: number; h: number },
+  contain: boolean,
+  rect: ViewportRect,
+): { sx: number; sy: number; sw: number; sh: number; x0: number; y0: number; x1: number; y1: number } | null {
+  if (!(natural.w > 0 && natural.h > 0 && box.width > 0 && box.height > 0)) return null;
+  let { left, top, width, height } = box;
+  if (contain) {
+    const k = Math.min(width / natural.w, height / natural.h);
+    left += (width - natural.w * k) / 2;
+    top += (height - natural.h * k) / 2;
+    width = natural.w * k;
+    height = natural.h * k;
+  }
+  const x0 = Math.max(rect.x0, left);
+  const y0 = Math.max(rect.y0, top);
+  const x1 = Math.min(rect.x1, left + width);
+  const y1 = Math.min(rect.y1, top + height);
+  if (x1 <= x0 || y1 <= y0) return null;
+  const kx = natural.w / width;
+  const ky = natural.h / height;
+  return { sx: (x0 - left) * kx, sy: (y0 - top) * ky, sw: (x1 - x0) * kx, sh: (y1 - y0) * ky, x0, y0, x1, y1 };
+}
+
+/** A foreign image would taint the capture and lose all of it, so only own-origin, blob and data images join. */
+function isReadable(img: HTMLImageElement): boolean {
+  const src = img.currentSrc || img.src;
+  if (!src) return false;
+  if (/^(blob|data):/.test(src)) return true;
+  try {
+    return new URL(src, window.location.href).origin === window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+/** Every visible canvas or image that overlaps the rect, drawn into one image of the rect's size. */
 export function captureCanvases(rect: ViewportRect): { dataUrl: string; mime: 'image/png' | 'image/jpeg' } | null {
   const w = rect.x1 - rect.x0;
   const h = rect.y1 - rect.y0;
@@ -70,6 +115,30 @@ export function captureCanvases(rect: ViewportRect): { dataUrl: string; mime: 'i
       drawn += 1;
     } catch {
       // A tainted canvas cannot be read; the text still goes along.
+    }
+  }
+  for (const img of Array.from(document.querySelectorAll('img'))) {
+    if (isHidden(img) || img.closest('[data-chat-region-ignore]') || !img.complete || !isReadable(img)) continue;
+    const r = img.getBoundingClientRect();
+    if (Math.min(r.width, r.height) < MIN_IMAGE_SIDE) continue;
+    const fit = window.getComputedStyle(img).objectFit;
+    const part = imageSlice(r, { w: img.naturalWidth, h: img.naturalHeight }, fit === 'contain' || fit === 'scale-down', rect);
+    if (!part) continue;
+    try {
+      ctx.drawImage(
+        img,
+        part.sx,
+        part.sy,
+        part.sw,
+        part.sh,
+        (part.x0 - rect.x0) * k,
+        (part.y0 - rect.y0) * k,
+        (part.x1 - part.x0) * k,
+        (part.y1 - part.y0) * k,
+      );
+      drawn += 1;
+    } catch {
+      // An image that failed to decode is left out.
     }
   }
   if (drawn === 0) return null;
