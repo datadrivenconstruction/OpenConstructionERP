@@ -45,6 +45,17 @@ describe('open message', () => {
     expect(openMessage({ ...base, ai: false, aiModel: 'x' }).ai).toEqual({ available: false, chat: true });
   });
 
+  it('offers the ERP topics it answers, and Create revision only where the page offers it', () => {
+    const base = { project: { id: PID, name: 'Haus' }, brief: null, revisions: [], locale: 'en', theme: 'light' as const,
+      draft: null, canAccept: false, ai: true };
+    const edit = openMessage({ ...base, mode: 'edit', canEdit: true, erpRead: ['estimate', 'rules', 'revision'] });
+    expect(edit.erp).toEqual({ read: ['estimate', 'rules', 'revision'], create_revision: true });
+    expect(checkMessage(edit, 'host')).toEqual([]);
+    expect(openMessage({ ...base, mode: 'view', canEdit: true, erpRead: ['rules'] }).erp).toEqual({ read: ['rules'], create_revision: false });
+    expect(openMessage({ ...base, mode: 'edit', canEdit: false, erpRead: [] }).erp).toEqual({ read: [], create_revision: false });
+    expect(openMessage({ ...base, mode: 'edit', canEdit: true, erpRead: null }).erp).toBeUndefined();
+  });
+
   it('without the edit right the editor opens for viewing, whatever the device', () => {
     const msg = openMessage({ project: { id: PID, name: 'Haus' }, brief: null, revisions: [], locale: 'en', theme: 'light',
       draft: null, mode: 'edit', canEdit: false, canAccept: false, ai: false });

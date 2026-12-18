@@ -1,6 +1,6 @@
 // Design module (ERP side of the design editor link).
 /** Pure parts of the editor workspace: the open message, the side panel's estimate lines, the AI draft the person confirmed. */
-import type { OpenMsg, SelectedElement } from '../bridge/protocol';
+import type { ErpTopic, OpenMsg, SelectedElement } from '../bridge/protocol';
 import type { DraftLine, DraftView } from '../draftApi';
 import type { RevisionView } from './revisions';
 import { isImported } from './revisions';
@@ -40,6 +40,8 @@ export function openMessage(o: {
   ai: boolean;
   /** Display name of the model the ERP runs the editor's chat with. */
   aiModel?: string | null;
+  /** Topics the ERP answers to erp_query (null: an ERP that could not say, so the chat asks nothing). */
+  erpRead?: ErpTopic[] | null;
 }): OpenMsg {
   const tip = chainTip(o.revisions);
   const files = ((tip?.manifest as { files?: ManifestFile[] } | undefined)?.files ?? []).map((f) => ({
@@ -59,6 +61,8 @@ export function openMessage(o: {
     permissions: { can_edit: o.canEdit, can_accept: o.canAccept },
     ai: { available: o.ai, chat: true, ...(o.ai && o.aiModel ? { model: o.aiModel.slice(0, 200) } : {}) },
     ui: { title_bar: false },
+    // the chat's Create revision is offered only where this page's own button is
+    ...(o.erpRead ? { erp: { read: o.erpRead.slice(0, 3), create_revision: o.canEdit && o.mode === 'edit' } } : {}),
   };
 }
 

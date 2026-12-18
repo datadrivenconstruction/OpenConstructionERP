@@ -6,7 +6,7 @@
 import {
   AI_WIRE, BRIDGE_VERSION, DRAFT_FILE, checkMessage, sha256Hex, toBytes,
   type AiErrorKind, type AiReply, type BridgeError, type EditorMsg, type ErrorCode, type HostMsg, type DraftRef, type OpenMsg, type SelectedElement,
-  type HostCommand, type UndoState,
+  type HostCommand, type UndoState, type ErpAnswer, type ErpTopic,
 } from './protocol';
 
 export interface Port {
@@ -84,6 +84,12 @@ export interface HostHandlers {
   state(state: BridgeState): void;
   /** Undo and redo availability, sent only by an editor whose title row the ERP bar carries. */
   undo?(state: UndoState): void;
+  /** erp_query: the ERP's own figures for the topics open.erp.read offers; read-only. */
+  erp?(query: { topics: ErpTopic[]; draft_revision_id?: string }): Promise<ErpAnswer>;
+  /** The chat's "Create revision": the page's own revision step for the stored draft. */
+  createRevision?(draftRevisionId: string | undefined): void;
+  /** The chat's "Set up in ERP" while no AI is configured: the page opens its AI settings. */
+  aiSetup?(): void;
 }
 
 export type BridgeState =
@@ -226,6 +232,23 @@ export function connectBridge(port: Port, h: HostHandlers, opts: { readyTimeoutM
     }
   };
 
+  const onErpQuery = async (m: Extract<EditorMsg, { type: 'erp_query' }>) => {
+    const offered = new Set(opened?.erp?.read ?? []);
+    const topics = m.topics.filter((x) => offered.has(x));
+    try {
+      if (!h.erp || !topics.length) throw new BridgeFailure({ code: 'unavailable', message: 'the ERP offers none of these topics' });
+      const a = await h.erp({ topics, ...(m.draft_revision_id ? { draft_revision_id: m.draft_revision_id } : {}) });
+      // only what was asked and offered travels back, whatever the handler returned
+      const answer: ErpAnswer = {};
+      if (topics.includes('estimate') && a.estimate) answer.estimate = a.estimate;
+      if (topics.includes('rules') && a.rules) answer.rules = a.rules;
+      if (topics.includes('revision') && a.revision) answer.revision = a.revision;
+      send({ bridge: 1, type: 'erp_result', request_id: m.request_id, ok: true, ...answer });
+    } catch (e) {
+      send({ bridge: 1, type: 'erp_result', request_id: m.request_id, ok: false, error: bridgeError(e) });
+    }
+  };
+
   const stop = port.listen((raw) => {
     if (closed || checkMessage(raw, 'editor').length) return; // not ours or malformed: never acted on
     const m = raw as EditorMsg;
@@ -237,6 +260,12 @@ export function connectBridge(port: Port, h: HostHandlers, opts: { readyTimeoutM
     else if (m.type === 'select') h.select(m.elements);
     else if (m.type === 'dirty') h.dirty(m.dirty);
     else if (m.type === 'state') h.undo?.({ undo: m.undo, redo: m.redo });
+    else if (m.type === 'erp_query') void onErpQuery(m);
+    else if (m.type === 'create_revision') {
+      if (opened?.erp?.create_revision && opened.mode === 'edit' && opened.permissions.can_edit) h.createRevision?.(m.draft_revision_id);
+    } else if (m.type === 'ai_setup') {
+      if (!opened?.ai.available) h.aiSetup?.();
+    }
   });
 
   return {

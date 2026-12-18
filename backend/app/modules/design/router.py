@@ -942,3 +942,7 @@ validation_api.register(router)
 from . import editor_api  # noqa: E402
 
 editor_api.register(router)
+
+from . import editor_erp  # noqa: E402
+
+editor_erp.register(router)

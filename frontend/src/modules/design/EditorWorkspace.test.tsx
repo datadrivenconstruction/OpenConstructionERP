@@ -26,6 +26,7 @@ const api = vi.hoisted(() => ({
   draft: null as unknown,
   saveDraft: vi.fn(),
   makeRevision: vi.fn(),
+  queryEditorErp: vi.fn(async () => ({ revision: { number: 2, status: 'published', approval: 'accepted' } })),
   payload: { kind: 'engine', version: 'ddc_web', assets: [{ url: 'x', bytes: 635678 }] } as unknown,
   revs: [] as unknown[],
   demo: false,
@@ -75,6 +76,8 @@ vi.mock('./draftApi', () => ({
   fetchAiChoice: vi.fn(async () => ({ same_as_erp: true, preferred_model: null, model: null })),
   putAiChoice: vi.fn(),
   putRights: vi.fn(),
+  fetchEditorErp: vi.fn(async () => ({ read: ['revision'] })),
+  queryEditorErp: api.queryEditorErp,
 }));
 vi.mock('@/shared/lib/useDemoModules', () => ({ useDemoServer: () => api.demo }));
 vi.mock('@/shared/ui/BIMViewer', () => ({ BIMViewer: () => <div data-testid="viewer" /> }));
@@ -274,7 +277,8 @@ describe('editor workspace (browser editor over the bridge)', () => {
     const emit = (data: unknown) => act(() => { window.dispatchEvent(new MessageEvent('message', { data, source: frame.contentWindow })); });
     emit({ bridge: 1, type: 'ready', versions: [1], editor: { name: 'editor', version: '0.4.0' } });
     await waitFor(() => expect(toHost).toHaveLength(1));
-    expect(toHost[0]).toMatchObject({ type: 'open', mode: 'edit', draft: null, permissions: { can_edit: true, can_accept: true } });
+    expect(toHost[0]).toMatchObject({ type: 'open', mode: 'edit', draft: null, permissions: { can_edit: true, can_accept: true },
+      erp: { read: ['revision'], create_revision: true } });
     await waitFor(() => expect(screen.queryByTestId('editor-starting')).toBeNull());
     expect((screen.getByTestId('create-revision') as HTMLButtonElement).disabled).toBe(true); // nothing to make yet
 
@@ -291,8 +295,15 @@ describe('editor workspace (browser editor over the bridge)', () => {
     await user.keyboard('{Escape}');
     expect(screen.getByTestId('selection-panel').textContent).toContain(EN['design.workspace.side.none']!);
 
-    await user.click(screen.getByTestId('create-revision'));
+    // the chat reads the ERP, then its Create revision runs the same step as the button
+    emit({ bridge: 1, type: 'erp_query', request_id: 'q1', topics: ['revision', 'estimate'] });
+    await waitFor(() => expect(toHost.some((m) => (m as { type: string }).type === 'erp_result')).toBe(true));
+    expect(api.queryEditorErp).toHaveBeenCalledWith('p1', { topics: ['revision'], locale: 'en' });
+    expect(toHost.find((m) => (m as { type: string }).type === 'erp_result')).toEqual({ bridge: 1, type: 'erp_result',
+      request_id: 'q1', ok: true, revision: { number: 2, status: 'published', approval: 'accepted' } });
+    emit({ bridge: 1, type: 'create_revision', draft_revision_id: DRAFT.revision_id });
     expect((await screen.findByTestId('revision-created')).textContent).toContain('Revision 3 created');
+    expect(api.makeRevision).toHaveBeenCalledTimes(1);
     expect(api.makeRevision).toHaveBeenCalledWith('p1');
     await waitFor(() => expect(toHost.filter((m) => (m as { type: string }).type === 'open')).toHaveLength(2)); // the editor reopens
   });

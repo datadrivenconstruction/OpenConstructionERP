@@ -35,7 +35,22 @@ export interface OpenMsg {
   ai: { available: boolean; chat?: boolean; model?: string };
   /** title_bar false: the ERP bar carries the editor's title row (undo, redo, import, search, settings, help). */
   ui?: { title_bar?: boolean };
+  /** What the ERP answers beside the chat: erp_query topics, and its revision step on create_revision. */
+  erp?: { read?: ErpTopic[]; create_revision?: boolean };
 }
+
+/** Topics of erp_query; the host lists in open.erp.read only those it answers truthfully. */
+export const ERP_TOPICS = ['estimate', 'rules', 'revision'] as const;
+export type ErpTopic = typeof ERP_TOPICS[number];
+export interface ErpEstimatePosition {
+  code?: string; name: string; unit?: string; qty?: number; rate?: number | null; amount: number; elements?: string[];
+}
+export interface ErpEstimate {
+  currency?: string; total: number; truncated?: boolean; draft_revision_id?: string; positions?: ErpEstimatePosition[];
+}
+export interface ErpRuleFinding { id?: string; title: string; severity?: string; status?: string; elements?: string[] }
+export interface ErpRevisionState { number?: number | null; status?: string; approval?: string }
+export interface ErpAnswer { estimate?: ErpEstimate; rules?: ErpRuleFinding[]; revision?: ErpRevisionState }
 
 /** Title-row commands the ERP bar may send; the editor runs nothing else. */
 export const HOST_COMMANDS = ['edit.undo', 'edit.redo', 'file.import', 'app.palette', 'mgr.settings', 'app.help'] as const;
@@ -57,7 +72,10 @@ export type EditorMsg =
   | { bridge: 1; type: 'ai_request'; request_id: string; action: 'chat' | 'models'; request?: Record<string, unknown> }
   | { bridge: 1; type: 'read_file'; request_id: string; path: string }
   | { bridge: 1; type: 'state'; undo: boolean; redo: boolean }
-  | { bridge: 1; type: 'select'; elements: SelectedElement[] };
+  | { bridge: 1; type: 'select'; elements: SelectedElement[] }
+  | { bridge: 1; type: 'erp_query'; request_id: string; topics: ErpTopic[]; draft_revision_id?: string }
+  | { bridge: 1; type: 'create_revision'; draft_revision_id?: string }
+  | { bridge: 1; type: 'ai_setup' };
 
 export type HostMsg =
   | OpenMsg
@@ -69,10 +87,13 @@ export type HostMsg =
       reply?: Record<string, unknown> }
   | { bridge: 1; type: 'file'; request_id: string; ok: boolean; bytes?: Binary; error?: BridgeError }
   | { bridge: 1; type: 'command'; id: HostCommand }
-  | { bridge: 1; type: 'select'; elements: SelectedElement[] };
+  | { bridge: 1; type: 'select'; elements: SelectedElement[] }
+  | ({ bridge: 1; type: 'erp_result'; request_id: string; ok: boolean; error?: BridgeError } & ErpAnswer);
 
-const FROM_EDITOR = new Set(['ready', 'dirty', 'save', 'ai_request', 'read_file', 'select', 'state']);
-const FROM_HOST = new Set(['open', 'refused', 'settings', 'save_result', 'ai_result', 'file', 'select', 'command']);
+const FROM_EDITOR = new Set(['ready', 'dirty', 'save', 'ai_request', 'read_file', 'select', 'state', 'erp_query',
+  'create_revision', 'ai_setup']);
+const FROM_HOST = new Set(['open', 'refused', 'settings', 'save_result', 'ai_result', 'file', 'select', 'command',
+  'erp_result']);
 const BINARY = new Set(['package', 'bytes']);
 
 /** Binary members are not JSON: check them here, then the rest against the schema with a placeholder. */

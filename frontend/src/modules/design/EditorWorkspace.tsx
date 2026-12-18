@@ -7,7 +7,7 @@
  * editor's intake). Editing needs a desktop browser and the project's edit right; otherwise look and select.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Check, CircleHelp, CloudOff, FileInput, FolderOpen, GitCommitVertical, Loader2, Monitor, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Redo2, Search, SlidersHorizontal, Undo2 } from 'lucide-react';
@@ -24,7 +24,7 @@ import { readConsent, type Payload } from './data/webEditor';
 import { currentPayload, forgetPayload, startBackgroundLoad, usePayloadGeneration } from './editorPayload';
 import { busy, fetchLocalWebEditorStatus, WEB_EDITOR_LOCAL_KEY } from './webEditorApi';
 import { statusLine } from './WebEditorPanel';
-import { designAiChat, fetchAiChoice, fetchDraft, fetchRights, makeRevision, readDraftPackage, readRevisionFile, saveDraft, type DesignRights, type DraftView } from './draftApi';
+import { designAiChat, fetchAiChoice, fetchDraft, fetchEditorErp, fetchRights, makeRevision, queryEditorErp, readDraftPackage, readRevisionFile, saveDraft, type DesignRights, type DraftView } from './draftApi';
 import type { RevisionView } from './data/revisions';
 import { ACTIVE, ModelForm, useModelEditor } from './ModelPanel';
 import { ModelPreview } from './ModelPreview';
@@ -303,7 +303,13 @@ function Workspace({ projectId }: { projectId: string }) {
           <EditorCanvas projectId={projectId} payload={payload} locale={i18n.language} mode={mode} rights={rights.data}
             starting={bridge?.status !== 'open'}
             onLink={(l) => { link.current = l; if (!l) setUndo(null); }} onState={setBridge} onUndo={setUndo} onSelect={select} onDirty={setDirty}
-            onDraft={(d) => setDraftState(d)} selection={selection} draft={draft.data ?? null} />
+            onDraft={(d) => setDraftState(d)} selection={selection} draft={draft.data ?? null}
+            onCreateRevision={() => {
+              // the chat's Create revision is the same step as the button above, under the same conditions
+              if (mode !== 'edit' || !draft.data || make.isPending || draftState.status === 'saving') return;
+              setCreated(null);
+              make.mutate();
+            }} />
         </>
       ) : (
         <EngineMode projectId={projectId} header={header} banners={banners} selection={selection} onSelect={select}
@@ -469,15 +475,20 @@ function writeSideOpen(open: boolean) {
   try { globalThis.localStorage?.setItem(SIDE_KEY, open ? '1' : '0'); } catch { /* storage blocked */ }
 }
 
-function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLink, onState, onUndo, onSelect, onDirty, onDraft, selection, draft }: {
+function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLink, onState, onUndo, onSelect, onDirty, onDraft, selection, draft, onCreateRevision }: {
   projectId: string; payload: Extract<Payload, { kind: 'editor' }>; locale: string; mode: 'edit' | 'view';
   /** Until the editor answers: its engine (tens of MB the first time) is still loading. */
   starting: boolean;
   rights: DesignRights | undefined; onLink: (l: BridgeHost | null) => void;
   onState: (s: BridgeState) => void; onUndo: (s: UndoState) => void; onSelect: (s: SelectedElement[]) => void; onDirty: (d: boolean) => void;
   onDraft: (d: DraftState) => void; selection: SelectedElement[]; draft: DraftView | null;
+  onCreateRevision: () => void;
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  // the bridge lives as long as the bundle: it reaches the page's current step through this ref
+  const actions = useRef({ createRevision: onCreateRevision });
+  actions.current.createRevision = onCreateRevision;
   const qc = useQueryClient();
   const host = useRef<HTMLDivElement>(null);
   const [aiAsk, setAiAsk] = useState<{ text: string; resolve: (o: AiOutcome) => void } | null>(null);
@@ -492,10 +503,10 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
   live.current = { mode, rights, locale, label: tr(t, 'design.editor.title') };
 
   const open = useCallback(async () => {
-    const [project, revisions, doc, aiSettings, mine, choice] = await Promise.all([
+    const [project, revisions, doc, aiSettings, mine, choice, erp] = await Promise.all([
       qc.fetchQuery({ queryKey: ['projects', projectId], queryFn: () => projectsApi.get(projectId) }),
       fetchRevisions(projectId), fetchBrief(projectId), fetchAiSettings(), fetchDraft(projectId),
-      fetchAiChoice().catch(() => null),
+      fetchAiChoice().catch(() => null), fetchEditorErp(projectId).catch(() => null),
     ]);
     const p = project as { id: string; name: string };
     const { mode: md, rights: r, locale: lc } = live.current;
@@ -505,6 +516,7 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
       // a server-side key (environment) counts too: the server names the model it would use
       ai: aiConfigured(aiSettings) || !!choice?.model_in_use,
       aiModel: choice?.model_in_use ?? null,
+      erpRead: erp?.read ?? null,
     });
   }, [projectId, qc]);
 
@@ -558,6 +570,9 @@ function EditorCanvas({ projectId, payload, locale, mode, rights, starting, onLi
           dirty: onDirty,
           state: onState,
           undo: onUndo,
+          erp: (q) => queryEditorErp(projectId, { ...q, locale: live.current.locale }),
+          createRevision: () => actions.current.createRevision(),
+          aiSetup: () => navigate('/settings?tab=ai'),
         }));
       } catch (e) {
         onState({ status: 'failed', reason: e instanceof Error ? e.message : String(e) });
