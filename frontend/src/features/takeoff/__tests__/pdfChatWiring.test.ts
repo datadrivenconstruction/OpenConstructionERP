@@ -19,6 +19,8 @@ describe('pdfChatState', () => {
       pageCount: 5,
       isCalibrated: true,
       unit: 'm',
+      scaleLabel: '1:100',
+      displayUnits: 'metric',
       measurements: [
         { page: 2, type: 'area', linkedPositionId: 'p1' },
         { page: 2, type: 'distance' },
@@ -31,6 +33,8 @@ describe('pdfChatState', () => {
       page_count: 5,
       calibrated: true,
       unit: 'm',
+      scale: '1:100',
+      display_units: 'metric',
       measurements_total: 3,
       measurements_on_page: 2,
       measurements_linked_to_boq: 2,
@@ -42,7 +46,7 @@ describe('pdfChatState', () => {
 describe('PDF takeoff page opens the global chat', () => {
   it('binds the document and maps its AI Chat button to the dock', () => {
     expect(page).toMatch(/kind: 'pdf', id: documentId, page: currentPage, title: fileName \?\? undefined/);
-    expect(page).toMatch(/open=\{showChat\}\s*onOpenChange=\{setShowChat\}\s*getState=\{\(\) => pdfChatState\(/);
+    expect(page).toMatch(/open=\{showChat\}\s*onOpenChange=\{setShowChat\}\s*getState=\{\(\) =>\s*pdfChatState\(/);
     expect(page).toContain('data-testid="chat-toggle"');
     expect(page).not.toContain('floating={chatDock.floatChat}');
   });

@@ -74,6 +74,20 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+describe('SelectionManager area pick for the chat', () => {
+  it('takes the elements whose centre is inside the outline and keeps the selection as it was', () => {
+    const h = setup();
+    const rect = (x1: number) => [{ x: 0, y: 0 }, { x: x1, y: 0 }, { x: x1, y: 100 }, { x: 0, y: 100 }];
+    // w2 reaches into the first box, but its centre (50 px) does not.
+    expect(h.selection.pickIdsInOutline(rect(47))).toEqual(['w1']);
+    expect(h.selection.pickIdsInOutline(rect(60)).sort()).toEqual(['w1', 'w2']);
+    // A lasso around the right-hand wall only.
+    expect(h.selection.pickIdsInOutline([{ x: 60, y: 20 }, { x: 98, y: 50 }, { x: 60, y: 80 }])).toEqual(['w3']);
+    expect(h.selection.pickIdsInOutline(rect(3))).toEqual([]);
+    expect(h.selection.getSelectedIds()).toEqual([]);
+  });
+});
+
 describe('SelectionManager box select', () => {
   it('window (left to right) takes only fully enclosed elements', () => {
     const h = setup();
