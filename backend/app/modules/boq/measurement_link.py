@@ -351,7 +351,7 @@ class MeasurementLinkService:
         change = _decide(position.quantity, await factored_quantity(self.session, position, linked), plan.unit)
         if change.outcome != CHANGED:
             return change
-        if not force and await self._is_overridden(position):
+        if not force and await self._is_overridden(position, shapes):
             # The estimator typed their own figure after the last takeoff write:
             # keep it, the takeoff panel shows the difference with an update action.
             return QuantityChange(SKIPPED_OVERRIDDEN, change.old_quantity, change.new_quantity, change.unit)
@@ -373,16 +373,18 @@ class MeasurementLinkService:
         await self.session.flush()
         return change
 
-    async def _is_overridden(self, position: Position) -> bool:
+    async def _is_overridden(self, position: Position, shapes: list[Any]) -> bool:
         """True when the position quantity no longer equals the last figure the takeoff wrote.
 
-        No takeoff history at all means a legacy link: it follows, as before. On a
+        No takeoff history at all means a legacy link: a measurement link follows, as
+        before, while a drawing mark never wrote unasked and may sit beside a figure
+        typed by hand, so it waits for the explicit update. On a
         line in factor mode the net figures are compared, so a new factor is not
         mistaken for a quantity typed by hand.
         """
         last = await self._last_written(position)
         if last is None:
-            return False
+            return any(isinstance(shape, DrawingMark) for shape in shapes)
         if last.source == SOURCE_GROUP:
             return True
         if position.net_quantity is not None and last.note.startswith(_NET_NOTE):

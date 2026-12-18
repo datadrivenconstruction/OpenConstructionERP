@@ -11085,7 +11085,7 @@ export default function TakeoffViewerModule({
                                       'transition-all p-0.5 rounded',
                                       m.linkedPositionId
                                         ? 'text-semantic-success hover:text-semantic-success hover:bg-semantic-success-bg'
-                                        : 'text-semantic-error hover:text-semantic-error hover:bg-semantic-error-bg',
+                                        : 'text-content-tertiary hover:text-oe-blue-text hover:bg-oe-blue-subtle',
                                     )}
                                     aria-label={t('takeoff_viewer.link_to_boq', { defaultValue: 'Link to BOQ' })}
                                     title={
@@ -11164,11 +11164,11 @@ export default function TakeoffViewerModule({
                                   from also firing the row handler and toggling the pane. */}
                               {linkingMeasurementId === m.id && (
                                 <div
-                                  className="mt-1.5 rounded-lg border border-semantic-error/30 bg-semantic-error-bg p-2 animate-fade-in"
+                                  className="mt-1.5 rounded-lg border border-oe-blue/30 bg-oe-blue-subtle p-2 animate-fade-in"
                                   onClick={(e) => e.stopPropagation()}
                                 >
                                   <div className="flex items-center justify-between mb-1.5">
-                                    <span className="oe-overline text-semantic-error">
+                                    <span className="oe-overline text-oe-blue-text">
                                       {m.linkedPositionId
                                         ? t('takeoff_viewer.relink_title', { defaultValue: 'Linked - pick new or unlink' })
                                         : t('takeoff_viewer.link_to_boq_title', { defaultValue: 'Link to BOQ position' })}
@@ -11186,12 +11186,12 @@ export default function TakeoffViewerModule({
                                   {/* Transfer-preview banner — shows exactly what will
                                       be pushed to the picked position. Removes the "I
                                       hope I clicked the right thing" anxiety. */}
-                                  <div className="mb-1.5 flex items-center gap-1.5 rounded bg-semantic-error-bg border border-semantic-error/60 px-1.5 py-1 text-2xs">
-                                    <ArrowUpRight size={10} className="text-semantic-error shrink-0" />
+                                  <div className="mb-1.5 flex items-center gap-1.5 rounded bg-oe-blue-subtle border border-oe-blue/60 px-1.5 py-1 text-2xs">
+                                    <ArrowUpRight size={10} className="text-oe-blue-text shrink-0" />
                                     <span className="text-content-tertiary shrink-0">
                                       {t('takeoff.will_transfer', { defaultValue: 'Will transfer:' })}
                                     </span>
-                                    <span className="font-mono font-semibold text-semantic-error tabular-nums">
+                                    <span className="font-mono font-semibold text-oe-blue-text tabular-nums">
                                       {/* Issue #287: preview the quantity in the user's
                                           system so it matches the canvas readout. The
                                           value pushed to the position stays metric. */}
@@ -11203,7 +11203,7 @@ export default function TakeoffViewerModule({
                                         ) / 100
                                       ).toLocaleString(getIntlLocale())}
                                     </span>
-                                    <span className="font-mono text-semantic-error shrink-0">
+                                    <span className="font-mono text-oe-blue-text shrink-0">
                                       {displayUnitFor(effectiveUnit(m) || '', measurementSystem)}
                                     </span>
                                     {m.page && (
@@ -11281,8 +11281,8 @@ export default function TakeoffViewerModule({
                                       className={clsx(
                                         'flex-1 px-1.5 py-0.5 rounded font-medium transition-colors',
                                         linkPickerMode === 'pick'
-                                          ? 'bg-semantic-error text-white'
-                                          : 'bg-surface-primary text-content-secondary hover:bg-semantic-error-bg',
+                                          ? 'bg-oe-blue text-white'
+                                          : 'bg-surface-primary text-content-secondary hover:bg-oe-blue-subtle',
                                       )}
                                     >
                                       {t('takeoff.mode_pick', { defaultValue: 'Pick existing' })}
@@ -11294,8 +11294,8 @@ export default function TakeoffViewerModule({
                                       className={clsx(
                                         'flex-1 px-1.5 py-0.5 rounded font-medium transition-colors disabled:opacity-50',
                                         linkPickerMode === 'create'
-                                          ? 'bg-semantic-error text-white'
-                                          : 'bg-surface-primary text-content-secondary hover:bg-semantic-error-bg',
+                                          ? 'bg-oe-blue text-white'
+                                          : 'bg-surface-primary text-content-secondary hover:bg-oe-blue-subtle',
                                       )}
                                     >
                                       {t('takeoff.mode_create', { defaultValue: '+ Create new' })}
@@ -11309,7 +11309,7 @@ export default function TakeoffViewerModule({
                                       </p>
                                     ) : linkPositionsLoading ? (
                                       <div className="flex items-center gap-1.5 py-2">
-                                        <Loader2 size={12} className="animate-spin text-semantic-error" />
+                                        <Loader2 size={12} className="animate-spin text-oe-blue-text" />
                                         <span className="text-2xs text-content-tertiary">
                                           {t('common.loading', { defaultValue: 'Loading...' })}
                                         </span>
@@ -11351,7 +11351,7 @@ export default function TakeoffViewerModule({
                                                   type="button"
                                                   onClick={() => handleLinkToPosition(m.id, pos)}
                                                   disabled={linkingInProgress}
-                                                  className="w-full text-left px-2 py-1 rounded text-2xs hover:bg-semantic-error-bg transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                                                  className="w-full text-left px-2 py-1 rounded text-2xs hover:bg-oe-blue-subtle transition-colors flex items-center gap-1.5 disabled:opacity-50"
                                                   title={
                                                     dimensionMismatch
                                                       ? t('takeoff.dimension_mismatch_row_hint', {
@@ -11366,7 +11366,7 @@ export default function TakeoffViewerModule({
                                                           })
                                                   }
                                                 >
-                                                  <span className="font-mono text-semantic-error shrink-0">{pos.ordinal}</span>
+                                                  <span className="font-mono text-oe-blue-text shrink-0">{pos.ordinal}</span>
                                                   <span className="text-content-primary truncate flex-1">{pos.description}</span>
                                                   {/* Current qty badge — shows what's about to be replaced. */}
                                                   {currentQty > 0 && (
@@ -11475,7 +11475,7 @@ export default function TakeoffViewerModule({
                                         // An opening, or a suggestion nobody accepted yet, is
                                         // not a bill quantity (the server refuses both too).
                                         disabled={linkingInProgress || !linkPickerBoqId || Boolean(m.isDeduction) || Boolean(m.suggested)}
-                                        className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded text-2xs font-semibold bg-semantic-error text-white hover:bg-semantic-error disabled:opacity-50 transition-colors"
+                                        className="w-full flex items-center justify-center gap-1.5 px-2 py-1 rounded text-2xs font-semibold bg-oe-blue text-white hover:bg-oe-blue-hover disabled:opacity-50 transition-colors"
                                         data-testid="link-create-submit"
                                       >
                                         {linkingInProgress && <Loader2 size={10} className="animate-spin" />}

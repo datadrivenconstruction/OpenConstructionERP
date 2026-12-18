@@ -494,3 +494,15 @@ async def test_confirming_a_carried_copy_updates_the_line_at_once(session) -> No
     done = await confirm_carried(service, project_id, [str(copy.id)], user_id="u")
     assert (done["confirmed"], done["pushed"]) == (1, 0)
     assert await _quantity(session, line) == Decimal("15")
+
+
+async def test_a_mark_linked_before_the_history_existed_waits_for_the_explicit_update(session) -> None:
+    project_id = await _project(session)
+    line = await _line(session, project_id, "m", quantity="50")
+    drawing = await _drawing(session, project_id, "m")
+    mark = await _mark(session, drawing, "distance", 4, "m", line)
+    await DwgTakeoffService(session).update_annotation(mark.id, DwgAnnotationUpdate(measurement_value=6))
+    assert await _quantity(session, line) == Decimal("50")
+
+    await MeasurementLinkService(session).sync_position(line.id, force=True)
+    assert await _quantity(session, line) == Decimal("6")
