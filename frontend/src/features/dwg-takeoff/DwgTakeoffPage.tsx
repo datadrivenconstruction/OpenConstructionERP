@@ -2871,7 +2871,7 @@ export function DwgTakeoffPage() {
   const handlePickerProjectChange = useCallback(async (pid: string) => {
     setLinkPickerProjectId(pid);
     setLinkPickerBoqId('');
-    setLinkCreateSectionId(null);
+    setLinkPickerSectionId('');
     setLinkBoqPositions([]);
     await loadPickerBoqs(pid);
   }, [loadPickerBoqs]);
