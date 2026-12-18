@@ -23,13 +23,14 @@ describe('conversion stage helpers', () => {
     expect(stageFromServer('building_3d')).toBe('model3d');
     expect(stageFromServer('reading_elements')).toBe('table');
     expect(stageFromServer('reading_entities')).toBe('entities');
+    expect(stageFromServer('building_layers')).toBe('layers');
     expect(stageFromServer('converting')).toBe('convert');
     expect(stageFromServer(undefined)).toBe('convert');
   });
 
   it('ticks finished stages and marks one current', () => {
     expect(stageStates(BIM_STAGES, 'convert')).toEqual(['done', 'done', 'current', 'pending', 'pending']);
-    expect(stageStates(DWG_STAGES, 'upload')).toEqual(['current', 'pending', 'pending', 'pending']);
+    expect(stageStates(DWG_STAGES, 'upload')).toEqual(['current', 'pending', 'pending', 'pending', 'pending']);
   });
 
   it('reads the limit as plain minutes, 30 by default', () => {
