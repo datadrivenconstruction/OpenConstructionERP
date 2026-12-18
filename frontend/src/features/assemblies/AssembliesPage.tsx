@@ -23,11 +23,9 @@ import {
   Upload,
   Tag,
   Eye,
-  Share2,
   LayoutGrid,
   Table2,
   ArrowUpDown,
-  BarChart3,
   AlertCircle,
   CheckSquare,
   Square as SquareIcon,
@@ -444,7 +442,7 @@ export function AssembliesPage() {
             <Button
               variant="secondary"
               size="sm"
-              icon={<Upload size={14} />}
+              icon={<Download size={14} />}
               onClick={() => setShowExportMenu((p) => !p)}
             >
               {t('common.export')}
@@ -517,7 +515,7 @@ export function AssembliesPage() {
           <Button
             variant="secondary"
             size="sm"
-            icon={<Download size={14} />}
+            icon={<Upload size={14} />}
             disabledReason={editReason}
             onClick={() => setShowImportModal(true)}
           >
@@ -603,12 +601,10 @@ export function AssembliesPage() {
             }
           />
           <StatTile
-            icon={<BarChart3 size={14} />}
             label={t('assemblies.stat_components', { defaultValue: 'Total components' })}
             value={String(banner.totalComponents)}
           />
           <StatTile
-            icon={<BarChart3 size={14} />}
             label={
               banner.avgRateMixed && banner.avgRateCurrency
                 ? t('assemblies.stat_avg_rate_dominant', {
@@ -830,6 +826,7 @@ export function AssembliesPage() {
               onClick={() => setViewMode('grid')}
               aria-pressed={viewMode === 'grid'}
               title={t('assemblies.view_grid', { defaultValue: 'Card grid' })}
+              aria-label={t('assemblies.view_grid', { defaultValue: 'Card grid' })}
               className={`flex items-center justify-center px-2.5 rounded-sm transition-colors ${
                 viewMode === 'grid'
                   ? 'bg-oe-blue text-white shadow-sm'
@@ -843,6 +840,7 @@ export function AssembliesPage() {
               onClick={() => setViewMode('table')}
               aria-pressed={viewMode === 'table'}
               title={t('assemblies.view_table', { defaultValue: 'Compact table' })}
+              aria-label={t('assemblies.view_table', { defaultValue: 'Compact table' })}
               className={`flex items-center justify-center px-2.5 rounded-sm transition-colors ${
                 viewMode === 'table'
                   ? 'bg-oe-blue text-white shadow-sm'
@@ -871,7 +869,7 @@ export function AssembliesPage() {
             {t('common.clear', { defaultValue: 'Clear' })}
           </button>
           <span className="ml-auto flex flex-wrap items-center gap-1.5">
-            <Button variant="secondary" size="sm" icon={<Upload size={14} />} onClick={handleBulkExport}>
+            <Button variant="secondary" size="sm" icon={<Download size={14} />} onClick={handleBulkExport}>
               {t('assemblies.bulk_export', { defaultValue: 'Export selected' })}
             </Button>
             <Button variant="secondary" size="sm" icon={<Tag size={14} />} disabledReason={editReason} onClick={() => setShowBulkTag(true)}>
@@ -1102,7 +1100,7 @@ function StatTile({
   highlightTone = 'neutral',
   title,
 }: {
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   label: string;
   value: string;
   valueClassName?: string;
@@ -1939,7 +1937,7 @@ function AssemblyCard({
               onClick={() => { setMenuOpen(false); onExport(); }}
               className="flex w-full items-center gap-2 px-3 py-2 text-sm text-content-primary hover:bg-surface-secondary transition-colors"
             >
-              <Share2 size={14} /> {t('assemblies.export_json', { defaultValue: 'Export as JSON' })}
+              <Download size={14} /> {t('assemblies.export_json', { defaultValue: 'Export as JSON' })}
             </button>
             <button
               onClick={() => {
@@ -1949,7 +1947,7 @@ function AssemblyCard({
               }}
               className="flex w-full items-center gap-2 px-3 py-2 text-sm text-content-primary hover:bg-surface-secondary transition-colors"
             >
-              <Download size={14} /> {t('assemblies.copy_data', { defaultValue: 'Copy to Clipboard' })}
+              <Copy size={14} /> {t('assemblies.copy_data', { defaultValue: 'Copy to Clipboard' })}
             </button>
             <div className="h-px bg-border-light" />
             <button
@@ -2292,7 +2290,7 @@ function ImportAssemblyModal({
             onClick={handleImport}
             disabled={!jsonText.trim()}
             loading={importing}
-            icon={<Download size={16} />}
+            icon={<Upload size={16} />}
           >
             {t('assemblies.import_btn', { defaultValue: 'Import' })}
           </Button>
