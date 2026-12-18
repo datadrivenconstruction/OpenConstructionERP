@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { FolderInput, PenLine } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { useToastStore } from '@/stores/useToastStore';
 import { getErrorMessage } from '@/shared/lib/api';
@@ -34,7 +35,7 @@ export function ProposalLifecycle({ offer }: { offer: Offer }) {
       <div className="flex flex-wrap items-center gap-2">
         {offer.status === 'sent' && (
           <>
-            <Button size="sm" variant="secondary" onClick={() => sign.mutate(undefined, { onSuccess: (r) => setLink(r.link), onError: fail })}>
+            <Button size="sm" variant="secondary" icon={<PenLine size={14} aria-hidden />} onClick={() => sign.mutate(undefined, { onSuccess: (r) => setLink(r.link), onError: fail })}>
               {t('offers.proposal.request_signature', { defaultValue: 'Request e-signature' })}
             </Button>
             <Button size="sm" onClick={() => acceptSigned.mutate(undefined, { onError: fail })}>
@@ -48,7 +49,7 @@ export function ProposalLifecycle({ offer }: { offer: Offer }) {
           </Link>
         )}
         {accepted && (
-          <Button size="sm" onClick={() => handover.mutate(undefined, { onSuccess: setResult, onError: fail })}>
+          <Button size="sm" icon={<FolderInput size={14} aria-hidden />} onClick={() => handover.mutate(undefined, { onSuccess: setResult, onError: fail })}>
             {t('offers.proposal.handover', { defaultValue: 'Hand over to project' })}
           </Button>
         )}

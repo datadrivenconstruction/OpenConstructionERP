@@ -3,7 +3,8 @@ import { documentLocaleName } from '@/shared/lib/documentExport';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Download, FileText } from 'lucide-react';
+import { AlertTriangle, Download, FileBadge2, TriangleAlert } from 'lucide-react';
+import { STATUS_ICON } from '@/shared/ui/icons/conceptIcons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/shared/ui/Badge';
 import { Breadcrumb, EmptyState, PageHeader, Skeleton } from '@/shared/ui';
@@ -136,7 +137,7 @@ export function OfferPage() {
       <div className="space-y-5 animate-fade-in">
         <PageHeader srTitle={t('offers.page_title', { defaultValue: 'Customer offer' })} />
         <EmptyState
-          icon={<FileText size={40} />}
+          icon={<FileBadge2 size={20} />}
           title={t('offers.no_project', { defaultValue: 'Open the offer from an estimate.' })}
           action={
             boqId ? (
@@ -181,7 +182,7 @@ export function OfferPage() {
               {offer.number} · {t('offers.revision', { defaultValue: 'Rev' })} {offer.revision}
             </span>
             <span data-testid="offer-status" title={offer.status === 'draft' ? t('offers.status_draft_hint', { defaultValue: 'Draft: PDFs carry a DRAFT watermark until the offer is issued.' }) : undefined}>
-              <Badge variant={STATUS_VARIANT[offer.status]}>{t(`offers.status.${offer.status}`, { defaultValue: offer.status })}</Badge>
+              <Badge variant={STATUS_VARIANT[offer.status]} icon={STATUS_ICON[offer.status]}>{t(`offers.status.${offer.status}`, { defaultValue: offer.status })}</Badge>
             </span>
             {valQ.data && valQ.data.errors + valQ.data.warnings > 0 && (
               <span className="inline-flex items-center gap-1 text-semantic-warning">
@@ -259,7 +260,15 @@ export function OfferPage() {
           <nav className="flex flex-wrap gap-2 text-sm" aria-label={t('offers.sections', { defaultValue: 'Sections' })}>
             {SECTIONS.map((s) => (
               <a key={s} href={`#offer-${s}`} className="rounded-full border border-border-light px-3 py-1 hover:bg-surface-secondary">
-                {bySection(s).some((f) => f.severity === 'error') ? '! ' : ''}
+                {(() => {
+                  const firstError = bySection(s).find((f) => f.severity === 'error');
+                  return firstError ? (
+                    <>
+                      <TriangleAlert size={12} className="mr-1 inline text-semantic-error" aria-hidden />
+                      <span className="sr-only">{firstError.message}</span>
+                    </>
+                  ) : null;
+                })()}
                 {t(`offers.section.${s}`, { defaultValue: s })}
               </a>
             ))}
