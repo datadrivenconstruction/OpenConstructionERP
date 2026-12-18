@@ -56,7 +56,7 @@ import { apiGet, apiPost, apiPatch, getAuthToken, triggerDownload } from '@/shar
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
-import { BidComparisonChart } from './BidComparisonChart';
+import { BidComparisonChart, SectionComparisonChart } from './BidComparisonChart';
 import { BidderRadiusBar, BidderRowMeta, applyBidderSearch, useBidderFilter } from './BidderRadiusBar';
 import { getBidCarbon } from '@/features/carbon/lifecycleApi';
 import { kgToTonnes } from '@/features/carbon/lifecycle';
@@ -96,7 +96,7 @@ import { ExchangePanel } from './ExchangePanel';
 import { PriceRoundPanel } from './PriceRoundPanel';
 import { refreshBidViews } from './bidQueries';
 import { ComparisonSummary, SearchBox, SectionPicker, sectionLabel } from './ComparisonControls';
-import { cheapestBidIds, comparableBidIds, filterRows, scopeTotals, sectionOptions, sectionSubtotals } from './comparisonView';
+import { chartFigures, cheapestBidIds, comparableBidIds, filterRows, scopeTotals, sectionOptions, sectionSubtotals } from './comparisonView';
 import { PackageHeaderCard } from './PackageHeaderCard';
 import { AwardFollowUpPanel } from './AwardFollowUpPanel';
 import { BuyerPricesDialog } from './BuyerPricesDialog';
@@ -992,6 +992,32 @@ export function BidComparisonTable({
       : [{ id: '', ordinal: '', title: '', lines: visibleRows.length, rows: visibleRows.map((r) => r.row), totals: null }];
     return list.map((g) => ({ ...g, items: g.rows.map((row) => keyOf.get(row)!) }));
   }, [visibleRows, hasSections, comparison.bid_totals, currency]);
+  // Chart and cards read the same scope as the table.
+  const partial = scope.length < comparison.rows.length;
+  const chart = useMemo(
+    () => chartFigures(totals, comparison.bid_totals, comparison.budget_total, partial),
+    [totals, comparison.bid_totals, comparison.budget_total, partial],
+  );
+  // The section chart shows the ticked lines alone when some are ticked.
+  const chartSections = useMemo(
+    () => (hasSections ? sectionSubtotals(scope.map((r) => r.row), comparison.bid_totals, currency) : []),
+    [hasSections, scope, comparison.bid_totals, currency],
+  );
+  const coverage = partial
+    ? [
+        hasSections &&
+          t('tendering.compare.sections_some', {
+            defaultValue: 'Sections: {{n}} of {{total}}',
+            n: chartSections.length,
+            total: sectionList.length,
+          }),
+        t('tendering.compare.section_lines', { defaultValue: 'Lines: {{n}}', n: scope.length }),
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : undefined;
+  const linesBudget = comparison.budget_computed ?? comparison.budget_total;
+  const budgetDiffers = comparison.budget_override != null && Number(comparison.budget_override) !== Number(linesBudget);
   const comparable = useMemo(() => comparableBidIds(comparison.bid_totals), [comparison.bid_totals]);
   const allTicked = visibleRows.length > 0 && visibleRows.every((r) => ticked.has(r.key));
   const toggleTick = (key: string) => {
@@ -1101,6 +1127,26 @@ export function BidComparisonTable({
               })
         }
       />
+      {budgetDiffers && (
+        <p className="mb-3 text-xs text-content-secondary" data-testid="comparison-budget-override">
+          {t('tendering.compare.estimate_vs_budget', {
+            defaultValue:
+              'Budget entered by hand: {{entered}}, used for the TOTAL row and for whole bids. Our estimate, the sum of all bill lines: {{computed}}, used for lines, sections and selections.',
+            entered: formatCurrency(comparison.budget_override!, currency),
+            computed: formatCurrency(linesBudget, currency),
+          })}
+        </p>
+      )}
+      {scope.length > 0 &&
+        (view === 'sections' && hasSections ? (
+          <SectionComparisonChart
+            sections={chartSections.map((s) => ({ ...s, label: sectionLabel(s, noSection) }))}
+            currency={currency}
+            coverage={coverage}
+          />
+        ) : (
+          <BidComparisonChart bidTotals={chart.bids} budgetTotal={chart.budget} currency={currency} coverage={coverage} />
+        ))}
       <div className="mb-3 flex flex-wrap items-center justify-end gap-3 text-xs">
         <label className="inline-flex items-center gap-2 text-content-secondary cursor-pointer select-none">
           <input
@@ -1350,6 +1396,11 @@ export function BidComparisonTable({
                 className={`font-semibold text-content-primary sticky left-0 z-20 bg-surface-secondary shadow-[2px_0_3px_-2px_rgba(0,0,0,0.1)]`}
               >
                 {t('tendering.total', 'TOTAL')}
+                {partial && (
+                  <span className="ml-2 text-xs font-normal text-content-secondary">
+                    {t('tendering.compare.whole_bid', { defaultValue: 'Whole bids, all lines' })}
+                  </span>
+                )}
               </td>
               <td className="whitespace-nowrap text-right tabular-nums">
                 {formatCurrency(comparison.budget_total, currency)}
@@ -2804,20 +2855,6 @@ function PackageDetail({
           />
         ) : comparison ? (
           <>
-            {comparison.budget_override != null && (
-              <p className="mb-2 text-xs text-content-tertiary" data-testid="comparison-budget-override">
-                {t('tendering.contents.budget_override_note', {
-                  defaultValue: 'Budget entered by hand: {{entered}} (computed from the lines: {{computed}})',
-                  entered: formatCurrency(comparison.budget_override, currency),
-                  computed: formatCurrency(comparison.budget_computed ?? 0, currency),
-                })}
-              </p>
-            )}
-            <BidComparisonChart
-              bidTotals={comparison.bid_totals}
-              budgetTotal={comparison.budget_total}
-              currency={currency}
-            />
             <BidComparisonTable comparison={comparison} currency={currency} />
           </>
         ) : null}

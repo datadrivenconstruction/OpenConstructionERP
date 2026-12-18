@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 
 import { BidComparisonTable } from '../TenderingPage';
+import type { ComponentProps } from 'react';
 
 const line = (id: string, ordinal: string, description: string, sec: [string, string, string], budget: number, a: number, b: number | null) => ({
   position_id: id,
@@ -45,10 +46,10 @@ const COMPARISON = {
   bid_totals: [total('a', 'Alpha', 610), total('b', 'Beta', 400)],
 };
 
-const mount = () =>
+const mount = (over: Partial<ComponentProps<typeof BidComparisonTable>['comparison']> = {}) =>
   render(
     <MemoryRouter>
-      <BidComparisonTable comparison={COMPARISON} currency="USD" />
+      <BidComparisonTable comparison={{ ...COMPARISON, ...over }} currency="USD" />
     </MemoryRouter>,
   );
 const lines = () => screen.queryAllByTestId('comparison-line').map((r) => r.textContent ?? '');
@@ -113,5 +114,47 @@ describe('comparison table filters', () => {
     const rows = screen.getAllByTestId('comparison-section');
     expect(rows).toHaveLength(2);
     expect(rows[1]!.querySelector('[data-lowest]')!.textContent).toContain('290');
+  });
+});
+
+describe('the chart follows the table', () => {
+  const pick = () => fireEvent.click(within(screen.getByTestId('section-picker')).getByLabelText(/Softscape/));
+
+  it('says what a partial chart covers and marks the bid that left a line out', () => {
+    mount();
+    expect(screen.queryByTestId('bid-chart-coverage')).toBeNull();
+    pick();
+    expect(screen.getByTestId('bid-chart-coverage').textContent).toBe(
+      'Partial totals, not whole bids (Sections: 1 of 2, Lines: 2)',
+    );
+    expect(screen.getAllByTestId('bid-chart-incomplete').map((e) => e.textContent)).toEqual(['Not priced: 1']);
+    expect(screen.getByText('Whole bids, all lines')).toBeTruthy();
+  });
+
+  it('drops the incomplete mark when the open line is outside the selection', () => {
+    mount();
+    fireEvent.click(screen.getByLabelText('02.01 Trees'));
+    expect(screen.getByTestId('bid-chart-coverage').textContent).toContain('Lines: 1');
+    expect(screen.queryByTestId('bid-chart-incomplete')).toBeNull();
+  });
+
+  it('groups bidders and our estimate per section', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Section totals' }));
+    const groups = screen.getAllByTestId('section-chart-group');
+    expect(groups).toHaveLength(2);
+    expect(within(groups[0]!).getByTestId('section-bar-estimate').textContent).toContain('300');
+    expect(within(groups[0]!).getByTestId('section-bar-b').textContent).toContain('Not priced: 1');
+    expect(within(groups[1]!).getByTestId('section-bar-b').textContent).not.toContain('Not priced');
+  });
+
+  it('explains a hand-entered budget only when it differs from the lines', () => {
+    mount({ budget_total: 750, budget_computed: 600, budget_override: 750 });
+    const note = screen.getByTestId('comparison-budget-override').textContent!;
+    expect(note).toContain('750');
+    expect(note).toContain('600');
+    cleanup();
+    mount({ budget_total: 600, budget_computed: 600, budget_override: 600 });
+    expect(screen.queryByTestId('comparison-budget-override')).toBeNull();
   });
 });

@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  chartFigures,
   cheapestBidIds,
   comparableBidIds,
   filterRows,
@@ -136,5 +137,66 @@ describe('cheapest and totals', () => {
     expect(t.lowestBidId).toBe('a');
     expect(t.bids[2]).toMatchObject({ currency: 'EUR', deltaToLowest: null, deltaToBudget: null });
     expect([...cheapestBidIds(ROWS[0]!, comparableBidIds(bids))]).toEqual(['a']);
+  });
+});
+
+describe('selection to chart', () => {
+  const WHOLE = [
+    { ...BIDS[0]!, total: '42540.00', currency: 'USD', deviation_pct: 41.8, matched_lines: 3, total_lines: 3 },
+    { ...BIDS[1]!, total: '44760.00', currency: 'USD', deviation_pct: 49.2, matched_lines: 3, total_lines: 3 },
+    { ...BIDS[2]!, total: '15600.00', currency: 'USD', deviation_pct: -48, matched_lines: 2, total_lines: 3 },
+  ];
+  const plot = (rows: CmpRow[], partial: boolean) => chartFigures(scopeTotals(rows, WHOLE, 'USD'), WHOLE, '30000.00', partial);
+
+  it('plots the submitted totals and the budget in force when nothing is narrowed', () => {
+    const c = plot(ROWS, false);
+    expect(c.budget).toBe(30000);
+    expect(c.bids.map((b) => b.total)).toEqual([42540, 44760, 15600]);
+    expect(c.bids.map((b) => b.unpriced)).toEqual([0, 0, 1]);
+  });
+
+  it('plots exactly the lines of the selection, and marks the bid that left one out', () => {
+    const rows = filterRows(ROWS, { ...ALL, sections: new Set(['s1']) }).map((r) => r.row);
+    const c = plot(rows, true);
+    expect(c.budget).toBe(23400);
+    expect(c.bids.map((b) => b.total)).toEqual([38700, 41400, 12000]);
+    expect(c.bids.map((b) => [b.unpriced, b.rankable])).toEqual([[0, true], [0, true], [1, false]]);
+  });
+
+  it('does not mark a bid incomplete for a line outside the selection', () => {
+    const c = plot([ROWS[2]!], true);
+    expect(c.bids[2]).toMatchObject({ total: 3600, unpriced: 0, rankable: true });
+  });
+
+  it('never ranks a bid that priced nothing in the selection, and states no distance for it', () => {
+    const c = plot([ROWS[1]!], true);
+    expect(c.bids[2]).toMatchObject({ total: 0, unpriced: 1, rankable: false, deviation_pct: null });
+  });
+});
+
+describe('a large bill', () => {
+  it('filters, totals and groups 500 lines by 6 bidders well inside a keystroke', () => {
+    const bids = Array.from({ length: 6 }, (_, b) => ({
+      bid_id: `b${b}`, company_name: `B${b}`, currency: 'USD', total: 1, deviation_pct: 0,
+    }));
+    const rows: CmpRow[] = Array.from({ length: 500 }, (_, i) => ({
+      position_id: `p${i}`, ordinal: `${i}`, description: `Line ${i}`, unit: 'm2', budget_total: `${100 + i}.25`,
+      section_id: `s${i % 20}`, section_ordinal: `${i % 20}`, section_title: 'Section',
+      bids: bids.map((b, n) => cell(b.bid_id, (i + n) % 17 === 0 ? null : 10 + n, 3)),
+    }));
+    const times: number[] = [];
+    for (let run = 0; run < 30; run++) {
+      const start = performance.now();
+      const shown = filterRows(rows, { ...ALL, search: 'line' }).map((r) => r.row);
+      const totals = scopeTotals(shown, bids, 'USD');
+      sectionSubtotals(shown, bids, 'USD');
+      chartFigures(totals, bids, 1, true);
+      shown.forEach((r) => cheapestBidIds(r));
+      times.push(performance.now() - start);
+    }
+    times.sort((a, b) => a - b);
+    console.info(`500x6: median ${times[15]!.toFixed(2)} ms, max ${times[29]!.toFixed(2)} ms`);
+    // Generous on purpose: it catches a quadratic slip, not a busy machine.
+    expect(times[15]!).toBeLessThan(500);
   });
 });
