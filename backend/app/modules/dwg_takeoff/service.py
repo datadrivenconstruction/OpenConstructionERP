@@ -56,6 +56,12 @@ logger = logging.getLogger(__name__)
 # it so the set does not grow unbounded.
 _BACKGROUND_CONVERSION_TASKS: set["asyncio.Task[None]"] = set()
 
+#: Statuses a user may retry from, and the metadata a retry starts over without.
+_RETRYABLE_STATUSES = frozenset({"error", "needs_conversion"})
+_CONVERSION_META_KEYS = frozenset(
+    {"error_code", "converter_error", "conversion_stage", "conversion_progress", "conversion_started_at"}
+)
+
 #: Seconds between two progress writes while a drawing is read.
 _PROGRESS_INTERVAL_S = 2.0
 
@@ -1580,6 +1586,9 @@ class DwgTakeoffService:
                     except OSError:
                         logger.warning("Parse cache not written for drawing %s", drawing_id, exc_info=True)
 
+            await self._set_conversion_stage(drawing_id, "building_layers")
+            await self.session.commit()
+
             # Create drawing version
             version_number = await self.version_repo.get_next_version_number(drawing_id)
             # Treat 0-entity DXFs as a user-visible failure rather than a
@@ -1704,6 +1713,41 @@ class DwgTakeoffService:
             meta["conversion_started_at"] = datetime.now(UTC).isoformat()
             meta["conversion_timeout_s"] = _dwg_convert_timeout_s()
         await self.drawing_repo.update_fields(drawing_id, metadata_=meta)
+
+    async def retry_conversion(self, drawing_id: uuid.UUID) -> DwgDrawing:
+        """Run the conversion again from the stored file after a failed or interrupted one.
+
+        Only a drawing that ended in ``error`` (or was left at ``processing`` or
+        ``uploaded`` by a dead task) can be retried; the stored file must still
+        exist. The row goes back to ``uploaded`` with the stage, progress and
+        error details cleared, then the same pipeline an upload uses runs.
+        """
+        drawing, _version, view_status, _err = await self.get_drawing_with_view_status(drawing_id)
+        if view_status not in _RETRYABLE_STATUSES:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This drawing is not in a state that can be retried",
+            )
+        if not await asyncio.to_thread(os.path.isfile, drawing.file_path):
+            raise HTTPException(
+                status_code=status.HTTP_410_GONE,
+                detail="The stored file is gone - upload the drawing again",
+            )
+        meta = {k: v for k, v in (drawing.metadata_ or {}).items() if k not in _CONVERSION_META_KEYS}
+        await self.drawing_repo.update_fields(
+            drawing_id,
+            status="uploaded",
+            error_message=None,
+            conversion_heartbeat_at=None,
+            metadata_=meta,
+        )
+        await self.session.commit()
+        if drawing.file_format == "dwg":
+            _spawn_dwg_conversion(drawing_id, drawing.file_path)
+        else:
+            await self._process_drawing(drawing_id, drawing.file_path)
+        await self.session.refresh(drawing)
+        return drawing
 
     async def _set_converter_error(self, drawing_id: uuid.UUID, error: dict[str, Any] | None) -> None:
         """Keep the converter's own code and messages (never its ``detail``) for the page to show."""

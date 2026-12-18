@@ -470,6 +470,26 @@ async def get_drawing(
     )
 
 
+@router.post("/drawings/{drawing_id}/retry/", response_model=DwgDrawingResponse)
+async def retry_drawing_conversion(
+    drawing_id: uuid.UUID,
+    user_id: CurrentUserId = None,  # type: ignore[assignment]
+    session: SessionDep = None,  # type: ignore[assignment]
+    _perm: None = Depends(RequirePermission("dwg_takeoff.create")),
+    service: DwgTakeoffService = Depends(_get_service),
+) -> DwgDrawingResponse:
+    """Run the conversion again from the stored file of a failed drawing.
+
+    Returns at once with the row back at ``uploaded``; the page keeps polling
+    the drawing for the stage. 409 when the drawing is not failed, 410 when
+    the stored file is gone (the user uploads it again).
+    """
+    await _gate_by_drawing(drawing_id, user_id, service, session)
+    drawing = await service.retry_conversion(drawing_id)
+    version = await service.get_latest_version(drawing.id)
+    return _drawing_to_response(drawing, version)
+
+
 @router.delete("/drawings/{drawing_id}", status_code=204)
 async def delete_drawing(
     drawing_id: uuid.UUID,

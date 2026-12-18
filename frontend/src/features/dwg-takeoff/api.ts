@@ -8,6 +8,7 @@
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
 import { isModuleLoaded } from '@/shared/lib/moduleProbe';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { readTextWithProgress, type EntityLoadProgress } from './lib/entity-load-progress';
 import { createRateTracker, postWithUploadProgress, type UploadProgressDetail } from '@/shared/lib/uploadWithProgress';
 import { RESUMABLE_THRESHOLD_BYTES, uploadResumable } from '@/features/file-manager/resumableUpload';
 
@@ -43,6 +44,8 @@ export interface DwgDrawing {
   layer_count: number;
   entity_count: number;
   thumbnail_url: string | null;
+  /** Size of the stored file in bytes; the basis of the expected conversion time. */
+  size_bytes?: number;
   /** Persisted drawing-level scale. 1 = raw DXF units (metres). */
   scale_denominator?: number;
   /** Which scale strategy the user picked last for this drawing. */
@@ -407,13 +410,38 @@ export async function importDrawingFromDocument(
 export async function fetchEntities(
   drawingId: string,
   visibleLayers?: string[],
+  onProgress?: (p: EntityLoadProgress) => void,
 ): Promise<DxfEntity[]> {
   let url = `/v1/dwg_takeoff/drawings/${drawingId}/entities/`;
   if (visibleLayers && visibleLayers.length > 0) {
     const layers = visibleLayers.map((l) => encodeURIComponent(l)).join(',');
     url += `?layers=${layers}`;
   }
+  if (!onProgress) return apiGet<DxfEntity[]>(url);
+  // Streamed so the viewer can show bytes received; any failure falls back to
+  // the regular client, which also owns token refresh and error shaping.
+  try {
+    const token = useAuthStore.getState().accessToken;
+    const res = await fetch(`/api${url}`, {
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), 'X-DDC-Client': 'OE/1.0' },
+    });
+    if (res.ok && res.body) {
+      const text = await readTextWithProgress(res, (loaded, total) =>
+        onProgress({ phase: 'download', loaded, total }),
+      );
+      onProgress({ phase: 'parse', loaded: text.length, total: text.length });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return JSON.parse(text) as DxfEntity[];
+    }
+  } catch {
+    /* fall through to the regular client */
+  }
   return apiGet<DxfEntity[]>(url);
+}
+
+/** Retry a failed conversion from the file the server already holds. */
+export async function retryDrawingConversion(drawingId: string): Promise<DwgDrawing> {
+  return apiPost<DwgDrawing>(`/v1/dwg_takeoff/drawings/${drawingId}/retry/`);
 }
 
 export async function fetchThumbnail(drawingId: string): Promise<string> {
