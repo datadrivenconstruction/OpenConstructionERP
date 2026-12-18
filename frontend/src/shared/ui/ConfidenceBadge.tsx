@@ -19,6 +19,7 @@
  */
 
 import { useTranslation } from 'react-i18next';
+import { SignalHigh, SignalLow, SignalMedium } from 'lucide-react';
 import { Badge } from './Badge';
 
 export type ConfidenceLevel = 'high' | 'medium' | 'low';
@@ -47,6 +48,12 @@ const LEVEL_VARIANT = {
   high: 'success',
   medium: 'warning',
   low: 'error',
+} as const;
+
+const LEVEL_ICON = {
+  high: SignalHigh,
+  medium: SignalMedium,
+  low: SignalLow,
 } as const;
 
 const LEVEL_DEFAULT_LABEL: Record<ConfidenceLevel, string> = {
@@ -91,7 +98,7 @@ export function ConfidenceBadge({
   const pct = typeof score === 'number' ? Math.round(score * 100) : undefined;
 
   return (
-    <Badge variant={LEVEL_VARIANT[resolved]} size={size} dot className={className}>
+    <Badge variant={LEVEL_VARIANT[resolved]} size={size} icon={LEVEL_ICON[resolved]} className={className}>
       {label}
       {showScore && pct !== undefined && (
         <span className="ml-1 tabular-nums opacity-80">
