@@ -91,7 +91,7 @@ export function useBimChatRegion(
         return;
       }
       const chip = [
-        t('chat.region.chip_elements', { defaultValue: '{{count}} elements', count: ids.length }),
+        t('chat.region.chip_elements', { defaultValue: 'Elements: {{count}}', count: ids.length }),
         ...bimRegionQuantities(elements, new Set(ids), system),
       ].join(' · ');
       useChatRegionStore.getState().setRegion(bimChatRegion(modelId, ids, outline), chip);
