@@ -8,13 +8,14 @@
 
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, Scale } from 'lucide-react';
 import { Card, EmptyState } from '@/shared/ui';
 import { formatCurrency } from '@/shared/lib/money';
 import { getPriceMirror, type MirrorCell } from './api';
 
 const FLAG_CLASS = {
   high: 'bg-semantic-error-bg text-semantic-error',
-  low: 'bg-semantic-success-bg text-semantic-success',
+  low: 'bg-semantic-warning-bg text-semantic-warning',
 } as const;
 
 function cellClass(c: MirrorCell): string {
@@ -36,6 +37,7 @@ export function PriceMirrorTable({ packageId, currency }: { packageId: string; c
   if (m.bidders.length === 0 || m.rows.length === 0) {
     return (
       <EmptyState
+        icon={<Scale size={20} />}
         title={t('tendering.mirror_empty', { defaultValue: 'No bids to compare yet' })}
         description={t('tendering.mirror_empty_desc', { defaultValue: 'Import an X84 offer or enter a bid to see the price mirror.' })}
       />
@@ -83,6 +85,21 @@ export function PriceMirrorTable({ packageId, currency }: { packageId: string; c
                 <td className="py-1.5 pr-3 text-right tabular-nums">{rate(r.median_rate)}</td>
                 {r.bids.map((c) => (
                   <td key={c.bid_id} className={`py-1.5 pr-3 text-right tabular-nums ${cellClass(c)}`} data-flag={c.flag ?? ''}>
+                    {c.flag && (
+                      <>
+                        {c.flag === 'high' ? (
+                          <ArrowUp size={12} className="mr-0.5 inline" aria-hidden="true" />
+                        ) : (
+                          <ArrowDown size={12} className="mr-0.5 inline" aria-hidden="true" />
+                        )}
+                        <span className="sr-only">
+                          {c.flag === 'high'
+                            ? t('tendering.outlier_high', { defaultValue: 'High outlier vs median' })
+                            : t('tendering.outlier_low', { defaultValue: 'Low outlier vs median' })}
+                          {': '}
+                        </span>
+                      </>
+                    )}
                     {rate(c.rate)}
                   </td>
                 ))}

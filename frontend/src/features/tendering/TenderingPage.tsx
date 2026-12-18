@@ -11,14 +11,12 @@ import {
   ChevronRight,
   Send,
   Award,
-  BarChart3,
+  FileCode2,
+  FileSpreadsheet,
   Clock,
-  Mail,
-  Building2,
   ArrowUpRight,
   ArrowDownRight,
   Minus,
-  Download,
   FileText,
   PenLine,
   AlertTriangle,
@@ -53,6 +51,7 @@ import {
 } from '@/shared/ui/WideModal';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { apiGet, apiPost, apiPatch, getAuthToken, triggerDownload } from '@/shared/lib/api';
+import { STATUS_ICON } from '@/shared/ui/icons/conceptIcons';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
@@ -891,7 +890,7 @@ function PackageCard({
             )}
           </div>
         </div>
-        <Badge variant={STATUS_COLORS[pkg.status] || 'neutral'} size="sm">
+        <Badge variant={STATUS_COLORS[pkg.status] || 'neutral'} size="sm" icon={STATUS_ICON[pkg.status]}>
           {translateStatus(pkg.status, t)}
         </Badge>
         <span className="text-content-tertiary">
@@ -1040,7 +1039,7 @@ export function BidComparisonTable({
   if (comparison.bid_count === 0) {
     return (
       <EmptyState
-        icon={<BarChart3 size={28} strokeWidth={1.5} />}
+        icon={<Scale size={20} />}
         title={t('tendering.no_bids_yet', 'No bids yet')}
         description={t(
           'tendering.no_bids_description',
@@ -1228,7 +1227,6 @@ export function BidComparisonTable({
                   className="text-right"
                 >
                   <span className="flex items-center justify-end gap-1.5">
-                    <Building2 size={12} className="text-content-tertiary" />
                     {bt.company_name}
                   </span>
                 </th>
@@ -1368,11 +1366,6 @@ export function BidComparisonTable({
                                 </span>
                               ) : (
                                 <span className="text-content-primary">{formatNumber(rate)}</span>
-                              )}
-                              {flag && (
-                                <span className="ml-1 text-xs" aria-hidden="true">
-                                  {flag === 'high' ? '▲' : '▼'}
-                                </span>
                               )}
                               {rate !== null && rate > 0 && (
                                 <span className="ml-1.5">
@@ -1609,7 +1602,7 @@ function DistributionPanel({ packageId, projectId }: { packageId: string; projec
           </Button>
           <Button
             variant="ghost"
-            icon={<Download size={14} />}
+            icon={<Upload size={14} />}
             onClick={() => setImportOpen(true)}
             type="button"
           >
@@ -1635,9 +1628,6 @@ function DistributionPanel({ packageId, projectId }: { packageId: string; projec
             <div className="divide-y divide-border-light rounded-lg border border-border-light">
               {recipients.map((r: Recipient) => (
                 <div key={r.id} className="flex items-center gap-3 px-3 py-2.5">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-content-tertiary">
-                    <Building2 size={14} />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-content-primary">
                       {r.company_name}
@@ -2270,7 +2260,7 @@ function PackageDetail({
               <p className="mt-0.5 text-sm text-content-secondary">{pkg.description}</p>
             )}
             <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-content-tertiary">
-              <Badge variant={STATUS_COLORS[pkg.status] || 'neutral'} size="sm">
+              <Badge variant={STATUS_COLORS[pkg.status] || 'neutral'} size="sm" icon={STATUS_ICON[pkg.status]}>
                 {translateStatus(pkg.status, t)}
               </Badge>
               {pkg.deadline && (
@@ -2411,7 +2401,7 @@ function PackageDetail({
               <Button
                 variant="secondary"
                 size="sm"
-                icon={<Download size={14} />}
+                icon={<Upload size={14} />}
                 onClick={() => setShowX84(true)}
                 data-testid="x84-import-open"
               >
@@ -2433,7 +2423,7 @@ function PackageDetail({
                 <Button
                   variant="ghost"
                   size="sm"
-                  icon={<Upload size={14} />}
+                  icon={<FileSpreadsheet size={14} />}
                   onClick={() => handleDownloadWorkbook('bidder')}
                   title={t('tendering.export_bidder_xlsx_title', {
                     defaultValue:
@@ -2445,7 +2435,7 @@ function PackageDetail({
                 <Button
                   variant="ghost"
                   size="sm"
-                  icon={<Upload size={14} />}
+                  icon={<FileCode2 size={14} />}
                   onClick={handleDownloadGaeb}
                   title={t('tendering.export_gaeb_unpriced_title', {
                     defaultValue:
@@ -2491,7 +2481,7 @@ function PackageDetail({
               <Button
                 variant="primary"
                 size="sm"
-                icon={<BarChart3 size={14} />}
+                icon={<Scale size={14} />}
                 loading={updateStatusMutation.isPending}
                 onClick={() => updateStatusMutation.mutate('evaluating')}
               >
@@ -2658,16 +2648,12 @@ function PackageDetail({
           {pkg.bids.map((bid) => (
             <Card key={bid.id} padding="none">
               <div className="flex items-center gap-3 px-4 py-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-secondary text-content-tertiary">
-                  <Building2 size={14} />
-                </div>
                 <div className="min-w-0 flex-1">
                   <span className="text-sm font-medium text-content-primary">
                     {bid.company_name}
                   </span>
                   {bid.contact_email && (
                     <span className="ml-2 text-xs text-content-tertiary items-center gap-1 inline-flex">
-                      <Mail size={10} />
                       {bid.contact_email}
                     </span>
                   )}
@@ -2683,7 +2669,7 @@ function PackageDetail({
                     {formatCurrency(bid.total_amount, bid.currency)}
                   </span>
                 )}
-                <Badge variant={STATUS_COLORS[bid.status] || 'neutral'} size="sm">
+                <Badge variant={STATUS_COLORS[bid.status] || 'neutral'} size="sm" icon={STATUS_ICON[bid.status]}>
                   {translateStatus(bid.status, t)}
                 </Badge>
                 {/* A bid entered by hand: the buyer prices it line by line, or
@@ -2808,7 +2794,7 @@ function PackageDetail({
       <Card>
         <div ref={comparisonRef} className="flex items-center justify-between mb-4 scroll-mt-4" data-testid="bid-comparison-card">
           <h4 className="text-sm font-semibold text-content-primary flex items-center gap-2">
-            <BarChart3 size={16} className="text-oe-blue" />
+            <Scale size={16} className="text-oe-blue" />
             {t('tendering.bid_comparison', 'Bid Comparison')}
             <VideoHint topic="bid-leveling" />
           </h4>
@@ -2816,7 +2802,7 @@ function PackageDetail({
             <Button
               variant="secondary"
               size="sm"
-              icon={<Upload size={14} />}
+              icon={<FileSpreadsheet size={14} />}
               onClick={() => handleDownloadWorkbook('comparison')}
               disabled={!comparison || comparison.bid_count === 0}
               title={t('tendering.export_comparison_xlsx_title', {
@@ -2829,7 +2815,7 @@ function PackageDetail({
             <Button
               variant="ghost"
               size="sm"
-              icon={<Upload size={14} />}
+              icon={<FileSpreadsheet size={14} />}
               onClick={handleExport}
               title={t('tendering.export_comparison_csv_title', {
                 defaultValue: 'Plain CSV of the unit prices, for other tools',
@@ -3040,7 +3026,7 @@ function HowTenderingWorks() {
       }),
     },
     {
-      icon: <BarChart3 size={14} className="text-oe-blue" />,
+      icon: <Scale size={14} className="text-oe-blue" />,
       title: t('tendering.how_step4_title', { defaultValue: 'Compare & level' }),
       desc: t('tendering.how_step4_desc', {
         defaultValue: 'Line offers up side by side, flag outliers and level the scope.',
