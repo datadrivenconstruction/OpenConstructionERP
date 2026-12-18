@@ -214,3 +214,47 @@ def test_shared_footer_follows_the_document_country(country, shown) -> None:
     expected = f"{now:%m/%d/%Y}" if country == "US" else f"{now:%d.%m.%Y}"
     assert expected in _pdf_text(buf.getvalue())
     assert shown  # the pattern name documents the case
+
+
+@pytest.mark.parametrize(("country", "shown", "absent"), _CASES)
+def test_mine_period_report(country, shown, absent) -> None:
+    from app.modules.mine_survey.report_pdf import build_period_report
+
+    data = {
+        "period": {"period_start": "2026-10-04", "period_end": "2026-10-11", "label": "W41"},
+        "entries": [],
+        "totals": {
+            "plan_m3": 0,
+            "actual_m3": 0,
+            "compliance_pct": None,
+            "survey_t": 0,
+            "truck_t": 0,
+            "truck_factor_pct": None,
+        },
+        "crs_epsg": None,
+    }
+    text = _pdf_text(build_period_report(data, "P", country))
+    assert shown in text
+    assert absent not in text
+
+
+@pytest.mark.parametrize(("country", "shown", "absent"), _CASES)
+def test_survey_traverse_report_stamp(country, shown, absent) -> None:
+    from app.modules.survey_core.calc_schemas import FieldTraverseOut
+    from app.modules.survey_core.traverse_report import render
+
+    now = datetime.now(UTC)
+    out = FieldTraverseOut(
+        shape="open",
+        angle_count=0,
+        angle_sum_deg=0,
+        angular_misclosure_sec=0,
+        angular_correction_sec=0,
+        length_m=0,
+        f_e=0,
+        f_n=0,
+        misclosure_m=0,
+    )
+    text = _pdf_text(render(out, "T", None, country))
+    expected = {"US": f"{now:%m/%d/%Y}", "DE": f"{now:%d.%m.%Y}", None: f"{now:%Y-%m-%d}"}[country]
+    assert expected in text

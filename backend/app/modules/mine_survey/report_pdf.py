@@ -17,7 +17,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 from app.core.pdf_branding import branded_doc_metadata, branded_header_logo, branded_letterhead
 from app.core.pdf_fonts import BODY_FONT, BOLD_FONT, register_pdf_fonts
-from app.core.regional_format import format_timestamp
+from app.core.regional_format import format_date_text, format_timestamp
 
 register_pdf_fonts()
 
@@ -81,7 +81,10 @@ def build_period_report(data: dict[str, Any], project_name: str, country: str | 
     tol = f"{_n(period.get('truck_tolerance_pct'), 0)} %" if period.get("truck_tolerance_pct") is not None else "-"
     crs = f"EPSG {data['crs_epsg']}" if data.get("crs_epsg") else "-"
     head = [
-        ["Period", f"{period['period_start']} to {period['period_end']}"],
+        [
+            "Period",
+            f"{format_date_text(period['period_start'], country)} to {format_date_text(period['period_end'], country)}",
+        ],
         ["Coordinate system", crs],
         ["Compliance band / truck check", f"{band} / {tol}"],
         ["Profile", period.get("profile_label") or "-"],
