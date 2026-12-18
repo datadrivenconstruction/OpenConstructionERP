@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronRight, CheckCircle2, Clock, Copy, Lock, AlertTriangle } from 'lucide-react';
+import { ChevronDown, ChevronRight, CheckCircle2, Clock, Copy, Lock, AlertTriangle, Send } from 'lucide-react';
 
 import { SUPPORTED_LANGUAGES } from '@/app/i18n';
 import { sortLanguagesByName } from '@/shared/lib/languageOrder';
@@ -582,6 +582,7 @@ export function BidPortalPage() {
               </Button>
               <Button
                 variant="primary"
+                icon={<Send size={16} aria-hidden className="rtl:-scale-x-100" />}
                 onClick={onSubmit}
                 loading={busy === 'submit'}
                 disabled={busy !== null || (isLump ? !lumpReady : pricedCount === 0) || invalidCount > 0}

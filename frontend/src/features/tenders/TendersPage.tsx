@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Gavel, Inbox, Plus, Trophy, Scale } from 'lucide-react';
+import { Gavel, Inbox, Plus, Clock, Award } from 'lucide-react';
 import { Badge, Breadcrumb, Button, Card, EmptyState, ErrorState, KpiBand, SkeletonTable, TabBar } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
@@ -86,9 +86,9 @@ export function TendersPage() {
             columns={4}
             items={[
               { key: 'total', label: t('tenders.kpi_total', { defaultValue: 'Tenders' }), value: counts.total, icon: Gavel },
-              { key: 'open', label: t('tenders.kpi_open', { defaultValue: 'Open for bids' }), value: counts.open, icon: Inbox },
-              { key: 'awarded', label: t('tenders.kpi_awarded', { defaultValue: 'Awarded' }), value: counts.awarded, icon: Trophy },
-              { key: 'bids', label: t('tenders.kpi_bids', { defaultValue: 'Bids received' }), value: counts.bids, icon: Scale },
+              { key: 'open', label: t('tenders.kpi_open', { defaultValue: 'Open for bids' }), value: counts.open, icon: Clock },
+              { key: 'awarded', label: t('tenders.kpi_awarded', { defaultValue: 'Awarded' }), value: counts.awarded, icon: Award },
+              { key: 'bids', label: t('tenders.kpi_bids', { defaultValue: 'Bids received' }), value: counts.bids, icon: Inbox },
             ]}
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
