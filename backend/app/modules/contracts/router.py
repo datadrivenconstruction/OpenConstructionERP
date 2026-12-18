@@ -1654,6 +1654,7 @@ async def create_claim_line(
     # bills does not take as well.
     if claim.gross_basis != MILESTONE_GROSS_BASIS:
         await service.refuse_progress_billing_on_plan_contract(claim)
+    await service.refuse_stored_materials_on_cost_claim(claim, data.materials_stored_value)
     repo = ProgressClaimLineRepository(session)
     fields = data.model_dump()
     # A line entered as a percent alone arrives with a zero value, which billed
@@ -1697,6 +1698,7 @@ async def update_claim_line(
     service = ContractsService(session)
     service._assert_claim_editable(claim)
     fields = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
+    await service.refuse_stored_materials_on_cost_claim(claim, fields.get("materials_stored_value"))
     if fields:
         # cumulative_completed_value is cumulative-to-date, never client-authored:
         # accepting it lets the inline editor clobber the running total and corrupt
@@ -1801,7 +1803,13 @@ async def list_payment_forms(
     if project is None:
         return []
     return [
-        {"slug": f.slug, "title": f.title, "module": f.module, "language": f.language}
+        {
+            "slug": f.slug,
+            "title": f.title,
+            "module": f.module,
+            "language": f.language,
+            "xlsx": f.render_xlsx is not None,
+        }
         for f in eligible_forms(project.country_code, project.address)
     ]
 
@@ -3340,6 +3348,39 @@ async def export_form_application_pdf(
             "Content-Disposition": attachment_disposition(filename),
             # The form is drawn in its own language and no locale reaches it, so the
             # route declares that language rather than the Accept-Language middleware.
+            "Content-Language": form.language,
+        },
+    )
+
+
+@router.get(
+    "/progress-claims/{claim_id}/{form_slug}/xlsx",
+    summary="Export a regional payment-application form as a spreadsheet",
+    response_description="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet stream",
+)
+async def export_form_application_xlsx(
+    claim_id: uuid.UUID,
+    form_slug: str,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("contracts.read")),
+) -> StreamingResponse:
+    import io
+
+    from app.modules.contracts.pay_application_forms import get_form
+
+    form = get_form(form_slug)
+    if form is None or form.render_xlsx is None:
+        raise HTTPException(status_code=404, detail="Not Found")
+    await _verify_claim_access(session, claim_id, user_id)
+    payload = await ContractsService(session).build_form_application(form_slug, claim_id, locale=form.language)
+    workbook = await asyncio.to_thread(form.render_xlsx, payload)
+    safe_num = "".join(c for c in str(payload.get("application_number") or "app") if c.isalnum() or c in "-_") or "app"
+    return StreamingResponse(
+        io.BytesIO(workbook),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": attachment_disposition(f"{form.filename_prefix}_{safe_num}.xlsx"),
             "Content-Language": form.language,
         },
     )

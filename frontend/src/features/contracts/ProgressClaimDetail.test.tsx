@@ -440,6 +440,7 @@ describe('ProgressClaimDetailPage', () => {
       contract_line_id: 'line-1',
       period_completed_pct: 40,
       period_completed_value: 400,
+      materials_stored_value: '0',
     });
   });
 
@@ -627,6 +628,70 @@ describe('ProgressClaimLineTable', () => {
     expect(api.updateClaimLine).toHaveBeenCalledWith(
       'cl-1',
       expect.objectContaining({ period_completed_pct: 55 }),
+    );
+  });
+
+  function renderWithSchedule(overrides = {}) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ProgressClaimLineTable
+          claimId={CLAIM_ID}
+          lines={[{ ...line, prior_completed_value: '300', ...overrides }]}
+          currency="USD"
+          editable
+          contractLines={[
+            { id: 'line-1', code: 'L1', description: 'Concrete', total_value: '1000' },
+            { id: 'line-2', code: 'L2', description: 'Steel', total_value: '500' },
+          ]}
+        />
+      </QueryClientProvider>,
+    );
+  }
+
+  it('sends the stored materials typed on a line', async () => {
+    api.updateClaimLine.mockResolvedValue(line);
+    renderWithSchedule();
+    fireEvent.click(screen.getByText(/^Edit$/i));
+    fireEvent.change(screen.getByLabelText('Materials stored'), { target: { value: '250.50' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByText(/^Save$/i));
+    await waitFor(() =>
+      expect(api.updateClaimLine).toHaveBeenCalledWith(
+        'cl-1',
+        expect.objectContaining({ materials_stored_value: '250.50', period_completed_value: 400 }),
+      ),
+    );
+  });
+
+  it('warns when earlier work, this period and stored materials pass the scheduled value', () => {
+    renderWithSchedule();
+    fireEvent.click(screen.getByText(/^Edit$/i));
+    fireEvent.change(screen.getByLabelText('Materials stored'), { target: { value: '310' } });
+    // 300 before + 400 now + 310 stored against 1,000 scheduled.
+    expect(screen.getByRole('alert')).toHaveTextContent(/\$10\b/);
+    // A warning, not a lock: the submission check holds the claim back.
+    expect(screen.getByText(/^Save$/i).closest('button')).toBeEnabled();
+  });
+
+  it('refuses a negative stored value', () => {
+    renderWithSchedule();
+    fireEvent.click(screen.getByText(/^Edit$/i));
+    fireEvent.change(screen.getByLabelText('Materials stored'), { target: { value: '-1' } });
+    expect(screen.getByText(/^Save$/i).closest('button')).toBeDisabled();
+  });
+
+  it('bills stored materials on a line added by hand', async () => {
+    api.createClaimLine.mockResolvedValue(line);
+    renderWithSchedule();
+    fireEvent.click(screen.getByTestId('claim-add-line'));
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'line-2' } });
+    fireEvent.change(screen.getByLabelText('Materials stored'), { target: { value: '120' } });
+    fireEvent.click(screen.getByText(/^Save$/i));
+    await waitFor(() =>
+      expect(api.createClaimLine).toHaveBeenCalledWith(
+        expect.objectContaining({ contract_line_id: 'line-2', materials_stored_value: '120' }),
+      ),
     );
   });
 

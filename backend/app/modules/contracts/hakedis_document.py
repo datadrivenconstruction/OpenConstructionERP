@@ -294,7 +294,7 @@ def first_language(locale: str) -> str:
     return locale_languages(locale)[0]
 
 
-def _address(value: Any) -> str:
+def address_line(value: Any) -> str:
     """An address stored as text or as an object, on one line."""
     if isinstance(value, str):
         return " ".join(value.split())
@@ -326,7 +326,7 @@ def party_from_record(record: Any, *, fallback_name: str | None = None) -> Certi
         name=str(name),
         tax_number=str(getattr(record, "vat_number", None) or getattr(record, "tax_id", None) or ""),
         tax_office=str(getattr(record, "tax_office", None) or ""),
-        address=_address(getattr(record, "address", None)),
+        address=address_line(getattr(record, "address", None)),
     )
 
 
@@ -346,7 +346,7 @@ def own_company_party() -> CertificateParty:
     return CertificateParty(
         name=str(profile.get("legal_name") or ""),
         tax_number=str(profile.get("registration_line") or ""),
-        address=_address(profile.get("address")),
+        address=address_line(profile.get("address")),
     )
 
 

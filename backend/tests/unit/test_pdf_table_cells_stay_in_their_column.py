@@ -236,7 +236,7 @@ def test_the_continuation_sheet_header_is_not_black_on_a_dark_fill() -> None:
     """The header row sits on #1f2937 and asked for white text through a table
     command. Its cells are Paragraphs, which a table command cannot reach, so
     the row was drawn in the default black on a near black fill."""
-    colour = fill_colour_of(aia_pdf(), "Scheduled")
+    colour = fill_colour_of(aia_pdf(), "Scheduled", page_number=1)
     assert colour and max(colour) > 0.5, (
         f"the continuation sheet header is drawn in {colour}, which on the #1f2937 fill behind it "
         "is unreadable. The white it asks for has to be on the paragraph style, because a "
@@ -265,15 +265,14 @@ def test_an_apostrophe_in_a_payment_application_is_printed_and_not_escaped() -> 
 
 def test_a_payment_application_that_already_fitted_is_laid_out_where_it_was() -> None:
     """The control. Ordinary values were never the problem and must not move."""
-    runs = {run.text: (round(run.x0, 1), round(run.x1, 1)) for run in drawn_runs(aia_pdf())}
-    assert runs["Ortega Architects"] == (231.9, 302.3)
-    # Moved on purpose. The continuation sheet was 278mm wide on a sheet with
-    # 247mm inside its margins, so it started 2pt from the paper edge and this
-    # run sat at 53.3pt. Its columns are now fitted to the frame, which starts
-    # the table at the margin and puts the description at 94pt. The run is as
-    # wide as it was, so it moved and was not restyled.
+    pdf = aia_pdf()
+    runs = {run.text: (round(run.x0, 1), round(run.x1, 1)) for run in drawn_runs(pdf) + drawn_runs(pdf, 1)}
+    # The certification stands on the right half of the face, the application
+    # number in the last pair of header columns.
+    assert runs["Ortega Architects"] == (507.7, 578.1)
+    assert runs["Application No."] == (551.9, 620.9)
+    # The continuation sheet's description, unmoved by the new face.
     assert runs["Substructure"] == (94.0, 139.3)
-    assert runs["Application No."] == (90.2, 159.2)
 
 
 # ── The meeting minutes ─────────────────────────────────────────────────────

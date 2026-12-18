@@ -521,11 +521,17 @@ async def unposted_changes(session: AsyncSession, contract: Contract) -> list[Re
     was when it posted. Amounts are the change's own recorded figure, the
     same one the subscriber added to the contract sum.
     """
+    if not await has_schedule(session, contract.id):
+        return []
+    posted = await posted_source_keys(session, contract.id)
+    return [item for item in await applied_changes(session, contract) if item.key not in posted]
+
+
+async def applied_changes(session: AsyncSession, contract: Contract) -> list[ReconcileItem]:
+    """Every change that moved this contract's sum, on the schedule or not, once each."""
     from app.modules.changeorders.models import ChangeOrder  # noqa: PLC0415
     from app.modules.variations.models import VariationOrder  # noqa: PLC0415
 
-    if not await has_schedule(session, contract.id):
-        return []
     md = dict(contract.metadata_ or {})
     unpaid_changes, unpaid_variations = _unpaid_ids(md)
     change_ids = [
@@ -534,7 +540,6 @@ async def unposted_changes(session: AsyncSession, contract: Contract) -> list[Re
     variation_ids = [
         vid for raw in md.get("variation_ids") or [] if str(raw) not in unpaid_variations and (vid := _uuid(raw))
     ]
-    posted = await posted_source_keys(session, contract.id)
     items: dict[str, ReconcileItem] = {}
 
     if change_ids:
@@ -571,7 +576,7 @@ async def unposted_changes(session: AsyncSession, contract: Contract) -> list[Re
                     approved_on=_day(variation.implementation_completed_at),
                 ),
             )
-    return [item for key, item in sorted(items.items()) if key not in posted and item.amount != 0]
+    return [item for _key, item in sorted(items.items()) if item.amount != 0]
 
 
 async def scheduled_total(session: AsyncSession, contract_id: uuid.UUID) -> Decimal:

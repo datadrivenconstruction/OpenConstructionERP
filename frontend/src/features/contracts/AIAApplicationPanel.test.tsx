@@ -14,12 +14,12 @@
 // labels below are what renders here.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('./api', () => ({
   getAiaApplication: vi.fn(),
-  downloadAiaApplicationPdf: vi.fn(),
+  downloadAiaApplication: vi.fn(),
 }));
 
 import * as api from './api';
@@ -177,5 +177,41 @@ describe('AIAApplicationPanel continuation sheet', () => {
     const schedule = card('Foundations');
     expect(cardValue(schedule, 'Scheduled')).toHaveTextContent('60,000.00');
     expect(cardValue(schedule, 'Balance')).toHaveTextContent('24,000.00');
+  });
+});
+
+describe('AIAApplicationPanel certification and downloads', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('names the certifier and the amount a certified claim carries', async () => {
+    getAiaMock.mockResolvedValue({
+      ...application(),
+      claim_status: 'certified',
+      certification: { certified_by: 'Ada Field', certified_at: '2026-05-06', certified_amount: '10800.00' },
+    });
+    renderPanel();
+    expect(await screen.findByText(/Ada Field/)).toBeInTheDocument();
+    const amount = screen.getByText('Amount certified').nextElementSibling;
+    expect(amount).toHaveTextContent('10,800.00');
+    expect(screen.queryByText('Not yet certified')).toBeNull();
+  });
+
+  it('states no amount before the claim is certified', async () => {
+    getAiaMock.mockResolvedValue(application());
+    renderPanel();
+    expect(await screen.findByText('Not yet certified')).toBeInTheDocument();
+    expect(screen.queryByText('Amount certified')).toBeNull();
+  });
+
+  it('downloads the workbook and the PDF from their own buttons', async () => {
+    getAiaMock.mockResolvedValue(application());
+    renderPanel();
+    await screen.findByRole('table');
+    fireEvent.click(screen.getByTestId('aia-download-xlsx'));
+    await waitFor(() => expect(api.downloadAiaApplication).toHaveBeenCalledWith(CLAIM_ID, 'xlsx', '3'));
+    fireEvent.click(screen.getByTestId('aia-download-pdf'));
+    await waitFor(() => expect(api.downloadAiaApplication).toHaveBeenCalledWith(CLAIM_ID, 'pdf', '3'));
   });
 });

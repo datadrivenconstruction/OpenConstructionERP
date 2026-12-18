@@ -373,7 +373,7 @@ async def test_a_cost_plus_claim_populated_from_progress_agrees_with_its_certifi
     assert summary["current_payment_due"] == april.net_due
 
 
-# ── Stored material: nothing can set it today, so guard the day something can ──
+# ── Stored material: refused on a cost claim, so guard the day it is not ──────
 
 
 @pytest.mark.xfail(
@@ -381,7 +381,8 @@ async def test_a_cost_plus_claim_populated_from_progress_agrees_with_its_certifi
     reason=(
         "The flat branch works net out of period_completed_value alone, so column F is in "
         "line 4 and not in what the claim bills. Certificate says 13500.00, claim bills "
-        "9000.0000. Unreachable today only because no request schema accepts the field."
+        "9000.0000. The claim line endpoints refuse the field on these claims, so only a write "
+        "past them reaches this."
     ),
 )
 async def test_a_flat_retention_claim_bills_the_stored_material_its_certificate_counts(session) -> None:
@@ -391,7 +392,7 @@ async def test_a_flat_retention_claim_bills_the_stored_material_its_certificate_
     svc = ContractsService(session)
     line = (await svc.claim_line_repo.list_for_claim(claim.id))[0]
 
-    # No request schema carries this column, so this is the repository write
+    # The endpoints refuse this on a cost claim, so this is the repository write
     # that wiring up the StoredMaterial tables amounts to.
     await svc.claim_line_repo.update_fields(line.id, materials_stored_value=Decimal("5000"))
     claim = await svc.roll_claim_retention(claim.id, gross_follows_lines=True)

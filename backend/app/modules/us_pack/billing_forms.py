@@ -181,6 +181,12 @@ def _render_pdf(payload: dict[str, Any]) -> bytes:
     return render_aia_application_pdf(payload)
 
 
+def _render_xlsx(payload: dict[str, Any]) -> bytes:
+    from app.modules.us_pack.aia_xlsx import render_aia_application_xlsx  # noqa: PLC0415 - openpyxl is heavy
+
+    return render_aia_application_xlsx(payload)
+
+
 def register() -> None:
     """Register the G702/G703 form and US lien-waiver rules with core."""
     register_form(
@@ -193,6 +199,7 @@ def register() -> None:
             render_pdf=_render_pdf,
             filename_prefix="AIA_G702",
             language="en",
+            render_xlsx=_render_xlsx,
         )
     )
     register_lien_waiver_rules(

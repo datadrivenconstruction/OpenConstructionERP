@@ -832,6 +832,7 @@ export function createClaimLine(data: {
   period_completed_qty?: number;
   period_completed_value?: number;
   period_completed_pct?: number;
+  materials_stored_value?: string;
 }): Promise<ProgressClaimLine> {
   return apiPost<ProgressClaimLine>('/v1/contracts/progress-claim-lines/', data);
 }
@@ -843,6 +844,7 @@ export function updateClaimLine(
     period_completed_value?: number;
     period_completed_pct?: number;
     cumulative_completed_value?: number;
+    materials_stored_value?: string;
   },
 ): Promise<ProgressClaimLine> {
   return apiPatch<ProgressClaimLine>(
@@ -1526,6 +1528,9 @@ export interface AIAG702Summary {
 }
 
 export interface AIACertification {
+  /** Who certified the claim and on which day. Null until it is certified. */
+  certified_at?: string | null;
+  certified_by?: string | null;
   architect_certified_at?: string | null;
   architect_certified_by?: string | null;
   owner_certified_at?: string | null;
@@ -1571,18 +1576,19 @@ export function getPaymentApplication(claimId: string): Promise<PaymentApplicati
 }
 
 /**
- * Download the AIA G702/G703 application as a PDF.
+ * Download the G702/G703 application as a PDF or as a workbook.
  *
  * Mirrors the blob-download pattern used by the BOQ / Daily-Diary exports:
  * fetch with the stored bearer token, then stream the response to a file.
  */
-export async function downloadAiaApplicationPdf(
+export async function downloadAiaApplication(
   claimId: string,
+  format: 'pdf' | 'xlsx',
   applicationNumber?: string,
 ): Promise<void> {
   const token = getAuthToken();
   const res = await fetch(
-    `/api/v1/contracts/progress-claims/${encodeURIComponent(claimId)}/aia-application/pdf`,
+    `/api/v1/contracts/progress-claims/${encodeURIComponent(claimId)}/aia-application/${format}`,
     { headers: token ? { Authorization: `Bearer ${token}` } : {} },
   );
   if (!res.ok) {
@@ -1596,7 +1602,7 @@ export async function downloadAiaApplicationPdf(
     throw new Error(message);
   }
   const blob = await res.blob();
-  triggerDownload(blob, `AIA_G702_${applicationNumber || claimId}.pdf`);
+  triggerDownload(blob, `AIA_G702_${applicationNumber || claimId}.${format}`);
 }
 
 /* ── Contract analytics (detail-view panels) ──────────────────────────── */

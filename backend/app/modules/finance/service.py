@@ -2687,6 +2687,17 @@ class FinanceService:
         retention_base = _to_base(claim.retention_amount)
         if gross_base <= 0 < (net_base + retention_base):
             gross_base = net_base + retention_base
+        # The claim's gross is its work alone; its net due also pays for what
+        # changed in the materials stored on site. Without that difference the
+        # invoice would ask for less than the claim was certified for.
+        from app.modules.contracts.service import ContractsService
+
+        work_base = gross_base
+        gross_base = max(
+            work_base + _to_base(await ContractsService(self.session).materials_stored_change(claim)),
+            Decimal("0"),
+        )
+        stored_base = gross_base - work_base
         invoice_currency = base_currency or claim_currency
 
         # ── Map claim lines → invoice line items ─────────────────────────────
@@ -2803,6 +2814,20 @@ class FinanceService:
                     sort_order=idx,
                     # Only a certificate invoice states the rate per line: it is
                     # the rate its confirmed taxes were computed with.
+                    **({"vat_rate": line_vat_rate} if line_vat_rate is not None else {}),
+                )
+            )
+
+        if stored_base:
+            await self.line_items.create(
+                InvoiceLineItem(
+                    invoice_id=invoice.id,
+                    description=f"{claim.claim_number}, change in materials stored on site",
+                    quantity=Decimal("1"),
+                    unit="psch",
+                    unit_rate=stored_base,
+                    amount=stored_base,
+                    sort_order=len(claim_lines),
                     **({"vat_rate": line_vat_rate} if line_vat_rate is not None else {}),
                 )
             )
