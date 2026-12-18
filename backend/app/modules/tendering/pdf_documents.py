@@ -34,6 +34,7 @@ from __future__ import annotations
 import functools
 import html
 import io
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
@@ -74,6 +75,7 @@ from app.core.pdf_fonts import (
     register_pdf_fonts,
 )
 from app.core.pdf_signatures import signature_block, signers_for
+from app.core.regional_format import format_date, format_timestamp
 
 # Register the bundled Unicode (DejaVu) faces with reportlab. Idempotent and
 # safe at import time because reportlab is imported at module level here.
@@ -85,6 +87,10 @@ MARGIN_RIGHT = 22 * mm
 MARGIN_TOP = 24 * mm
 MARGIN_BOTTOM = 20 * mm
 USABLE_WIDTH = PAGE_WIDTH - MARGIN_LEFT - MARGIN_RIGHT
+
+
+# The project's country for the document being built; the footer and the date helpers read it.
+_COUNTRY: ContextVar[str | None] = ContextVar("tendering_pdf_country", default=None)
 
 
 def _to_decimal(value: Any) -> Decimal:
@@ -250,7 +256,7 @@ def _build_styles() -> dict[str, ParagraphStyle]:
 
 
 def _footer(canvas: Any, doc: Any) -> None:
-    generated = datetime.now(tz=UTC).strftime("%Y-%m-%d %H:%M UTC")
+    generated = format_timestamp(datetime.now(tz=UTC), _COUNTRY.get())
     page_text = page_number_text(None, page=doc.page, total=getattr(doc, "page_count", 0))
     # The brand is the firm's own name: it may be Chinese, and a legal name may
     # be long enough to reach the page number, so the line is fitted into the
@@ -350,7 +356,7 @@ def _header_block(
     With a letterhead, the letterhead heads the page and already names the
     firm, so the brand cell is left empty rather than printing it twice.
     """
-    today = datetime.now(tz=UTC).strftime("%d.%m.%Y")
+    today = _fmt_date(None)
     if letterhead is None:
         brand = branded_cover_brand()
         left: Any = Paragraph(html.escape(brand), pdf_style_for_text(styles["brand"], brand))
@@ -465,8 +471,12 @@ def _as_issuer(fn: Any) -> Any:
     def wrapper(*args: Any, **kwargs: Any) -> bytes:
         from app.core.company_profile import issuing_company
 
-        with issuing_company((kwargs.get("issuer") or {}).get("profile")):
-            return fn(*args, **kwargs)
+        token = _COUNTRY.set(kwargs.get("country"))
+        try:
+            with issuing_company((kwargs.get("issuer") or {}).get("profile")):
+                return fn(*args, **kwargs)
+        finally:
+            _COUNTRY.reset(token)
 
     return wrapper
 
@@ -496,6 +506,7 @@ def generate_award_letter_pdf(
     text: LetterText | None = None,
     locale: str = "en",
     issuer: dict[str, Any] | None = None,
+    country: str | None = None,
 ) -> bytes:
     """Render a letter of award for the winning bid.
 
@@ -616,6 +627,7 @@ def generate_rejection_letter_pdf(
     text: LetterText | None = None,
     locale: str = "en",
     issuer: dict[str, Any] | None = None,
+    country: str | None = None,
 ) -> bytes:
     """Render a rejection notice for an unsuccessful bidder.
 
@@ -795,7 +807,7 @@ def _record_fact_value(fact: dict[str, Any]) -> str:
 
 @_as_issuer
 def generate_award_record_pdf(
-    *, record: dict[str, Any], package_ref: str, issuer: dict[str, Any] | None = None
+    *, record: dict[str, Any], package_ref: str, issuer: dict[str, Any] | None = None, country: str | None = None
 ) -> bytes:
     """Render the award record for filing, at whatever stage it stands.
 
@@ -891,13 +903,14 @@ def generate_award_record_pdf(
 
 
 def _fmt_date(iso_str: str | None) -> str:
-    """Render an ISO timestamp as ``dd.mm.YYYY``; fall back to today / raw."""
+    """Render an ISO timestamp in the project country's date order (``DD.MM.YYYY`` when unknown); today / raw on a gap."""
+    country = _COUNTRY.get()
     if not iso_str:
-        return datetime.now(tz=UTC).strftime("%d.%m.%Y")
+        return format_date(datetime.now(tz=UTC), country)
     try:
         normalized = iso_str.replace("Z", "+00:00")
         parsed = datetime.fromisoformat(normalized)
-        return parsed.strftime("%d.%m.%Y")
+        return format_date(parsed, country)
     except (TypeError, ValueError):
         return str(iso_str)
 

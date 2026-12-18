@@ -155,13 +155,16 @@ class _Result:
 
 
 class _Session:
-    """Answers the two reads the export makes: the meeting, then the project name."""
+    """Answers the two reads the export makes: the meeting, then the project (by name)."""
 
     def __init__(self, *answers: Any) -> None:
         self._answers = list(answers)
 
     async def execute(self, _statement: Any) -> _Result:
         return _Result(self._answers.pop(0))
+
+    async def get(self, _model: Any, _key: Any) -> Any:
+        return SimpleNamespace(name=self._answers.pop(0), country_code=None, region=None, currency=None)
 
 
 def _meeting_export(long: bool = False) -> bytes:

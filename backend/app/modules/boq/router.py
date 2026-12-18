@@ -102,6 +102,7 @@ from app.core.content_disposition import attachment_disposition
 from app.core.csv_safety import neutralise_formula
 from app.core.file_signature import detect as detect_signature
 from app.core.i18n import get_locale
+from app.core.regional_format import format_date, project_country, sheet_date_pattern
 from app.core.upload_guards import reject_if_xlsx_bomb
 from app.core.validation.messages import translate
 from app.dependencies import (
@@ -5503,14 +5504,15 @@ def _project_line(project: Any) -> str | None:
     return "  |  ".join(parts) or None
 
 
-def _export_details(project_line: str | None, currency: str, exported_at: datetime) -> list[str]:
+def _export_details(
+    project_line: str | None, currency: str, exported_at: datetime, country: str | None = None
+) -> list[str]:
     """The detail lines of the Excel export's document block, under the bill's name.
 
     The project line, then the money and the moment: which currency every
     total on the sheet is stated in, and when the figures were taken. A sheet
     forwarded a week later is otherwise a set of numbers with no unit and no
-    date. The date is ISO, like the rest of the sheet's own text, which is
-    English and declared so.
+    date. The date follows the project's country (ISO when none is on file).
 
     Args:
         project_line: From :func:`_project_line`, ``None`` when the project
@@ -5518,12 +5520,13 @@ def _export_details(project_line: str | None, currency: str, exported_at: dateti
         currency: The base currency the totals are stated in, ``""`` when the
             project has none.
         exported_at: When the export was taken.
+        country: The project's country, which decides the date order.
 
     Returns:
         One or two lines, never an empty one.
     """
     money = [f"Currency: {currency.strip().upper()}"] if currency and currency.strip() else []
-    when = f"Exported: {exported_at.astimezone(UTC).date().isoformat()}"
+    when = f"Exported: {format_date(exported_at.astimezone(UTC).date(), country, sheet_date_pattern(country))}"
     lines = [project_line] if project_line else []
     lines.append("  |  ".join([*money, when]))
     return lines
@@ -5607,6 +5610,7 @@ def _render_boq_xlsx(
     base_ccy: str,
     fx_map: Mapping[str, Any],
     exported_at: datetime | None = None,
+    country: str | None = None,
     drawing_refs: Mapping[str, str] | None = None,
     image_blobs: Mapping[Any, Any] | None = None,
     image_fallback: Mapping[Any, Any] | None = None,
@@ -6024,7 +6028,7 @@ def _render_boq_xlsx(
     apply_company_header(
         ws,
         title=boq_data.name,
-        details=_export_details(project_line, base_ccy, exported_at or datetime.now(tz=UTC)),
+        details=_export_details(project_line, base_ccy, exported_at or datetime.now(tz=UTC), country),
     )
 
     # ── Workbook origin metadata ──────────────────────────────────────────
@@ -6162,6 +6166,7 @@ async def _build_excel_export(
         project_line=project_line,
         base_ccy=base_ccy,
         fx_map=fx_map,
+        country=project_country(project),
         drawing_refs=await _drawing_ref_texts(session, boq_id, boq_data.project_id),
         image_blobs=image_blobs,
         image_fallback=image_fallback,

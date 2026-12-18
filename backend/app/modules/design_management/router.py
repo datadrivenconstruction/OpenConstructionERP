@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Respon
 from sqlalchemy import inspect as sa_inspect
 
 from app.core.i18n import get_locale
+from app.core.regional_format import project_country
 from app.core.tenant_scope import resolve_tenant_id
 from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
 from app.modules.design_management import export as dx
@@ -1414,6 +1415,7 @@ async def export(
         project_name=project.name,
         locale=locale,
         fmt=format,
+        country=project_country(project),
     )
     media = (
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if format == "xlsx" else "application/pdf"
@@ -1449,6 +1451,7 @@ async def frame_document(
         project_name=project.name,
         locale=locale,
         fmt="pdf",
+        country=project_country(project),
     )
     return await _run(
         svc.generate_frame_document(

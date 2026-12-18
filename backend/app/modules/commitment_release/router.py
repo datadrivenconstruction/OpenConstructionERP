@@ -33,6 +33,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from app.core.i18n import get_locale
+from app.core.regional_format import project_country
 from app.core.tenant_scope import resolve_tenant_id
 from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
 from app.modules.commitment_release import evaluator as ev
@@ -1070,6 +1071,7 @@ async def export_matrix(
         locale=locale,
         as_of=day.isoformat(),
         fmt=fmt,
+        country=project_country(project),
     )
     media = "application/pdf" if fmt == "pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     return Response(

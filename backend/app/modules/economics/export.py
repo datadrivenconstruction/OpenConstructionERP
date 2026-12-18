@@ -14,8 +14,14 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from app.core.regional_format import number_style
-from app.core.register_export import RegisterColumn, RegisterDocument, build_register_pdf, build_register_xlsx
+from app.core.regional_format import format_timestamp, number_style
+from app.core.register_export import (
+    RegisterColumn,
+    RegisterDocument,
+    build_register_pdf,
+    build_register_xlsx,
+    country_date_format,
+)
 from app.modules.economics.messages import translate
 
 KINDS = ("frame", "case", "financing")
@@ -47,7 +53,8 @@ def _doc(
         rows=rows,
         details=[(k, str(v)) for k, v in details],
         locale=locale,
-        generated=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        generated=format_timestamp(datetime.now(UTC), country),
+        date_format=country_date_format(country) or "%Y-%m-%d",
         empty_text=_t("empty", locale),
         sheet_title=title[:31],
         currency=currency,

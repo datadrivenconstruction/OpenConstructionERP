@@ -15,7 +15,14 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from app.core.register_export import RegisterColumn, RegisterDocument, build_register_pdf, build_register_xlsx
+from app.core.regional_format import format_timestamp
+from app.core.register_export import (
+    RegisterColumn,
+    RegisterDocument,
+    build_register_pdf,
+    build_register_xlsx,
+    country_date_format,
+)
 from app.modules.design_management.messages import translate
 
 REGISTERS = ("register", "matrix", "reports", "permit", "missing")
@@ -70,7 +77,9 @@ _COLUMNS: dict[str, tuple[tuple[str, dict[str, Any]], ...]] = {
 }
 
 
-def document(register: str, rows: Sequence[Sequence[Any]], *, project_name: str, locale: str) -> RegisterDocument:
+def document(
+    register: str, rows: Sequence[Sequence[Any]], *, project_name: str, locale: str, country: str | None = None
+) -> RegisterDocument:
     def t(key: str) -> str:
         return translate(f"design.export.{key}", locale=locale)
 
@@ -80,15 +89,24 @@ def document(register: str, rows: Sequence[Sequence[Any]], *, project_name: str,
         rows=[list(r) for r in rows],
         details=[(t("project"), project_name)],
         locale=locale,
-        generated=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        generated=format_timestamp(datetime.now(UTC), country),
+        date_format=country_date_format(country) or "%Y-%m-%d",
         empty_text=t("empty"),
         sheet_title=t(f"title_{register}"),
     )
 
 
-def render(register: str, rows: Sequence[Sequence[Any]], *, project_name: str, locale: str, fmt: str) -> bytes:
+def render(
+    register: str,
+    rows: Sequence[Sequence[Any]],
+    *,
+    project_name: str,
+    locale: str,
+    fmt: str,
+    country: str | None = None,
+) -> bytes:
     """PDF or XLSX bytes of one register."""
-    doc = document(register, rows, project_name=project_name, locale=locale)
+    doc = document(register, rows, project_name=project_name, locale=locale, country=country)
     if fmt == "xlsx":
         buf: io.BytesIO = build_register_xlsx(doc)
         return buf.getvalue()

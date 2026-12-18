@@ -27,6 +27,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select, update
 
 from app.core.document_locale import resolve_document_locale
+from app.core.regional_format import project_country
 from app.core.register_context import document_download
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.schedule.baseline_revisions import effective_baseline, next_baseline_label
@@ -242,6 +243,7 @@ async def export_gantt_pdf(
         baseline_label=chosen.name if chosen else None,
         exported_on=today,
         data_date=data_date,
+        country=project_country(project),
     )
     pdf = render_gantt_pdf(rows_out, meta, paper=paper, locale=lang)
     return document_download(pdf, _filename(schedule.name, today), lang, "application/pdf")

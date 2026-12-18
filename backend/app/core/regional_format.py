@@ -52,7 +52,7 @@ from __future__ import annotations
 import re
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Final
 
@@ -417,6 +417,46 @@ def sheet_date_pattern(country_code: str | None) -> str:
     return date_format_for_country(code)
 
 
+def format_date_text(value: object, country_code: str | None = None, *, empty: str = "") -> str:
+    """A stored date (ISO text, date or datetime) in the country's order; other text comes back as it is.
+
+    ``None`` and blank text give ``empty``. ISO text is read as year, month, day,
+    so the stored value is never mistaken for day-first or month-first.
+    """
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return empty
+    day = parse_sheet_date(value, country_code) if not isinstance(value, (int, float)) else None
+    return format_date(day, country_code) if day else str(value)
+
+
+def project_country(project: object | None) -> str | None:
+    """The country a project's documents are written for, ``None`` when the project is missing or names none."""
+    if project is None:
+        return None
+    code = document_country(
+        getattr(project, "country_code", None), getattr(project, "region", None), getattr(project, "currency", None)
+    )
+    return code or None
+
+
+def format_timestamp(
+    value: datetime,
+    country_code: str | None = None,
+    pattern: str | None = None,
+    *,
+    suffix: str = " UTC",
+) -> str:
+    """A "generated at" stamp: the country's date order, then ``HH:MM`` and ``suffix``.
+
+    A project with no country on file (or one the table does not know) keeps
+    the ISO date, as sheets do (:func:`sheet_date_pattern`). The time is UTC
+    because a project header carries no time zone, and the suffix says so.
+    """
+    stamp = value.astimezone(UTC) if value.tzinfo else value
+    chosen = pattern or sheet_date_pattern(country_code)
+    return f"{format_date(stamp, country_code, chosen)} {stamp:%H:%M}{suffix}"
+
+
 def excel_date_number_format(pattern: str) -> str:
     """An Excel ``number_format`` for a ``DD``/``MM``/``YYYY`` pattern (``MM/DD/YYYY`` -> ``mm/dd/yyyy``)."""
     return pattern.replace("YYYY", "yyyy").replace("MM", "mm").replace("DD", "dd")
@@ -546,6 +586,9 @@ __all__ = [
     "document_country",
     "document_digits",
     "format_date",
+    "format_date_text",
+    "format_timestamp",
+    "project_country",
     "format_number",
     "normalise_digit_system",
     "number_style",

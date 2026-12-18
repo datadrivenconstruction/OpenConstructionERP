@@ -2316,6 +2316,7 @@ class TenderingService:
             text=letter,
             locale=self.last_letter_language,
             issuer=await self._letter_issuer(package),
+            country=await self._project_country(package),
         )
         filename = f"award_letter_{self._slug(package.name)}_{self._slug(bid.company_name)}.pdf"
         return pdf, filename
@@ -2385,6 +2386,7 @@ class TenderingService:
             text=letter,
             locale=self.last_letter_language,
             issuer=await self._letter_issuer(package),
+            country=await self._project_country(package),
         )
         filename = f"rejection_notice_{self._slug(package.name)}_{self._slug(bid.company_name)}.pdf"
         return pdf, filename
@@ -2405,6 +2407,13 @@ class TenderingService:
         name = getattr(project, "name", "") or ""
         currency = (getattr(project, "currency", "") or "").strip().upper()
         return name, currency
+
+    async def _project_country(self, package: TenderPackage) -> str | None:
+        """The country the package's project writes its documents for, ``None`` when unknown."""
+        from app.core.regional_format import project_country
+        from app.modules.projects.repository import ProjectRepository
+
+        return project_country(await ProjectRepository(self.session).get_by_id(package.project_id))
 
     @staticmethod
     def _slug(value: str) -> str:
@@ -2815,11 +2824,17 @@ class TenderingService:
         from app.modules.tendering.pdf_documents import generate_award_record_pdf
 
         record = await self.award_record(package_id)
-        issuer = await self._letter_issuer(await self.get_package(package_id))
+        package = await self.get_package(package_id)
+        issuer = await self._letter_issuer(package)
+        country = await self._project_country(package)
         # The arguments are plain values from the record DTO. Laying out the PDF is pure CPU,
         # so it runs in a worker thread and the event loop keeps serving requests.
         pdf = await asyncio.to_thread(
-            generate_award_record_pdf, record=record.model_dump(), package_ref=str(package_id)[:8], issuer=issuer
+            generate_award_record_pdf,
+            record=record.model_dump(),
+            package_ref=str(package_id)[:8],
+            issuer=issuer,
+            country=country,
         )
         return pdf, f"award_record_{self._slug(record.package_name)}.pdf"
 

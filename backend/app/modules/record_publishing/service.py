@@ -222,6 +222,7 @@ async def _render_meeting_minutes(session: AsyncSession, source_id: uuid.UUID) -
     yet (422). Reuses the same ``build_minutes_pdf`` renderer as the meetings
     export endpoint, so the distributed PDF is byte-for-byte the export.
     """
+    from app.core.regional_format import project_country
     from app.modules.meetings.pdf import build_minutes_pdf, minutes_pdf_filename
     from app.modules.meetings.service import MeetingService
     from app.modules.projects.models import Project
@@ -240,9 +241,8 @@ async def _render_meeting_minutes(session: AsyncSession, source_id: uuid.UUID) -
             detail="The minutes are still a draft; issue them before publishing them as a record",
         )
 
-    proj_name = (
-        await session.execute(select(Project.name).where(Project.id == meeting.project_id))
-    ).scalar_one_or_none() or "Unknown Project"
+    project_row = await session.get(Project, meeting.project_id)
+    proj_name = (project_row.name if project_row else "") or "Unknown Project"
     content = minutes.content if isinstance(minutes.content, dict) else {}
     # Plain snapshots of the fields the renderer reads, so no ORM row crosses into
     # the thread. Laying out the PDF is pure CPU, so it runs in a worker thread.
@@ -256,7 +256,9 @@ async def _render_meeting_minutes(session: AsyncSession, source_id: uuid.UUID) -
         status=minutes.status,
         issued_at=minutes.issued_at,
     )
-    pdf_bytes = await asyncio.to_thread(build_minutes_pdf, meeting_snapshot, minutes_snapshot, proj_name)
+    pdf_bytes = await asyncio.to_thread(
+        build_minutes_pdf, meeting_snapshot, minutes_snapshot, proj_name, None, project_country(project_row)
+    )
 
     number = str(content.get("meeting_number") or meeting.meeting_number or "").strip()
     title = str(content.get("title") or meeting.title or "").strip()

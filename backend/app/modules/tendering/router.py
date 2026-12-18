@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from app.core.content_disposition import attachment_disposition
+from app.core.regional_format import format_date, format_timestamp, parse_sheet_date
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -1858,8 +1859,11 @@ async def export_tender_pdf(
     lines: list[str] = []
     lines.append(f"Tender Package: {package.name}")
     lines.append(f"Status: {package.status}")
-    lines.append(f"Deadline: {package.deadline or 'N/A'}")
-    lines.append(f"Generated: {datetime.now(UTC).strftime('%Y-%m-%d %H:%M UTC')}")
+    country = await _project_country(session, package.project_id)
+    deadline_day = parse_sheet_date(package.deadline, country) if package.deadline else None
+    deadline = format_date(deadline_day, country) if deadline_day else (package.deadline or "N/A")
+    lines.append(f"Deadline: {deadline}")
+    lines.append(f"Generated: {format_timestamp(datetime.now(UTC), country)}")
     lines.append("")
     lines.append(f"Budget Total: {comparison.budget_total:,.2f}")
     lines.append(f"Number of Bids: {comparison.bid_count}")

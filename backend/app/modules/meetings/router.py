@@ -28,6 +28,7 @@ from fastapi.responses import Response, StreamingResponse
 
 from app.core.content_disposition import attachment_disposition
 from app.core.i18n import with_response_language
+from app.core.regional_format import format_date_text, format_timestamp, project_country
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.meetings import ics as ics_builder
 from app.modules.meetings.audio_router import router as audio_router
@@ -1914,7 +1915,7 @@ async def list_meeting_series(
 # ── PDF Export ───────────────────────────────────────────────────────────────
 
 
-def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str) -> bytes:
+def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str, country: str | None = None) -> bytes:
     """Lay out the raw meeting record as PDF bytes.
 
     Pure: ``meeting`` is a plain snapshot of the row taken on the event loop,
@@ -2039,7 +2040,7 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str) -> bytes:
 
     # Meeting info table
     info_data = [
-        ["Date:", meeting.meeting_date or "N/A"],
+        ["Date:", format_date_text(meeting.meeting_date, country, empty="N/A")],
         ["Location:", meeting.location or "N/A"],
         ["Type:", (meeting.meeting_type or "").replace("_", " ").title()],
         ["Meeting #:", meeting.meeting_number],
@@ -2132,7 +2133,7 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str) -> bytes:
                         str(idx),
                         ai.get("description", ""),
                         ai.get("owner", ai.get("owner_id", "")),
-                        ai.get("due_date", ""),
+                        format_date_text(ai.get("due_date"), country),
                         status_str,
                     ]
                 )
@@ -2178,7 +2179,7 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str) -> bytes:
     elements.extend(signature_block(signers_for("meeting_minutes", _sig_look("meeting_minutes")), USABLE_WIDTH))
     # Footer timestamp
     elements.append(Spacer(1, 10 * mm))
-    generated_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    generated_at = format_timestamp(datetime.now(UTC), country)
     elements.append(Paragraph(f"Generated: {generated_at}", style_small))
 
     # Build document
@@ -2239,8 +2240,9 @@ async def export_meeting_pdf(
     await verify_project_access(meeting.project_id, str(_user), session)
 
     # Fetch project name
-    proj_result = await session.execute(select(Project.name).where(Project.id == meeting.project_id))
-    project_name = proj_result.scalar_one_or_none() or "Unknown Project"
+    project_row = await session.get(Project, meeting.project_id)
+    project_name = (project_row.name if project_row else "") or "Unknown Project"
+    country = project_country(project_row)
 
     # Plain snapshot of the fields the renderer reads, so no ORM row crosses into
     # the thread. Laying out the PDF is pure CPU, so it runs in a worker thread
@@ -2256,7 +2258,7 @@ async def export_meeting_pdf(
         agenda_items=meeting.agenda_items,
         action_items=meeting.action_items,
     )
-    pdf_bytes = await asyncio.to_thread(_render_meeting_pdf, snapshot, project_name)
+    pdf_bytes = await asyncio.to_thread(_render_meeting_pdf, snapshot, project_name, country)
 
     safe_title = meeting.title.replace(" ", "_")[:50]
     filename = f"meeting_{meeting.meeting_number}_{safe_title}.pdf"
@@ -2295,7 +2297,6 @@ async def export_minutes_pdf(
     markers, next meeting date, summary) - not the raw meeting record. The
     fixed labels print in ``locale``, else in the meeting language.
     """
-    from sqlalchemy import select
 
     from app.modules.meetings.pdf import build_minutes_pdf, minutes_pdf_filename, resolve_minutes_locale
     from app.modules.projects.models import Project
@@ -2306,8 +2307,9 @@ async def export_minutes_pdf(
     if minutes is None:
         raise HTTPException(status_code=404, detail="No minutes generated for this meeting yet")
 
-    proj_result = await session.execute(select(Project.name).where(Project.id == meeting.project_id))
-    project_name = proj_result.scalar_one_or_none() or "Unknown Project"
+    project_row = await session.get(Project, meeting.project_id)
+    project_name = (project_row.name if project_row else "") or "Unknown Project"
+    country = project_country(project_row)
 
     content: dict = minutes.content if isinstance(minutes.content, dict) else {}
     # Plain snapshots of the fields the renderer reads, so no ORM row crosses into
@@ -2325,7 +2327,9 @@ async def export_minutes_pdf(
     # Minutes drafted before the meeting had a language still print in it.
     meeting_language = content.get("language") or (meeting.metadata_ or {}).get("language")
     doc_locale = resolve_minutes_locale(locale, {"language": meeting_language})
-    pdf_bytes = await asyncio.to_thread(build_minutes_pdf, meeting_snapshot, minutes_snapshot, project_name, doc_locale)
+    pdf_bytes = await asyncio.to_thread(
+        build_minutes_pdf, meeting_snapshot, minutes_snapshot, project_name, doc_locale, country
+    )
     filename = minutes_pdf_filename(meeting, content)
     return StreamingResponse(
         io.BytesIO(pdf_bytes),
