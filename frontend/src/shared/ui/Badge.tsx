@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 
 export type BadgeVariant = 'neutral' | 'blue' | 'purple' | 'success' | 'warning' | 'error';
 type BadgeSize = 'sm' | 'md';
@@ -10,6 +11,8 @@ interface BadgeProps {
   variant?: BadgeVariant;
   size?: BadgeSize;
   dot?: boolean;
+  /** 12 px icon before the text; replaces `dot`. Decorative, the text carries the meaning. */
+  icon?: LucideIcon;
   children: ReactNode;
   className?: string;
 }
@@ -43,7 +46,7 @@ const sizeStyles: Record<BadgeSize, string> = {
   md: 'h-6 px-2 text-xs gap-1.5',
 };
 
-export function Badge({ variant = 'neutral', size = 'md', dot, children, className }: BadgeProps) {
+export function Badge({ variant = 'neutral', size = 'md', dot, icon: Icon, children, className }: BadgeProps) {
   return (
     <span
       className={clsx(
@@ -55,7 +58,8 @@ export function Badge({ variant = 'neutral', size = 'md', dot, children, classNa
         className,
       )}
     >
-      {dot && <span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', dotColors[variant])} />}
+      {Icon && <Icon size={12} className="shrink-0" aria-hidden />}
+      {!Icon && dot && <span className={clsx('h-1.5 w-1.5 rounded-full shrink-0', dotColors[variant])} />}
       {children}
     </span>
   );
