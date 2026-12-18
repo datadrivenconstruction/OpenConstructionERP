@@ -10,7 +10,7 @@ belong to a market. A regional pack registers them here from a
 ``billing_forms.py`` next to its manifest; core never names a country.
 
 A form is served at ``/contracts/progress-claims/{claim_id}/{slug}`` (JSON)
-and ``.../{slug}/pdf``. A project that is not eligible for a form gets 404,
+``.../{slug}/pdf`` and ``.../{slug}/xlsx``. A project that is not eligible for a form gets 404,
 as if the form did not exist.
 
 Providers are discovered by scanning ``app/modules/*/billing_forms.py`` once,
@@ -47,6 +47,7 @@ class PayApplicationForm:
         render_pdf: Draws the form from the neutral payment-application dict.
         filename_prefix: Prefix of the downloaded PDF's file name.
         language: Language the printed form is written in.
+        render_xlsx: Writes the same figures as a workbook; None when the form has none.
     """
 
     slug: str
@@ -57,6 +58,7 @@ class PayApplicationForm:
     render_pdf: Callable[[dict[str, Any]], bytes]
     filename_prefix: str
     language: str = "en"
+    render_xlsx: Callable[[dict[str, Any]], bytes] | None = None
 
 
 @dataclass(frozen=True)

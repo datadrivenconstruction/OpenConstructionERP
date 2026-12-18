@@ -2,16 +2,16 @@
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 """AIA G702/G703 payment-application PDF (US/CA/AU only).
 
-Renders a two-part document mirroring the layout of the AIA standard forms:
+Renders a two-part document:
 
-* G702 - Application and Certificate for Payment (the summary face with the
-  contract-sum-to-date math and the architect/owner certification block), and
-* G703 - Continuation Sheet (one row per schedule-of-values line with the
+* the summary face: parties and dates, lines 1 to 9, the change order summary,
+  signatures, notary block (US) and certification, and
+* the continuation sheet (one row per schedule-of-values line with the
   previous / this-period / stored / total / balance / retainage columns).
 
-These are the official AIA copyrighted layouts only in spirit: this is a
-clean-room functional equivalent that carries the same figures, suitable for
-internal review and submission alongside the executed AIA forms. The PDF is
+The line numbering and the column letters are the ones contracts refer to. The
+layout and every sentence are this platform's own (:mod:`.aia_wording`): the
+published AIA forms are copyrighted and nothing of them is copied. The PDF is
 Unicode-safe via :mod:`app.core.pdf_fonts` (DejaVu Sans), so currency symbols
 and accented names render rather than showing empty boxes.
 
@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import html
 import io
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
@@ -54,6 +55,16 @@ from app.core.pdf_fonts import (
     pdf_style_for_text,
     pdf_table_paragraph_rows,
     register_pdf_fonts,
+)
+from app.core.regional_format import format_date, sheet_date_pattern
+from app.modules.us_pack.aia_wording import (
+    CERTIFIER_STATEMENT,
+    CONTRACTOR_STATEMENT,
+    NOTARY_LINES,
+    NOTICE,
+    SIGNATURE_LINES,
+    TITLE,
+    change_rows,
 )
 
 register_pdf_fonts()
@@ -77,6 +88,17 @@ _G703_CELL_PAD = 3.0
 #: letterhead is laid out to the width inside it and the fit check measures the
 #: height inside it.
 _FRAME_PADDING = 6.0
+
+#: The money columns of the continuation sheet, each footed in its totals row.
+_G703_MONEY_COLUMNS = (
+    "scheduled_value",
+    "previous_value",
+    "this_period_value",
+    "materials_stored",
+    "total_completed_stored",
+    "balance_to_finish",
+    "retainage",
+)
 
 
 def _amount(value: Any, currency: str = "") -> str:
@@ -168,7 +190,7 @@ def _safe_para(text: Any, style: ParagraphStyle) -> Paragraph:
     return Paragraph(html.escape(raw), pdf_style_for_text(style, raw))
 
 
-def _g703_column_widths(frame_width: float, currency: str = "") -> list[float]:
+def _g703_column_widths(frame_width: float, currency: str = "", largest: Decimal | None = None) -> list[float]:
     """Continuation sheet column widths, summing to ``frame_width``.
 
     The widths used to be fixed at 278mm on a sheet with 247mm inside its
@@ -184,8 +206,10 @@ def _g703_column_widths(frame_width: float, currency: str = "") -> list[float]:
     description takes what is left, which on Letter is slightly more than it
     had before.
     """
-    widest = stringWidth(_amount(_G703_WIDEST_AMOUNT, currency), BOLD_FONT, _G703_FONT_SIZE)
-    money = widest + 2 * _G703_CELL_PAD
+    figure = max(Decimal(_G703_WIDEST_AMOUNT), largest or Decimal("0"))
+    # A bigger job takes its width from the description, down to a readable rest.
+    widest = stringWidth(_amount(figure, currency), BOLD_FONT, _G703_FONT_SIZE)
+    money = min(widest + 2 * _G703_CELL_PAD, (frame_width - 2 * 16 * mm - 34 * mm) / 7)
     item = percent = 16 * mm
     description = frame_width - item - percent - 7 * money
     return [item, description, money, money, money, money, money, percent, money, money]
@@ -231,14 +255,18 @@ def render_aia_application_pdf(app: dict[str, Any]) -> bytes:
         # it every coordinate of the applications it has already issued.
         topMargin=18 * mm if letterhead is not None or _logo_configured() else 14 * mm,
         bottomMargin=14 * mm,
-        title="AIA G702/G703 Application for Payment",
+        title="Application for Payment (G702/G703 line order)",
         **branded_doc_metadata(),
     )
 
     base = getSampleStyleSheet()
-    h1 = ParagraphStyle("AIAH1", parent=base["Heading1"], fontName=BOLD_FONT, fontSize=14, alignment=TA_CENTER)
-    h2 = ParagraphStyle("AIAH2", parent=base["Heading2"], fontName=BOLD_FONT, fontSize=10)
-    body = ParagraphStyle("AIABody", parent=base["Normal"], fontName=BODY_FONT, fontSize=8)
+    h1 = ParagraphStyle(
+        "AIAH1", parent=base["Heading1"], fontName=BOLD_FONT, fontSize=14, alignment=TA_CENTER, spaceAfter=2
+    )
+    h2 = ParagraphStyle("AIAH2", parent=base["Heading2"], fontName=BOLD_FONT, fontSize=10, spaceBefore=0, spaceAfter=3)
+    body = ParagraphStyle("AIABody", parent=base["Normal"], fontName=BODY_FONT, fontSize=8, leading=10)
+    note = ParagraphStyle("AIANote", parent=body, alignment=TA_CENTER, textColor=colors.HexColor("#4b5563"))
+    small = ParagraphStyle("AIASmall", parent=body, fontSize=7.5, leading=9, spaceAfter=3)
     cell = ParagraphStyle("AIACell", parent=body, fontSize=_G703_FONT_SIZE, leading=9)
     cell_r = ParagraphStyle("AIACellR", parent=cell, alignment=TA_RIGHT)
     cell_l = ParagraphStyle("AIACellL", parent=cell, alignment=TA_LEFT)
@@ -280,96 +308,187 @@ def render_aia_application_pdf(app: dict[str, Any]) -> bytes:
     cert = app.get("certification", {}) or {}
     lines = app.get("lines", []) or []
 
-    story: list[Any] = []
-    story.append(Paragraph("Application and Certificate for Payment", h1))
-    story.append(Paragraph("AIA Document G702 (functional equivalent)", body))
-    story.append(Spacer(1, 6 * mm))
+    document = app.get("document") or {}
+    country = str(document.get("country_code") or "")
 
-    # ── G702 header facts ──────────────────────────────────────────────
-    header_rows = [
-        ["Application No.", _txt(app.get("application_number")), "Period to", _txt(app.get("period_end"))],
-        ["Application date", _txt(app.get("claim_date")), "Currency", _txt(currency or PLACEHOLDER)],
+    def _day(value: Any) -> str:
+        """A stored ISO day in the project country's order, as stored when it is not one."""
+        try:
+            return format_date(date.fromisoformat(str(value)[:10]), pattern=sheet_date_pattern(country))
+        except ValueError:
+            return str(value or "")
+
+    grid = [
+        ("BOX", (0, 0), (-1, -1), 0.5, colors.grey),
+        ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.lightgrey),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 1.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
     ]
-    # Paragraph cells rather than bare strings. A bare cell is drawn through
-    # canvas.drawString, which neither wraps nor shapes: a period or a currency
-    # longer than its column was printed straight over the column beside it,
-    # and a Thai or Devanagari value was mis-arranged whatever face it was
-    # given. A Paragraph does both, and carries its own face, size and colour,
-    # which is why the font commands this table used to append are gone.
-    header_rows = pdf_table_paragraph_rows(header_rows, value, style_for=_label_columns(0, 2))
-    header_tbl = Table(header_rows, colWidths=[40 * mm, 70 * mm, 40 * mm, 70 * mm])
-    header_tbl.setStyle(
-        TableStyle(
-            [
-                ("BOX", (0, 0), (-1, -1), 0.5, colors.grey),
-                ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.lightgrey),
-                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("TOPPADDING", (0, 0), (-1, -1), 3),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-            ]
-        )
-    )
-    story.append(header_tbl)
-    story.append(Spacer(1, 5 * mm))
 
-    # ── G702 summary lines (1..9) ──────────────────────────────────────
+    story: list[Any] = []
+    story.append(Paragraph(TITLE, h1))
+    story.append(Paragraph(NOTICE, note))
+    story.append(Spacer(1, 2 * mm))
+
+    # ── Who, what and when ─────────────────────────────────────────────
+    # Every cell is a Paragraph: a bare string is drawn through
+    # canvas.drawString, which neither wraps nor shapes. A fact nobody has
+    # recorded keeps its label beside an empty cell, to be filled in by hand.
+    project = " ".join(str(p) for p in (document.get("project_code"), document.get("project_name")) if p)
+    contract = " ".join(str(p) for p in (document.get("contract_code"), document.get("contract_title")) if p)
+    header_rows = [
+        ["Project", project, "Application No.", _txt(app.get("application_number"))],
+        [
+            "Project address",
+            str(document.get("project_address") or ""),
+            "Application date",
+            _day(app.get("claim_date")),
+        ],
+        ["Owner", str(document.get("owner") or ""), "Period from", _day(app.get("period_start"))],
+        ["Contractor", str(document.get("contractor") or ""), "Period to", _day(app.get("period_end"))],
+        [
+            "Architect / engineer",
+            str(document.get("architect") or ""),
+            "Contract date",
+            _day(document.get("contract_date")),
+        ],
+        ["Contract", contract, "Currency", _txt(currency or PLACEHOLDER)],
+    ]
+    header_tbl = Table(
+        pdf_table_paragraph_rows(header_rows, value, style_for=_label_columns(0, 2)),
+        colWidths=[36 * mm, frame_width - 106 * mm, 30 * mm, 40 * mm],
+    )
+    header_tbl.setStyle(TableStyle(grid))
+    story.append(header_tbl)
+    story.append(Spacer(1, 3 * mm))
+
+    # ── Lines 1..9, beside the change order summary ────────────────────
     summary_rows = [
         ["1. Original contract sum", _money(summary.get("original_contract_sum"), currency)],
         ["2. Net change by change orders", _money(summary.get("change_orders_net"), currency)],
         ["3. Contract sum to date (1 + 2)", _money(summary.get("contract_sum_to_date"), currency)],
         ["4. Total completed and stored to date", _money(summary.get("total_completed_stored"), currency)],
         ["5. Retainage", _money(summary.get("retainage"), currency)],
-        ["   a. of completed work", _money(summary.get("retainage_completed_work"), currency)],
-        ["   b. of stored material", _money(summary.get("retainage_stored_materials"), currency)],
+        ["\u00a0\u00a0\u00a0a. of completed work", _money(summary.get("retainage_completed_work"), currency)],
+        ["\u00a0\u00a0\u00a0b. of stored material", _money(summary.get("retainage_stored_materials"), currency)],
         ["6. Total earned less retainage (4 - 5)", _money(summary.get("total_earned_less_retainage"), currency)],
         ["7. Less previous certificates for payment", _money(summary.get("previous_certificates_total"), currency)],
         ["8. Current payment due", _money(summary.get("current_payment_due"), currency)],
         ["9. Balance to finish including retainage", _money(summary.get("balance_to_finish"), currency)],
     ]
-    # Paragraph cells for the reason given at the header table above. The
-    # right alignment of the money column and the bold payment due row were
-    # table commands and are now paragraph styles, which is the only place a
-    # flowable cell reads them from.
-    summary_rows = pdf_table_paragraph_rows(summary_rows, value, style_for=_summary_face)
-    summary_tbl = Table(summary_rows, colWidths=[150 * mm, 70 * mm])
+    gutter = 4 * mm
+    half = (frame_width - gutter) / 2
+    summary_tbl = Table(
+        pdf_table_paragraph_rows(summary_rows, value, style_for=_summary_face),
+        colWidths=[half - 44 * mm, 44 * mm],
+    )
     summary_tbl.setStyle(
-        TableStyle(
-            [
-                ("BOX", (0, 0), (-1, -1), 0.5, colors.grey),
-                ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.lightgrey),
-                ("BACKGROUND", (0, payment_due_row), (-1, payment_due_row), colors.whitesmoke),
-                ("TOPPADDING", (0, 0), (-1, -1), 2),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
-            ]
-        )
+        TableStyle([*grid, ("BACKGROUND", (0, payment_due_row), (-1, payment_due_row), colors.whitesmoke)])
     )
-    story.append(summary_tbl)
-    story.append(Spacer(1, 5 * mm))
 
-    # ── Certification block ────────────────────────────────────────────
-    story.append(Paragraph("Certification", h2))
-    cert_rows = [
-        ["Architect certified", _txt(cert.get("architect_certified_by")), _txt(cert.get("architect_certified_at"))],
-        ["Owner certified", _txt(cert.get("owner_certified_by")), _txt(cert.get("owner_certified_at"))],
-        ["Amount certified", _money(cert.get("certified_amount"), currency), ""],
+    changes = change_rows(app)
+    additions = sum((row[1] for row in changes), Decimal("0"))
+    deductions = sum((row[2] for row in changes), Decimal("0"))
+    change_table_rows = [
+        ["Change orders", "Additions", "Deductions"],
+        *([name, _amount(plus, currency), _amount(minus, currency)] for name, plus, minus in changes),
+        ["Totals", _amount(additions, currency), _amount(deductions, currency)],
+        ["Net change (line 2)", _amount(additions - deductions, currency), ""],
     ]
-    # Paragraph cells for the reason given at the header table above. The
-    # certifier names in these rows are typed by a person, and a practice name
-    # that runs past 90mm used to be printed over the date beside it.
-    cert_rows = pdf_table_paragraph_rows(cert_rows, value, style_for=_label_columns(0))
-    cert_tbl = Table(cert_rows, colWidths=[50 * mm, 90 * mm, 80 * mm])
-    cert_tbl.setStyle(
-        TableStyle(
-            [
-                ("BOX", (0, 0), (-1, -1), 0.5, colors.grey),
-                ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.lightgrey),
-                ("TOPPADDING", (0, 0), (-1, -1), 3),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-            ]
-        )
+
+    def _change_face(row_index: int, col_index: int):
+        if row_index in (0, len(change_table_rows) - 2, len(change_table_rows) - 1):
+            return money_total if col_index else label
+        return money if col_index else None
+
+    change_tbl = Table(
+        pdf_table_paragraph_rows(change_table_rows, value, style_for=_change_face),
+        colWidths=[half - 66 * mm, 33 * mm, 33 * mm],
     )
-    story.append(cert_tbl)
-    story.append(Spacer(1, 8 * mm))
+    change_tbl.setStyle(TableStyle([*grid, ("BACKGROUND", (0, 0), (-1, 0), colors.whitesmoke)]))
+    beside: list[Any] = [change_tbl]
+    difference = _dec_amount(summary.get("schedule_difference"))
+    if difference:
+        # A schedule that does not add up to line 3 says so on the face.
+        beside += [
+            Spacer(1, 2 * mm),
+            _safe_para(
+                f"The schedule of values adds up to {_money(summary.get('schedule_of_values_total'), currency)}, "
+                f"{_money(difference, currency)} from line 3.",
+                label,
+            ),
+        ]
+
+    def _side_by_side(left: list[Any], right: list[Any]) -> Table:
+        pair = Table([[left, "", right]], colWidths=[half, gutter, half])
+        pair.setStyle(
+            TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ]
+            )
+        )
+        return pair
+
+    story.append(_side_by_side([summary_tbl], beside))
+    story.append(Spacer(1, 3 * mm))
+
+    # ── Statements, signatures, notary and certification ───────────────
+    def _blank_lines(labels: tuple[str, ...]) -> Table:
+        lines_tbl = Table(
+            [[_safe_para(text, value), ""] for text in labels],
+            colWidths=[44 * mm, half - 44 * mm],
+            rowHeights=[5.6 * mm] * len(labels),
+        )
+        lines_tbl.setStyle(
+            TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+                    ("LINEBELOW", (1, 0), (1, -1), 0.5, colors.grey),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+                ]
+            )
+        )
+        return lines_tbl
+
+    contractor_side: list[Any] = [
+        Paragraph("Contractor", h2),
+        _safe_para(CONTRACTOR_STATEMENT, small),
+        _blank_lines(SIGNATURE_LINES),
+    ]
+    if country == "US":
+        contractor_side += [Spacer(1, 1.5 * mm), _blank_lines(NOTARY_LINES)]
+
+    cert_rows = [["Certified by", str(cert.get("certified_by") or ""), _day(cert.get("certified_at"))]]
+    for name, key in (("Architect certified", "architect"), ("Owner certified", "owner")):
+        if cert.get(f"{key}_certified_by"):
+            cert_rows.append([name, str(cert[f"{key}_certified_by"]), _day(cert.get(f"{key}_certified_at"))])
+    # Blank until certified: a zero would read as a certificate for nothing.
+    certified = cert.get("certified_amount")
+    cert_rows.append(["Amount certified", "" if certified in (None, "") else _money(certified, currency), ""])
+    cert_tbl = Table(
+        pdf_table_paragraph_rows(cert_rows, value, style_for=_label_columns(0)),
+        colWidths=[36 * mm, half - 60 * mm, 24 * mm],
+    )
+    cert_tbl.setStyle(TableStyle(grid))
+    certifier_side: list[Any] = [
+        Paragraph("Certification", h2),
+        _safe_para(CERTIFIER_STATEMENT, small),
+        cert_tbl,
+        Spacer(1, 1 * mm),
+        _blank_lines(SIGNATURE_LINES),
+    ]
+    story.append(_side_by_side(contractor_side, certifier_side))
+    story.append(Spacer(1, 4 * mm))
 
     # ── Letterhead ─────────────────────────────────────────────────────
     # The G702 face is the sheet the owner and the architect sign, so it has
@@ -393,7 +512,7 @@ def render_aia_application_pdf(app: dict[str, Any]) -> bytes:
     # alone at the foot of the page. Room for the heading, the column header
     # and a couple of rows, or the continuation sheet starts on a page of its own.
     story.append(CondPageBreak(30 * mm))
-    story.append(Paragraph("Continuation Sheet - AIA Document G703 (functional equivalent)", h2))
+    story.append(Paragraph("Continuation sheet", h2))
     story.append(Spacer(1, 2 * mm))
 
     head = [
@@ -439,18 +558,22 @@ def render_aia_application_pdf(app: dict[str, Any]) -> bytes:
     # balance left on the schedule lines, higher than the placeholder's by that
     # row's G, and it no longer equals the C total less the G total on a sheet
     # carrying the row: the gap is that row's G, which has no balance to finish.
+    totals = {
+        key: sum((_dec_amount(ln.get(key)) for ln in lines if ln.get(key) is not None), Decimal("0"))
+        for key in _G703_MONEY_COLUMNS
+    }
+
     def _column_total(key: str) -> str:
-        answered = (_dec_amount(ln.get(key)) for ln in lines if ln.get(key) is not None)
-        return _amount(sum(answered, Decimal("0")), currency)
+        return _amount(totals[key], currency)
 
     data.append(
         [
             Paragraph("", foot_l),
             _safe_para("Grand total", foot_l),
             Paragraph(_column_total("scheduled_value"), foot_r),
-            Paragraph("", foot_r),
-            Paragraph("", foot_r),
-            Paragraph("", foot_r),
+            Paragraph(_column_total("previous_value"), foot_r),
+            Paragraph(_column_total("this_period_value"), foot_r),
+            Paragraph(_column_total("materials_stored"), foot_r),
             Paragraph(_column_total("total_completed_stored"), foot_r),
             Paragraph("", foot_r),
             Paragraph(_column_total("balance_to_finish"), foot_r),
@@ -458,7 +581,10 @@ def render_aia_application_pdf(app: dict[str, Any]) -> bytes:
         ]
     )
 
-    col_widths = _g703_column_widths(frame_width, currency)
+    # The sign of a deduction takes room as a digit does, so a negative figure
+    # is measured as ten times its size.
+    largest = max((-value * 10 if value < 0 else value for value in totals.values()), default=Decimal("0"))
+    col_widths = _g703_column_widths(frame_width, currency, largest)
     # Every cell here is already a Paragraph, so the shaping and font command
     # helpers this table used to call had nothing to act on and were removed.
     # The TEXTCOLOR and FONTNAME commands that used to sit here had nothing to

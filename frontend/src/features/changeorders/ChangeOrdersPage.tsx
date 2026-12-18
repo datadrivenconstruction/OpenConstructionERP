@@ -24,6 +24,7 @@ import {
   Clock,
   AlertTriangle,
   Trash2,
+  Pencil,
   Sparkles,
   ShoppingCart,
   HelpCircle,
@@ -49,7 +50,7 @@ import {
   WideModalField,
 } from '@/shared/ui/WideModal';
 import { useConfirm } from '@/shared/hooks/useConfirm';
-import { apiGet, apiPost, apiDelete, ApiError } from '@/shared/lib/api';
+import { apiGet, apiPost, apiPatch, apiDelete, ApiError } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { fmtList, fmtDate } from '@/shared/lib/formatters';
 import { formatCurrency as fmtMoney } from '@/shared/lib/money';
@@ -63,7 +64,7 @@ import { boqDeepLink, changeOrderWriteback, FINANCE_BUDGETS_LINK } from '@/share
 import { matchesSearch } from '@/shared/lib/highlightMatch';
 import { ProvabilityGauge, EvidenceThreadPanel } from '@/features/claims-evidence';
 import { ApprovalTimeline } from './ApprovalTimeline';
-import { itemsAreEditable, itemsLockedReason } from './itemsGate';
+import { changedItemFields, itemsAreEditable, itemsLockedReason } from './itemsGate';
 import { ChangeOrderAllocations, type CommitmentAllocation } from './ChangeOrderAllocations';
 import { ImpactSimulator, type SavedScenario } from './ImpactSimulator';
 import { changeOrderSource } from './changeOrderSource';
@@ -601,12 +602,13 @@ function CreateDialog({
   );
 }
 
-/* ── Add Item Dialog ───────────────────────────────────────────────────── */
+/* ── Add / edit item dialog ───────────────────────────────────────────────────── */
 
 function AddItemDialog({
   orderId,
   projectId,
   currency,
+  item,
   onClose,
   onCreated,
 }: {
@@ -614,17 +616,19 @@ function AddItemDialog({
   // CONN-45: needed to list the project's BOQs in the "Pick from BOQ" flow.
   projectId: string;
   currency: string;
+  /** The line being edited; absent when a new one is added. */
+  item?: ChangeOrderItem;
   onClose: () => void;
   onCreated: () => void;
 }) {
   const { t } = useTranslation();
-  const [desc, setDesc] = useState('');
-  const [changeType, setChangeType] = useState('modified');
-  const [origQty, setOrigQty] = useState(0);
-  const [newQty, setNewQty] = useState(0);
-  const [origRate, setOrigRate] = useState(0);
-  const [newRate, setNewRate] = useState(0);
-  const [unit, setUnit] = useState('');
+  const [desc, setDesc] = useState(item?.description ?? '');
+  const [changeType, setChangeType] = useState(item?.change_type ?? 'modified');
+  const [origQty, setOrigQty] = useState(Number(item?.original_quantity ?? 0));
+  const [newQty, setNewQty] = useState(Number(item?.new_quantity ?? 0));
+  const [origRate, setOrigRate] = useState(Number(item?.original_rate ?? 0));
+  const [newRate, setNewRate] = useState(Number(item?.new_rate ?? 0));
+  const [unit, setUnit] = useState(item?.unit ?? '');
   const imperial = usePreferencesStore((st) => st.measurementSystem) === 'imperial';
   // CONN-45: provenance of a picked BOQ position, stamped onto item metadata
   // so the change order line stays traceable back to the estimate it amends.
@@ -655,8 +659,19 @@ function AddItemDialog({
   const clearBoqSource = () => setBoqSource(null);
 
   const mutation = useMutation({
-    mutationFn: (reason?: string) =>
-      apiPost<ChangeOrderItem>(`/v1/changeorders/${orderId}/items/`, {
+    mutationFn: (reason?: string) => {
+      if (item) {
+        return apiPatch<ChangeOrderItem>(`/v1/changeorders/${orderId}/items/${item.id}`, changedItemFields(item, {
+          description: desc,
+          change_type: changeType,
+          original_quantity: origQty,
+          new_quantity: newQty,
+          original_rate: origRate,
+          new_rate: newRate,
+          unit,
+        }));
+      }
+      return apiPost<ChangeOrderItem>(`/v1/changeorders/${orderId}/items/`, {
         ...(costLineId ? { cost_line_id: costLineId } : {}),
         ...(reason ? { cost_line_reason: reason } : {}),
         description: desc,
@@ -678,14 +693,17 @@ function AddItemDialog({
               },
             }
           : {}),
-      }),
+      });
+    },
     onSuccess: () => {
       setAskReason(false);
       onCreated();
       onClose();
       addToast({
         type: 'success',
-        title: t('changeorders.item_added', { defaultValue: 'Item added' }),
+        title: item
+          ? t('changeorders.item_updated', { defaultValue: 'Item updated' })
+          : t('changeorders.item_added', { defaultValue: 'Item added' }),
       });
     },
     onError: (err: Error, reason) => {
@@ -707,7 +725,11 @@ function AddItemDialog({
     <WideModal
       open
       onClose={onClose}
-      title={t('changeorders.add_item', { defaultValue: 'Add Item' })}
+      title={
+        item
+          ? t('changeorders.edit_item', { defaultValue: 'Edit item' })
+          : t('changeorders.add_item', { defaultValue: 'Add Item' })
+      }
       size="xl"
       busy={mutation.isPending}
       footer={
@@ -720,9 +742,11 @@ function AddItemDialog({
             disabled={!desc.trim() || mutation.isPending}
             onClick={() => mutation.mutate(undefined)}
           >
-            {mutation.isPending
-              ? t('common.adding', { defaultValue: 'Adding...' })
-              : t('changeorders.add_item', { defaultValue: 'Add Item' })}
+            {item
+              ? t('common.save', { defaultValue: 'Save' })
+              : mutation.isPending
+                ? t('common.adding', { defaultValue: 'Adding...' })
+                : t('changeorders.add_item', { defaultValue: 'Add Item' })}
           </Button>
         </>
       }
@@ -733,8 +757,9 @@ function AddItemDialog({
       >
         {/* CONN-45: seed this line from a BOQ position so the original
             quantity and rate come straight from the estimate being amended,
-            instead of being re-keyed by hand. */}
-        <div className="sm:col-span-2">
+            instead of being re-keyed by hand. A line already written keeps
+            the position it came from. */}
+        {!item && <div className="sm:col-span-2">
           {boqSource ? (
             <div className="flex items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-800 px-3 py-2 text-xs">
               <span className="flex min-w-0 items-center gap-2 text-blue-700 dark:text-blue-300">
@@ -765,7 +790,7 @@ function AddItemDialog({
               {t('changeorders.pick_from_boq', { defaultValue: 'Pick from BOQ' })}
             </Button>
           )}
-        </div>
+        </div>}
         <WideModalField
           label={t('common.description', { defaultValue: 'Description' })}
           required
@@ -810,7 +835,8 @@ function AddItemDialog({
             className={`oe-input-lg ${fieldCls}`}
           />
         </WideModalField>
-        <DisabledGroup reason={canCostReason}>
+        {/* An existing line's account is changed on its row, with its reason. */}
+        {!item && <DisabledGroup reason={canCostReason}>
           <WideModalField
             label={t('changeorders.cost_line', { defaultValue: 'Cost line' })}
             span={2}
@@ -831,7 +857,7 @@ function AddItemDialog({
               data-testid="co-item-cost-line"
             />
           </WideModalField>
-        </DisabledGroup>
+        </DisabledGroup>}
       </WideModalSection>
 
       <WideModalSection
@@ -1502,6 +1528,7 @@ function DetailView({
   const accessToken = useAuthStore((s) => s.accessToken);
   const { confirm, ...confirmProps } = useConfirm();
   const [showAddItem, setShowAddItem] = useState(false);
+  const [editingItem, setEditingItem] = useState<ChangeOrderItem | null>(null);
   const [showChainBuilder, setShowChainBuilder] = useState(false);
 
   // Only admins and managers can approve/reject change orders (backend
@@ -2489,7 +2516,7 @@ function DetailView({
                     {t('changeorders.cost_delta', { defaultValue: 'Cost Delta' })}
                   </th>
                   {canEdit && (
-                    <th className="w-12" />
+                    <th className="w-20" />
                   )}
                 </tr>
               </thead>
@@ -2527,7 +2554,17 @@ function DetailView({
                       {formatSignedCurrency(costDelta, order.currency)}
                     </td>
                     {canEdit && (
-                      <td className="text-center">
+                      <td className="text-center whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setEditingItem(item)}
+                          disabled={!!editReason}
+                          className="mr-2 text-content-tertiary hover:text-oe-blue transition-colors disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-content-tertiary"
+                          title={editReason ?? t('changeorders.edit_item', { defaultValue: 'Edit item' })}
+                          aria-label={`${t('changeorders.edit_item', { defaultValue: 'Edit item' })}: ${item.description}`}
+                        >
+                          <Pencil size={14} />
+                        </button>
                         <button
                           onClick={async () => {
                             const ok = await confirm({
@@ -2557,12 +2594,17 @@ function DetailView({
         </Card>
       )}
 
-      {showAddItem && (
+      {(showAddItem || editingItem) && canEdit && (
         <AddItemDialog
+          key={editingItem?.id ?? 'new'}
           orderId={orderId}
           projectId={order.project_id}
           currency={order.currency}
-          onClose={() => setShowAddItem(false)}
+          item={editingItem ?? undefined}
+          onClose={() => {
+            setShowAddItem(false);
+            setEditingItem(null);
+          }}
           onCreated={() => {
             queryClient.invalidateQueries({ queryKey: ['changeorder', orderId] });
             queryClient.invalidateQueries({ queryKey: ['changeorders'] });

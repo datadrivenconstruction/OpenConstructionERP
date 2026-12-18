@@ -208,8 +208,9 @@ def test_pdf_grand_total_row_totals_the_columns_it_sits_under_rv_s01() -> None:
 
     numbers = _grand_total_numbers(render_aia_application_pdf(app))
 
-    assert len(numbers) == 4, f"expected C, G, H and I on the totals row, got {numbers}"
-    printed_c, printed_g, printed_h, printed_i = numbers
+    assert len(numbers) == 7, f"expected C to I on the totals row, got {numbers}"
+    printed_c, printed_d, printed_e, printed_f, printed_g, printed_h, printed_i = numbers
+    assert (printed_d, printed_e, printed_f) == (Decimal("40000.00"), Decimal("20000.00"), Decimal("0.00"))
     assert printed_c == _column(rows, "scheduled_value")
     assert printed_g == _column(rows, "total_completed_stored") == summary["total_completed_stored"]
     # Column H is C - G and leaves retainage out; G702 line 9 carries it, so

@@ -14,19 +14,20 @@
 // claim: it does not move money or change claim state. It reads the AIA view,
 // shows the G702 nine-line summary, the G703 schedule-of-values continuation
 // (responsive: a table on desktop, stacked cards on mobile), the architect /
-// owner certification block, and a "Download G702/G703 PDF" action.
+// owner certification block, and the PDF and workbook downloads.
 
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Download } from 'lucide-react';
+import { FileText, FileSpreadsheet, Download } from 'lucide-react';
 
 import { Button, Card, RecoveryCard, SkeletonTable } from '@/shared/ui';
+import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { useToastStore } from '@/stores/useToastStore';
 import { getErrorMessage } from '@/shared/lib/api';
 import {
   getAiaApplication,
-  downloadAiaApplicationPdf,
+  downloadAiaApplication,
   type AIAApplication,
 } from './api';
 import { fmtPercent } from '@/shared/lib/formatters';
@@ -52,9 +53,9 @@ export function AIAApplicationPanel({ claimId, currency }: AIAApplicationPanelPr
     enabled: !!claimId,
   });
 
-  const handleDownload = async () => {
+  const handleDownload = async (format: 'pdf' | 'xlsx') => {
     try {
-      await downloadAiaApplicationPdf(claimId, appQ.data?.application_number);
+      await downloadAiaApplication(claimId, format, appQ.data?.application_number);
     } catch (err) {
       addToast({ type: 'error', title: getErrorMessage(err) });
     }
@@ -71,6 +72,8 @@ export function AIAApplicationPanel({ claimId, currency }: AIAApplicationPanelPr
   const percentOrBlank = (value: string | null | undefined) =>
     value === null || value === undefined ? '' : fmtPercent(toNum(value));
 
+  const cert = appQ.data?.certification ?? {};
+
   return (
     <Card padding="sm" data-testid="aia-application-panel">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -82,15 +85,26 @@ export function AIAApplicationPanel({ claimId, currency }: AIAApplicationPanelPr
             })}
           </h2>
         </div>
-        <Button
-          variant="secondary"
-          icon={<Download size={14} />}
-          onClick={() => void handleDownload()}
-          disabled={appQ.isLoading || appQ.isError}
-          data-testid="aia-download-pdf"
-        >
-          {t('contracts.aia.download_pdf', { defaultValue: 'Download G702/G703 PDF' })}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            icon={<FileSpreadsheet size={14} />}
+            onClick={() => void handleDownload('xlsx')}
+            disabled={appQ.isLoading || appQ.isError}
+            data-testid="aia-download-xlsx"
+          >
+            {t('common.export_excel', { defaultValue: 'Export Excel' })}
+          </Button>
+          <Button
+            variant="secondary"
+            icon={<Download size={14} />}
+            onClick={() => void handleDownload('pdf')}
+            disabled={appQ.isLoading || appQ.isError}
+            data-testid="aia-download-pdf"
+          >
+            {t('contracts.aia.download_pdf', { defaultValue: 'Download G702/G703 PDF' })}
+          </Button>
+        </div>
       </div>
 
       {appQ.isLoading && <SkeletonTable rows={5} columns={4} />}
@@ -297,6 +311,11 @@ export function AIAApplicationPanel({ claimId, currency }: AIAApplicationPanelPr
                       {money(ln.this_period_value)}
                     </MobileCell>
                     <MobileCell
+                      label={t('contracts.aia.col_stored', { defaultValue: 'Stored' })}
+                    >
+                      {money(ln.materials_stored)}
+                    </MobileCell>
+                    <MobileCell
                       label={t('contracts.aia.col_balance', { defaultValue: 'Balance' })}
                     >
                       {moneyOrBlank(ln.balance_to_finish)}
@@ -319,46 +338,65 @@ export function AIAApplicationPanel({ claimId, currency }: AIAApplicationPanelPr
             </p>
             <dl className="divide-y divide-border-light rounded-lg border border-border-light">
               <SummaryRow
-                label={t('contracts.aia.architect_certified', {
-                  defaultValue: 'Architect certified',
-                })}
+                label={t('contracts.aia.certified_by', { defaultValue: 'Certified by' })}
               >
-                {appQ.data.certification.architect_certified_by ? (
-                  <span className="text-content-primary">
-                    {appQ.data.certification.architect_certified_by}
-                    {appQ.data.certification.architect_certified_at
-                      ? ` · ${appQ.data.certification.architect_certified_at}`
-                      : ''}
-                  </span>
-                ) : (
-                  <span className="text-content-tertiary">
-                    {t('contracts.aia.not_certified', { defaultValue: 'Not yet certified' })}
-                  </span>
-                )}
+                <Certifier
+                  by={cert.certified_by ?? (cert.certified_amount ? '—' : null)}
+                  at={cert.certified_at}
+                  none={
+                    cert.architect_certified_by || cert.owner_certified_by
+                      ? ''
+                      : t('contracts.aia.not_certified', { defaultValue: 'Not yet certified' })
+                  }
+                />
               </SummaryRow>
-              <SummaryRow
-                label={t('contracts.aia.owner_certified', {
-                  defaultValue: 'Owner certified',
-                })}
-              >
-                {appQ.data.certification.owner_certified_by ? (
-                  <span className="text-content-primary">
-                    {appQ.data.certification.owner_certified_by}
-                    {appQ.data.certification.owner_certified_at
-                      ? ` · ${appQ.data.certification.owner_certified_at}`
-                      : ''}
-                  </span>
-                ) : (
-                  <span className="text-content-tertiary">
-                    {t('contracts.aia.not_certified', { defaultValue: 'Not yet certified' })}
-                  </span>
-                )}
-              </SummaryRow>
+              {cert.architect_certified_by && (
+                <SummaryRow
+                  label={t('contracts.aia.architect_certified', {
+                    defaultValue: 'Architect certified',
+                  })}
+                >
+                  <Certifier by={cert.architect_certified_by} at={cert.architect_certified_at} />
+                </SummaryRow>
+              )}
+              {cert.owner_certified_by && (
+                <SummaryRow
+                  label={t('contracts.aia.owner_certified', {
+                    defaultValue: 'Owner certified',
+                  })}
+                >
+                  <Certifier by={cert.owner_certified_by} at={cert.owner_certified_at} />
+                </SummaryRow>
+              )}
+              {cert.certified_amount && (
+                <SummaryRow
+                  label={t('contracts.aia.amount_certified', { defaultValue: 'Amount certified' })}
+                  emphasis
+                >
+                  {money(cert.certified_amount)}
+                </SummaryRow>
+              )}
             </dl>
           </div>
         </div>
       )}
     </Card>
+  );
+}
+
+/** A certifier and the day, or the muted text for nobody yet. */
+function Certifier({ by, at, none = '' }: { by?: string | null; at?: string | null; none?: string }) {
+  if (!by) return <span className="text-content-tertiary">{none}</span>;
+  return (
+    <span className="text-content-primary">
+      {by}
+      {at && (
+        <>
+          {' · '}
+          <DateDisplay value={at} />
+        </>
+      )}
+    </span>
   );
 }
 

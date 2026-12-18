@@ -386,7 +386,18 @@ async def seed_progress_claims_demo(
                     approved_at=_stamp(approved_day, 14) if is_approved else None,
                     paid_at=_stamp(paid_day, 11) if status == "paid" else None,
                     currency=contract.currency or "",
-                    metadata_=dict((contract.metadata_ or {}), seeded=True),
+                    metadata_=dict(
+                        (contract.metadata_ or {}),
+                        seeded=True,
+                        **(
+                            {
+                                "certified_at": _stamp(approved_day, 14),
+                                "certified_amount": str(gross - retention),
+                            }
+                            if status in ("certified", "paid")
+                            else {}
+                        ),
+                    ),
                 )
             )
             prior_total += gross

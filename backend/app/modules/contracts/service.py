@@ -97,7 +97,7 @@ from app.modules.contracts.payment_plan import (
     client_status,
     forecast_dates,
 )
-from app.modules.contracts.periods import claim_dates_for_write, claim_order_key, claims_before
+from app.modules.contracts.periods import claim_dates_for_write, claim_order_key, claims_before, parse_iso_day
 from app.modules.contracts.repository import (
     PRIOR_CLAIM_IDS_KEY,
     ContractDocumentRepository,
@@ -625,6 +625,9 @@ CLAIM_NOT_ISSUED_STATUSES = frozenset({"draft", "rejected"})
 #: flat retention their generator works out; the engine needs SoV lines to
 #: measure percent complete on.
 FLAT_RETENTION_CONTRACT_TYPES = frozenset({"cost_plus", "tm"})
+
+#: Claim metadata that only certifying the claim writes.
+CERTIFICATION_META_KEYS = ("certified_at", "certified_by", "certified_amount")
 
 #: Claim statuses whose retention counts as held by the owner, and whose
 #: billed releases count as paid back: the statuses outstanding_retention reads.
@@ -3485,6 +3488,15 @@ class ContractsService:
             if OUTSIDE_SOV_RETENTION_VERSION in (claim.metadata_ or {}):
                 metadata[OUTSIDE_SOV_RETENTION_VERSION] = claim.metadata_[OUTSIDE_SOV_RETENTION_VERSION]
             fields = {**fields, "metadata_": metadata}
+        if "metadata_" in fields:
+            # Written by certification alone and printed on the certificate.
+            metadata = dict(fields["metadata_"] or {})
+            stored_meta = claim.metadata_ or {}
+            for key in CERTIFICATION_META_KEYS:
+                metadata.pop(key, None)
+                if key in stored_meta:
+                    metadata[key] = stored_meta[key]
+            fields = {**fields, "metadata_": metadata}
         if "metadata_" in fields and PRIOR_CLAIM_IDS_KEY in (claim.metadata_ or {}):
             # The claims this one counted as previous when it went out. A
             # metadata write must not change them, or the issued claim would
@@ -3571,7 +3583,61 @@ class ContractsService:
         )
         released = await self.release_repo.billed_on_claims([c.id for c in prior]) if prior else []
         total += sum((Decimal(str(r.amount or 0)) for r in released), DEC_ZERO)
+        # A claim's gross is its work alone, while its net due also paid for
+        # the materials stored. What the prior claims certified for them is the
+        # balance on the last one of them that carries a schedule.
+        total += await self.materials_stored_before(prior)
         return total.quantize(Decimal("0.0001")), PREVIOUS_CERTIFICATES_RECONSTRUCTED
+
+    async def materials_stored_before(self, prior: list[ProgressClaim]) -> Decimal:
+        """The stored materials the claims in ``prior`` have been certified for.
+
+        A balance, not a sum: each claim restates what is on site at its period
+        end. A claim on the flat path (cost-plus, T&M, an instalment, a gross
+        with no lines) does not move it.
+        """
+        for earlier in reversed(prior):
+            if earlier.gross_basis in GROSS_FIXED_BASES:
+                continue
+            lines = await self.claim_line_repo.list_for_claim(earlier.id)
+            if lines:
+                return sum((Decimal(str(ln.materials_stored_value or 0)) for ln in lines), DEC_ZERO)
+        return DEC_ZERO
+
+    async def materials_stored_change(self, claim: ProgressClaim) -> Decimal:
+        """What this claim bills for stored materials: its balance less the one before it.
+
+        Zero for a claim on the flat path, whose net due does not follow them.
+        """
+        lines = await self.claim_line_repo.list_for_claim(claim.id)
+        contract = await self.get_contract(claim.contract_id)
+        if not lines or self._uses_flat_retention(contract, claim, lines):
+            return DEC_ZERO
+        now = sum((Decimal(str(ln.materials_stored_value or 0)) for ln in lines), DEC_ZERO)
+        prior = await self.claim_repo.prior_claims(claim.contract_id, before_claim_id=claim.id)
+        return now - await self.materials_stored_before(prior)
+
+    async def refuse_stored_materials_on_cost_claim(self, claim: ProgressClaim, value: Decimal | None) -> None:
+        """A cost-plus, T&M or instalment claim has no stored-materials column.
+
+        Its materials are in the recorded cost or the agreed instalment, so a
+        figure here would print on the sheet and never reach the net due.
+        """
+        if not value:
+            return
+        contract = await self.get_contract(claim.contract_id)
+        if contract.contract_type in FLAT_RETENTION_CONTRACT_TYPES or claim.gross_basis in GROSS_FIXED_BASES:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={
+                    "error": "stored_materials_not_billed_separately",
+                    "message": (
+                        "This claim bills recorded cost or an agreed instalment, which already includes "
+                        "materials on site. Stored materials are entered only on a claim measured "
+                        "against the schedule of values."
+                    ),
+                },
+            )
 
     async def prior_gross_without_schedule_lines(
         self,
@@ -4432,6 +4498,10 @@ class ContractsService:
             cert_meta = dict(claim.metadata_ or {})
             cert_meta["certified_at"] = now
             cert_meta["certified_by"] = actor_id
+            # The amount certified is the net due as it stands now, the figure
+            # the invoice is raised from. Recorded so the certificate states
+            # what was certified rather than what a later reading works out.
+            cert_meta["certified_amount"] = str(claim.net_due)
             fields["metadata_"] = cert_meta
             # Where the contract has a payment certificate (hakediş), the
             # certificate is what is being certified: it has to be complete,
@@ -7454,11 +7524,13 @@ class ContractsService:
         from app.modules.contracts.pay_application import (  # noqa: PLC0415
             apply_retention_snapshot,
             bills_without_schedule,
+            build_change_summary,
             build_cost_of_work_row,
             build_g702_summary,
             build_g703,
             sheet_sov_lines,
         )
+        from app.modules.contracts.sov_posting import applied_changes  # noqa: PLC0415
 
         claim = await self.claim_repo.get_by_id(claim_id)
         if claim is None:
@@ -7604,7 +7676,15 @@ class ContractsService:
             currency=currency,
         )
 
-        cert = (claim.metadata_ or {}).get("aia_certification", {}) or {}
+        prior_period_end = next((c.period_to for c in reversed(prior_claims) if c.period_to is not None), None)
+        changes = await applied_changes(self.session, contract)
+        change_summary = build_change_summary(
+            [(item.amount, item.approved_on) for item in changes],
+            net=change_orders_net,
+            period_from=claim.period_from or (prior_period_end + timedelta(days=1) if prior_period_end else None),
+            period_to=claim.period_to,
+            currency=currency,
+        )
         return {
             "claim_id": claim.id,
             "contract_id": contract.id,
@@ -7618,14 +7698,97 @@ class ContractsService:
             "retainage_percent": retainage_percent.quantize(Decimal("0.01")),
             "summary": g702,
             "lines": g703,
-            "certification": {
-                "architect_certified_at": cert.get("architect_certified_at"),
-                "architect_certified_by": cert.get("architect_certified_by"),
-                "owner_certified_at": cert.get("owner_certified_at"),
-                "owner_certified_by": cert.get("owner_certified_by"),
-                "certified_amount": cert.get("certified_amount"),
-            },
+            "certification": await self._payment_certification(claim),
+            "document": await self._payment_document(contract),
+            "change_order_summary": change_summary,
         }
+
+    async def _payment_certification(self, claim: ProgressClaim) -> dict[str, Any]:
+        """Who certified the claim, when and for how much, as certifying it recorded.
+
+        Empty until the claim is certified. A claim certified before the amount
+        was recorded certified its net due, which has not moved since: nothing
+        writes it once a claim leaves draft.
+        """
+        meta = claim.metadata_ or {}
+        named = meta.get("aia_certification") or {}
+        issued = claim.status in ("certified", "paid")
+        certified_by = None
+        if issued and meta.get("certified_by"):
+            try:
+                certified_by = await self._load_user_name(uuid.UUID(str(meta["certified_by"])))
+            except ValueError:
+                certified_by = None
+        amount = named.get("certified_amount")
+        if issued and amount in (None, ""):
+            amount = meta.get("certified_amount") or str(claim.net_due)
+        return {
+            "certified_at": str(meta["certified_at"])[:10] if issued and meta.get("certified_at") else None,
+            "certified_by": certified_by,
+            "architect_certified_at": named.get("architect_certified_at"),
+            "architect_certified_by": named.get("architect_certified_by"),
+            "owner_certified_at": named.get("owner_certified_at"),
+            "owner_certified_by": named.get("owner_certified_by"),
+            "certified_amount": amount,
+        }
+
+    async def _payment_document(self, contract: Contract) -> dict[str, str]:
+        """The names, addresses and dates the application is headed with.
+
+        Read from the contract's party register first, then from the records
+        that name the same party elsewhere. Anything nobody recorded is left
+        empty and printed as a labelled blank.
+        """
+        from app.core.regional_format import document_country  # noqa: PLC0415
+        from app.modules.projects.models import Project  # noqa: PLC0415
+
+        project = await self.session.get(Project, contract.project_id)
+        by_role: dict[str, str] = {}
+        for party in sorted(await self.party_repo.list_for_contract(contract.id), key=lambda p: not p.is_primary):
+            if party.party_role not in by_role and (name := await self._party_signing_name(party)):
+                by_role[party.party_role] = name
+
+        counterparty = await self.resolve_counterparty_name(contract) or ""
+        we_are_paid = (contract.counterparty_type or "client") == "client"
+        owner = by_role.get("employer") or (counterparty if we_are_paid else "")
+        if not owner and project is not None and project.client_id:
+            try:
+                owner = await self._load_contact_name(uuid.UUID(str(project.client_id))) or ""
+            except ValueError:
+                owner = ""
+        if we_are_paid:
+            contractor = by_role.get("contractor") or await self._own_company_name(contract)
+        else:
+            contractor = by_role.get("subcontractor") or counterparty or by_role.get("contractor") or ""
+        signed_on = parse_iso_day(contract.signed_at)
+        return {
+            "country_code": document_country(
+                getattr(project, "country_code", None),
+                getattr(project, "region", None),
+                contract.currency or getattr(project, "currency", None),
+            ),
+            "project_name": getattr(project, "name", "") or "",
+            "project_code": getattr(project, "project_code", "") or "",
+            "project_address": hakedis_document.address_line(getattr(project, "address", None)),
+            "contract_code": contract.code or "",
+            "contract_title": contract.title or "",
+            "contract_date": signed_on.isoformat() if signed_on else "",
+            "owner": owner,
+            "contractor": contractor,
+            "architect": by_role.get("architect") or by_role.get("engineer") or "",
+        }
+
+    async def _own_company_name(self, contract: Contract) -> str:
+        """The company concluding the contract: its legal entity, else the company profile."""
+        try:
+            from app.modules.legal_entities.seller import entity_for_contract  # noqa: PLC0415
+
+            entity = await entity_for_contract(self.session, contract)
+        except ImportError:
+            entity = None
+        if entity is not None:
+            return entity.legal_name or entity.name or ""
+        return hakedis_document.own_company_party().name
 
     # ── Payment certificate (hakediş) ────────────────────────────────────
 

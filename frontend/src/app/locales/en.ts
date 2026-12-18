@@ -17914,6 +17914,8 @@ const resource = {
     "contracts.gaeb_invoice.remap_too_deep": "the OZ has more levels than GAEB allows",
     "contracts.gaeb_invoice.remap_empty": "the line has no OZ",
     "contracts.aia.total_completed_stored": "Total completed and stored to date",
+    "contracts.aia.certified_by": "Certified by",
+    "contracts.aia.amount_certified": "Amount certified",
     "hakedis.title": "Payment certificate",
     "hakedis.open": "Certificate",
     "hakedis.dialog.close": "Close",
@@ -27380,6 +27382,8 @@ const resource = {
     "changeorders.four_eyes_reason": "Another user must approve: you submitted this change order.",
     "changeorders.items_locked_review": "Line items can only be changed while the change order is a draft; this one is under review.",
     "changeorders.items_locked_closed": "Line items are fixed once the change order is decided.",
+    "changeorders.edit_item": "Edit item",
+    "changeorders.item_updated": "Item updated",
     "reconstruct.title": "Evidence thread",
     "reconstruct.subtitle": "The reconciled record of this change, ready to export",
     "reconstruct.export": "Export",
@@ -56789,6 +56793,9 @@ const resource = {
     "contracts.split_lines": "Schedule-of-values lines to carve out",
     "contracts.split_hint": "The client contract is not changed. The subcontract is a draft until signed.",
     "contracts.split_ok": "Subcontract created (draft)",
+    "contracts.materials_stored": "Materials stored",
+    "contracts.materials_stored_hint": "On site and not yet built in, at the period end. Enter the balance again each period.",
+    "contracts.line_over_scheduled": "Work and stored materials exceed the scheduled value by {{amount}}.",
     // --- /Draft lender preparation ---
     // --- Project handbook ---
     "projectHandbook.open_module": "Open",

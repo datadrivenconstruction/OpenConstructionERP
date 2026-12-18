@@ -33,6 +33,7 @@ already rounded by an upstream accrual or certification calculation.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import Any
 
@@ -40,6 +41,9 @@ from app.core.currency_registry import money_quantum
 
 DEC_ZERO = Decimal("0")
 DEC_HUNDRED = Decimal("100")
+
+#: Rows of the change summary, in the order the document prints them.
+_CHANGE_BUCKETS = ("previous", "this_period", "later", "undated")
 
 
 def _dec(value: Any) -> Decimal:
@@ -403,6 +407,13 @@ def build_g703(
         )
         captions.append((OUT_OF_SCHEDULE_ITEM_NUMBER, out_of_schedule_label))
 
+    # Column C is rounded as a column too. Lines may hold fractions of a cent
+    # (quantity times rate), and rounding each alone printed a schedule a cent
+    # away from a contract sum it equals exactly. A line already in whole units
+    # never moves, and a schedule that really differs still shows it.
+    scheduled = iter(
+        _allocate_to_cents([c["scheduled"] for c in exact if c["scheduled"] is not None], currency),
+    )
     totals = _allocate_to_cents([columns["total"] for columns in exact], currency)
     retainages = _allocate_to_cents([columns["retainage"] for columns in exact], currency)
     stored_retainages = _allocate_to_cents([columns["retainage_stored"] for columns in exact], currency)
@@ -411,7 +422,7 @@ def build_g703(
             line_number=idx,
             item_number=item_number,
             description=description,
-            scheduled=columns["scheduled"],
+            scheduled=None if columns["scheduled"] is None else next(scheduled),
             previous=_q(columns["previous"], currency),
             stored=_q(columns["stored"], currency),
             total=total,
@@ -568,6 +579,7 @@ def build_g702_summary(
     if current_payment_due < DEC_ZERO:
         current_payment_due = DEC_ZERO
     balance_to_finish = contract_sum_to_date - total_earned_less_retainage
+    schedule_total = sum((_dec(r.get("scheduled_value")) for r in g703_rows), DEC_ZERO)
 
     return {
         "original_contract_sum": _q(original_contract_sum, currency),
@@ -582,4 +594,49 @@ def build_g702_summary(
         "previous_certificates_basis": previous_certificates_basis,
         "current_payment_due": _q(current_payment_due, currency),
         "balance_to_finish": _q(balance_to_finish, currency),
+        "schedule_of_values_total": _q(schedule_total, currency),
+        "schedule_difference": _q(schedule_total - contract_sum_to_date, currency),
+    }
+
+
+def build_change_summary(
+    changes: list[tuple[Decimal, date | None]],
+    *,
+    net: Decimal,
+    period_from: date | None,
+    period_to: date | None,
+    currency: str = "",
+) -> dict[str, Any]:
+    """Split line 2 into additions and deductions by when each change was approved.
+
+    ``changes`` are the approved changes the contract sum carries, as (amount,
+    approval date). ``net`` is line 2 itself. Whatever the dated changes do not
+    account for, an undated change or a figure typed into the contract terms,
+    goes to ``undated``, so the table always adds up to line 2.
+    """
+    buckets = {name: {"additions": DEC_ZERO, "deductions": DEC_ZERO} for name in _CHANGE_BUCKETS}
+
+    def put(bucket: str, amount: Decimal) -> None:
+        buckets[bucket]["additions" if amount >= DEC_ZERO else "deductions"] += abs(amount)
+
+    dated = DEC_ZERO
+    for amount, approved_on in changes:
+        if approved_on is None or (period_from is None and period_to is None):
+            continue
+        amount = _q(amount, currency)
+        dated += amount
+        if period_to is not None and approved_on > period_to:
+            put("later", amount)
+        elif period_from is not None and approved_on < period_from:
+            put("previous", amount)
+        else:
+            put("this_period", amount)
+    put("undated", _q(net, currency) - dated)
+    additions = sum((row["additions"] for row in buckets.values()), DEC_ZERO)
+    deductions = sum((row["deductions"] for row in buckets.values()), DEC_ZERO)
+    return {
+        **buckets,
+        "additions_total": additions,
+        "deductions_total": deductions,
+        "net": additions - deductions,
     }

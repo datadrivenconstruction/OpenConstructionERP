@@ -21947,6 +21947,8 @@ const resource = {
     "contracts.gaeb_invoice.remap_too_deep": "die OZ hat mehr Ebenen, als GAEB erlaubt",
     "contracts.gaeb_invoice.remap_empty": "die Zeile hat keine OZ",
     "contracts.aia.total_completed_stored": "Gesamt fertiggestellt und gelagert bis dato",
+    "contracts.aia.certified_by": "Bescheinigt von",
+    "contracts.aia.amount_certified": "Bescheinigter Betrag",
     "hakedis.title": "Zahlungsbescheinigung",
     "hakedis.open": "Bescheinigung",
     "hakedis.dialog.close": "Schließen",
@@ -46232,6 +46234,8 @@ const resource = {
     "changeorders.four_eyes_reason": "Ein anderer Benutzer muss freigeben: Sie haben diesen Nachtrag eingereicht.",
     "changeorders.items_locked_review": "Positionen können nur geändert werden, solange der Nachtrag ein Entwurf ist; dieser wird gerade geprüft.",
     "changeorders.items_locked_closed": "Positionen sind festgeschrieben, sobald über den Nachtrag entschieden ist.",
+    "changeorders.edit_item": "Position bearbeiten",
+    "changeorders.item_updated": "Position aktualisiert",
     "tasks.insights.k_tasks": "Aufgaben",
     "tasks.insights.k_open": "Offen",
     "tasks.insights.k_overdue": "Überfällig",
@@ -65261,6 +65265,9 @@ const resource = {
     "contracts.split_lines": "Leistungspositionen zum Abspalten",
     "contracts.split_hint": "Der Auftraggebervertrag wird nicht geändert. Der Nachunternehmervertrag ist bis zur Unterzeichnung ein Entwurf.",
     "contracts.split_ok": "Nachunternehmervertrag erstellt (Entwurf)",
+    "contracts.materials_stored": "Gelagertes Material",
+    "contracts.materials_stored_hint": "Auf der Baustelle und noch nicht eingebaut, zum Ende des Zeitraums. Den Bestand in jedem Zeitraum neu eingeben.",
+    "contracts.line_over_scheduled": "Leistung und gelagertes Material übersteigen den Positionswert um {{amount}}.",
     // --- /Draft lender preparation ---
     // --- Project handbook ---
     "projectHandbook.open_module": "Öffnen",
