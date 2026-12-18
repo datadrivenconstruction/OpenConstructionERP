@@ -9,6 +9,11 @@ import { PresenceAvatars } from '@/features/collab_locks/PresenceAvatars';
 import { openPdf, type PDFDocumentProxy } from '@/shared/lib/pdfjs';
 import {
   Ruler,
+  DraftingCompass,
+  SearchCheck,
+  ScanSearch,
+  TriangleRight,
+  BotMessageSquare,
   Upload,
   ZoomIn,
   ZoomOut,
@@ -16,18 +21,15 @@ import {
   MoveHorizontal,
   Focus,
   Hand,
-  Spline,
   Magnet,
   Crosshair,
   Copy,
   ChevronLeft,
   ChevronRight,
   MousePointer2,
-  Minus,
   Pentagon,
   Hash,
   Trash2,
-  Settings2,
   Info,
   HelpCircle,
   Undo2,
@@ -35,7 +37,6 @@ import {
   Pencil,
   Save,
   HardDriveDownload,
-  Route,
   Box,
   Eye,
   EyeOff,
@@ -62,7 +63,6 @@ import {
   Check,
   AlertTriangle,
   Search,
-  Boxes,
   ArrowUpToLine,
   ArrowDownToLine,
   GripVertical,
@@ -70,6 +70,8 @@ import {
   SlidersHorizontal,
   ArrowRight,
 } from 'lucide-react';
+import { LengthIcon, PolylineIcon } from '@/shared/ui/icons/constructionIcons';
+import { MEASURE_ICON } from '@/shared/ui/icons/conceptIcons';
 import clsx from 'clsx';
 import { useToastStore } from '../../stores/useToastStore';
 import { clickPagePoint, pagePointFromClient, type PressAnchor } from './data/pointer-map';
@@ -9060,8 +9062,8 @@ export default function TakeoffViewerModule({
               <div className={TB_GROUP} role="group" aria-label={t('takeoff_viewer.measure_tools', { defaultValue: 'Measure tools' })} data-guide="takeoff-tools">
                 {([
                   { tool: 'select' as MeasureTool, icon: MousePointer2, label: t('takeoff_viewer.tool_select', { defaultValue: 'Select' }) },
-                  { tool: 'distance' as MeasureTool, icon: Minus, label: t('takeoff_viewer.tool_distance', { defaultValue: 'Distance' }) },
-                  { tool: 'polyline' as MeasureTool, icon: Route, label: t('takeoff_viewer.tool_polyline', { defaultValue: 'Polyline' }) },
+                  { tool: 'distance' as MeasureTool, icon: LengthIcon, label: t('takeoff_viewer.tool_distance', { defaultValue: 'Distance' }) },
+                  { tool: 'polyline' as MeasureTool, icon: PolylineIcon, label: t('takeoff_viewer.tool_polyline', { defaultValue: 'Polyline' }) },
                   { tool: 'area' as MeasureTool, icon: Pentagon, label: t('takeoff_viewer.tool_area', { defaultValue: 'Area' }) },
                   { tool: 'rectarea' as MeasureTool, icon: RectangleHorizontal, label: t('takeoff_viewer.tool_rectarea', { defaultValue: 'Rectangle' }) },
                   { tool: 'volume' as MeasureTool, icon: Box, label: t('takeoff_viewer.tool_volume', { defaultValue: 'Volume' }) },
@@ -9119,7 +9121,7 @@ export default function TakeoffViewerModule({
                   aria-pressed={orthoLock}
                   data-testid="ortho-lock-toggle"
                 >
-                  <Spline size={16} />
+                  <TriangleRight size={16} />
                 </button>
                 <button
                   onClick={() => { setVertexSnap((v) => !v); setSnapPoint(null); }}
@@ -9202,7 +9204,7 @@ export default function TakeoffViewerModule({
                   aria-label={t('takeoff_viewer.set_scale', { defaultValue: 'Set scale' })}
                   aria-pressed={settingScale && !calibrationMode}
                 >
-                  <Settings2 size={16} />
+                  <Ruler size={16} />
                 </button>
                 <button
                   onClick={handleStartCalibration}
@@ -9212,7 +9214,7 @@ export default function TakeoffViewerModule({
                   aria-pressed={calibrationMode}
                   data-testid="calibrate-button"
                 >
-                  <Ruler size={16} />
+                  <DraftingCompass size={16} />
                 </button>
                 <button
                   onClick={() => { setCalibrationMode(false); setScaleCheckMode(true); setSettingScale(true); setScalePoints([]); setLiveCursor(null); setSnapPoint(null); }}
@@ -9223,7 +9225,7 @@ export default function TakeoffViewerModule({
                   aria-pressed={scaleCheckMode}
                   data-testid="scale-check-toggle"
                 >
-                  <Ruler size={16} />
+                  <SearchCheck size={16} />
                 </button>
               </div>
               {documentId && (
@@ -9235,8 +9237,7 @@ export default function TakeoffViewerModule({
                   aria-pressed={aiScaleOpen}
                   data-testid="ai-scale-toolbar"
                 >
-                  <Ruler size={16} />
-                  <Sparkles size={9} className="absolute right-0.5 top-0.5 text-purple-500" aria-hidden />
+                  <Sparkles size={16} aria-hidden />
                 </button>
               )}
               {isCalibrated && !calibrationMode && !settingScale && (
@@ -9362,7 +9363,7 @@ export default function TakeoffViewerModule({
                     className={clsx(TB_MENU_ITEM, armCountSimilar && 'bg-semantic-success-bg')}
                     data-testid="count-similar-button"
                   >
-                    {countSimilarBusy ? <Loader2 size={14} className="animate-spin" /> : <Boxes size={14} className="text-semantic-success" />}
+                    {countSimilarBusy ? <Loader2 size={14} className="animate-spin" /> : <ScanSearch size={14} className="text-semantic-success" />}
                     <span className="min-w-0 flex-1">
                       <span className="block">{t('takeoff_viewer.count_similar.action', { defaultValue: 'Count similar' })}</span>
                       <span className="block text-xs text-content-tertiary">
@@ -9409,7 +9410,7 @@ export default function TakeoffViewerModule({
                       className={TB_MENU_ITEM}
                       data-testid="plan-read-ai-button"
                     >
-                      {planReadBusy ? <Loader2 size={14} className="animate-spin" /> : <Scan size={14} className="text-fuchsia-500" />}
+                      {planReadBusy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} className="text-fuchsia-500" />}
                       <span className="min-w-0 flex-1">
                         <span className="block">{t('takeoff_viewer.plan_read.action', { defaultValue: 'Read plan with AI' })}</span>
                         <span className="block text-xs text-content-tertiary">
@@ -9433,7 +9434,7 @@ export default function TakeoffViewerModule({
                   data-testid="chat-toggle"
                   className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-gradient-to-r from-violet-600 to-fuchsia-500 px-2.5 text-xs font-semibold text-white shadow-sm transition hover:brightness-110 ${showChat ? 'ring-2 ring-violet-300 ring-offset-1' : ''}`}
                 >
-                  <Sparkles size={14} />
+                  <BotMessageSquare size={14} aria-hidden />
                   <span>{t('takeoff_viewer.chat_short_ai', { defaultValue: 'AI Chat' })}</span>
                 </button>
               )}
@@ -10880,14 +10881,16 @@ export default function TakeoffViewerModule({
                                     <GripVertical size={12} />
                                   </span>
                                 )}
-                                <span
-                                  className="h-2 w-2 rounded-full shrink-0"
-                                  // Resolve the per-measurement colour first, the
-                                  // same way the canvas paint pass does (issue #376);
-                                  // fall back to the group colour when the user never
-                                  // recoloured this individual measurement.
-                                  style={{ backgroundColor: m.color || groupColor }}
-                                />
+                                {(() => {
+                                  // Per-measurement colour first (issue #376), group colour as fallback.
+                                  const rowColor = m.color || groupColor;
+                                  const RowIcon = MEASURE_ICON[m.type];
+                                  return RowIcon ? (
+                                    <RowIcon size={12} className="shrink-0" style={{ color: rowColor }} aria-hidden />
+                                  ) : (
+                                    <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: rowColor }} />
+                                  );
+                                })()}
                                 <div className="flex-1 min-w-0 flex items-center gap-1.5">
                                   {editingAnnotationId === m.id ? (
                                     <input
@@ -10913,7 +10916,6 @@ export default function TakeoffViewerModule({
                                       title={t('takeoff.add_label', { defaultValue: 'Add label...' })}
                                     >
                                       <span className="truncate">{m.annotation}</span>
-                                      <Pencil size={10} className="shrink-0 opacity-0 group-hover/item:opacity-60 transition-opacity" />
                                     </button>
                                   )}
                                   {/* No `capitalize` here (audit case-2 K-11): the label
@@ -11507,7 +11509,6 @@ export default function TakeoffViewerModule({
                                         <span className="truncate">
                                           {m.type === 'text' ? (m.text || m.annotation) : m.annotation}
                                         </span>
-                                        <Pencil size={10} className="shrink-0 opacity-0 group-hover/item:opacity-60 transition-opacity" />
                                       </button>
                                     )}
                                     <span className="text-2xs text-content-tertiary capitalize truncate shrink">{m.type}</span>
