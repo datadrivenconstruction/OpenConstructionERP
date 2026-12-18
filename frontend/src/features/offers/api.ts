@@ -145,6 +145,40 @@ export function useOffer(id: string | undefined) {
   return useQuery({ queryKey: ['offers', 'offer', id], queryFn: () => apiGet<Offer>(`/v1/offers/${id}`), enabled: !!id });
 }
 
+/** One item line with markups folded into its unit price against the same line before markups. */
+export interface MarkupPreviewRow {
+  ordinal: string;
+  description: string;
+  unit: string;
+  quantity: string;
+  role: string;
+  unit_rate_before: string;
+  unit_rate_after: string;
+  total_before: string;
+  total_after: string;
+  rounding_adjustment: string;
+}
+
+export interface MarkupPreview {
+  currency: string;
+  mode: Offer['markup_presentation'];
+  rows: MarkupPreviewRow[];
+  markups: { label: string; amount: string }[];
+  net_folded: string;
+  net_itemised: string;
+  totals_match: boolean;
+  residual: { ordinal: string; amount: string } | null;
+}
+
+/** Both pictures of the markup choice, priced from the current estimate; refetched when the draft changes. */
+export function useMarkupPreview(id: string | undefined, version: string | undefined) {
+  return useQuery({
+    queryKey: ['offers', 'markup-preview', id, version],
+    queryFn: () => apiGet<MarkupPreview>(`/v1/offers/${id}/markup-preview`),
+    enabled: !!id,
+  });
+}
+
 export function useOfferValidation(id: string | undefined, version: string | undefined) {
   return useQuery({
     queryKey: ['offers', 'validation', id, version],

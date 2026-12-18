@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AcceptDialog, CustomerEmpty, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
-import { insertAt, type Offer } from './api';
+import { AcceptDialog, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
+import { insertAt, type MarkupPreview, type Offer } from './api';
 import { patternHasSequence } from './OfferSettingsPanel';
 
 const created = vi.fn();
@@ -126,5 +126,71 @@ describe('MarkupPresentationField', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(2);
     fireEvent.click(screen.getByTestId('offer-spread-markups'));
     expect(onChange).toHaveBeenCalledWith('spread');
+  });
+});
+
+const PREVIEW: MarkupPreview = {
+  currency: 'EUR',
+  mode: 'spread',
+  rows: [
+    { ordinal: '1', description: 'Tiling', unit: 'm2', quantity: '7', role: 'base', unit_rate_before: '3.33', unit_rate_after: '3.58', total_before: '23.31', total_after: '25.06', rounding_adjustment: '' },
+    { ordinal: '3', description: 'Skip hire', unit: 'pcs', quantity: '1', role: 'base', unit_rate_before: '5.00', unit_rate_after: '5.16', total_before: '5.00', total_after: '5.16', rounding_adjustment: '-0.02' },
+  ],
+  markups: [{ label: 'Overhead', amount: '1.37' }],
+  net_folded: '30.22',
+  net_itemised: '30.22',
+  totals_match: true,
+  residual: { ordinal: '3', amount: '-0.02' },
+};
+
+describe('MarkupPreviewTable', () => {
+  it('shows the customer prices, the unchanged total and where the rounding cents went when markups are folded in', () => {
+    render(<MarkupPreviewTable preview={PREVIEW} spread />);
+    expect(screen.getAllByTestId('offer-markup-preview-row')).toHaveLength(2);
+    expect(screen.getByText('3.58')).toBeTruthy();
+    expect(screen.getByTestId('offer-markup-preview-total').textContent).toContain('30.22 EUR');
+    expect(screen.getByTestId('offer-markup-preview-residual').textContent).toContain('-0.02');
+    expect(screen.queryByTestId('offer-markup-preview-lines')).toBeNull();
+  });
+
+  it('lists each markup as its own line when they are not folded in', () => {
+    render(<MarkupPreviewTable preview={PREVIEW} spread={false} />);
+    expect(screen.getByTestId('offer-markup-preview-lines').textContent).toContain('Overhead');
+    expect(screen.queryByTestId('offer-markup-preview-residual')).toBeNull();
+  });
+
+  it('warns when the two views disagree in total', () => {
+    render(<MarkupPreviewTable preview={{ ...PREVIEW, totals_match: false }} spread />);
+    expect(screen.getByTestId('offer-markup-preview-total').textContent).toMatch(/differ/);
+  });
+
+  it('draws nothing for an estimate without priced lines', () => {
+    const { container } = render(<MarkupPreviewTable preview={{ ...PREVIEW, rows: [] }} spread />);
+    expect(container.firstChild).toBeNull();
+  });
+});
+
+describe('draft watermark path', () => {
+  it('explains the watermark and offers the issue action', () => {
+    const onIssue = vi.fn();
+    render(<DraftNotice canIssue onIssue={onIssue} />);
+    expect(screen.getByTestId('offer-draft-notice').textContent).toMatch(/DRAFT watermark/);
+    fireEvent.click(screen.getByRole('button', { name: 'Issue offer' }));
+    expect(onIssue).toHaveBeenCalledTimes(1);
+  });
+
+  it('blocks issuing while the offer has errors', () => {
+    render(<DraftNotice canIssue={false} onIssue={vi.fn()} />);
+    expect((screen.getByRole('button', { name: 'Issue offer' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('asks for confirmation that says what issuing does before it sends', () => {
+    const onConfirm = vi.fn();
+    render(<IssueConfirm open number="AN-1 A" pending={false} onConfirm={onConfirm} onCancel={vi.fn()} />);
+    expect(screen.getByText(/watermark disappears/)).toBeTruthy();
+    expect(onConfirm).not.toHaveBeenCalled();
+    const buttons = screen.getAllByRole('button', { name: 'Issue offer' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 });
