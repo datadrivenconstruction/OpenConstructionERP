@@ -29,7 +29,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
 from app.core.heavy_work import heavy_slot
-from app.core.i18n import t
+from app.core.i18n import get_locale, t
+from app.core.validation.messages import translate
 from app.modules.takeoff import scale_math
 from app.modules.takeoff.models import AiTakeoffRun, TakeoffDocument, TakeoffMeasurement
 from app.modules.takeoff.repository import (
@@ -2794,7 +2795,9 @@ class TakeoffService:
 
         doc = await self.repo.get_by_id(uuid.UUID(doc_id))
         if doc is None:
-            raise HTTPException(status_code=404, detail="Takeoff document not found")
+            raise HTTPException(
+                status_code=404, detail=translate("errors.takeoff_document_not_found", locale=get_locale())
+            )
 
         best, ranked = _scale_detect.detect_best_scale(doc.page_data or [])
         decision, _page_ranked, _signals = _scale_detect.analyze_document(
@@ -2990,7 +2993,9 @@ class TakeoffService:
 
         doc = await self.repo.get_by_id(uuid.UUID(doc_id))
         if doc is None:
-            raise HTTPException(status_code=404, detail="Takeoff document not found")
+            raise HTTPException(
+                status_code=404, detail=translate("errors.takeoff_document_not_found", locale=get_locale())
+            )
         validate_page_for_document(doc, page)
 
         # Read-only back-compat resolution: probe the active root and every
@@ -3168,7 +3173,9 @@ class TakeoffService:
 
         doc = await self.repo.get_by_id(uuid.UUID(doc_id))
         if doc is None:
-            raise HTTPException(status_code=404, detail="Takeoff document not found")
+            raise HTTPException(
+                status_code=404, detail=translate("errors.takeoff_document_not_found", locale=get_locale())
+            )
         validate_page_for_document(doc, page)
 
         # Same read-only back-compat resolution as recognize_candidates.
@@ -3180,7 +3187,7 @@ class TakeoffService:
         if file_path is None:
             raise HTTPException(
                 status_code=404,
-                detail="The stored PDF for this document is no longer on disk. Re-upload it to search.",
+                detail=translate("errors.takeoff_pdf_missing_reupload", locale=get_locale()),
             )
 
         try:
@@ -3298,7 +3305,9 @@ class TakeoffService:
 
         doc = await self.repo.get_by_id(uuid.UUID(doc_id))
         if doc is None:
-            raise HTTPException(status_code=404, detail="Takeoff document not found")
+            raise HTTPException(
+                status_code=404, detail=translate("errors.takeoff_document_not_found", locale=get_locale())
+            )
         if schedule_page is not None:
             validate_page_for_document(doc, schedule_page)
         for p in pages or []:
@@ -3311,7 +3320,7 @@ class TakeoffService:
             logger.exception("takeoff.tag_counts failed to read doc %s", doc_id)
             raise HTTPException(
                 status_code=422,
-                detail="Could not read this PDF. It may be corrupt or password-protected.",
+                detail=translate("errors.takeoff_pdf_unreadable", locale=get_locale()),
             ) from None
 
         schedule = _tags.Schedule(rows=[])
@@ -3394,7 +3403,7 @@ class TakeoffService:
         if file_path is None:
             raise HTTPException(
                 status_code=404,
-                detail="The stored PDF for this document is no longer on disk. Re-upload it to search.",
+                detail=translate("errors.takeoff_pdf_missing_reupload", locale=get_locale()),
             )
         return file_path
 
@@ -3413,7 +3422,9 @@ class TakeoffService:
         """
         doc = await self.repo.get_by_id(uuid.UUID(doc_id))
         if doc is None:
-            raise HTTPException(status_code=404, detail="Takeoff document not found")
+            raise HTTPException(
+                status_code=404, detail=translate("errors.takeoff_document_not_found", locale=get_locale())
+            )
 
         proposals = await self.measurement_repo.list_proposals_for_document(
             str(doc.id), page=page, review_status=review_status
@@ -4786,7 +4797,9 @@ class TakeoffService:
 
         doc = await self.repo.get_by_id(uuid.UUID(document_id))
         if doc is None:
-            raise HTTPException(status_code=404, detail="Takeoff document not found")
+            raise HTTPException(
+                status_code=404, detail=translate("errors.takeoff_document_not_found", locale=get_locale())
+            )
         validate_page_for_document(doc, page)
 
         # Pre-flight cost gate. A conservative token estimate (image tokens plus

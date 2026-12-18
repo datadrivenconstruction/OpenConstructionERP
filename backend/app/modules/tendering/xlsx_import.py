@@ -27,7 +27,9 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import get_locale
 from app.core.regional_format import parse_sheet_date
+from app.core.validation.messages import translate
 from app.modules.tendering.schemas import BidCreate, BidLineItem, XlsxImportPreview, XlsxRowCheck
 
 logger = logging.getLogger(__name__)
@@ -364,7 +366,7 @@ class XlsxBidImportService:
         if package.status in _BID_FIGURES_FROZEN_STATES:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=f"Package is '{package.status}' and accepts no new bids",
+                detail=translate("errors.tender_package_closed", locale=get_locale(), status=package.status),
             )
         old_meta = dict(bid.metadata_ or {})
         history = list(old_meta.get("replaced_versions") or [])[-19:]

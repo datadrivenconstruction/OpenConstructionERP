@@ -3,6 +3,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import i18next from 'i18next';
 import { CatalogsSection } from '../CatalogsSection';
 import { useToastStore } from '@/stores/useToastStore';
@@ -42,7 +43,7 @@ it('shows the localized structured 409, retains the form and lets the user choos
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
   clients.push(client);
   const onSelect = vi.fn();
-  render(<QueryClientProvider client={client}><CatalogsSection selectedId="" onSelect={onSelect} /></QueryClientProvider>);
+  render(<MemoryRouter><QueryClientProvider client={client}><CatalogsSection selectedId="" onSelect={onSelect} /></QueryClientProvider></MemoryRouter>);
   fireEvent.click(await screen.findByRole('button', { name: /New catalog/ }));
   const dialog = screen.getByRole('dialog');
   const name = within(dialog).getByPlaceholderText('e.g. My price book 2026');

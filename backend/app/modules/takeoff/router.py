@@ -4626,7 +4626,7 @@ def _schedule_rows_from_upload(filename: str, data: bytes) -> list[list[object]]
             return [list(r) for _, r in zip(range(5000), ws.iter_rows(values_only=True), strict=False)]
         finally:
             wb.close()
-    raise HTTPException(status_code=422, detail="Schedule must be an .xlsx or .csv file")
+    raise HTTPException(status_code=422, detail=translate("errors.takeoff_schedule_file_type", locale=get_locale()))
 
 
 @router.post(
@@ -4667,7 +4667,9 @@ async def tag_counts(
     if schedule_file is not None and schedule_file.filename:
         data = await schedule_file.read(_MAX_SCHEDULE_BYTES + 1)
         if len(data) > _MAX_SCHEDULE_BYTES:
-            raise HTTPException(status_code=413, detail="Schedule file is too large")
+            raise HTTPException(
+                status_code=413, detail=translate("errors.takeoff_schedule_too_large", locale=get_locale())
+            )
         rows = _schedule_rows_from_upload(schedule_file.filename, data)
 
     result = await service.count_text_tags(
