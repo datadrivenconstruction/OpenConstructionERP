@@ -8,8 +8,11 @@
 import {
   CalendarDays,
   ClipboardList,
+  FileDiff,
   HelpCircle,
+  Layers,
   ListChecks,
+  Ruler,
   ShieldAlert,
   Sparkles,
   Table2,
@@ -27,6 +30,11 @@ const ICONS: Record<string, LucideIcon> = {
   punch: ListChecks,
   punchlist: ListChecks,
   schedule: CalendarDays,
+  takeoff: Ruler,
+  assembly: Layers,
+  assemblies: Layers,
+  changeorder: FileDiff,
+  changeorders: FileDiff,
 };
 
 /** Icon for an `action_type` such as `boq.add_position`; unknown types get a sparkle. */

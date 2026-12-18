@@ -2,6 +2,9 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link2 } from 'lucide-react';
+import { ConfidenceBadge } from '@/shared/ui/ConfidenceBadge';
+import { MEASURE_ICON } from '@/shared/ui/icons/conceptIcons';
 import { fmtNumber } from '@/shared/lib/formatters';
 import type { ChatAction } from '../actions/types';
 import { usePatchChatAction } from '../actions/useChatActions';
@@ -36,8 +39,9 @@ export function ShapesReview({ action }: { action: ChatAction }) {
         type="button"
         onClick={() => requestLink(measurementId)}
         data-testid="chat-link-to-boq"
-        className="mt-2 inline-flex items-center rounded-md border border-oe-blue px-2 py-1 text-xs text-oe-blue hover:bg-surface-primary"
+        className="mt-2 inline-flex items-center gap-1 rounded-md border border-oe-blue px-2 py-1 text-xs text-oe-blue hover:bg-surface-primary"
       >
+        <Link2 size={12} aria-hidden />
         {t('document_chat.shapes.link_boq', { defaultValue: 'Link to a BOQ position' })}
       </button>
     );
@@ -63,7 +67,6 @@ export function ShapesReview({ action }: { action: ChatAction }) {
     >
       {shapes.map((shape) => {
         const id = String(shape.id);
-        const confidence = typeof shape.confidence === 'number' ? Math.round(shape.confidence * 100) : null;
         const value = typeof shape.value === 'number' ? shape.value : null;
         const key = `${action.id}:${id}`;
         return (
@@ -81,14 +84,18 @@ export function ShapesReview({ action }: { action: ChatAction }) {
               onChange={() => toggle(id)}
               aria-label={t('document_chat.shapes.keep', { defaultValue: 'Keep this shape' })}
             />
-            <span className="flex-1 truncate text-content-primary">
+            <span className="flex min-w-0 flex-1 items-center gap-1 text-content-primary">
+              {(() => {
+                const ShapeIcon = MEASURE_ICON[String(shape.type)];
+                return ShapeIcon ? <ShapeIcon size={12} className="shrink-0 text-content-tertiary" aria-hidden /> : null;
+              })()}
+              <span className="truncate">
               {typeof shape.label === 'string' && shape.label ? `${shape.label} · ` : ''}
               {t(`document_chat.shapes.type_${String(shape.type)}`, { defaultValue: String(shape.type) })}
               {value !== null ? ` ${fmtNumber(value, shape.type === 'count' ? 0 : 2)} ${String(shape.unit ?? '')}` : ''}
+              </span>
             </span>
-            {confidence !== null && (
-              <span className={confidence < 60 ? 'text-semantic-warning' : 'text-content-tertiary'}>{confidence} %</span>
-            )}
+            {typeof shape.confidence === 'number' && <ConfidenceBadge score={shape.confidence} showScore />}
           </li>
         );
       })}
