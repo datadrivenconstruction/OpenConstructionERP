@@ -46978,6 +46978,8 @@ const resource = {
   "assemblies.cat_pools": "Piscine",
   "assemblies.apply_section": "Secțiune",
   "assemblies.apply_section_end": "Sfârșitul devizului (fără secțiune)",
+  "assemblies.apply_after": "Plasează după",
+  "assemblies.apply_after_end": "Sfârșitul secțiunii",
     "units.m": "Metru",
     "units.lm": "Metru liniar",
     "units.m2": "Metru pătrat",
@@ -74138,6 +74140,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Măsurătoarea asociată nu are încă o cantitate",
     "boq.takeoff_update.unchanged": "Cantitatea corespunde deja cu takeoff-ul",
     "boq.takeoff_update.unit": "Măsurătoarea nu poate fi exprimată în {{unit}}, cantitatea nu a fost modificată",
+    "boq.row_picker_search": "Căutați după număr sau nume",
     "file_references.target_type.issue": "Problemă",
     "file_references.target_type.task": "Sarcină",
     "file_references.target_type.submittal": "Documentație pentru aprobare",
@@ -74692,6 +74695,12 @@ const resource = {
     "takeoff_notes.title": "Cantități scrise pe desen",
     "takeoff_notes.toggle": "Cantități scrise pe desen",
     "takeoff_notes.zoom_hint": "Arată pe desen",
+    "takeoff_link_units.lump_sum_msg": "Poziția {{posOrdinal}} este o sumă globală, o cantitate măsurată nu o poate completa. Alegeți altă poziție sau creați una nouă.",
+    "takeoff_link_units.create_new": "Creați o poziție nouă",
+    "takeoff_link_units.choose_other": "Alegeți altă poziție",
+    "takeoff_link_units.conversion": "Măsurat: {{from}}, adică {{to}} în unitatea poziției {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Convertiți în unitatea poziției?",
+    "takeoff_link_units.convert_confirm": "Convertește și leagă",
   }
 } as { translation: Record<string, string> };
 

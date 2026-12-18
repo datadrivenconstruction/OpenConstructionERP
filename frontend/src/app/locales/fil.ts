@@ -45529,6 +45529,8 @@ const resource = {
     "assemblies.cat_pools": "Mga pool",
     "assemblies.apply_section": "Seksyon",
     "assemblies.apply_section_end": "Dulo ng BOQ (walang seksyon)",
+    "assemblies.apply_after": "Ilagay pagkatapos ng",
+    "assemblies.apply_after_end": "Dulo ng seksyon",
     "units.m": "Metro",
     "units.lm": "Linear metro",
     "units.m2": "Square metro",
@@ -73701,6 +73703,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Wala pang dami ang naka-link na sukat",
     "boq.takeoff_update.unchanged": "Tugma na sa takeoff ang dami",
     "boq.takeoff_update.unit": "Hindi maipahayag sa {{unit}} ang sukat, hindi binago ang dami",
+    "boq.row_picker_search": "Maghanap ayon sa numero o pangalan",
     "file_references.target_type.issue": "Isyu",
     "file_references.target_type.task": "Gawain",
     "file_references.target_type.submittal": "Submittal",
@@ -74255,6 +74258,12 @@ const resource = {
     "takeoff_notes.title": "Mga dami na nakasulat sa drowing",
     "takeoff_notes.toggle": "Mga dami na nakasulat sa drowing",
     "takeoff_notes.zoom_hint": "Ipakita sa drowing",
+    "takeoff_link_units.lump_sum_msg": "Lump sum ang item {{posOrdinal}}, kaya hindi ito malalagyan ng nasukat na dami. Pumili ng ibang item o gumawa ng bago.",
+    "takeoff_link_units.create_new": "Gumawa ng bagong item",
+    "takeoff_link_units.choose_other": "Pumili ng ibang item",
+    "takeoff_link_units.conversion": "Ang nasukat na {{from}} ay {{to}} sa yunit ng item {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "I-convert sa yunit ng item?",
+    "takeoff_link_units.convert_confirm": "I-convert at i-link",
   }
 } as { translation: Record<string, string> };
 

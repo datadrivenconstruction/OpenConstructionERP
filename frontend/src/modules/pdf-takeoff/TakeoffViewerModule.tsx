@@ -87,11 +87,6 @@ import { noteToMeasurement, type QuantityNote } from '../../features/takeoff/lib
 import { boqApi, type CreatePositionData, type Position } from '../../features/boq/api';
 import { takeoffApi, type MeasurementResponse } from '../../features/takeoff/api';
 import {
-  measurementDimension,
-  unitDimension,
-  type MeasureDimension,
-} from '../../features/takeoff/lib/units';
-import {
   confidenceBand,
   countConfidenceBands,
   type ConfidenceBand,
@@ -100,7 +95,6 @@ import {
 import { apiGet, apiPost } from '../../shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { formatFileSize, fmtFixed, fmtNumberForInput } from '../../shared/lib/formatters';
-import { convertBetween } from '../../shared/lib/unitConversion';
 import { useMeasurementPersistence } from './useMeasurementPersistence';
 import { parseLengthInput } from './data/length-input';
 import {
@@ -255,11 +249,14 @@ import {
   defaultSectionId,
   positionQuantityFor,
   positionUnitFor,
-  sectionOptions,
 } from '../../features/takeoff/lib/takeoff-create-position';
 import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-drift';
 import { linkOverwriteChanges, linkQuantityFactor, type LinkChange } from '../../features/takeoff/lib/takeoff-link-overwrite';
-import { useLinkOverwriteConfirm } from '../../features/takeoff/components/LinkOverwriteConfirm';
+import { useTakeoffLinkGuard } from '../../features/takeoff/components/useTakeoffLinkGuard';
+import { resolveLinkQuantity } from '../../features/takeoff/lib/link-units';
+import { BillRowPicker } from '../../features/boq/BillRowPicker';
+import { nextPositionOrdinal } from '../../features/boq/nextOrdinal';
+import { isSectionHeader, rememberSection, sectionOptions } from '../../features/boq/sectionChoice';
 import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff-replicate';
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
 import { TakeoffMaterialsMount } from '../../features/takeoff/materials/TakeoffMaterialsMount';
@@ -395,19 +392,6 @@ function pdfMeasurementQuantities(m: Measurement): Record<string, number> {
       return {};
   }
 }
-
-/** i18n descriptors for a measure dimension, used by the dimension-guard
- *  toast (mirrors the backend ``push_quantity`` guard, which refuses the
- *  push silently - the UI surfaces the mismatch instead). */
-const DIMENSION_LABELS: Readonly<Record<MeasureDimension, { key: string; fallback: string }>> = {
-  length: { key: 'takeoff.dim_length', fallback: 'length' },
-  area: { key: 'takeoff.dim_area', fallback: 'area' },
-  volume: { key: 'takeoff.dim_volume', fallback: 'volume' },
-  mass: { key: 'takeoff.dim_mass', fallback: 'weight' },
-  count: { key: 'takeoff.dim_count', fallback: 'count' },
-  lsum: { key: 'takeoff.dim_lsum', fallback: 'lump sum' },
-  time: { key: 'takeoff.dim_time', fallback: 'time' },
-};
 
 /** Badge colours per confidence band.
  *
@@ -6439,105 +6423,30 @@ export default function TakeoffViewerModule({
    *  sides of the link (measurement.linked_boq_position_id +
    *  position.metadata.pdf_measurement_source).
    */
-  const { confirm: confirmLinkOverwrite, dialog: linkOverwriteDialog } = useLinkOverwriteConfirm();
+  const { plan: planLink, confirmOverwrite: confirmLinkOverwrite, dialogs: linkDialogs } = useTakeoffLinkGuard();
 
   // ``confirmOverwrite=false`` is for callers that already showed the old and new figures.
   const handleLinkToPosition = useCallback(async (measurementId: string, position: Position, serverPush = true, confirmOverwrite = true) => {
     const measurement = measurements.find((m) => m.id === measurementId);
     if (!measurement) return;
 
-    // Dimension guard - mirror of the backend ``push_quantity`` check.
-    // The server refuses a cross-dimension push SILENTLY (HTTP 200, BOQ
-    // quantity untouched), so detect the mismatch up front and tell the
-    // user why nothing would flow instead of leaving a stale total.
-    // The REPORTED dimension: a wall (linear run with a height) reports area.
-    const mDim = measurementDimension(reportingType(measurement), normalizeUnit(effectiveUnit(measurement)));
-    const pDim = unitDimension(position.unit);
-    if (mDim !== null && pDim !== null && mDim !== pDim) {
-      const mLabel = t(DIMENSION_LABELS[mDim].key, { defaultValue: DIMENSION_LABELS[mDim].fallback });
-      const pLabel = t(DIMENSION_LABELS[pDim].key, { defaultValue: DIMENSION_LABELS[pDim].fallback });
-      addToast({
-        type: 'error',
-        title: t('takeoff.dimension_mismatch_title', { defaultValue: 'Dimension mismatch' }),
-        // "ordinal" is a reserved i18next option (ordinal plurals) -
-        // interpolate the position ordinal as posOrdinal instead.
-        message: t('takeoff.dimension_mismatch_msg', {
-          defaultValue:
-            'This {{measurementDim}} measurement cannot fill position {{posOrdinal}} measured in {{unit}} ({{positionDim}}). Pick a {{measurementDim}} position or create a new one.',
-          measurementDim: mLabel,
-          positionDim: pLabel,
-          posOrdinal: position.ordinal,
-          unit: position.unit,
-        }),
-      });
-      return;
-    }
-
     setLinkingInProgress(true);
     try {
       const sourceLabel = `Takeoff: ${measurement.annotation || measurement.type} (page ${measurement.page})`;
       const canonicalUnit = normalizeUnit(effectiveUnit(measurement));
-      const positionUnit = (position.unit ?? '').trim();
 
       // Reported (effective) quantity: folds slope / wastage / typical-
-      // multiplier so the BOQ receives the same number the ledger + exports
-      // show, not the raw geometry (issue #332 wave). Magnitude, since a BOQ
-      // quantity is positive; a no-factor measurement equals its raw value, so
-      // this is byte-identical for existing data.
-      const baseQty = reportedMagnitude(measurement);
-      // Convert the measured value into the position's own unit before it is
-      // written (GitHub #319). A position already priced per its unit (say cubic
-      // yards) must receive the quantity restated in that unit or its unit_rate
-      // silently mis-prices the line. Only when the position has no unit yet do
-      // we adopt the measurement's unit, matching the create-and-link path.
-      let newQtyValue = baseQty;
-      let unitToWrite: string | undefined;
-      if (!positionUnit) {
-        unitToWrite = canonicalUnit;
-      } else {
-        const converted = convertBetween(baseQty, canonicalUnit, positionUnit);
-        if (converted === null) {
-          addToast({
-            type: 'error',
-            title: t('takeoff.unit_not_convertible_title', { defaultValue: 'Units do not match' }),
-            message: t('takeoff.unit_not_convertible_msg', {
-              defaultValue:
-                'This {{from}} measurement cannot be converted into position {{posOrdinal}} priced in {{to}}. Pick a matching position or create a new one.',
-              from: canonicalUnit,
-              to: positionUnit,
-              posOrdinal: position.ordinal,
-            }),
-          });
-          setLinkingInProgress(false);
-          return;
-        }
-        newQtyValue = converted;
-      }
-      const newQty = boqQuantity(newQtyValue);
-      const displayUnit = unitToWrite ?? positionUnit;
+      // multiplier so the BOQ receives the number the ledger and the exports
+      // show. A magnitude, since a BOQ quantity is positive.
+      const plan = await planLink(
+        position,
+        { value: reportedMagnitude(measurement), unit: canonicalUnit },
+        { confirm: confirmOverwrite },
+      );
+      if (plan.status === 'create') setLinkPickerMode('create');
+      if (plan.status !== 'ok') return;
+      const newQty = boqQuantity(plan.quantity);
       const existingMeta = (position.metadata ?? {}) as Record<string, unknown>;
-
-      if (confirmOverwrite) {
-        const changes = linkOverwriteChanges(
-          { quantity: position.quantity, unit: position.unit, factor: linkQuantityFactor(position) },
-          { quantity: newQty, unit: unitToWrite ?? positionUnit },
-        );
-        if (!(await confirmLinkOverwrite(position.ordinal, changes))) return;
-      }
-
-      await boqApi.updatePosition(position.id, {
-        quantity: newQty,
-        // Keep the position's own unit when it already has one, so its
-        // unit_rate stays valid; only set the unit when the position had none.
-        ...(unitToWrite !== undefined ? { unit: unitToWrite } : {}),
-        metadata: {
-          ...existingMeta,
-          pdf_measurement_source: sourceLabel,
-          pdf_measurement_id: measurement.serverId ?? measurement.id,
-          pdf_document_id: fileName ?? undefined,
-          pdf_page: measurement.page,
-        },
-      });
 
       // Link on server (only if the measurement has a real server id).
       // ``pushQuantity: true`` lets the backend copy its own recomputed
@@ -6550,15 +6459,33 @@ export default function TakeoffViewerModule({
       // like a hand-typed quantity); with no factor keep the server push,
       // byte-identical to before this wave.
       let linkedVersion: number | undefined;
-      if (measurement.serverId) {
-        // ``serverPush=false`` (the "update bill" proposal): the person confirmed
-        // the figure on screen, so the server must not re-copy a stored value
-        // that a still-pending geometry PATCH has not reached yet.
-        const pushQuantity = serverPush && !hasQuantityFactor(measurement);
+      // ``serverPush=false`` (the "update bill" proposal): the person confirmed
+      // the figure on screen, so the server must not re-copy a stored value
+      // that a still-pending geometry PATCH has not reached yet.
+      const pushQuantity = serverPush && !hasQuantityFactor(measurement);
+      if (measurement.serverId && pushQuantity) {
+        // First, so a refusal (the same unit rule, the bill lock) reaches the
+        // reader before anything is written.
+        linkedVersion = (await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity }))?.version;
+      }
+      await boqApi.updatePosition(position.id, {
+        quantity: newQty,
+        // Keep the position's own unit when it already has one, so its
+        // unit_rate stays valid; only set the unit when the position had none.
+        ...(plan.adoptsUnit ? { unit: plan.unit } : {}),
+        metadata: {
+          ...existingMeta,
+          pdf_measurement_source: sourceLabel,
+          pdf_measurement_id: measurement.serverId ?? measurement.id,
+          pdf_document_id: fileName ?? undefined,
+          pdf_page: measurement.page,
+        },
+      });
+
+      if (measurement.serverId && !pushQuantity) {
         try {
-          const linked = await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity });
-          linkedVersion = linked?.version;
-        } catch { /* non-critical */ }
+          linkedVersion = (await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity }))?.version;
+        } catch { /* non-critical: the quantity is in the bill, only the badge is missing */ }
       }
 
       // Update local measurement so the badge appears immediately.
@@ -6585,7 +6512,7 @@ export default function TakeoffViewerModule({
       addToast({
         type: 'success',
         title: t('takeoff.linked_to_boq', { defaultValue: 'Linked to BOQ' }),
-        message: `${newQty} ${displayUnit} → ${position.ordinal} ${position.description?.slice(0, 40) || ''}`.trim(),
+        message: `${newQty} ${plan.unit} → ${position.ordinal} ${position.description?.slice(0, 40) || ''}`.trim(),
       });
       setLinkingMeasurementId(null);
     } catch (err) {
@@ -6597,7 +6524,7 @@ export default function TakeoffViewerModule({
     } finally {
       setLinkingInProgress(false);
     }
-  }, [measurements, addToast, t, normalizeUnit, queryClient, confirmLinkOverwrite]);
+  }, [measurements, addToast, t, normalizeUnit, queryClient, planLink]);
 
   // "Bill differs from the drawing": a linked measurement changed after its
   // quantity went into the bill. Nothing re-pushes it (the position may have
@@ -6798,7 +6725,7 @@ export default function TakeoffViewerModule({
       });
       return;
     }
-    const sectionId = linkCreateSectionId ?? defaultSectionId(linkBoqPositions);
+    const sectionId = linkCreateSectionId ?? defaultSectionId(linkBoqPositions, linkPickerBoqId);
     const description =
       (linkCreateDescription ?? '').trim() || defaultPositionDescription(measurement);
     const positionUnit = positionUnitFor(measurement, measurementSystem);
@@ -6840,18 +6767,11 @@ export default function TakeoffViewerModule({
       } else {
         // Local-only drawing: no server row to link, so create the position
         // client-side with the same reported quantity, in the chosen section.
-        const takeoffOrdinals = linkBoqPositions
-          .map((p) => {
-            const match = /^TK\.(\d+)$/.exec(p.ordinal || '');
-            return match ? parseInt(match[1]!, 10) : 0;
-          })
-          .filter((n) => n > 0);
-        const nextNum = (takeoffOrdinals.length ? Math.max(...takeoffOrdinals) : 0) + 1;
         quantity = boqQuantity(positionQuantityFor(measurement, measurementSystem));
         unit = positionUnit;
         const newPos = await boqApi.addPosition({
           boq_id: linkPickerBoqId,
-          ordinal: `TK.${String(nextNum).padStart(3, '0')}`,
+          ordinal: nextPositionOrdinal(linkBoqPositions, sectionId),
           description,
           unit,
           quantity,
@@ -6878,6 +6798,7 @@ export default function TakeoffViewerModule({
             }
           : m,
       ));
+      rememberSection(linkPickerBoqId, sectionId);
       // Reload the picker's positions so the next create numbers after this one.
       void loadPickerPositions(created.boq_id);
 
@@ -8946,7 +8867,7 @@ export default function TakeoffViewerModule({
 
   return (
     <div className="relative flex flex-1 min-h-0 flex-col">
-      {linkOverwriteDialog}
+      {linkDialogs}
       {symbolReview && (
         <SymbolReviewPanel
           review={symbolReview}
@@ -11340,7 +11261,7 @@ export default function TakeoffViewerModule({
                                           {t('common.loading', { defaultValue: 'Loading...' })}
                                         </span>
                                       </div>
-                                    ) : linkBoqPositions.filter((p) => p.unit).length === 0 ? (
+                                    ) : linkBoqPositions.every(isSectionHeader) ? (
                                       <p className="text-2xs text-content-tertiary py-1">
                                         {t('takeoff.link_boq_empty', { defaultValue: 'BOQ is empty - switch to "Create new".' })}
                                       </p>
@@ -11355,7 +11276,7 @@ export default function TakeoffViewerModule({
                                         />
                                         <div className="max-h-32 overflow-y-auto space-y-0.5">
                                           {linkBoqPositions
-                                            .filter((p) => p.unit)
+                                            .filter((p) => !isSectionHeader(p))
                                             .filter((p) => {
                                               if (!linkPickerSearch) return true;
                                               const q = linkPickerSearch.toLowerCase();
@@ -11367,14 +11288,9 @@ export default function TakeoffViewerModule({
                                             .slice(0, 100)
                                             .map((pos) => {
                                               const measurementUnit = normalizeUnit(effectiveUnit(m));
-                                              const unitMismatch = !!pos.unit && !!measurementUnit && pos.unit !== measurementUnit;
-                                              // True cross-dimension mismatch (area → m3 etc.) -
-                                              // the backend push guard refuses these, and
-                                              // handleLinkToPosition surfaces the refusal as an
-                                              // error toast instead of silently linking.
-                                              const mDim = measurementDimension(reportingType(m), measurementUnit);
-                                              const pDim = unitDimension(pos.unit);
-                                              const dimensionMismatch = mDim !== null && pDim !== null && mDim !== pDim;
+                                              // A position the unit rule blocks; picking it explains why
+                                              // and offers a new position instead.
+                                              const dimensionMismatch = !resolveLinkQuantity(1, measurementUnit, pos.unit).ok;
                                               const currentQty = typeof pos.quantity === 'number' ? pos.quantity : Number(pos.quantity ?? 0);
                                               return (
                                                 <button
@@ -11390,13 +11306,7 @@ export default function TakeoffViewerModule({
                                                           posUnit: pos.unit,
                                                           measUnit: measurementUnit,
                                                         })
-                                                      : unitMismatch
-                                                        ? t('takeoff.unit_mismatch_warning', {
-                                                            defaultValue: 'Unit mismatch: position is in {{posUnit}}, measurement is in {{measUnit}}. Linking will overwrite the position\'s unit.',
-                                                            posUnit: pos.unit,
-                                                            measUnit: measurementUnit,
-                                                          })
-                                                        : t('takeoff.link_overwrites_qty', {
+                                                      : t('takeoff.link_overwrites_qty', {
                                                             defaultValue: 'Link → overwrites current quantity ({{q}} {{u}}) with the measurement value',
                                                             q: currentQty,
                                                             u: pos.unit ?? '',
@@ -11411,7 +11321,7 @@ export default function TakeoffViewerModule({
                                                       {currentQty.toLocaleString(getIntlLocale())}
                                                     </span>
                                                   )}
-                                                  {unitMismatch ? (
+                                                  {dimensionMismatch ? (
                                                     <span className="inline-flex items-center gap-0.5 font-mono shrink-0 text-2xs text-semantic-warning" aria-label={t('takeoff.unit_mismatch', { defaultValue: 'unit mismatch' })}>
                                                       <AlertTriangle size={9} />
                                                       {pos.unit}
@@ -11431,20 +11341,19 @@ export default function TakeoffViewerModule({
                                        reader's unit, optional price from the cost
                                        database. The server creates + links it. */
                                     <div className="rounded bg-surface-primary/60 p-1.5 space-y-1" data-testid="link-create-form">
-                                      <label className="block text-2xs text-content-secondary">
+                                      <div className="text-2xs text-content-secondary">
                                         <span className="font-semibold">{t('takeoff_create.section', { defaultValue: 'Section' })}</span>
-                                        <select
-                                          value={linkCreateSectionId ?? defaultSectionId(linkBoqPositions)}
-                                          onChange={(e) => setLinkCreateSectionId(e.target.value)}
-                                          className="oe-select-sm mt-0.5 w-full"
-                                          data-testid="link-create-section"
-                                        >
-                                          <option value="">{t('takeoff_create.no_section', { defaultValue: '(top level, no section)' })}</option>
-                                          {sectionOptions(linkBoqPositions).map((sec) => (
-                                            <option key={sec.id} value={sec.id}>{sec.label}</option>
-                                          ))}
-                                        </select>
-                                      </label>
+                                        <BillRowPicker
+                                          options={sectionOptions(linkBoqPositions)}
+                                          value={linkCreateSectionId ?? defaultSectionId(linkBoqPositions, linkPickerBoqId)}
+                                          onChange={setLinkCreateSectionId}
+                                          noneLabel={t('takeoff_create.no_section', { defaultValue: '(top level, no section)' })}
+                                          ariaLabel={t('takeoff_create.section', { defaultValue: 'Section' })}
+                                          testId="link-create-section"
+                                          inlineList
+                                          className="mt-0.5"
+                                        />
+                                      </div>
                                       <label className="block text-2xs text-content-secondary">
                                         <span className="font-semibold">{t('takeoff.description', { defaultValue: 'Description' })}</span>
                                         <input

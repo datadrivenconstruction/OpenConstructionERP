@@ -47236,6 +47236,8 @@ const resource = {
   "assemblies.cat_pools": "Bazény",
   "assemblies.apply_section": "Oddíl",
   "assemblies.apply_section_end": "Konec výkazu (bez oddílu)",
+  "assemblies.apply_after": "Umístit za",
+  "assemblies.apply_after_end": "Konec oddílu",
     "units.m": "Metr",
     "units.lm": "Lineární metr",
     "units.m2": "Metr čtvereční",
@@ -75147,6 +75149,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Propojené měření zatím nemá množství",
     "boq.takeoff_update.unchanged": "Množství již odpovídá takeoffu",
     "boq.takeoff_update.unit": "Měření nelze vyjádřit v {{unit}}, množství nebylo změněno",
+    "boq.row_picker_search": "Hledat podle čísla nebo názvu",
     "file_references.target_type.issue": "Problém",
     "file_references.target_type.task": "Úkol",
     "file_references.target_type.submittal": "Předložení dokumentace",
@@ -75701,6 +75704,12 @@ const resource = {
     "takeoff_notes.title": "Množství napsaná na výkresu",
     "takeoff_notes.toggle": "Množství napsaná na výkresu",
     "takeoff_notes.zoom_hint": "Zobrazit na výkresu",
+    "takeoff_link_units.lump_sum_msg": "Položka {{posOrdinal}} je paušální, naměřené množství do ní nelze zapsat. Vyberte jinou položku nebo vytvořte novou.",
+    "takeoff_link_units.create_new": "Vytvořit novou položku",
+    "takeoff_link_units.choose_other": "Vybrat jinou položku",
+    "takeoff_link_units.conversion": "Naměřeno {{from}}, tj. {{to}} v jednotce položky {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Převést na jednotku položky?",
+    "takeoff_link_units.convert_confirm": "Převést a propojit",
   }
 } as { translation: Record<string, string> };
 

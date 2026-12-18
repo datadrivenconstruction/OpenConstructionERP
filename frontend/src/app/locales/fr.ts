@@ -47062,6 +47062,8 @@ const resource = {
   "assemblies.cat_pools": "Piscines",
   "assemblies.apply_section": "Section",
   "assemblies.apply_section_end": "Fin du DQE (sans section)",
+  "assemblies.apply_after": "Placer après",
+  "assemblies.apply_after_end": "Fin de la section",
     "units.m": "Mètre",
     "units.lm": "Mètre linéaire",
     "units.m2": "Mètre carré",
@@ -76881,6 +76883,7 @@ const resource = {
     "boq.takeoff_update.no_value": "La mesure liée n'a pas encore de quantité",
     "boq.takeoff_update.unchanged": "La quantité correspond déjà au takeoff",
     "boq.takeoff_update.unit": "La mesure ne peut pas être exprimée en {{unit}}, la quantité n'a pas été modifiée",
+    "boq.row_picker_search": "Rechercher par numéro ou nom",
     "file_references.target_type.issue": "Problème",
     "file_references.target_type.task": "Tâche",
     "file_references.target_type.submittal": "Document de soumission",
@@ -77559,6 +77562,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Prix unitaire",
     "takeoff_link_overwrite.confirm": "Écraser",
     "takeoff_link_overwrite.cancel": "Annuler",
+    "takeoff_link_units.lump_sum_msg": "Le poste {{posOrdinal}} est un forfait, une quantité mesurée ne peut pas le remplir. Choisissez un autre poste ou créez-en un nouveau.",
+    "takeoff_link_units.create_new": "Créer un nouveau poste",
+    "takeoff_link_units.choose_other": "Choisir un autre poste",
+    "takeoff_link_units.conversion": "Mesuré : {{from}}, soit {{to}} dans l'unité du poste {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Convertir dans l'unité du poste ?",
+    "takeoff_link_units.convert_confirm": "Convertir et lier",
   }
 } as { translation: Record<string, string> };
 

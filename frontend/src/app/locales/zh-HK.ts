@@ -46601,6 +46601,8 @@ const resource = {
     "assemblies.cat_pools": "泳池工程",
     "assemblies.apply_section": "分部",
     "assemblies.apply_section_end": "清單末尾（不設分部）",
+    "assemblies.apply_after": "放在此項之後",
+    "assemblies.apply_after_end": "分部末尾",
     "units.m": "米",
     "units.lm": "線性米",
     "units.m2": "平方米",
@@ -76219,6 +76221,7 @@ const resource = {
     "boq.takeoff_update.no_value": "所連結的量度尚未有數量",
     "boq.takeoff_update.unchanged": "數量已與 takeoff 相符",
     "boq.takeoff_update.unit": "量度無法以 {{unit}} 表示，數量未有更改",
+    "boq.row_picker_search": "按編號或名稱搜尋",
     "file_references.target_type.issue": "問題",
     "file_references.target_type.task": "任務",
     "file_references.target_type.submittal": "送審文件",
@@ -76773,6 +76776,12 @@ const resource = {
     "takeoff_notes.title": "圖紙上寫明的數量",
     "takeoff_notes.toggle": "圖紙上寫明的數量",
     "takeoff_notes.zoom_hint": "在圖紙上顯示",
+    "takeoff_link_units.lump_sum_msg": "項目 {{posOrdinal}} 為總價包乾,不能填入量度數量。請選擇其他項目或新增一個。",
+    "takeoff_link_units.create_new": "新增項目",
+    "takeoff_link_units.choose_other": "選擇其他項目",
+    "takeoff_link_units.conversion": "量度值 {{from}},按項目 {{posOrdinal}} 的單位為 {{to}}。",
+    "takeoff_link_units.convert_title": "換算為項目的單位?",
+    "takeoff_link_units.convert_confirm": "換算並連結",
   }
 } as { translation: Record<string, string> };
 

@@ -49611,6 +49611,8 @@ const resource = {
     "assemblies.cat_pools": "Басейни",
     "assemblies.apply_section": "Розділ",
     "assemblies.apply_section_end": "Кінець відомості обсягів (без розділу)",
+    "assemblies.apply_after": "Розмістити після",
+    "assemblies.apply_after_end": "Кінець розділу",
     "benchmarks.portfolio_note_budget_and_boq_few": "На основі {{count}} ваших проєктів із затвердженим бюджетом і оціненою ВОР.",
     "benchmarks.portfolio_note_budget_and_boq_many": "На основі {{count}} ваших проєктів із затвердженим бюджетом і оціненою ВОР.",
     "benchmarks.portfolio_note_budget_and_boq_one": "На основі {{count}} вашого проєкту із затвердженим бюджетом і оціненою ВОР.",
@@ -75943,6 +75945,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Пов'язане вимірювання ще не має обсягу",
     "boq.takeoff_update.unchanged": "Обсяг уже відповідає takeoff",
     "boq.takeoff_update.unit": "Вимірювання неможливо виразити в одиницях {{unit}}, обсяг не змінено",
+    "boq.row_picker_search": "Пошук за номером або назвою",
     "file_references.target_type.issue": "Проблема",
     "file_references.target_type.task": "Завдання",
     "file_references.target_type.submittal": "Подання на погодження",
@@ -76497,6 +76500,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Ціна за одиницю",
     "takeoff_link_overwrite.confirm": "Перезаписати",
     "takeoff_link_overwrite.cancel": "Скасувати",
+    "takeoff_link_units.lump_sum_msg": "Позиція {{posOrdinal}} паушальна, виміряну кількість до неї записати не можна. Виберіть іншу позицію або створіть нову.",
+    "takeoff_link_units.create_new": "Створити нову позицію",
+    "takeoff_link_units.choose_other": "Вибрати іншу позицію",
+    "takeoff_link_units.conversion": "Виміряно {{from}}, це {{to}} в одиниці позиції {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Перерахувати в одиницю позиції?",
+    "takeoff_link_units.convert_confirm": "Перерахувати і зв'язати",
   }
 } as { translation: Record<string, string> };
 

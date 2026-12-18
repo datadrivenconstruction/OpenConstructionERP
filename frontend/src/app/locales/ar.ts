@@ -47679,6 +47679,8 @@ const resource = {
   "assemblies.cat_pools": "المسابح",
   "assemblies.apply_section": "القسم",
   "assemblies.apply_section_end": "نهاية جدول الكميات (بلا قسم)",
+  "assemblies.apply_after": "وضع بعد",
+  "assemblies.apply_after_end": "نهاية القسم",
     "units.m": "متر",
     "units.lm": "متر طولي",
     "units.m2": "متر مربع",
@@ -77060,6 +77062,7 @@ const resource = {
     "boq.takeoff_update.no_value": "القياس المرتبط لا توجد له كمية بعد",
     "boq.takeoff_update.unchanged": "الكمية تطابق الحصر بالفعل",
     "boq.takeoff_update.unit": "لا يمكن التعبير عن القياس بوحدة {{unit}}، لم تتغير الكمية",
+    "boq.row_picker_search": "ابحث بالرقم أو الاسم",
     "file_references.target_type.issue": "مسألة",
     "file_references.target_type.task": "مهمة",
     "file_references.target_type.submittal": "وثيقة تقديم",
@@ -77614,6 +77617,12 @@ const resource = {
     "takeoff_notes.title": "الكميات المكتوبة على المخطط",
     "takeoff_notes.toggle": "الكميات المكتوبة على المخطط",
     "takeoff_notes.zoom_hint": "عرض على المخطط",
+    "takeoff_link_units.lump_sum_msg": "البند {{posOrdinal}} مبلغ مقطوع، ولا يمكن تعبئته بكمية مقاسة. اختر بندًا آخر أو أنشئ بندًا جديدًا.",
+    "takeoff_link_units.create_new": "إنشاء بند جديد",
+    "takeoff_link_units.choose_other": "اختيار بند آخر",
+    "takeoff_link_units.conversion": "الكمية المقاسة {{from}} تساوي {{to}} بوحدة البند {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "هل تريد التحويل إلى وحدة البند؟",
+    "takeoff_link_units.convert_confirm": "تحويل وربط",
   }
 } as { translation: Record<string, string> };
 

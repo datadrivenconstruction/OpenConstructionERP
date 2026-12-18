@@ -1336,10 +1336,19 @@ class AssemblyService(AssemblyTaxMixin):
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="parent_id must be a section of the target BOQ",
                 )
-        ordinal = data.ordinal or await boq_service.next_free_ordinal(data.boq_id)
+        anchor = None
+        if data.after_position_id is not None:
+            anchor = await boq_service.position_repo.get_by_id(data.after_position_id)
+            if anchor is None or anchor.boq_id != data.boq_id or anchor.parent_id != parent_id or _is_section(anchor):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="after_position_id must be a position directly inside the chosen section",
+                )
+        ordinal = data.ordinal or await boq_service.next_child_ordinal(data.boq_id, parent_id, after=anchor)
         position_data = PositionCreate(
             boq_id=data.boq_id,
             parent_id=parent_id,
+            after_position_id=data.after_position_id,
             ordinal=ordinal,
             description=assembly.name,
             unit=assembly.unit,

@@ -533,11 +533,25 @@ export async function deleteAnnotation(id: string): Promise<void> {
 export async function linkAnnotationToBoq(
   annotId: string,
   boqPositionId: string,
+  options?: { pushQuantity?: boolean },
 ): Promise<DwgAnnotation> {
   const raw = await apiPost<RawAnnotation>(`/v1/dwg_takeoff/annotations/${annotId}/link-boq/`, {
     position_id: boqPositionId,
+    push_quantity: options?.pushQuantity ?? false,
   });
   return normaliseAnnotation(raw);
+}
+
+/** Write a group's summed quantity into a position; the server converts it or answers 422. */
+export async function linkGroupToBoq(
+  groupId: string,
+  data: { positionId: string; quantity: number; unit: string },
+): Promise<void> {
+  await apiPost(`/v1/dwg_takeoff/groups/${groupId}/link-boq/`, {
+    position_id: data.positionId,
+    quantity: data.quantity,
+    unit: data.unit,
+  });
 }
 
 /* ── Pins ──────────────────────────────────────────────────────────────── */

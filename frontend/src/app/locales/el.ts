@@ -45521,6 +45521,8 @@ const resource = {
     "assemblies.cat_pools": "Πισίνες",
     "assemblies.apply_section": "Ενότητα",
     "assemblies.apply_section_end": "Τέλος του BOQ (χωρίς ενότητα)",
+    "assemblies.apply_after": "Τοποθέτηση μετά από",
+    "assemblies.apply_after_end": "Τέλος της ενότητας",
     "units.m": "Μέτρο",
     "units.lm": "Τρέχον μέτρο",
     "units.m2": "Τετραγωνικό μέτρο",
@@ -73708,6 +73710,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Η συνδεδεμένη μέτρηση δεν έχει ακόμη ποσότητα",
     "boq.takeoff_update.unchanged": "Η ποσότητα ήδη συμφωνεί με το takeoff",
     "boq.takeoff_update.unit": "Η μέτρηση δεν μπορεί να εκφραστεί σε {{unit}}, η ποσότητα δεν άλλαξε",
+    "boq.row_picker_search": "Αναζήτηση με αριθμό ή όνομα",
     "file_references.target_type.issue": "Ζήτημα",
     "file_references.target_type.task": "Εργασία",
     "file_references.target_type.submittal": "Υποβολή",
@@ -74262,6 +74265,12 @@ const resource = {
     "takeoff_notes.title": "Ποσότητες γραμμένες στο σχέδιο",
     "takeoff_notes.toggle": "Ποσότητες γραμμένες στο σχέδιο",
     "takeoff_notes.zoom_hint": "Εμφάνιση στο σχέδιο",
+    "takeoff_link_units.lump_sum_msg": "Η θέση {{posOrdinal}} είναι κατ' αποκοπή και δεν δέχεται μετρημένη ποσότητα. Επιλέξτε άλλη θέση ή δημιουργήστε νέα.",
+    "takeoff_link_units.create_new": "Δημιουργία νέας θέσης",
+    "takeoff_link_units.choose_other": "Επιλογή άλλης θέσης",
+    "takeoff_link_units.conversion": "Μετρήθηκε {{from}}, δηλαδή {{to}} στη μονάδα της θέσης {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Μετατροπή στη μονάδα της θέσης;",
+    "takeoff_link_units.convert_confirm": "Μετατροπή και σύνδεση",
   }
 } as { translation: Record<string, string> };
 

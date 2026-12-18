@@ -46781,6 +46781,8 @@ const resource = {
   "assemblies.cat_pools": "Schwimmbecken",
   "assemblies.apply_section": "Abschnitt",
   "assemblies.apply_section_end": "Ende des LV (kein Abschnitt)",
+  "assemblies.apply_after": "Einfügen nach",
+  "assemblies.apply_after_end": "Ende des Abschnitts",
     "units.m": "Meter",
     "units.lm": "Laufmeter",
     "units.m2": "Quadratmeter",
@@ -76522,6 +76524,7 @@ const resource = {
     "boq.takeoff_update.unit": "Die Messung lässt sich nicht in {{unit}} ausdrücken, die Menge wurde nicht geändert",
     "boq.takeoff_update.no_value": "Die verknüpfte Messung hat noch keine Menge",
     "boq.takeoff_update.failed": "Aktualisierung aus dem Aufmaß fehlgeschlagen",
+    "boq.row_picker_search": "Nach Nummer oder Name suchen",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Aufgabe",
     "file_references.target_type.submittal": "Einreichung",
@@ -77209,6 +77212,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Einheitspreis",
     "takeoff_link_overwrite.confirm": "Überschreiben",
     "takeoff_link_overwrite.cancel": "Abbrechen",
+    "takeoff_link_units.lump_sum_msg": "Position {{posOrdinal}} ist pauschal, eine gemessene Menge kann sie nicht füllen. Wählen Sie eine andere Position oder legen Sie eine neue an.",
+    "takeoff_link_units.create_new": "Neue Position anlegen",
+    "takeoff_link_units.choose_other": "Andere Position wählen",
+    "takeoff_link_units.conversion": "Gemessen: {{from}}, das sind {{to}} in der Einheit der Position {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "In die Einheit der Position umrechnen?",
+    "takeoff_link_units.convert_confirm": "Umrechnen und verknüpfen",
   }
 } as { translation: Record<string, string> };
 

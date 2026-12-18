@@ -47027,6 +47027,8 @@ const resource = {
   "assemblies.cat_pools": "Piscinas",
   "assemblies.apply_section": "Capítulo",
   "assemblies.apply_section_end": "Fim do mapa de quantidades (sem capítulo)",
+  "assemblies.apply_after": "Colocar depois de",
+  "assemblies.apply_after_end": "Fim da secção",
     "units.m": "Metro",
     "units.lm": "Metro linear",
     "units.m2": "Metro quadrado",
@@ -76719,6 +76721,7 @@ const resource = {
     "boq.takeoff_update.no_value": "A medição associada ainda não tem quantidade",
     "boq.takeoff_update.unchanged": "A quantidade já corresponde ao takeoff",
     "boq.takeoff_update.unit": "A medição não pode ser expressa em {{unit}}, a quantidade não foi alterada",
+    "boq.row_picker_search": "Pesquisar por número ou nome",
     "file_references.target_type.issue": "Problema",
     "file_references.target_type.task": "Tarefa",
     "file_references.target_type.submittal": "Submissão",
@@ -77273,6 +77276,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Preço unitário",
     "takeoff_link_overwrite.confirm": "Substituir",
     "takeoff_link_overwrite.cancel": "Cancelar",
+    "takeoff_link_units.lump_sum_msg": "A posição {{posOrdinal}} é um valor global, uma quantidade medida não a pode preencher. Escolha outra posição ou crie uma nova.",
+    "takeoff_link_units.create_new": "Criar uma nova posição",
+    "takeoff_link_units.choose_other": "Escolher outra posição",
+    "takeoff_link_units.conversion": "Medido: {{from}}, ou seja {{to}} na unidade da posição {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Converter para a unidade da posição?",
+    "takeoff_link_units.convert_confirm": "Converter e ligar",
   }
 } as { translation: Record<string, string> };
 

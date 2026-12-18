@@ -46736,6 +46736,8 @@ const resource = {
   "assemblies.cat_pools": "Basseng",
   "assemblies.apply_section": "Del",
   "assemblies.apply_section_end": "Slutt på mengdefortegnelsen (ingen del)",
+  "assemblies.apply_after": "Plasser etter",
+  "assemblies.apply_after_end": "Slutten av seksjonen",
     "units.m": "Meter",
     "units.lm": "Løpemeter",
     "units.m2": "Kvadratmeter",
@@ -73746,6 +73748,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Den koblede målingen har ingen mengde ennå",
     "boq.takeoff_update.unchanged": "Mengden stemmer allerede med takeoff",
     "boq.takeoff_update.unit": "Målingen kan ikke oppgis i {{unit}}, mengden ble ikke endret",
+    "boq.row_picker_search": "Søk etter nummer eller navn",
     "file_references.target_type.issue": "Sak",
     "file_references.target_type.task": "Oppgave",
     "file_references.target_type.submittal": "Innsending",
@@ -74300,6 +74303,12 @@ const resource = {
     "takeoff_notes.title": "Mengder skrevet på tegningen",
     "takeoff_notes.toggle": "Mengder skrevet på tegningen",
     "takeoff_notes.zoom_hint": "Vis på tegningen",
+    "takeoff_link_units.lump_sum_msg": "Post {{posOrdinal}} er en rund sum, en målt mengde kan ikke fylle den. Velg en annen post eller opprett en ny.",
+    "takeoff_link_units.create_new": "Opprett en ny post",
+    "takeoff_link_units.choose_other": "Velg en annen post",
+    "takeoff_link_units.conversion": "Målt: {{from}}, som er {{to}} i enheten til post {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Regne om til postens enhet?",
+    "takeoff_link_units.convert_confirm": "Regn om og koble",
   }
 } as { translation: Record<string, string> };
 

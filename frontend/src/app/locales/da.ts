@@ -46756,6 +46756,8 @@ const resource = {
   "assemblies.cat_pools": "Svømmebassiner",
   "assemblies.apply_section": "Afsnit",
   "assemblies.apply_section_end": "Slut på mængdefortegnelsen (intet afsnit)",
+  "assemblies.apply_after": "Placer efter",
+  "assemblies.apply_after_end": "Slutningen af afsnittet",
     "units.m": "Meter",
     "units.lm": "Løbende meter",
     "units.m2": "Kvadratmeter",
@@ -73746,6 +73748,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Den koblede opmåling har endnu ingen mængde",
     "boq.takeoff_update.unchanged": "Mængden stemmer allerede med takeoff",
     "boq.takeoff_update.unit": "Opmålingen kan ikke angives i {{unit}}, mængden blev ikke ændret",
+    "boq.row_picker_search": "Søg efter nummer eller navn",
     "file_references.target_type.issue": "Sag",
     "file_references.target_type.task": "Opgave",
     "file_references.target_type.submittal": "Godkendelsesindlæg",
@@ -74300,6 +74303,12 @@ const resource = {
     "takeoff_notes.title": "Mængder skrevet på tegningen",
     "takeoff_notes.toggle": "Mængder skrevet på tegningen",
     "takeoff_notes.zoom_hint": "Vis på tegningen",
+    "takeoff_link_units.lump_sum_msg": "Post {{posOrdinal}} er en fast sum, en målt mængde kan ikke udfylde den. Vælg en anden post, eller opret en ny.",
+    "takeoff_link_units.create_new": "Opret en ny post",
+    "takeoff_link_units.choose_other": "Vælg en anden post",
+    "takeoff_link_units.conversion": "Målt: {{from}}, svarende til {{to}} i enheden for post {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Omregn til postens enhed?",
+    "takeoff_link_units.convert_confirm": "Omregn og tilknyt",
   }
 } as { translation: Record<string, string> };
 

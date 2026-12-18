@@ -132,7 +132,7 @@ async def test_link_measurement_to_boq_with_existing_row_skips_lookup() -> None:
     position = SimpleNamespace(id=position_id, boq_id=_uuid.uuid4())
     # Same project as the measurement, so the IDOR guard passes for the right
     # reason rather than because it was stubbed out.
-    boq = SimpleNamespace(project_id=project_id)
+    boq = SimpleNamespace(id=position.boq_id, project_id=project_id)
 
     with (
         # ``return_value=row`` keeps the re-fetch path fully working, so the

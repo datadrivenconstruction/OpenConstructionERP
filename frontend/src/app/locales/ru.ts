@@ -47256,6 +47256,8 @@ const resource = {
   "assemblies.cat_pools": "Бассейны",
   "assemblies.apply_section": "Раздел",
   "assemblies.apply_section_end": "Конец ВОР (без раздела)",
+  "assemblies.apply_after": "Разместить после",
+  "assemblies.apply_after_end": "Конец раздела",
     "units.m": "Метр",
     "units.lm": "Погонный метр",
     "units.m2": "Квадратный метр",
@@ -77342,6 +77344,7 @@ const resource = {
     "boq.takeoff_update.no_value": "У связанного измерения ещё нет количества",
     "boq.takeoff_update.failed": "Не удалось обновить из обмера",
     "boq.takeoff_update.locked": "Ведомость заблокирована, количество не изменено",
+    "boq.row_picker_search": "Поиск по номеру или названию",
     "file_references.target_type.issue": "Замечание",
     "file_references.target_type.task": "Задача",
     "file_references.target_type.submittal": "Документ на согласование",
@@ -78020,6 +78023,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Цена за единицу",
     "takeoff_link_overwrite.confirm": "Перезаписать",
     "takeoff_link_overwrite.cancel": "Отмена",
+    "takeoff_link_units.lump_sum_msg": "Позиция {{posOrdinal}} задана паушально, измеренное количество в неё записать нельзя. Выберите другую позицию или создайте новую.",
+    "takeoff_link_units.create_new": "Создать новую позицию",
+    "takeoff_link_units.choose_other": "Выбрать другую позицию",
+    "takeoff_link_units.conversion": "Измерено {{from}}, это {{to}} в единице позиции {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Пересчитать в единицу позиции?",
+    "takeoff_link_units.convert_confirm": "Пересчитать и связать",
   }
 } as { translation: Record<string, string> };
 

@@ -44,7 +44,6 @@ import {
   defaultSectionId,
   positionQuantityFor,
   positionUnitFor,
-  sectionOptions,
 } from '@/features/takeoff/lib/takeoff-create-position';
 
 function mk(partial: Partial<Measurement>): Measurement {
@@ -252,11 +251,7 @@ describe('create position form', () => {
     { id: 's2', ordinal: '02', description: 'Drywall', unit: '', sort_order: 3 },
   ];
 
-  it('lists sections and defaults to the last one, like the BOQ editor', () => {
-    expect(sectionOptions(positions)).toEqual([
-      { id: 's1', label: '01 Shell' },
-      { id: 's2', label: '02 Drywall' },
-    ]);
+  it('defaults to the last section, like the BOQ editor', () => {
     expect(defaultSectionId(positions)).toBe('s2');
     expect(defaultSectionId([])).toBe('');
   });

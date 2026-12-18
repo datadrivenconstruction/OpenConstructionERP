@@ -608,6 +608,19 @@ def _factor_str(value: Any) -> str | None:
     return None if factor is None else format(factor.normalize(), "f")
 
 
+def _ordinal_between(previous: str | None, following: str | None) -> str | None:
+    """A number strictly between two siblings (``01.20`` + ``01.30`` -> ``01.25``), or None without clean room."""
+    prev_prefix, prev_dot, prev_tail = (previous or "").rpartition(".")
+    next_prefix, next_dot, next_tail = (following or "").rpartition(".")
+    if prev_prefix != next_prefix or not (prev_tail.isdecimal() and next_tail.isdecimal()):
+        return None
+    low, high = int(prev_tail), int(next_tail)
+    middle = (low + high) // 2
+    if not low < middle < high:
+        return None
+    return f"{prev_prefix}{prev_dot}{str(middle).zfill(max(len(prev_tail), len(next_tail)))}"
+
+
 def _is_section(position: Position) -> bool:
     """Determine whether a position is a section/sub-section header.
 
@@ -2878,25 +2891,56 @@ class BOQService:
         # Astronomically unlikely fallthrough - append more entropy.
         return f"{_generate_internal_reference_code()}{uuid.uuid4().hex[:4].upper()}"[:64]
 
-    async def next_free_ordinal(self, boq_id: uuid.UUID) -> str:
-        """The next position number of a BOQ: one past the highest plain-number ordinal.
+    async def next_child_ordinal(
+        self, boq_id: uuid.UUID, parent_id: uuid.UUID | None, *, after: Position | None = None
+    ) -> str:
+        """Number for a new line in a section, as the BOQ editor numbers an added child.
 
-        Keeps the zero padding of the highest number (``009`` -> ``010``); ``1`` when the BOQ
-        has no plain-number ordinal yet. Used where a position is placed without a number.
+        Twin of ``frontend/src/features/boq/nextOrdinal.ts``. Inside a section:
+        ten above the largest sibling suffix (``01.10``, ``01.20``). At top
+        level: a four-digit multiple of ten above the largest leading number
+        (``0010``, ``0020``). Placed ``after`` a line: halfway to the next
+        sibling when there is room (``01.20`` + ``01.30`` -> ``01.25``), else the
+        same append number. Never renumbers an existing line; a taken number
+        gets a ``.1`` suffix.
         """
         from sqlalchemy import select
 
-        rows = (await self.session.execute(select(Position.ordinal).where(Position.boq_id == boq_id))).scalars().all()
-        numbers = [str(o).strip() for o in rows if str(o or "").strip().isdigit()]
-        best = max(numbers, key=int, default="")
-        width = len(best) if best.startswith("0") else 0
-        nxt = int(best or 0) + 1
-        for _ in range(1000):
-            candidate = str(nxt).zfill(width)
-            if not await self.position_repo.ordinal_exists(boq_id, candidate):
-                return candidate
-            nxt += 1
-        return await self._next_free_ordinal(boq_id, str(nxt))
+        rows = (
+            await self.session.execute(
+                select(Position.id, Position.ordinal, Position.parent_id, Position.sort_order).where(
+                    Position.boq_id == boq_id
+                )
+            )
+        ).all()
+        siblings = sorted((r for r in rows if r.parent_id == parent_id), key=lambda r: int(r.sort_order or 0))
+
+        if after is not None:
+            index = next((i for i, r in enumerate(siblings) if r.id == after.id), -1)
+            following = siblings[index + 1] if 0 <= index < len(siblings) - 1 else None
+            between = _ordinal_between(after.ordinal, following.ordinal) if following is not None else None
+            if between and not await self.position_repo.ordinal_exists(boq_id, between):
+                return between
+
+        parent_ordinal = next((r.ordinal for r in rows if r.id == parent_id), None) if parent_id is not None else None
+        if parent_ordinal:
+            prefix = f"{parent_ordinal}."
+            highest = 0
+            for row in siblings:
+                if (row.ordinal or "").startswith(prefix):
+                    match = re.match(r"\d+", row.ordinal[len(prefix) :])
+                    highest = max(highest, int(match.group(0)) if match else 0)
+            candidate = f"{prefix}{highest + 10:02d}"
+        else:
+            highest = 0
+            for row in rows:
+                match = re.match(r"\d+", row.ordinal or "")
+                highest = max(highest, int(match.group(0)) if match else 0)
+            candidate = f"{(highest // 10 + 1) * 10:04d}"
+        candidate = candidate[:50]
+        if await self.position_repo.ordinal_exists(boq_id, candidate):
+            return await self._next_free_ordinal(boq_id, candidate)
+        return candidate
 
     async def _next_free_ordinal(self, boq_id: uuid.UUID, base: str) -> str:
         """Derive a fresh, BOQ-unique ordinal from ``base``.

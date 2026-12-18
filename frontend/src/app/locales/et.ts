@@ -46548,6 +46548,8 @@ const resource = {
     "assemblies.cat_pools": "Basseinid",
     "assemblies.apply_section": "Jagu",
     "assemblies.apply_section_end": "BOQ-i lõpp (jaota pole)",
+    "assemblies.apply_after": "Paiguta pärast",
+    "assemblies.apply_after_end": "Jaotise lõpp",
     "units.m": "Meeter",
     "units.lm": "Lineaarmeeter",
     "units.m2": "Ruutmeeter",
@@ -73697,6 +73699,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Seotud mõõtmisel pole veel kogust",
     "boq.takeoff_update.unchanged": "Kogus vastab juba takeoff'ile",
     "boq.takeoff_update.unit": "Mõõtmist ei saa väljendada ühikus {{unit}}, kogust ei muudetud",
+    "boq.row_picker_search": "Otsi numbri või nime järgi",
     "file_references.target_type.issue": "Probleem",
     "file_references.target_type.task": "Ülesanne",
     "file_references.target_type.submittal": "Esitus",
@@ -74251,6 +74254,12 @@ const resource = {
     "takeoff_notes.title": "Joonisele kirjutatud kogused",
     "takeoff_notes.toggle": "Joonisele kirjutatud kogused",
     "takeoff_notes.zoom_hint": "Näita joonisel",
+    "takeoff_link_units.lump_sum_msg": "Positsioon {{posOrdinal}} on kindlasummaline, mõõdetud kogust ei saa sinna kirjutada. Valige teine positsioon või looge uus.",
+    "takeoff_link_units.create_new": "Loo uus positsioon",
+    "takeoff_link_units.choose_other": "Vali teine positsioon",
+    "takeoff_link_units.conversion": "Mõõdetud {{from}} on {{to}} positsiooni {{posOrdinal}} ühikus.",
+    "takeoff_link_units.convert_title": "Teisendada positsiooni ühikusse?",
+    "takeoff_link_units.convert_confirm": "Teisenda ja seo",
   }
 } as { translation: Record<string, string> };
 

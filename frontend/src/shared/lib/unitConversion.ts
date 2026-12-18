@@ -334,6 +334,11 @@ const DIMENSION_FACTORS: Record<string, Record<string, number>> = {
     km: 0.001,
     ft: 3.2808399,
     lft: 3.2808399,
+    lf: 3.2808399,
+    rft: 3.2808399,
+    ml: 1,
+    rmt: 1,
+    lfm: 1,
     in: 39.3700787,
     yd: 1.0936133,
     mi: 0.000621371,
@@ -347,6 +352,8 @@ const DIMENSION_FACTORS: Record<string, Record<string, number>> = {
     ft2: 10.7639,
     sft: 10.7639,
     sqft: 10.7639,
+    sf: 10.7639,
+    sqm: 1,
     in2: 1550.0031,
     yd2: 1.19599,
     sqyd: 1.19599,
@@ -359,6 +366,10 @@ const DIMENSION_FACTORS: Record<string, Record<string, number>> = {
     l: 1000,
     ft3: 35.3147,
     cft: 35.3147,
+    cf: 35.3147,
+    cuft: 35.3147,
+    cum: 1,
+    cbm: 1,
     // Cubic yard and its common spellings (GitHub #320).
     cy: 1.30795,
     cuyd: 1.30795,
@@ -413,9 +424,14 @@ const UNIT_DIMENSION: Record<string, string> = Object.fromEntries(
   ),
 );
 
-/** Fold a unit code to its dimension-table key (superscripts -> 2 / 3). */
+/** Fold a unit code to its table key: superscripts -> 2 / 3, "sq ft" / "cu.yd" without separators. */
 function dimensionKey(unit: string | null | undefined): string {
-  return (unit ?? '').trim().toLowerCase().replace('²', '2').replace('³', '3');
+  return (unit ?? '').trim().toLowerCase().replace(/²/g, '2').replace(/³/g, '3').replace(/[\^ .]/g, '');
+}
+
+/** The physical dimension a unit measures, or null when the table does not know it (twin of `unit_dimension`). */
+export function dimensionOfUnit(unit: string | null | undefined): string | null {
+  return UNIT_DIMENSION[dimensionKey(unit)] ?? null;
 }
 
 /**

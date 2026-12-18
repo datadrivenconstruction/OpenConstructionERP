@@ -506,6 +506,10 @@ class ApplyToBOQRequest(BaseModel):
         default=None,
         description="Section of the BOQ the position goes into; omitted = end of the BOQ, outside any section",
     )
+    after_position_id: UUID | None = Field(
+        default=None,
+        description="Position of that section the new one is placed after; omitted = end of the section",
+    )
     # Issue #365 - values for the assembly's ``input`` parameters (by name).
     # Empty = use each parameter's stored default. Component ``quantity_formula``
     # lines are then computed against the resolved parameter values.

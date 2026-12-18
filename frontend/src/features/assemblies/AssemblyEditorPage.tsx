@@ -1,7 +1,8 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { parseApplyQuantity } from './applyQuantity';
-import { defaultSectionId, rememberSection, sectionOptions } from './applySection';
+import { BillRowPicker } from '@/features/boq/BillRowPicker';
+import { anchorOptions, rememberSection, rememberedSection, sectionOptions } from '@/features/boq/sectionChoice';
 import { boqApi } from '@/features/boq/api';
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -1646,6 +1647,7 @@ function ApplyToBOQModal({
   const [projectId, setProjectId] = useState(activeProjectId ?? '');
   const [boqId, setBoqId] = useState('');
   const [sectionId, setSectionId] = useState('');
+  const [afterId, setAfterId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [region, setRegion] = useState('');
   // Issue #365 — values for the assembly's `input` parameters. Seeded from
@@ -1680,8 +1682,10 @@ function ApplyToBOQModal({
   });
   const sections = useMemo(() => sectionOptions(boqDetail?.positions ?? []), [boqDetail]);
   useEffect(() => {
-    setSectionId(boqId ? defaultSectionId(boqId, sections) : '');
-  }, [boqId, sections]);
+    setSectionId(rememberedSection(boqId, boqDetail?.positions ?? []));
+    setAfterId('');
+  }, [boqId, boqDetail]);
+  const anchors = useMemo(() => anchorOptions(boqDetail?.positions ?? [], sectionId), [boqDetail, sectionId]);
 
   const applyMutation = useMutation({
     mutationFn: () => {
@@ -1698,7 +1702,7 @@ function ApplyToBOQModal({
               }),
             )
           : undefined;
-      return assembliesApi.applyToBoq(assemblyId, boqId, parseApplyQuantity(quantity) ?? 1, parameterValues, sectionId || undefined);
+      return assembliesApi.applyToBoq(assemblyId, boqId, parseApplyQuantity(quantity) ?? 1, parameterValues, sectionId || undefined, afterId || undefined);
     },
     onSuccess: () => {
       rememberSection(boqId, sectionId);
@@ -1807,23 +1811,43 @@ function ApplyToBOQModal({
             {/* Section selector */}
             {boqId && sections.length > 0 && (
               <div>
-                <label className="oe-label">
+                <span className="oe-label">
                   {t('assemblies.apply_section', { defaultValue: 'Section' })}
-                </label>
-                <select
+                </span>
+                <BillRowPicker
+                  options={sections}
                   value={sectionId}
-                  onChange={(e) => setSectionId(e.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">
-                    {t('assemblies.apply_section_end', { defaultValue: 'End of the BOQ (no section)' })}
-                  </option>
-                  {sections.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(id) => {
+                    setSectionId(id);
+                    setAfterId('');
+                  }}
+                  noneLabel={t('assemblies.apply_section_end', { defaultValue: 'End of the BOQ (no section)' })}
+                  ariaLabel={t('assemblies.apply_section', { defaultValue: 'Section' })}
+                  testId="assembly-apply-section"
+                  inputClassName="oe-input w-full"
+                />
+              </div>
+            )}
+
+            {/* Place after a line of that section */}
+            {boqId && anchors.length > 0 && (
+              <div>
+                <span className="oe-label">
+                  {t('assemblies.apply_after', { defaultValue: 'Place after' })}
+                </span>
+                <BillRowPicker
+                  options={anchors}
+                  value={afterId}
+                  onChange={setAfterId}
+                  noneLabel={
+                    sectionId
+                      ? t('assemblies.apply_after_end', { defaultValue: 'End of the section' })
+                      : t('assemblies.apply_section_end', { defaultValue: 'End of the BOQ (no section)' })
+                  }
+                  ariaLabel={t('assemblies.apply_after', { defaultValue: 'Place after' })}
+                  testId="assembly-apply-after"
+                  inputClassName="oe-input w-full"
+                />
               </div>
             )}
 

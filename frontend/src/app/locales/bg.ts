@@ -46765,6 +46765,8 @@ const resource = {
   "assemblies.cat_pools": "Басейни",
   "assemblies.apply_section": "Раздел",
   "assemblies.apply_section_end": "Край на КСС (без раздел)",
+  "assemblies.apply_after": "Поставяне след",
+  "assemblies.apply_after_end": "Край на раздела",
     "units.m": "Метър",
     "units.lm": "Линеен метър",
     "units.m2": "Квадратен метър",
@@ -73746,6 +73748,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Свързаното измерване още няма количество",
     "boq.takeoff_update.unchanged": "Количеството вече съвпада с takeoff",
     "boq.takeoff_update.unit": "Измерването не може да се изрази в {{unit}}, количеството не е променено",
+    "boq.row_picker_search": "Търсене по номер или име",
     "file_references.target_type.issue": "Проблем",
     "file_references.target_type.task": "Задача",
     "file_references.target_type.submittal": "Документ за одобрение",
@@ -74300,6 +74303,12 @@ const resource = {
     "takeoff_notes.title": "Количества, написани на чертежа",
     "takeoff_notes.toggle": "Количества, написани на чертежа",
     "takeoff_notes.zoom_hint": "Покажи на чертежа",
+    "takeoff_link_units.lump_sum_msg": "Позиция {{posOrdinal}} е обща сума и не може да приеме измерено количество. Изберете друга позиция или създайте нова.",
+    "takeoff_link_units.create_new": "Създаване на нова позиция",
+    "takeoff_link_units.choose_other": "Избор на друга позиция",
+    "takeoff_link_units.conversion": "Измерено {{from}}, което е {{to}} в мерната единица на позиция {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Преобразуване в единицата на позицията?",
+    "takeoff_link_units.convert_confirm": "Преобразуване и свързване",
   }
 } as { translation: Record<string, string> };
 

@@ -46559,6 +46559,8 @@ const resource = {
   "assemblies.cat_pools": "Công tác hồ bơi",
   "assemblies.apply_section": "Hạng mục",
   "assemblies.apply_section_end": "Cuối bảng khối lượng (không có hạng mục)",
+  "assemblies.apply_after": "Đặt sau",
+  "assemblies.apply_after_end": "Cuối phần",
     "units.m": "Mét",
     "units.lm": "Mét dài",
     "units.m2": "Mét vuông",
@@ -73457,6 +73459,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Phép đo liên kết chưa có khối lượng",
     "boq.takeoff_update.unchanged": "Khối lượng đã khớp với takeoff",
     "boq.takeoff_update.unit": "Không thể biểu thị phép đo bằng {{unit}}, khối lượng không thay đổi",
+    "boq.row_picker_search": "Tìm theo số hoặc tên",
     "file_references.target_type.issue": "Vấn đề",
     "file_references.target_type.task": "Công việc",
     "file_references.target_type.submittal": "Hồ sơ trình duyệt",
@@ -74011,6 +74014,12 @@ const resource = {
     "takeoff_notes.title": "Khối lượng ghi trên bản vẽ",
     "takeoff_notes.toggle": "Khối lượng ghi trên bản vẽ",
     "takeoff_notes.zoom_hint": "Hiện trên bản vẽ",
+    "takeoff_link_units.lump_sum_msg": "Hạng mục {{posOrdinal}} là trọn gói nên không thể ghi khối lượng đo được. Hãy chọn hạng mục khác hoặc tạo mới.",
+    "takeoff_link_units.create_new": "Tạo hạng mục mới",
+    "takeoff_link_units.choose_other": "Chọn hạng mục khác",
+    "takeoff_link_units.conversion": "Đo được {{from}}, tức {{to}} theo đơn vị của hạng mục {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Chuyển sang đơn vị của hạng mục?",
+    "takeoff_link_units.convert_confirm": "Chuyển đổi và liên kết",
   }
 } as { translation: Record<string, string> };
 

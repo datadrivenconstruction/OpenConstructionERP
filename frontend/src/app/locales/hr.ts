@@ -46944,6 +46944,8 @@ const resource = {
   "assemblies.cat_pools": "Bazeni",
   "assemblies.apply_section": "Odjeljak",
   "assemblies.apply_section_end": "Kraj troškovnika (bez odjeljka)",
+  "assemblies.apply_after": "Smjesti iza",
+  "assemblies.apply_after_end": "Kraj odjeljka",
     "units.m": "Metar",
     "units.lm": "Linearni metar",
     "units.m2": "Kvadratni metar",
@@ -74139,6 +74141,7 @@ const resource = {
     "boq.takeoff_update.no_value": "Povezano mjerenje još nema količinu",
     "boq.takeoff_update.unchanged": "Količina se već podudara s takeoff-om",
     "boq.takeoff_update.unit": "Mjerenje se ne može izraziti u {{unit}}, količina nije promijenjena",
+    "boq.row_picker_search": "Pretraži po broju ili nazivu",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Zadatak",
     "file_references.target_type.submittal": "Dokumentacija za odobrenje",
@@ -74693,6 +74696,12 @@ const resource = {
     "takeoff_notes.title": "Količine ispisane na crtežu",
     "takeoff_notes.toggle": "Količine ispisane na crtežu",
     "takeoff_notes.zoom_hint": "Prikaži na crtežu",
+    "takeoff_link_units.lump_sum_msg": "Stavka {{posOrdinal}} je paušalna, izmjerena količina ne može se u nju upisati. Odaberite drugu stavku ili stvorite novu.",
+    "takeoff_link_units.create_new": "Stvori novu stavku",
+    "takeoff_link_units.choose_other": "Odaberi drugu stavku",
+    "takeoff_link_units.conversion": "Izmjereno {{from}}, što je {{to}} u jedinici stavke {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Pretvoriti u jedinicu stavke?",
+    "takeoff_link_units.convert_confirm": "Pretvori i poveži",
   }
 } as { translation: Record<string, string> };
 

@@ -30,7 +30,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import publish_after_commit
 from app.core.heavy_work import heavy_slot
 from app.core.i18n import get_locale, t
+from app.core.unit_conversion import unit_dimension
 from app.core.validation.messages import translate
+from app.modules.boq.link_quantity import LinkedQuantity, plan_linked_quantity, write_linked_quantity
 from app.modules.takeoff import scale_math
 from app.modules.takeoff.models import AiTakeoffRun, TakeoffDocument, TakeoffMeasurement
 from app.modules.takeoff.repository import (
@@ -874,71 +876,6 @@ def effective_takeoff_quantity(measurement: Any, basis: str | None = None) -> tu
     value = base * slope_factor * wastage_factor * mult
     rounded = Decimal(str(value)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
     return float(rounded), unit or None
-
-
-# Dimension groups for the push_quantity compatibility guard. A measurement
-# value is only a valid BOQ quantity when its dimension (length / area /
-# volume / count) matches the target position's unit; otherwise an m2 takeoff
-# pushed onto a per-m3 position would silently produce a wrong total.
-_UNIT_DIMENSION: dict[str, str] = {
-    "m": "length",
-    "lm": "length",
-    "ml": "length",
-    "m2": "area",
-    "m3": "volume",
-    "ft": "length",
-    "lf": "length",
-    "ft2": "area",
-    "sf": "area",
-    "sqft": "area",
-    "ft3": "volume",
-    "cf": "volume",
-    "cy": "volume",
-    "yd3": "volume",
-    "kg": "mass",
-    "t": "mass",
-    "pcs": "count",
-    "ea": "count",
-    "stk": "count",
-    "lsum": "lsum",
-    "h": "time",
-}
-
-# Measurement ``type`` to dimension. The geometric type is the authoritative
-# dimension of a takeoff value; ``measurement_unit`` is only a fallback.
-_MEASUREMENT_TYPE_DIMENSION: dict[str, str] = {
-    "distance": "length",
-    "polyline": "length",
-    "area": "area",
-    "volume": "volume",
-    "count": "count",
-}
-
-
-def _unit_dimension(unit: str | None) -> str | None:
-    """Map a unit code to its dimension group, or ``None`` when unknown.
-
-    Folds superscripts (``m²`` -> ``m2``) and case so the comparison works
-    on the spellings the BOQ and takeoff editors actually store.
-    """
-    if not unit:
-        return None
-    cleaned = unit.strip().lower().replace("²", "2").replace("³", "3")
-    cleaned = cleaned.replace("^", "").replace("**", "")
-    return _UNIT_DIMENSION.get(cleaned)
-
-
-def _measurement_dimension(measurement: Any) -> str | None:
-    """Dimension of a takeoff measurement from its ``type``, then unit.
-
-    Returns ``None`` when neither the type nor the unit maps to a known
-    dimension so the push guard can stay conservative and allow it.
-    """
-    mtype = (getattr(measurement, "type", None) or "").strip().lower()
-    dim = _MEASUREMENT_TYPE_DIMENSION.get(mtype)
-    if dim is not None:
-        return dim
-    return _unit_dimension(getattr(measurement, "measurement_unit", None))
 
 
 # Sub-directory (under the unified data root) where uploaded PDF files live.
@@ -3950,10 +3887,11 @@ class TakeoffService:
         router's IDOR check to avoid the duplicate ``get_by_id`` query.
 
         Estimation-cluster wave (2026-05-28) - opt-in ``push_quantity``.
-        When true, the measurement's measured value (per
-        :func:`_pick_takeoff_value`) is copied into the target BOQ
-        position's ``quantity`` and the position total is recomputed.
-        A measurement with no usable value leaves the quantity untouched.
+        When true, the measurement's reported quantity is restated in the
+        target BOQ position's unit, written to its ``quantity`` and the
+        position total is recomputed; units that measure different things
+        raise 422 and nothing is linked. A measurement with no usable value
+        leaves the quantity untouched.
         """
         item = existing if existing is not None else await self.get_measurement(measurement_id)
         # IDOR guard: the target BOQ position must live in the SAME project as
@@ -3970,6 +3908,8 @@ class TakeoffService:
             from app.modules.boq.service import BOQService  # noqa: PLC0415 - avoid import cycle
 
             await BOQService(self.session)._ensure_boq_writable(boq.id)  # noqa: SLF001 - the BOQ lock guard
+            # Same reason: a quantity the position cannot hold is refused before the link exists.
+            await self._plan_push(boq_position_id, item)
         await self.measurement_repo.update_fields(measurement_id, linked_boq_position_id=boq_position_id)
         await self.session.refresh(item)
         logger.info(
@@ -4045,92 +3985,58 @@ class TakeoffService:
         return boq
 
     async def _push_quantity_to_position(self, boq_position_id: str, measurement: Any) -> None:
-        """Copy a measurement's value into a BOQ position's quantity.
+        """Write a measurement's reported quantity into a BOQ position.
 
-        Reuses the BOQ module's established total-recompute path so the
-        money math stays in one place. A ``None`` picked value (empty or
-        garbage measurement) is a no-op - we never zero an existing BOQ
-        quantity from a measurement that carries no usable number.
+        A measurement with no usable number is a no-op: an existing quantity is
+        never zeroed. A quantity the position cannot hold raises 422.
         """
-        basis_value, basis_unit, basis_dim = _basis_value(measurement, quantity_basis(measurement))
-        value = basis_value if basis_unit is not None else _pick_takeoff_value(measurement)
-        if bool(getattr(measurement, "is_deduction", False)):
-            value = None
-        if value is None:
+        plan = await self._plan_push(boq_position_id, measurement)
+        if plan is None:
+            return
+        position, linked = plan
+        await write_linked_quantity(self.session, position, linked)
+        logger.info("push_quantity: BOQ position %s quantity set to %s", boq_position_id, linked.quantity)
+
+    async def _plan_push(self, boq_position_id: str, measurement: Any) -> tuple[Any, LinkedQuantity] | None:
+        """The position and the quantity a push would write, or ``None`` when there is nothing to push.
+
+        Raises:
+            HTTPException: 422 when the quantity cannot be stated in the position's unit.
+        """
+        from app.modules.boq.measurement_link import (  # noqa: PLC0415 - avoid import cycle
+            measurement_quantity,
+            measurement_unit,
+        )
+        from app.modules.boq.service import BOQService  # noqa: PLC0415 - avoid import cycle
+
+        reported = measurement_quantity(measurement)
+        if reported is None:
             logger.info(
                 "push_quantity: measurement %s has no usable value - leaving BOQ position %s untouched",
                 getattr(measurement, "id", "?"),
                 boq_position_id,
             )
-            return
-
-        from app.modules.boq.service import BOQService  # noqa: PLC0415 - avoid import cycle
+            return None
+        value: Decimal = reported
+        unit = measurement_unit(measurement)
+        raw = _pick_takeoff_value(measurement)
+        if raw is not None and quantity_basis(measurement) is None:
+            # The reported figure is rounded to 4 decimals; converting the unrounded one
+            # keeps 586 sq ft from coming back as 585.9996.
+            precise = Decimal(str(raw))
+            if precise.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP) == reported:
+                value = precise
 
         try:
             position_uuid = uuid.UUID(str(boq_position_id))
         except (ValueError, AttributeError):
             logger.warning("push_quantity: BOQ position id %r is not a UUID - skipping", boq_position_id)
-            return
-
-        boq_service = BOQService(self.session)
-        position = await boq_service.position_repo.get_by_id(position_uuid)
+            return None
+        position = await BOQService(self.session).position_repo.get_by_id(position_uuid)
         if position is None:
             logger.warning("push_quantity: BOQ position %s not found - skipping", boq_position_id)
-            return
-
-        # Dimensional compatibility guard. Copying the scalar straight into the
-        # quantity and recomputing the total only makes sense when the
-        # measurement and the position measure the same thing. An m2 takeoff
-        # pushed onto a per-m3 position would otherwise silently yield a wrong
-        # total, so refuse the push on a real dimension mismatch and leave the
-        # existing BOQ quantity untouched. Unknown units on either side stay
-        # permissive (no dimension to compare) so custom/legacy units are not
-        # blocked.
-        measurement_dim = basis_dim or _measurement_dimension(measurement)
-        position_dim = _unit_dimension(getattr(position, "unit", None))
-        if measurement_dim is not None and position_dim is not None and measurement_dim != position_dim:
-            logger.warning(
-                "push_quantity: measurement %s dimension %s is incompatible with BOQ position %s "
-                "unit %r (%s) - refusing to overwrite the quantity",
-                getattr(measurement, "id", "?"),
-                measurement_dim,
-                boq_position_id,
-                getattr(position, "unit", None),
-                position_dim,
-            )
-            return
-
-        # Restate the measured value in the position's own unit before storing
-        # it (GitHub #319). The measurement is metric-canonical (m / m2 / m3);
-        # a position priced per cubic yard or roofing square must receive the
-        # quantity converted into that unit or its unit_rate silently mis-prices
-        # the line. convert_between returns None when the two units cannot be
-        # reconciled (a magnitude mismatch the coarse dimension guard above did
-        # not catch, e.g. m3 vs an unknown volume unit), in which case we refuse
-        # rather than write a wrong number. A same-unit or unknown-unit link
-        # passes the value through untouched.
-        from app.core.unit_conversion import convert_between  # noqa: PLC0415
-
-        measurement_unit = basis_unit or getattr(measurement, "measurement_unit", None)
-        position_unit = getattr(position, "unit", None)
-        converted = convert_between(value, measurement_unit, position_unit)
-        if converted is None:
-            logger.warning(
-                "push_quantity: cannot convert measurement %s (%s) into BOQ position %s unit %r "
-                "- refusing to overwrite the quantity",
-                getattr(measurement, "id", "?"),
-                measurement_unit,
-                boq_position_id,
-                position_unit,
-            )
-            return
-        if converted != Decimal(str(value)):
-            value = converted.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-
-        await boq_service.position_repo.update_fields(position.id, quantity=str(value))
-        await self.session.refresh(position)
-        await boq_service._recompute_position_total(position)  # noqa: SLF001 - reuse the canonical recompute path
-        logger.info("push_quantity: BOQ position %s quantity set to %s", boq_position_id, value)
+            return None
+        return position, plan_linked_quantity(position, value, unit)
 
     async def create_boq_position_from_measurement(
         self,
@@ -4180,7 +4086,7 @@ class TakeoffService:
         if basis is None and quantity_basis(measurement) is None:
             # No explicit choice: the bill unit decides (an area priced per m3 / cy
             # sends its volume, one priced per m / lf its perimeter).
-            basis = {"volume": "volume", "length": "perimeter"}.get(_unit_dimension(data.unit) or "")
+            basis = {"volume": "volume", "length": "perimeter"}.get(unit_dimension(data.unit) or "")
         value, unit = effective_takeoff_quantity(measurement, basis)
         if value is None or not unit:
             raise HTTPException(
@@ -4200,13 +4106,11 @@ class TakeoffService:
                 )
             value = float(converted.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP))
 
-        parent_ordinal: str | None = None
         if data.parent_id is not None:
             parent = await boq_service.position_repo.get_by_id(data.parent_id)
             if parent is None or parent.boq_id != boq.id:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Section not found in this BOQ")
-            parent_ordinal = parent.ordinal
-        ordinal = await self._next_position_ordinal(boq_service, boq.id, data.parent_id, parent_ordinal)
+        ordinal = await boq_service.next_child_ordinal(boq.id, data.parent_id)
 
         description = (data.description or "").strip() or (measurement.annotation or "").strip()
         if not description:
@@ -4265,49 +4169,6 @@ class TakeoffService:
             target_unit,
         )
         return position, value, target_unit
-
-    async def _next_position_ordinal(
-        self,
-        boq_service: Any,
-        boq_id: uuid.UUID,
-        parent_id: uuid.UUID | None,
-        parent_ordinal: str | None,
-    ) -> str:
-        """Next free ordinal, in the BOQ editor's gap-of-10 scheme.
-
-        Inside a section: ``<section>.NN``, ten above the largest sibling
-        suffix (``01.10``, ``01.20``). At top level: a four-digit multiple of
-        ten above the largest leading number (``0010``, ``0020``). A taken
-        candidate falls back to the BOQ service's collision-free suffixing.
-        """
-        from sqlalchemy import select  # noqa: PLC0415
-
-        from app.modules.boq.models import Position  # noqa: PLC0415 - avoid import cycle
-
-        rows = (
-            await self.session.execute(select(Position.ordinal, Position.parent_id).where(Position.boq_id == boq_id))
-        ).all()
-        if parent_id is not None and parent_ordinal:
-            prefix = f"{parent_ordinal}."
-            max_suffix = 0
-            for ordinal, row_parent in rows:
-                if row_parent != parent_id or not ordinal or not ordinal.startswith(prefix):
-                    continue
-                match = re.match(r"\d+", ordinal[len(prefix) :])
-                if match:
-                    max_suffix = max(max_suffix, int(match.group(0)))
-            candidate = f"{parent_ordinal}.{max_suffix + 10:02d}"
-        else:
-            max_top = 0
-            for ordinal, _row_parent in rows:
-                match = re.match(r"\d+", ordinal or "")
-                if match:
-                    max_top = max(max_top, int(match.group(0)))
-            candidate = f"{(max_top // 10 + 1) * 10:04d}"
-        candidate = candidate[:50]
-        if await boq_service.position_repo.ordinal_exists(boq_id, candidate):
-            return await boq_service._next_free_ordinal(boq_id, candidate)  # noqa: SLF001 - the BOQ ordinal helper
-        return candidate
 
     # ── Revision compare (Item 17) ───────────────────────────────────────
 

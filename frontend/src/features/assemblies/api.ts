@@ -476,12 +476,15 @@ export const assembliesApi = {
     quantity: number,
     parameterValues?: Record<string, number>,
     parentId?: string,
+    afterPositionId?: string,
   ) =>
     apiPost(`/v1/assemblies/${assemblyId}/apply-to-boq/`, {
       boq_id: boqId,
       quantity,
       // Omitted = end of the BOQ, outside any section (the classic behaviour).
       ...(parentId ? { parent_id: parentId } : {}),
+      // Omitted = end of that section.
+      ...(afterPositionId ? { after_position_id: afterPositionId } : {}),
       // Only send parameter_values when the caller supplies them (Issue #365)
       // so the existing 3-arg call sites keep sending the classic body.
       ...(parameterValues ? { parameter_values: parameterValues } : {}),

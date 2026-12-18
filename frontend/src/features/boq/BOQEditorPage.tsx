@@ -61,6 +61,7 @@ import { buildLinkFromModelUrl, buildQuantityRulesUrl } from '@/features/bim/qua
 // import { AutocompleteInput } from './AutocompleteInput';
 import { importFidelityNotice, importLanded, importToastText, type ImportToastResult } from './importToastText';
 import { editorErrorText } from './editorErrorText';
+import { nextChildOrdinal, nextTopLevelOrdinal } from './nextOrdinal';
 import { exportImagePref, imageExportParams } from './ExportImageOptions';
 import { BOQRenameTitle } from './BOQRenameTitle';
 import { TemplateFromBoqDialog } from './TemplateFromBoqDialog';
@@ -3066,31 +3067,6 @@ export function BOQEditorPage() {
       if (!boqId || boq?.is_locked) return;
       const allPositions = boq?.positions ?? [];
 
-      /* Generate the next ordinal using the standard "gap-of-10" scheme
-       * common in German/Austrian AVA software:
-       *
-       *   01.10, 01.20, 01.30, …            ← child positions
-       *   01, 02, 03, …                     ← top-level sections
-       *   0010, 0020, …                     ← top-level positions (no section)
-       *
-       * The +10 gap lets the user later insert 01.15 between 01.10 and 01.20
-       * without renumbering everything. We look at the LARGEST existing
-       * sibling ordinal (parsed) and add 10 — that way ordinals stay sorted
-       * even if previous ones were manually edited. */
-
-      const nextChildOrdinal = (parentOrdinal: string, siblings: Position[]): string => {
-        // Pick the largest numeric suffix among siblings (e.g. "01.30" → 30)
-        let maxSuffix = 0;
-        const prefix = `${parentOrdinal}.`;
-        for (const sib of siblings) {
-          if (!sib.ordinal?.startsWith(prefix)) continue;
-          const suffix = parseInt(sib.ordinal.slice(prefix.length), 10);
-          if (!isNaN(suffix) && suffix > maxSuffix) maxSuffix = suffix;
-        }
-        const nextSuffix = maxSuffix + 10;
-        return `${parentOrdinal}.${String(nextSuffix).padStart(2, '0')}`;
-      };
-
       /* Issue #139 — when inserting *between* two siblings, pick an ordinal
        * that sorts strictly between them by halving the gap on the trailing
        * numeric segment (e.g. "01.20" + "01.30" → "01.25"). Returns null
@@ -3168,14 +3144,7 @@ export function BOQEditorPage() {
                 parentOrdinal,
                 allPositions.filter((p) => p.parent_id === parentId),
               )
-            : (() => {
-                let maxTop = 0;
-                for (const p of allPositions) {
-                  const num = parseInt(p.ordinal ?? '', 10);
-                  if (!isNaN(num) && num > maxTop) maxTop = num;
-                }
-                return String((Math.floor(maxTop / 10) + 1) * 10).padStart(4, '0');
-              })();
+            : nextTopLevelOrdinal(allPositions);
         }
       } else if (parentId) {
         const parentSection = allPositions.find((p) => p.id === parentId);
@@ -3190,13 +3159,7 @@ export function BOQEditorPage() {
           ordinal = nextChildOrdinal(lastSection.section.ordinal, lastSection.children);
         } else {
           // No sections — generate a unique top-level ordinal in 4-digit gap-of-10
-          let maxTop = 0;
-          for (const p of allPositions) {
-            const num = parseInt(p.ordinal ?? '', 10);
-            if (!isNaN(num) && num > maxTop) maxTop = num;
-          }
-          const next = (Math.floor(maxTop / 10) + 1) * 10;
-          ordinal = String(next).padStart(4, '0');
+          ordinal = nextTopLevelOrdinal(allPositions);
         }
       }
 

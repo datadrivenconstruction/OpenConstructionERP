@@ -46743,6 +46743,8 @@ const resource = {
   "assemblies.cat_pools": "Zwembaden",
   "assemblies.apply_section": "Hoofdstuk",
   "assemblies.apply_section_end": "Einde staat van hoeveelheden (geen hoofdstuk)",
+  "assemblies.apply_after": "Plaatsen na",
+  "assemblies.apply_after_end": "Einde van de sectie",
     "units.m": "Meter",
     "units.lm": "Lineaire meter",
     "units.m2": "Vierkante meter",
@@ -74629,6 +74631,7 @@ const resource = {
     "boq.takeoff_update.no_value": "De gekoppelde meting heeft nog geen hoeveelheid",
     "boq.takeoff_update.unchanged": "De hoeveelheid komt al overeen met de takeoff",
     "boq.takeoff_update.unit": "De meting kan niet in {{unit}} worden uitgedrukt, de hoeveelheid is niet gewijzigd",
+    "boq.row_picker_search": "Zoeken op nummer of naam",
     "file_references.target_type.issue": "Issue",
     "file_references.target_type.task": "Taak",
     "file_references.target_type.submittal": "Indiening",
@@ -75183,6 +75186,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Eenheidsprijs",
     "takeoff_link_overwrite.confirm": "Overschrijven",
     "takeoff_link_overwrite.cancel": "Annuleren",
+    "takeoff_link_units.lump_sum_msg": "Post {{posOrdinal}} is een vaste som, een gemeten hoeveelheid past er niet in. Kies een andere post of maak een nieuwe.",
+    "takeoff_link_units.create_new": "Nieuwe post maken",
+    "takeoff_link_units.choose_other": "Andere post kiezen",
+    "takeoff_link_units.conversion": "Gemeten: {{from}}, dat is {{to}} in de eenheid van post {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Omrekenen naar de eenheid van de post?",
+    "takeoff_link_units.convert_confirm": "Omrekenen en koppelen",
   }
 } as { translation: Record<string, string> };
 

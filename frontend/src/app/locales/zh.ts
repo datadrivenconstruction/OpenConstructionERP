@@ -46644,6 +46644,8 @@ const resource = {
   "assemblies.cat_pools": "游泳池工程",
   "assemblies.apply_section": "分部",
   "assemblies.apply_section_end": "清单末尾（不设分部）",
+  "assemblies.apply_after": "放在此项之后",
+  "assemblies.apply_after_end": "分部末尾",
     "units.m": "米",
     "units.lm": "线性米",
     "units.m2": "平方米",
@@ -76460,6 +76462,7 @@ const resource = {
     "boq.takeoff_update.unit": "测量值无法以 {{unit}} 表示，工程量未更改",
     "boq.takeoff_update.no_value": "关联的测量尚无工程量数值",
     "boq.takeoff_update.failed": "无法从算量更新",
+    "boq.row_picker_search": "按编号或名称搜索",
     "file_references.target_type.issue": "问题",
     "file_references.target_type.task": "任务",
     "file_references.target_type.submittal": "送审资料",
@@ -77138,6 +77141,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "单价",
     "takeoff_link_overwrite.confirm": "覆盖",
     "takeoff_link_overwrite.cancel": "取消",
+    "takeoff_link_units.lump_sum_msg": "清单项 {{posOrdinal}} 为总价包干,不能填入测量数量。请选择其他清单项或新建一个。",
+    "takeoff_link_units.create_new": "新建清单项",
+    "takeoff_link_units.choose_other": "选择其他清单项",
+    "takeoff_link_units.conversion": "测量值 {{from}},按清单项 {{posOrdinal}} 的单位为 {{to}}。",
+    "takeoff_link_units.convert_title": "换算为清单项的单位?",
+    "takeoff_link_units.convert_confirm": "换算并关联",
   }
 } as { translation: Record<string, string> };
 

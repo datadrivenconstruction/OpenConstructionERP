@@ -7,6 +7,7 @@ drawing versions, annotations, and measurement results.
 """
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
@@ -246,6 +247,14 @@ class BoqLinkRequest(BaseModel):
             "existing callers backward-compatible."
         ),
     )
+
+
+class GroupBoqLinkRequest(BaseModel):
+    """Request body for linking a saved entity group, with its summed quantity, to a BOQ position."""
+
+    position_id: str = Field(..., min_length=1, max_length=255)
+    quantity: Decimal = Field(..., gt=0, allow_inf_nan=False, max_digits=24)
+    unit: str = Field(..., min_length=1, max_length=20, description="Unit the summed quantity is measured in")
 
 
 # ── Measurement result ─────────────────────────────────────────────────

@@ -46505,6 +46505,8 @@ const resource = {
   "assemblies.cat_pools": "プール工事",
   "assemblies.apply_section": "章",
   "assemblies.apply_section_end": "内訳書の末尾（章なし）",
+  "assemblies.apply_after": "次の項目の後に配置",
+  "assemblies.apply_after_end": "セクションの末尾",
     "units.m": "メートル",
     "units.lm": "線メートル",
     "units.m2": "平方メートル",
@@ -74981,6 +74983,7 @@ const resource = {
     "boq.takeoff_update.no_value": "リンクされた計測にはまだ数量がありません",
     "boq.takeoff_update.unchanged": "数量はすでに takeoff と一致しています",
     "boq.takeoff_update.unit": "計測値を {{unit}} で表せないため、数量は変更されていません",
+    "boq.row_picker_search": "番号または名称で検索",
     "file_references.target_type.issue": "課題",
     "file_references.target_type.task": "タスク",
     "file_references.target_type.submittal": "提出図書",
@@ -75535,6 +75538,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "単価",
     "takeoff_link_overwrite.confirm": "上書き",
     "takeoff_link_overwrite.cancel": "キャンセル",
+    "takeoff_link_units.lump_sum_msg": "項目 {{posOrdinal}} は一式のため、計測数量を入力できません。別の項目を選ぶか、新しい項目を作成してください。",
+    "takeoff_link_units.create_new": "新しい項目を作成",
+    "takeoff_link_units.choose_other": "別の項目を選択",
+    "takeoff_link_units.conversion": "計測値 {{from}} は、項目 {{posOrdinal}} の単位で {{to}} です。",
+    "takeoff_link_units.convert_title": "項目の単位に換算しますか?",
+    "takeoff_link_units.convert_confirm": "換算してリンク",
   }
 } as { translation: Record<string, string> };
 

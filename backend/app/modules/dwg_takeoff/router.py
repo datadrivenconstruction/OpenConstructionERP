@@ -60,6 +60,7 @@ from app.modules.dwg_takeoff.schemas import (
     DwgEntityGroupResponse,
     DwgLayerVisibilityUpdate,
     DwgOfflineReadinessResponse,
+    GroupBoqLinkRequest,
 )
 from app.modules.dwg_takeoff.service import DwgTakeoffService
 
@@ -1099,6 +1100,24 @@ async def delete_entity_group(
     """
     await _gate_by_group(group_id, user_id, service, session)
     await service.delete_entity_group(group_id)
+
+
+@router.post("/groups/{group_id}/link-boq/", response_model=DwgEntityGroupResponse)
+async def link_entity_group_to_boq(
+    group_id: uuid.UUID,
+    data: GroupBoqLinkRequest,
+    user_id: CurrentUserId = None,  # type: ignore[assignment]
+    session: SessionDep = None,  # type: ignore[assignment]
+    _perm: None = Depends(RequirePermission("dwg_takeoff.update")),
+    service: DwgTakeoffService = Depends(_get_service),
+) -> DwgEntityGroupResponse:
+    """Write a group's summed quantity into a BOQ position, restated in the position's unit.
+
+    Units that measure different things are refused with 422 and nothing is written.
+    """
+    await _gate_by_group(group_id, user_id, service, session)
+    item = await service.link_group_to_boq(group_id, data)
+    return _group_to_response(item)
 
 
 # ── Offline Readiness (R3 #9) ────────────────────────────────────────────────

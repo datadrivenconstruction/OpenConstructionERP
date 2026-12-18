@@ -46551,6 +46551,8 @@ const resource = {
   "assemblies.cat_pools": "งานสระว่ายน้ำ",
   "assemblies.apply_section": "หมวด",
   "assemblies.apply_section_end": "ท้ายบัญชีรายการ (ไม่มีหมวด)",
+  "assemblies.apply_after": "วางหลังจาก",
+  "assemblies.apply_after_end": "ท้ายหมวด",
     "units.m": "เมตร",
     "units.lm": "เมตรเชิงเส้น",
     "units.m2": "ตารางเมตร",
@@ -73449,6 +73451,7 @@ const resource = {
     "boq.takeoff_update.no_value": "การวัดที่เชื่อมโยงยังไม่มีปริมาณ",
     "boq.takeoff_update.unchanged": "ปริมาณตรงกับ takeoff อยู่แล้ว",
     "boq.takeoff_update.unit": "ไม่สามารถแสดงการวัดเป็นหน่วย {{unit}} จึงไม่ได้เปลี่ยนปริมาณ",
+    "boq.row_picker_search": "ค้นหาด้วยหมายเลขหรือชื่อ",
     "file_references.target_type.issue": "ปัญหา",
     "file_references.target_type.task": "งาน",
     "file_references.target_type.submittal": "เอกสารส่งตรวจ",
@@ -74003,6 +74006,12 @@ const resource = {
     "takeoff_notes.title": "ปริมาณที่เขียนไว้ในแบบ",
     "takeoff_notes.toggle": "ปริมาณที่เขียนไว้ในแบบ",
     "takeoff_notes.zoom_hint": "แสดงบนแบบ",
+    "takeoff_link_units.lump_sum_msg": "รายการ {{posOrdinal}} เป็นแบบเหมารวม จึงใส่ปริมาณที่วัดได้ไม่ได้ โปรดเลือกรายการอื่นหรือสร้างรายการใหม่",
+    "takeoff_link_units.create_new": "สร้างรายการใหม่",
+    "takeoff_link_units.choose_other": "เลือกรายการอื่น",
+    "takeoff_link_units.conversion": "วัดได้ {{from}} เท่ากับ {{to}} ในหน่วยของรายการ {{posOrdinal}}",
+    "takeoff_link_units.convert_title": "แปลงเป็นหน่วยของรายการหรือไม่",
+    "takeoff_link_units.convert_confirm": "แปลงและเชื่อมโยง",
   }
 } as { translation: Record<string, string> };
 

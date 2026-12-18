@@ -28472,6 +28472,8 @@ const resource = {
   "assemblies.cat_pools": "Pools",
   "assemblies.apply_section": "Section",
   "assemblies.apply_section_end": "End of the BOQ (no section)",
+  "assemblies.apply_after": "Place after",
+  "assemblies.apply_after_end": "End of the section",
     "costs.market_priced_title": "Priced into {{market}}",
     "costs.market_priced_msg": "{{items}} items repriced into {{market}} ({{currency}})",
     "costs.market_failed_title": "Could not price into {{market}}",
@@ -68076,6 +68078,7 @@ const resource = {
     "boq.takeoff_update.unit": "The measurement cannot be stated in {{unit}}, the quantity was not changed",
     "boq.takeoff_update.no_value": "The linked measurement has no quantity yet",
     "boq.takeoff_update.failed": "Could not update from takeoff",
+    "boq.row_picker_search": "Search by number or name",
     "file_references.target_type.issue": "Issue",
     "file_references.target_type.task": "Task",
     "file_references.target_type.submittal": "Submittal",
@@ -68754,6 +68757,12 @@ const resource = {
     "takeoff_link_overwrite.unit_rate": "Unit rate",
     "takeoff_link_overwrite.confirm": "Overwrite",
     "takeoff_link_overwrite.cancel": "Cancel",
+    "takeoff_link_units.lump_sum_msg": "Position {{posOrdinal}} is a lump sum, so a measured quantity cannot fill it. Pick another position or create a new one.",
+    "takeoff_link_units.create_new": "Create a new position",
+    "takeoff_link_units.choose_other": "Choose another position",
+    "takeoff_link_units.conversion": "Measured {{from}} is {{to}} in the unit of position {{posOrdinal}}.",
+    "takeoff_link_units.convert_title": "Convert to the unit of the position?",
+    "takeoff_link_units.convert_confirm": "Convert and link",
   }
 } as { translation: Record<string, string> };
 
