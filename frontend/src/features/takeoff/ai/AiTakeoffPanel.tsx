@@ -244,7 +244,7 @@ export function AiTakeoffPanel(p: AiTakeoffPanelProps) {
       <header className="flex items-center gap-2 border-b border-border px-3 py-2">
         <Sparkles size={16} className="text-fuchsia-500" aria-hidden />
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{t('takeoff_ai.title', { defaultValue: 'AI takeoff' })}</h2>
-        <button type="button" onClick={() => setProfilesOpen(true)} className="rounded p-1 text-content-tertiary hover:bg-surface-secondary" title={t('takeoff_ai.profiles', { defaultValue: 'Recognition profiles' })} data-testid="ai-profiles-open">
+        <button type="button" onClick={() => setProfilesOpen(true)} className="rounded p-1 text-content-tertiary hover:bg-surface-secondary" title={t('takeoff_ai.profiles', { defaultValue: 'Recognition profiles' })} aria-label={t('takeoff_ai.profiles', { defaultValue: 'Recognition profiles' })} data-testid="ai-profiles-open">
           <Settings2 size={15} />
         </button>
         <button type="button" onClick={p.onClose} className="rounded p-1 text-content-tertiary hover:bg-surface-secondary" aria-label={t('common.close', { defaultValue: 'Close' })}>

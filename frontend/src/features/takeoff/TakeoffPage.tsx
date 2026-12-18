@@ -22,11 +22,11 @@ import {
   Ruler,
   Box,
   Link2,
+  ArrowLeft,
   ArrowRight,
   Pin,
   PinOff,
   GitCompare,
-  BrainCircuit,
   FolderOpen,
   RotateCw,
   Scan,
@@ -1137,7 +1137,7 @@ function AiTakeoffNotice({ connected }: { connected: boolean }) {
       className="rounded-xl border border-border-light bg-surface-primary p-3"
     >
       <div className="flex items-start gap-2.5">
-        <BrainCircuit size={16} className="mt-0.5 shrink-0 text-oe-blue-text" aria-hidden />
+        <Sparkles size={16} className="mt-0.5 shrink-0 text-oe-purple-text" aria-hidden />
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-medium text-content-primary">
             {t('takeoff.ai_setup.title', { defaultValue: 'Connect an AI provider to use AI takeoff' })}
@@ -2468,7 +2468,7 @@ export function TakeoffPage() {
                       "The annotation references a document that isn't in this project's takeoff library. It may have been deleted or belong to a different project.",
                   })}
                   action={
-                    <Button variant="secondary" icon={<ArrowRight size={16} className="rotate-180" />} onClick={() => navigate('/markups')}>
+                    <Button variant="secondary" icon={<ArrowLeft size={16} aria-hidden />} onClick={() => navigate('/markups')}>
                       {t('takeoff.back_to_markups', { defaultValue: 'Back to Markups' })}
                     </Button>
                   }

@@ -14,17 +14,16 @@ import clsx from 'clsx';
 import {
   MousePointer2,
   Hand,
-  Ruler,
-  PenTool,
+  Pentagon,
   Type,
-  ArrowRight,
-  Square,
+  ArrowUpRight,
+  RectangleHorizontal,
   Circle,
-  Spline,
   Minus,
-  Crosshair,
+  DraftingCompass,
   Hash,
 } from 'lucide-react';
+import { LengthIcon, PolylineIcon } from '@/shared/ui/icons/constructionIcons';
 
 export type DwgTool =
   | 'select'
@@ -58,16 +57,16 @@ interface ToolDef {
 const TOOLS: ToolDef[] = [
   { id: 'select', icon: MousePointer2, labelKey: 'dwg_takeoff.tool_select', labelFallback: 'Select', group: 'navigate', shortcut: 'V' },
   { id: 'pan', icon: Hand, labelKey: 'dwg_takeoff.tool_pan', labelFallback: 'Pan', group: 'navigate', shortcut: 'H' },
-  { id: 'distance', icon: Ruler, labelKey: 'dwg_takeoff.tool_distance', labelFallback: 'Distance', group: 'measure', shortcut: 'D' },
+  { id: 'distance', icon: LengthIcon, labelKey: 'dwg_takeoff.tool_distance', labelFallback: 'Distance', group: 'measure', shortcut: 'D' },
   { id: 'line', icon: Minus, labelKey: 'dwg_takeoff.tool_line', labelFallback: 'Line', group: 'measure', shortcut: 'L' },
-  { id: 'polyline', icon: Spline, labelKey: 'dwg_takeoff.tool_polyline', labelFallback: 'Polyline', group: 'measure', shortcut: 'P' },
-  { id: 'area', icon: PenTool, labelKey: 'dwg_takeoff.tool_area', labelFallback: 'Area', group: 'measure', shortcut: 'A' },
-  { id: 'rectangle', icon: Square, labelKey: 'dwg_takeoff.tool_rectangle', labelFallback: 'Rectangle', group: 'measure', shortcut: 'R' },
+  { id: 'polyline', icon: PolylineIcon, labelKey: 'dwg_takeoff.tool_polyline', labelFallback: 'Polyline', group: 'measure', shortcut: 'P' },
+  { id: 'area', icon: Pentagon, labelKey: 'dwg_takeoff.tool_area', labelFallback: 'Area', group: 'measure', shortcut: 'A' },
+  { id: 'rectangle', icon: RectangleHorizontal, labelKey: 'dwg_takeoff.tool_rectangle', labelFallback: 'Rectangle', group: 'measure', shortcut: 'R' },
   { id: 'circle', icon: Circle, labelKey: 'dwg_takeoff.tool_circle', labelFallback: 'Circle', group: 'measure', shortcut: 'C' },
   { id: 'count', icon: Hash, labelKey: 'dwg_takeoff.tool_count', labelFallback: 'Count', group: 'measure', shortcut: 'N' },
-  { id: 'arrow', icon: ArrowRight, labelKey: 'dwg_takeoff.tool_arrow', labelFallback: 'Arrow', group: 'markup' },
+  { id: 'arrow', icon: ArrowUpRight, labelKey: 'dwg_takeoff.tool_arrow', labelFallback: 'Arrow', group: 'markup' },
   { id: 'text_pin', icon: Type, labelKey: 'dwg_takeoff.tool_text_pin', labelFallback: 'Text pin', group: 'markup', shortcut: 'T' },
-  { id: 'calibrate', icon: Crosshair, labelKey: 'dwg_takeoff.tool_calibrate', labelFallback: 'Calibrate', group: 'scale', shortcut: 'K' },
+  { id: 'calibrate', icon: DraftingCompass, labelKey: 'dwg_takeoff.tool_calibrate', labelFallback: 'Calibrate', group: 'scale', shortcut: 'K' },
 ];
 
 const GROUPS: { id: ToolGroup; labelKey: string; labelFallback: string }[] = [
