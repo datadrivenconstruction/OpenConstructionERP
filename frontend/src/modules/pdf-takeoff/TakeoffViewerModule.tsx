@@ -192,6 +192,7 @@ import { useDocumentChatStore, useDocumentPreviewShapes } from '@/features/erp-c
 import { drawGhostShapes, ghostKey, hitGhostShape } from '@/features/erp-chat/DocumentChat/ghostShapes';
 import { useFloatingChatStore } from '@/features/erp-chat/useFloatingChat';
 import { DocumentChatPanel } from '@/features/erp-chat/DocumentChat/DocumentChatPanel';
+import { drawRegionOutline, regionOutlineOn } from '@/features/erp-chat/DocumentChat/regionOutline';
 import { RegionSelectOverlay } from '@/features/erp-chat/DocumentChat/RegionSelectOverlay';
 import { decimatePolygon, storeRegionHost, useChatRegionStore, type Point2, type RegionMode } from '@/features/erp-chat/DocumentChat/useChatRegionStore';
 import { clientPolygonToPage, countMeasurementsInRegion, pdfRegionShape, regionAreaM2 } from './data/region-select';
@@ -1314,6 +1315,12 @@ export default function TakeoffViewerModule({
   // this id. Resolved below from the explicit prop or the download URL; null
   // for a freshly dropped local file (which then persists locally only).
   const [documentId, setDocumentId] = useState<string | null>(initialDocumentId ?? null);
+  // The area the chat is about, outlined on its own page only.
+  const chatRegion = useChatRegionStore((st) => st.region);
+  const chatRegionOutline = useMemo(
+    () => regionOutlineOn(chatRegion, { kind: 'pdf', docId: documentId, page: currentPage }),
+    [chatRegion, documentId, currentPage],
+  );
   const ocrDocKey = ocrDocKeyFor(documentId, pdfDoc);
   // Per-page text-layer audit (8.2.0). When a document was opened from the
   // server we fetch its metadata to learn how many pages came back with no
@@ -2821,6 +2828,8 @@ export default function TakeoffViewerModule({
       ctx.restore();
     }
 
+    drawRegionOutline(ctx, chatRegionOutline, { toScreen: (p) => ({ x: p.x * dpr * zoom, y: p.y * dpr * zoom }), dpr });
+
     // Chat proposals waiting for a decision, coloured by confidence band.
     drawGhostShapes(ctx, chatGhosts, {
       toScreen: (p) => ({ x: p.x * dpr * zoom, y: p.y * dpr * zoom }),
@@ -2854,7 +2863,7 @@ export default function TakeoffViewerModule({
         nearest: t('takeoff.snap_nearest', { defaultValue: 'On line' }),
       });
     }
-  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, vectorHit, scaleHighlight, showLabels, showDimensions, renderNonce, groupColorMap, symbolReview, chatGhosts, focusedGhost]);
+  }, [measurements, orderedMeasurements, activePoints, currentPage, zoom, settingScale, scalePoints, activeTool, hiddenGroups, hiddenMeasurements, scale, pageScales, annotationColor, rectStartPoint, isDraggingRect, selectedMeasurementId, dragPreview, liveCursor, panning, searchMatches, activeMatchIdx, measurementSystem, snapPoint, vectorHit, scaleHighlight, showLabels, showDimensions, renderNonce, groupColorMap, symbolReview, chatGhosts, focusedGhost, chatRegionOutline]);
 
   /* ── Canvas click handler ────────────────────────────────────────── */
 
@@ -3609,11 +3618,11 @@ export default function TakeoffViewerModule({
     },
     [documentId, currentPage, measurements, scale.pixelsPerUnit, measurementSystem, t],
   );
-  // A region belongs to one page of one document.
+  // A region belongs to one document; a page turn keeps it, the region names its page.
   useEffect(() => {
     const st = useChatRegionStore.getState();
     if (st.region?.kind === 'pdf' || st.armed) st.clear();
-  }, [documentId, currentPage]);
+  }, [documentId]);
   zoomRef.current = zoom;
   const currentPageRef = useRef(currentPage);
   currentPageRef.current = currentPage;

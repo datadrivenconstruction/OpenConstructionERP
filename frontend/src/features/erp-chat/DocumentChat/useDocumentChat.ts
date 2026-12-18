@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { apiGet, apiPost } from '@/shared/lib/api';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -11,6 +12,7 @@ import type { ToolCallInfo } from '../types';
 import { useChatActionStore } from '../actions/useChatActions';
 import { isChatAction, normalizeChatAction, type ChatAction } from '../actions/types';
 import type { ChatUsage, Citation, DocChatMessage, DocumentRef, PreviewShape } from './types';
+import { storedRegionLabel } from './regionOutline';
 import { useChatRegionStore } from './useChatRegionStore';
 import { useDocumentChatContext } from './useDocumentChatContext';
 import { useDocumentChatStore } from './useDocumentChatStore';
@@ -89,7 +91,7 @@ export function highlightOf(result: ToolCallInfo['result'] | undefined): { drawi
 }
 
 /** Rebuild messages from a stored session (same rows the full-page chat reads). */
-export function messagesFromPersisted(rows: unknown[]): DocChatMessage[] {
+export function messagesFromPersisted(rows: unknown[], t?: TFunction): DocChatMessage[] {
   const out: DocChatMessage[] = [];
   for (const raw of rows as PersistedChatMessage[]) {
     if (raw.role !== 'user' && raw.role !== 'assistant') continue;
@@ -108,6 +110,7 @@ export function messagesFromPersisted(rows: unknown[]): DocChatMessage[] {
       toolCalls: calls,
       citations: calls.flatMap((c) => citationsOf(c.result)),
       actions: calls.map((c) => actionOf(c.result)).filter((a): a is ChatAction => a !== null),
+      regionLabel: t && raw.role === 'user' ? storedRegionLabel(raw, t) : undefined,
       ts: Date.parse(raw.created_at) || 0,
     });
   }
@@ -192,7 +195,10 @@ export async function* sseFrames(
  * answer's citations, proposals and usage are kept next to the text.
  */
 export function useDocumentChat(doc: DocumentRef) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Read when a history arrives; a language change must not reload the conversation.
+  const tRef = useRef(t);
+  tRef.current = t;
   const getContext = useDocumentChatContext(doc);
   const [messages, setMessages] = useState<DocChatMessage[]>([]);
   const [isStreaming, setStreaming] = useState(false);
@@ -234,7 +240,7 @@ export function useDocumentChat(doc: DocumentRef) {
         if (!match || cancelled) return;
         const rows = await fetchSessionMessages(match.id);
         if (cancelled) return;
-        const restored = messagesFromPersisted(rows);
+        const restored = messagesFromPersisted(rows, tRef.current);
         useChatActionStore.getState().upsertMany(restored.flatMap((m) => m.actions));
         setSessionId(match.id);
         setMessages(restored);
@@ -275,9 +281,11 @@ export function useDocumentChat(doc: DocumentRef) {
       const trimmed = text.trim();
       if (!trimmed || isStreaming) return;
       const aiId = uuid();
+      // The selected area stays for the following messages too.
+      const { region, chip } = useChatRegionStore.getState();
       setMessages((prev) => [
         ...prev,
-        { id: uuid(), role: 'user', content: trimmed, toolCalls: [], citations: [], actions: [], ts: Date.now() },
+        { id: uuid(), role: 'user', content: trimmed, toolCalls: [], citations: [], actions: [], regionLabel: (region && chip) || undefined, ts: Date.now() },
         { id: aiId, role: 'assistant', content: '', toolCalls: [], citations: [], actions: [], ts: Date.now() },
       ]);
       setStreaming(true);
@@ -287,9 +295,6 @@ export function useDocumentChat(doc: DocumentRef) {
       abortRef.current = controller;
       const token = useAuthStore.getState().accessToken;
       const ctx = getContext();
-      // The selected area is for this one turn only.
-      const region = useChatRegionStore.getState().region;
-      if (region) useChatRegionStore.getState().clear();
       try {
         const response = await fetch('/api/v1/erp_chat/stream/', {
           method: 'POST',
@@ -390,6 +395,7 @@ export function useDocumentChat(doc: DocumentRef) {
   /** Start an empty conversation about the same document; the previous one stays in the history. */
   const newChat = useCallback(async () => {
     if (isStreaming || messages.length === 0) return;
+    useChatRegionStore.getState().clear();
     try {
       const created = await apiPost<SessionRow>('/v1/erp_chat/sessions/', {
         project_id: getContext().project_id ?? null,
@@ -409,7 +415,7 @@ export function useDocumentChat(doc: DocumentRef) {
   const openSession = useCallback(
     async (id: string) => {
       if (isStreaming || id === sessionId) return;
-      const restored = messagesFromPersisted(await fetchSessionMessages(id));
+      const restored = messagesFromPersisted(await fetchSessionMessages(id), tRef.current);
       useChatActionStore.getState().upsertMany(restored.flatMap((m) => m.actions));
       setSessionId(id);
       setMessages(restored);

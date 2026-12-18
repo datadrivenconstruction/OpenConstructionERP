@@ -156,3 +156,33 @@ describe('a page that binds a document', () => {
     expect(body.client_context).toMatchObject({ module: 'dwg_takeoff', state: { units: 'mm', layers_hidden: ['S-GRID'] } });
   });
 });
+
+describe('selected area', () => {
+  it('survives a page turn and goes with the document it belongs to', async () => {
+    const { useChatRegionStore } = await import('../DocumentChat/useChatRegionStore');
+    const open = (id: string, page: number) =>
+      act(() => {
+        pageCtx.useChatPageContextStore.setState({
+          owner: Symbol('page'),
+          context: { module: 'pdf_takeoff', document: { kind: 'pdf', id, page } },
+        });
+      });
+    open('doc-1', 1);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/takeoff']}>
+          <FloatingChatPanel />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    act(() =>
+      useChatRegionStore
+        .getState()
+        .setRegion({ kind: 'pdf', doc_id: 'doc-1', page: 1, space: 'pdf_pt', bbox: [0, 0, 9, 9] }, 'Page 1'),
+    );
+    open('doc-1', 2);
+    expect(useChatRegionStore.getState().chip).toBe('Page 1');
+    open('doc-2', 1);
+    expect(useChatRegionStore.getState().region).toBeNull();
+  });
+});

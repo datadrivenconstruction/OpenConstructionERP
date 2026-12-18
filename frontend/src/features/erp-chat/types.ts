@@ -25,6 +25,8 @@ export interface ChatMessage {
    */
   errorI18nKey?: string;
   lastUserPrompt?: string;
+  /** Label of the selected area a question was sent with. */
+  regionLabel?: string;
 }
 
 export interface ToolCallInfo {
