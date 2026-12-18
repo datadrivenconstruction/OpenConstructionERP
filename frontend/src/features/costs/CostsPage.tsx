@@ -11,15 +11,12 @@ import {
   Check,
   Database,
   ChevronDown,
-  Upload,
   Download,
   Loader2,
   Plus,
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Hammer,
-  HardHat,
   Package,
   Sparkles,
   Table2,
@@ -38,6 +35,8 @@ import {
   Info,
   Columns3,
   FileDown,
+  Users,
+  Wrench,
 } from 'lucide-react';
 import { Button, Card, Badge, EmptyState, SkeletonTable, CountryFlag, CountryFlagBackdrop, Breadcrumb, ConfirmDialog, DismissibleInfo, IntroRichText, ModuleGuideButton, RecoveryCard } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -1274,7 +1273,7 @@ export function CostsPage() {
                   exportMutation.isPending ? (
                     <Loader2 size={14} className="animate-spin" />
                   ) : (
-                    <Upload size={14} />
+                    <Download size={14} />
                   )
                 }
                 onClick={() => exportMutation.mutate()}
@@ -3740,6 +3739,7 @@ function CostItemRow({
               onClick={(e) => { e.stopPropagation(); onToggleFavourite(); }}
               className="p-1 hover:bg-surface-secondary rounded transition-colors"
               title={isFavourite ? t('costs.remove_from_favourites', { defaultValue: 'Remove from favourites' }) : t('costs.add_to_favourites', { defaultValue: 'Add to favourites' })}
+              aria-label={isFavourite ? t('costs.remove_from_favourites', { defaultValue: 'Remove from favourites' }) : t('costs.add_to_favourites', { defaultValue: 'Add to favourites' })}
             >
               <Star
                 size={14}
@@ -3832,6 +3832,7 @@ function CostItemRow({
             <button
               onClick={(e) => { e.stopPropagation(); onSelect(); }}
               title={t('costs.add_to_boq', 'Select for BOQ')}
+              aria-label={t('costs.add_to_boq', 'Select for BOQ')}
               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-all ${
                 isSelected
                   ? 'bg-oe-blue text-white'
@@ -3855,6 +3856,7 @@ function CostItemRow({
             <button
               onClick={(e) => { e.stopPropagation(); onBenchmark(); }}
               title={t('costs.benchmark_rate', { defaultValue: 'Benchmark this rate with the AI Cost Advisor' })}
+              aria-label={t('costs.benchmark_rate', { defaultValue: 'Benchmark this rate with the AI Cost Advisor' })}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-content-tertiary transition-all hover:bg-violet-500/10 hover:text-violet-500"
             >
               <Sparkles size={14} />
@@ -3933,7 +3935,7 @@ function CostItemRow({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
                 <div className="rounded-lg bg-surface-primary border border-border-light p-3">
                   <div className="flex items-center gap-1.5 mb-1">
-                    <HardHat size={12} className="text-semantic-warning" />
+                    <Users size={12} className="text-content-tertiary" aria-hidden />
                     <span className="oe-overline">
                       {t('costs.component_labor', { defaultValue: 'Labor' })}
                     </span>
@@ -3955,7 +3957,7 @@ function CostItemRow({
                 </div>
                 <div className="rounded-lg bg-surface-primary border border-border-light p-3">
                   <div className="flex items-center gap-1.5 mb-1">
-                    <Hammer size={12} className="text-oe-blue" />
+                    <Wrench size={12} className="text-content-tertiary" aria-hidden />
                     <span className="oe-overline">
                       {t('costs.component_equipment', { defaultValue: 'Equipment' })}
                     </span>
@@ -3971,7 +3973,7 @@ function CostItemRow({
                 </div>
                 <div className="rounded-lg bg-surface-primary border border-border-light p-3">
                   <div className="flex items-center gap-1.5 mb-1">
-                    <Package size={12} className="text-semantic-success" />
+                    <Package size={12} className="text-content-tertiary" aria-hidden />
                     <span className="oe-overline">
                       {t('costs.component_material', { defaultValue: 'Materials' })}
                     </span>
@@ -4290,7 +4292,7 @@ function ComparePanel({
                   <tr>
                     <td className="pr-4 text-content-tertiary font-medium">
                       <div className="flex items-center gap-1">
-                        <HardHat size={12} className="text-semantic-warning" />
+                        <Users size={12} className="text-content-tertiary" aria-hidden />
                         {t('costs.labor', { defaultValue: 'Labor' })}
                       </div>
                     </td>
@@ -4303,7 +4305,7 @@ function ComparePanel({
                   <tr>
                     <td className="pr-4 text-content-tertiary font-medium">
                       <div className="flex items-center gap-1">
-                        <Package size={12} className="text-semantic-success" />
+                        <Package size={12} className="text-content-tertiary" aria-hidden />
                         {t('costs.material', { defaultValue: 'Material' })}
                       </div>
                     </td>
@@ -4316,7 +4318,7 @@ function ComparePanel({
                   <tr>
                     <td className="pr-4 text-content-tertiary font-medium">
                       <div className="flex items-center gap-1">
-                        <Hammer size={12} className="text-oe-blue" />
+                        <Wrench size={12} className="text-content-tertiary" aria-hidden />
                         {t('costs.equipment', { defaultValue: 'Equipment' })}
                       </div>
                     </td>

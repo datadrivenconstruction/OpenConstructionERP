@@ -1214,7 +1214,7 @@ export function LoadedDatabasesSection() {
                   exportMutation.isPending ? (
                     <Loader2 size={14} className="animate-spin" />
                   ) : (
-                    <Upload size={14} />
+                    <Download size={14} />
                   )
                 }
                 onClick={() => exportMutation.mutate()}
