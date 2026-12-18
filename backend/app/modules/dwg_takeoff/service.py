@@ -25,6 +25,8 @@ from fastapi import HTTPException, UploadFile, status
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.database import async_session_factory
 from app.modules.boq.link_quantity import LinkedQuantity, plan_linked_quantity, write_linked_quantity
 from app.modules.boq.measurement_link import SOURCE_GROUP, TYPE_UNIT, DrawingMark, MeasurementLinkService
@@ -1734,12 +1736,12 @@ class DwgTakeoffService:
         if view_status not in _RETRYABLE_STATUSES:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="This drawing is not in a state that can be retried",
+                detail=translate("errors.dwg_drawing_not_retryable", locale=get_locale()),
             )
         if not await asyncio.to_thread(os.path.isfile, drawing.file_path):
             raise HTTPException(
                 status_code=status.HTTP_410_GONE,
-                detail="The stored file is gone - upload the drawing again",
+                detail=translate("errors.dwg_stored_file_missing", locale=get_locale()),
             )
         meta = {k: v for k, v in (drawing.metadata_ or {}).items() if k not in _CONVERSION_META_KEYS}
         await self.drawing_repo.update_fields(

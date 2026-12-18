@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "ڈرائنگ کا تجزیہ نہیں کیا جا سکا",
     "takeoff_analyse_first": "پہلے دستاویز کا تجزیہ کریں",
     "takeoff_section_not_found": "اس بل آف کوانٹیٹیز میں سیکشن نہیں ملا",
+    "dwg_drawing_not_retryable": "اس ڈرائنگ کی پروسیسنگ اس کی موجودہ حالت میں دوبارہ نہیں کی جا سکتی",
+    "dwg_stored_file_missing": "محفوظ شدہ فائل اب موجود نہیں ہے - ڈرائنگ دوبارہ اپ لوڈ کریں",
     "takeoff_pdf_missing_reupload": "اس دستاویز کی محفوظ شدہ PDF اب ڈسک پر موجود نہیں ہے۔ تلاش کے لیے اسے دوبارہ اپ لوڈ کریں۔",
     "takeoff_page_unreadable": "اس صفحے کو پڑھا نہیں جا سکا۔ ممکن ہے PDF خراب ہو یا پاس ورڈ سے محفوظ ہو۔",
     "takeoff_document_not_found": "Takeoff دستاویز نہیں ملی",

@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Hindi masuri ang drawing",
     "takeoff_analyse_first": "Suriin muna ang dokumento",
     "takeoff_section_not_found": "Hindi nahanap ang seksyon sa talaan ng dami (bill of quantities) na ito",
+    "dwg_drawing_not_retryable": "Hindi maaaring ulitin ang pagproseso ng guhit na ito sa kasalukuyang estado nito",
+    "dwg_stored_file_missing": "Wala na ang naka-imbak na file - i-upload muli ang guhit",
     "takeoff_pdf_missing_reupload": "Wala na sa disk ang naka-store na PDF ng dokumentong ito. I-upload itong muli para makapaghanap.",
     "takeoff_page_unreadable": "Hindi mabasa ang pahinang ito. Maaaring sira o may password ang PDF.",
     "takeoff_document_not_found": "Hindi natagpuan ang Takeoff document",

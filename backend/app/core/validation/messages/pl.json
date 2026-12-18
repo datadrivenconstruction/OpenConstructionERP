@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Nie udało się przeanalizować rysunku",
     "takeoff_analyse_first": "Najpierw przeanalizuj dokument",
     "takeoff_section_not_found": "Nie znaleziono sekcji w tym przedmiarze",
+    "dwg_drawing_not_retryable": "Nie można ponowić przetwarzania tego rysunku w jego obecnym stanie",
+    "dwg_stored_file_missing": "Zapisany plik już nie istnieje - prześlij rysunek ponownie",
     "takeoff_pdf_missing_reupload": "Zapisany plik PDF tego dokumentu nie znajduje się już na dysku. Prześlij go ponownie, aby wyszukiwać.",
     "takeoff_page_unreadable": "Nie udało się odczytać tej strony. Plik PDF może być uszkodzony lub chroniony hasłem.",
     "takeoff_document_not_found": "Nie znaleziono dokumentu Takeoff",

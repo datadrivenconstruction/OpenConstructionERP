@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Çizim analiz edilemedi",
     "takeoff_analyse_first": "Önce belgeyi analiz edin",
     "takeoff_section_not_found": "Bölüm bu metraj cetvelinde bulunamadı",
+    "dwg_drawing_not_retryable": "Bu çizimin işlenmesi mevcut durumunda yeniden denenemez",
+    "dwg_stored_file_missing": "Saklanan dosya artık yok - çizimi yeniden yükleyin",
     "takeoff_pdf_missing_reupload": "Bu belgenin kayıtlı PDF dosyası artık diskte değil. Arama yapmak için yeniden yükleyin.",
     "takeoff_page_unreadable": "Bu sayfa okunamadı. PDF bozuk veya parola korumalı olabilir.",
     "takeoff_document_not_found": "Takeoff belgesi bulunamadı",

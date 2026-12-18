@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Nacrt nije bilo moguće analizirati",
     "takeoff_analyse_first": "Prvo analizirajte dokument",
     "takeoff_section_not_found": "Odjeljak nije pronađen u ovom troškovniku",
+    "dwg_drawing_not_retryable": "Obrada ovog nacrta ne može se ponoviti u njegovu trenutačnom stanju",
+    "dwg_stored_file_missing": "Pohranjena datoteka više ne postoji - ponovno učitajte nacrt",
     "takeoff_pdf_missing_reupload": "Spremljeni PDF ovog dokumenta više nije na disku. Ponovno ga učitajte kako biste pretraživali.",
     "takeoff_page_unreadable": "Ovu stranicu nije moguće pročitati. PDF je možda oštećen ili zaštićen lozinkom.",
     "takeoff_document_not_found": "Takeoff dokument nije pronađen",

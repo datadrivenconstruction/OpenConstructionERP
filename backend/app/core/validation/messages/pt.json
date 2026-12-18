@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Não foi possível analisar o desenho",
     "takeoff_analyse_first": "Analise primeiro o documento",
     "takeoff_section_not_found": "Seção não encontrada nesta planilha de quantitativos",
+    "dwg_drawing_not_retryable": "Não é possível repetir o processamento deste desenho no seu estado atual",
+    "dwg_stored_file_missing": "O ficheiro guardado já não existe - carregue o desenho novamente",
     "takeoff_pdf_missing_reupload": "O PDF armazenado deste documento já não está no disco. Envie-o novamente para pesquisar.",
     "takeoff_page_unreadable": "Não foi possível ler esta página. O PDF pode estar corrompido ou protegido por palavra-passe.",
     "takeoff_document_not_found": "Documento Takeoff não encontrado",

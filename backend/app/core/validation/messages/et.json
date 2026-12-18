@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Joonist ei õnnestunud analüüsida",
     "takeoff_analyse_first": "Analüüsige esmalt dokumenti",
     "takeoff_section_not_found": "Jaotist ei leitud sellest mahutabelist",
+    "dwg_drawing_not_retryable": "Selle joonise töötlemist ei saa praeguses olekus korrata",
+    "dwg_stored_file_missing": "Salvestatud faili enam ei ole - laadige joonis uuesti üles",
     "takeoff_pdf_missing_reupload": "Selle dokumendi salvestatud PDF-i pole enam kettal. Otsimiseks laadige see uuesti üles.",
     "takeoff_page_unreadable": "Seda lehekülge ei õnnestunud lugeda. PDF võib olla rikutud või parooliga kaitstud.",
     "takeoff_document_not_found": "Takeoff dokumenti ei leitud",

@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Le plan n'a pas pu être analysé",
     "takeoff_analyse_first": "Analysez d'abord le document",
     "takeoff_section_not_found": "Section introuvable dans ce DQE",
+    "dwg_drawing_not_retryable": "Le traitement de ce plan ne peut pas être relancé dans son état actuel",
+    "dwg_stored_file_missing": "Le fichier enregistré n'existe plus - importez à nouveau le plan",
     "takeoff_pdf_missing_reupload": "Le PDF enregistré de ce document n'est plus sur le disque. Téléversez-le de nouveau pour lancer la recherche.",
     "takeoff_page_unreadable": "Impossible de lire cette page. Le PDF est peut-être corrompu ou protégé par un mot de passe.",
     "takeoff_document_not_found": "Document Takeoff introuvable",

@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "ड्रॉइंग का विश्लेषण नहीं किया जा सका",
     "takeoff_analyse_first": "पहले दस्तावेज़ का विश्लेषण करें",
     "takeoff_section_not_found": "इस मात्रा-सूची में अनुभाग नहीं मिला",
+    "dwg_drawing_not_retryable": "इस ड्रॉइंग की प्रोसेसिंग इसकी वर्तमान स्थिति में दोबारा नहीं की जा सकती",
+    "dwg_stored_file_missing": "सहेजी गई फ़ाइल अब मौजूद नहीं है - ड्रॉइंग फिर से अपलोड करें",
     "takeoff_pdf_missing_reupload": "इस दस्तावेज़ का सहेजा गया PDF अब डिस्क पर नहीं है। खोजने के लिए इसे फिर से अपलोड करें।",
     "takeoff_page_unreadable": "यह पृष्ठ पढ़ा नहीं जा सका। PDF दूषित या पासवर्ड-सुरक्षित हो सकता है।",
     "takeoff_document_not_found": "Takeoff दस्तावेज़ नहीं मिला",

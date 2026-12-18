@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Chizmani tahlil qilib boʻlmadi",
     "takeoff_analyse_first": "Avval hujjatni tahlil qiling",
     "takeoff_section_not_found": "Boʻlim ushbu bajariladigan ishlar hajmi qaydnomasida topilmadi",
+    "dwg_drawing_not_retryable": "Bu chizmani joriy holatida qayta ishlab boʻlmaydi",
+    "dwg_stored_file_missing": "Saqlangan fayl endi mavjud emas - chizmani qayta yuklang",
     "takeoff_pdf_missing_reupload": "Ushbu hujjatning saqlangan PDF fayli diskda yoʻq. Qidirish uchun uni qayta yuklang.",
     "takeoff_page_unreadable": "Bu sahifani oʻqib boʻlmadi. PDF buzilgan yoki parol bilan himoyalangan boʻlishi mumkin.",
     "takeoff_document_not_found": "Takeoff hujjati topilmadi",

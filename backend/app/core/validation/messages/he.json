@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "לא ניתן היה לנתח את השרטוט",
     "takeoff_analyse_first": "נתח את המסמך תחילה",
     "takeoff_section_not_found": "הסעיף לא נמצא בכתב הכמויות הזה",
+    "dwg_drawing_not_retryable": "לא ניתן לנסות שוב לעבד את השרטוט הזה במצבו הנוכחי",
+    "dwg_stored_file_missing": "הקובץ השמור אינו קיים עוד - העלו את השרטוט מחדש",
     "takeoff_pdf_missing_reupload": "קובץ ה-PDF השמור של מסמך זה כבר אינו קיים בדיסק. העלו אותו מחדש כדי לחפש.",
     "takeoff_page_unreadable": "לא ניתן לקרוא עמוד זה. ייתכן שקובץ ה-PDF פגום או מוגן בסיסמה.",
     "takeoff_document_not_found": "מסמך Takeoff לא נמצא",

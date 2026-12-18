@@ -152,7 +152,6 @@
   "modules/enterprise_workflows/service.py": 16,
   "modules/equipment/router.py": 8,
   "modules/equipment/service.py": 9,
-  "modules/erp_chat/router.py": 3,
   "modules/estimate_archive/router.py": 4,
   "modules/estimate_archive/service.py": 14,
   "modules/estimate_basis/router.py": 1,
@@ -359,7 +358,7 @@
   "modules/survey_core/survey_links.py": 2,
   "modules/takeoff/carry_over.py": 6,
   "modules/takeoff/router.py": 42,
-  "modules/takeoff/service.py": 18,
+  "modules/takeoff/service.py": 13,
   "modules/tasks/router.py": 10,
   "modules/tasks/service.py": 9,
   "modules/tax_withholding/router.py": 13,
@@ -451,29 +450,6 @@
     "Low confidence": 1,
     "Moderate confidence": 1,
     "Very low confidence": 1
-   }
-  },
-  "features/ai/AdvisorPage.tsx": {
-   "data_label": {
-    "AI21 Labs": 1,
-    "Anthropic Claude": 1,
-    "Baidu ERNIE": 1,
-    "Cohere": 1,
-    "DeepSeek": 1,
-    "Fireworks AI": 1,
-    "GigaChat": 1,
-    "Google Gemini": 1,
-    "Groq": 1,
-    "Kimi": 1,
-    "Mistral AI": 1,
-    "Ollama": 1,
-    "OpenAI": 1,
-    "OpenRouter": 1,
-    "Perplexity": 1,
-    "Together AI": 1,
-    "Yandex GPT": 1,
-    "Zhipu AI": 1,
-    "xAI Grok": 1
    }
   },
   "features/ai/QuickEstimatePage.tsx": {
@@ -1750,5 +1726,5 @@
    }
   }
  },
- "total": 853
+ "total": 834
 }

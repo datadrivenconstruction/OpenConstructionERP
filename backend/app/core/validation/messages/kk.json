@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Сызбаны талдау мүмкін болмады",
     "takeoff_analyse_first": "Алдымен құжатты талдаңыз",
     "takeoff_section_not_found": "Бөлім осы жұмыс көлемдерінің ведомосінде табылмады",
+    "dwg_drawing_not_retryable": "Бұл сызбаны қазіргі күйінде қайта өңдеу мүмкін емес",
+    "dwg_stored_file_missing": "Сақталған файл енді жоқ - сызбаны қайта жүктеңіз",
     "takeoff_pdf_missing_reupload": "Осы құжаттың сақталған PDF файлы дискіде жоқ. Іздеу үшін оны қайта жүктеңіз.",
     "takeoff_page_unreadable": "Бұл бетті оқу мүмкін болмады. PDF зақымдалған немесе құпиясөзбен қорғалған болуы мүмкін.",
     "takeoff_document_not_found": "Takeoff құжаты табылмады",

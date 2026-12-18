@@ -1166,6 +1166,8 @@
     "takeoff_drawing_unanalysable": "The drawing could not be analysed",
     "takeoff_analyse_first": "Analyse the document first",
     "takeoff_section_not_found": "Section not found in this BOQ",
+    "dwg_drawing_not_retryable": "This drawing cannot be retried in its current state",
+    "dwg_stored_file_missing": "The stored file is gone - upload the drawing again",
     "takeoff_pdf_missing_reupload": "The stored PDF for this document is no longer on disk. Re-upload it to search.",
     "takeoff_page_unreadable": "Could not read this page. The PDF may be corrupt or password-protected.",
     "takeoff_document_not_found": "Takeoff document not found",

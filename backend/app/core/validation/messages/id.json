@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Gambar tidak dapat dianalisis",
     "takeoff_analyse_first": "Analisis dokumen terlebih dahulu",
     "takeoff_section_not_found": "Bagian tidak ditemukan di RAB ini",
+    "dwg_drawing_not_retryable": "Pemrosesan gambar ini tidak dapat diulang dalam statusnya saat ini",
+    "dwg_stored_file_missing": "File yang tersimpan sudah tidak ada - unggah kembali gambar tersebut",
     "takeoff_pdf_missing_reupload": "PDF tersimpan untuk dokumen ini sudah tidak ada di disk. Unggah ulang untuk mencari.",
     "takeoff_page_unreadable": "Halaman ini tidak dapat dibaca. PDF mungkin rusak atau dilindungi kata sandi.",
     "takeoff_document_not_found": "Dokumen Takeoff tidak ditemukan",

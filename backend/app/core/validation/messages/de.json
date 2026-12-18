@@ -1148,6 +1148,8 @@
     "takeoff_drawing_unanalysable": "Die Zeichnung konnte nicht analysiert werden",
     "takeoff_analyse_first": "Analysieren Sie zuerst das Dokument",
     "takeoff_section_not_found": "Abschnitt in diesem Leistungsverzeichnis nicht gefunden",
+    "dwg_drawing_not_retryable": "Die Verarbeitung dieser Zeichnung kann in ihrem aktuellen Zustand nicht wiederholt werden",
+    "dwg_stored_file_missing": "Die gespeicherte Datei ist nicht mehr vorhanden - laden Sie die Zeichnung erneut hoch",
     "takeoff_pdf_missing_reupload": "Die gespeicherte PDF dieses Dokuments ist nicht mehr auf dem Datenträger vorhanden. Laden Sie sie erneut hoch, um zu suchen.",
     "takeoff_page_unreadable": "Diese Seite konnte nicht gelesen werden. Die PDF ist möglicherweise beschädigt oder passwortgeschützt.",
     "takeoff_document_not_found": "Takeoff-Dokument nicht gefunden",

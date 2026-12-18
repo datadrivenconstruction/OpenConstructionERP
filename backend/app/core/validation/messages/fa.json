@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "تحلیل نقشه ممکن نشد",
     "takeoff_analyse_first": "ابتدا سند را تحلیل کنید",
     "takeoff_section_not_found": "بخش در این فهرست مقادیر یافت نشد",
+    "dwg_drawing_not_retryable": "پردازش این نقشه در وضعیت فعلی قابل تکرار نیست",
+    "dwg_stored_file_missing": "فایل ذخیره‌شده دیگر وجود ندارد - نقشه را دوباره بارگذاری کنید",
     "takeoff_pdf_missing_reupload": "فایل PDF ذخیره‌شدهٔ این سند دیگر روی دیسک وجود ندارد. برای جست‌وجو آن را دوباره بارگذاری کنید.",
     "takeoff_page_unreadable": "خواندن این صفحه ممکن نشد. ممکن است PDF خراب یا دارای گذرواژه باشد.",
     "takeoff_document_not_found": "سند Takeoff پیدا نشد",

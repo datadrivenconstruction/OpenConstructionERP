@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Tegningen kunne ikke analyseres",
     "takeoff_analyse_first": "Analyser dokumentet først",
     "takeoff_section_not_found": "Sektionen blev ikke fundet i denne mængdefortegnelse",
+    "dwg_drawing_not_retryable": "Behandlingen af denne tegning kan ikke gentages i dens nuværende tilstand",
+    "dwg_stored_file_missing": "Den gemte fil findes ikke længere - upload tegningen igen",
     "takeoff_pdf_missing_reupload": "Den gemte PDF for dette dokument findes ikke længere på disken. Upload den igen for at søge.",
     "takeoff_page_unreadable": "Siden kunne ikke læses. PDF-filen kan være beskadiget eller adgangskodebeskyttet.",
     "takeoff_document_not_found": "Takeoff-dokumentet blev ikke fundet",

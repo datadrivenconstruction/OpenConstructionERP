@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "تعذّر تحليل المخطط",
     "takeoff_analyse_first": "حلّل المستند أولًا",
     "takeoff_section_not_found": "القسم غير موجود في جدول الكميات هذا",
+    "dwg_drawing_not_retryable": "لا يمكن إعادة محاولة معالجة هذا الرسم في حالته الحالية",
+    "dwg_stored_file_missing": "لم يعد الملف المخزن موجودًا - ارفع الرسم مرة أخرى",
     "takeoff_pdf_missing_reupload": "ملف PDF المخزن لهذا المستند لم يعد موجودًا على القرص. أعد رفعه للبحث.",
     "takeoff_page_unreadable": "تعذّرت قراءة هذه الصفحة. قد يكون ملف PDF تالفًا أو محميًا بكلمة مرور.",
     "takeoff_document_not_found": "لم يُعثر على مستند Takeoff",

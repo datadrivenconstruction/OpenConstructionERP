@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "ไม่สามารถวิเคราะห์แบบได้",
     "takeoff_analyse_first": "โปรดวิเคราะห์เอกสารก่อน",
     "takeoff_section_not_found": "ไม่พบส่วนในใบแสดงปริมาณงานและราคานี้",
+    "dwg_drawing_not_retryable": "ไม่สามารถประมวลผลแบบนี้ซ้ำได้ในสถานะปัจจุบัน",
+    "dwg_stored_file_missing": "ไม่มีไฟล์ที่จัดเก็บไว้แล้ว - โปรดอัปโหลดแบบอีกครั้ง",
     "takeoff_pdf_missing_reupload": "ไฟล์ PDF ที่จัดเก็บของเอกสารนี้ไม่อยู่ในดิสก์อีกต่อไป โปรดอัปโหลดใหม่เพื่อค้นหา",
     "takeoff_page_unreadable": "ไม่สามารถอ่านหน้านี้ได้ PDF อาจเสียหายหรือมีรหัสผ่านป้องกัน",
     "takeoff_document_not_found": "ไม่พบเอกสาร Takeoff",

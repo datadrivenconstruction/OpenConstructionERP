@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Ritningen kunde inte analyseras",
     "takeoff_analyse_first": "Analysera dokumentet först",
     "takeoff_section_not_found": "Avsnittet hittades inte i den här mängdförteckningen",
+    "dwg_drawing_not_retryable": "Bearbetningen av den här ritningen kan inte göras om i dess nuvarande tillstånd",
+    "dwg_stored_file_missing": "Den lagrade filen finns inte längre - ladda upp ritningen igen",
     "takeoff_pdf_missing_reupload": "Den sparade PDF-filen för det här dokumentet finns inte längre på disken. Ladda upp den igen för att söka.",
     "takeoff_page_unreadable": "Sidan kunde inte läsas. PDF-filen kan vara skadad eller lösenordsskyddad.",
     "takeoff_document_not_found": "Takeoff-dokumentet hittades inte",

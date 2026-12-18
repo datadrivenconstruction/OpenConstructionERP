@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "ড্রয়িং বিশ্লেষণ করা যায়নি",
     "takeoff_analyse_first": "আগে নথিটি বিশ্লেষণ করুন",
     "takeoff_section_not_found": "এই পরিমাণ তালিকায় সেকশন পাওয়া যায়নি",
+    "dwg_drawing_not_retryable": "বর্তমান অবস্থায় এই অঙ্কনটি আবার প্রক্রিয়া করা যাবে না",
+    "dwg_stored_file_missing": "সংরক্ষিত ফাইলটি আর নেই - অঙ্কনটি আবার আপলোড করুন",
     "takeoff_pdf_missing_reupload": "এই নথির সংরক্ষিত PDF আর ডিস্কে নেই। অনুসন্ধান করতে এটি আবার আপলোড করুন।",
     "takeoff_page_unreadable": "এই পৃষ্ঠাটি পড়া যায়নি। PDF টি নষ্ট বা পাসওয়ার্ড-সুরক্ষিত হতে পারে।",
     "takeoff_document_not_found": "Takeoff নথি পাওয়া যায়নি",

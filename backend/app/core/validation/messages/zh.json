@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "无法分析该图纸",
     "takeoff_analyse_first": "请先分析文档",
     "takeoff_section_not_found": "在此工程量清单中未找到该章节",
+    "dwg_drawing_not_retryable": "该图纸在当前状态下无法重新处理",
+    "dwg_stored_file_missing": "存储的文件已不存在 - 请重新上传图纸",
     "takeoff_pdf_missing_reupload": "此文档已保存的 PDF 已不在磁盘上。请重新上传后再搜索。",
     "takeoff_page_unreadable": "无法读取此页面。PDF 可能已损坏或受密码保护。",
     "takeoff_document_not_found": "未找到 Takeoff 文档",

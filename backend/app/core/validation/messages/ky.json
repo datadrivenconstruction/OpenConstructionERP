@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Чийменин анализин жасоо мүмкүн болгон жок",
     "takeoff_analyse_first": "Адегенде документти талдаңыз",
     "takeoff_section_not_found": "Бөлүм бул көлөм ведомосунда табылган жок",
+    "dwg_drawing_not_retryable": "Бул чиймени азыркы абалында кайра иштетүү мүмкүн эмес",
+    "dwg_stored_file_missing": "Сакталган файл эми жок - чиймени кайра жүктөңүз",
     "takeoff_pdf_missing_reupload": "Бул документтин сакталган PDF файлы дискте жок. Издөө үчүн аны кайра жүктөңүз.",
     "takeoff_page_unreadable": "Бул барак окулбай калды. PDF бузулган же сырсөз менен корголгон болушу мүмкүн.",
     "takeoff_document_not_found": "Takeoff документи табылган жок",

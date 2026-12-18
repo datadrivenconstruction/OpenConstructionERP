@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Piirustusta ei voitu analysoida",
     "takeoff_analyse_first": "Analysoi asiakirja ensin",
     "takeoff_section_not_found": "Osiota ei löytynyt tästä määräluettelosta",
+    "dwg_drawing_not_retryable": "Tämän piirustuksen käsittelyä ei voi yrittää uudelleen sen nykyisessä tilassa",
+    "dwg_stored_file_missing": "Tallennettua tiedostoa ei enää ole - lataa piirustus uudelleen",
     "takeoff_pdf_missing_reupload": "Tämän asiakirjan tallennettua PDF-tiedostoa ei enää ole levyllä. Lataa se uudelleen hakua varten.",
     "takeoff_page_unreadable": "Tätä sivua ei voitu lukea. PDF voi olla vioittunut tai salasanalla suojattu.",
     "takeoff_document_not_found": "Takeoff-asiakirjaa ei löytynyt",

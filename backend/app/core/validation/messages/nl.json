@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "De tekening kon niet worden geanalyseerd",
     "takeoff_analyse_first": "Analyseer eerst het document",
     "takeoff_section_not_found": "Sectie niet gevonden in deze hoeveelhedenstaat",
+    "dwg_drawing_not_retryable": "De verwerking van deze tekening kan in de huidige status niet opnieuw worden gestart",
+    "dwg_stored_file_missing": "Het opgeslagen bestand bestaat niet meer - upload de tekening opnieuw",
     "takeoff_pdf_missing_reupload": "De opgeslagen PDF van dit document staat niet meer op schijf. Upload hem opnieuw om te zoeken.",
     "takeoff_page_unreadable": "Deze pagina kon niet worden gelezen. De PDF is mogelijk beschadigd of met een wachtwoord beveiligd.",
     "takeoff_document_not_found": "Takeoff-document niet gevonden",

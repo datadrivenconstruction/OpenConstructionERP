@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "図面を解析できませんでした",
     "takeoff_analyse_first": "先にドキュメントを解析してください",
     "takeoff_section_not_found": "この内訳書にセクションが見つかりません",
+    "dwg_drawing_not_retryable": "この図面は現在の状態では再処理できません",
+    "dwg_stored_file_missing": "保存されたファイルが見つかりません - 図面をもう一度アップロードしてください",
     "takeoff_pdf_missing_reupload": "この文書の保存済み PDF はディスク上に存在しません。検索するには再アップロードしてください。",
     "takeoff_page_unreadable": "このページを読み取れませんでした。PDF が破損しているか、パスワードで保護されている可能性があります。",
     "takeoff_document_not_found": "Takeoff ドキュメントが見つかりません",

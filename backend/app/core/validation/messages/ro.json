@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Desenul nu a putut fi analizat",
     "takeoff_analyse_first": "Analizați mai întâi documentul",
     "takeoff_section_not_found": "Secțiunea nu a fost găsită în această listă de cantități",
+    "dwg_drawing_not_retryable": "Procesarea acestui desen nu poate fi reluată în starea sa actuală",
+    "dwg_stored_file_missing": "Fișierul stocat nu mai există - încărcați din nou desenul",
     "takeoff_pdf_missing_reupload": "PDF-ul stocat al acestui document nu mai este pe disc. Încărcați-l din nou pentru a căuta.",
     "takeoff_page_unreadable": "Această pagină nu a putut fi citită. PDF-ul poate fi corupt sau protejat prin parolă.",
     "takeoff_document_not_found": "Documentul Takeoff nu a fost găsit",

@@ -1113,6 +1113,8 @@
     "takeoff_drawing_unanalysable": "Výkres se nepodařilo analyzovat",
     "takeoff_analyse_first": "Nejprve analyzujte dokument",
     "takeoff_section_not_found": "Oddíl nebyl v tomto výkazu výměr nalezen",
+    "dwg_drawing_not_retryable": "Zpracování tohoto výkresu nelze v jeho aktuálním stavu opakovat",
+    "dwg_stored_file_missing": "Uložený soubor již neexistuje - nahrajte výkres znovu",
     "takeoff_pdf_missing_reupload": "Uložený soubor PDF tohoto dokumentu už není na disku. Nahrajte jej znovu, abyste mohli hledat.",
     "takeoff_page_unreadable": "Tuto stránku se nepodařilo přečíst. Soubor PDF může být poškozený nebo chráněný heslem.",
     "takeoff_document_not_found": "Takeoff dokument nebyl nalezen",
