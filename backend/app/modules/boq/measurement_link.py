@@ -23,6 +23,14 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.boq.link_quantity import (
+    LinkedQuantity,
+    LinkUnitMismatchError,
+    factored_quantity,
+    is_header,
+    resolve_link_quantity,
+    write_linked_quantity,
+)
 from app.modules.boq.models import BOQ, Position
 from app.modules.boq.quantity_history_models import BOQQuantityHistory
 
@@ -44,6 +52,9 @@ SKIPPED_NO_VALUE = "skipped_no_value"
 SKIPPED_UNIT = "skipped_unit"
 SKIPPED_MISSING = "skipped_missing"
 SKIPPED_OVERRIDDEN = "skipped_overridden"
+
+#: History note of a line in factor mode: the net quantity the takeoff wrote, next to the priced figures.
+_NET_NOTE = "net_quantity="
 
 
 def _decimal(value: object) -> Decimal | None:
@@ -68,6 +79,23 @@ def _effective(measurement: Any) -> tuple[Decimal | None, str]:
         return None, ""
     mtype = str(getattr(measurement, "type", "") or "").strip().lower()
     return quantity, str(unit or "") or TYPE_UNIT.get(mtype, "")
+
+
+def reported_quantity(measurement: Any) -> tuple[Decimal | None, str]:
+    """The reported quantity and its unit, unrounded where the report is only a rounding of the raw value.
+
+    The report is rounded to 4 decimals; converting the unrounded figure keeps
+    586 sq ft from coming back as 585.9996.
+    """
+    from app.modules.takeoff.service import _pick_takeoff_value, quantity_basis
+
+    reported, unit = _effective(measurement)
+    if reported is None or quantity_basis(measurement) is not None:
+        return reported, unit
+    raw = _decimal(_pick_takeoff_value(measurement))
+    if raw is not None and raw.quantize(_QUANT, rounding=ROUND_HALF_UP) == reported:
+        return raw, unit
+    return reported, unit
 
 
 def measurement_quantity(measurement: Any) -> Decimal | None:
@@ -118,28 +146,30 @@ class QuantityChange:
     unit: str = ""
 
 
-def plan_change(position_quantity: object, position_unit: str, measurement: Any) -> QuantityChange:
-    """Decide the new quantity of a position from its measurement, without writing.
+def _text(value: Decimal) -> str:
+    return format(value.normalize(), "f") if value else "0"
 
-    The measured value is restated in the position's own unit through the
-    platform's unit conversion; when the two cannot be reconciled the position
-    is left alone and the outcome says so.
+
+def _decide(position_quantity: object, new: Decimal, unit: str) -> QuantityChange:
+    old = _decimal(position_quantity) or Decimal("0")
+    outcome = UNCHANGED if old.quantize(_QUANT) == new.quantize(_QUANT) else CHANGED
+    return QuantityChange(outcome, _text(old), _text(new), unit)
+
+
+def plan_change(position_quantity: object, position_unit: str, measurement: Any) -> QuantityChange:
+    """Decide the measured (net) quantity of a position from its measurement, without writing.
+
+    The same unit rule as a first link (:mod:`app.modules.boq.link_quantity`);
+    where that refuses, the position is left alone and the outcome says so.
     """
-    value, m_unit = _effective(measurement)
+    value, m_unit = reported_quantity(measurement)
     if value is None:
         return QuantityChange(SKIPPED_NO_VALUE)
-    from app.core.unit_conversion import convert_between
-
-    converted = convert_between(value, m_unit, position_unit) if position_unit else value
-    if converted is None:
+    try:
+        linked = resolve_link_quantity(value, m_unit, position_unit)
+    except LinkUnitMismatchError:
         return QuantityChange(SKIPPED_UNIT, unit=position_unit)
-    new = Decimal(str(converted)).quantize(_QUANT, rounding=ROUND_HALF_UP)
-    old = _decimal(position_quantity) or Decimal("0")
-    old_text = format(old.normalize(), "f") if old else "0"
-    new_text = format(new.normalize(), "f") if new else "0"
-    if old.quantize(_QUANT) == new:
-        return QuantityChange(UNCHANGED, old_text, new_text, position_unit)
-    return QuantityChange(CHANGED, old_text, new_text, position_unit)
+    return _decide(position_quantity, linked.quantity, linked.unit)
 
 
 def plan_change_many(position_quantity: object, position_unit: str, measurements: list[Any]) -> QuantityChange:
@@ -154,22 +184,21 @@ def plan_change_many(position_quantity: object, position_unit: str, measurements
     counted = 0
     unit = position_unit
     for measurement in measurements:
-        part = plan_change("0", position_unit, measurement)
+        part = plan_change("0", unit, measurement)
         if part.outcome == SKIPPED_NO_VALUE:
             continue
         if part.outcome == SKIPPED_UNIT:
             return part
-        unit = unit or measurement_unit(measurement)
+        unit = unit or part.unit
         total += Decimal(part.new_quantity)
         counted += 1
     if counted == 0:
         return QuantityChange(SKIPPED_NO_VALUE)
-    new = total.quantize(_QUANT, rounding=ROUND_HALF_UP)
-    old = _decimal(position_quantity) or Decimal("0")
-    old_text = format(old.normalize(), "f") if old else "0"
-    new_text = format(new.normalize(), "f") if new else "0"
-    outcome = UNCHANGED if old.quantize(_QUANT) == new else CHANGED
-    return QuantityChange(outcome, old_text, new_text, unit)
+    return _decide(position_quantity, total, unit)
+
+
+def _net_note(position: Position) -> str:
+    return "" if position.net_quantity is None else f"{_NET_NOTE}{position.net_quantity}"
 
 
 class MeasurementLinkService:
@@ -193,9 +222,11 @@ class MeasurementLinkService:
         sum is written). ``force`` is the estimator's explicit "Update from
         takeoff": it overwrites a hand-typed figure, and the history row it writes
         becomes the new baseline, so the position follows the drawing again.
-        """
-        from app.modules.boq.service import BOQService, _compute_total
 
+        The measured figure is a net quantity: a line in factor mode stores it as
+        such and is priced at net x factor, exactly as a fresh link writes it. The
+        returned old and new quantities are the priced ones.
+        """
         position = await self.session.get(Position, position_id)
         if position is None:
             return QuantityChange(SKIPPED_MISSING)
@@ -205,19 +236,21 @@ class MeasurementLinkService:
         if locked:
             return QuantityChange(SKIPPED_LOCKED, old_quantity=str(position.quantity))
         shapes = list(measurement) if isinstance(measurement, list | tuple) else [measurement]
-        change = plan_change_many(position.quantity, position.unit, shapes)
+        if await is_header(self.session, position):
+            return QuantityChange(SKIPPED_UNIT, unit=position.unit)
+        plan = plan_change_many(position.quantity, position.unit, shapes)
+        if plan.outcome not in (CHANGED, UNCHANGED):
+            return plan
+        linked = LinkedQuantity(Decimal(plan.new_quantity), plan.unit)
+        change = _decide(position.quantity, await factored_quantity(self.session, position, linked), plan.unit)
         if change.outcome != CHANGED:
             return change
         if not force and await self._is_overridden(position):
             # The estimator typed their own figure after the last takeoff write:
             # keep it, the takeoff panel shows the difference with an update action.
             return QuantityChange(SKIPPED_OVERRIDDEN, change.old_quantity, change.new_quantity, change.unit)
-        service = BOQService(self.session)
-        await service.position_repo.update_fields(
-            position.id,
-            quantity=change.new_quantity,
-            total=_compute_total(change.new_quantity, position.unit_rate),
-        )
+        source_ref = str(getattr(shapes[0], "id", "") or "")
+        await write_linked_quantity(self.session, position, linked)
         self.session.add(
             BOQQuantityHistory(
                 position_id=position.id,
@@ -226,7 +259,8 @@ class MeasurementLinkService:
                 new_quantity=change.new_quantity,
                 unit=position.unit,
                 source=source,
-                source_ref=str(getattr(shapes[0], "id", "") or ""),
+                source_ref=source_ref,
+                note=_net_note(position),
                 changed_by=str(user_id) if user_id else None,
             )
         )
@@ -236,10 +270,12 @@ class MeasurementLinkService:
     async def _is_overridden(self, position: Position) -> bool:
         """True when the position quantity no longer equals the last figure the takeoff wrote.
 
-        No takeoff history at all means a legacy link: it follows, as before.
+        No takeoff history at all means a legacy link: it follows, as before. On a
+        line in factor mode the net figures are compared, so a new factor is not
+        mistaken for a quantity typed by hand.
         """
         stmt = (
-            select(BOQQuantityHistory.new_quantity)
+            select(BOQQuantityHistory.new_quantity, BOQQuantityHistory.note)
             .where(
                 BOQQuantityHistory.position_id == position.id,
                 BOQQuantityHistory.source.in_((SOURCE_SYNC, SOURCE_LINK)),
@@ -247,11 +283,15 @@ class MeasurementLinkService:
             .order_by(BOQQuantityHistory.created_at.desc())
             .limit(1)
         )
-        last = (await self.session.execute(stmt)).scalar_one_or_none()
+        last = (await self.session.execute(stmt)).first()
         if last is None:
             return False
-        written = _decimal(last)
-        current = _decimal(position.quantity)
+        if position.net_quantity is not None and last.note.startswith(_NET_NOTE):
+            written = _decimal(last.note.removeprefix(_NET_NOTE))
+            current = _decimal(position.net_quantity)
+        else:
+            written = _decimal(last.new_quantity)
+            current = _decimal(position.quantity)
         if written is None or current is None:
             return False
         return abs(written - current) > _QUANT
@@ -283,6 +323,7 @@ class MeasurementLinkService:
                 unit=position.unit,
                 source=SOURCE_LINK,
                 source_ref=str(getattr(measurement, "id", "") or ""),
+                note=_net_note(position),
                 changed_by=str(user_id) if user_id else None,
             )
         )

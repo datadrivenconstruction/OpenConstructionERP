@@ -39,12 +39,15 @@ function num(v: number | string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Effective factor of a line as the server priced it: priced quantity / net quantity; 1 off factor mode. */
+/** Effective factor of a line: its own, else as the server priced it (quantity / net quantity); 1 off factor mode. */
 export function linkQuantityFactor(position: {
   quantity?: number | string | null;
   net_quantity?: string | null;
+  quantity_factor?: string | null;
 }): number {
   const net = num(position.net_quantity);
+  const own = num(position.quantity_factor);
+  if (net !== null && own !== null && own > 0) return own;
   const priced = num(position.quantity);
   return net !== null && net > 0 && priced !== null ? priced / net : 1;
 }

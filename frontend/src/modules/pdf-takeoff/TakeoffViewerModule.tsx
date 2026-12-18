@@ -225,6 +225,7 @@ import {
   isWallMeasurement,
   measurementVolume,
   reportedMagnitude,
+  reportedQuantityMetadata,
   reportingType,
   slopeFactorFromDegrees,
   degreesFromSlopeFactor,
@@ -251,11 +252,11 @@ import {
   positionUnitFor,
 } from '../../features/takeoff/lib/takeoff-create-position';
 import { linkedQuantityDrift } from '../../features/takeoff/lib/takeoff-linked-drift';
-import { linkOverwriteChanges, linkQuantityFactor, type LinkChange } from '../../features/takeoff/lib/takeoff-link-overwrite';
+import { linkOverwriteChanges, type LinkChange } from '../../features/takeoff/lib/takeoff-link-overwrite';
 import { useTakeoffLinkGuard } from '../../features/takeoff/components/useTakeoffLinkGuard';
 import { resolveLinkQuantity } from '../../features/takeoff/lib/link-units';
 import { BillRowPicker } from '../../features/boq/BillRowPicker';
-import { nextPositionOrdinal } from '../../features/boq/nextOrdinal';
+import { nextPositionOrdinal, type OrdinalRow } from '../../features/boq/nextOrdinal';
 import { isSectionHeader, rememberSection, sectionOptions } from '../../features/boq/sectionChoice';
 import { replicateMeasurementsToPages } from '../../features/takeoff/lib/takeoff-replicate';
 import { CalibrationDialog } from '../../features/takeoff/components/CalibrationDialog';
@@ -6200,7 +6201,10 @@ export default function TakeoffViewerModule({
         (m) => !isAnnotationType(m.type) && !m.isDeduction && !m.linkedPositionId,
       );
       const links = new Map<string, { id: string; ordinal: string; boq_id: string; description: string; version?: number }>();
-      let ordinalCounter = 1;
+      // Numbered like a line added in the editor, counting the ones this loop adds.
+      const rows: OrdinalRow[] = exportableMeasurements.some((m) => !m.serverId)
+        ? [...(await boqApi.get(selectedBoqId)).positions]
+        : [];
       let failed = 0;
       for (const m of exportableMeasurements) {
         const unit = positionUnitFor(m, measurementSystem);
@@ -6208,6 +6212,7 @@ export default function TakeoffViewerModule({
         try {
           if (m.serverId) {
             const result = await takeoffApi.createBoqPosition(m.serverId, { boq_id: selectedBoqId, description, unit });
+            rows.push({ id: result.position_id, ordinal: result.ordinal });
             links.set(m.id, {
               id: result.position_id,
               ordinal: result.ordinal,
@@ -6218,12 +6223,13 @@ export default function TakeoffViewerModule({
           } else {
             const pos = await boqApi.addPosition({
               boq_id: selectedBoqId,
-              ordinal: `TK.${String(ordinalCounter++).padStart(3, '0')}`,
+              ordinal: nextPositionOrdinal(rows, null),
               description,
               unit,
               quantity: boqQuantity(positionQuantityFor(m, measurementSystem)),
               unit_rate: 0,
             } as CreatePositionData);
+            rows.push({ id: pos.id, ordinal: pos.ordinal });
             links.set(m.id, { id: pos.id, ordinal: pos.ordinal, boq_id: pos.boq_id, description: pos.description });
           }
         } catch {
@@ -6448,25 +6454,15 @@ export default function TakeoffViewerModule({
       const newQty = boqQuantity(plan.quantity);
       const existingMeta = (position.metadata ?? {}) as Record<string, unknown>;
 
-      // Link on server (only if the measurement has a real server id).
-      // ``pushQuantity: true`` lets the backend copy its own recomputed
-      // measurement value into the position and re-run the canonical total
-      // recompute, so the server stays the authority on the number. But a
-      // frontend quantity adjustment (slope / wastage / typical-multiplier)
-      // lives only client-side, so the server recompute would DROP it and
-      // clobber the effective quantity we just wrote. In that case record the
-      // link WITHOUT pushing (a factored quantity is a deliberate manual figure,
-      // like a hand-typed quantity); with no factor keep the server push,
-      // byte-identical to before this wave.
+      // The server link goes first and pushes its own reading of the reported
+      // quantity, so a refusal (the same unit rule, the bill lock) reaches the
+      // reader before anything is written. ``serverPush=false`` (the "update
+      // bill" proposal): the person confirmed the figure on screen, so the server
+      // must not re-copy a stored value a pending geometry PATCH has not reached.
       let linkedVersion: number | undefined;
-      // ``serverPush=false`` (the "update bill" proposal): the person confirmed
-      // the figure on screen, so the server must not re-copy a stored value
-      // that a still-pending geometry PATCH has not reached yet.
-      const pushQuantity = serverPush && !hasQuantityFactor(measurement);
-      if (measurement.serverId && pushQuantity) {
-        // First, so a refusal (the same unit rule, the bill lock) reaches the
-        // reader before anything is written.
-        linkedVersion = (await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity }))?.version;
+      if (measurement.serverId && serverPush) {
+        await takeoffApi.update(measurement.serverId, { metadata: reportedQuantityMetadata(measurement) });
+        linkedVersion = (await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity: true }))?.version;
       }
       await boqApi.updatePosition(position.id, {
         quantity: newQty,
@@ -6482,10 +6478,9 @@ export default function TakeoffViewerModule({
         },
       });
 
-      if (measurement.serverId && !pushQuantity) {
-        try {
-          linkedVersion = (await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity }))?.version;
-        } catch { /* non-critical: the quantity is in the bill, only the badge is missing */ }
+      if (measurement.serverId && !serverPush) {
+        // After the write: the link notes the new quantity as the one the takeoff set.
+        linkedVersion = (await takeoffApi.linkToBoq(measurement.serverId, position.id, { pushQuantity: false }))?.version;
       }
 
       // Update local measurement so the badge appears immediately.
@@ -6667,7 +6662,7 @@ export default function TakeoffViewerModule({
         if (!d) continue;
         count += 1;
         for (const c of linkOverwriteChanges(
-          { quantity: d.billQuantity, unit: d.unit, factor: linkQuantityFactor(d.position) },
+          { quantity: d.billQuantity, unit: d.unit },
           { quantity: d.measuredQuantity, unit: d.unit },
         )) changes.push({ ...c, ref: d.position.ordinal });
       }
@@ -6737,15 +6732,9 @@ export default function TakeoffViewerModule({
       let createdVersion: number | undefined;
       if (measurement.serverId) {
         // Flush the reported-quantity inputs so the server folds what is on
-        // screen. Explicit nulls clear a reset value (the server merges).
+        // screen.
         await takeoffApi.update(measurement.serverId, {
-          metadata: {
-            wall_height: measurement.wallHeight ?? null,
-            openings: measurement.openings ?? null,
-            slope_factor: measurement.slopeFactor ?? null,
-            wastage_pct: measurement.wastagePct ?? null,
-            multiplier: measurement.multiplier ?? null,
-          },
+          metadata: reportedQuantityMetadata(measurement),
         });
         const result = await takeoffApi.createBoqPosition(measurement.serverId, {
           boq_id: linkPickerBoqId,

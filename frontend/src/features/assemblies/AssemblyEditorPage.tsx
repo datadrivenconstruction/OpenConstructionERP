@@ -1625,7 +1625,7 @@ function EditableCell({
 
 /* -- Apply to BOQ Modal --------------------------------------------------- */
 
-function ApplyToBOQModal({
+export function ApplyToBOQModal({
   assemblyId,
   assemblyName,
   regionalFactors,
@@ -1702,7 +1702,15 @@ function ApplyToBOQModal({
               }),
             )
           : undefined;
-      return assembliesApi.applyToBoq(assemblyId, boqId, parseApplyQuantity(quantity) ?? 1, parameterValues, sectionId || undefined, afterId || undefined);
+      return assembliesApi.applyToBoq(
+        assemblyId,
+        boqId,
+        parseApplyQuantity(quantity) ?? 1,
+        parameterValues,
+        sectionId || undefined,
+        afterId || undefined,
+        region || undefined,
+      );
     },
     onSuccess: () => {
       rememberSection(boqId, sectionId);

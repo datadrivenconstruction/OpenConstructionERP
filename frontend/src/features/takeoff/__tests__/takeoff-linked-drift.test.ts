@@ -102,4 +102,10 @@ describe('linkedQuantityDrift', () => {
     expect(drift!.measuredQuantity).toBeCloseTo(14.2, 4);
     expect(drift!.unit).toBe('m');
   });
+  it('compares the priced quantity on a line with a quantity factor', () => {
+    const m = mk({ type: 'area', value: 100, unit: 'm2' });
+    const line = { id: 'p1', unit: 'm2', net_quantity: '100', quantity_factor: '1.1' };
+    expect(linkedQuantityDrift(m, [{ ...line, quantity: '110' }], [m])).toBeNull();
+    expect(linkedQuantityDrift(m, [{ ...line, quantity: '100' }], [m])!.measuredQuantity).toBe(110);
+  });
 });
