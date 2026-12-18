@@ -7,7 +7,8 @@
 // price range, and opens into the variant list sorted by price.
 
 import { Fragment, useState, type ReactElement } from 'react';
-import { ChevronDown, Layers } from 'lucide-react';
+import { ChevronDown, Layers, Shapes } from 'lucide-react';
+import { RESOURCE_ICON } from '@/shared/ui/icons/conceptIcons';
 import { fmtFixed } from '@/shared/lib/formatters';
 import type { CostVariant, VariantStats } from './api';
 import { componentDisplayNumbers } from './costComponentDisplay';
@@ -31,16 +32,6 @@ export interface CostResourceRow {
 
 type TFn = ReturnType<typeof import('react-i18next').useTranslation>['t'];
 
-/** Dot colour per resource type, shared with the cost breakdown bar above. */
-const TYPE_DOT: Record<string, string> = {
-  labor: 'bg-semantic-warning',
-  material: 'bg-semantic-success',
-  equipment: 'bg-oe-blue',
-  operator: 'bg-oe-purple',
-  electricity: 'bg-semantic-info',
-  other: 'bg-content-quaternary',
-};
-
 const COLLAPSED_LIMIT = 8;
 
 /** The line under a resource name: machine class or operator grade. */
@@ -55,9 +46,10 @@ function typeLabel(t: TFn, type: string): string {
 }
 
 function TypeTag({ type, t }: { type: string; t: TFn }) {
+  const TypeIcon = RESOURCE_ICON[type] ?? RESOURCE_ICON.other ?? Shapes;
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-content-secondary">
-      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${TYPE_DOT[type] ?? TYPE_DOT.other}`} aria-hidden />
+      <TypeIcon size={12} className="shrink-0 text-content-tertiary" aria-hidden />
       {typeLabel(t, type)}
     </span>
   );

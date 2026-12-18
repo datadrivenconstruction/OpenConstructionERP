@@ -22,7 +22,7 @@ import {
   Plus,
   Trash2,
   X,
-  Upload,
+  Download,
 } from 'lucide-react';
 import { Button, Badge } from '@/shared/ui';
 import { extractErrorMessageFromBody, triggerDownload } from '@/shared/lib/api';
@@ -656,7 +656,7 @@ export function CatalogsSection({
                   {isExporting ? (
                     <Loader2 size={12} className="animate-spin" />
                   ) : (
-                    <Upload size={12} />
+                    <Download size={12} />
                   )}
                 </button>
                 <button

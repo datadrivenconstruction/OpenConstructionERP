@@ -13,10 +13,6 @@ import {
   ChevronRight,
   Loader2,
   Plus,
-  Package,
-  Wrench,
-  Users,
-  HardHat,
   Boxes,
   X,
   Layers,
@@ -29,9 +25,9 @@ import {
   House,
   TrendingUp,
   AlertTriangle,
-  type LucideIcon,
   Download,
 } from 'lucide-react';
+import { RESOURCE_ICON } from '@/shared/ui/icons/conceptIcons';
 import { Button, Card, Badge, ConfirmDialog, EmptyState, Skeleton, DismissibleInfo, IntroRichText, CountryFlag, CountryFlagBackdrop, Breadcrumb, ModuleGuideButton } from '@/shared/ui';
 import { CurrencyPicker } from '@/shared/ui/CurrencyPicker';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -141,10 +137,10 @@ interface TypeTabConfig {
 
 const TYPE_TABS: TypeTabConfig[] = [
   { key: '', label: 'All', icon: Boxes },
-  { key: 'material', label: 'Materials', icon: Package },
-  { key: 'equipment', label: 'Equipment', icon: Wrench },
-  { key: 'labor', label: 'Labor', icon: Users },
-  { key: 'operator', label: 'Operators', icon: HardHat },
+  { key: 'material', label: 'Materials', icon: RESOURCE_ICON.material! },
+  { key: 'equipment', label: 'Equipment', icon: RESOURCE_ICON.equipment! },
+  { key: 'labor', label: 'Labor', icon: RESOURCE_ICON.labor! },
+  { key: 'operator', label: 'Operators', icon: RESOURCE_ICON.operator! },
 ];
 
 interface CWICRRegionInfo {
