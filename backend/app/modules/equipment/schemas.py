@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, field_serializer, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, computed_field, field_serializer, field_validator
 
 from app.core.decimal_types import Decimal18_4
 
@@ -17,6 +17,12 @@ from app.core.decimal_types import Decimal18_4
 _ISO_DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
 
 REQUIRED_CERTIFICATES_KEY = "required_certificates"
+
+#: The methods ``compute_depreciation_nbv`` can work out; anything else is a 422, not a 500 later.
+DepreciationMethod = Annotated[
+    Literal["linear", "straight_line", "declining_balance", "double_declining"],
+    BeforeValidator(lambda v: v.strip().lower() if isinstance(v, str) else v),
+]
 
 
 def clean_certificates(values: object) -> list[str]:
@@ -123,7 +129,7 @@ class EquipmentCreate(BaseModel):
     odometer_km: Decimal18_4 = Decimal("0")
     purchase_date: str | None = Field(default=None, pattern=_ISO_DATE_PATTERN)
     purchase_value: Decimal18_4 | None = None
-    depreciation_method: str = Field(default="linear", max_length=30)
+    depreciation_method: DepreciationMethod = "linear"
     useful_life_years: int | None = Field(default=None, ge=1, le=100)
     residual_value: Decimal18_4 | None = None
     currency: str = Field(default="", max_length=3)
@@ -163,7 +169,7 @@ class EquipmentUpdate(BaseModel):
     odometer_km: Decimal18_4 | None = None
     purchase_date: str | None = Field(default=None, pattern=_ISO_DATE_PATTERN)
     purchase_value: Decimal18_4 | None = None
-    depreciation_method: str | None = Field(default=None, max_length=30)
+    depreciation_method: DepreciationMethod | None = None
     useful_life_years: int | None = Field(default=None, ge=1, le=100)
     residual_value: Decimal18_4 | None = None
     currency: str | None = Field(default=None, max_length=3)

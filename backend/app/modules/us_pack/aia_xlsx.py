@@ -26,16 +26,7 @@ from openpyxl.utils import get_column_letter
 from app.core.company_profile import read_company_profile
 from app.core.money import minor_units
 from app.core.regional_format import excel_date_number_format, sheet_date_pattern
-from app.modules.us_pack.aia_wording import (
-    CERTIFIER_STATEMENT,
-    CHANGE_ROWS,
-    CONTRACTOR_STATEMENT,
-    NOTARY_LINES,
-    NOTICE,
-    SIGNATURE_LINES,
-    TITLE,
-    change_rows,
-)
+from app.modules.us_pack.aia_wording import CHANGE_ROWS, NOTARY_KEYS, SIGNATURE_KEYS, change_rows, date_pattern, tr
 
 SUMMARY_SHEET = "Summary"
 CONTINUATION_SHEET = "Continuation"
@@ -48,19 +39,20 @@ _FOOT_FILL = PatternFill("solid", fgColor="F3F4F6")
 _BOLD = Font(bold=True)
 _WRAP = Alignment(wrap_text=True, vertical="top")
 
-_COLUMNS: tuple[tuple[str, float], ...] = (
-    ("A\nItem", 10),
-    ("B\nDescription of work", 46),
-    ("C\nScheduled value", 18),
-    ("D\nFrom previous", 18),
-    ("E\nThis period", 18),
-    ("F\nStored", 18),
-    ("G\nTotal completed", 18),
-    ("%\n(G/C)", 10),
-    ("H\nBalance to finish", 18),
-    ("I\nRetainage", 18),
-    ("I, on completed work", 18),
-    ("I, on stored material", 18),
+#: Column letter and string key of the heading, and the column width.
+_COLUMNS: tuple[tuple[str, str, float], ...] = (
+    ("A", "col_item", 10),
+    ("B", "col_description", 46),
+    ("C", "col_scheduled", 18),
+    ("D", "col_previous", 18),
+    ("E", "col_this_period", 18),
+    ("F", "col_stored", 18),
+    ("G", "col_total_completed", 18),
+    ("%", "", 10),
+    ("H", "col_balance", 18),
+    ("I", "col_retainage", 18),
+    ("", "col_retainage_work", 18),
+    ("", "col_retainage_stored", 18),
 )
 _HEADER_ROW = 4
 
@@ -83,12 +75,16 @@ def _money_format(currency: str) -> str:
     return "#,##0" + ("." + "0" * places if places else "")
 
 
-def _write_continuation(ws: Any, app: dict[str, Any], money: str) -> int:
+def _write_continuation(ws: Any, app: dict[str, Any], money: str, locale: str | None) -> int:
     """Write the continuation sheet and return its totals row."""
-    ws["A1"] = "Continuation sheet"
+    ws["A1"] = tr(locale, "continuation_sheet")
     ws["A1"].font = Font(bold=True, size=14)
-    ws["A2"] = f"Application No. {app.get('application_number') or ''}".strip()
-    for index, (heading, width) in enumerate(_COLUMNS, start=1):
+    ws["A2"] = f"{tr(locale, 'application_no')} {app.get('application_number') or ''}".strip()
+    for index, (letter, key, width) in enumerate(_COLUMNS, start=1):
+        if letter == "%":
+            heading = "%\n(G/C)"
+        else:
+            heading = f"{letter}\n{tr(locale, key)}" if letter else tr(locale, key)
         cell = ws.cell(row=_HEADER_ROW, column=index, value=heading)
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = _HEAD_FILL
@@ -120,7 +116,7 @@ def _write_continuation(ws: Any, app: dict[str, Any], money: str) -> int:
         ws.cell(row=row, column=12, value=on_stored)
 
     total = row + 1
-    ws.cell(row=total, column=2, value="Grand total")
+    ws.cell(row=total, column=2, value=tr(locale, "grand_total"))
     for index in (3, 4, 5, 6, 7, 9, 10, 11, 12):
         letter = get_column_letter(index)
         formula = f"=SUM({letter}{_HEADER_ROW + 1}:{letter}{row})" if row > _HEADER_ROW else 0
@@ -139,12 +135,12 @@ def _write_continuation(ws: Any, app: dict[str, Any], money: str) -> int:
     return total
 
 
-def _write_summary(ws: Any, app: dict[str, Any], money: str, total_row: int) -> None:
+def _write_summary(ws: Any, app: dict[str, Any], money: str, total_row: int, locale: str | None) -> None:
     document = app.get("document") or {}
     summary = app.get("summary") or {}
     cert = app.get("certification") or {}
     country = document.get("country_code") or ""
-    date_format = excel_date_number_format(sheet_date_pattern(country))
+    date_format = excel_date_number_format(date_pattern(locale, sheet_date_pattern(country)))
     for letter, width in zip("ABCD", (46, 26, 26, 26), strict=True):
         ws.column_dimensions[letter].width = width
 
@@ -153,8 +149,8 @@ def _write_summary(ws: Any, app: dict[str, Any], money: str, total_row: int) -> 
     if legal_name:
         _text(ws, row, 1, legal_name).font = _BOLD
         row += 1
-    ws.cell(row=row, column=1, value=TITLE).font = Font(bold=True, size=14)
-    ws.cell(row=row + 1, column=1, value=NOTICE).font = Font(size=9, color="6B7280")
+    ws.cell(row=row, column=1, value=tr(locale, "title")).font = Font(bold=True, size=14)
+    ws.cell(row=row + 1, column=1, value=tr(locale, "notice")).font = Font(size=9, color="6B7280")
     row += 3
 
     def day(value: Any) -> date | str:
@@ -164,18 +160,21 @@ def _write_summary(ws: Any, app: dict[str, Any], money: str, total_row: int) -> 
             return str(value or "")
 
     facts: list[tuple[str, Any]] = [
-        ("Project", " ".join(p for p in (document.get("project_code"), document.get("project_name")) if p)),
-        ("Project address", document.get("project_address")),
-        ("Owner", document.get("owner")),
-        ("Contractor", document.get("contractor")),
-        ("Architect / engineer", document.get("architect")),
-        ("Contract", " ".join(p for p in (document.get("contract_code"), document.get("contract_title")) if p)),
-        ("Contract date", day(document.get("contract_date"))),
-        ("Application No.", str(app.get("application_number") or "")),
-        ("Application date", day(app.get("claim_date"))),
-        ("Period from", day(app.get("period_start"))),
-        ("Period to", day(app.get("period_end"))),
-        ("Currency", app.get("currency") or ""),
+        (tr(locale, "project"), " ".join(p for p in (document.get("project_code"), document.get("project_name")) if p)),
+        (tr(locale, "project_address"), document.get("project_address")),
+        (tr(locale, "owner"), document.get("owner")),
+        (tr(locale, "contractor"), document.get("contractor")),
+        (tr(locale, "architect"), document.get("architect")),
+        (
+            tr(locale, "contract"),
+            " ".join(p for p in (document.get("contract_code"), document.get("contract_title")) if p),
+        ),
+        (tr(locale, "contract_date"), day(document.get("contract_date"))),
+        (tr(locale, "application_no"), str(app.get("application_number") or "")),
+        (tr(locale, "application_date"), day(app.get("claim_date"))),
+        (tr(locale, "period_from"), day(app.get("period_start"))),
+        (tr(locale, "period_to"), day(app.get("period_end"))),
+        (tr(locale, "currency"), app.get("currency") or ""),
     ]
     for label, value in facts:
         ws.cell(row=row, column=1, value=label).font = _BOLD
@@ -197,51 +196,53 @@ def _write_summary(ws: Any, app: dict[str, Any], money: str, total_row: int) -> 
     change_total = changes_head + len(CHANGE_ROWS) + 1
     sheet = f"{CONTINUATION_SHEET}!"
     lines: list[tuple[str, Any]] = [
-        ("1. Original contract sum", _number(summary.get("original_contract_sum")) or Decimal("0")),
-        ("2. Net change by change orders", f"=B{change_total + 1}"),
-        ("3. Contract sum to date (1 + 2)", f"=B{at['1']}+B{at['2']}"),
-        ("4. Total completed and stored to date", f"={sheet}G{total_row}"),
-        ("5. Retainage", f"=B{at['5a']}+B{at['5b']}"),
-        ("   a. of completed work", f"={sheet}K{total_row}"),
-        ("   b. of stored material", f"={sheet}L{total_row}"),
-        ("6. Total earned less retainage (4 - 5)", f"=B{at['4']}-B{at['5']}"),
+        (tr(locale, "line_1"), _number(summary.get("original_contract_sum")) or Decimal("0")),
+        (tr(locale, "line_2"), f"=B{change_total + 1}"),
+        (tr(locale, "line_3"), f"=B{at['1']}+B{at['2']}"),
+        (tr(locale, "line_4"), f"={sheet}G{total_row}"),
+        (tr(locale, "line_5"), f"=B{at['5a']}+B{at['5b']}"),
+        ("   " + tr(locale, "line_5a"), f"={sheet}K{total_row}"),
+        ("   " + tr(locale, "line_5b"), f"={sheet}L{total_row}"),
+        (tr(locale, "line_6"), f"=B{at['4']}-B{at['5']}"),
         (
-            "7. Less previous certificates for payment",
+            tr(locale, "line_7"),
             _number(summary.get("previous_certificates_total")) or Decimal("0"),
         ),
-        ("8. Current payment due", f"=MAX(0,B{at['6']}-B{at['7']})"),
-        ("9. Balance to finish including retainage", f"=B{at['3']}-B{at['6']}"),
-        ("Schedule of values less line 3", f"={sheet}C{total_row}-B{at['3']}"),
+        (tr(locale, "line_8"), f"=MAX(0,B{at['6']}-B{at['7']})"),
+        (tr(locale, "line_9"), f"=B{at['3']}-B{at['6']}"),
+        (tr(locale, "schedule_less_line3"), f"={sheet}C{total_row}-B{at['3']}"),
     ]
     for label, value in lines:
         head = ws.cell(row=row, column=1, value=label)
         cell = ws.cell(row=row, column=2, value=value)
         cell.number_format = money
         head.border = cell.border = _BOX
-        if label.startswith("8."):
+        if label == tr(locale, "line_8"):
             head.font = cell.font = _BOLD
             head.fill = cell.fill = _FOOT_FILL
         row += 1
 
     # ── Change orders ────────────────────────────────────────────────────
     row = changes_head
-    for column, heading in enumerate(("Change orders", "Additions", "Deductions"), start=1):
+    for column, heading in enumerate(
+        (tr(locale, "change_orders"), tr(locale, "additions"), tr(locale, "deductions")), start=1
+    ):
         cell = ws.cell(row=row, column=column, value=heading)
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = _HEAD_FILL
         cell.border = _BOX
         cell.alignment = Alignment(horizontal="right" if column > 1 else "left")
-    for label, additions, deductions in change_rows(app):
+    for label, additions, deductions in change_rows(app, locale):
         row += 1
         for column, value in enumerate((label, additions, deductions), start=1):
             cell = ws.cell(row=row, column=column, value=value)
             cell.border = _BOX
             cell.number_format = money
     row += 1
-    ws.cell(row=row, column=1, value="Totals")
+    ws.cell(row=row, column=1, value=tr(locale, "totals"))
     for letter, column in (("B", 2), ("C", 3)):
         ws.cell(row=row, column=column, value=f"=SUM({letter}{changes_head + 1}:{letter}{row - 1})")
-    ws.cell(row=row + 1, column=1, value="Net change")
+    ws.cell(row=row + 1, column=1, value=tr(locale, "net_change"))
     ws.cell(row=row + 1, column=2, value=f"=B{row}-C{row}")
     for r in (row, row + 1):
         for column in (1, 2, 3):
@@ -268,28 +269,28 @@ def _write_summary(ws: Any, app: dict[str, Any], money: str, total_row: int) -> 
             row += 1
         row += 1
 
-    ws.cell(row=row, column=1, value="Contractor").font = _BOLD
+    ws.cell(row=row, column=1, value=tr(locale, "contractor")).font = _BOLD
     row += 1
-    paragraph(CONTRACTOR_STATEMENT, 48)
-    blanks(SIGNATURE_LINES)
+    paragraph(tr(locale, "contractor_statement"), 48)
+    blanks(tuple(tr(locale, k) for k in SIGNATURE_KEYS))
     if country == "US":
-        ws.cell(row=row, column=1, value="Notary").font = _BOLD
+        ws.cell(row=row, column=1, value=tr(locale, "notary")).font = _BOLD
         row += 1
-        blanks(NOTARY_LINES)
+        blanks(tuple(tr(locale, k) for k in NOTARY_KEYS))
 
-    ws.cell(row=row, column=1, value="Certification").font = _BOLD
+    ws.cell(row=row, column=1, value=tr(locale, "certification")).font = _BOLD
     row += 1
-    paragraph(CERTIFIER_STATEMENT, 48)
+    paragraph(tr(locale, "certifier_statement"), 48)
     recorded: list[tuple[str, Any]] = [
-        ("Certified by", cert.get("certified_by")),
-        ("Certified on", day(cert.get("certified_at"))),
+        (tr(locale, "certified_by"), cert.get("certified_by")),
+        (tr(locale, "certified_on"), day(cert.get("certified_at"))),
     ]
-    for label, key in (("Architect certified", "architect"), ("Owner certified", "owner")):
+    for label, key in ((tr(locale, "architect_certified"), "architect"), (tr(locale, "owner_certified"), "owner")):
         if cert.get(f"{key}_certified_by"):
             recorded.append(
                 (label, " ".join(str(v) for v in (cert[f"{key}_certified_by"], cert.get(f"{key}_certified_at")) if v))
             )
-    recorded.append(("Amount certified", _number(cert.get("certified_amount"))))
+    recorded.append((tr(locale, "amount_certified"), _number(cert.get("certified_amount"))))
     for label, value in recorded:
         ws.cell(row=row, column=1, value=label).font = _BOLD
         typed = isinstance(value, date | Decimal)
@@ -299,11 +300,11 @@ def _write_summary(ws: Any, app: dict[str, Any], money: str, total_row: int) -> 
         cell.number_format = date_format if isinstance(value, date) else money
         row += 1
     row += 1
-    blanks(SIGNATURE_LINES)
+    blanks(tuple(tr(locale, k) for k in SIGNATURE_KEYS))
 
 
-def render_aia_application_xlsx(app: dict[str, Any]) -> bytes:
-    """Write the payment application ``app`` as a workbook.
+def render_aia_application_xlsx(app: dict[str, Any], locale: str | None = None) -> bytes:
+    """Write the payment application ``app`` as a workbook, its labels and dates in ``locale``.
 
     ``app`` is the structure ``ContractsService.build_form_application`` returns.
     """
@@ -312,8 +313,8 @@ def render_aia_application_xlsx(app: dict[str, Any]) -> bytes:
     summary = workbook.active
     summary.title = SUMMARY_SHEET
     continuation = workbook.create_sheet(CONTINUATION_SHEET)
-    total_row = _write_continuation(continuation, app, money)
-    _write_summary(summary, app, money, total_row)
+    total_row = _write_continuation(continuation, app, money, locale)
+    _write_summary(summary, app, money, total_row, locale)
     for sheet, orientation in ((summary, "portrait"), (continuation, "landscape")):
         sheet.page_setup.orientation = orientation
         sheet.page_setup.paperSize = sheet.PAPERSIZE_LETTER

@@ -9,10 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.
+
 ### Fixed
 
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
+- Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.
+
+### Removed
+
+- Correspondence: the two "Coming Soon" connector cards (email and webhook import) are gone; no inbound import exists, entries are logged by hand.
 
 ## [21.0.0] - 2026-12-18
 
