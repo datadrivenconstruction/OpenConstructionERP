@@ -1720,14 +1720,36 @@ class ResourcesService:
         ranges = [(i, *_bucket_day_range(bs, be)) for (i, bs, be, _l) in buckets]
         lo = min(r[1] for r in ranges)
         hi = max(r[2] for r in ranges)
-        rids = list(resources)
+        calendars = await self.resource_calendars(
+            resources, lo, hi, country_by_project=country_by_project, default_capacity=default_capacity
+        )
+        out: dict[uuid.UUID, list[BucketLoad]] = {}
+        for rid in resources:
+            cal = calendars[rid]
+            bookings = []
+            for a in assignments[rid]:
+                first, last = booking_days(_as_aware(a.start_at), _as_aware(a.end_at))
+                bookings.append(Booking(a.id, a.project_id, first, last, float(a.allocation_percent or 0)))
+            out[rid] = resource_capacity_grid(cal, bookings, ranges)
+        return out
+
+    async def resource_calendars(
+        self,
+        resources: dict[uuid.UUID, Resource],
+        lo: date,
+        hi: date,
+        *,
+        country_by_project: dict[uuid.UUID, str | None],
+        default_capacity: int | None,
+    ) -> dict[uuid.UUID, ResourceCalendar]:
+        """Capacity, country calendar, windows and leave of each resource over ``[lo, hi)``."""
         windows = await self.window_repo.list_for_resources(
-            rids,
+            list(resources),
             start_at=datetime.combine(lo, datetime.min.time(), tzinfo=UTC),
             end_at=datetime.combine(hi, datetime.min.time(), tzinfo=UTC),
         )
         leave = await self._leave_spans(resources.values(), lo, hi)
-        out: dict[uuid.UUID, list[BucketLoad]] = {}
+        out: dict[uuid.UUID, ResourceCalendar] = {}
         for rid, resource in resources.items():
             meta_country = (resource.metadata_ or {}).get("country_code")
             country = meta_country or (
@@ -1738,7 +1760,7 @@ class ResourcesService:
                 for w in windows.get(rid, [])
             ]
             absences, envelope = expand_windows(wins, lo, hi)
-            cal = ResourceCalendar(
+            out[rid] = ResourceCalendar(
                 capacity_percent=resource.capacity_percent
                 if resource.capacity_percent is not None
                 else default_capacity,
@@ -1746,11 +1768,6 @@ class ResourcesService:
                 absences=tuple(absences) + tuple(leave.get(rid, ())),
                 available_envelope=tuple(envelope),
             )
-            bookings = []
-            for a in assignments[rid]:
-                first, last = booking_days(_as_aware(a.start_at), _as_aware(a.end_at))
-                bookings.append(Booking(a.id, a.project_id, first, last, float(a.allocation_percent or 0)))
-            out[rid] = resource_capacity_grid(cal, bookings, ranges)
         return out
 
     async def _leave_spans(self, resources: Iterable[Resource], lo: date, hi: date) -> dict[uuid.UUID, list[DateSpan]]:

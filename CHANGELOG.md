@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Capacity Planning has a "Level resources" action: a finite-capacity scheduler previews a levelled plan (old and new dates, delay per activity, load per resource before and after, what could not be resolved and why) and changes nothing until a planner applies it. A preview can be saved as a named scenario and applied later only if the plan has not changed since; an applied plan can be undone (#594).
+
 ### Changed
 
 - The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.

@@ -1,0 +1,200 @@
+# DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
+# Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+"""Finite-capacity levelling routes: preview, saved scenarios, apply, undo.
+
+Preview is read-only and open to ``resources.read``. Saving a scenario needs
+``resources.update``. Apply and undo move schedule dates, so they need
+``schedule.update`` and access to every project whose dates would change.
+"""
+
+from __future__ import annotations
+
+import uuid
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+
+from app.dependencies import (
+    CurrentUserId,
+    RequirePermission,
+    SessionDep,
+    accessible_project_ids,
+    get_current_user_payload,
+    verify_project_access,
+)
+from app.modules.resources.levelling_schemas import (
+    LevellingPreview,
+    LevellingRequest,
+    LevellingScenarioCreate,
+    LevellingScenarioDetail,
+    LevellingScenarioSummary,
+)
+from app.modules.resources.levelling_service import LevellingError, LevellingParams, LevellingService
+
+levelling_router = APIRouter(tags=["resources"])
+
+UserPayload = Annotated[dict[str, Any], Depends(get_current_user_payload)]
+
+
+def _params(body: LevellingRequest) -> LevellingParams:
+    return LevellingParams(body.start, body.end, body.project_id, body.max_delay_days)
+
+
+def _has(payload: dict[str, Any], permission: str) -> bool:
+    from app.core.permissions import permission_registry
+
+    role = payload.get("role", "")
+    return (
+        role == "admin"
+        or permission in payload.get("permissions", [])
+        or permission_registry.role_has_permission(role, permission)
+    )
+
+
+async def _may_edit(session: Any, user_id: str, payload: dict[str, Any], projects: set[uuid.UUID]) -> bool:
+    if not _has(payload, "schedule.update"):
+        return False
+    allowed = await accessible_project_ids(session, user_id)
+    return allowed is None or projects <= allowed
+
+
+def _raise(exc: LevellingError) -> None:
+    raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": str(exc)}) from exc
+
+
+@levelling_router.post("/portfolio/leveling/preview", response_model=LevellingPreview)
+async def levelling_preview(
+    body: LevellingRequest,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    payload: UserPayload,
+    _perm: None = Depends(RequirePermission("resources.read")),
+) -> LevellingPreview:
+    """Compute a levelled plan without moving anything."""
+    if body.project_id is not None:
+        await verify_project_access(body.project_id, user_id, session)
+    data = await LevellingService(session).preview(_params(body))
+    projects = {uuid.UUID(p) for p in data["affected_project_ids"]}
+    data["can_apply"] = await _may_edit(session, user_id, payload, projects)
+    return LevellingPreview.model_validate(data)
+
+
+@levelling_router.get("/portfolio/leveling/scenarios", response_model=list[LevellingScenarioSummary])
+async def levelling_scenarios(
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("resources.read")),
+) -> list[LevellingScenarioSummary]:
+    rows = await LevellingService(session).list_scenarios()
+    return [LevellingScenarioSummary.model_validate(r) for r in rows]
+
+
+@levelling_router.post("/portfolio/leveling/scenarios", response_model=LevellingScenarioDetail, status_code=201)
+async def levelling_scenario_create(
+    body: LevellingScenarioCreate,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    payload: UserPayload,
+    _perm: None = Depends(RequirePermission("resources.update")),
+) -> LevellingScenarioDetail:
+    """Save the preview for these parameters under a name, to apply later."""
+    if body.project_id is not None:
+        await verify_project_access(body.project_id, user_id, session)
+    svc = LevellingService(session)
+    row = await svc.create_scenario(_params(body), body.name, user_id)
+    return await _detail(svc, row, session, user_id, payload, stale=False)
+
+
+async def _detail(
+    svc: LevellingService, row: Any, session: Any, user_id: str, payload: dict[str, Any], *, stale: bool | None = None
+) -> LevellingScenarioDetail:
+    is_stale = await svc.is_stale(row) if stale is None else stale
+    can = row.status in ("preview", "applied") and await _may_edit(
+        session, user_id, payload, svc.affected_projects(row)
+    )
+    base = LevellingScenarioSummary.model_validate(row).model_dump()
+    changes = row.changes or {}
+    return LevellingScenarioDetail(
+        **base,
+        stale=is_stale,
+        can_apply=can and not is_stale,
+        preview=LevellingPreview.model_validate(row.result),
+        changed_rows=len(changes.get("activities", [])) + len(changes.get("assignments", [])),
+    )
+
+
+@levelling_router.get("/portfolio/leveling/scenarios/{scenario_id}", response_model=LevellingScenarioDetail)
+async def levelling_scenario_get(
+    scenario_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    payload: UserPayload,
+    _perm: None = Depends(RequirePermission("resources.read")),
+) -> LevellingScenarioDetail:
+    """The saved preview and whether the plan has changed since (``stale``)."""
+    svc = LevellingService(session)
+    try:
+        row = await svc.get_scenario(scenario_id)
+    except LevellingError as exc:
+        _raise(exc)
+    return await _detail(svc, row, session, user_id, payload)
+
+
+async def _guard_edit(svc: LevellingService, scenario_id: uuid.UUID, session: Any, user_id: str, payload: dict) -> None:
+    try:
+        row = await svc.get_scenario(scenario_id)
+    except LevellingError as exc:
+        _raise(exc)
+    if not await _may_edit(session, user_id, payload, svc.affected_projects(row)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "forbidden", "message": "You cannot edit the schedules of every affected project."},
+        )
+
+
+@levelling_router.post("/portfolio/leveling/scenarios/{scenario_id}/apply", response_model=LevellingScenarioDetail)
+async def levelling_scenario_apply(
+    scenario_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    payload: UserPayload,
+    _perm: None = Depends(RequirePermission("schedule.update")),
+) -> LevellingScenarioDetail:
+    """Write the scenario's dates in one transaction. Refused with 409 ``stale`` when the plan changed."""
+    svc = LevellingService(session)
+    await _guard_edit(svc, scenario_id, session, user_id, payload)
+    try:
+        row = await svc.apply(scenario_id, user_id)
+    except LevellingError as exc:
+        _raise(exc)
+    return await _detail(svc, row, session, user_id, payload, stale=False)
+
+
+@levelling_router.post("/portfolio/leveling/scenarios/{scenario_id}/undo", response_model=LevellingScenarioDetail)
+async def levelling_scenario_undo(
+    scenario_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    payload: UserPayload,
+    _perm: None = Depends(RequirePermission("schedule.update")),
+) -> LevellingScenarioDetail:
+    """Restore the dates an applied scenario replaced, unless they were edited since."""
+    svc = LevellingService(session)
+    await _guard_edit(svc, scenario_id, session, user_id, payload)
+    try:
+        row = await svc.undo(scenario_id, user_id)
+    except LevellingError as exc:
+        _raise(exc)
+    return await _detail(svc, row, session, user_id, payload, stale=False)
+
+
+@levelling_router.delete("/portfolio/leveling/scenarios/{scenario_id}", status_code=204)
+async def levelling_scenario_delete(
+    scenario_id: uuid.UUID,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("resources.update")),
+) -> Response:
+    try:
+        await LevellingService(session).delete_scenario(scenario_id)
+    except LevellingError as exc:
+        _raise(exc)
+    return Response(status_code=204)

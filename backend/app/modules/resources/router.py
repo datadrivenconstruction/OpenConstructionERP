@@ -21,6 +21,7 @@ from app.dependencies import (
     accessible_project_ids,
     verify_project_access,
 )
+from app.modules.resources.levelling_router import levelling_router
 from app.modules.resources.resource_depth_router import resource_depth_router
 from app.modules.resources.schemas import (
     AssignmentActualHours,
@@ -76,6 +77,8 @@ def _get_service(session: SessionDep) -> ResourcesService:
 
 # T3.1 resource-depth endpoints (rates, curves, native units, histogram).
 router.include_router(resource_depth_router)
+# Finite-capacity levelling: preview, scenarios, apply, undo (#594 phase 3).
+router.include_router(levelling_router)
 
 
 # ── Resources ─────────────────────────────────────────────────────────────

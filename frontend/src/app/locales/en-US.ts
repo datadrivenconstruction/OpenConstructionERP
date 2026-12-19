@@ -1749,6 +1749,10 @@ const resource = {
     "design.panel.none.procurement": "No bid package holds this selection.",
     "design.quick.subtitle": "Type, floor area and storeys give a first model, a priced breakdown and a schedule. Nothing is saved.",
     "design.quick.kpi.programme": "Schedule",
+    "leveling_run.applied": "Leveled plan applied",
+    "leveling_run.confirm_title": "Apply the leveled plan?",
+    "leveling_run.col_new": "Leveled",
+    "leveling_run.rule_negative_capacity": "A resource declares a capacity below zero. Leveling counts it as zero.",
     // 4D logic review and schedule links
   }
 } as { translation: Record<string, string> };
