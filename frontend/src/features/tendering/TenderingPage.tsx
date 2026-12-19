@@ -166,9 +166,10 @@ interface LineItem {
   position_id?: string;
   description: string;
   unit: string;
-  quantity: number;
-  unit_rate: number;
-  total: number;
+  /** Decimal strings on the wire: never Number() them, add with shared/lib/exactDecimal. */
+  quantity: string;
+  unit_rate: string;
+  total: string;
 }
 
 interface TenderPackage {

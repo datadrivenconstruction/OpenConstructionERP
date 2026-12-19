@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import type { TFunction } from 'i18next';
 import { fmtList } from '@/shared/lib/formatters';
+import { isDecimalString } from '@/shared/lib/exactDecimal';
 import { isEmptyPosition, isSection } from '@/features/boq/api';
 
 /** What `POST /packages/{id}/apply-winner/` answers. */
@@ -95,7 +96,17 @@ export interface AwardPreview {
   unpriced: number;
 }
 
-const cents = (v: number | string | null | undefined): number => Math.round(Number(v ?? 0) * 100);
+/** A rate in whole cents, rounded half up from its exact decimal spelling; no float arithmetic. */
+const cents = (v: number | string | null | undefined): bigint => {
+  const text = v === null || v === undefined || v === '' ? '0' : String(v);
+  if (!isDecimalString(text)) return 0n;
+  const negative = text.startsWith('-');
+  const [whole, frac = ''] = text.replace('-', '').split('.');
+  const padded = `${frac}00`;
+  let value = BigInt(whole) * 100n + BigInt(padded.slice(0, 2));
+  if (padded.charCodeAt(2) >= 53) value += 1n;
+  return negative ? -value : value;
+};
 
 /**
  * A row the bidders were sent: not a section header and not a blank

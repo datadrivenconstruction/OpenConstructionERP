@@ -45,6 +45,14 @@ describe('awardRatesMessage', () => {
 });
 
 describe('awardPreview', () => {
+  it('compares rates exactly, beyond float precision', () => {
+    const preview = awardPreview(
+      [{ position_id: 'p1', unit_rate: '9007199254740993.03' }],
+      [{ position_id: 'p1', ordinal: '01', budget_rate: '9007199254740993.02' }],
+    );
+    expect(preview.changed).toBe(1);
+  });
+
   const rows = [
     { position_id: 'p1', ordinal: '01.010', budget_rate: 18.37 },
     { position_id: 'p2', ordinal: '01.020', budget_rate: '41.93' },
