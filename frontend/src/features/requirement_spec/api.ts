@@ -11,7 +11,7 @@
 // compare it with the router. Errors arrive as `detail = {code, message, ...}`
 // with the sentence already in the reader's language.
 
-import { ApiError, apiDelete, apiGet, apiPatch, apiPost, getErrorMessage } from '@/shared/lib/api';
+import { ApiError, apiDelete, apiGet, apiPatch, apiPost, fetchWithAuth, getErrorMessage } from '@/shared/lib/api';
 
 export type SourceKind = 'document' | 'model' | 'import' | 'manual';
 export type ElementScheme = 'element_key' | 'ifc' | 'any';
@@ -72,14 +72,64 @@ export interface Source {
   note: string;
 }
 
+export interface RejectedRow {
+  /** 1-based position in the rows sent. */
+  row: number;
+  problems: RowProblem[];
+}
+
+export type RowProblem = 'entity_missing' | 'attribute_missing' | 'operator_unknown' | 'value_missing' | 'too_long';
+
 export interface IngestResult {
-  state: Source;
+  /** Null only on a dry run of a source that was never read. */
+  state: Source | null;
   created: number;
   duplicates: number;
   skipped: number;
+  rejected: RejectedRow[];
   orphaned: string[];
   unchanged: boolean;
+  dry_run: boolean;
 }
+
+export interface XlsxSheet {
+  sheet: string;
+  sheets: string[];
+  header_row: number;
+  columns: string[];
+  rows: Record<string, string>[];
+  /** The sheet's own row number of each row, for pointing at a bad row. */
+  row_numbers: number[];
+  truncated: boolean;
+  source_hash: string;
+}
+
+export type ResolutionState = 'ambiguous' | 'suggested' | 'missing' | 'not_applicable';
+
+export interface ResolutionCandidate {
+  target_id: string;
+  article_id: string;
+  article_code: string;
+  article_title: string;
+  selector_kind: SelectorKind;
+  selector_ref: string;
+  link_source: LinkSource;
+  confidence: number | null;
+}
+
+export interface ResolutionItem {
+  requirement: RequirementRef;
+  state: ResolutionState;
+  candidates: ResolutionCandidate[];
+  note: string;
+}
+
+export interface ResolutionQueue {
+  items: ResolutionItem[];
+  counts: Record<ResolutionState | 'resolved', number>;
+}
+
+export type ResolutionAction = 'confirm' | 'not_applicable' | 'reopen';
 
 export interface ArticleSummary {
   id: string;
@@ -191,6 +241,9 @@ export interface IngestBody {
   source_ref: string;
   source_hash: string;
   rows: Record<string, string>[];
+  /** Replaces the profile's column map for this read: requirement field -> source column. */
+  columns?: Record<string, string>;
+  dry_run?: boolean;
 }
 
 export interface ArticleCreate {
@@ -224,6 +277,7 @@ export const reqSpecKeys = {
   verifications: (projectId: string, articleId: string) =>
     ['requirement-spec', projectId, 'verifications', articleId] as const,
   release: (projectId: string, releaseId: string) => ['requirement-spec', projectId, 'release', releaseId] as const,
+  resolution: (projectId: string) => ['requirement-spec', projectId, 'resolution'] as const,
 };
 
 /* ── Profiles and sources ────────────────────────────────────────────── */
@@ -249,6 +303,18 @@ export function listSources(projectId: string): Promise<{ items: Source[]; findi
 
 export function ingestSource(projectId: string, body: IngestBody): Promise<IngestResult> {
   return apiPost<IngestResult, IngestBody>(`/v1/requirement-spec/projects/${projectId}/sources/ingest`, body);
+}
+
+/** Read one sheet of an .xlsx into rows for the preview; the server stores nothing. */
+export async function parseXlsx(projectId: string, file: File, profileCode: string, sheet?: string): Promise<XlsxSheet> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('profile_code', profileCode);
+  if (sheet) form.append('sheet', sheet);
+  const res = await fetchWithAuth(`/api/v1/requirement-spec/projects/${projectId}/sources/parse-xlsx`, { method: 'POST', body: form });
+  const body: unknown = await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, res.statusText, body);
+  return body as XlsxSheet;
 }
 
 export function checkSource(
@@ -289,6 +355,23 @@ export function confirmTarget(projectId: string, targetId: string): Promise<Targ
 
 export function removeTarget(projectId: string, targetId: string): Promise<void> {
   return apiDelete(`/v1/requirement-spec/projects/${projectId}/targets/${targetId}`);
+}
+
+/* ── Element resolution ──────────────────────────────────────────────── */
+
+export function getResolution(projectId: string): Promise<ResolutionQueue> {
+  return apiGet<ResolutionQueue>(`/v1/requirement-spec/projects/${projectId}/resolution`);
+}
+
+export function resolveRequirement(
+  projectId: string,
+  requirementId: string,
+  body: { action: ResolutionAction; target_ids?: string[]; note?: string },
+): Promise<{ requirement_id: string; state: ResolutionState | 'resolved' }> {
+  return apiPost<{ requirement_id: string; state: ResolutionState | 'resolved' }, typeof body>(
+    `/v1/requirement-spec/projects/${projectId}/requirements/${requirementId}/resolution`,
+    body,
+  );
 }
 
 /* ── Releases and verification ───────────────────────────────────────── */

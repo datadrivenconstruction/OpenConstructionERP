@@ -77,6 +77,22 @@ class RequirementSpecRepository:
         )
         return {r.id: r for r in (await self.session.execute(stmt)).scalars()}
 
+    async def source_requirements(self, project_id: uuid.UUID) -> list[Requirement]:
+        """The requirements of the sets this project's sources were read into."""
+        sets = select(SourceState.requirement_set_id).where(
+            SourceState.project_id == project_id, SourceState.requirement_set_id.is_not(None)
+        )
+        stmt = (
+            select(Requirement)
+            .join(RequirementSet, RequirementSet.id == Requirement.requirement_set_id)
+            .where(RequirementSet.project_id == project_id, Requirement.requirement_set_id.in_(sets))
+        )
+        return list((await self.session.execute(stmt)).scalars())
+
+    async def requirement_targets(self, project_id: uuid.UUID, requirement_id: uuid.UUID) -> list[Target]:
+        stmt = select(Target).where(Target.project_id == project_id, Target.requirement_id == requirement_id)
+        return list((await self.session.execute(stmt)).scalars())
+
     async def requirement_set(self, project_id: uuid.UUID, set_id: uuid.UUID) -> RequirementSet | None:
         stmt = select(RequirementSet).where(RequirementSet.project_id == project_id, RequirementSet.id == set_id)
         return (await self.session.execute(stmt)).scalar_one_or_none()
