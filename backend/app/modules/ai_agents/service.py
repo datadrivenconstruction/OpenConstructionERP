@@ -494,6 +494,9 @@ class AgentService:
         auto = self._automation_dict(row)
         auto["triggers"] = normalise_triggers(triggers)
         await self.custom_repo.update_metadata(agent_id, auto)
+        from app.modules.ai_agents.events import subscribed_triggers
+
+        subscribed_triggers.invalidate()
         return await self.get_agent_metadata(agent_id, user_id)
 
     async def delete_schedule(self, agent_id: uuid.UUID, user_id: uuid.UUID) -> bool:
