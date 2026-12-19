@@ -66,6 +66,7 @@ function cascade(
   thresholdBases?: Map<Markup, number>,
   basesOut?: Map<Markup, number>,
   fixedShares?: Map<Markup, number>,
+  bandedTotals?: Map<Markup, [number, number]>,
 ): Array<[Markup, number]> {
   let running = 0;
   const out: Array<[Markup, number]> = [];
@@ -81,8 +82,11 @@ function cascade(
     const type = m.markup_type || 'percentage';
     if (type === 'percentage') amount = (base * (Number(m.percentage) || 0)) / 100;
     else if (type === 'fixed') amount = fixedShares?.get(m) ?? toNum(m.fixed_amount);
-    else if (type === 'banded') amount = bandedAmount(base, m.metadata);
-    else if (type === 'escalation') {
+    else if (type === 'banded') {
+      // Charged once on the line's whole base (premium, base); this bucket takes its pro-rata part.
+      const whole = bandedTotals?.get(m);
+      amount = whole === undefined ? bandedAmount(base, m.metadata) : whole[1] ? (whole[0] * base) / whole[1] : 0;
+    } else if (type === 'escalation') {
       const factor = toNum(m.escalation_factor ?? 0);
       amount = factor > 0 ? base * (factor - 1) : 0;
     }
@@ -168,19 +172,43 @@ export function scopedMarkupAmounts(markups: Markup[], directCost: number, scope
     }
   }
 
-  const earned = new Map<Markup, number>();
+  const sharesBy = new Map<string, Map<Markup, number>>();
   for (const [key, bucket] of buckets) {
-    const stack = stacks.get(key)!;
     const shares = new Map<Markup, number>();
-    for (const m of stack) {
+    for (const m of stacks.get(key)!) {
       const under = costUnder.get(m);
       if (under === undefined) continue;
       const lump = toNum(m.fixed_amount);
       shares.set(m, under !== 0 ? (lump * bucket.cost) / under : firstBucket.get(m) === key ? lump : 0);
     }
-    for (const [m, amount] of cascade(bucket.cost, stack, bucket.inclusive, billBases, undefined, shares)) {
-      earned.set(m, (earned.get(m) ?? 0) + amount);
+    sharesBy.set(key, shares);
+  }
+
+  // A banded line applies its rate card once, to its whole base (bill or section), not per bucket.
+  // Each pass fixes the base of the next banded line in the stack, so it settles in n + 1.
+  const banded = new Set<Markup>();
+  for (const stack of stacks.values()) for (const m of stack) if (isActive(m) && m.markup_type === 'banded') banded.add(m);
+  let bandedTotals = new Map<Markup, [number, number]>();
+  let earned = new Map<Markup, number>();
+  for (let pass = 0; pass < banded.size + 2; pass++) {
+    earned = new Map<Markup, number>();
+    const baseSum = new Map<Markup, number>();
+    for (const [key, bucket] of buckets) {
+      const bases = new Map<Markup, number>();
+      const stack = stacks.get(key)!;
+      const shares = sharesBy.get(key);
+      for (const [m, amount] of cascade(bucket.cost, stack, bucket.inclusive, billBases, bases, shares, bandedTotals)) {
+        earned.set(m, (earned.get(m) ?? 0) + amount);
+      }
+      for (const m of banded) if (bases.has(m)) baseSum.set(m, (baseSum.get(m) ?? 0) + bases.get(m)!);
     }
+    const settled = new Map<Markup, [number, number]>();
+    for (const [m, base] of baseSum) settled.set(m, [bandedAmount(base, m.metadata), base]);
+    const same =
+      settled.size === bandedTotals.size &&
+      [...settled].every(([m, [a, b]]) => bandedTotals.get(m)?.[0] === a && bandedTotals.get(m)?.[1] === b);
+    if (same) break;
+    bandedTotals = settled;
   }
   return new Map(markups.map((m) => [m.id, earned.get(m) ?? 0]));
 }
