@@ -3194,5 +3194,16 @@
     "award_package_status": "بسته در وضعیت {status} را نمی‌توان واگذار کرد",
     "award_bid_status": "پیشنهاد در وضعیت {status} را نمی‌توان پذیرفت",
     "upload_lost": "فایل آپلودشده از بین رفت. لطفاً فایل را دوباره ارسال کنید."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "کد مشخصات '{code}' از قبل وجود دارد",
+      "procured_no_delete": "مشخصاتی که سفارش داده شده قابل حذف نیست",
+      "positions_not_in_project": "برخی از ردیف‌ها به این پروژه تعلق ندارند",
+      "already_candidate": "این کالا از قبل نامزد است",
+      "reject_approved_candidate": "پیش از رد این نامزد، نامزد دیگری را تأیید کنید",
+      "attachment_not_of_item": "پیوست به این کالا تعلق ندارد",
+      "procure_needs_approval": "فقط مشخصات تأییدشده را می‌توان سفارش‌داده‌شده علامت زد"
+    }
   }
 }

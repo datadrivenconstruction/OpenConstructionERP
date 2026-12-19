@@ -3194,5 +3194,16 @@
     "award_package_status": "Staatuses {status} paketti ei saa välja anda",
     "award_bid_status": "Staatuses {status} pakkumust ei saa välja anda",
     "upload_lost": "Üleslaadimine kadus. Palun saatke fail uuesti."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Spetsifikatsiooni kood '{code}' on juba olemas",
+      "procured_no_delete": "Tellitud spetsifikatsiooni ei saa kustutada",
+      "positions_not_in_project": "Mõned positsioonid ei kuulu sellesse projekti",
+      "already_candidate": "See toode on juba kandidaat",
+      "reject_approved_candidate": "Kinnitage enne selle tagasilükkamist mõni teine kandidaat",
+      "attachment_not_of_item": "Manus ei kuulu selle toote juurde",
+      "procure_needs_approval": "Tellituks saab märkida ainult kinnitatud spetsifikatsiooni"
+    }
   }
 }

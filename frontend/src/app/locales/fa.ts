@@ -73390,6 +73390,7 @@ const resource = {
     "document_agent.subtitle": "قرارداد، مشخصات فنی و RFI را دقیق بخوانید. هر بند، هشدار و پاسخ، صفحه و بندی را که از آن آمده نقل می‌کند.",
     "modules.catalog.agent_rules": "قواعد عامل‌ها",
     "modules.catalog.requirement_spec": "مشخصات نیازمندی‌ها",
+    "modules.catalog.product_specs": "مشخصات محصولات",
     "data_paths.entity.agent_rule": "قاعدهٔ عامل",
     "data_paths.entity.agent_rule_run": "اجرای قاعدهٔ عامل",
     "data_paths.entity.product_spec": "مشخصات محصول",

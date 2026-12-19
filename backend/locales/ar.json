@@ -3196,5 +3196,16 @@
     "award_package_status": "لا يمكن ترسية حزمة في الحالة {status}",
     "award_bid_status": "لا يمكن ترسية عرض في الحالة {status}",
     "upload_lost": "فُقد الملف المرفوع. يرجى إرسال الملف مرة أخرى."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "رمز المواصفة '{code}' موجود بالفعل",
+      "procured_no_delete": "لا يمكن حذف مواصفة تم طلبها",
+      "positions_not_in_project": "بعض البنود لا تنتمي إلى هذا المشروع",
+      "already_candidate": "هذا الصنف مرشح بالفعل",
+      "reject_approved_candidate": "اعتمد مرشحًا آخر قبل رفض هذا المرشح",
+      "attachment_not_of_item": "المرفق لا ينتمي إلى هذا الصنف",
+      "procure_needs_approval": "لا يمكن وضع علامة \"تم الطلب\" إلا على مواصفة معتمدة"
+    }
   }
 }

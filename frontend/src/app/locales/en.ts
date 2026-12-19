@@ -67733,6 +67733,7 @@ const resource = {
     "document_agent.subtitle": "Read a contract, specification or RFI closely. Every clause, flag and answer quotes the page and paragraph it comes from.",
     "modules.catalog.agent_rules": "Agent Rules",
     "modules.catalog.requirement_spec": "Requirement specification",
+    "modules.catalog.product_specs": "Product Specs",
     "data_paths.entity.agent_rule": "Agent rule",
     "data_paths.entity.agent_rule_run": "Agent rule run",
     "data_paths.entity.product_spec": "Product spec",

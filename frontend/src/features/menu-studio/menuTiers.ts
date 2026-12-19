@@ -94,6 +94,7 @@ export const MENU_ROW_TIERS: readonly MenuRowTier[] = [
   { route: '/tenders', module: 'tendering', tier: 'essentials' },
   { route: '/bid-management', module: 'bid_management', tier: 'common' },
   { route: '/quotes', module: 'quote_capture', tier: 'advanced' },
+  { route: '/product-specs', module: 'product_specs', tier: 'advanced' },
   { route: '/supplier-catalogs', module: 'supplier_catalogs', tier: 'common' },
   { route: '/estimate-basis', module: 'estimate_basis', tier: 'advanced' },
   { route: '/preliminaries', module: 'preliminaries', tier: 'advanced' },

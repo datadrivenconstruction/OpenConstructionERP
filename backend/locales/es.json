@@ -3174,5 +3174,16 @@
     "award_package_status": "No se puede adjudicar un paquete en estado {status}",
     "award_bid_status": "No se puede adjudicar una oferta en estado {status}",
     "upload_lost": "Se perdió la carga. Vuelva a enviar el archivo."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "El código de especificación '{code}' ya existe",
+      "procured_no_delete": "No se puede eliminar una especificación pedida",
+      "positions_not_in_project": "Algunas partidas no pertenecen a este proyecto",
+      "already_candidate": "Este artículo ya es un candidato",
+      "reject_approved_candidate": "Apruebe otro candidato antes de rechazar este",
+      "attachment_not_of_item": "El adjunto no pertenece a este artículo",
+      "procure_needs_approval": "Solo una especificación aprobada puede marcarse como pedida"
+    }
   }
 }

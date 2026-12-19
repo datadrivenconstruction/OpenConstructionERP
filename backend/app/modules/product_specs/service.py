@@ -18,6 +18,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import t
 from app.core.unit_conversion import strict_unit_factor
 from app.core.validation.engine import validation_engine
 from app.modules.allowances.models import Allowance, AllowanceDrawdown
@@ -132,7 +133,7 @@ class ProductSpecService:
 
     async def create_spec(self, data: ProductSpecCreate, user_id: str | None) -> ProductSpec:
         if await self.repo.get_by_code(data.project_id, data.code):
-            raise HTTPException(status.HTTP_409_CONFLICT, detail=f"Spec code '{data.code}' already exists")
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=t("product_specs.errors.code_exists", code=data.code))
         currency = (data.currency or "").upper()
         if not currency:
             # A spec made from a BOQ position prices in the project's currency, never a blank one.
@@ -224,14 +225,14 @@ class ProductSpecService:
     async def delete_spec(self, spec_id: uuid.UUID) -> None:
         spec = await self.get_spec(spec_id)
         if spec.status == "procured":
-            raise HTTPException(status.HTTP_409_CONFLICT, detail="A procured spec cannot be deleted")
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=t("product_specs.errors.procured_no_delete"))
         await self.session.delete(spec)
         await self.session.flush()
 
     async def link_positions(self, spec: ProductSpec, position_ids: list[uuid.UUID]) -> ProductSpec:
         found = await self.repo.positions_in_project(spec.project_id, position_ids)
         if len({p.id for p in found}) != len(set(position_ids)):
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Some positions are not in this project")
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=t("product_specs.errors.positions_not_in_project"))
         foreign = sorted({p.unit or "" for p in found if exact_unit_factor(p.unit, spec.unit) is None})
         if foreign:
             raise HTTPException(
@@ -265,7 +266,7 @@ class ProductSpecService:
         spec = await self.get_spec(spec_id)
         # Ordered specs still take candidates: a substitution is proposed this way.
         if any(c.catalog_item_id == data.catalog_item_id for c in spec.candidates):
-            raise HTTPException(status.HTTP_409_CONFLICT, detail="This item is already a candidate")
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=t("product_specs.errors.already_candidate"))
         item = await self.repo.get_catalog_item(data.catalog_item_id)
         if item is None:
             raise _not_found("Catalog item")
@@ -300,7 +301,7 @@ class ProductSpecService:
         spec = await self.get_spec(spec_id)
         cand = self._candidate(spec, candidate_id)
         if spec.approved_candidate_id == cand.id:
-            raise HTTPException(status.HTTP_409_CONFLICT, detail="Approve another candidate before rejecting this one")
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=t("product_specs.errors.reject_approved_candidate"))
         cand.decision, cand.decision_reason, cand.decided_by, cand.decided_at = "rejected", reason, user_id, _now()
         await self.session.flush()
         return spec
@@ -313,7 +314,9 @@ class ProductSpecService:
         if data.attachment_id is not None:
             attachment = await self.repo.get_attachment(data.attachment_id)
             if attachment is None or attachment.catalog_item_id != cand.catalog_item_id:
-                raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Attachment does not belong to this item")
+                raise HTTPException(
+                    status.HTTP_400_BAD_REQUEST, detail=t("product_specs.errors.attachment_not_of_item")
+                )
         cand.evidence.append(
             ProductSpecEvidence(
                 candidate_id=cand.id,
@@ -632,7 +635,7 @@ class ProductSpecService:
     async def mark_procured(self, spec_id: uuid.UUID, user_id: str) -> ProductSpec:
         spec = await self.get_spec(spec_id)
         if spec.status != "approved":
-            raise HTTPException(status.HTTP_409_CONFLICT, detail="Only an approved spec can be marked procured")
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=t("product_specs.errors.procure_needs_approval"))
         if spec.client_approval == "required":
             raise _conflict("client_approval_pending", "Record the client's approval before ordering this product.")
         spec.status = "procured"
