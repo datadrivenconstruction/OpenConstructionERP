@@ -5,7 +5,7 @@
 New table only, additive. Inspector-guarded.
 
 Revision ID: vres04_levelling_scenario
-Revises: vai13
+Revises: v3330_product_specs
 Create Date: 2026-12-19
 """
 
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vres04_levelling_scenario"
-down_revision: str | Sequence[str] | None = "vai13"
+down_revision: str | Sequence[str] | None = "v3330_product_specs"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
