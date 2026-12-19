@@ -197,4 +197,22 @@ describe('ScheduleInterchangePanel', () => {
       await screen.findByText(/Calendar 2 was approximated\./i),
     ).toBeInTheDocument();
   });
+
+  it('a file that is not a JSON object shows the translated message, not the parser text', async () => {
+    const { useToastStore } = await import('@/stores/useToastStore');
+    const addToast = vi.fn();
+    useToastStore.setState({ addToast });
+    renderPanel();
+
+    const input = document.getElementById('interchange-file') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['[1, 2]'], 'plan.json', { type: 'application/json' })] } });
+    await waitFor(() => expect(addToast).toHaveBeenCalled());
+    fireEvent.change(input, { target: { files: [new File(['{not json'], 'bad.json', { type: 'application/json' })] } });
+    await waitFor(() => expect(addToast).toHaveBeenCalledTimes(2));
+
+    for (const [toast] of addToast.mock.calls) {
+      expect(toast.type).toBe('error');
+      expect(toast.message).toBe('The selected file is not valid interchange JSON.');
+    }
+  });
 });
