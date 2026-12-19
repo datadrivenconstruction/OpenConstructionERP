@@ -5,9 +5,8 @@
  * sits in and the row it belongs to, so "Length 2" is not just "edit text".
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { usePreferencesStore } from '@/stores/usePreferencesStore';
 
 interface SentLine {
   formula: string;
