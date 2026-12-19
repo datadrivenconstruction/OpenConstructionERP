@@ -3154,6 +3154,8 @@
     "urgent_no_due": "La segnalazione urgente '{title}' non ha una scadenza"
   },
   "api_errors": {
+    "po_number_locked": "L'ordine {number} è in stato {status}; il suo numero si può cambiare solo finché è in bozza.",
+    "po_number_taken": "Il numero d'ordine '{number}' esiste già in questo progetto.",
     "position_not_found": "Voce non trovata",
     "trade_template_unknown": "Modello di lavorazione sconosciuto",
     "layout_not_found": "Layout non trovato",

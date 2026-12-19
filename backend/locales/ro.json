@@ -3183,6 +3183,8 @@
     "urgent_no_due": "Problema urgentă '{title}' nu are termen"
   },
   "api_errors": {
+    "po_number_locked": "Comanda {number} are starea {status}; numărul ei poate fi schimbat doar cât timp este ciornă.",
+    "po_number_taken": "Numărul de comandă '{number}' există deja în acest proiect.",
     "position_not_found": "Poziția nu a fost găsită",
     "trade_template_unknown": "Șablon de lucrare necunoscut",
     "layout_not_found": "Layoutul nu a fost găsit",

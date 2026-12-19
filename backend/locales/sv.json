@@ -3182,6 +3182,8 @@
     "urgent_no_due": "Det brådskande ärendet '{title}' saknar förfallodatum"
   },
   "api_errors": {
+    "po_number_locked": "Beställning {number} har status {status}; numret kan bara ändras medan den är ett utkast.",
+    "po_number_taken": "Beställningsnummer '{number}' finns redan i det här projektet.",
     "position_not_found": "Posten hittades inte",
     "trade_template_unknown": "Okänd branschmall",
     "layout_not_found": "Layouten hittades inte",

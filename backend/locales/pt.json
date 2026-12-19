@@ -3162,6 +3162,8 @@
     "urgent_no_due": "A ocorrência urgente '{title}' não tem prazo"
   },
   "api_errors": {
+    "po_number_locked": "A encomenda {number} está no estado {status}; o seu número só pode ser alterado enquanto for um rascunho.",
+    "po_number_taken": "O número de encomenda '{number}' já existe neste projeto.",
     "position_not_found": "Posição não encontrada",
     "trade_template_unknown": "Modelo de especialidade desconhecido",
     "layout_not_found": "Layout não encontrado",

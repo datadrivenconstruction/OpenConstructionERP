@@ -3159,6 +3159,8 @@
     "urgent_no_due": "Le problème urgent '{title}' n'a pas d'échéance"
   },
   "api_errors": {
+    "po_number_locked": "La commande {number} est au statut {status} ; son numéro ne peut être modifié que tant qu'elle est un brouillon.",
+    "po_number_taken": "Le numéro de commande '{number}' existe déjà dans ce projet.",
     "position_not_found": "Poste introuvable",
     "trade_template_unknown": "Modèle de corps d'état inconnu",
     "layout_not_found": "Mise en page introuvable",
