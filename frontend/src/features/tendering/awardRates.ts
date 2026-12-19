@@ -103,7 +103,7 @@ const cents = (v: number | string | null | undefined): bigint => {
   const negative = text.startsWith('-');
   const [whole, frac = ''] = text.replace('-', '').split('.');
   const padded = `${frac}00`;
-  let value = BigInt(whole) * 100n + BigInt(padded.slice(0, 2));
+  let value = BigInt(whole || '0') * 100n + BigInt(padded.slice(0, 2));
   if (padded.charCodeAt(2) >= 53) value += 1n;
   return negative ? -value : value;
 };
