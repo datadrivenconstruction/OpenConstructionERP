@@ -75,7 +75,7 @@ from app.modules.rfi.schemas import (
     RFIVariationResponse,
     StartApprovalRequest,
 )
-from app.modules.rfi.service import RFIService
+from app.modules.rfi.service import RFIService, is_past_due
 
 router = APIRouter(tags=["rfi"])
 
@@ -152,13 +152,7 @@ def _compute_rfi_fields(item: object) -> tuple[bool, int]:
     status = getattr(item, "status", "")
     response_due_date = getattr(item, "response_due_date", None)
     if status in ("draft", "open") and response_due_date:
-        try:
-            due = datetime.fromisoformat(str(response_due_date))
-            if due.tzinfo is None:
-                due = due.replace(tzinfo=UTC)
-            is_overdue = now > due
-        except (ValueError, TypeError):
-            is_overdue = False
+        is_overdue = is_past_due(response_due_date, now)
 
     return is_overdue, days_open
 

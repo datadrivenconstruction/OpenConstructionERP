@@ -426,13 +426,17 @@ class NCRService:
                     ),
                 )
 
+        # Closing needs the corrective action, the close rule set and the cost
+        # hand-off to variations, all of which live in close_ncr; a status
+        # patch would skip them.
+        if new_status == "closed" and new_status != prior_status:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Close an NCR with the close action, not by editing the status.",
+            )
+
         if not fields:
             return ncr
-
-        # Closing through a status patch is a verification too: the caller is the verifier.
-        if new_status == "closed" and user_id and not ncr.verified_by:
-            fields["verified_by"] = user_id
-            fields["verified_at"] = datetime.now(UTC)
 
         prior = self._state_of(ncr)
         state = {**prior, **{k: v for k, v in fields.items() if k in prior}}
@@ -450,7 +454,7 @@ class NCRService:
 
                 await log_activity(
                     self.session,
-                    actor_id=None,
+                    actor_id=user_id,
                     entity_type="ncr",
                     entity_id=str(ncr_id),
                     action="status_changed",
@@ -531,7 +535,7 @@ class NCRService:
 
             await log_activity(
                 self.session,
-                actor_id=None,
+                actor_id=verified_by,
                 entity_type="ncr",
                 entity_id=str(ncr_id),
                 action="status_changed",

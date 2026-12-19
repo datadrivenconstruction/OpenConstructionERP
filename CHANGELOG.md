@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- RFIs can no longer be closed or marked answered by editing the status alone, and an RFI due today is no longer shown as overdue until the next day.
+- NCRs can no longer be closed by a status edit, which skipped the corrective-action check and the cost hand-off; their audit rows now name the user.
+- Submittals are submitted only through the submit action, so revision, submitted date and reviewer hand-off are always set.
+- Opening the same day's site diary from two devices at once returns a clear conflict instead of an error.
+- Field reports list loads every page instead of stopping at the first 100, and new inspections and the diary agent default to the local calendar day.
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.

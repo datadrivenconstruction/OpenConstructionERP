@@ -278,3 +278,20 @@ async def test_close_already_closed_ncr() -> None:
         await svc.close_ncr(ncr.id)
     assert exc_info.value.status_code == 400
     assert "already closed" in exc_info.value.detail
+
+
+@pytest.mark.asyncio
+async def test_patching_a_verified_ncr_to_closed_is_refused() -> None:
+    """A status patch would skip the corrective-action check and the cost hand-off."""
+    svc = _make_service()
+    with patch("app.modules.ncr.service.event_bus.publish", new_callable=AsyncMock):
+        ncr = await svc.create_ncr(_create_data(), user_id="u1")
+    svc.repo.rows[ncr.id].status = "verification"
+    svc.repo.rows[ncr.id].corrective_action = None
+
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc_info:
+        await svc.update_ncr(ncr.id, NCRUpdate(status="closed"), user_id="u1")
+    assert exc_info.value.status_code == 400
+    assert svc.repo.rows[ncr.id].status == "verification"

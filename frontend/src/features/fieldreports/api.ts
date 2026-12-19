@@ -132,6 +132,9 @@ export interface UpdateFieldReportPayload {
 
 /* ── API Functions ─────────────────────────────────────────────────────── */
 
+const REPORTS_PAGE_SIZE = 100;
+const REPORTS_MAX_PAGES = 50;
+
 export async function fetchFieldReports(
   projectId: string,
   filters?: {
@@ -147,10 +150,21 @@ export async function fetchFieldReports(
   if (filters?.date_to) params.set('date_to', filters.date_to);
   if (filters?.status) params.set('status', filters.status);
   if (filters?.type) params.set('type', filters.type);
-  const res = await apiGet<FieldReport[] | { items: FieldReport[] }>(
-    `/v1/fieldreports/reports/?${params.toString()}`,
-  );
-  return Array.isArray(res) ? res : res.items ?? [];
+  // The route returns a bare list capped at 100 per call (50 by default), so a
+  // project with a few months of daily reports would silently lose the older
+  // ones. Walk the pages until a short one comes back.
+  params.set('limit', String(REPORTS_PAGE_SIZE));
+  const all: FieldReport[] = [];
+  for (let page = 0; page < REPORTS_MAX_PAGES; page += 1) {
+    params.set('offset', String(page * REPORTS_PAGE_SIZE));
+    const res = await apiGet<FieldReport[] | { items: FieldReport[] }>(
+      `/v1/fieldreports/reports/?${params.toString()}`,
+    );
+    const rows = Array.isArray(res) ? res : res.items ?? [];
+    all.push(...rows);
+    if (rows.length < REPORTS_PAGE_SIZE) break;
+  }
+  return all;
 }
 
 export async function fetchFieldReport(id: string): Promise<FieldReport> {

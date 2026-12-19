@@ -350,6 +350,13 @@ class SubmittalService:
             # gated handlers - a plain editor with ``submittals.update``
             # would otherwise be able to PATCH ``status=approved`` and
             # bypass the MANAGER gate on ``/approve`` + the rate limiter.
+            # A bare status patch would skip the revision number, the submitted
+            # date, the ball-in-court hand-off and the audit row.
+            if new_status == "submitted":
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Submit a submittal with the submit action, not by editing the status.",
+                )
             if new_status not in _PATCH_ALLOWED_STATUSES:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
