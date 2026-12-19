@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Cost items: a blank or space-padded code or unit is refused (padded codes no longer sit beside the trimmed one), an absurd rate such as 1e400 is refused, and a PATCH with an explicit null for a required field answers 422 instead of a database error.
 - Cost import: a unit, year or trailing dot after a rate (`12,5 €/m2`, `1 234,56 руб.`) no longer adds digits to it or multiplies it by 100.
+- Cost import: rows with no unit are reported (`missing_unit` warning) instead of silently becoming pcs, and a rate in accounting parentheses such as `(1,234.50)` is read as negative and refused with a row error.
+- Cost items: a catalogue item cannot be moved by PATCH into another region than its catalogue's.
+- Takeoff: a drawing note such as `1,5 m` is read as 1.5 m, and an inch-only quantity names inches as its source unit.
 - PDF takeoff: an AI proposal nobody accepted can no longer be linked to a bill line or pushed into its quantity.
 - PDF takeoff scale: decimal feet (`12.5'`), fraction-only inches (`3/4"`), `5 ft 6 in` and `1,250 mm` are read correctly in dimension text and the calibration field; `RFT` stays running feet instead of being relabelled as metres.
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
