@@ -3191,7 +3191,14 @@
     "award_package_no_boq": "Gói thầu không có BOQ liên kết để ghi lại đơn giá",
     "award_package_status": "Gói thầu ở trạng thái {status} không thể trao thầu",
     "award_bid_status": "Hồ sơ dự thầu ở trạng thái {status} không thể trao thầu",
-    "upload_lost": "Tệp đã tải lên bị mất. Vui lòng gửi lại tệp."
+    "upload_lost": "Tệp đã tải lên bị mất. Vui lòng gửi lại tệp.",
+    "rfi_answer_via_respond": "Dùng thao tác Trả lời để trả lời yêu cầu thông tin (RFI).",
+    "rfi_close_needs_response": "Không thể đóng yêu cầu thông tin (RFI) khi chưa có phản hồi chính thức.",
+    "rfi_close_bad_status": "Không thể đóng yêu cầu thông tin (RFI) có trạng thái '{status}'.",
+    "ncr_close_via_action": "Hãy đóng báo cáo không phù hợp (NCR) bằng thao tác Đóng, không phải bằng cách sửa trạng thái.",
+    "submittal_submit_via_action": "Hãy gửi hồ sơ bằng thao tác Gửi, không phải bằng cách sửa trạng thái.",
+    "diary_already_exists": "Nhật ký công trường của dự án {project_id} ngày {diary_date} đã tồn tại.",
+    "punch_reopen_reason_required": "Hãy nêu lý do mở lại mục này."
   },
   "product_specs": {
     "errors": {

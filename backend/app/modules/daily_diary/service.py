@@ -32,7 +32,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, t
 from app.core.validation.messages import translate
 from app.modules.daily_diary.models import (
     DailyDiary,
@@ -584,7 +584,7 @@ class DailyDiaryService:
             await self.session.rollback()
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=(f"Daily diary for project {data.project_id} on {data.diary_date} already exists"),
+                detail=t("api_errors.diary_already_exists", project_id=data.project_id, diary_date=data.diary_date),
             ) from exc
         logger.info(
             "Daily diary created: %s for project %s on %s by %s",

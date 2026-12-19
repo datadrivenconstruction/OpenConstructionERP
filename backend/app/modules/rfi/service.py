@@ -25,6 +25,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus, publish_after_commit
+from app.core.i18n import t
 from app.core.json_merge import merge_metadata
 from app.modules.issues.linkage import resolve_file_version_id
 from app.modules.rfi.models import RFI
@@ -440,12 +441,12 @@ class RFIService:
         if new_status == "answered" and rfi.status != "answered":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Use the respond action to answer an RFI",
+                detail=t("api_errors.rfi_answer_via_respond"),
             )
         if new_status == "closed" and not rfi.official_response:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Cannot close an RFI without an official response",
+                detail=t("api_errors.rfi_close_needs_response"),
             )
 
         # When status transitions to 'open' and no response_due_date is set,
@@ -720,12 +721,12 @@ class RFIService:
         if rfi.status in ("draft", "void"):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Cannot close an RFI with status '{rfi.status}'",
+                detail=t("api_errors.rfi_close_bad_status", status=rfi.status),
             )
         if not rfi.official_response:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Cannot close an RFI without an official response",
+                detail=t("api_errors.rfi_close_needs_response"),
             )
 
         project_id_s = str(rfi.project_id)

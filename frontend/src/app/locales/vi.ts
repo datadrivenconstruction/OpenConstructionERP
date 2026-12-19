@@ -46157,6 +46157,7 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "Lịch",
     "fieldreports.schedule_progress_search": "Tìm hạng mục để thêm",
     "fieldreports.schedule_progress_no_match": "Không có hạng mục nào để thêm.",
+    "fieldreports.report_not_found": "Không tìm thấy báo cáo. Có thể báo cáo đã bị xóa.",
     "correspondence.insights.title": "Thông tin chi tiết về thư tín",
     "correspondence.insights.ds_correspondence": "Sổ đăng ký thư tín",
     "correspondence.insights.f_subject": "Chủ đề",

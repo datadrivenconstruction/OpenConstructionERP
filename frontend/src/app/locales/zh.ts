@@ -46339,6 +46339,7 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "进度计划",
     "fieldreports.schedule_progress_search": "搜索要添加的工序",
     "fieldreports.schedule_progress_no_match": "没有可添加的工序。",
+    "fieldreports.report_not_found": "找不到该报告,可能已被删除。",
     "correspondence.insights.title": "往来函件洞察",
     "correspondence.insights.ds_correspondence": "往来函件登记册",
     "correspondence.insights.f_subject": "主题",

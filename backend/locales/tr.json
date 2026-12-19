@@ -3155,7 +3155,14 @@
     "award_package_no_boq": "Paketin fiyatların geri yazılacağı bağlı bir metraj cetveli (BOQ) yok",
     "award_package_status": "{status} durumundaki bir paket ihale edilemez",
     "award_bid_status": "{status} durumundaki bir teklif kabul edilemez",
-    "upload_lost": "Yüklenen dosya kayboldu. Lütfen dosyayı yeniden gönderin."
+    "upload_lost": "Yüklenen dosya kayboldu. Lütfen dosyayı yeniden gönderin.",
+    "rfi_answer_via_respond": "Bir bilgi talebini (RFI) yanıtlamak için Yanıtla eylemini kullanın.",
+    "rfi_close_needs_response": "Resmi bir yanıt olmadan bilgi talebi (RFI) kapatılamaz.",
+    "rfi_close_bad_status": "Durumu '{status}' olan bilgi talebi (RFI) kapatılamaz.",
+    "ncr_close_via_action": "Uygunsuzluk raporunu (NCR) durumu düzenleyerek değil, Kapat eylemiyle kapatın.",
+    "submittal_submit_via_action": "Bir sunumu durumu düzenleyerek değil, Gönder eylemiyle gönderin.",
+    "diary_already_exists": "{project_id} projesinin {diary_date} tarihli günlüğü zaten var.",
+    "punch_reopen_reason_required": "Bu öğenin neden yeniden açıldığını belirtin."
   },
   "product_specs": {
     "errors": {

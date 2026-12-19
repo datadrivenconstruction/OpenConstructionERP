@@ -46846,6 +46846,7 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "İş programı",
     "fieldreports.schedule_progress_search": "Eklenecek faaliyetleri ara",
     "fieldreports.schedule_progress_no_match": "Eklenecek faaliyet yok.",
+    "fieldreports.report_not_found": "Rapor bulunamadı. Silinmiş olabilir.",
     "correspondence.insights.title": "Yazışma içgörüleri",
     "correspondence.insights.ds_correspondence": "Yazışma kaydı",
     "correspondence.insights.f_subject": "Konu",

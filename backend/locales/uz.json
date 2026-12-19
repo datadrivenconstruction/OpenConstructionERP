@@ -3193,7 +3193,14 @@
     "award_package_no_boq": "Paketga narxlarni qaytarib yozish uchun bog'langan BOQ yo'q",
     "award_package_status": "{status} holatidagi paketni berib bo'lmaydi",
     "award_bid_status": "{status} holatidagi taklifni berib bo'lmaydi",
-    "upload_lost": "Yuklangan fayl yo'qolgan. Iltimos, faylni qayta yuboring."
+    "upload_lost": "Yuklangan fayl yo'qolgan. Iltimos, faylni qayta yuboring.",
+    "rfi_answer_via_respond": "Axborot so'rovi (RFI)ga javob berish uchun «Javob berish» amalidan foydalaning.",
+    "rfi_close_needs_response": "Rasmiy javobsiz axborot so'rovi (RFI)ni yopib bo'lmaydi.",
+    "rfi_close_bad_status": "Holati '{status}' bo'lgan axborot so'rovi (RFI)ni yopib bo'lmaydi.",
+    "ncr_close_via_action": "Nomuvofiqlik dalolatnomasi (NCR)ni holatni tahrirlash bilan emas, «Yopish» amali bilan yoping.",
+    "submittal_submit_via_action": "Hujjatni holatni tahrirlash bilan emas, «Yuborish» amali bilan yuboring.",
+    "diary_already_exists": "{project_id} loyihasining {diary_date} sanasidagi kundaligi allaqachon mavjud.",
+    "punch_reopen_reason_required": "Bu band nima uchun qayta ochilayotganini yozing."
   },
   "product_specs": {
     "errors": {

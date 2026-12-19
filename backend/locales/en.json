@@ -3212,7 +3212,14 @@
     "award_package_no_boq": "The package has no linked BOQ to write the prices back to",
     "award_package_status": "A package in status {status} cannot be awarded",
     "award_bid_status": "A bid in status {status} cannot be awarded",
-    "upload_lost": "The upload was lost. Please send the file again."
+    "upload_lost": "The upload was lost. Please send the file again.",
+    "rfi_answer_via_respond": "Use the respond action to answer an RFI.",
+    "rfi_close_needs_response": "Cannot close an RFI without an official response.",
+    "rfi_close_bad_status": "Cannot close an RFI with status '{status}'.",
+    "ncr_close_via_action": "Close an NCR with the close action, not by editing the status.",
+    "submittal_submit_via_action": "Submit a submittal with the submit action, not by editing the status.",
+    "diary_already_exists": "Daily diary for project {project_id} on {diary_date} already exists.",
+    "punch_reopen_reason_required": "Say why this item is being reopened."
   },
   "product_specs": {
     "errors": {

@@ -3193,7 +3193,14 @@
     "award_package_no_boq": "A csomaghoz nincs kapcsolt költségvetés (BOQ), amelybe az árakat vissza lehetne írni",
     "award_package_status": "A {status} állapotú csomag nem ítélhető oda",
     "award_bid_status": "A {status} állapotú ajánlat nem ítélhető oda",
-    "upload_lost": "A feltöltés elveszett. Kérjük, küldje el újra a fájlt."
+    "upload_lost": "A feltöltés elveszett. Kérjük, küldje el újra a fájlt.",
+    "rfi_answer_via_respond": "Az információkérésre (RFI) a Válasz művelettel válaszoljon.",
+    "rfi_close_needs_response": "Az információkérés (RFI) hivatalos válasz nélkül nem zárható le.",
+    "rfi_close_bad_status": "A(z) '{status}' állapotú információkérés (RFI) nem zárható le.",
+    "ncr_close_via_action": "Az eltérési jelentést (NCR) a Lezárás művelettel zárja le, ne az állapot szerkesztésével.",
+    "submittal_submit_via_action": "A beadványt a Beküldés művelettel küldje be, ne az állapot szerkesztésével.",
+    "diary_already_exists": "A(z) {project_id} projekt naplója a(z) {diary_date} napra már létezik.",
+    "punch_reopen_reason_required": "Adja meg, miért nyitja újra ezt a tételt."
   },
   "product_specs": {
     "errors": {

@@ -3193,7 +3193,14 @@
     "award_package_no_boq": "Paketet har ingen kopplad mängdförteckning att skriva tillbaka priserna till",
     "award_package_status": "Ett paket med status {status} kan inte tilldelas",
     "award_bid_status": "Ett anbud med status {status} kan inte tilldelas",
-    "upload_lost": "Uppladdningen gick förlorad. Skicka filen igen."
+    "upload_lost": "Uppladdningen gick förlorad. Skicka filen igen.",
+    "rfi_answer_via_respond": "Använd åtgärden Svara för att besvara en förfrågan (RFI).",
+    "rfi_close_needs_response": "En förfrågan (RFI) kan inte stängas utan ett officiellt svar.",
+    "rfi_close_bad_status": "En förfrågan (RFI) med status '{status}' kan inte stängas.",
+    "ncr_close_via_action": "Stäng en avvikelserapport (NCR) med åtgärden Stäng, inte genom att ändra status.",
+    "submittal_submit_via_action": "Skicka in en inlämning med åtgärden Skicka in, inte genom att ändra status.",
+    "diary_already_exists": "Dagboken för projekt {project_id} den {diary_date} finns redan.",
+    "punch_reopen_reason_required": "Ange varför det här objektet öppnas igen."
   },
   "product_specs": {
     "errors": {

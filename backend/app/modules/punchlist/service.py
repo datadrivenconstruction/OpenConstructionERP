@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.core.calendar_day import calendar_day_of
 from app.core.events import event_bus
+from app.core.i18n import t
 from app.core.json_merge import merge_metadata
 from app.core.party_names import resolve_party_names
 from app.core.regional_format import (
@@ -138,6 +139,8 @@ VALID_TRANSITIONS: dict[str, list[str]] = {
     "verified": ["closed", "open"],  # approved or re-opened
     "closed": ["open"],  # can always reopen
 }
+
+_REOPEN_NEEDS_REASON = frozenset({"resolved", "verified", "closed"})
 
 # Terminal statuses trigger a reopen_history entry when transitioning back
 # to an active status.
@@ -451,6 +454,12 @@ class PunchListService:
 
         # Reopen is always allowed from any status
         if target == "open":
+            # Taking back work that was done needs a reason on the record.
+            if current in _REOPEN_NEEDS_REASON and not (transition.notes or "").strip():
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=t("api_errors.punch_reopen_reason_required"),
+                )
             update_fields: dict[str, Any] = {"status": "open"}
             if transition.notes:
                 update_fields["resolution_notes"] = transition.notes

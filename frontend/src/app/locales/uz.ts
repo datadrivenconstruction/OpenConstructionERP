@@ -52309,6 +52309,7 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "Jadval",
     "fieldreports.schedule_progress_search": "Qoʻshiladigan ishlarni qidiring",
     "fieldreports.schedule_progress_no_match": "Qoʻshiladigan ishlar yoʻq.",
+    "fieldreports.report_not_found": "Hisobot topilmadi. U oʻchirib tashlangan boʻlishi mumkin.",
     "submittals.type_calculation": "Hisob-kitob",
     "submittals.type_certificate": "Sertifikat",
     "submittals.type_method_statement": "Texnologik karta",

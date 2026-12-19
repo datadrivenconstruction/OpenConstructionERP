@@ -3194,7 +3194,14 @@
     "award_package_no_boq": "Pakken har ingen tilknyttet mængdefortegnelse at skrive priserne tilbage til",
     "award_package_status": "En pakke med status {status} kan ikke tildeles",
     "award_bid_status": "Et tilbud med status {status} kan ikke tildeles",
-    "upload_lost": "Uploadet gik tabt. Send venligst filen igen."
+    "upload_lost": "Uploadet gik tabt. Send venligst filen igen.",
+    "rfi_answer_via_respond": "Brug handlingen Besvar til at besvare en forespørgsel (RFI).",
+    "rfi_close_needs_response": "En forespørgsel (RFI) kan ikke lukkes uden et officielt svar.",
+    "rfi_close_bad_status": "En forespørgsel (RFI) med status '{status}' kan ikke lukkes.",
+    "ncr_close_via_action": "Luk en afvigelsesrapport (NCR) med handlingen Luk, ikke ved at ændre status.",
+    "submittal_submit_via_action": "Indsend en indsendelse med handlingen Indsend, ikke ved at ændre status.",
+    "diary_already_exists": "Dagbogen for projekt {project_id} den {diary_date} findes allerede.",
+    "punch_reopen_reason_required": "Angiv hvorfor dette punkt genåbnes."
   },
   "product_specs": {
     "errors": {

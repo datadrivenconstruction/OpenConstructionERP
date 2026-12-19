@@ -3194,7 +3194,14 @@
     "award_package_no_boq": "Pakken har ingen tilknyttet mengdebeskrivelse (BOQ) å skrive prisene tilbake til",
     "award_package_status": "En pakke med status {status} kan ikke tildeles",
     "award_bid_status": "Et tilbud med status {status} kan ikke tildeles",
-    "upload_lost": "Opplastingen gikk tapt. Send filen på nytt."
+    "upload_lost": "Opplastingen gikk tapt. Send filen på nytt.",
+    "rfi_answer_via_respond": "Bruk handlingen Svar for å besvare en forespørsel (RFI).",
+    "rfi_close_needs_response": "En forespørsel (RFI) kan ikke lukkes uten et offisielt svar.",
+    "rfi_close_bad_status": "En forespørsel (RFI) med status '{status}' kan ikke lukkes.",
+    "ncr_close_via_action": "Lukk en avviksrapport (NCR) med handlingen Lukk, ikke ved å endre status.",
+    "submittal_submit_via_action": "Send inn en innsending med handlingen Send inn, ikke ved å endre status.",
+    "diary_already_exists": "Dagboken for prosjekt {project_id} den {diary_date} finnes allerede.",
+    "punch_reopen_reason_required": "Oppgi hvorfor dette punktet åpnes på nytt."
   },
   "product_specs": {
     "errors": {

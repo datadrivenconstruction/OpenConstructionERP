@@ -150,3 +150,27 @@ async def test_patching_status_to_completed_is_rejected_without_a_result() -> No
         await service.update_inspection(inspection.id, InspectionUpdate(status="completed"))
     assert exc_info.value.status_code == 400
     assert inspection.status == "in_progress"
+
+
+@pytest.mark.asyncio
+async def test_status_patch_to_failed_raises_the_punch_list_event(monkeypatch) -> None:
+    """Marking an inspection failed by edit hands the defects to the punch list like a failing result."""
+    from app.modules.inspections import service as svc_mod
+    from app.modules.inspections.schemas import InspectionUpdate
+
+    sent: list[str] = []
+    monkeypatch.setattr(svc_mod, "publish_after_commit", lambda session, name, **kw: sent.append(name))
+    service = _service()
+    inspection = await service.create_inspection(
+        InspectionCreate(
+            project_id=uuid.uuid4(),
+            inspection_type="general",
+            title="Slab pour check",
+            inspector_id="11111111-1111-4111-8111-111111111111",
+        )
+    )
+    inspection.status = "in_progress"
+    sent.clear()
+    updated = await service.update_inspection(inspection.id, InspectionUpdate(status="failed"))
+    assert updated.status == "failed"
+    assert sent == ["inspection.completed.failed"]
