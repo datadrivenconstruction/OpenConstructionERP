@@ -3050,5 +3050,16 @@
     "award_package_status": "{status} حالت والا پیکج تفویض نہیں کیا جا سکتا",
     "award_bid_status": "{status} حالت والی بولی تفویض نہیں کی جا سکتی",
     "upload_lost": "اپلوڈ شدہ فائل ضائع ہو گئی۔ براہ کرم فائل دوبارہ بھیجیں۔"
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "تفصیل کا کوڈ '{code}' پہلے سے موجود ہے",
+      "procured_no_delete": "آرڈر کی گئی تفصیل حذف نہیں کی جا سکتی",
+      "positions_not_in_project": "کچھ آئٹمز اس پروجیکٹ میں شامل نہیں ہیں",
+      "already_candidate": "یہ آئٹم پہلے سے امیدوار ہے",
+      "reject_approved_candidate": "اسے مسترد کرنے سے پہلے کسی دوسرے امیدوار کو منظور کریں",
+      "attachment_not_of_item": "منسلکہ اس آئٹم سے تعلق نہیں رکھتا",
+      "procure_needs_approval": "صرف منظور شدہ تفصیل کو آرڈر شدہ نشان زد کیا جا سکتا ہے"
+    }
   }
 }

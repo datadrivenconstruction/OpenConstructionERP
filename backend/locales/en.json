@@ -3064,5 +3064,16 @@
     "award_package_status": "A package in status {status} cannot be awarded",
     "award_bid_status": "A bid in status {status} cannot be awarded",
     "upload_lost": "The upload was lost. Please send the file again."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Spec code '{code}' already exists",
+      "procured_no_delete": "A procured spec cannot be deleted",
+      "positions_not_in_project": "Some positions are not in this project",
+      "already_candidate": "This item is already a candidate",
+      "reject_approved_candidate": "Approve another candidate before rejecting this one",
+      "attachment_not_of_item": "Attachment does not belong to this item",
+      "procure_needs_approval": "Only an approved spec can be marked procured"
+    }
   }
 }

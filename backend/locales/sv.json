@@ -3045,5 +3045,16 @@
     "award_package_status": "Ett paket med status {status} kan inte tilldelas",
     "award_bid_status": "Ett anbud med status {status} kan inte tilldelas",
     "upload_lost": "Uppladdningen gick förlorad. Skicka filen igen."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Specifikationskoden '{code}' finns redan",
+      "procured_no_delete": "En beställd specifikation kan inte tas bort",
+      "positions_not_in_project": "Vissa poster hör inte till det här projektet",
+      "already_candidate": "Den här artikeln är redan en kandidat",
+      "reject_approved_candidate": "Godkänn en annan kandidat innan du avvisar den här",
+      "attachment_not_of_item": "Bilagan hör inte till den här artikeln",
+      "procure_needs_approval": "Endast en godkänd specifikation kan markeras som beställd"
+    }
   }
 }

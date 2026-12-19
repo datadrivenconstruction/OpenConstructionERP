@@ -74318,6 +74318,7 @@ const resource = {
     "document_agent.subtitle": "Lees een contract, specificatie of RFI zorgvuldig. Elke clausule, elk signaal en elk antwoord citeert de pagina en alinea waar het vandaan komt.",
     "modules.catalog.agent_rules": "Agentregels",
     "modules.catalog.requirement_spec": "Eisenspecificatie",
+    "modules.catalog.product_specs": "Productspecificaties",
     "data_paths.entity.agent_rule": "Agentregel",
     "data_paths.entity.agent_rule_run": "Run van een agentregel",
     "data_paths.entity.product_spec": "Productspecificatie",

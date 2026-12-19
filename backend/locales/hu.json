@@ -3045,5 +3045,16 @@
     "award_package_status": "A {status} állapotú csomag nem ítélhető oda",
     "award_bid_status": "A {status} állapotú ajánlat nem ítélhető oda",
     "upload_lost": "A feltöltés elveszett. Kérjük, küldje el újra a fájlt."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "A(z) '{code}' specifikációkód már létezik",
+      "procured_no_delete": "Megrendelt specifikáció nem törölhető",
+      "positions_not_in_project": "Néhány tétel nem tartozik ehhez a projekthez",
+      "already_candidate": "Ez a termék már jelölt",
+      "reject_approved_candidate": "Hagyjon jóvá egy másik jelöltet, mielőtt ezt elutasítja",
+      "attachment_not_of_item": "A melléklet nem ehhez a termékhez tartozik",
+      "procure_needs_approval": "Csak jóváhagyott specifikáció jelölhető megrendeltnek"
+    }
   }
 }

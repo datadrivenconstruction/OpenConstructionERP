@@ -3057,5 +3057,16 @@
     "award_package_status": "Hindi maaaring i-award ang package na nasa status na {status}",
     "award_bid_status": "Hindi maaaring i-award ang bid na nasa status na {status}",
     "upload_lost": "Nawala ang na-upload. Pakipadala muli ang file."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Mayroon nang spec code na '{code}'",
+      "procured_no_delete": "Hindi maaaring burahin ang spec na na-order na",
+      "positions_not_in_project": "May mga item na wala sa proyektong ito",
+      "already_candidate": "Kandidato na ang item na ito",
+      "reject_approved_candidate": "Mag-apruba muna ng ibang kandidato bago tanggihan ang isang ito",
+      "attachment_not_of_item": "Hindi kabilang sa item na ito ang attachment",
+      "procure_needs_approval": "Ang naaprubahang spec lamang ang maaaring markahan bilang na-order"
+    }
   }
 }

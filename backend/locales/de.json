@@ -3022,5 +3022,16 @@
     "award_package_status": "Ein Paket im Status {status} kann nicht vergeben werden",
     "award_bid_status": "Ein Angebot im Status {status} kann nicht beauftragt werden",
     "upload_lost": "Der Upload ist verloren gegangen. Bitte senden Sie die Datei erneut."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Spezifikationscode '{code}' ist bereits vorhanden",
+      "procured_no_delete": "Eine bestellte Spezifikation kann nicht gelöscht werden",
+      "positions_not_in_project": "Einige Positionen gehören nicht zu diesem Projekt",
+      "already_candidate": "Dieser Artikel ist bereits ein Kandidat",
+      "reject_approved_candidate": "Genehmigen Sie zuerst einen anderen Kandidaten, bevor Sie diesen ablehnen",
+      "attachment_not_of_item": "Der Anhang gehört nicht zu diesem Artikel",
+      "procure_needs_approval": "Nur eine genehmigte Spezifikation kann als bestellt markiert werden"
+    }
   }
 }

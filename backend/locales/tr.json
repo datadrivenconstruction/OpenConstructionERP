@@ -3007,5 +3007,16 @@
     "award_package_status": "{status} durumundaki bir paket ihale edilemez",
     "award_bid_status": "{status} durumundaki bir teklif kabul edilemez",
     "upload_lost": "Yüklenen dosya kayboldu. Lütfen dosyayı yeniden gönderin."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "'{code}' şartname kodu zaten var",
+      "procured_no_delete": "Sipariş edilmiş bir şartname silinemez",
+      "positions_not_in_project": "Bazı pozisyonlar bu projeye ait değil",
+      "already_candidate": "Bu ürün zaten bir aday",
+      "reject_approved_candidate": "Bunu reddetmeden önce başka bir adayı onaylayın",
+      "attachment_not_of_item": "Ek bu ürüne ait değil",
+      "procure_needs_approval": "Yalnızca onaylanmış bir şartname sipariş edildi olarak işaretlenebilir"
+    }
   }
 }

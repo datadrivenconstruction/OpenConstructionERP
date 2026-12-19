@@ -5,9 +5,7 @@
  * backend); never do arithmetic on them as strings.
  */
 
-import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/shared/lib/api';
-
-const BASE = '/v1/product-specs';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut, type Page } from '@/shared/lib/api';
 
 export type SpecStatus = 'placeholder' | 'candidates' | 'approved' | 'procured';
 export type SpecType = 'performance' | 'proprietary' | 'proprietary_or_equal' | 'descriptive';
@@ -205,47 +203,47 @@ export interface EvidencePayload {
 
 export const productSpecsApi = {
   list: (projectId: string) =>
-    apiGet<{ items: ProductSpec[] }>(`${BASE}/specs/?project_id=${encodeURIComponent(projectId)}`).then((p) => p.items),
-  get: (id: string) => apiGet<ProductSpec>(`${BASE}/specs/${id}`),
-  create: (body: CreateSpecPayload) => apiPost<ProductSpec, CreateSpecPayload>(`${BASE}/specs/`, body),
+    apiGet<{ items: ProductSpec[] }>(`/v1/product-specs/specs/?project_id=${encodeURIComponent(projectId)}`).then((p) => p.items),
+  get: (id: string) => apiGet<ProductSpec>(`/v1/product-specs/specs/${id}`),
+  create: (body: CreateSpecPayload) => apiPost<ProductSpec, CreateSpecPayload>(`/v1/product-specs/specs/`, body),
   update: (id: string, body: Partial<CreateSpecPayload>) =>
-    apiPatch<ProductSpec, Partial<CreateSpecPayload>>(`${BASE}/specs/${id}`, body),
-  remove: (id: string) => apiDelete(`${BASE}/specs/${id}`),
+    apiPatch<ProductSpec, Partial<CreateSpecPayload>>(`/v1/product-specs/specs/${id}`, body),
+  remove: (id: string) => apiDelete(`/v1/product-specs/specs/${id}`),
   addCandidate: (id: string, catalogItemId: string) =>
-    apiPost<ProductSpec>(`${BASE}/specs/${id}/candidates`, { catalog_item_id: catalogItemId }),
+    apiPost<ProductSpec>(`/v1/product-specs/specs/${id}/candidates`, { catalog_item_id: catalogItemId }),
   reject: (id: string, candidateId: string, reason: string) =>
-    apiPost<ProductSpec>(`${BASE}/specs/${id}/candidates/${candidateId}/reject`, { reason }),
-  approve: (id: string, body: ApprovePayload) => apiPost<ProductSpec, ApprovePayload>(`${BASE}/specs/${id}/approve`, body),
+    apiPost<ProductSpec>(`/v1/product-specs/specs/${id}/candidates/${candidateId}/reject`, { reason }),
+  approve: (id: string, body: ApprovePayload) => apiPost<ProductSpec, ApprovePayload>(`/v1/product-specs/specs/${id}/approve`, body),
   addEvidence: (id: string, candidateId: string, body: EvidencePayload) =>
-    apiPost<ProductSpec, EvidencePayload>(`${BASE}/specs/${id}/candidates/${candidateId}/evidence`, body),
+    apiPost<ProductSpec, EvidencePayload>(`/v1/product-specs/specs/${id}/candidates/${candidateId}/evidence`, body),
   removeEvidence: (id: string, candidateId: string, evidenceId: string) =>
-    apiDelete(`${BASE}/specs/${id}/candidates/${candidateId}/evidence/${evidenceId}`),
+    apiDelete(`/v1/product-specs/specs/${id}/candidates/${candidateId}/evidence/${evidenceId}`),
   clientApprove: (id: string, reference: string) =>
-    apiPost<ProductSpec>(`${BASE}/specs/${id}/client-approval`, { reference }),
+    apiPost<ProductSpec>(`/v1/product-specs/specs/${id}/client-approval`, { reference }),
   derived: (id: string) =>
-    apiGet<{ spec_id: string; parent_quantity: string; lines: DerivedLine[] }>(`${BASE}/specs/${id}/derived`),
+    apiGet<{ spec_id: string; parent_quantity: string; lines: DerivedLine[] }>(`/v1/product-specs/specs/${id}/derived`),
   linkPositions: (id: string, positionIds: string[]) =>
-    apiPost<ProductSpec>(`${BASE}/specs/${id}/positions`, { position_ids: positionIds }),
+    apiPost<ProductSpec>(`/v1/product-specs/specs/${id}/positions`, { position_ids: positionIds }),
   specsByPosition: (projectId: string) =>
-    apiGet<Record<string, PositionSpecRef[]>>(`${BASE}/positions/specs?project_id=${encodeURIComponent(projectId)}`),
+    apiGet<Record<string, PositionSpecRef[]>>(`/v1/product-specs/positions/specs?project_id=${encodeURIComponent(projectId)}`),
   settings: (projectId: string) =>
-    apiGet<ProductSpecSettings>(`${BASE}/settings?project_id=${encodeURIComponent(projectId)}`),
+    apiGet<ProductSpecSettings>(`/v1/product-specs/settings?project_id=${encodeURIComponent(projectId)}`),
   saveSettings: (projectId: string, body: ProductSpecSettings) =>
-    apiPut<ProductSpecSettings, ProductSpecSettings>(`${BASE}/settings?project_id=${encodeURIComponent(projectId)}`, body),
-  procure: (id: string) => apiPost<ProductSpec>(`${BASE}/specs/${id}/procure`, {}),
+    apiPut<ProductSpecSettings, ProductSpecSettings>(`/v1/product-specs/settings?project_id=${encodeURIComponent(projectId)}`, body),
+  procure: (id: string) => apiPost<ProductSpec>(`/v1/product-specs/specs/${id}/procure`, {}),
   sendForApproval: (id: string, candidateId: string) =>
-    apiPost<ProductSpec>(`${BASE}/specs/${id}/send-for-approval`, { candidate_id: candidateId }),
+    apiPost<ProductSpec>(`/v1/product-specs/specs/${id}/send-for-approval`, { candidate_id: candidateId }),
   updateDerivedRules: (id: string, rules: DerivedRule[]) =>
-    apiPatch<ProductSpec, { derived_rules: DerivedRule[] }>(`${BASE}/specs/${id}`, { derived_rules: rules }),
-  events: (id: string) => apiGet<{ items: SpecEvent[] }>(`${BASE}/specs/${id}/events`).then((p) => p.items),
+    apiPatch<ProductSpec, { derived_rules: DerivedRule[] }>(`/v1/product-specs/specs/${id}`, { derived_rules: rules }),
+  events: (id: string) => apiGet<{ items: SpecEvent[] }>(`/v1/product-specs/specs/${id}/events`).then((p) => p.items),
   exposure: (projectId: string) =>
-    apiGet<Exposure>(`${BASE}/exposure?project_id=${encodeURIComponent(projectId)}`),
+    apiGet<Exposure>(`/v1/product-specs/exposure?project_id=${encodeURIComponent(projectId)}`),
   derivedItems: (elementId: string) =>
-    apiGet<{ element_id: string; positions: DerivedPosition[] }>(`${BASE}/elements/${elementId}/derived-items`),
+    apiGet<{ element_id: string; positions: DerivedPosition[] }>(`/v1/product-specs/elements/${elementId}/derived-items`),
   positionElements: (positionId: string) =>
-    apiGet<{ element_ids: string[]; stable_ids: string[] }>(`${BASE}/positions/${positionId}/elements`),
+    apiGet<{ element_ids: string[]; stable_ids: string[] }>(`/v1/product-specs/positions/${positionId}/elements`),
   searchCatalog: (search: string) =>
-    apiGet<{ items: CatalogHit[]; total: number }>(
+    apiGet<Page<CatalogHit>>(
       `/v1/supplier-catalogs/catalog-items?limit=20&search=${encodeURIComponent(search)}`,
     ),
 };

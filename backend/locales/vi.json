@@ -3043,5 +3043,16 @@
     "award_package_status": "Gói thầu ở trạng thái {status} không thể trao thầu",
     "award_bid_status": "Hồ sơ dự thầu ở trạng thái {status} không thể trao thầu",
     "upload_lost": "Tệp đã tải lên bị mất. Vui lòng gửi lại tệp."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Mã đặc tả '{code}' đã tồn tại",
+      "procured_no_delete": "Không thể xóa đặc tả đã đặt hàng",
+      "positions_not_in_project": "Một số hạng mục không thuộc dự án này",
+      "already_candidate": "Mặt hàng này đã là ứng viên",
+      "reject_approved_candidate": "Hãy phê duyệt ứng viên khác trước khi từ chối ứng viên này",
+      "attachment_not_of_item": "Tệp đính kèm không thuộc mặt hàng này",
+      "procure_needs_approval": "Chỉ đặc tả đã phê duyệt mới có thể được đánh dấu là đã đặt hàng"
+    }
   }
 }

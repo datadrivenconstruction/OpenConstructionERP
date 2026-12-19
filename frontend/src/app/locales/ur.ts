@@ -73396,6 +73396,7 @@ const resource = {
     "document_agent.subtitle": "معاہدہ، وضاحتی دستاویز یا RFI غور سے پڑھیں۔ ہر شق، نشان اور جواب اُس صفحے اور پیراگراف کا حوالہ دیتا ہے جہاں سے وہ آیا ہے۔",
     "modules.catalog.agent_rules": "ایجنٹ کے اصول",
     "modules.catalog.requirement_spec": "تقاضوں کی تفصیل",
+    "modules.catalog.product_specs": "پروڈکٹ کی وضاحتیں",
     "data_paths.entity.agent_rule": "ایجنٹ کا اصول",
     "data_paths.entity.agent_rule_run": "ایجنٹ کے اصول کا رن",
     "data_paths.entity.product_spec": "پروڈکٹ کی وضاحت",

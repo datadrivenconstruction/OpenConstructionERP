@@ -3017,5 +3017,16 @@
     "award_package_status": "Un pacchetto in stato {status} non può essere aggiudicato",
     "award_bid_status": "Un'offerta in stato {status} non può essere aggiudicata",
     "upload_lost": "Il caricamento è andato perso. Invia di nuovo il file."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Il codice di specifica '{code}' esiste già",
+      "procured_no_delete": "Una specifica ordinata non può essere eliminata",
+      "positions_not_in_project": "Alcune voci non appartengono a questo progetto",
+      "already_candidate": "Questo articolo è già un candidato",
+      "reject_approved_candidate": "Approva un altro candidato prima di rifiutare questo",
+      "attachment_not_of_item": "L'allegato non appartiene a questo articolo",
+      "procure_needs_approval": "Solo una specifica approvata può essere contrassegnata come ordinata"
+    }
   }
 }

@@ -3049,5 +3049,16 @@
     "award_package_status": "Paket dengan status {status} tidak dapat diberikan",
     "award_bid_status": "Penawaran dengan status {status} tidak dapat dimenangkan",
     "upload_lost": "Unggahan hilang. Silakan kirim ulang file."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Kode spesifikasi '{code}' sudah ada",
+      "procured_no_delete": "Spesifikasi yang sudah dipesan tidak dapat dihapus",
+      "positions_not_in_project": "Beberapa item tidak termasuk dalam proyek ini",
+      "already_candidate": "Barang ini sudah menjadi kandidat",
+      "reject_approved_candidate": "Setujui kandidat lain sebelum menolak kandidat ini",
+      "attachment_not_of_item": "Lampiran bukan milik barang ini",
+      "procure_needs_approval": "Hanya spesifikasi yang disetujui yang dapat ditandai sudah dipesan"
+    }
   }
 }

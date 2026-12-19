@@ -73441,6 +73441,7 @@ const resource = {
     "document_agent.subtitle": "Lue sopimus, määritys tai RFI tarkasti. Jokainen lauseke, merkintä ja vastaus viittaa sivuun ja kappaleeseen, josta se on peräisin.",
     "modules.catalog.agent_rules": "Agenttisäännöt",
     "modules.catalog.requirement_spec": "Vaatimusmäärittely",
+    "modules.catalog.product_specs": "Tuotemäärittelyt",
     "data_paths.entity.agent_rule": "Agenttisääntö",
     "data_paths.entity.agent_rule_run": "Agenttisäännön ajo",
     "data_paths.entity.product_spec": "Tuotemäärittely",

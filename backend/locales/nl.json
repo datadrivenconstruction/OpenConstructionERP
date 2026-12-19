@@ -3020,5 +3020,16 @@
     "award_package_status": "Een pakket met status {status} kan niet worden gegund",
     "award_bid_status": "Een inschrijving met status {status} kan niet worden gegund",
     "upload_lost": "De upload is verloren gegaan. Stuur het bestand opnieuw."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Specificatiecode '{code}' bestaat al",
+      "procured_no_delete": "Een bestelde specificatie kan niet worden verwijderd",
+      "positions_not_in_project": "Sommige posten horen niet bij dit project",
+      "already_candidate": "Dit artikel is al een kandidaat",
+      "reject_approved_candidate": "Keur eerst een andere kandidaat goed voordat u deze afwijst",
+      "attachment_not_of_item": "De bijlage hoort niet bij dit artikel",
+      "procure_needs_approval": "Alleen een goedgekeurde specificatie kan als besteld worden gemarkeerd"
+    }
   }
 }

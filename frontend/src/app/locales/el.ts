@@ -73397,6 +73397,7 @@ const resource = {
     "document_agent.subtitle": "Διαβάστε προσεκτικά τη σύμβαση, την προδιαγραφή ή το RFI. Κάθε ρήτρα, σήμανση και απάντηση παραπέμπει στη σελίδα και την παράγραφο από όπου προέρχεται.",
     "modules.catalog.agent_rules": "Κανόνες πρακτόρων",
     "modules.catalog.requirement_spec": "Προδιαγραφή απαιτήσεων",
+    "modules.catalog.product_specs": "Προδιαγραφές προϊόντων",
     "data_paths.entity.agent_rule": "Κανόνας πράκτορα",
     "data_paths.entity.agent_rule_run": "Εκτέλεση κανόνα πράκτορα",
     "data_paths.entity.product_spec": "Προδιαγραφή προϊόντος",

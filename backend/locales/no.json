@@ -3046,5 +3046,16 @@
     "award_package_status": "En pakke med status {status} kan ikke tildeles",
     "award_bid_status": "Et tilbud med status {status} kan ikke tildeles",
     "upload_lost": "Opplastingen gikk tapt. Send filen på nytt."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Spesifikasjonskoden '{code}' finnes allerede",
+      "procured_no_delete": "En bestilt spesifikasjon kan ikke slettes",
+      "positions_not_in_project": "Noen poster tilhører ikke dette prosjektet",
+      "already_candidate": "Denne varen er allerede en kandidat",
+      "reject_approved_candidate": "Godkjenn en annen kandidat før du avviser denne",
+      "attachment_not_of_item": "Vedlegget tilhører ikke denne varen",
+      "procure_needs_approval": "Bare en godkjent spesifikasjon kan merkes som bestilt"
+    }
   }
 }
