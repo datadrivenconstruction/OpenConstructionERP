@@ -1,0 +1,50 @@
+// DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
+// Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+/**
+ * The markup rows of the grid footer: every active non-tax line with its amount
+ * and the running total after it, up to the NET TOTAL row.
+ *
+ * Same cascade as the Markup panel (`MarkupPanel.tsx`) and the server: a fixed
+ * line adds its amount, a banded line charges its rate card tranche by tranche,
+ * an escalation line applies the factor the server resolved, and a percentage
+ * line takes its share of direct cost or of the running total.
+ */
+import { toNum } from '@/shared/lib/money';
+import type { Markup } from './api';
+import { bandedAmount } from './MarkupPanel';
+import { levyAdjusted } from './markupLevy';
+
+export type FooterMarkup = Markup & { amount: number; runningTotal: number };
+
+export function footerMarkupTotals(markups: Markup[], directCost: number): FooterMarkup[] {
+  let running = directCost;
+  return markups
+    .filter((m) => m.is_active !== false && m.category !== 'tax')
+    .map((m) => {
+      const cumulative = m.apply_to === 'cumulative' || m.apply_to === 'subtotal';
+      const base = cumulative ? running : directCost;
+      let amount = 0;
+      if (m.markup_type === 'fixed') {
+        amount = toNum(m.fixed_amount);
+      } else if (m.markup_type === 'banded') {
+        amount = bandedAmount(base, m.metadata);
+      } else if (m.markup_type === 'escalation') {
+        const factor = toNum(m.escalation_factor ?? 0);
+        amount = factor > 0 ? base * (factor - 1) : 0;
+      } else {
+        amount = base * (m.percentage / 100);
+      }
+      const levy = levyAdjusted(m.metadata, base, amount);
+      amount = levy.amount;
+      if (levy.compounds) running += amount;
+      return { ...m, amount, runningTotal: running };
+    });
+}
+
+/** Footer label: a percentage line shows its rate; fixed, banded and escalation lines have none. */
+export function footerMarkupLabel(
+  m: Pick<Markup, 'name' | 'markup_type' | 'percentage'>,
+  formatNumber: (n: number) => string,
+): string {
+  return m.markup_type === 'percentage' ? `${m.name} ${formatNumber(m.percentage)}%` : m.name;
+}

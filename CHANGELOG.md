@@ -57,6 +57,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Schedule: relationship lags are capped at the schedule horizon; a lag of millions of days made the critical path run fail.
 - Schedule: 4D progress entries refuse non-ISO actual dates and a finish before the start; EAC links refuse a model from another project.
 - Schedule: the 4D data date, generation start and resource window default to the local day, not the UTC day; the strike chip and interchange import report their errors in the user's language.
+- BOQ statistics convert foreign-currency lines into the project currency and skip blank rows, so their direct cost, grand total and line count match the bill.
+- BOQ snapshots and the snapshot compare leave out provisional lines priced without a total, as every other bill total does.
+- The bill footer prices banded (bond) and escalation markups the way the markup panel and the server do, and no longer shows "0%" after fixed, banded or escalation lines.
+- BOQ variables and measurement sheet cells have accessible names, and variable types are translated.
 
 ### Removed
 

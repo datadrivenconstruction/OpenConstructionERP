@@ -343,6 +343,7 @@ export function MeasurementDrawer({
                         onChange={(e) => patch(index, 'description', e.target.value)}
                         disabled={readOnly}
                         placeholder={t('boq.measurement.description_placeholder')}
+                        aria-label={`${t('boq.measurement.description')} ${index + 1}`}
                         className="oe-input-sm w-full"
                       />
                       {row.formula && (
@@ -365,6 +366,7 @@ export function MeasurementDrawer({
                       <input
                         value={row.units}
                         onChange={(e) => patch(index, 'units', e.target.value)}
+                        aria-label={`${t('boq.measurement.units')} ${index + 1}`}
                         aria-invalid={badRows.get(index)?.includes('units') || undefined}
                         disabled={readOnly}
                         inputMode="decimal"
@@ -376,6 +378,7 @@ export function MeasurementDrawer({
                       <input
                         value={row.length}
                         onChange={(e) => patch(index, 'length', e.target.value)}
+                        aria-label={`${t('boq.measurement.length')} ${index + 1}`}
                         aria-invalid={badRows.get(index)?.includes('length') || undefined}
                         disabled={readOnly || Boolean(row.formula)}
                         inputMode="decimal"
@@ -386,6 +389,7 @@ export function MeasurementDrawer({
                       <input
                         value={row.width}
                         onChange={(e) => patch(index, 'width', e.target.value)}
+                        aria-label={`${t('boq.measurement.width')} ${index + 1}`}
                         aria-invalid={badRows.get(index)?.includes('width') || undefined}
                         disabled={readOnly || Boolean(row.formula)}
                         inputMode="decimal"
@@ -396,6 +400,7 @@ export function MeasurementDrawer({
                       <input
                         value={row.height}
                         onChange={(e) => patch(index, 'height', e.target.value)}
+                        aria-label={`${t('boq.measurement.height')} ${index + 1}`}
                         aria-invalid={badRows.get(index)?.includes('height') || undefined}
                         disabled={readOnly || Boolean(row.formula)}
                         inputMode="decimal"
