@@ -123,3 +123,18 @@ def test_clndr_data_gives_working_days_holidays_and_hours() -> None:
     again = parse_clndr_data(build_clndr_data([0, 1, 2, 3, 5], ["2026-12-25"], 10))
     assert again == {"work_days": [0, 1, 2, 3, 5], "holidays": ["2026-12-25"], "hours_per_day": 10.0}
     assert parse_clndr_data("") is None
+
+
+def test_lag_hours_follow_the_projects_lag_calendar_rule() -> None:
+    from app.modules.schedule.xer_plan import is_elapsed_lag, lag_hours_per_day, lag_rule
+
+    assert lag_rule({}) == "rcal_Predecessor"
+    assert lag_rule({"sched_calendar_on_relationship_lag": "rcal_Bogus"}) == "rcal_Predecessor"
+    assert lag_rule({"sched_calendar_on_relationship_lag": "rcal_24Hour"}) == "rcal_24Hour"
+    # 40 h of lag, predecessor on an 8 h day, successor on 10 h, project default 7.5 h.
+    days = {
+        rule: hours_to_days(40, lag_hours_per_day(rule, 8.0, 10.0, 7.5))
+        for rule in ("rcal_Predecessor", "rcal_Successor", "rcal_ProjDefault", "rcal_24Hour")
+    }
+    assert days == {"rcal_Predecessor": 5, "rcal_Successor": 4, "rcal_ProjDefault": 5, "rcal_24Hour": 2}
+    assert is_elapsed_lag({"lag_format": "elapsed"}) and not is_elapsed_lag({}) and not is_elapsed_lag(None)

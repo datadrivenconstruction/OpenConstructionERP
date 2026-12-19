@@ -32,6 +32,7 @@ from app.modules.schedule.constraints import normalize_constraint
 from app.modules.schedule.import_source import ImportSourceService
 from app.modules.schedule.mspdi_import import MspdiDocument, MspdiReadError, parse_mspdi
 from app.modules.schedule.validators import MSPDI_IMPORT_RULE_SET
+from app.modules.schedule.xer_plan import LAG_ELAPSED, LAG_FORMAT_KEY
 
 #: Rows of the preview table; the counts always cover the whole file.
 PREVIEW_ROWS = 500
@@ -264,6 +265,7 @@ class MspdiImportService:
                 successor_id=by_uid[link.successor_uid].id,
                 relationship_type=link.relationship_type,
                 lag_days=link.lag_days,
+                metadata_={LAG_FORMAT_KEY: LAG_ELAPSED} if link.lag_elapsed else {},
             )
             self.session.add(rel)
             rels.append(rel)

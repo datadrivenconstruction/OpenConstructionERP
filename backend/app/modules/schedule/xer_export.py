@@ -5,7 +5,7 @@
 Pure: activities, relationships and calendars in (ORM rows or anything with
 the same attributes), XER text out. The inverse of the XER import: summary
 activities become PROJWBS nodes, the rest TASK rows, links TASKPRED with the
-lag in hours of the predecessor's calendar, calendars CALENDAR rows with
+lag in hours of the calendar the PROJECT row names, calendars CALENDAR rows with
 ``clndr_data``, resources RSRC and TASKRSRC, descriptions TASKMEMO. IDs a
 previous XER import stored are reused, so a re-export matches the source.
 """
@@ -15,13 +15,21 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from app.modules.schedule.xer_plan import build_clndr_data
+from app.modules.schedule.xer_plan import (
+    LAG_24_HOUR,
+    LAG_CALENDAR_FIELD,
+    LAG_PREDECESSOR,
+    build_clndr_data,
+    is_elapsed_lag,
+    lag_hours_per_day,
+    lag_rule,
+)
 
 _RES_TO_P6 = {"labor": "RT_Labor", "equipment": "RT_Equip", "material": "RT_Mat"}
 _REL_TO_P6 = {"FS": "PR_FS", "FF": "PR_FF", "SS": "PR_SS", "SF": "PR_SF"}
 
 FIELDS: dict[str, list[str]] = {
-    "PROJECT": ["proj_id", "proj_short_name", "export_flag", "plan_start_date", "clndr_id"],
+    "PROJECT": ["proj_id", "proj_short_name", "export_flag", "plan_start_date", "clndr_id", LAG_CALENDAR_FIELD],
     "CALENDAR": ["clndr_id", "default_flag", "clndr_name", "proj_id", "clndr_type", "day_hr_cnt", "clndr_data"],
     "PROJWBS": ["wbs_id", "proj_id", "seq_num", "proj_node_flag", "parent_wbs_id", "wbs_short_name", "wbs_name"],
     "RSRC": ["rsrc_id", "rsrc_name", "rsrc_short_name", "rsrc_type"],
@@ -250,6 +258,15 @@ def xer_tables(
             )
     tables["RSRC"] = list(rsrc_by_name.values())
 
+    # P6 has one lag calendar per project: 24-hour only when every lag is elapsed.
+    lagged = [rel for rel in relationships if rel.lag_days]
+    if lagged and all(is_elapsed_lag(getattr(rel, "metadata_", None)) for rel in lagged):
+        rule = LAG_24_HOUR
+    else:
+        rule = lag_rule(src_project)
+        rule = LAG_PREDECESSOR if rule == LAG_24_HOUR else rule
+    tables["PROJECT"][0][LAG_CALENDAR_FIELD] = rule
+    project_hpd = hpd_of.get(default_clndr, 8.0)
     for n, rel in enumerate(relationships, start=1):
         pred, succ = task_ids.get(str(rel.predecessor_id)), task_ids.get(str(rel.successor_id))
         if pred is None or succ is None:
@@ -262,7 +279,15 @@ def xer_tables(
                 "proj_id": proj_id,
                 "pred_proj_id": proj_id,
                 "pred_type": _REL_TO_P6.get(rel.relationship_type or "FS", "PR_FS"),
-                "lag_hr_cnt": _num((rel.lag_days or 0) * task_hpd.get(str(rel.predecessor_id), 8.0)),
+                "lag_hr_cnt": _num(
+                    (rel.lag_days or 0)
+                    * lag_hours_per_day(
+                        rule,
+                        task_hpd.get(str(rel.predecessor_id), 8.0),
+                        task_hpd.get(str(rel.successor_id), 8.0),
+                        project_hpd,
+                    )
+                ),
             }
         )
     return tables
