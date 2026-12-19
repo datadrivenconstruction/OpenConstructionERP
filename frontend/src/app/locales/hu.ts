@@ -75996,6 +75996,7 @@ const resource = {
     "document_agent.subtitle": "Olvassa el figyelmesen a szerződést, műszaki leírást vagy RFI-t. Minden klauzula, jelzés és válasz megjelöli azt az oldalt és bekezdést, ahonnan származik.",
     "modules.catalog.agent_rules": "Ügynökszabályok",
     "modules.catalog.requirement_spec": "Követelményspecifikáció",
+    "modules.catalog.product_specs": "Termékspecifikációk",
     "data_paths.entity.agent_rule": "Ügynökszabály",
     "data_paths.entity.agent_rule_run": "Ügynökszabály futtatása",
     "data_paths.entity.product_spec": "Termékspecifikáció",

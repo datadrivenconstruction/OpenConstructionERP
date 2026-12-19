@@ -74362,6 +74362,7 @@ const resource = {
     "document_agent.subtitle": "Shartnoma, texnik topshiriq va RFI ni diqqat bilan o‘qing. Har bir band, belgi va javob o‘zi olingan sahifa va paragrafni keltiradi.",
     "modules.catalog.agent_rules": "Agent qoidalari",
     "modules.catalog.requirement_spec": "Talablar spetsifikatsiyasi",
+    "modules.catalog.product_specs": "Mahsulot spetsifikatsiyalari",
     "data_paths.entity.agent_rule": "Agent qoidasi",
     "data_paths.entity.agent_rule_run": "Agent qoidasini ishga tushirish",
     "data_paths.entity.product_spec": "Mahsulot spetsifikatsiyasi",

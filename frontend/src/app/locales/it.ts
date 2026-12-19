@@ -74712,6 +74712,7 @@ const resource = {
     "document_agent.subtitle": "Leggi con attenzione contratto, capitolato o RFI. Ogni clausola, segnalazione e risposta cita la pagina e il paragrafo di origine.",
     "modules.catalog.agent_rules": "Regole degli agenti",
     "modules.catalog.requirement_spec": "Specifica dei requisiti",
+    "modules.catalog.product_specs": "Specifiche di prodotto",
     "data_paths.entity.agent_rule": "Regola dell'agente",
     "data_paths.entity.agent_rule_run": "Esecuzione di una regola dell'agente",
     "data_paths.entity.product_spec": "Specifica di prodotto",

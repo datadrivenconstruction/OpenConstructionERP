@@ -3172,5 +3172,16 @@
     "award_package_status": "Um pacote no status {status} não pode ser adjudicado",
     "award_bid_status": "Uma proposta no status {status} não pode ser adjudicada",
     "upload_lost": "O envio foi perdido. Envie o arquivo novamente."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "O código de especificação '{code}' já existe",
+      "procured_no_delete": "Uma especificação encomendada não pode ser eliminada",
+      "positions_not_in_project": "Algumas posições não pertencem a este projeto",
+      "already_candidate": "Este artigo já é um candidato",
+      "reject_approved_candidate": "Aprove outro candidato antes de rejeitar este",
+      "attachment_not_of_item": "O anexo não pertence a este artigo",
+      "procure_needs_approval": "Só uma especificação aprovada pode ser marcada como encomendada"
+    }
   }
 }

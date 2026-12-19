@@ -76180,6 +76180,7 @@ const resource = {
     "document_agent.subtitle": "Lesen Sie Vertrag, Leistungsbeschreibung oder RFI genau. Jede Klausel, jeder Hinweis und jede Antwort zitiert die Seite und den Absatz, aus dem sie stammt.",
     "modules.catalog.agent_rules": "Agentenregeln",
     "modules.catalog.requirement_spec": "Anforderungsspezifikation",
+    "modules.catalog.product_specs": "Produktspezifikationen",
     "data_paths.entity.agent_rule": "Agentenregel",
     "data_paths.entity.agent_rule_run": "Lauf einer Agentenregel",
     "data_paths.entity.product_spec": "Produktspezifikation",

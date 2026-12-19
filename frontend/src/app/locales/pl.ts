@@ -75087,6 +75087,7 @@ const resource = {
     "document_agent.subtitle": "Uważnie czytaj umowę, specyfikację lub RFI. Każda klauzula, flaga i odpowiedź podaje stronę i akapit, z których pochodzi.",
     "modules.catalog.agent_rules": "Reguły agentów",
     "modules.catalog.requirement_spec": "Specyfikacja wymagań",
+    "modules.catalog.product_specs": "Specyfikacje produktów",
     "data_paths.entity.agent_rule": "Reguła agenta",
     "data_paths.entity.agent_rule_run": "Uruchomienie reguły agenta",
     "data_paths.entity.product_spec": "Specyfikacja produktu",

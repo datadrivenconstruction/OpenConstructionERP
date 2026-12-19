@@ -73386,6 +73386,7 @@ const resource = {
     "document_agent.subtitle": "Loe leping, spetsifikatsioon või RFI hoolikalt. Iga punkt, märge ja vastus tsiteerib lehekülge ja lõiku, millest see pärineb.",
     "modules.catalog.agent_rules": "Agendireeglid",
     "modules.catalog.requirement_spec": "Nõuete spetsifikatsioon",
+    "modules.catalog.product_specs": "Tootespetsifikatsioonid",
     "data_paths.entity.agent_rule": "Agendireegl",
     "data_paths.entity.agent_rule_run": "Agendireegli käivitus",
     "data_paths.entity.product_spec": "Tootespetsifikatsioon",

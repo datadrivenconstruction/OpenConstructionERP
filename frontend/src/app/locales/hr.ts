@@ -73831,6 +73831,7 @@ const resource = {
     "document_agent.subtitle": "Pažljivo pročitajte ugovor, specifikaciju ili RFI. Svaka klauzula, oznaka i odgovor navodi stranicu i odlomak iz kojeg potječu.",
     "modules.catalog.agent_rules": "Pravila agenata",
     "modules.catalog.requirement_spec": "Specifikacija zahtjeva",
+    "modules.catalog.product_specs": "Specifikacije proizvoda",
     "data_paths.entity.agent_rule": "Pravilo agenta",
     "data_paths.entity.agent_rule_run": "Pokretanje pravila agenta",
     "data_paths.entity.product_spec": "Specifikacija proizvoda",

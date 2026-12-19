@@ -73142,6 +73142,7 @@ const resource = {
     "document_agent.subtitle": "อ่านสัญญา ข้อกำหนด และ RFI อย่างละเอียด ทุกข้อ ธง และคำตอบจะอ้างอิงหน้าและย่อหน้าที่มาของข้อมูลนั้น",
     "modules.catalog.agent_rules": "กฎของเอเจนต์",
     "modules.catalog.requirement_spec": "ข้อกำหนดความต้องการ",
+    "modules.catalog.product_specs": "ข้อกำหนดผลิตภัณฑ์",
     "data_paths.entity.agent_rule": "กฎของเอเจนต์",
     "data_paths.entity.agent_rule_run": "การรันกฎของเอเจนต์",
     "data_paths.entity.product_spec": "ข้อกำหนดผลิตภัณฑ์",
