@@ -429,7 +429,8 @@
     "forecast": "Prévision",
     "variance": "Écart",
     "errors": {
-      "payment_settles_nothing": "Ce paiement ne réglerait rien : la facture n'a plus rien d'ouvert, ou le montant et la retenue sont tous deux nuls."
+      "payment_settles_nothing": "Ce paiement ne réglerait rien : la facture n'a plus rien d'ouvert, ou le montant et la retenue sont tous deux nuls.",
+      "claim_not_found": "Situation de travaux introuvable"
     }
   },
   "procurement": {

@@ -429,7 +429,8 @@
     "forecast": "Prognoos",
     "variance": "Hälve",
     "errors": {
-      "payment_settles_nothing": "See makse ei tasuks midagi: arvel pole midagi tasumata või on summa ja kinnipeetav osa mõlemad nullid."
+      "payment_settles_nothing": "See makse ei tasuks midagi: arvel pole midagi tasumata või on summa ja kinnipeetav osa mõlemad nullid.",
+      "claim_not_found": "Vahearvet ei leitud"
     }
   },
   "procurement": {

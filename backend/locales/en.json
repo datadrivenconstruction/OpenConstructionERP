@@ -429,7 +429,8 @@
     "forecast": "Forecast",
     "variance": "Variance",
     "errors": {
-      "payment_settles_nothing": "This payment would settle nothing: the invoice has nothing left open, or the amount and the withholding are both zero."
+      "payment_settles_nothing": "This payment would settle nothing: the invoice has nothing left open, or the amount and the withholding are both zero.",
+      "claim_not_found": "Progress claim not found"
     }
   },
   "procurement": {

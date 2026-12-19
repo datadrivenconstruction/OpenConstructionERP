@@ -429,7 +429,8 @@
     "forecast": "Prognose",
     "variance": "Afwijking",
     "errors": {
-      "payment_settles_nothing": "Deze betaling zou niets vereffenen: er staat niets meer open op de factuur, of bedrag en inhouding zijn allebei nul."
+      "payment_settles_nothing": "Deze betaling zou niets vereffenen: er staat niets meer open op de factuur, of bedrag en inhouding zijn allebei nul.",
+      "claim_not_found": "Termijnstaat niet gevonden"
     }
   },
   "procurement": {

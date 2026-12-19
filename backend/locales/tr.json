@@ -429,7 +429,8 @@
     "forecast": "Tahmin",
     "variance": "Sapma",
     "errors": {
-      "payment_settles_nothing": "Bu ödeme hiçbir şeyi kapatmaz: faturada açık tutar kalmadı ya da tutar ve kesinti ikisi de sıfır."
+      "payment_settles_nothing": "Bu ödeme hiçbir şeyi kapatmaz: faturada açık tutar kalmadı ya da tutar ve kesinti ikisi de sıfır.",
+      "claim_not_found": "Hakediş bulunamadı"
     }
   },
   "procurement": {

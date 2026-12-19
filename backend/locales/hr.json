@@ -344,7 +344,8 @@
     "title": "Financije",
     "variance": "Odstupanje",
     "errors": {
-      "payment_settles_nothing": "Ovo plaćanje ne bi ništa podmirilo: na računu ništa nije ostalo otvoreno ili su iznos i zadržani iznos oba nula."
+      "payment_settles_nothing": "Ovo plaćanje ne bi ništa podmirilo: na računu ništa nije ostalo otvoreno ili su iznos i zadržani iznos oba nula.",
+      "claim_not_found": "Privremena situacija nije pronađena"
     }
   },
   "gantt": {

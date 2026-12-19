@@ -429,7 +429,8 @@
     "forecast": "Prognoza",
     "variance": "Odchylenie",
     "errors": {
-      "payment_settles_nothing": "Ta płatność niczego nie rozliczy: na fakturze nic nie pozostało do zapłaty albo kwota i potrącenie wynoszą zero."
+      "payment_settles_nothing": "Ta płatność niczego nie rozliczy: na fakturze nic nie pozostało do zapłaty albo kwota i potrącenie wynoszą zero.",
+      "claim_not_found": "Nie znaleziono protokołu zaawansowania"
     }
   },
   "procurement": {

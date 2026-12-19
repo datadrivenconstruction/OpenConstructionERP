@@ -429,7 +429,8 @@
     "forecast": "Dự báo",
     "variance": "Chênh lệch",
     "errors": {
-      "payment_settles_nothing": "Khoản thanh toán này sẽ không tất toán gì: hóa đơn không còn khoản nào mở, hoặc số tiền và khoản giữ lại đều bằng không."
+      "payment_settles_nothing": "Khoản thanh toán này sẽ không tất toán gì: hóa đơn không còn khoản nào mở, hoặc số tiền và khoản giữ lại đều bằng không.",
+      "claim_not_found": "Không tìm thấy hồ sơ thanh toán theo tiến độ"
     }
   },
   "procurement": {

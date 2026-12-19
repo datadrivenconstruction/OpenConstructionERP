@@ -429,7 +429,8 @@
     "forecast": "見通し",
     "variance": "差異",
     "errors": {
-      "payment_settles_nothing": "この支払いでは何も精算されません。請求書に未決済の残高がないか、金額と留保額がともにゼロです。"
+      "payment_settles_nothing": "この支払いでは何も精算されません。請求書に未決済の残高がないか、金額と留保額がともにゼロです。",
+      "claim_not_found": "出来高請求が見つかりません"
     }
   },
   "procurement": {

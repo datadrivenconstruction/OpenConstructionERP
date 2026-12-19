@@ -429,7 +429,8 @@
     "forecast": "Perkiraan",
     "variance": "Selisih",
     "errors": {
-      "payment_settles_nothing": "Pembayaran ini tidak akan melunasi apa pun: tidak ada sisa terbuka pada faktur, atau jumlah dan potongan keduanya nol."
+      "payment_settles_nothing": "Pembayaran ini tidak akan melunasi apa pun: tidak ada sisa terbuka pada faktur, atau jumlah dan potongan keduanya nol.",
+      "claim_not_found": "Tagihan termin tidak ditemukan"
     }
   },
   "procurement": {

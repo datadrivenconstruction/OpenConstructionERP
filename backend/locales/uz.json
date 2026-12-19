@@ -445,7 +445,8 @@
     "forecast": "Prognoz",
     "variance": "Ogʻish",
     "errors": {
-      "payment_settles_nothing": "Bu toʻlov hech narsani yopmaydi: hisobda toʻlanadigan hech narsa qolmagan yoki summa va ushlab qolish ikkalasi ham nolga teng."
+      "payment_settles_nothing": "Bu toʻlov hech narsani yopmaydi: hisobda toʻlanadigan hech narsa qolmagan yoki summa va ushlab qolish ikkalasi ham nolga teng.",
+      "claim_not_found": "Oraliq dalolatnoma topilmadi"
     }
   },
   "procurement": {

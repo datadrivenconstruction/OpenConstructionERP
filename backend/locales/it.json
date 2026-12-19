@@ -429,7 +429,8 @@
     "forecast": "Previsione",
     "variance": "Scostamento",
     "errors": {
-      "payment_settles_nothing": "Questo pagamento non salderebbe nulla: la fattura non ha più nulla di aperto, oppure importo e ritenuta sono entrambi zero."
+      "payment_settles_nothing": "Questo pagamento non salderebbe nulla: la fattura non ha più nulla di aperto, oppure importo e ritenuta sono entrambi zero.",
+      "claim_not_found": "Stato di avanzamento lavori non trovato"
     }
   },
   "procurement": {

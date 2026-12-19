@@ -429,7 +429,8 @@
     "forecast": "Prognose",
     "variance": "Abweichung",
     "errors": {
-      "payment_settles_nothing": "Diese Zahlung würde nichts begleichen: Auf der Rechnung ist nichts mehr offen, oder Betrag und Einbehalt sind beide null."
+      "payment_settles_nothing": "Diese Zahlung würde nichts begleichen: Auf der Rechnung ist nichts mehr offen, oder Betrag und Einbehalt sind beide null.",
+      "claim_not_found": "Abschlagsrechnung nicht gefunden"
     }
   },
   "procurement": {
