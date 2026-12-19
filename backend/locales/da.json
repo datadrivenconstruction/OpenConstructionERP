@@ -3206,7 +3206,9 @@
     "ncr_close_via_action": "Luk en afvigelsesrapport (NCR) med handlingen Luk, ikke ved at ændre status.",
     "submittal_submit_via_action": "Indsend en indsendelse med handlingen Indsend, ikke ved at ændre status.",
     "diary_already_exists": "Dagbogen for projekt {project_id} den {diary_date} findes allerede.",
-    "punch_reopen_reason_required": "Angiv hvorfor dette punkt genåbnes."
+    "punch_reopen_reason_required": "Angiv hvorfor dette punkt genåbnes.",
+    "bid_status_fixed_after_award": "Denne udbudspakke har status {status}, så status for det vindende tilbud kan ikke længere ændres.",
+    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles."
   },
   "product_specs": {
     "errors": {

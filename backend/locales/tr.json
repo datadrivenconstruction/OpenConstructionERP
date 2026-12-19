@@ -3167,7 +3167,9 @@
     "ncr_close_via_action": "Uygunsuzluk raporunu (NCR) durumu düzenleyerek değil, Kapat eylemiyle kapatın.",
     "submittal_submit_via_action": "Bir sunumu durumu düzenleyerek değil, Gönder eylemiyle gönderin.",
     "diary_already_exists": "{project_id} projesinin {diary_date} tarihli günlüğü zaten var.",
-    "punch_reopen_reason_required": "Bu öğenin neden yeniden açıldığını belirtin."
+    "punch_reopen_reason_required": "Bu öğenin neden yeniden açıldığını belirtin.",
+    "bid_status_fixed_after_award": "Bu ihale paketinin durumu {status}; kazanan teklifin durumu artık değiştirilemez.",
+    "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez."
   },
   "product_specs": {
     "errors": {

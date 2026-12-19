@@ -3205,7 +3205,9 @@
     "ncr_close_via_action": "Stäng en avvikelserapport (NCR) med åtgärden Stäng, inte genom att ändra status.",
     "submittal_submit_via_action": "Skicka in en inlämning med åtgärden Skicka in, inte genom att ändra status.",
     "diary_already_exists": "Dagboken för projekt {project_id} den {diary_date} finns redan.",
-    "punch_reopen_reason_required": "Ange varför det här objektet öppnas igen."
+    "punch_reopen_reason_required": "Ange varför det här objektet öppnas igen.",
+    "bid_status_fixed_after_award": "Detta upphandlingspaket har status {status}, så den vinnande offertens status kan inte längre ändras.",
+    "bid_has_no_price": "Den här offerten innehåller inget pris och kan inte tilldelas."
   },
   "product_specs": {
     "errors": {

@@ -173,18 +173,18 @@ class BidLineItem(BaseModel):
     """A single line item within a bid.
 
     v3 §10 - ``unit_rate`` is money; Decimal-as-string in JSON.
-    ``total`` stays float (not in the deferred audit list - kept as the
-    UI-side preview value the FE rolls up).
+    ``quantity`` and ``total`` are Decimal too, so a stored line keeps the
+    exact product of rate and quantity.
     """
 
     position_id: str | None = None
     description: str = ""
     unit: str = ""
-    quantity: float = Field(default=0.0, allow_inf_nan=False)
+    quantity: Decimal = Field(default=Decimal("0"), allow_inf_nan=False)
     unit_rate: Decimal = Field(default=Decimal("0"), allow_inf_nan=False, max_digits=24)
-    total: float = Field(default=0.0, allow_inf_nan=False)
+    total: Decimal = Field(default=Decimal("0"), allow_inf_nan=False)
 
-    @field_serializer("unit_rate", when_used="json")
+    @field_serializer("quantity", "unit_rate", "total", when_used="json")
     def _ser_unit_rate(self, v: Decimal) -> str | None:
         return _serialise_money(v)
 

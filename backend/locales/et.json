@@ -3207,7 +3207,9 @@
     "ncr_close_via_action": "Sulgege mittevastavusaruanne (NCR) toiminguga Sulge, mitte olekut muutes.",
     "submittal_submit_via_action": "Esitage dokument toiminguga Esita, mitte olekut muutes.",
     "diary_already_exists": "Projekti {project_id} päevik kuupäevaks {diary_date} on juba olemas.",
-    "punch_reopen_reason_required": "Märkige, miks see kirje uuesti avatakse."
+    "punch_reopen_reason_required": "Märkige, miks see kirje uuesti avatakse.",
+    "bid_status_fixed_after_award": "Selle hankepaketi olek on {status}, seega võidupakkumise olekut ei saa enam muuta.",
+    "bid_has_no_price": "Selles pakkumises ei ole hinda ja seda ei saa välja valida."
   },
   "product_specs": {
     "errors": {

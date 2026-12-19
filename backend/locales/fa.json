@@ -3207,7 +3207,9 @@
     "ncr_close_via_action": "گزارش عدم انطباق (NCR) را با عملیات بستن ببندید، نه با ویرایش وضعیت.",
     "submittal_submit_via_action": "مدرک را با عملیات ارسال ارسال کنید، نه با ویرایش وضعیت.",
     "diary_already_exists": "گزارش روزانه پروژه {project_id} برای {diary_date} از قبل وجود دارد.",
-    "punch_reopen_reason_required": "بنویسید چرا این مورد دوباره باز می‌شود."
+    "punch_reopen_reason_required": "بنویسید چرا این مورد دوباره باز می‌شود.",
+    "bid_status_fixed_after_award": "وضعیت این بسته مناقصه {status} است، بنابراین وضعیت پیشنهاد برنده دیگر قابل تغییر نیست.",
+    "bid_has_no_price": "این پیشنهاد قیمتی ندارد و نمی‌توان آن را برنده اعلام کرد."
   },
   "product_specs": {
     "errors": {
