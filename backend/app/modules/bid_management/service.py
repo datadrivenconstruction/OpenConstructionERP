@@ -198,6 +198,14 @@ def _parse_iso(dt_str: str | None) -> datetime | None:
         return None
 
 
+def _parse_deadline(dt_str: str | None) -> datetime | None:
+    """A submission deadline as an instant; a date-only value (the form sends one) runs to the end of that day."""
+    parsed = _parse_iso(dt_str)
+    if parsed is not None and dt_str and "T" not in dt_str.upper() and ":" not in dt_str:
+        return parsed.replace(hour=23, minute=59, second=59, microsecond=999999)
+    return parsed
+
+
 def validate_submission_pre_open(
     submission: Any,
     package: Any,
@@ -216,7 +224,7 @@ def validate_submission_pre_open(
     """
     errors: list[str] = []
 
-    deadline = _parse_iso(getattr(package, "submission_deadline", None))
+    deadline = _parse_deadline(getattr(package, "submission_deadline", None))
     submitted_at = _parse_iso(getattr(submission, "submitted_at", None))
     if deadline is not None and submitted_at is not None and submitted_at > deadline:
         errors.append("submission_after_deadline")
@@ -248,7 +256,7 @@ def validate_submission_pre_open(
 
 def validate_late_submission(submission: Any, package: Any, *, grace_minutes: int = 0) -> bool:
     """Return True if the submission is late (beyond deadline + grace)."""
-    deadline = _parse_iso(getattr(package, "submission_deadline", None))
+    deadline = _parse_deadline(getattr(package, "submission_deadline", None))
     submitted_at = _parse_iso(getattr(submission, "submitted_at", None))
     if deadline is None or submitted_at is None:
         return False
@@ -1188,7 +1196,7 @@ class BidManagementService:
             )
 
         cutoff = now or datetime.now(UTC)
-        deadline = _parse_iso(package.submission_deadline)
+        deadline = _parse_deadline(package.submission_deadline)
 
         invitations = await self.invitation_repo.list_for_package(package_id)
         package_lines = await self.line_repo.list_for_package(package_id)

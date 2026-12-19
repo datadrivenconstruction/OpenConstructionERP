@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Tendering: a bid with no amount shows no deviation from the budget instead of 100% under it, stays out of the bid spread, and cannot be awarded; the status of the winning bid of an awarded or closed package can no longer be changed.
+- RFQ and bid packages: a deadline entered as a date runs to the end of that day, so quotes sent on the deadline day are no longer marked late.
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.
