@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "テーブル{table}にはヘッダー行があります。",
   "document_tables.rules.header_fail": "テーブル{table}にはヘッダー行がありません。列には番号が付けられます。",
   "costs.catalog_name_unavailable": "この名前は新しいカタログに使用できません。別の名前を選んでください。",
+  "costs.region_outside_catalog": "カタログ内の項目の地域は、そのカタログ自体の地域でなければなりません。",
+  "takeoff.proposal_not_accepted": "この提案された計測を承認してから、内訳書に入れてください。",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "オープンソース建設コスト見積"

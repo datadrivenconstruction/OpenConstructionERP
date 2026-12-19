@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tabel {table} heeft een koprij.",
   "document_tables.rules.header_fail": "Tabel {table} heeft geen koprij; de kolommen zijn genummerd.",
   "costs.catalog_name_unavailable": "Deze naam kan niet worden gebruikt voor een nieuwe catalogus. Kies een andere naam.",
+  "costs.region_outside_catalog": "De regio van een item in een catalogus moet de regio van de catalogus zelf zijn.",
+  "takeoff.proposal_not_accepted": "Accepteer deze voorgestelde meting voordat u die in een bestek opneemt.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Open-source bouwkostencalculatie"

@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Table {table} has a header row.",
   "document_tables.rules.header_fail": "Table {table} has no header row; its columns are numbered.",
   "costs.catalog_name_unavailable": "This name cannot be used for a new catalogue. Choose another name.",
+  "costs.region_outside_catalog": "The region of an item in a catalogue must be the catalogue's own region.",
+  "takeoff.proposal_not_accepted": "Accept this suggested measurement before putting it into a bill.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Open-source construction cost estimation"

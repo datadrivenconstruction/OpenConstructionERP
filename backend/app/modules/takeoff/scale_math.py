@@ -165,13 +165,22 @@ class AnnotationQuantity:
     si_value: float
 
 
+def _annotation_number(raw: str) -> float:
+    """``1,250`` and ``12,500.5`` carry thousands groups; ``1,5`` and ``0,75`` are decimal commas."""
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d+)?", raw):
+        return float(raw.replace(",", ""))
+    if raw.count(",") == 1 and "." not in raw:
+        return float(raw.replace(",", "."))
+    return float(raw.replace(",", ""))
+
+
 def parse_annotation_quantity(text: str) -> AnnotationQuantity | None:
     """Read the first ``<number> <unit>`` quantity from drawing text such as ``375 SF``."""
     m = _ANNOTATION_RE.search(text or "")
     if not m:
         return None
     try:
-        value = float(m.group(1).replace(",", ""))
+        value = _annotation_number(m.group(1))
     except ValueError:
         return None
     unit = m.group(2).lower()

@@ -4804,6 +4804,10 @@ def _safe_float(value: Any, default: float = 0.0, *, dot_thousands: bool | None 
     text = str(value).strip()
     if not text:
         return default
+    # Accounting negative: "(1,234.50)" is minus 1234.5, never plus.
+    if _re.fullmatch(r"\(.*\d.*\)", text):
+        inner = _safe_float(text[1:-1], default=_math.nan, dot_thousands=dot_thousands)
+        return default if _math.isnan(inner) else -abs(inner)
     if dot_thousands and _is_ambiguous_dot_number(text):
         return float(_re.sub(r"[^0-9+-]", "", text))
     # Scientific notation ("1E+05") parses directly but would be mangled by
@@ -5553,6 +5557,8 @@ async def import_cost_file(
     auto_code_salt = uuid.uuid4().hex[:6]
     mixed_currency_count = 0
     rate_parse_failures = 0
+    missing_unit_count = 0
+    missing_unit_rows: list[str] = []
     # One pass over the rate column settles whether a dot there is a thousands
     # separator; a "1.234" the column cannot settle is imported as written and reported.
     rate_dot_convention = _rate_dot_convention(row.get("rate") for row in rows)
@@ -5608,10 +5614,15 @@ async def import_cost_file(
                     skipped += 1
                     continue
 
-                # Parse unit (default: pcs)
-                unit = str(row.get("unit", "pcs")).strip()
-                if not unit:
+                # A row with no unit still imports (a catalogue line needs one) as ``pcs``,
+                # but it is reported so nobody prices it believing the unit was read.
+                unit = str(row.get("unit", "")).strip()
+                unit_missing = not unit
+                if unit_missing:
                     unit = "pcs"
+                    if len(missing_unit_rows) < 20:
+                        missing_unit_rows.append(code)
+                    missing_unit_count += 1
 
                 # Parse rate. NaN sentinel distinguishes "value present but
                 # unparseable" from a genuine 0 - _safe_float itself never
@@ -5624,6 +5635,8 @@ async def import_cost_file(
                     if raw_rate is not None and str(raw_rate).strip():
                         rate_parse_failures += 1
                     rate = 0.0
+                if rate < 0:
+                    raise ValueError(f"Rate {str(raw_rate).strip()!r} is negative; a unit rate must be 0 or more")
 
                 # Parse currency - empty if absent, never country-default. Inside
                 # a catalog, an empty row currency inherits the CATALOG currency;
@@ -5751,7 +5764,21 @@ async def import_cost_file(
         # Rows whose rate cell held a value that could not be parsed to a
         # number (imported with rate 0). Surfaced as a warning, not a block.
         "rate_parse_failures": rate_parse_failures,
+        # Rows with no unit, imported as ``pcs``: the unit was assumed, not read.
+        "missing_unit_count": missing_unit_count,
         "warnings": (
+            [
+                {
+                    "code": "missing_unit",
+                    "count": missing_unit_count,
+                    "examples": missing_unit_rows[:5],
+                    "message": "Some rows have no unit and were imported as pcs. Check their units before pricing with them.",
+                }
+            ]
+            if missing_unit_count
+            else []
+        )
+        + (
             [
                 {
                     "code": "ambiguous_rate_separator",

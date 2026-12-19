@@ -197,3 +197,19 @@ def test_validation_flags_annotation_mismatch_only_above_two_percent() -> None:
     assert [i["rule"] for i in issues] == ["takeoff.scale.annotation_mismatch"]
     assert issues[0]["measurement_id"] == "b"
     assert math.isclose(issues[0]["params"]["diff_pct"], -20.0, abs_tol=0.1)
+
+
+@pytest.mark.parametrize(
+    ("text", "si"),
+    [
+        ("1,5 m", 1.5),
+        ("0,75 m", 0.75),
+        ("1,250 SF", 1250 * 0.09290304),
+        ("12,500.5 m2", 12500.5),
+        ("375 SF", 375 * 0.09290304),
+    ],
+)
+def test_annotation_reads_decimal_comma_and_thousands_group(text, si) -> None:
+    got = sm.parse_annotation_quantity(text)
+    assert got is not None
+    assert got.si_value == pytest.approx(si)

@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "La tabella {table} ha una riga di intestazione.",
   "document_tables.rules.header_fail": "La tabella {table} non ha una riga di intestazione; le sue colonne sono numerate.",
   "costs.catalog_name_unavailable": "Questo nome non può essere usato per un nuovo catalogo. Scegli un altro nome.",
+  "costs.region_outside_catalog": "La regione di una voce di un catalogo deve essere quella del catalogo stesso.",
+  "takeoff.proposal_not_accepted": "Accetti questa misura suggerita prima di inserirla in un computo.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Stima dei costi di costruzione open-source"

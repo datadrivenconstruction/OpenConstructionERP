@@ -23,6 +23,8 @@
     }
   },
   "costs.catalog_name_unavailable": "यह नाम नए कैटलॉग के लिए उपयोग नहीं किया जा सकता। कोई दूसरा नाम चुनें।",
+  "costs.region_outside_catalog": "कैटलॉग में किसी आइटम का क्षेत्र कैटलॉग का अपना क्षेत्र ही होना चाहिए।",
+  "takeoff.proposal_not_accepted": "इस सुझाई गई माप को बिल में डालने से पहले स्वीकार करें।",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "ओपन-सोर्स निर्माण लागत अनुमान"

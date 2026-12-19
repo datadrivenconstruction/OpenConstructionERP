@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "جدول {table} میں ہیڈر قطار ہے۔",
   "document_tables.rules.header_fail": "جدول {table} میں ہیڈر قطار نہیں ہے؛ اس کے کالم نمبر شدہ ہیں۔",
   "costs.catalog_name_unavailable": "یہ نام نئے کیٹلاگ کے لیے استعمال نہیں ہو سکتا۔ کوئی اور نام منتخب کریں۔",
+  "costs.region_outside_catalog": "کیٹلاگ میں کسی آئٹم کا علاقہ خود کیٹلاگ کا علاقہ ہونا چاہیے۔",
+  "takeoff.proposal_not_accepted": "اس تجویز کردہ پیمائش کو بل میں شامل کرنے سے پہلے قبول کریں۔",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "اوپن سورس تعمیراتی لاگت تخمینہ"

@@ -23,6 +23,8 @@
     }
   },
   "costs.catalog_name_unavailable": "Bu nomdan yangi katalog uchun foydalanib boʻlmaydi. Boshqa nom tanlang.",
+  "costs.region_outside_catalog": "Katalogdagi bandning hududi katalogning o'z hududi bo'lishi kerak.",
+  "takeoff.proposal_not_accepted": "Taklif qilingan o'lchovni qaydnomaga kiritishdan oldin qabul qiling.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Ochiq kodli qurilish smetasi"

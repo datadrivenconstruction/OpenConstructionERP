@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "جدول {table} ردیف سرستون دارد.",
   "document_tables.rules.header_fail": "جدول {table} ردیف سرستون ندارد؛ ستون‌های آن شماره‌گذاری شده‌اند.",
   "costs.catalog_name_unavailable": "این نام را نمی‌توان برای کاتالوگ جدید استفاده کرد. نام دیگری انتخاب کنید.",
+  "costs.region_outside_catalog": "منطقه یک مورد در کاتالوگ باید همان منطقه خود کاتالوگ باشد.",
+  "takeoff.proposal_not_accepted": "پیش از افزودن این اندازه‌گیری پیشنهادی به صورت‌حساب، آن را بپذیرید.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "برآورد متن‌باز هزینه ساخت‌وساز"
