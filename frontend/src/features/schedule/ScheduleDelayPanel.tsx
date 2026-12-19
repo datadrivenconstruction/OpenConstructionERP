@@ -211,7 +211,7 @@ export function ScheduleDelayPanel({
 
   const addEventMut = useMutation({
     mutationFn: () => {
-      if (!selectedId) throw new Error('No analysis selected');
+      if (!selectedId) throw new Error(t('schedule.delay.select_empty', { defaultValue: 'Select or create an analysis' }));
       const startWd = eventForm.start_workday.trim();
       const endWd = eventForm.end_workday.trim();
       return addDelayEvent(selectedId, {
@@ -241,7 +241,7 @@ export function ScheduleDelayPanel({
   /* ── Auto-fragnet for an event ────────────────────────────────────── */
   const autoFragnetMut = useMutation({
     mutationFn: (ev: { id: string; ref: string; days: number }) => {
-      if (!selectedId) throw new Error('No analysis selected');
+      if (!selectedId) throw new Error(t('schedule.delay.select_empty', { defaultValue: 'Select or create an analysis' }));
       return autoDelayFragnet(selectedId, {
         delay_event_id: ev.id,
         insert_at_activity_ref: ev.ref,
@@ -264,7 +264,7 @@ export function ScheduleDelayPanel({
   /* ── Compute ──────────────────────────────────────────────────────── */
   const computeMut = useMutation({
     mutationFn: (windowMode?: DelayWindowMode) => {
-      if (!selectedId) throw new Error('No analysis selected');
+      if (!selectedId) throw new Error(t('schedule.delay.select_empty', { defaultValue: 'Select or create an analysis' }));
       return computeDelayAnalysis(selectedId, undefined, windowMode);
     },
     onSuccess: (data) => {
@@ -286,7 +286,7 @@ export function ScheduleDelayPanel({
   /* ── Issue (e-sign) ───────────────────────────────────────────────── */
   const issueMut = useMutation({
     mutationFn: () => {
-      if (!selectedId) throw new Error('No analysis selected');
+      if (!selectedId) throw new Error(t('schedule.delay.select_empty', { defaultValue: 'Select or create an analysis' }));
       return issueDelayAnalysis(selectedId);
     },
     onSuccess: () => {
@@ -306,7 +306,7 @@ export function ScheduleDelayPanel({
   /* ── Raise EOT claim ──────────────────────────────────────────────── */
   const eotMut = useMutation({
     mutationFn: () => {
-      if (!selectedId) throw new Error('No analysis selected');
+      if (!selectedId) throw new Error(t('schedule.delay.select_empty', { defaultValue: 'Select or create an analysis' }));
       return raiseEotClaim(selectedId);
     },
     onSuccess: (res) => {
