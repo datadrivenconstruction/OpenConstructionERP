@@ -300,3 +300,18 @@ async def test_delete_submittal_removes_from_repo() -> None:
     with pytest.raises(HTTPException) as exc_info:
         await service.get_submittal(submittal.id)
     assert exc_info.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_patching_status_to_submitted_is_refused() -> None:
+    """A status patch would skip revision 1, date_submitted and the reviewer hand-off."""
+    from fastapi import HTTPException
+
+    service = _make_service()
+    submittal = await service.create_submittal(
+        SubmittalCreate(project_id=uuid.uuid4(), title="Draft item", submittal_type="product_data")
+    )
+    with pytest.raises(HTTPException) as exc_info:
+        await service.update_submittal(submittal.id, SubmittalUpdate(status="submitted"))
+    assert exc_info.value.status_code == 400
+    assert submittal.status == "draft"

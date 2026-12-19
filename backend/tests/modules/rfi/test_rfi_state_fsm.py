@@ -372,3 +372,45 @@ class TestStructuredStateChangeLog:
         assert getattr(respond_rec, "status_to", None) == "answered"
         assert getattr(respond_rec, "rfi_id", None) == str(rfi.id)
         assert getattr(respond_rec, "actor", None) == assignee
+
+
+class TestPatchCannotSkipTheAnswer:
+    """PATCH status must not bypass respond/close guards."""
+
+    @pytest.mark.asyncio
+    async def test_patch_to_closed_without_response_is_refused(self) -> None:
+        from fastapi import HTTPException
+
+        service = _make_service()
+        rfi = await service.create_rfi(
+            RFICreate(project_id=uuid.uuid4(), subject="Slab", question="Thickness?", status="open")
+        )
+        with pytest.raises(HTTPException) as exc_info:
+            await service.update_rfi(rfi.id, RFIUpdate(status="closed"), actor_role="editor")
+        assert exc_info.value.status_code == 400
+        assert rfi.status == "open"
+
+    @pytest.mark.asyncio
+    async def test_patch_to_answered_is_refused(self) -> None:
+        from fastapi import HTTPException
+
+        service = _make_service()
+        rfi = await service.create_rfi(
+            RFICreate(project_id=uuid.uuid4(), subject="Slab", question="Thickness?", status="open")
+        )
+        with pytest.raises(HTTPException) as exc_info:
+            await service.update_rfi(rfi.id, RFIUpdate(status="answered"), actor_role="editor")
+        assert exc_info.value.status_code == 400
+
+    @pytest.mark.asyncio
+    async def test_close_endpoint_refuses_a_void_rfi(self) -> None:
+        from fastapi import HTTPException
+
+        service = _make_service()
+        rfi = await service.create_rfi(
+            RFICreate(project_id=uuid.uuid4(), subject="Slab", question="Thickness?", status="open")
+        )
+        rfi.official_response = "x"
+        rfi.status = "void"
+        with pytest.raises(HTTPException):
+            await service.close_rfi(rfi.id)

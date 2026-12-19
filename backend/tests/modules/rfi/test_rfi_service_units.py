@@ -427,3 +427,28 @@ class TestGetStatsUnit:
 def test_response_due_days_is_a_sane_constant() -> None:
     assert isinstance(_RFI_RESPONSE_DUE_DAYS, int)
     assert _RFI_RESPONSE_DUE_DAYS > 0
+
+
+class TestIsPastDue:
+    """A date-only deadline is overdue the day after, not on the day itself."""
+
+    def test_due_today_is_not_overdue(self) -> None:
+        from datetime import UTC, datetime
+
+        from app.modules.rfi.service import is_past_due
+
+        assert is_past_due("2026-12-19", datetime(2026, 12, 19, 15, 0, tzinfo=UTC)) is False
+
+    def test_due_yesterday_is_overdue(self) -> None:
+        from datetime import UTC, datetime
+
+        from app.modules.rfi.service import is_past_due
+
+        assert is_past_due("2026-12-18", datetime(2026, 12, 19, 0, 1, tzinfo=UTC)) is True
+
+    def test_garbage_is_never_overdue(self) -> None:
+        from datetime import UTC, datetime
+
+        from app.modules.rfi.service import is_past_due
+
+        assert is_past_due("soon", datetime(2026, 12, 19, tzinfo=UTC)) is False

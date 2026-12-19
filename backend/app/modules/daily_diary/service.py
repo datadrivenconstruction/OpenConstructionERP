@@ -28,6 +28,7 @@ from decimal import Decimal
 from typing import Any, Mapping
 
 from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
@@ -575,7 +576,16 @@ class DailyDiaryService:
             notes=data.notes,
             metadata_=data.metadata,
         )
-        diary = await self.diary_repo.create(diary)
+        try:
+            diary = await self.diary_repo.create(diary)
+        except IntegrityError as exc:
+            # Two devices (or an offline replay) opened the same day at once:
+            # the unique (project, date) index decides, the loser gets a 409.
+            await self.session.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(f"Daily diary for project {data.project_id} on {data.diary_date} already exists"),
+            ) from exc
         logger.info(
             "Daily diary created: %s for project %s on %s by %s",
             diary.id,
