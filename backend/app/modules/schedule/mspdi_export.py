@@ -145,6 +145,7 @@ class MspdiPredecessor:
     predecessor_uid: int
     relationship_type: str = "FS"
     lag_days: int = 0
+    lag_elapsed: bool = False
 
 
 @dataclass
@@ -317,8 +318,10 @@ def build_mspdi_xml(project: MspdiProject) -> str:
             link_el = SubElement(task_el, "PredecessorLink")
             SubElement(link_el, "PredecessorUID").text = str(link.predecessor_uid)
             SubElement(link_el, "Type").text = _REL_TO_MSP.get(link.relationship_type, "1")
-            SubElement(link_el, "LinkLag").text = str(int(link.lag_days) * tenths_per_day)
-            SubElement(link_el, "LagFormat").text = "7"
+            # Elapsed lag: 24-hour days as format 8 ("ed"); working lag in project days.
+            per_day = 24 * 60 * 10 if link.lag_elapsed else tenths_per_day
+            SubElement(link_el, "LinkLag").text = str(int(link.lag_days) * per_day)
+            SubElement(link_el, "LagFormat").text = "8" if link.lag_elapsed else "7"
 
         if act.baseline_start and act.baseline_end:
             bl_el = SubElement(task_el, "Baseline")

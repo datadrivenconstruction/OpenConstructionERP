@@ -16,6 +16,41 @@ from typing import Any
 
 DEFAULT_HOURS_PER_DAY = 8.0
 
+# PROJECT column that says which calendar TASKPRED.lag_hr_cnt is counted on.
+LAG_CALENDAR_FIELD = "sched_calendar_on_relationship_lag"
+LAG_PREDECESSOR, LAG_SUCCESSOR, LAG_24_HOUR, LAG_PROJECT = (
+    "rcal_Predecessor",
+    "rcal_Successor",
+    "rcal_24Hour",
+    "rcal_ProjDefault",
+)
+LAG_RULES = (LAG_PREDECESSOR, LAG_SUCCESSOR, LAG_24_HOUR, LAG_PROJECT)
+# ScheduleRelationship.metadata key; "elapsed" marks a lag counted in calendar days.
+LAG_FORMAT_KEY = "lag_format"
+LAG_ELAPSED = "elapsed"
+
+
+def lag_rule(project_row: dict[str, Any] | None) -> str:
+    """The project's lag calendar rule; P6 defaults to the predecessor's calendar."""
+    value = str((project_row or {}).get(LAG_CALENDAR_FIELD) or "")
+    return value if value in LAG_RULES else LAG_PREDECESSOR
+
+
+def lag_hours_per_day(rule: str, pred_hpd: float, succ_hpd: float, project_hpd: float) -> float:
+    """Hours in one lag day under ``rule``: 24 for elapsed, else the chosen calendar's day."""
+    if rule == LAG_24_HOUR:
+        return 24.0
+    if rule == LAG_SUCCESSOR:
+        return succ_hpd
+    if rule == LAG_PROJECT:
+        return project_hpd
+    return pred_hpd
+
+
+def is_elapsed_lag(metadata: dict[str, Any] | None) -> bool:
+    """True when a relationship's lag was recorded as calendar (elapsed) days."""
+    return isinstance(metadata, dict) and metadata.get(LAG_FORMAT_KEY) == LAG_ELAPSED
+
 
 def hours_per_day(tables: dict[str, list[dict[str, str]]], clndr_id: str | None) -> float:
     """Working hours in one day of calendar ``clndr_id`` (8 when unknown)."""
