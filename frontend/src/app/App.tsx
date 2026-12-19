@@ -226,6 +226,9 @@ const CredentialsPage = lazy(() =>
 const ProjectStaffingPage = lazy(() =>
   import('@/features/staffing/ProjectStaffingPage').then((m) => ({ default: m.ProjectStaffingPage }))
 );
+const RequirementSpecPage = lazy(() =>
+  import('@/features/requirement_spec/RequirementSpecPage').then((m) => ({ default: m.RequirementSpecPage }))
+);
 const EngineeringBriefPage = lazy(() =>
   import('@/features/engineering_brief/EngineeringBriefPage').then((m) => ({ default: m.EngineeringBriefPage }))
 );
@@ -1694,6 +1697,8 @@ export default function App() {
           path="/requirements/matrix"
           element={<P title="EIR Matrix"><RequirementsMatrixPage /></P>}
         />
+        <Route path="/requirement-spec" element={<P title="Requirement specification"><RequirementSpecPage /></P>} />
+        <Route path="/projects/:projectId/requirement-spec" element={<P title="Requirement specification"><RequirementSpecPage /></P>} />
 
         <Route path="/markups" element={<P title="Markups"><MarkupsPage /></P>} />
         <Route path="/markups/compare" element={<P title="Compare Revisions"><PdfComparePage /></P>} />

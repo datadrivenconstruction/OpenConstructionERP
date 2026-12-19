@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Product specifications: price a bill line on a neutral spec, compare candidate products parameter by parameter, and approve an equivalent product later with a reason, evidence, client sign-off and a full swap history; exposure is shown per currency and checked by validation rules.
 - AI agents: an agent can now run when a BOQ position is added, edited or deleted, next to the existing RFI and document triggers. Events that arrive together are grouped into one run, each agent runs at most 12 times an hour from events, and a run only happens in projects the agent's owner can open. Triggered runs are listed with manual runs and only suggest; nothing is applied without a person confirming it.
+- Requirement specification workspace (Model Coordination menu, `/requirement-spec`): source profiles, reading a CSV or JSON specification table, a review step a person confirms, articles with linked requirements, releases with their effective date, and verification of the current release (#603).
 
 ### Changed
 
