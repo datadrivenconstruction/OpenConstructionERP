@@ -46951,6 +46951,7 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "Графік",
     "fieldreports.schedule_progress_search": "Знайдіть роботи для додавання",
     "fieldreports.schedule_progress_no_match": "Немає робіт для додавання.",
+    "fieldreports.report_not_found": "Звіт не знайдено. Можливо, його видалено.",
     "correspondence.insights.title": "Аналітика листування",
     "correspondence.insights.ds_correspondence": "Реєстр листування",
     "correspondence.insights.f_subject": "Тема",

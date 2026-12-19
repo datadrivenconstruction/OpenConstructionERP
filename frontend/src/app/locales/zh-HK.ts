@@ -46331,6 +46331,7 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "進度表",
     "fieldreports.schedule_progress_search": "搜尋要新增的工項",
     "fieldreports.schedule_progress_no_match": "沒有可新增的工項。",
+    "fieldreports.report_not_found": "找不到该报告,可能已被删除。",
     "temporary_works.insights.k_overdue_load": "已超期",
     "temporary_works.insights.k_avg_age": "註冊平均天數",
     "temporary_works.insights.c_by_type": "按類型分類",

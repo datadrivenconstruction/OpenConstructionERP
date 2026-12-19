@@ -10,7 +10,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.modules.submittals.models import Submittal
@@ -355,7 +355,7 @@ class SubmittalService:
             if new_status == "submitted":
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Submit a submittal with the submit action, not by editing the status.",
+                    detail=t("api_errors.submittal_submit_via_action"),
                 )
             if new_status not in _PATCH_ALLOWED_STATUSES:
                 raise HTTPException(

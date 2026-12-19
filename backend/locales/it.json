@@ -3016,6 +3016,13 @@
     "award_package_no_boq": "Il pacchetto non ha un computo metrico collegato in cui riportare i prezzi",
     "award_package_status": "Un pacchetto in stato {status} non può essere aggiudicato",
     "award_bid_status": "Un'offerta in stato {status} non può essere aggiudicata",
-    "upload_lost": "Il caricamento è andato perso. Invia di nuovo il file."
+    "upload_lost": "Il caricamento è andato perso. Invia di nuovo il file.",
+    "rfi_answer_via_respond": "Usa l'azione Rispondi per rispondere a una richiesta di chiarimento (RFI).",
+    "rfi_close_needs_response": "Non è possibile chiudere una richiesta di chiarimento (RFI) senza una risposta ufficiale.",
+    "rfi_close_bad_status": "Non è possibile chiudere una richiesta di chiarimento (RFI) con stato '{status}'.",
+    "ncr_close_via_action": "Chiudi una non conformità (NCR) con l'azione Chiudi, non modificando lo stato.",
+    "submittal_submit_via_action": "Invia un documento con l'azione Invia, non modificando lo stato.",
+    "diary_already_exists": "Il giornale di cantiere del progetto {project_id} del {diary_date} esiste già.",
+    "punch_reopen_reason_required": "Indica perché questa voce viene riaperta."
   }
 }

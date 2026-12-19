@@ -3049,6 +3049,13 @@
     "award_package_no_boq": "Balíček nemá propojený výkaz výměr, do kterého by se zapsaly ceny",
     "award_package_status": "Balíček ve stavu {status} nelze zadat dodavateli",
     "award_bid_status": "Nabídku ve stavu {status} nelze přijmout",
-    "upload_lost": "Nahraný soubor se ztratil. Pošlete soubor prosím znovu."
+    "upload_lost": "Nahraný soubor se ztratil. Pošlete soubor prosím znovu.",
+    "rfi_answer_via_respond": "K odpovězení na dotaz (RFI) použijte akci Odpovědět.",
+    "rfi_close_needs_response": "Dotaz (RFI) nelze uzavřít bez oficiální odpovědi.",
+    "rfi_close_bad_status": "Dotaz (RFI) se stavem „{status}“ nelze uzavřít.",
+    "ncr_close_via_action": "Neshodu (NCR) uzavřete akcí Uzavřít, ne změnou stavu.",
+    "submittal_submit_via_action": "Předložení odešlete akcí Odeslat, ne změnou stavu.",
+    "diary_already_exists": "Stavební deník projektu {project_id} ke dni {diary_date} již existuje.",
+    "punch_reopen_reason_required": "Uveďte, proč se tato položka znovu otevírá."
   }
 }

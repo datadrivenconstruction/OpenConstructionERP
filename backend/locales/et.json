@@ -3046,6 +3046,13 @@
     "award_package_no_boq": "Paketil puudub seotud koguste nimekiri, kuhu hinnad tagasi kirjutada",
     "award_package_status": "Staatuses {status} paketti ei saa välja anda",
     "award_bid_status": "Staatuses {status} pakkumust ei saa välja anda",
-    "upload_lost": "Üleslaadimine kadus. Palun saatke fail uuesti."
+    "upload_lost": "Üleslaadimine kadus. Palun saatke fail uuesti.",
+    "rfi_answer_via_respond": "Päringule (RFI) vastamiseks kasutage toimingut Vasta.",
+    "rfi_close_needs_response": "Päringut (RFI) ei saa sulgeda ilma ametliku vastuseta.",
+    "rfi_close_bad_status": "Päringut (RFI) olekuga '{status}' ei saa sulgeda.",
+    "ncr_close_via_action": "Sulgege mittevastavusaruanne (NCR) toiminguga Sulge, mitte olekut muutes.",
+    "submittal_submit_via_action": "Esitage dokument toiminguga Esita, mitte olekut muutes.",
+    "diary_already_exists": "Projekti {project_id} päevik kuupäevaks {diary_date} on juba olemas.",
+    "punch_reopen_reason_required": "Märkige, miks see kirje uuesti avatakse."
   }
 }

@@ -3022,6 +3022,13 @@
     "award_package_no_boq": "Pakiet nie ma powiązanego kosztorysu (BOQ), do którego można zapisać ceny",
     "award_package_status": "Pakiet w statusie {status} nie może zostać przyznany",
     "award_bid_status": "Oferta w statusie {status} nie może zostać przyznana",
-    "upload_lost": "Przesłany plik został utracony. Prosimy wysłać plik ponownie."
+    "upload_lost": "Przesłany plik został utracony. Prosimy wysłać plik ponownie.",
+    "rfi_answer_via_respond": "Aby odpowiedzieć na zapytanie (RFI), użyj akcji Odpowiedz.",
+    "rfi_close_needs_response": "Nie można zamknąć zapytania (RFI) bez oficjalnej odpowiedzi.",
+    "rfi_close_bad_status": "Nie można zamknąć zapytania (RFI) o statusie „{status}”.",
+    "ncr_close_via_action": "Zamknij raport niezgodności (NCR) akcją Zamknij, a nie zmianą statusu.",
+    "submittal_submit_via_action": "Prześlij dokument akcją Prześlij, a nie zmianą statusu.",
+    "diary_already_exists": "Dziennik budowy projektu {project_id} z dnia {diary_date} już istnieje.",
+    "punch_reopen_reason_required": "Podaj, dlaczego ta pozycja jest ponownie otwierana."
   }
 }

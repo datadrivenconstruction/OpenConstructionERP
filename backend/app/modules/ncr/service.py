@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # event_bus stays importable here: tests/unit/test_ncr.py patches
 # app.modules.ncr.service.event_bus.publish.
 from app.core.events import event_bus, publish_after_commit  # noqa: F401
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.core.validation.failure import introduced_errors
@@ -432,7 +432,7 @@ class NCRService:
         if new_status == "closed" and new_status != prior_status:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Close an NCR with the close action, not by editing the status.",
+                detail=t("api_errors.ncr_close_via_action"),
             )
 
         if not fields:

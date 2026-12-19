@@ -45490,6 +45490,7 @@ const resource = {
     "fieldreports.schedule_progress_schedule": "شیڈول",
     "fieldreports.schedule_progress_search": "شامل کرنے کے لیے سرگرمیاں تلاش کریں",
     "fieldreports.schedule_progress_no_match": "شامل کرنے کے لیے کوئی سرگرمی نہیں۔",
+    "fieldreports.report_not_found": "رپورٹ نہیں ملی۔ ہو سکتا ہے اسے حذف کر دیا گیا ہو۔",
     "correspondence.insights.title": "خط و کتابت بصیرت",
     "correspondence.insights.ds_correspondence": "خط و کتابت رجسٹر",
     "correspondence.insights.f_subject": "موضوع",

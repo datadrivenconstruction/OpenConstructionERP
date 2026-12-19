@@ -31,7 +31,7 @@ import {
 import clsx from 'clsx';
 import { Button } from '@/shared/ui';
 import type { PunchItem, PunchStatus } from './api';
-import { PUNCH_STAGES, punchNextMoves, punchStageIndex } from './punchlistFsm';
+import { PUNCH_STAGES, needsReopenReason, punchNextMoves, punchStageIndex } from './punchlistFsm';
 
 interface StageMeta {
   icon: React.ElementType;
@@ -100,9 +100,20 @@ export function PunchClosureStepper({
   useEffect(() => {
     setNote('');
     setShowNote(false);
+    setNeedReason(false);
   }, [item.status, item.id]);
 
-  const apply = (next: PunchStatus) => onTransition(next, note);
+  const [needReason, setNeedReason] = useState(false);
+  const apply = (next: PunchStatus) => {
+    // Reopening a resolved, verified or closed item must say why.
+    if (next === 'open' && needsReopenReason(current) && !note.trim()) {
+      setShowNote(true);
+      setNeedReason(true);
+      return;
+    }
+    setNeedReason(false);
+    onTransition(next, note);
+  };
 
   // Verify is gated server-side (four-eyes: a different user than the resolver,
   // plus the verify permission). Surface that up front rather than as a
@@ -179,6 +190,7 @@ export function PunchClosureStepper({
             placeholder={t('punch.transition_note_placeholder', {
               defaultValue: 'Optional note added to the next status change (e.g. what was fixed, or why it is being reopened)',
             })}
+            aria-invalid={needReason && !note.trim()}
             className="oe-textarea resize-none"
           />
         ) : (
@@ -192,6 +204,12 @@ export function PunchClosureStepper({
           </button>
         )}
       </div>
+
+      {needReason && !note.trim() && (
+        <p role="alert" className="mt-1 text-xs text-semantic-error">
+          {t('punch.reopen_reason_required', { defaultValue: 'Say why this item is being reopened' })}
+        </p>
+      )}
 
       {/* ── Actions ──────────────────────────────────────────────────── */}
       {forward.length === 0 && backward.length === 0 ? (

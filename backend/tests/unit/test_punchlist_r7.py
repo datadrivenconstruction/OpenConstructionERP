@@ -502,3 +502,18 @@ async def test_assigned_can_transition_back_to_open() -> None:
 
     await svc.transition_status(item.id, PunchStatusTransition(new_status="open"), str(uuid.uuid4()))
     assert item.status == "open"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("current", ["resolved", "verified", "closed"])
+async def test_reopening_finished_work_needs_a_reason(current: str) -> None:
+    from fastapi import HTTPException
+
+    svc = _make_service()
+    repo: _StubRepo = svc.repo  # type: ignore[assignment]
+    item = repo._make_item(status=current)
+
+    with pytest.raises(HTTPException) as exc_info:
+        await svc.transition_status(item.id, PunchStatusTransition(new_status="open", notes="  "), "u1")
+    assert exc_info.value.status_code == 422
+    assert item.status == current

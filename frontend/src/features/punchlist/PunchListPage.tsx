@@ -86,6 +86,7 @@ import type {
 } from './api';
 import { punchlistGuide } from './punchlistGuide';
 import { PunchDetailDrawer } from './PunchDetailDrawer';
+import { needsReopenReason } from './punchlistFsm';
 import { AssigneeLabel } from './assignee';
 import { formatReworkCost, parseReworkCostInput, projectCurrencyCode } from './reworkCost';
 import { VoiceEntry, getField } from '@/features/voice';
@@ -1526,9 +1527,19 @@ export function PunchListPage() {
 
   const handleTransition = useCallback(
     (id: string, status: PunchStatus) => {
+      const row = punchItems.find((it) => it.id === id);
+      if (status === 'open' && row && needsReopenReason(row.status)) {
+        // A reopen carries a reason; the drawer has the note field.
+        setDetailItem(row);
+        addToast({
+          type: 'info',
+          title: t('punch.reopen_reason_required', { defaultValue: 'Say why this item is being reopened' }),
+        });
+        return;
+      }
       transitionMut.mutate({ id, status });
     },
-    [transitionMut],
+    [transitionMut, punchItems, addToast, t],
   );
 
   const handleDelete = useCallback(

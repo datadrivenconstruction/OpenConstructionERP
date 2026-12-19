@@ -3056,6 +3056,13 @@
     "award_package_no_boq": "Walang naka-link na BOQ ang package kung saan maisusulat pabalik ang mga presyo",
     "award_package_status": "Hindi maaaring i-award ang package na nasa status na {status}",
     "award_bid_status": "Hindi maaaring i-award ang bid na nasa status na {status}",
-    "upload_lost": "Nawala ang na-upload. Pakipadala muli ang file."
+    "upload_lost": "Nawala ang na-upload. Pakipadala muli ang file.",
+    "rfi_answer_via_respond": "Gamitin ang aksyong Tumugon para sagutin ang isang kahilingan sa impormasyon (RFI).",
+    "rfi_close_needs_response": "Hindi maisasara ang isang kahilingan sa impormasyon (RFI) nang walang opisyal na tugon.",
+    "rfi_close_bad_status": "Hindi maisasara ang kahilingan sa impormasyon (RFI) na may katayuang '{status}'.",
+    "ncr_close_via_action": "Isara ang isang ulat ng hindi pagsunod (NCR) gamit ang aksyong Isara, hindi sa pag-edit ng katayuan.",
+    "submittal_submit_via_action": "Isumite ang isang dokumento gamit ang aksyong Isumite, hindi sa pag-edit ng katayuan.",
+    "diary_already_exists": "Mayroon nang talaarawan ng proyektong {project_id} para sa {diary_date}.",
+    "punch_reopen_reason_required": "Sabihin kung bakit muling binubuksan ang aytem na ito."
   }
 }

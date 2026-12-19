@@ -3024,6 +3024,13 @@
     "award_package_no_boq": "O pacote não tem um BOQ vinculado para gravar os preços de volta",
     "award_package_status": "Um pacote no status {status} não pode ser adjudicado",
     "award_bid_status": "Uma proposta no status {status} não pode ser adjudicada",
-    "upload_lost": "O envio foi perdido. Envie o arquivo novamente."
+    "upload_lost": "O envio foi perdido. Envie o arquivo novamente.",
+    "rfi_answer_via_respond": "Use a ação Responder para responder a uma solicitação de informação (RFI).",
+    "rfi_close_needs_response": "Não é possível fechar uma solicitação de informação (RFI) sem uma resposta oficial.",
+    "rfi_close_bad_status": "Não é possível fechar uma solicitação de informação (RFI) com o estado '{status}'.",
+    "ncr_close_via_action": "Feche uma não conformidade (NCR) com a ação Fechar, e não editando o estado.",
+    "submittal_submit_via_action": "Envie um documento com a ação Enviar, e não editando o estado.",
+    "diary_already_exists": "O diário de obra do projeto {project_id} de {diary_date} já existe.",
+    "punch_reopen_reason_required": "Indique por que este item está a ser reaberto."
   }
 }

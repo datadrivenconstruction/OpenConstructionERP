@@ -3045,6 +3045,13 @@
     "award_package_no_boq": "패키지에 가격을 다시 기록할 연결된 내역서(BOQ)가 없습니다",
     "award_package_status": "{status} 상태의 패키지는 발주할 수 없습니다",
     "award_bid_status": "{status} 상태의 입찰은 낙찰할 수 없습니다",
-    "upload_lost": "업로드한 파일이 유실되었습니다. 파일을 다시 보내 주세요."
+    "upload_lost": "업로드한 파일이 유실되었습니다. 파일을 다시 보내 주세요.",
+    "rfi_answer_via_respond": "정보 요청(RFI)에 답하려면 답변 작업을 사용하세요.",
+    "rfi_close_needs_response": "공식 답변 없이는 정보 요청(RFI)을 종료할 수 없습니다.",
+    "rfi_close_bad_status": "상태가 '{status}'인 정보 요청(RFI)은 종료할 수 없습니다.",
+    "ncr_close_via_action": "부적합 보고서(NCR)는 상태를 편집하지 말고 종료 작업으로 종료하세요.",
+    "submittal_submit_via_action": "제출물은 상태를 편집하지 말고 제출 작업으로 제출하세요.",
+    "diary_already_exists": "프로젝트 {project_id}의 {diary_date} 작업 일지가 이미 있습니다.",
+    "punch_reopen_reason_required": "이 항목을 다시 여는 이유를 입력하세요."
   }
 }

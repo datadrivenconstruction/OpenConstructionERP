@@ -3045,6 +3045,13 @@
     "award_package_no_boq": "Paket nema povezan troškovnik u koji bi se cijene mogle upisati",
     "award_package_status": "Paket u statusu {status} ne može se dodijeliti",
     "award_bid_status": "Ponuda u statusu {status} ne može se dodijeliti",
-    "upload_lost": "Prijenos je izgubljen. Pošaljite datoteku ponovno."
+    "upload_lost": "Prijenos je izgubljen. Pošaljite datoteku ponovno.",
+    "rfi_answer_via_respond": "Za odgovor na upit (RFI) upotrijebite radnju Odgovori.",
+    "rfi_close_needs_response": "Upit (RFI) nije moguće zatvoriti bez službenog odgovora.",
+    "rfi_close_bad_status": "Upit (RFI) sa statusom '{status}' nije moguće zatvoriti.",
+    "ncr_close_via_action": "Izvješće o nesukladnosti (NCR) zatvorite radnjom Zatvori, a ne izmjenom statusa.",
+    "submittal_submit_via_action": "Dostavu pošaljite radnjom Pošalji, a ne izmjenom statusa.",
+    "diary_already_exists": "Dnevnik projekta {project_id} za {diary_date} već postoji.",
+    "punch_reopen_reason_required": "Navedite zašto se ova stavka ponovno otvara."
   }
 }

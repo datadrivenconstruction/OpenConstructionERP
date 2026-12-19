@@ -3040,6 +3040,13 @@
     "award_package_no_boq": "パッケージに価格を書き戻す紐付き数量内訳書（BOQ）がありません",
     "award_package_status": "ステータスが {status} のパッケージは発注できません",
     "award_bid_status": "ステータスが {status} の入札は落札できません",
-    "upload_lost": "アップロードしたファイルが失われました。ファイルを再度送信してください。"
+    "upload_lost": "アップロードしたファイルが失われました。ファイルを再度送信してください。",
+    "rfi_answer_via_respond": "情報照会(RFI)に回答するには「回答」操作を使用してください。",
+    "rfi_close_needs_response": "正式な回答がない情報照会(RFI)は完了できません。",
+    "rfi_close_bad_status": "ステータスが「{status}」の情報照会(RFI)は完了できません。",
+    "ncr_close_via_action": "不適合報告(NCR)はステータスの編集ではなく「完了」操作で完了してください。",
+    "submittal_submit_via_action": "提出物はステータスの編集ではなく「提出」操作で提出してください。",
+    "diary_already_exists": "プロジェクト {project_id} の {diary_date} の作業日報は既に存在します。",
+    "punch_reopen_reason_required": "この項目を再オープンする理由を入力してください。"
   }
 }

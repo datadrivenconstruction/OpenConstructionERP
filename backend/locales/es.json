@@ -3026,6 +3026,13 @@
     "award_package_no_boq": "El paquete no tiene un presupuesto (BOQ) vinculado en el que escribir los precios",
     "award_package_status": "No se puede adjudicar un paquete en estado {status}",
     "award_bid_status": "No se puede adjudicar una oferta en estado {status}",
-    "upload_lost": "Se perdió la carga. Vuelva a enviar el archivo."
+    "upload_lost": "Se perdió la carga. Vuelva a enviar el archivo.",
+    "rfi_answer_via_respond": "Use la acción Responder para contestar una solicitud de información (RFI).",
+    "rfi_close_needs_response": "No se puede cerrar una solicitud de información (RFI) sin una respuesta oficial.",
+    "rfi_close_bad_status": "No se puede cerrar una solicitud de información (RFI) con el estado '{status}'.",
+    "ncr_close_via_action": "Cierre una no conformidad (NCR) con la acción Cerrar, no editando el estado.",
+    "submittal_submit_via_action": "Envíe un documento con la acción Enviar, no editando el estado.",
+    "diary_already_exists": "El diario de obra del proyecto {project_id} del {diary_date} ya existe.",
+    "punch_reopen_reason_required": "Indique por qué se reabre este elemento."
   }
 }

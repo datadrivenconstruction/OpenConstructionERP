@@ -3048,6 +3048,13 @@
     "award_package_no_boq": "Paketilla ei ole liitettyä määräluetteloa, johon hinnat voitaisiin kirjata",
     "award_package_status": "Pakettia tilassa {status} ei voi kohdistaa",
     "award_bid_status": "Tarjousta tilassa {status} ei voi hyväksyä",
-    "upload_lost": "Lähetetty tiedosto katosi. Lähetä tiedosto uudelleen."
+    "upload_lost": "Lähetetty tiedosto katosi. Lähetä tiedosto uudelleen.",
+    "rfi_answer_via_respond": "Vastaa tietopyyntöön (RFI) Vastaa-toiminnolla.",
+    "rfi_close_needs_response": "Tietopyyntöä (RFI) ei voi sulkea ilman virallista vastausta.",
+    "rfi_close_bad_status": "Tietopyyntöä (RFI), jonka tila on '{status}', ei voi sulkea.",
+    "ncr_close_via_action": "Sulje poikkeamaraportti (NCR) Sulje-toiminnolla, ei muokkaamalla tilaa.",
+    "submittal_submit_via_action": "Lähetä toimitus Lähetä-toiminnolla, ei muokkaamalla tilaa.",
+    "diary_already_exists": "Projektin {project_id} työmaapäiväkirja päivälle {diary_date} on jo olemassa.",
+    "punch_reopen_reason_required": "Kerro, miksi tämä kohde avataan uudelleen."
   }
 }
