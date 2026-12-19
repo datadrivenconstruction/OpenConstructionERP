@@ -2979,5 +2979,16 @@
     "award_package_status": "Balíček ve stavu {status} nelze zadat dodavateli",
     "award_bid_status": "Nabídku ve stavu {status} nelze přijmout",
     "upload_lost": "Nahraný soubor se ztratil. Pošlete soubor prosím znovu."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Kód specifikace '{code}' již existuje",
+      "procured_no_delete": "Objednanou specifikaci nelze smazat",
+      "positions_not_in_project": "Některé položky nepatří do tohoto projektu",
+      "already_candidate": "Tato položka je již kandidátem",
+      "reject_approved_candidate": "Před zamítnutím tohoto kandidáta schvalte jiného",
+      "attachment_not_of_item": "Příloha nepatří k této položce",
+      "procure_needs_approval": "Jako objednanou lze označit pouze schválenou specifikaci"
+    }
   }
 }

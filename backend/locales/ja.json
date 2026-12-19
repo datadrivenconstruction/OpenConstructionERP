@@ -2970,5 +2970,16 @@
     "award_package_status": "ステータスが {status} のパッケージは発注できません",
     "award_bid_status": "ステータスが {status} の入札は落札できません",
     "upload_lost": "アップロードしたファイルが失われました。ファイルを再度送信してください。"
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "仕様コード '{code}' は既に存在します",
+      "procured_no_delete": "発注済みの仕様は削除できません",
+      "positions_not_in_project": "一部の項目はこのプロジェクトに属していません",
+      "already_candidate": "この品目は既に候補です",
+      "reject_approved_candidate": "この候補を却下する前に別の候補を承認してください",
+      "attachment_not_of_item": "添付ファイルはこの品目のものではありません",
+      "procure_needs_approval": "承認済みの仕様のみ発注済みにできます"
+    }
   }
 }

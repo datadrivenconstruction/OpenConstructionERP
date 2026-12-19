@@ -75638,6 +75638,7 @@ const resource = {
     "document_agent.subtitle": "Уважно читайте контракти, специфікації та RFI. Кожен пункт, позначка і відповідь цитують сторінку та абзац, з яких походять.",
     "modules.catalog.agent_rules": "Правила агентів",
     "modules.catalog.requirement_spec": "Специфікація вимог",
+    "modules.catalog.product_specs": "Специфікації продуктів",
     "data_paths.entity.agent_rule": "Правило агента",
     "data_paths.entity.agent_rule_run": "Запуск правила агента",
     "data_paths.entity.product_spec": "Специфікація продукту",

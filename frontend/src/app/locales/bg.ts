@@ -73439,6 +73439,7 @@ const resource = {
     "document_agent.subtitle": "Прочетете внимателно договора, спецификацията или RFI. Всяка клауза, сигнал и отговор цитира страницата и параграфа, от които произхожда.",
     "modules.catalog.agent_rules": "Правила за агенти",
     "modules.catalog.requirement_spec": "Спецификация на изискванията",
+    "modules.catalog.product_specs": "Спецификации на продукти",
     "data_paths.entity.agent_rule": "Правило за агент",
     "data_paths.entity.agent_rule_run": "Изпълнение на правило за агент",
     "data_paths.entity.product_spec": "Спецификация на продукт",

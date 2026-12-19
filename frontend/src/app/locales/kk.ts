@@ -73395,6 +73395,7 @@ const resource = {
     "document_agent.subtitle": "Шарттарды, техникалық сипаттамаларды және RFI-ды мұқият оқыңыз. Әрбір тармақ, белгі және жауап оның шыққан бетін және абзацын дәйексөз етеді.",
     "modules.catalog.agent_rules": "Агент ережелері",
     "modules.catalog.requirement_spec": "Талаптар спецификациясы",
+    "modules.catalog.product_specs": "Өнім спецификациялары",
     "data_paths.entity.agent_rule": "Агент ережесі",
     "data_paths.entity.agent_rule_run": "Агент ережесін іске қосу",
     "data_paths.entity.product_spec": "Өнім спецификациясы",

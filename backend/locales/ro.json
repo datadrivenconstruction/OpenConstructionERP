@@ -2975,5 +2975,16 @@
     "award_package_status": "Un pachet cu statusul {status} nu poate fi atribuit",
     "award_bid_status": "O ofertă cu statusul {status} nu poate fi atribuită",
     "upload_lost": "Încărcarea s-a pierdut. Trimiteți din nou fișierul."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Codul de specificație '{code}' există deja",
+      "procured_no_delete": "O specificație comandată nu poate fi ștearsă",
+      "positions_not_in_project": "Unele poziții nu aparțin acestui proiect",
+      "already_candidate": "Acest articol este deja un candidat",
+      "reject_approved_candidate": "Aprobați alt candidat înainte de a-l respinge pe acesta",
+      "attachment_not_of_item": "Atașamentul nu aparține acestui articol",
+      "procure_needs_approval": "Doar o specificație aprobată poate fi marcată drept comandată"
+    }
   }
 }

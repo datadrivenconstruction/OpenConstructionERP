@@ -75916,6 +75916,7 @@ const resource = {
     "document_agent.subtitle": "仔細閱讀合約、規範及 RFI。每個條款、標記及答案都會引用其來源的頁數及段落。",
     "modules.catalog.agent_rules": "智能代理規則",
     "modules.catalog.requirement_spec": "需求规格",
+    "modules.catalog.product_specs": "產品規格",
     "data_paths.entity.agent_rule": "智能代理規則",
     "data_paths.entity.agent_rule_run": "智能代理規則運行",
     "data_paths.entity.product_spec": "產品規格",

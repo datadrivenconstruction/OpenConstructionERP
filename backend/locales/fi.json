@@ -2978,5 +2978,16 @@
     "award_package_status": "Pakettia tilassa {status} ei voi kohdistaa",
     "award_bid_status": "Tarjousta tilassa {status} ei voi hyväksyä",
     "upload_lost": "Lähetetty tiedosto katosi. Lähetä tiedosto uudelleen."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Spesifikaatiokoodi '{code}' on jo olemassa",
+      "procured_no_delete": "Tilattua spesifikaatiota ei voi poistaa",
+      "positions_not_in_project": "Osa nimikkeistä ei kuulu tähän projektiin",
+      "already_candidate": "Tämä tuote on jo ehdokas",
+      "reject_approved_candidate": "Hyväksy toinen ehdokas ennen tämän hylkäämistä",
+      "attachment_not_of_item": "Liite ei kuulu tähän tuotteeseen",
+      "procure_needs_approval": "Vain hyväksytty spesifikaatio voidaan merkitä tilatuksi"
+    }
   }
 }

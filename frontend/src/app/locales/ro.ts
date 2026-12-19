@@ -73834,6 +73834,7 @@ const resource = {
     "document_agent.subtitle": "Citiți cu atenție contractul, caietul de sarcini sau RFI-ul. Fiecare clauză, semnal și răspuns citează pagina și paragraful de unde provine.",
     "modules.catalog.agent_rules": "Reguli pentru agenți",
     "modules.catalog.requirement_spec": "Specificația cerințelor",
+    "modules.catalog.product_specs": "Specificații de produs",
     "data_paths.entity.agent_rule": "Regulă de agent",
     "data_paths.entity.agent_rule_run": "Rularea unei reguli de agent",
     "data_paths.entity.product_spec": "Specificație de produs",

@@ -76995,6 +76995,7 @@ const resource = {
     "document_agent.subtitle": "Внимательно читайте договор, спецификацию или RFI. Каждый пункт, флаг и ответ ссылаются на страницу и абзац-источник.",
     "modules.catalog.agent_rules": "Правила агентов",
     "modules.catalog.requirement_spec": "Спецификация требований",
+    "modules.catalog.product_specs": "Спецификации продуктов",
     "data_paths.entity.agent_rule": "Правило агента",
     "data_paths.entity.agent_rule_run": "Запуск правила агента",
     "data_paths.entity.product_spec": "Спецификация продукта",

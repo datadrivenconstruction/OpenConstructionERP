@@ -74056,6 +74056,7 @@ const resource = {
     "document_agent.subtitle": "Läs ett avtal, en beskrivning eller en RFI noggrant. Varje klausul, flagga och svar citerar sidan och stycket de kommer från.",
     "modules.catalog.agent_rules": "Agentregler",
     "modules.catalog.requirement_spec": "Kravspecifikation",
+    "modules.catalog.product_specs": "Produktspecifikationer",
     "data_paths.entity.agent_rule": "Agentregel",
     "data_paths.entity.agent_rule_run": "Körning av agentregel",
     "data_paths.entity.product_spec": "Produktspecifikation",

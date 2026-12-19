@@ -73796,6 +73796,7 @@ const resource = {
     "document_agent.subtitle": "קראו חוזים, מפרטים ו-RFI בזהירות. כל סעיף, דגל ותשובה מצטטים את העמוד והפסקה שמהם הם נובעים.",
     "modules.catalog.agent_rules": "כללי סוכנים",
     "modules.catalog.requirement_spec": "מפרט דרישות",
+    "modules.catalog.product_specs": "מפרטי מוצרים",
     "data_paths.entity.agent_rule": "כלל סוכן",
     "data_paths.entity.agent_rule_run": "הרצת כלל סוכן",
     "data_paths.entity.product_spec": "מפרט מוצר",

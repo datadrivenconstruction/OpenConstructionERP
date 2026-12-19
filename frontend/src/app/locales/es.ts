@@ -76420,6 +76420,7 @@ const resource = {
     "document_agent.subtitle": "Lea con atención un contrato, pliego o RFI. Cada cláusula, alerta y respuesta cita la página y el párrafo de origen.",
     "modules.catalog.agent_rules": "Reglas de agentes",
     "modules.catalog.requirement_spec": "Especificación de requisitos",
+    "modules.catalog.product_specs": "Especificaciones de producto",
     "data_paths.entity.agent_rule": "Regla de agente",
     "data_paths.entity.agent_rule_run": "Ejecución de regla de agente",
     "data_paths.entity.product_spec": "Especificación de producto",

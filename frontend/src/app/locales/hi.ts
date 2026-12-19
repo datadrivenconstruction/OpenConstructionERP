@@ -73438,6 +73438,7 @@ const resource = {
     "document_agent.subtitle": "अनुबंध, विनिर्देश या RFI को ध्यान से पढ़ें। हर खंड, संकेत और उत्तर उस पृष्ठ और अनुच्छेद को उद्धृत करता है जहाँ से वह आता है।",
     "modules.catalog.agent_rules": "एजेंट नियम",
     "modules.catalog.requirement_spec": "आवश्यकता विनिर्देश",
+    "modules.catalog.product_specs": "उत्पाद विनिर्देश",
     "data_paths.entity.agent_rule": "एजेंट नियम",
     "data_paths.entity.agent_rule_run": "एजेंट नियम का रन",
     "data_paths.entity.product_spec": "उत्पाद विनिर्देश",

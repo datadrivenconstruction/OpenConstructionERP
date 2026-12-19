@@ -76131,6 +76131,7 @@ const resource = {
     "document_agent.subtitle": "仔细阅读合同、规范和 RFI。每个条款、标记和答案都会引用其来源的页码和段落。",
     "modules.catalog.agent_rules": "智能体规则",
     "modules.catalog.requirement_spec": "需求规格",
+    "modules.catalog.product_specs": "产品规格",
     "data_paths.entity.agent_rule": "智能体规则",
     "data_paths.entity.agent_rule_run": "智能体规则运行",
     "data_paths.entity.product_spec": "产品规格",

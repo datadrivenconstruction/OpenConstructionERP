@@ -74316,6 +74316,7 @@ const resource = {
     "document_agent.subtitle": "Sözleşmeyi, şartnameyi veya RFI'yi dikkatle okuyun. Her madde, işaret ve yanıt, geldiği sayfaya ve paragrafa atıf yapar.",
     "modules.catalog.agent_rules": "Ajan kuralları",
     "modules.catalog.requirement_spec": "Gereksinim şartnamesi",
+    "modules.catalog.product_specs": "Ürün şartnameleri",
     "data_paths.entity.agent_rule": "Ajan kuralı",
     "data_paths.entity.agent_rule_run": "Ajan kuralı çalıştırması",
     "data_paths.entity.product_spec": "Ürün şartnamesi",

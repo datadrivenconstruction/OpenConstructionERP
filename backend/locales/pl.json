@@ -2952,5 +2952,16 @@
     "award_package_status": "Pakiet w statusie {status} nie może zostać przyznany",
     "award_bid_status": "Oferta w statusie {status} nie może zostać przyznana",
     "upload_lost": "Przesłany plik został utracony. Prosimy wysłać plik ponownie."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Kod specyfikacji '{code}' już istnieje",
+      "procured_no_delete": "Zamówionej specyfikacji nie można usunąć",
+      "positions_not_in_project": "Niektóre pozycje nie należą do tego projektu",
+      "already_candidate": "Ten artykuł jest już kandydatem",
+      "reject_approved_candidate": "Zatwierdź innego kandydata przed odrzuceniem tego",
+      "attachment_not_of_item": "Załącznik nie należy do tego artykułu",
+      "procure_needs_approval": "Tylko zatwierdzoną specyfikację można oznaczyć jako zamówioną"
+    }
   }
 }

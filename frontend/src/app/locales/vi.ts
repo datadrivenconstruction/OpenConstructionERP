@@ -73154,6 +73154,7 @@ const resource = {
     "document_agent.subtitle": "Đọc kỹ hợp đồng, đặc tính kỹ thuật và RFI. Mọi điều khoản, cờ và câu trả lời đều trích dẫn trang và đoạn mà chúng xuất phát.",
     "modules.catalog.agent_rules": "Quy tắc tác nhân",
     "modules.catalog.requirement_spec": "Đặc tả yêu cầu",
+    "modules.catalog.product_specs": "Đặc tả sản phẩm",
     "data_paths.entity.agent_rule": "Quy tắc tác nhân",
     "data_paths.entity.agent_rule_run": "Lần chạy quy tắc tác nhân",
     "data_paths.entity.product_spec": "Đặc tả sản phẩm",

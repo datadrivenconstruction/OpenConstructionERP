@@ -73398,6 +73398,7 @@ const resource = {
     "document_agent.subtitle": "Basahin nang mabuti ang mga kontrata, detalye, at RFI. Bawat sugnay, flag, at sagot ay nagsisipi ng pahina at talatang pinagmulan nito.",
     "modules.catalog.agent_rules": "Mga patakaran ng agent",
     "modules.catalog.requirement_spec": "Espesipikasyon ng mga kinakailangan",
+    "modules.catalog.product_specs": "Mga spesipikasyon ng produkto",
     "data_paths.entity.agent_rule": "Patakaran ng agent",
     "data_paths.entity.agent_rule_run": "Takbo ng patakaran ng agent",
     "data_paths.entity.product_spec": "Spesipikasyon ng produkto",

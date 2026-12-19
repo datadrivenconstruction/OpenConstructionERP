@@ -74830,6 +74830,7 @@ const resource = {
     "document_agent.subtitle": "Pozorně čtěte smlouvu, specifikaci nebo RFI. Každé ustanovení, příznak a odpověď cituje stránku a odstavec, ze kterého pochází.",
     "modules.catalog.agent_rules": "Pravidla agentů",
     "modules.catalog.requirement_spec": "Specifikace požadavků",
+    "modules.catalog.product_specs": "Specifikace produktů",
     "data_paths.entity.agent_rule": "Pravidlo agenta",
     "data_paths.entity.agent_rule_run": "Běh pravidla agenta",
     "data_paths.entity.product_spec": "Specifikace produktu",

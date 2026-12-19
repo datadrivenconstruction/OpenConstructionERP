@@ -76753,6 +76753,7 @@ const resource = {
     "document_agent.subtitle": "اقرأ العقود والمواصفات وطلبات المعلومات (RFI) بدقة. كل بند ومؤشر وإجابة يقتبس الصفحة والفقرة التي جاء منها.",
     "modules.catalog.agent_rules": "قواعد الوكلاء",
     "modules.catalog.requirement_spec": "مواصفات المتطلبات",
+    "modules.catalog.product_specs": "مواصفات المنتجات",
     "data_paths.entity.agent_rule": "قاعدة وكيل",
     "data_paths.entity.agent_rule_run": "تشغيل قاعدة وكيل",
     "data_paths.entity.product_spec": "مواصفة المنتج",

@@ -73551,6 +73551,7 @@ const resource = {
     "document_agent.subtitle": "Келишимди, техникалык тапшырманы жана RFI-ды кылдат окуңуз. Ар бир пункт, белги жана жооп анын булагы болгон бетти жана абзацты цитата кылат.",
     "modules.catalog.agent_rules": "Агент эрежелери",
     "modules.catalog.requirement_spec": "Талаптар спецификациясы",
+    "modules.catalog.product_specs": "Продукт спецификациялары",
     "data_paths.entity.agent_rule": "Агент эрежеси",
     "data_paths.entity.agent_rule_run": "Агент эрежесин иштетүү",
     "data_paths.entity.product_spec": "Продукт спецификациясы",

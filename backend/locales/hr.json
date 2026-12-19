@@ -2975,5 +2975,16 @@
     "award_package_status": "Paket u statusu {status} ne može se dodijeliti",
     "award_bid_status": "Ponuda u statusu {status} ne može se dodijeliti",
     "upload_lost": "Prijenos je izgubljen. Pošaljite datoteku ponovno."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "Šifra specifikacije '{code}' već postoji",
+      "procured_no_delete": "Naručena specifikacija ne može se izbrisati",
+      "positions_not_in_project": "Neke stavke nisu u ovom projektu",
+      "already_candidate": "Ovaj artikl je već kandidat",
+      "reject_approved_candidate": "Odobrite drugog kandidata prije odbijanja ovoga",
+      "attachment_not_of_item": "Privitak ne pripada ovom artiklu",
+      "procure_needs_approval": "Samo odobrena specifikacija može se označiti kao naručena"
+    }
   }
 }

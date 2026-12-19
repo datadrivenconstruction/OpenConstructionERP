@@ -74678,6 +74678,7 @@ const resource = {
     "document_agent.subtitle": "契約書、仕様書、RFI を詳しく読み取ります。各条項、フラグ、回答は、その元となったページと段落を引用します。",
     "modules.catalog.agent_rules": "エージェントルール",
     "modules.catalog.requirement_spec": "要求仕様",
+    "modules.catalog.product_specs": "製品仕様",
     "data_paths.entity.agent_rule": "エージェントルール",
     "data_paths.entity.agent_rule_run": "エージェントルールの実行",
     "data_paths.entity.product_spec": "製品仕様",
