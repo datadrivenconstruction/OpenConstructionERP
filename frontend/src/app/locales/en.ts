@@ -57492,6 +57492,8 @@ const resource = {
     "procurement.line_billing_balance": "Balance",
     "procurement.invoice_dialog_title": "Record invoice for {{po}}",
     "procurement.invoice_dialog_confirm": "Create invoice",
+    "procurement.po_number_hint": "Leave empty to number it automatically. Editable while the order is a draft.",
+    "procurement.po_number_locked_hint": "The number is fixed once the order leaves draft.",
     "portal.deliveries.submitted": "Delivery sent to the site for confirmation",
     "portal.deliveries.no_orders": "No purchase orders shared with you",
     "portal.deliveries.no_orders_desc": "When a buyer shares a purchase order with you, you can announce its deliveries here.",

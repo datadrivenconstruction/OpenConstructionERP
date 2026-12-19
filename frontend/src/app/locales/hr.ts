@@ -63636,6 +63636,8 @@ const resource = {
     "procurement.line_billing_balance": "Saldo",
     "procurement.invoice_dialog_title": "Evidentiraj račun za {{po}}",
     "procurement.invoice_dialog_confirm": "Izradi račun",
+    "procurement.po_number_hint": "Ostavite prazno za automatsko numeriranje. Može se mijenjati dok je narudžba u nacrtu.",
+    "procurement.po_number_locked_hint": "Broj je fiksan čim narudžba izađe iz nacrta.",
     "portal.deliveries.submitted": "Isporuka poslana na gradilište na potvrdu",
     "portal.deliveries.no_orders": "Nema narudžbenica podijeljenih s vama",
     "portal.deliveries.no_orders_desc": "Kad kupac podijeli narudžbenicu s vama, ovdje možete najaviti njezine isporuke.",

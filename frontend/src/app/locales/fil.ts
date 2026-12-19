@@ -63248,6 +63248,8 @@ const resource = {
     "procurement.line_billing_balance": "Balanse",
     "procurement.invoice_dialog_title": "Itala ang invoice para sa {{po}}",
     "procurement.invoice_dialog_confirm": "Gumawa ng invoice",
+    "procurement.po_number_hint": "Iwanang walang laman para awtomatikong mabigyan ng numero. Mababago habang draft ang order.",
+    "procurement.po_number_locked_hint": "Nakapirmi ang numero kapag hindi na draft ang order.",
     "portal.deliveries.submitted": "Naipadala na ang paghahatid sa site para sa kumpirmasyon",
     "portal.deliveries.no_orders": "Walang purchase order na ibinahagi sa iyo",
     "portal.deliveries.no_orders_desc": "Kapag nagbahagi ang buyer ng purchase order sa iyo, maaari mong ianunsyo dito ang mga paghahatid nito.",

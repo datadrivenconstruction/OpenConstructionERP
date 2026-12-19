@@ -63295,6 +63295,8 @@ const resource = {
     "procurement.line_billing_balance": "Баланс",
     "procurement.invoice_dialog_title": "Записване на фактура за {{po}}",
     "procurement.invoice_dialog_confirm": "Създаване на фактура",
+    "procurement.po_number_hint": "Оставете празно за автоматично номериране. Може да се променя, докато поръчката е чернова.",
+    "procurement.po_number_locked_hint": "Номерът се фиксира, щом поръчката излезе от статус чернова.",
     "portal.deliveries.submitted": "Доставката е изпратена на обекта за потвърждение",
     "portal.deliveries.no_orders": "Няма поръчки, споделени с вас",
     "portal.deliveries.no_orders_desc": "Когато купувач сподели поръчка с вас, можете да обявявате доставките по нея тук.",

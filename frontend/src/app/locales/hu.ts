@@ -65856,6 +65856,8 @@ const resource = {
     "procurement.line_billing_balance": "Egyenleg",
     "procurement.invoice_dialog_title": "Számla rögzítése: {{po}}",
     "procurement.invoice_dialog_confirm": "Számla létrehozása",
+    "procurement.po_number_hint": "Hagyja üresen az automatikus számozáshoz. Szerkeszthető, amíg a megrendelés vázlat.",
+    "procurement.po_number_locked_hint": "A szám rögzül, amint a megrendelés kilép a vázlat állapotból.",
     "portal.deliveries.submitted": "A szállítás a helyszínre került megerősítésre",
     "portal.deliveries.no_orders": "Nincs Önnel megosztott beszerzési megrendelés",
     "portal.deliveries.no_orders_desc": "Amikor a vevő megoszt Önnel egy beszerzési megrendelést, itt jelentheti be annak szállításait.",

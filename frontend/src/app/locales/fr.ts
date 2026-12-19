@@ -66254,6 +66254,8 @@ const resource = {
     "procurement.line_billing_balance": "Solde",
     "procurement.invoice_dialog_title": "Enregistrer la facture de {{po}}",
     "procurement.invoice_dialog_confirm": "Créer la facture",
+    "procurement.po_number_hint": "Laissez vide pour une numérotation automatique. Modifiable tant que la commande est un brouillon.",
+    "procurement.po_number_locked_hint": "Le numéro est figé dès que la commande quitte l'état de brouillon.",
     "portal.deliveries.submitted": "Livraison envoyée au chantier pour confirmation",
     "portal.deliveries.no_orders": "Aucune commande partagée avec vous",
     "portal.deliveries.no_orders_desc": "Lorsqu'un acheteur partage une commande avec vous, vous pouvez annoncer ici ses livraisons.",

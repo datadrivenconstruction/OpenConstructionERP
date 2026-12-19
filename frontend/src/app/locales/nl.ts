@@ -64172,6 +64172,8 @@ const resource = {
     "procurement.line_billing_balance": "Saldo",
     "procurement.invoice_dialog_title": "Factuur vastleggen voor {{po}}",
     "procurement.invoice_dialog_confirm": "Factuur aanmaken",
+    "procurement.po_number_hint": "Laat leeg voor automatische nummering. Aanpasbaar zolang de bestelling een concept is.",
+    "procurement.po_number_locked_hint": "Het nummer ligt vast zodra de bestelling het concept verlaat.",
     "portal.deliveries.submitted": "Levering naar de bouwplaats gestuurd voor bevestiging",
     "portal.deliveries.no_orders": "Er zijn geen inkooporders met u gedeeld",
     "portal.deliveries.no_orders_desc": "Wanneer een koper een inkooporder met u deelt, kunt u hier de leveringen aankondigen.",

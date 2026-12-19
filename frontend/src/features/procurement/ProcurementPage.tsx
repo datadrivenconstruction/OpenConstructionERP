@@ -276,6 +276,8 @@ function lineFigures(items: POLineItemForm[]) {
 
 /** The purchase-order fields the shared create / edit modal holds. */
 interface POFormState {
+  // Empty on create means the server numbers the order.
+  po_number: string;
   vendor_contact_id: string;
   vendor_display: string;
   po_type: 'standard' | 'blanket' | 'service';
@@ -307,6 +309,7 @@ interface POFormState {
  */
 function poFormFromResponse(po: POResponse, projectCurrency: string): POFormState {
   return {
+    po_number: po.po_number ?? '',
     vendor_contact_id: po.vendor_contact_id ?? '',
     vendor_display: po.vendor_name ?? '',
     po_type: po.po_type === 'blanket' || po.po_type === 'service' ? po.po_type : 'standard',
@@ -796,6 +799,7 @@ function PurchaseOrdersTab({
   };
 
   const [poForm, setPoForm] = useState<POFormState>({
+    po_number: '',
     vendor_contact_id: '',
     vendor_display: '',
     po_type: 'standard' as 'standard' | 'blanket' | 'service',
@@ -822,7 +826,7 @@ function PurchaseOrdersTab({
   const firstFieldRef = useRef<HTMLDivElement>(null);
 
   const emptyPoForm = {
-    vendor_contact_id: '', vendor_display: '', po_type: 'standard' as 'standard' | 'blanket' | 'service',
+    po_number: '', vendor_contact_id: '', vendor_display: '', po_type: 'standard' as 'standard' | 'blanket' | 'service',
     delivery_date: '', currency: '', payment_terms: '30',
     delivery_address: '', notes: '', invoice_tolerance_pct: '', invoice_tolerance_abs: '',
     items: [{ ...emptyLine }] as POLineItemForm[],
@@ -984,10 +988,21 @@ function PurchaseOrdersTab({
     return Object.keys(e).length === 0;
   };
 
+  // The number the server would give an order created now, shown as the
+  // placeholder so an empty field visibly means "numbered automatically".
+  const { data: nextPoNumber } = useQuery({
+    queryKey: ['procurement-next-po-number', projectId],
+    queryFn: () =>
+      apiGet<{ po_number: string }>(`/v1/procurement/next-number/?project_id=${projectId}`).then((r) => r.po_number ?? ''),
+    enabled: showCreate && editingPO === null && !!projectId,
+    staleTime: 0,
+  });
+
   const createPOMut = useMutation({
     mutationFn: (data: typeof poForm) =>
       apiPost<{ vendor_warnings?: string[] }>('/v1/procurement/', {
         project_id: projectId,
+        po_number: data.po_number.trim() || undefined,
         vendor_contact_id: data.vendor_contact_id || undefined,
         po_type: data.po_type,
         issue_date: todayStr,
@@ -1025,6 +1040,7 @@ function PurchaseOrdersTab({
       }),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['procurement-po', projectId] });
+      queryClient.invalidateQueries({ queryKey: ['procurement-next-po-number', projectId] });
       closeModal();
       addToast({ type: 'success', title: t('procurement.po_created', { defaultValue: 'Purchase order created' }) });
       warnIfVendorFlagged(res?.vendor_warnings);
@@ -1059,6 +1075,9 @@ function PurchaseOrdersTab({
       const amountChanged = poRate === null && (rateChanged || poTaxInput !== baseTax);
       const taxChanged = rateChanged || amountChanged;
       const body: Record<string, unknown> = {};
+      // The server accepts a new number on a draft only; the field is locked
+      // otherwise, so it never differs from the baseline then.
+      if (data.po_number.trim() && data.po_number.trim() !== base.po_number) body.po_number = data.po_number.trim();
       if (data.vendor_contact_id !== base.vendor_contact_id) {
         body.vendor_contact_id = data.vendor_contact_id || undefined;
       }
@@ -1417,6 +1436,31 @@ function PurchaseOrdersTab({
                     onChange={(e) => setPoForm((f) => ({ ...f, delivery_date: e.target.value }))}
                     className={inputCls}
                   />
+                </div>
+                {/* PO number - empty on create means numbered automatically */}
+                <div>
+                  <label className="oe-label" htmlFor="po-number-input">
+                    {t('procurement.po_number', { defaultValue: 'PO #' })}
+                  </label>
+                  <input
+                    id="po-number-input"
+                    type="text"
+                    maxLength={50}
+                    value={poForm.po_number}
+                    disabled={figuresLocked}
+                    placeholder={isEdit ? '' : (nextPoNumber ?? '')}
+                    onChange={(e) => setPoForm((f) => ({ ...f, po_number: e.target.value }))}
+                    className={clsx(inputCls, figuresLocked && 'cursor-not-allowed')}
+                  />
+                  <p className="mt-1 text-xs text-content-tertiary">
+                    {figuresLocked
+                      ? t('procurement.po_number_locked_hint', {
+                          defaultValue: 'The number is fixed once the order leaves draft.',
+                        })
+                      : t('procurement.po_number_hint', {
+                          defaultValue: 'Leave empty to number it automatically. Editable while the order is a draft.',
+                        })}
+                  </p>
                 </div>
                 {/* PO Type - visual toggle, full-row */}
                 <div className="lg:col-span-3">

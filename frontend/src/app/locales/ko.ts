@@ -63657,6 +63657,8 @@ const resource = {
     "procurement.line_billing_balance": "잔액",
     "procurement.invoice_dialog_title": "{{po}} 청구서 기록",
     "procurement.invoice_dialog_confirm": "청구서 만들기",
+    "procurement.po_number_hint": "비워 두면 자동으로 번호가 매겨집니다. 주문이 초안인 동안 수정할 수 있습니다.",
+    "procurement.po_number_locked_hint": "주문이 초안 상태를 벗어나면 번호가 고정됩니다.",
     "portal.deliveries.submitted": "납품이 현장 확인을 위해 전송되었습니다",
     "portal.deliveries.no_orders": "나와 공유된 발주서가 없습니다",
     "portal.deliveries.no_orders_desc": "구매자가 발주서를 공유하면 여기에서 해당 납품을 등록할 수 있습니다.",

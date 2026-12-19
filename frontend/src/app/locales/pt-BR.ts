@@ -44016,6 +44016,8 @@ const resource = {
     "procurement.line_billing_balance": "Saldo",
     "procurement.invoice_dialog_title": "Registrar fatura de {{po}}",
     "procurement.invoice_dialog_confirm": "Criar fatura",
+    "procurement.po_number_hint": "Deixe em branco para numeração automática. Editável enquanto o pedido for um rascunho.",
+    "procurement.po_number_locked_hint": "O número fica fixo quando o pedido deixa de ser rascunho.",
     "contracts.insights.title": "Análises de contratos",
     "contracts.insights.ds_contracts": "Registro de contratos",
     "contracts.insights.f_title": "Contrato",

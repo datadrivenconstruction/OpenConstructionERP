@@ -63041,6 +63041,8 @@ const resource = {
     "procurement.line_billing_balance": "คงเหลือ",
     "procurement.invoice_dialog_title": "บันทึกใบแจ้งหนี้สำหรับ {{po}}",
     "procurement.invoice_dialog_confirm": "สร้างใบแจ้งหนี้",
+    "procurement.po_number_hint": "เว้นว่างไว้เพื่อให้ระบบกำหนดเลขอัตโนมัติ แก้ไขได้ขณะที่ใบสั่งซื้อยังเป็นฉบับร่าง",
+    "procurement.po_number_locked_hint": "เลขที่จะถูกล็อกเมื่อใบสั่งซื้อพ้นสถานะฉบับร่าง",
     "portal.deliveries.submitted": "ส่งการส่งมอบไปยังไซต์งานเพื่อยืนยันแล้ว",
     "portal.deliveries.no_orders": "ยังไม่มีใบสั่งซื้อที่แชร์ให้คุณ",
     "portal.deliveries.no_orders_desc": "เมื่อผู้ซื้อแชร์ใบสั่งซื้อให้ คุณสามารถแจ้งการส่งมอบของใบสั่งซื้อนั้นได้ที่นี่",

@@ -66386,6 +66386,8 @@ const resource = {
     "procurement.line_billing_balance": "الرصيد",
     "procurement.invoice_dialog_title": "تسجيل فاتورة لأمر الشراء {{po}}",
     "procurement.invoice_dialog_confirm": "إنشاء فاتورة",
+    "procurement.po_number_hint": "اتركه فارغًا للترقيم التلقائي. يمكن تعديله ما دام الأمر مسودة.",
+    "procurement.po_number_locked_hint": "يُثبَّت الرقم بمجرد خروج الأمر من حالة المسودة.",
     "portal.deliveries.submitted": "أُرسل التسليم إلى الموقع للتأكيد",
     "portal.deliveries.no_orders": "لا توجد أوامر شراء مشاركة معك",
     "portal.deliveries.no_orders_desc": "عندما يشارك المشتري أمر شراء معك، يمكنك الإعلان عن تسليماته هنا.",

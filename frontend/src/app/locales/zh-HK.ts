@@ -65548,6 +65548,8 @@ const resource = {
     "procurement.line_billing_balance": "餘額",
     "procurement.invoice_dialog_title": "登記 {{po}} 的發票",
     "procurement.invoice_dialog_confirm": "建立發票",
+    "procurement.po_number_hint": "留空則自動編號。訂單為草稿時可修改。",
+    "procurement.po_number_locked_hint": "訂單離開草稿狀態後，編號即被鎖定。",
     "portal.deliveries.submitted": "交付已發送至現場確認",
     "portal.deliveries.no_orders": "沒有與您共享的採購訂單",
     "portal.deliveries.no_orders_desc": "採購方與您共享採購訂單後，您可以在此申報該訂單的交付。",
