@@ -16,6 +16,12 @@ worth having if something reads it and objects, so these rules are that reader:
   activity id looks like from here. Not a cross-project one: the lookup is not
   project-scoped, so an activity in another project resolves and this rule
   stays quiet about it.
+* ``resources.levelling_negative_capacity`` - ERROR. A resource in a levelling
+  run declares a capacity below zero; the scheduler uses zero.
+* ``resources.levelling_dependency_cycle`` - ERROR. Schedule links form a loop;
+  the scheduler leaves those activities where they are.
+* ``resources.levelling_booking_exceeds_capacity`` - WARNING. A booking asks for
+  more than the resource's daily capacity, so no date can fit it.
 
 The rules take a plain dict rather than ORM instances so they stay unit
 testable without a session. The caller assembles it, because a rule has no
@@ -260,10 +266,124 @@ class AssignmentActivityMissing(ValidationRule):
         ]
 
 
+def _levelling(context: ValidationContext) -> dict[str, Any] | None:
+    """The levelling input (``tasks``, ``links``, ``calendars``) when the caller is the scheduler."""
+    data = _payload(context).get("levelling")
+    return data if isinstance(data, dict) else None
+
+
+def _fail(rule: ValidationRule, message: str, ref: str | None, suggestion: str, details: dict[str, Any]) -> RuleResult:
+    return RuleResult(
+        rule_id=rule.rule_id,
+        rule_name=rule.name,
+        severity=rule.severity,
+        category=rule.category,
+        passed=False,
+        message=message,
+        element_ref=ref,
+        suggestion=suggestion,
+        details=details,
+    )
+
+
+class LevellingNegativeCapacity(ValidationRule):
+    """A resource declares a capacity below zero; the scheduler treats it as zero."""
+
+    rule_id = "resources.levelling_negative_capacity"
+    name = "Resource capacity below zero"
+    standard = "resources"
+    severity = Severity.ERROR
+    category = RuleCategory.CONSISTENCY
+    description = "A resource taking part in levelling declares a negative capacity."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        data = _levelling(context)
+        if data is None:
+            return [_ok(self, "No levelling input supplied; nothing to check.")]
+        out = [
+            _fail(
+                self,
+                f"Resource {rid} declares {cal.capacity_percent}% capacity; levelling uses 0%.",
+                str(rid),
+                "Set the resource capacity to zero or more.",
+                {"capacity_percent": cal.capacity_percent},
+            )
+            for rid, cal in sorted(data.get("calendars", {}).items())
+            if cal.capacity_percent is not None and cal.capacity_percent < 0
+        ]
+        return out or [_ok(self, "Every resource capacity is zero or more.")]
+
+
+class LevellingDependencyCycle(ValidationRule):
+    """Activities depend on each other in a loop, so no order satisfies the links."""
+
+    rule_id = "resources.levelling_dependency_cycle"
+    name = "Cyclic activity dependencies"
+    standard = "resources"
+    severity = Severity.ERROR
+    category = RuleCategory.CONSISTENCY
+    description = "Schedule links form a loop; the activities in it are left where they are."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        from app.modules.resources.levelling import find_cycles
+
+        data = _levelling(context)
+        if data is None:
+            return [_ok(self, "No levelling input supplied; nothing to check.")]
+        cycles = find_cycles([t.id for t in data.get("tasks", ())], list(data.get("links", ())))
+        out = [
+            _fail(
+                self,
+                f"{len(comp)} activities depend on each other in a loop.",
+                comp[0],
+                "Remove one of the links in the loop in the schedule.",
+                {"task_ids": comp},
+            )
+            for comp in cycles
+        ]
+        return out or [_ok(self, "The dependencies contain no loop.")]
+
+
+class LevellingBookingExceedsCapacity(ValidationRule):
+    """A booking asks for more than the resource can ever give on one day."""
+
+    rule_id = "resources.levelling_booking_exceeds_capacity"
+    name = "Booking above resource capacity"
+    standard = "resources"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = "A booking's allocation is above the resource's daily capacity, so no date can fit it."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        data = _levelling(context)
+        if data is None:
+            return [_ok(self, "No levelling input supplied; nothing to check.")]
+        cals = data.get("calendars", {})
+        out = []
+        for t in data.get("tasks", ()):
+            for bk in t.bookings:
+                cal = cals.get(bk.resource_id)
+                if cal is None or cal.capacity_percent is None or bk.percent <= max(0, cal.capacity_percent):
+                    continue
+                out.append(
+                    _fail(
+                        self,
+                        f"Booking of {bk.percent:g}% exceeds the {cal.capacity_percent:g}% the resource has.",
+                        bk.assignment_id,
+                        "Lower the allocation or split the work across more resources.",
+                        {"task_id": t.id, "resource_id": bk.resource_id, "percent": bk.percent},
+                    )
+                )
+        return out or [_ok(self, "Every booking fits the daily capacity of its resource.")]
+
+
 RESOURCES_RULES: tuple[type[ValidationRule], ...] = (
     AssignmentOutsideActivityWindow,
     AssignmentTargetAmbiguous,
     AssignmentActivityMissing,
+    LevellingNegativeCapacity,
+    LevellingDependencyCycle,
+    LevellingBookingExceedsCapacity,
 )
 
 
@@ -284,5 +404,8 @@ __all__ = [
     "AssignmentActivityMissing",
     "AssignmentOutsideActivityWindow",
     "AssignmentTargetAmbiguous",
+    "LevellingBookingExceedsCapacity",
+    "LevellingDependencyCycle",
+    "LevellingNegativeCapacity",
     "register_resources_rules",
 ]

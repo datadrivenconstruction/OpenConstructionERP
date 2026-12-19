@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { User, Users, Truck, Building2, AlertTriangle, CalendarRange, Scale } from 'lucide-react';
+import { User, Users, Truck, Building2, AlertTriangle, CalendarRange, Scale, Wand2 } from 'lucide-react';
 
 import {
   Button,
@@ -27,6 +27,7 @@ import {
 } from './api';
 import { portfolioGuide } from './portfolioGuide';
 import { TradeDemandPanel } from './TradeDemandPanel';
+import { LevelResourcesDialog } from './LevelResourcesDialog';
 
 /** Bucket horizon presets: how many buckets to show per bucket size. */
 const HORIZON: Record<'week' | 'month', number> = { week: 12, month: 6 };
@@ -66,6 +67,7 @@ export function CapacityPlanningPage() {
   const navigate = useNavigate();
   const [bucket, setBucket] = useState<'week' | 'month'>('week');
   const [view, setView] = useState<'resources' | 'trades'>('resources');
+  const [leveling, setLeveling] = useState(false);
   const range = useMemo(() => rangeFor(bucket), [bucket]);
 
   const { data, isLoading, isError, error } = useQuery({
@@ -126,6 +128,14 @@ export function CapacityPlanningPage() {
                 </button>
               ))}
             </div>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Wand2 size={14} />}
+              onClick={() => setLeveling(true)}
+            >
+              {t('leveling_run.action', { defaultValue: 'Level resources' })}
+            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -382,6 +392,15 @@ export function CapacityPlanningPage() {
           )}
         </CardContent>
       </Card>
+      )}
+
+      {leveling && (
+        <LevelResourcesDialog
+          open={leveling}
+          onClose={() => setLeveling(false)}
+          start={range.start.slice(0, 10)}
+          end={range.end.slice(0, 10)}
+        />
       )}
     </div>
   );
