@@ -206,3 +206,54 @@ async def test_validation_rules_report_negative_capacity_cycles_and_oversized_bo
     # 80% on a 50% resource, and 20% on a resource whose capacity counts as zero.
     assert sorted(r.details["task_id"] for r in big) == ["A", "B"]
     assert await _rule_failures(LevellingDependencyCycle, {"tasks": [], "links": [], "calendars": {}}) == []
+
+
+# ── project priority: two projects, one tower crane ────────────────────────
+
+
+def _crane_job(tid: str, project: str, priority: int = 3) -> LevelTask:
+    # Both projects need the one tower crane full time for the week of 4-8 Jan.
+    return _task(tid, "CRANE", 4, 8, project_id=project, priority=priority)
+
+
+def _crane_run(tasks, **kw):
+    return _run(tasks, cals={"CRANE": ResourceCalendar(100)}, **kw)
+
+
+def test_without_project_ranking_the_crane_goes_to_the_usual_order() -> None:
+    res = _crane_run([_crane_job("north-lift", "north"), _crane_job("south-lift", "south")])
+    assert res.outcomes["north-lift"].delay_days == 0
+    assert (res.outcomes["south-lift"].new_start, res.outcomes["south-lift"].new_end) == (D(11), D(15))
+
+
+def test_ranked_project_keeps_the_crane_and_the_other_waits_a_week() -> None:
+    tasks = [_crane_job("north-lift", "north"), _crane_job("south-lift", "south")]
+    res = _crane_run(tasks, project_rank={"south": 0, "north": 1})
+    south, north = res.outcomes["south-lift"], res.outcomes["north-lift"]
+    assert (south.new_start, south.new_end, south.delay_days) == (D(4), D(8), 0)
+    assert (north.new_start, north.new_end, north.delay_days, north.reason) == (D(11), D(15), 7, REASON_CAPACITY)
+    assert res.loads["CRANE"].over_days("after") == []
+
+
+def test_project_rank_outweighs_activity_priority() -> None:
+    tasks = [_crane_job("north-lift", "north", priority=1), _crane_job("south-lift", "south", priority=5)]
+    res = _crane_run(tasks, project_rank={"south": 0})
+    assert res.outcomes["south-lift"].delay_days == 0
+    assert res.outcomes["north-lift"].delay_days == 7
+
+
+def test_unranked_project_and_unassigned_booking_wait_behind_ranked_ones() -> None:
+    tasks = [_task("loose", "CRANE", 4, 8, priority=1), _crane_job("east-lift", "east", priority=1)]
+    tasks.append(_crane_job("west-lift", "west", priority=5))
+    res = _crane_run(tasks, project_rank={"west": 0})
+    assert res.outcomes["west-lift"].delay_days == 0
+    # The unranked two keep their usual order among themselves (same priority, then id).
+    assert res.outcomes["east-lift"].delay_days == 7
+    assert res.outcomes["loose"].delay_days == 14
+
+
+def test_equal_rank_falls_back_to_activity_priority() -> None:
+    tasks = [_crane_job("a-lift", "north", priority=4), _crane_job("b-lift", "north", priority=2)]
+    res = _crane_run(tasks, project_rank={"north": 0})
+    assert res.outcomes["b-lift"].delay_days == 0
+    assert res.outcomes["a-lift"].delay_days == 7

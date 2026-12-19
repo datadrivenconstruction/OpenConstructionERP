@@ -75115,6 +75115,11 @@ const resource = {
     "leveling_run.status_applied": "Primijenjeno",
     "leveling_run.status_undone": "Poništeno",
     "leveling_run.undo": "Poništi",
+    "leveling_run.project_order": "Koji projekt ide prvi",
+    "leveling_run.project_order_hint": "Kad projekti trebaju isti resurs, gornji projekt zadržava svoje datume, a oni ispod čekaju.",
+    "leveling_run.move_up": "Pomakni {{name}} gore",
+    "leveling_run.move_down": "Pomakni {{name}} dolje",
+    "leveling_run.reset_order": "Svi jednaki",
   }
 } as { translation: Record<string, string> };
 

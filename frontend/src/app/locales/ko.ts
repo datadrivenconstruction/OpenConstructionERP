@@ -75037,6 +75037,11 @@ const resource = {
     "leveling_run.status_applied": "적용됨",
     "leveling_run.status_undone": "되돌림",
     "leveling_run.undo": "되돌리기",
+    "leveling_run.project_order": "어느 프로젝트가 먼저인가",
+    "leveling_run.project_order_hint": "여러 프로젝트가 같은 자원을 필요로 하면 맨 위 프로젝트는 일정을 유지하고 아래 프로젝트는 기다립니다.",
+    "leveling_run.move_up": "{{name}} 위로 이동",
+    "leveling_run.move_down": "{{name}} 아래로 이동",
+    "leveling_run.reset_order": "모두 동일하게",
   }
 } as { translation: Record<string, string> };
 

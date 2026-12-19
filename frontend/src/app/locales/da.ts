@@ -74718,6 +74718,11 @@ const resource = {
     "leveling_run.status_applied": "Anvendt",
     "leveling_run.status_undone": "Fortrudt",
     "leveling_run.undo": "Fortryd",
+    "leveling_run.project_order": "Hvilket projekt går først",
+    "leveling_run.project_order_hint": "Når projekter skal bruge den samme ressource, beholder det øverste projekt sine datoer, og dem nedenunder venter.",
+    "leveling_run.move_up": "Flyt {{name}} op",
+    "leveling_run.move_down": "Flyt {{name}} ned",
+    "leveling_run.reset_order": "Alle lige",
   }
 } as { translation: Record<string, string> };
 

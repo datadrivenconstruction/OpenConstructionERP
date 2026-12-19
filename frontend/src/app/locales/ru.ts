@@ -78431,6 +78431,11 @@ const resource = {
     "leveling_run.status_applied": "Применён",
     "leveling_run.status_undone": "Отменён",
     "leveling_run.undo": "Отменить",
+    "leveling_run.project_order": "Какой проект первый",
+    "leveling_run.project_order_hint": "Если проектам нужен один и тот же ресурс, верхний проект сохраняет свои сроки, а нижние ждут.",
+    "leveling_run.move_up": "Поднять {{name}}",
+    "leveling_run.move_down": "Опустить {{name}}",
+    "leveling_run.reset_order": "Сделать всех равными",
   }
 } as { translation: Record<string, string> };
 

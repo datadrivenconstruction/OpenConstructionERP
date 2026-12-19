@@ -77966,6 +77966,11 @@ const resource = {
     "leveling_run.status_applied": "Appliqué",
     "leveling_run.status_undone": "Annulé",
     "leveling_run.undo": "Annuler",
+    "leveling_run.project_order": "Quel projet passe en premier",
+    "leveling_run.project_order_hint": "Quand des projets ont besoin de la même ressource, le projet du haut garde ses dates et les suivants attendent.",
+    "leveling_run.move_up": "Monter {{name}}",
+    "leveling_run.move_down": "Descendre {{name}}",
+    "leveling_run.reset_order": "Tous à égalité",
   }
 } as { translation: Record<string, string> };
 

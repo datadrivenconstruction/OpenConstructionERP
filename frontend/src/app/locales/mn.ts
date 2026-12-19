@@ -74728,6 +74728,11 @@ const resource = {
     "leveling_run.status_applied": "Хэрэгжүүлсэн",
     "leveling_run.status_undone": "Буцаасан",
     "leveling_run.undo": "Буцаах",
+    "leveling_run.project_order": "Аль төсөл түрүүлэх вэ",
+    "leveling_run.project_order_hint": "Төслүүдэд ижил нөөц хэрэгтэй үед хамгийн дээд төсөл огноогоо хадгалж, доорх төслүүд хүлээнэ.",
+    "leveling_run.move_up": "{{name}}-г дээш зөөх",
+    "leveling_run.move_down": "{{name}}-г доош зөөх",
+    "leveling_run.reset_order": "Бүгдийг тэнцүү болгох",
   }
 } as { translation: Record<string, string> };
 

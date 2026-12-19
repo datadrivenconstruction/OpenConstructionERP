@@ -74826,6 +74826,11 @@ const resource = {
     "leveling_run.status_applied": "Колдонулган",
     "leveling_run.status_undone": "Жокко чыгарылган",
     "leveling_run.undo": "Жокко чыгаруу",
+    "leveling_run.project_order": "Кайсы долбоор биринчи",
+    "leveling_run.project_order_hint": "Долбоорлорго бир эле ресурс керек болгондо, эң үстүндөгү долбоор өз мөөнөттөрүн сактайт, ал эми төмөнкүлөр күтөт.",
+    "leveling_run.move_up": "{{name}} өйдө жылдыруу",
+    "leveling_run.move_down": "{{name}} төмөн жылдыруу",
+    "leveling_run.reset_order": "Баарын тең кылуу",
   }
 } as { translation: Record<string, string> };
 

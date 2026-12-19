@@ -76127,6 +76127,11 @@ const resource = {
     "leveling_run.status_applied": "Použito",
     "leveling_run.status_undone": "Vráceno",
     "leveling_run.undo": "Vrátit",
+    "leveling_run.project_order": "Který projekt má přednost",
+    "leveling_run.project_order_hint": "Když projekty potřebují stejný zdroj, horní projekt si ponechá své termíny a ty pod ním počkají.",
+    "leveling_run.move_up": "Posunout {{name}} nahoru",
+    "leveling_run.move_down": "Posunout {{name}} dolů",
+    "leveling_run.reset_order": "Všechny stejně",
   }
 } as { translation: Record<string, string> };
 

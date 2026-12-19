@@ -74675,6 +74675,11 @@ const resource = {
     "leveling_run.status_applied": "لاگو شدہ",
     "leveling_run.status_undone": "کالعدم",
     "leveling_run.undo": "کالعدم کریں",
+    "leveling_run.project_order": "کون سا منصوبہ پہلے",
+    "leveling_run.project_order_hint": "جب منصوبوں کو ایک ہی وسیلہ درکار ہو تو اوپر والا منصوبہ اپنی تاریخیں برقرار رکھتا ہے اور نیچے والے انتظار کرتے ہیں۔",
+    "leveling_run.move_up": "{{name}} کو اوپر کریں",
+    "leveling_run.move_down": "{{name}} کو نیچے کریں",
+    "leveling_run.reset_order": "سب برابر کریں",
   }
 } as { translation: Record<string, string> };
 

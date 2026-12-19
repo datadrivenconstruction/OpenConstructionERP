@@ -76388,6 +76388,11 @@ const resource = {
     "leveling_run.status_applied": "Zastosowany",
     "leveling_run.status_undone": "Cofnięty",
     "leveling_run.undo": "Cofnij",
+    "leveling_run.project_order": "Który projekt ma pierwszeństwo",
+    "leveling_run.project_order_hint": "Gdy projekty potrzebują tego samego zasobu, górny projekt zachowuje swoje terminy, a niższe czekają.",
+    "leveling_run.move_up": "Przesuń {{name}} w górę",
+    "leveling_run.move_down": "Przesuń {{name}} w dół",
+    "leveling_run.reset_order": "Wszystkie równe",
   }
 } as { translation: Record<string, string> };
 

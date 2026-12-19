@@ -57,14 +57,23 @@ class LevellingParams:
     end: date
     project_id: uuid.UUID | None = None
     max_delay_days: int = 90
+    # Projects in the order they get scarce resources; unlisted projects come after.
+    project_priority: tuple[uuid.UUID, ...] = ()
 
     def as_json(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "start": self.start.isoformat(),
             "end": self.end.isoformat(),
             "project_id": str(self.project_id) if self.project_id else None,
             "max_delay_days": self.max_delay_days,
         }
+        # Omitted when empty so scenarios saved before ranking keep their fingerprint.
+        if self.project_priority:
+            out["project_priority"] = [str(p) for p in self.project_priority]
+        return out
+
+    def project_rank(self) -> dict[str, int] | None:
+        return {str(p): i for i, p in enumerate(self.project_priority)} or None
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> LevellingParams:
@@ -74,6 +83,7 @@ class LevellingParams:
             date.fromisoformat(data["end"]),
             uuid.UUID(pid) if pid else None,
             int(data.get("max_delay_days", 90)),
+            tuple(uuid.UUID(str(p)) for p in data.get("project_priority") or ()),
         )
 
 
@@ -213,7 +223,18 @@ class LevellingService:
             tid = f"asg:{a.id}"
             movable = a.id in in_scope and a.status != "in_progress" and first >= params.start
             bk = LevelBooking(str(a.id), str(a.resource_id), first, last, float(a.allocation_percent or 0))
-            tasks.append(LevelTask(tid, first, last, (bk,), priority=int(a.priority or 3), movable=movable, label=tid))
+            tasks.append(
+                LevelTask(
+                    tid,
+                    first,
+                    last,
+                    (bk,),
+                    priority=int(a.priority or 3),
+                    movable=movable,
+                    project_id=str(a.project_id) if a.project_id else None,
+                    label=tid,
+                )
+            )
             res = resources[a.resource_id]
             pname = names.get(a.project_id, "") if a.project_id else ""
             info[tid] = _TaskInfo("assignment", " / ".join(x for x in (res.name, pname) if x), a.project_id, None, [a])
@@ -322,7 +343,13 @@ class LevellingService:
 
     async def preview(self, params: LevellingParams) -> dict[str, Any]:
         inp = await self.load_input(params)
-        result = level(inp.tasks, inp.links, inp.calendars, max_delay_days=params.max_delay_days)
+        result = level(
+            inp.tasks,
+            inp.links,
+            inp.calendars,
+            max_delay_days=params.max_delay_days,
+            project_rank=params.project_rank(),
+        )
         payload = _payload(inp, result)
         payload["findings"] = await _findings(inp)
         return payload
@@ -387,7 +414,13 @@ class LevellingService:
         inp = await self.load_input(params)
         if inp.base_hash != row.base_hash:
             raise LevellingError("The plan changed after this preview was made. Run the preview again.", code="stale")
-        result = level(inp.tasks, inp.links, inp.calendars, max_delay_days=params.max_delay_days)
+        result = level(
+            inp.tasks,
+            inp.links,
+            inp.calendars,
+            max_delay_days=params.max_delay_days,
+            project_rank=params.project_rank(),
+        )
         changes = _write(inp, result)
         row.changes = changes
         row.status = "applied"
@@ -624,6 +657,12 @@ def _payload(inp: LevellingInput, result: LevelResult) -> dict[str, Any]:
         )
     resources.sort(key=lambda r: (-r["overload_days_before"], -r["overload_days_after"], r["name"]))
     affected = sorted({m["project_id"] for m in moves if m["project_id"]})
+    rank = inp.params.project_rank() or {}
+    competing = {i.project_id for i in inp.info.values() if i.project_id is not None}
+    projects = [
+        {"id": str(pid), "name": names.get(pid, ""), "rank": rank.get(str(pid))}
+        for pid in sorted(competing, key=lambda p: (rank.get(str(p), len(rank)), names.get(p, ""), str(p)))
+    ]
     return {
         "base_hash": inp.base_hash,
         "params": inp.params.as_json(),
@@ -644,4 +683,5 @@ def _payload(inp: LevellingInput, result: LevelResult) -> dict[str, Any]:
         "unresolved": unresolved,
         "resources": resources,
         "affected_project_ids": affected,
+        "projects": projects,
     }

@@ -75641,6 +75641,11 @@ const resource = {
     "leveling_run.status_applied": "Qo‘llangan",
     "leveling_run.status_undone": "Bekor qilingan",
     "leveling_run.undo": "Bekor qilish",
+    "leveling_run.project_order": "Qaysi loyiha birinchi",
+    "leveling_run.project_order_hint": "Loyihalarga bir xil resurs kerak boʻlganda, eng yuqoridagi loyiha oʻz sanalarini saqlaydi, pastdagilar esa kutadi.",
+    "leveling_run.move_up": "{{name}} ni yuqoriga",
+    "leveling_run.move_down": "{{name}} ni pastga",
+    "leveling_run.reset_order": "Hammasini teng qilish",
   }
 } as { translation: Record<string, string> };
 

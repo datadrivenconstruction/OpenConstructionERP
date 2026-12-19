@@ -38,7 +38,7 @@ UserPayload = Annotated[dict[str, Any], Depends(get_current_user_payload)]
 
 
 def _params(body: LevellingRequest) -> LevellingParams:
-    return LevellingParams(body.start, body.end, body.project_id, body.max_delay_days)
+    return LevellingParams(body.start, body.end, body.project_id, body.max_delay_days, tuple(body.project_priority))
 
 
 def _has(payload: dict[str, Any], permission: str) -> bool:

@@ -74724,6 +74724,11 @@ const resource = {
     "leveling_run.status_applied": "Käytössä",
     "leveling_run.status_undone": "Kumottu",
     "leveling_run.undo": "Kumoa",
+    "leveling_run.project_order": "Mikä projekti menee ensin",
+    "leveling_run.project_order_hint": "Kun projektit tarvitsevat samaa resurssia, ylin projekti pitää päivämääränsä ja alemmat odottavat.",
+    "leveling_run.move_up": "Siirrä {{name}} ylös",
+    "leveling_run.move_down": "Siirrä {{name}} alas",
+    "leveling_run.reset_order": "Kaikki tasan",
   }
 } as { translation: Record<string, string> };
 

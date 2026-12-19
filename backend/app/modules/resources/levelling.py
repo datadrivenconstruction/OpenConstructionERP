@@ -18,7 +18,9 @@ Rules, in the order a planner would apply them by hand:
 * A task never starts before its predecessors allow (FS, SS, FF, SF with lag
   in calendar days, on the new dates).
 * Tasks are placed one at a time. Among the tasks whose predecessors are
-  placed, the next one is chosen by priority (1 = highest), then by total float
+  placed, the next one is chosen by project rank when the planner ranked the
+  projects (0 = goes first, unranked projects after all ranked ones, equal ranks
+  fall through), then by priority (1 = highest), then by total float
   (critical first, unknown float last), then by original start, then by id. The
   result is the same for the same input.
 * A task is placed at the first working day on which every booking fits under
@@ -371,6 +373,7 @@ def level(
     *,
     max_delay_days: int = 90,
     is_working_for: Callable[[str | None], Callable[[date], bool]] | None = None,
+    project_rank: Mapping[str, int] | None = None,
 ) -> LevelResult:
     """Level ``tasks`` against finite capacity. See the module docstring for the rules."""
     if not tasks:
@@ -414,9 +417,13 @@ def level(
         succs.setdefault(ln.predecessor, []).append(ln.successor)
         indeg[ln.successor] += 1
 
-    def _key(t: LevelTask) -> tuple[int, int, int, str]:
+    ranks = project_rank or {}
+    unranked = max(ranks.values(), default=-1) + 1
+
+    def _key(t: LevelTask) -> tuple[int, int, int, int, str]:
         flt = t.total_float if t.total_float is not None else 10**9
-        return (t.priority, flt, t.start.toordinal(), t.id)
+        rank = ranks.get(t.project_id, unranked) if t.project_id is not None else unranked
+        return (rank, t.priority, flt, t.start.toordinal(), t.id)
 
     heap = [(_key(by_id[tid]), tid) for tid, d in indeg.items() if d == 0]
     heapq.heapify(heap)
