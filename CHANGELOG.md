@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
+- A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
+
 ## [21.0.0] - 2026-12-18
 
 Drawings, bills and offers now share one assistant that knows which page you are on, takeoff reads more from a sheet by itself, and a customer offer goes from the priced bill to an issued document without leaving the app.

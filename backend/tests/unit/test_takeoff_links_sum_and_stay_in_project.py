@@ -425,6 +425,20 @@ async def test_marks_of_two_drawings_and_a_pdf_shape_add_up(session) -> None:
     assert Decimal((await _fresh(session, line)).net_quantity) == Decimal("5")
 
 
+async def test_each_push_of_a_group_of_marks_writes_the_sum_not_the_last_mark(session) -> None:
+    """Marks of 4, 3 and 5 m pushed one after another leave 4, 7 and 12 m, never the last mark alone."""
+    project_id = await _project(session)
+    line = await _line(session, project_id, "m")
+    drawing = await _drawing(session, project_id, "m")
+    service = DwgTakeoffService(session)
+    seen = []
+    for value in (4, 3, 5):
+        mark = await _mark(session, drawing, "distance", value, "m")
+        await service.link_annotation_to_boq(mark.id, str(line.id), push_quantity=True)
+        seen.append(await _quantity(session, line))
+    assert seen == [Decimal("4"), Decimal("7"), Decimal("12")]
+
+
 async def _fresh(session, position: Position) -> Position:
     await session.refresh(position)
     return position
