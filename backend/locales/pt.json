@@ -429,7 +429,8 @@
     "forecast": "Previsão",
     "variance": "Desvio",
     "errors": {
-      "payment_settles_nothing": "Este pagamento não liquidaria nada: a fatura não tem nada em aberto, ou o valor e a retenção são ambos zero."
+      "payment_settles_nothing": "Este pagamento não liquidaria nada: a fatura não tem nada em aberto, ou o valor e a retenção são ambos zero.",
+      "claim_not_found": "Medição não encontrada"
     }
   },
   "procurement": {

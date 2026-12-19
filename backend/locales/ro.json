@@ -429,7 +429,8 @@
     "forecast": "Prognoză",
     "variance": "Variație",
     "errors": {
-      "payment_settles_nothing": "Această plată nu ar achita nimic: factura nu mai are nimic de plată sau suma și reținerea sunt ambele zero."
+      "payment_settles_nothing": "Această plată nu ar achita nimic: factura nu mai are nimic de plată sau suma și reținerea sunt ambele zero.",
+      "claim_not_found": "Situația de lucrări nu a fost găsită"
     }
   },
   "procurement": {

@@ -52,6 +52,7 @@ from app.core.file_signature import (
 from app.core.file_signature import (
     require as require_signature,
 )
+from app.core.i18n import t as i18n_t
 from app.core.pdf_appearance import resolve_sections
 from app.core.rate_limiter import approval_limiter
 from app.core.register_context import (
@@ -1546,7 +1547,7 @@ async def create_invoice_from_claim(
     # written: the invoice, its status hint and its event are all project data.
     project_id = await service.project_of_claim(data.claim_id)
     if project_id is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Progress claim not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=i18n_t("finance.errors.claim_not_found"))
     await _require_project_access(session, project_id, user_id)
     pre_existing = await service.get_receivable_for_claim(data.claim_id)
     invoice = await service.create_receivable_from_claim(

@@ -429,7 +429,8 @@
     "forecast": "预测",
     "variance": "偏差",
     "errors": {
-      "payment_settles_nothing": "此付款不会结清任何款项：该发票已无未结余额，或金额与预扣款均为零。"
+      "payment_settles_nothing": "此付款不会结清任何款项：该发票已无未结余额，或金额与预扣款均为零。",
+      "claim_not_found": "未找到进度款申请"
     }
   },
   "procurement": {

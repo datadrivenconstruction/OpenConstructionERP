@@ -429,7 +429,8 @@
     "forecast": "Előrejelzés",
     "variance": "Eltérés",
     "errors": {
-      "payment_settles_nothing": "Ez a kifizetés semmit sem rendezne: a számlán nincs több nyitott összeg, vagy az összeg és a visszatartás is nulla."
+      "payment_settles_nothing": "Ez a kifizetés semmit sem rendezne: a számlán nincs több nyitott összeg, vagy az összeg és a visszatartás is nulla.",
+      "claim_not_found": "A részszámla nem található"
     }
   },
   "procurement": {

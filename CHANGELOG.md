@@ -15,16 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI agents: an agent can now run when a BOQ position is added, edited or deleted, next to the existing RFI and document triggers. Events that arrive together are grouped into one run, each agent runs at most 12 times an hour from events, and a run only happens in projects the agent's owner can open. Triggered runs are listed with manual runs and only suggest; nothing is applied without a person confirming it.
 - Requirement specification workspace (Model Coordination menu, `/requirement-spec`): source profiles, reading a CSV or JSON specification table, a review step a person confirms, articles with linked requirements, releases with their effective date, and verification of the current release (#603).
 - Capacity Planning has a "Level resources" action: a finite-capacity scheduler previews a levelled plan (old and new dates, delay per activity, load per resource before and after, what could not be resolved and why) and changes nothing until a planner applies it. A preview can be saved as a named scenario and applied later only if the plan has not changed since; an applied plan can be undone (#594).
+- The purchase order form has a PO number field. Empty keeps automatic numbering and shows the next number; a draft can be renumbered, a duplicate in the project is refused.
 
 ### Changed
 
 - The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.
 - Exports follow your language: the closeout cover sheet and its generated reports, the design option appraisal workbook, the transmittal cover sheet and the dashboard report files are now written in English, German, Russian, French or Spanish, picked by `?locale=` or the browser language, English otherwise.
 - AI agents: an automated run that cannot start because no AI provider is configured, or because the hourly limit was reached, is recorded as skipped with the reason instead of failed. Triggers that do not fire yet are no longer shown in the agent builder.
-
-### Added
-
-- The purchase order form has a PO number field. Empty keeps automatic numbering and shows the next number; a draft can be renumbered, a duplicate in the project is refused.
 
 ### Fixed
 

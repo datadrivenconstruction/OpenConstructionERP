@@ -429,7 +429,8 @@
     "forecast": "Pagtataya",
     "variance": "Pagkakaiba",
     "errors": {
-      "payment_settles_nothing": "Walang mababayaran ang bayad na ito: wala nang natitirang bukas sa invoice, o parehong zero ang halaga at ang pinigil."
+      "payment_settles_nothing": "Walang mababayaran ang bayad na ito: wala nang natitirang bukas sa invoice, o parehong zero ang halaga at ang pinigil.",
+      "claim_not_found": "Hindi nahanap ang progress claim"
     }
   },
   "procurement": {

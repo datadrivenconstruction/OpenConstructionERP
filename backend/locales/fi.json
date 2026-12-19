@@ -429,7 +429,8 @@
     "forecast": "Ennuste",
     "variance": "Poikkeama",
     "errors": {
-      "payment_settles_nothing": "Tämä maksu ei suorittaisi mitään: laskulla ei ole enää avointa saldoa, tai sekä summa että pidätys ovat nolla."
+      "payment_settles_nothing": "Tämä maksu ei suorittaisi mitään: laskulla ei ole enää avointa saldoa, tai sekä summa että pidätys ovat nolla.",
+      "claim_not_found": "Osamaksuvaatimusta ei löytynyt"
     }
   },
   "procurement": {
