@@ -2054,6 +2054,153 @@
         "grand_total": "Totalsumma",
         "schedule_less_line3": "Mängdförteckning minus rad 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Slutleveranspaket",
+        "default_title": "Digital överlämning och slutleveranspaket",
+        "default_project": "Projekt",
+        "project_type": "Projekttyp",
+        "built": "Skapad",
+        "banner_ready": "KLAR - {pct} % klart - alla obligatoriska punkter kontrollerade",
+        "banner_open": "{pct} % klart - {missing} obligatorisk(a) punkt(er) öppen/öppna",
+        "required_items": "Obligatoriska punkter",
+        "delivered": "Levererade",
+        "checklist": "Checklista",
+        "col_item": "Punkt",
+        "col_status": "Status",
+        "col_evidence": "Underlag",
+        "col_verified": "Kontrollerad",
+        "outstanding": "Öppna obligatoriska punkter",
+        "name_punch": "Åtgärdande av anmärkningar",
+        "title_punch": "Underlag för åtgärdade anmärkningar",
+        "name_inspection": "Slutbesiktningsintyg",
+        "title_inspection": "Slutbesiktningsintyg",
+        "name_commissioning": "Intyg om driftsättning",
+        "title_commissioning": "Intyg om provning och driftsättning"
+      },
+      "labels": {
+        "status": {
+          "empty": "Tom",
+          "bound": "Kopplad",
+          "verified": "Kontrollerad"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Alternativbedömning",
+        "sheet_trade": "Per yrkesområde",
+        "title_appraisal": "Bedömning av projektalternativ - {name}",
+        "file_prefix": "Bedömning av projektalternativ",
+        "file_fallback": "bedomning",
+        "meta_matrix": "Jämförelsevaluta: {ccy}    Bas: {baseline}    Alternativ: {count}    Skapad: {generated}",
+        "section_options": "Alternativ",
+        "h_no": "Nr",
+        "h_option": "Alternativ",
+        "h_direct": "Direkt kostnad",
+        "h_markups": "Pålägg",
+        "h_total": "Totalsumma",
+        "h_delta": "Avvikelse från bas",
+        "h_delta_pct": "Avvikelse %",
+        "h_cost_m2": "Kostnad per m2",
+        "h_gfa": "Bruttoarea (m2)",
+        "h_duration": "Varaktighet (dagar)",
+        "h_finish": "Slut",
+        "h_delta_days": "Avvikelse i dagar från bas",
+        "h_carbon": "Bunden koldioxid A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Koldioxid per m2 (kgCO2e/m2)",
+        "h_elements": "Element",
+        "h_positions": "Poster",
+        "h_validation": "Validering",
+        "h_note": "Anmärkning",
+        "role_baseline": "Bas",
+        "role_recommended": "Rekommenderat",
+        "role_linked": "Länkad kalkyl",
+        "no_options": "Inga alternativ i den här uppsättningen ännu.",
+        "section_recommendation": "Rekommendation",
+        "recommended_option": "Rekommenderat alternativ",
+        "none": "Inget",
+        "confidence": "Säkerhet (0-1)",
+        "basis": "Motivering",
+        "fairness_heading": "Rimlighetskontroll: {status}",
+        "h_severity": "Allvarlighet",
+        "h_check": "Kontroll",
+        "fairness_ok": "OK",
+        "fairness_none": "Inga rimlighetsinvändningar framfördes.",
+        "title_trade": "Kostnad per yrkesområde - {name}",
+        "meta_trade": "Jämförelsevaluta: {ccy}    Yrkesområden: {count}    Skapad: {generated}",
+        "section_trade": "Kostnad per yrkesområde (en kolumn per alternativ)",
+        "h_trade": "Yrkesområde",
+        "h_classification": "Klassificering",
+        "h_base_qty": "Basmängd",
+        "h_base_unit": "Basenhet",
+        "total": "SUMMA",
+        "no_trade_rows": "Inga prissatta poster i något alternativ ännu.",
+        "unclassified": "Oklassificerad",
+        "reason.lowestCostPerM2": "Lägsta kostnad per m2 bland de prissatta alternativen.",
+        "reason.lowestTotal": "Lägsta totalsumma bland de prissatta alternativen.",
+        "reason.onlyOption": "Det enda prissatta alternativet i uppsättningen.",
+        "reason.none": "Inget alternativ kunde prissättas, så inget rekommenderas ännu.",
+        "fairness.singleOption": "Bara ett alternativ i uppsättningen, så det finns inget att jämföra med.",
+        "fairness.noBaseline": "Inget basalternativ valdes, så avvikelserna visas inte.",
+        "fairness.unpricedOptions": "{count} alternativ är inte prissatta ännu och räknas som noll.",
+        "fairness.mixedCurrencyOption": "{count} alternativ blandar valutor i sin egen kalkyl; varje summa räknades om till jämförelsevalutan före summering, aldrig blandad.",
+        "fairness.comparisonCurrencyUnavailable": "Den begärda jämförelsevalutan {requested} kunde inte användas; beloppen visas i {used}.",
+        "fairness.missingGfa": "Minst ett prissatt alternativ saknar bruttoarea, så dess kostnad per m2 är inte meningsfull.",
+        "fairness.mixedGfa": "Alternativen använder olika bruttoareor, så läs kostnaden per m2 med försiktighet.",
+        "fairness.validationPending": "Inget alternativ har validerats ännu.",
+        "fairness.partialProgramme": "{answered} av {total} alternativ har en tidplan kopplad, så varaktighetskolumnen rankar inte hela uppsättningen.",
+        "fairness.partialCarbon": "{answered} av {total} alternativ har en kolinventering kopplad, så kolkolumnen rankar inte hela uppsättningen."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Varningar",
+          "error": "Kräver uppmärksamhet",
+          "pending": "Väntar"
+        },
+        "severity": {
+          "error": "Fel",
+          "warning": "Varning",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Yrkesområde",
+          "none": "Oklassificerad"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Översändande {number}",
+        "heading": "FÖLJEBREV FÖR ÖVERSÄNDANDE",
+        "number": "Nummer",
+        "subject": "Ärende",
+        "reason": "Orsak",
+        "sent_at": "Skickat",
+        "status": "Status",
+        "notes": "Anteckningar",
+        "items": "Punkter",
+        "recipients": "Mottagare",
+        "no_items": "Inga punkter.",
+        "no_recipients": "Inga mottagare.",
+        "col_kind": "Typ",
+        "col_name": "Namn",
+        "col_version": "Version",
+        "col_email": "E-post",
+        "col_role": "Roll",
+        "generated_by": "Skapad av OpenConstructionERP - Filöversändanden."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Skapad {timestamp}",
+        "no_data": "(inga data)",
+        "no_rows": "(inga rader)"
+      }
     }
   },
   "pdf_footer": {

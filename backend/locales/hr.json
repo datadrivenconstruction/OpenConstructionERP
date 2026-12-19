@@ -2054,6 +2054,153 @@
         "grand_total": "Sveukupno",
         "schedule_less_line3": "Troškovnik minus redak 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Paket primopredaje",
+        "default_title": "Digitalna primopredaja i paket primopredaje",
+        "default_project": "Projekt",
+        "project_type": "Vrsta projekta",
+        "built": "Izrađeno",
+        "banner_ready": "SPREMNO - dovršeno {pct}% - sve obvezne stavke provjerene",
+        "banner_open": "Dovršeno {pct}% - otvorenih obveznih stavki: {missing}",
+        "required_items": "Obvezne stavke",
+        "delivered": "Isporučeno",
+        "checklist": "Kontrolna lista",
+        "col_item": "Stavka",
+        "col_status": "Status",
+        "col_evidence": "Dokaz",
+        "col_verified": "Provjereno",
+        "outstanding": "Otvorene obvezne stavke",
+        "name_punch": "Otklanjanje nedostataka",
+        "title_punch": "Dokaz o otklanjanju nedostataka",
+        "name_inspection": "Potvrde o završnom pregledu",
+        "title_inspection": "Potvrde o završnom pregledu",
+        "name_commissioning": "Potvrde o puštanju u pogon",
+        "title_commissioning": "Potvrde o ispitivanju i puštanju u pogon"
+      },
+      "labels": {
+        "status": {
+          "empty": "Prazno",
+          "bound": "Povezano",
+          "verified": "Provjereno"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Ocjena varijanti",
+        "sheet_trade": "Po strukama",
+        "title_appraisal": "Ocjena projektnih varijanti - {name}",
+        "file_prefix": "Ocjena projektnih varijanti",
+        "file_fallback": "ocjena",
+        "meta_matrix": "Valuta usporedbe: {ccy}    Osnova: {baseline}    Varijante: {count}    Izrađeno: {generated}",
+        "section_options": "Varijante",
+        "h_no": "Br.",
+        "h_option": "Varijanta",
+        "h_direct": "Izravni trošak",
+        "h_markups": "Dodaci",
+        "h_total": "Ukupno",
+        "h_delta": "Odstupanje od osnove",
+        "h_delta_pct": "Odstupanje %",
+        "h_cost_m2": "Trošak po m2",
+        "h_gfa": "Bruto površina (m2)",
+        "h_duration": "Trajanje (dani)",
+        "h_finish": "Završetak",
+        "h_delta_days": "Odstupanje u danima od osnove",
+        "h_carbon": "Ugrađeni ugljik A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Ugljik po m2 (kgCO2e/m2)",
+        "h_elements": "Elementi",
+        "h_positions": "Stavke",
+        "h_validation": "Validacija",
+        "h_note": "Napomena",
+        "role_baseline": "Osnova",
+        "role_recommended": "Preporučeno",
+        "role_linked": "Povezani troškovnik",
+        "no_options": "U ovom skupu još nema varijanti.",
+        "section_recommendation": "Preporuka",
+        "recommended_option": "Preporučena varijanta",
+        "none": "Nema",
+        "confidence": "Pouzdanost (0-1)",
+        "basis": "Obrazloženje",
+        "fairness_heading": "Provjera usporedivosti: {status}",
+        "h_severity": "Ozbiljnost",
+        "h_check": "Provjera",
+        "fairness_ok": "OK",
+        "fairness_none": "Nisu iznesene primjedbe o usporedivosti.",
+        "title_trade": "Trošak po strukama - {name}",
+        "meta_trade": "Valuta usporedbe: {ccy}    Struke: {count}    Izrađeno: {generated}",
+        "section_trade": "Trošak po strukama (jedan stupac po varijanti)",
+        "h_trade": "Struka",
+        "h_classification": "Klasifikacija",
+        "h_base_qty": "Osnovna količina",
+        "h_base_unit": "Osnovna jedinica",
+        "total": "UKUPNO",
+        "no_trade_rows": "Ni u jednoj varijanti još nema procijenjenih stavki.",
+        "unclassified": "Nerazvrstano",
+        "reason.lowestCostPerM2": "Najniži trošak po m2 među procijenjenim varijantama.",
+        "reason.lowestTotal": "Najniži ukupni iznos među procijenjenim varijantama.",
+        "reason.onlyOption": "Jedina procijenjena varijanta u skupu.",
+        "reason.none": "Nijednu varijantu nije bilo moguće procijeniti, pa još nema preporuke.",
+        "fairness.singleOption": "U skupu je samo jedna varijanta, nema s čime usporediti.",
+        "fairness.noBaseline": "Nije odabrana osnovna varijanta, pa odstupanja nisu prikazana.",
+        "fairness.unpricedOptions": "Neprocijenjenih varijanti: {count}; računaju se kao nula.",
+        "fairness.mixedCurrencyOption": "Varijanti koje u vlastitom troškovniku miješaju valute: {count}; svaki je iznos prije zbrajanja preračunat u valutu usporedbe, nikad miješan.",
+        "fairness.comparisonCurrencyUnavailable": "Traženu valutu usporedbe {requested} nije bilo moguće primijeniti; iznosi su prikazani u {used}.",
+        "fairness.missingGfa": "Barem jedna procijenjena varijanta nema bruto površinu, pa njezin trošak po m2 nije smislen.",
+        "fairness.mixedGfa": "Varijante koriste različite bruto površine, pa trošak po m2 čitajte oprezno.",
+        "fairness.validationPending": "Nijedna varijanta još nije validirana.",
+        "fairness.partialProgramme": "Raspored je povezan u {answered} od {total} varijanti, pa stupac trajanja ne rangira cijeli skup.",
+        "fairness.partialCarbon": "Popis ugljika povezan je u {answered} od {total} varijanti, pa stupac ugljika ne rangira cijeli skup."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Upozorenja",
+          "error": "Zahtijeva pozornost",
+          "pending": "Na čekanju"
+        },
+        "severity": {
+          "error": "Pogreška",
+          "warning": "Upozorenje",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Struka",
+          "none": "Nerazvrstano"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Dostava {number}",
+        "heading": "NASLOVNICA DOSTAVE",
+        "number": "Broj",
+        "subject": "Predmet",
+        "reason": "Razlog",
+        "sent_at": "Poslano",
+        "status": "Status",
+        "notes": "Napomene",
+        "items": "Stavke",
+        "recipients": "Primatelji",
+        "no_items": "Nema stavki.",
+        "no_recipients": "Nema primatelja.",
+        "col_kind": "Vrsta",
+        "col_name": "Naziv",
+        "col_version": "Verzija",
+        "col_email": "E-pošta",
+        "col_role": "Uloga",
+        "generated_by": "Izrađeno u OpenConstructionERP - Dostave datoteka."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Izrađeno {timestamp}",
+        "no_data": "(nema podataka)",
+        "no_rows": "(nema redaka)"
+      }
     }
   },
   "pdf_footer": {

@@ -2054,6 +2054,153 @@
         "grand_total": "Suma ogółem",
         "schedule_less_line3": "Przedmiar minus wiersz 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Pakiet zamknięcia",
+        "default_title": "Przekazanie cyfrowe i pakiet zamknięcia",
+        "default_project": "Projekt",
+        "project_type": "Typ projektu",
+        "built": "Wygenerowano",
+        "banner_ready": "GOTOWE - ukończono {pct}% - wszystkie wymagane pozycje zweryfikowane",
+        "banner_open": "Ukończono {pct}% - otwartych wymaganych pozycji: {missing}",
+        "required_items": "Pozycje wymagane",
+        "delivered": "Dostarczono",
+        "checklist": "Lista kontrolna",
+        "col_item": "Pozycja",
+        "col_status": "Status",
+        "col_evidence": "Dowód",
+        "col_verified": "Zweryfikowano",
+        "outstanding": "Otwarte pozycje wymagane",
+        "name_punch": "Usuwanie usterek",
+        "title_punch": "Dowód usunięcia usterek",
+        "name_inspection": "Świadectwa odbioru końcowego",
+        "title_inspection": "Świadectwa odbioru końcowego",
+        "name_commissioning": "Świadectwa uruchomienia",
+        "title_commissioning": "Świadectwa prób i uruchomienia"
+      },
+      "labels": {
+        "status": {
+          "empty": "Puste",
+          "bound": "Powiązane",
+          "verified": "Zweryfikowane"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Ocena wariantów",
+        "sheet_trade": "Wg branż",
+        "title_appraisal": "Ocena wariantów projektowych - {name}",
+        "file_prefix": "Ocena wariantów projektowych",
+        "file_fallback": "ocena",
+        "meta_matrix": "Waluta porównania: {ccy}    Baza: {baseline}    Warianty: {count}    Wygenerowano: {generated}",
+        "section_options": "Warianty",
+        "h_no": "Lp.",
+        "h_option": "Wariant",
+        "h_direct": "Koszt bezpośredni",
+        "h_markups": "Narzuty",
+        "h_total": "Suma całkowita",
+        "h_delta": "Różnica względem bazy",
+        "h_delta_pct": "Różnica %",
+        "h_cost_m2": "Koszt na m2",
+        "h_gfa": "Powierzchnia całkowita (m2)",
+        "h_duration": "Czas trwania (dni)",
+        "h_finish": "Zakończenie",
+        "h_delta_days": "Różnica w dniach względem bazy",
+        "h_carbon": "Węgiel wbudowany A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Węgiel na m2 (kgCO2e/m2)",
+        "h_elements": "Elementy",
+        "h_positions": "Pozycje",
+        "h_validation": "Walidacja",
+        "h_note": "Uwaga",
+        "role_baseline": "Baza",
+        "role_recommended": "Zalecany",
+        "role_linked": "Powiązany kosztorys",
+        "no_options": "W tym zestawie nie ma jeszcze wariantów.",
+        "section_recommendation": "Rekomendacja",
+        "recommended_option": "Zalecany wariant",
+        "none": "Brak",
+        "confidence": "Pewność (0-1)",
+        "basis": "Uzasadnienie",
+        "fairness_heading": "Kontrola rzetelności: {status}",
+        "h_severity": "Waga",
+        "h_check": "Kontrola",
+        "fairness_ok": "OK",
+        "fairness_none": "Nie zgłoszono zastrzeżeń co do rzetelności.",
+        "title_trade": "Koszt wg branż - {name}",
+        "meta_trade": "Waluta porównania: {ccy}    Branże: {count}    Wygenerowano: {generated}",
+        "section_trade": "Koszt wg branż (jedna kolumna na wariant)",
+        "h_trade": "Branża",
+        "h_classification": "Klasyfikacja",
+        "h_base_qty": "Ilość bazowa",
+        "h_base_unit": "Jednostka bazowa",
+        "total": "RAZEM",
+        "no_trade_rows": "Żaden wariant nie ma jeszcze wycenionych pozycji.",
+        "unclassified": "Nieskategoryzowane",
+        "reason.lowestCostPerM2": "Najniższy koszt na m2 wśród wycenionych wariantów.",
+        "reason.lowestTotal": "Najniższa suma całkowita wśród wycenionych wariantów.",
+        "reason.onlyOption": "Jedyny wyceniony wariant w zestawie.",
+        "reason.none": "Żadnego wariantu nie udało się wycenić, więc na razie nic nie jest zalecane.",
+        "fairness.singleOption": "W zestawie jest tylko jeden wariant, więc nie ma do czego porównywać.",
+        "fairness.noBaseline": "Nie wybrano wariantu bazowego, więc różnice nie są pokazane.",
+        "fairness.unpricedOptions": "Warianty niewycenione: {count}; liczone jako zero.",
+        "fairness.mixedCurrencyOption": "Warianty mieszające waluty we własnym kosztorysie: {count}; każdą sumę przeliczono na walutę porównania przed zsumowaniem, nigdy nie mieszano.",
+        "fairness.comparisonCurrencyUnavailable": "Nie udało się zastosować żądanej waluty porównania {requested}; kwoty pokazano w {used}.",
+        "fairness.missingGfa": "Co najmniej jeden wyceniony wariant nie ma powierzchni całkowitej, więc jego koszt na m2 nie jest miarodajny.",
+        "fairness.mixedGfa": "Warianty mają różne powierzchnie całkowite, więc koszt na m2 należy czytać ostrożnie.",
+        "fairness.validationPending": "Żaden wariant nie został jeszcze zwalidowany.",
+        "fairness.partialProgramme": "Harmonogram powiązano w {answered} z {total} wariantów, więc kolumna czasu trwania nie szereguje całego zestawu.",
+        "fairness.partialCarbon": "Inwentarz węgla powiązano w {answered} z {total} wariantów, więc kolumna węgla nie szereguje całego zestawu."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Ostrzeżenia",
+          "error": "Wymaga uwagi",
+          "pending": "Oczekuje"
+        },
+        "severity": {
+          "error": "Błąd",
+          "warning": "Ostrzeżenie",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Branża",
+          "none": "Nieskategoryzowane"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Przekazanie {number}",
+        "heading": "STRONA TYTUŁOWA PRZEKAZANIA",
+        "number": "Numer",
+        "subject": "Temat",
+        "reason": "Powód",
+        "sent_at": "Wysłano",
+        "status": "Status",
+        "notes": "Uwagi",
+        "items": "Pozycje",
+        "recipients": "Odbiorcy",
+        "no_items": "Brak pozycji.",
+        "no_recipients": "Brak odbiorców.",
+        "col_kind": "Rodzaj",
+        "col_name": "Nazwa",
+        "col_version": "Wersja",
+        "col_email": "E-mail",
+        "col_role": "Rola",
+        "generated_by": "Wygenerowano w OpenConstructionERP - Przekazania plików."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Wygenerowano {timestamp}",
+        "no_data": "(brak danych)",
+        "no_rows": "(brak wierszy)"
+      }
     }
   },
   "pdf_footer": {

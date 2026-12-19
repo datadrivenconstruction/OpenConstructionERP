@@ -2054,6 +2054,153 @@
         "grand_total": "总计",
         "schedule_less_line3": "工程量清单减第 3 行"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "移交包",
+        "default_title": "数字化移交和移交包",
+        "default_project": "项目",
+        "project_type": "项目类型",
+        "built": "生成时间",
+        "banner_ready": "就绪 - 已完成 {pct}% - 所有必需项均已核验",
+        "banner_open": "已完成 {pct}% - 尚有 {missing} 项必需项未完成",
+        "required_items": "必需项",
+        "delivered": "已交付",
+        "checklist": "检查清单",
+        "col_item": "项目",
+        "col_status": "状态",
+        "col_evidence": "证据",
+        "col_verified": "已核验",
+        "outstanding": "未完成的必需项",
+        "name_punch": "缺陷整改",
+        "title_punch": "缺陷整改证据",
+        "name_inspection": "最终检验证书",
+        "title_inspection": "最终检验证书",
+        "name_commissioning": "调试证书",
+        "title_commissioning": "试验和调试证书"
+      },
+      "labels": {
+        "status": {
+          "empty": "空",
+          "bound": "已关联",
+          "verified": "已核验"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "方案评估",
+        "sheet_trade": "按专业",
+        "title_appraisal": "设计方案评估 - {name}",
+        "file_prefix": "设计方案评估",
+        "file_fallback": "pinggu",
+        "meta_matrix": "比较币种：{ccy}    基准：{baseline}    方案数：{count}    生成时间：{generated}",
+        "section_options": "方案",
+        "h_no": "序号",
+        "h_option": "方案",
+        "h_direct": "直接费用",
+        "h_markups": "附加费",
+        "h_total": "总计",
+        "h_delta": "与基准的差异",
+        "h_delta_pct": "差异 %",
+        "h_cost_m2": "每平方米费用",
+        "h_gfa": "建筑面积 (m2)",
+        "h_duration": "工期 (天)",
+        "h_finish": "完成",
+        "h_delta_days": "与基准的天数差",
+        "h_carbon": "内含碳 A1-A5 (kgCO2e)",
+        "h_carbon_m2": "每平方米碳排放 (kgCO2e/m2)",
+        "h_elements": "构件",
+        "h_positions": "清单项",
+        "h_validation": "校验",
+        "h_note": "备注",
+        "role_baseline": "基准",
+        "role_recommended": "推荐",
+        "role_linked": "已关联估算",
+        "no_options": "此集合中尚无方案。",
+        "section_recommendation": "推荐意见",
+        "recommended_option": "推荐方案",
+        "none": "无",
+        "confidence": "可信度 (0-1)",
+        "basis": "依据",
+        "fairness_heading": "公平性检查：{status}",
+        "h_severity": "严重程度",
+        "h_check": "检查项",
+        "fairness_ok": "OK",
+        "fairness_none": "未发现公平性问题。",
+        "title_trade": "按专业的费用 - {name}",
+        "meta_trade": "比较币种：{ccy}    专业数：{count}    生成时间：{generated}",
+        "section_trade": "按专业的费用（每个方案一列）",
+        "h_trade": "专业",
+        "h_classification": "分类",
+        "h_base_qty": "基准数量",
+        "h_base_unit": "基准单位",
+        "total": "合计",
+        "no_trade_rows": "任何方案中都还没有已计价的清单项。",
+        "unclassified": "未分类",
+        "reason.lowestCostPerM2": "已计价方案中每平方米费用最低。",
+        "reason.lowestTotal": "已计价方案中总计最低。",
+        "reason.onlyOption": "集合中唯一已计价的方案。",
+        "reason.none": "没有方案能够计价，因此暂无推荐。",
+        "fairness.singleOption": "集合中只有一个方案，没有可比较的对象。",
+        "fairness.noBaseline": "未选择基准方案，因此不显示差异。",
+        "fairness.unpricedOptions": "{count} 个方案尚未计价，按零处理。",
+        "fairness.mixedCurrencyOption": "{count} 个方案在自己的清单中混用了币种；每个合计在相加前都已换算为比较币种，从未混合。",
+        "fairness.comparisonCurrencyUnavailable": "无法应用请求的比较币种 {requested}；金额以 {used} 显示。",
+        "fairness.missingGfa": "至少有一个已计价方案没有建筑面积，因此其每平方米费用没有意义。",
+        "fairness.mixedGfa": "各方案使用不同的建筑面积，请谨慎阅读每平方米费用。",
+        "fairness.validationPending": "尚无方案通过校验。",
+        "fairness.partialProgramme": "{total} 个方案中只有 {answered} 个关联了进度计划，因此工期列无法对整个集合排序。",
+        "fairness.partialCarbon": "{total} 个方案中只有 {answered} 个关联了碳清单，因此碳列无法对整个集合排序。"
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "警告",
+          "error": "需要关注",
+          "pending": "待处理"
+        },
+        "severity": {
+          "error": "错误",
+          "warning": "警告",
+          "info": "信息"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "专业",
+          "none": "未分类"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "传送单 {number}",
+        "heading": "传送单封面",
+        "number": "编号",
+        "subject": "主题",
+        "reason": "原因",
+        "sent_at": "发送时间",
+        "status": "状态",
+        "notes": "备注",
+        "items": "项目",
+        "recipients": "收件人",
+        "no_items": "无项目。",
+        "no_recipients": "无收件人。",
+        "col_kind": "类型",
+        "col_name": "名称",
+        "col_version": "版本",
+        "col_email": "电子邮件",
+        "col_role": "角色",
+        "generated_by": "由 OpenConstructionERP 生成 - 文件传送。"
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "生成时间 {timestamp}",
+        "no_data": "（无数据）",
+        "no_rows": "（无行）"
+      }
     }
   },
   "pdf_footer": {

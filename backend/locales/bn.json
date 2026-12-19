@@ -1973,6 +1973,153 @@
         "grand_total": "সর্বমোট",
         "schedule_less_line3": "পরিমাণ তালিকা বাদ লাইন 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "হস্তান্তর প্যাকেজ",
+        "default_title": "ডিজিটাল হস্তান্তর ও হস্তান্তর প্যাকেজ",
+        "default_project": "প্রকল্প",
+        "project_type": "প্রকল্পের ধরন",
+        "built": "তৈরি হয়েছে",
+        "banner_ready": "প্রস্তুত - {pct}% সম্পন্ন - সব প্রয়োজনীয় আইটেম যাচাই করা হয়েছে",
+        "banner_open": "{pct}% সম্পন্ন - {missing}টি প্রয়োজনীয় আইটেম বাকি",
+        "required_items": "প্রয়োজনীয় আইটেম",
+        "delivered": "হস্তান্তরিত",
+        "checklist": "চেকলিস্ট",
+        "col_item": "আইটেম",
+        "col_status": "অবস্থা",
+        "col_evidence": "প্রমাণ",
+        "col_verified": "যাচাইকৃত",
+        "outstanding": "বাকি প্রয়োজনীয় আইটেম",
+        "name_punch": "ত্রুটি সংশোধন",
+        "title_punch": "ত্রুটি সংশোধনের প্রমাণ",
+        "name_inspection": "চূড়ান্ত পরিদর্শন সনদ",
+        "title_inspection": "চূড়ান্ত পরিদর্শন সনদ",
+        "name_commissioning": "কমিশনিং সনদ",
+        "title_commissioning": "পরীক্ষা ও কমিশনিং সনদ"
+      },
+      "labels": {
+        "status": {
+          "empty": "খালি",
+          "bound": "সংযুক্ত",
+          "verified": "যাচাইকৃত"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "বিকল্পের মূল্যায়ন",
+        "sheet_trade": "ট্রেড অনুযায়ী",
+        "title_appraisal": "নকশা বিকল্পের মূল্যায়ন - {name}",
+        "file_prefix": "নকশা বিকল্পের মূল্যায়ন",
+        "file_fallback": "mulyayan",
+        "meta_matrix": "তুলনার মুদ্রা: {ccy}    ভিত্তি: {baseline}    বিকল্প: {count}    তৈরি হয়েছে: {generated}",
+        "section_options": "বিকল্প",
+        "h_no": "নং",
+        "h_option": "বিকল্প",
+        "h_direct": "প্রত্যক্ষ খরচ",
+        "h_markups": "অতিরিক্ত যোগ",
+        "h_total": "সর্বমোট",
+        "h_delta": "ভিত্তি থেকে পার্থক্য",
+        "h_delta_pct": "পার্থক্য %",
+        "h_cost_m2": "প্রতি m2 খরচ",
+        "h_gfa": "মোট মেঝের ক্ষেত্রফল (m2)",
+        "h_duration": "সময়কাল (দিন)",
+        "h_finish": "সমাপ্তি",
+        "h_delta_days": "ভিত্তি থেকে দিনের পার্থক্য",
+        "h_carbon": "অন্তর্নিহিত কার্বন A1-A5 (kgCO2e)",
+        "h_carbon_m2": "প্রতি m2 কার্বন (kgCO2e/m2)",
+        "h_elements": "উপাদান",
+        "h_positions": "আইটেমসমূহ",
+        "h_validation": "বৈধতা যাচাই",
+        "h_note": "মন্তব্য",
+        "role_baseline": "ভিত্তি",
+        "role_recommended": "প্রস্তাবিত",
+        "role_linked": "সংযুক্ত প্রাক্কলন",
+        "no_options": "এই সেটে এখনও কোনো বিকল্প নেই।",
+        "section_recommendation": "সুপারিশ",
+        "recommended_option": "প্রস্তাবিত বিকল্প",
+        "none": "কিছু নয়",
+        "confidence": "নির্ভরযোগ্যতা (0-1)",
+        "basis": "ভিত্তি",
+        "fairness_heading": "ন্যায্যতা যাচাই: {status}",
+        "h_severity": "গুরুত্ব",
+        "h_check": "যাচাই",
+        "fairness_ok": "OK",
+        "fairness_none": "ন্যায্যতা নিয়ে কোনো উদ্বেগ তোলা হয়নি।",
+        "title_trade": "ট্রেড অনুযায়ী খরচ - {name}",
+        "meta_trade": "তুলনার মুদ্রা: {ccy}    ট্রেড: {count}    তৈরি হয়েছে: {generated}",
+        "section_trade": "ট্রেড অনুযায়ী খরচ (প্রতি বিকল্পে একটি কলাম)",
+        "h_trade": "ট্রেড",
+        "h_classification": "শ্রেণিবিন্যাস",
+        "h_base_qty": "ভিত্তি পরিমাণ",
+        "h_base_unit": "ভিত্তি একক",
+        "total": "মোট",
+        "no_trade_rows": "কোনো বিকল্পে এখনও মূল্য নির্ধারিত আইটেম নেই।",
+        "unclassified": "শ্রেণিবদ্ধ নয়",
+        "reason.lowestCostPerM2": "মূল্য নির্ধারিত বিকল্পের মধ্যে প্রতি m2 সর্বনিম্ন খরচ।",
+        "reason.lowestTotal": "মূল্য নির্ধারিত বিকল্পের মধ্যে সর্বনিম্ন সর্বমোট।",
+        "reason.onlyOption": "সেটে মূল্য নির্ধারিত একমাত্র বিকল্প।",
+        "reason.none": "কোনো বিকল্পের মূল্য নির্ধারণ করা যায়নি, তাই এখনও কিছু সুপারিশ করা হয়নি।",
+        "fairness.singleOption": "সেটে মাত্র একটি বিকল্প আছে, তাই তুলনা করার কিছু নেই।",
+        "fairness.noBaseline": "কোনো ভিত্তি বিকল্প বাছা হয়নি, তাই পার্থক্য দেখানো হয়নি।",
+        "fairness.unpricedOptions": "{count}টি বিকল্পের মূল্য এখনও নির্ধারিত হয়নি এবং শূন্য ধরা হয়েছে।",
+        "fairness.mixedCurrencyOption": "{count}টি বিকল্প নিজেদের বিলে মুদ্রা মিশিয়েছে; প্রতিটি মোট যোগ করার আগে তুলনার মুদ্রায় রূপান্তর করা হয়েছে, কখনো মেশানো হয়নি।",
+        "fairness.comparisonCurrencyUnavailable": "অনুরোধ করা তুলনার মুদ্রা {requested} প্রয়োগ করা যায়নি; অঙ্কগুলো {used} এ দেখানো হয়েছে।",
+        "fairness.missingGfa": "মূল্য নির্ধারিত অন্তত একটি বিকল্পের মোট মেঝের ক্ষেত্রফল নেই, তাই তার প্রতি m2 খরচ অর্থবহ নয়।",
+        "fairness.mixedGfa": "বিকল্পগুলো ভিন্ন মোট মেঝের ক্ষেত্রফল ব্যবহার করে, তাই প্রতি m2 খরচ সাবধানে পড়ুন।",
+        "fairness.validationPending": "এখনও কোনো বিকল্প যাচাই করা হয়নি।",
+        "fairness.partialProgramme": "{total}টির মধ্যে {answered}টি বিকল্প সময়সূচি সংযুক্ত করেছে, তাই সময়কাল কলাম পুরো সেটকে ক্রম দেয় না।",
+        "fairness.partialCarbon": "{total}টির মধ্যে {answered}টি বিকল্প কার্বন তালিকা সংযুক্ত করেছে, তাই কার্বন কলাম পুরো সেটকে ক্রম দেয় না।"
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "সতর্কতা",
+          "error": "মনোযোগ প্রয়োজন",
+          "pending": "অপেক্ষমাণ"
+        },
+        "severity": {
+          "error": "ত্রুটি",
+          "warning": "সতর্কতা",
+          "info": "তথ্য"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "ট্রেড",
+          "none": "শ্রেণিবদ্ধ নয়"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "প্রেরণ {number}",
+        "heading": "প্রেরণের কভার শিট",
+        "number": "নম্বর",
+        "subject": "বিষয়",
+        "reason": "কারণ",
+        "sent_at": "পাঠানোর সময়",
+        "status": "অবস্থা",
+        "notes": "নোট",
+        "items": "আইটেম",
+        "recipients": "প্রাপক",
+        "no_items": "কোনো আইটেম নেই।",
+        "no_recipients": "কোনো প্রাপক নেই।",
+        "col_kind": "ধরন",
+        "col_name": "নাম",
+        "col_version": "সংস্করণ",
+        "col_email": "ইমেল",
+        "col_role": "ভূমিকা",
+        "generated_by": "OpenConstructionERP দ্বারা তৈরি - ফাইল প্রেরণ।"
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "তৈরি হয়েছে {timestamp}",
+        "no_data": "(কোনো ডেটা নেই)",
+        "no_rows": "(কোনো সারি নেই)"
+      }
     }
   },
   "property_dev": {

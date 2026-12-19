@@ -2054,6 +2054,153 @@
         "grand_total": "Üldsumma",
         "schedule_less_line3": "Tööde loetelu miinus rida 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Üleandmispakett",
+        "default_title": "Digitaalne üleandmine ja üleandmispakett",
+        "default_project": "Projekt",
+        "project_type": "Projekti tüüp",
+        "built": "Koostatud",
+        "banner_ready": "VALMIS - {pct}% valmis - kõik nõutud punktid on kontrollitud",
+        "banner_open": "{pct}% valmis - nõutud punkte lahtised: {missing}",
+        "required_items": "Nõutud punktid",
+        "delivered": "Üle antud",
+        "checklist": "Kontrollnimekiri",
+        "col_item": "Punkt",
+        "col_status": "Olek",
+        "col_evidence": "Tõend",
+        "col_verified": "Kontrollitud",
+        "outstanding": "Lahtised nõutud punktid",
+        "name_punch": "Puuduste kõrvaldamine",
+        "title_punch": "Puuduste kõrvaldamise tõend",
+        "name_inspection": "Lõppkontrolli tunnistused",
+        "title_inspection": "Lõppkontrolli tunnistused",
+        "name_commissioning": "Kasutuselevõtu tunnistused",
+        "title_commissioning": "Katsetuste ja kasutuselevõtu tunnistused"
+      },
+      "labels": {
+        "status": {
+          "empty": "Tühi",
+          "bound": "Seotud",
+          "verified": "Kontrollitud"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Variantide hindamine",
+        "sheet_trade": "Erialade kaupa",
+        "title_appraisal": "Projektivariantide hindamine - {name}",
+        "file_prefix": "Projektivariantide hindamine",
+        "file_fallback": "hindamine",
+        "meta_matrix": "Võrdlusvaluuta: {ccy}    Alus: {baseline}    Variante: {count}    Koostatud: {generated}",
+        "section_options": "Variandid",
+        "h_no": "Nr",
+        "h_option": "Variant",
+        "h_direct": "Otsekulud",
+        "h_markups": "Juurdehindlused",
+        "h_total": "Kogusumma",
+        "h_delta": "Kõrvalekalle alusest",
+        "h_delta_pct": "Kõrvalekalle %",
+        "h_cost_m2": "Maksumus m2 kohta",
+        "h_gfa": "Brutopind (m2)",
+        "h_duration": "Kestus (päevi)",
+        "h_finish": "Lõpp",
+        "h_delta_days": "Kõrvalekalle päevades alusest",
+        "h_carbon": "Siseneetud süsinik A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Süsinik m2 kohta (kgCO2e/m2)",
+        "h_elements": "Elemendid",
+        "h_positions": "Positsioonid",
+        "h_validation": "Valideerimine",
+        "h_note": "Märkus",
+        "role_baseline": "Alus",
+        "role_recommended": "Soovitatud",
+        "role_linked": "Seotud eelarve",
+        "no_options": "Selles komplektis pole veel variante.",
+        "section_recommendation": "Soovitus",
+        "recommended_option": "Soovitatud variant",
+        "none": "Puudub",
+        "confidence": "Kindlus (0-1)",
+        "basis": "Põhjendus",
+        "fairness_heading": "Võrreldavuse kontroll: {status}",
+        "h_severity": "Tõsidus",
+        "h_check": "Kontroll",
+        "fairness_ok": "OK",
+        "fairness_none": "Võrreldavuse kohta ei esitatud etteheiteid.",
+        "title_trade": "Maksumus erialade kaupa - {name}",
+        "meta_trade": "Võrdlusvaluuta: {ccy}    Erialad: {count}    Koostatud: {generated}",
+        "section_trade": "Maksumus erialade kaupa (üks veerg variandi kohta)",
+        "h_trade": "Eriala",
+        "h_classification": "Klassifikatsioon",
+        "h_base_qty": "Alguskogus",
+        "h_base_unit": "Algühik",
+        "total": "KOKKU",
+        "no_trade_rows": "Üheski variandis pole veel hinnastatud positsioone.",
+        "unclassified": "Klassifitseerimata",
+        "reason.lowestCostPerM2": "Madalaim maksumus m2 kohta hinnastatud variantide seas.",
+        "reason.lowestTotal": "Madalaim kogusumma hinnastatud variantide seas.",
+        "reason.onlyOption": "Komplekti ainus hinnastatud variant.",
+        "reason.none": "Ühtegi varianti ei õnnestunud hinnastada, seega pole veel soovitust.",
+        "fairness.singleOption": "Komplektis on ainult üks variant, seega pole millegagi võrrelda.",
+        "fairness.noBaseline": "Alusvarianti pole valitud, seetõttu kõrvalekaldeid ei näidata.",
+        "fairness.unpricedOptions": "Hinnastamata variante: {count}; need loetakse nulliks.",
+        "fairness.mixedCurrencyOption": "Variante, mis segavad oma eelarves valuutasid: {count}; iga summa teisendati enne liitmist võrdlusvaluutasse, mitte kunagi segatud.",
+        "fairness.comparisonCurrencyUnavailable": "Soovitud võrdlusvaluutat {requested} ei saanud rakendada; summad on näidatud valuutas {used}.",
+        "fairness.missingGfa": "Vähemalt ühel hinnastatud variandil puudub brutopind, seega selle maksumus m2 kohta pole tähenduslik.",
+        "fairness.mixedGfa": "Variandid kasutavad erinevat brutopinda, seega lugege maksumust m2 kohta ettevaatlikult.",
+        "fairness.validationPending": "Ühtegi varianti pole veel valideeritud.",
+        "fairness.partialProgramme": "{total} variandist {answered} on seotud ajakavaga, seega kestuse veerg ei järjesta kogu komplekti.",
+        "fairness.partialCarbon": "{total} variandist {answered} on seotud süsinikuinventuuriga, seega süsiniku veerg ei järjesta kogu komplekti."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Hoiatused",
+          "error": "Vajab tähelepanu",
+          "pending": "Ootel"
+        },
+        "severity": {
+          "error": "Viga",
+          "warning": "Hoiatus",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Eriala",
+          "none": "Klassifitseerimata"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Saatmine {number}",
+        "heading": "SAATMISE KAASKIRI",
+        "number": "Number",
+        "subject": "Teema",
+        "reason": "Põhjus",
+        "sent_at": "Saadetud",
+        "status": "Olek",
+        "notes": "Märkmed",
+        "items": "Punktid",
+        "recipients": "Saajad",
+        "no_items": "Punkte pole.",
+        "no_recipients": "Saajaid pole.",
+        "col_kind": "Liik",
+        "col_name": "Nimi",
+        "col_version": "Versioon",
+        "col_email": "E-post",
+        "col_role": "Roll",
+        "generated_by": "Koostatud OpenConstructionERP-s - Failide saatmised."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Koostatud {timestamp}",
+        "no_data": "(andmeid pole)",
+        "no_rows": "(ridu pole)"
+      }
     }
   },
   "pdf_footer": {

@@ -1914,6 +1914,153 @@
         "grand_total": "مجموعی میزان",
         "schedule_less_line3": "مقداروں کی فہرست منہا سطر 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "حوالگی پیکیج",
+        "default_title": "ڈیجیٹل حوالگی اور حوالگی پیکیج",
+        "default_project": "منصوبہ",
+        "project_type": "منصوبے کی قسم",
+        "built": "تیار کیا گیا",
+        "banner_ready": "تیار - {pct}% مکمل - تمام ضروری آئٹمز کی تصدیق ہو گئی",
+        "banner_open": "{pct}% مکمل - {missing} ضروری آئٹم(ز) باقی",
+        "required_items": "ضروری آئٹمز",
+        "delivered": "حوالے کیے گئے",
+        "checklist": "چیک لسٹ",
+        "col_item": "آئٹم",
+        "col_status": "حالت",
+        "col_evidence": "ثبوت",
+        "col_verified": "تصدیق شدہ",
+        "outstanding": "باقی ضروری آئٹمز",
+        "name_punch": "خامیوں کی درستی",
+        "title_punch": "خامیوں کی درستی کا ثبوت",
+        "name_inspection": "حتمی معائنے کے سرٹیفکیٹ",
+        "title_inspection": "حتمی معائنے کے سرٹیفکیٹ",
+        "name_commissioning": "کمیشننگ سرٹیفکیٹ",
+        "title_commissioning": "ٹیسٹ اور کمیشننگ سرٹیفکیٹ"
+      },
+      "labels": {
+        "status": {
+          "empty": "خالی",
+          "bound": "منسلک",
+          "verified": "تصدیق شدہ"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "متبادلات کی جانچ",
+        "sheet_trade": "شعبے کے مطابق",
+        "title_appraisal": "ڈیزائن متبادلات کی جانچ - {name}",
+        "file_prefix": "ڈیزائن متبادلات کی جانچ",
+        "file_fallback": "janch",
+        "meta_matrix": "موازنے کی کرنسی: {ccy}    بنیاد: {baseline}    متبادلات: {count}    تیار کیا گیا: {generated}",
+        "section_options": "متبادلات",
+        "h_no": "نمبر",
+        "h_option": "متبادل",
+        "h_direct": "براہ راست لاگت",
+        "h_markups": "اضافی چارجز",
+        "h_total": "مجموعی میزان",
+        "h_delta": "بنیاد سے فرق",
+        "h_delta_pct": "فرق %",
+        "h_cost_m2": "فی m2 لاگت",
+        "h_gfa": "مجموعی فرش رقبہ (m2)",
+        "h_duration": "دورانیہ (دن)",
+        "h_finish": "اختتام",
+        "h_delta_days": "بنیاد سے دنوں کا فرق",
+        "h_carbon": "شامل کاربن A1-A5 (kgCO2e)",
+        "h_carbon_m2": "فی m2 کاربن (kgCO2e/m2)",
+        "h_elements": "عناصر",
+        "h_positions": "اندراجات",
+        "h_validation": "توثیق",
+        "h_note": "نوٹ",
+        "role_baseline": "بنیاد",
+        "role_recommended": "تجویز کردہ",
+        "role_linked": "منسلک تخمینہ",
+        "no_options": "اس سیٹ میں ابھی کوئی متبادل نہیں۔",
+        "section_recommendation": "سفارش",
+        "recommended_option": "تجویز کردہ متبادل",
+        "none": "کوئی نہیں",
+        "confidence": "اعتماد (0-1)",
+        "basis": "بنیاد",
+        "fairness_heading": "انصاف کی جانچ: {status}",
+        "h_severity": "شدت",
+        "h_check": "جانچ",
+        "fairness_ok": "OK",
+        "fairness_none": "انصاف کے بارے میں کوئی تشویش سامنے نہیں آئی۔",
+        "title_trade": "شعبے کے مطابق لاگت - {name}",
+        "meta_trade": "موازنے کی کرنسی: {ccy}    شعبے: {count}    تیار کیا گیا: {generated}",
+        "section_trade": "شعبے کے مطابق لاگت (ہر متبادل کے لیے ایک کالم)",
+        "h_trade": "شعبہ",
+        "h_classification": "درجہ بندی",
+        "h_base_qty": "بنیادی مقدار",
+        "h_base_unit": "بنیادی اکائی",
+        "total": "کل",
+        "no_trade_rows": "کسی بھی متبادل میں ابھی کوئی قیمت لگا ہوا اندراج نہیں۔",
+        "unclassified": "غیر درجہ بند",
+        "reason.lowestCostPerM2": "قیمت لگائے گئے متبادلات میں سب سے کم فی m2 لاگت۔",
+        "reason.lowestTotal": "قیمت لگائے گئے متبادلات میں سب سے کم مجموعی میزان۔",
+        "reason.onlyOption": "سیٹ کا واحد قیمت لگایا گیا متبادل۔",
+        "reason.none": "کسی متبادل کی قیمت نہیں لگ سکی، اس لیے ابھی کوئی سفارش نہیں۔",
+        "fairness.singleOption": "سیٹ میں صرف ایک متبادل ہے، اس لیے موازنے کو کچھ نہیں۔",
+        "fairness.noBaseline": "کوئی بنیادی متبادل منتخب نہیں ہوا، اس لیے فرق نہیں دکھائے گئے۔",
+        "fairness.unpricedOptions": "{count} متبادل کی ابھی قیمت نہیں لگی اور انہیں صفر شمار کیا گیا ہے۔",
+        "fairness.mixedCurrencyOption": "{count} متبادل اپنے بل میں کرنسیاں ملاتے ہیں؛ ہر مجموعہ جمع کرنے سے پہلے موازنے کی کرنسی میں بدلا گیا، کبھی ملایا نہیں گیا۔",
+        "fairness.comparisonCurrencyUnavailable": "مطلوبہ موازنے کی کرنسی {requested} لاگو نہیں ہو سکی؛ رقوم {used} میں دکھائی گئی ہیں۔",
+        "fairness.missingGfa": "کم از کم ایک قیمت لگائے گئے متبادل کا مجموعی فرش رقبہ نہیں، اس لیے اس کی فی m2 لاگت بامعنی نہیں۔",
+        "fairness.mixedGfa": "متبادلات مختلف مجموعی فرش رقبے استعمال کرتے ہیں، اس لیے فی m2 لاگت احتیاط سے پڑھیں۔",
+        "fairness.validationPending": "ابھی کسی متبادل کی توثیق نہیں ہوئی۔",
+        "fairness.partialProgramme": "{total} میں سے {answered} متبادلات شیڈول منسلک کرتے ہیں، اس لیے دورانیے کا کالم پورے سیٹ کی درجہ بندی نہیں کرتا۔",
+        "fairness.partialCarbon": "{total} میں سے {answered} متبادلات کاربن انوینٹری منسلک کرتے ہیں، اس لیے کاربن کا کالم پورے سیٹ کی درجہ بندی نہیں کرتا۔"
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "انتباہات",
+          "error": "توجہ درکار",
+          "pending": "زیر التوا"
+        },
+        "severity": {
+          "error": "خرابی",
+          "warning": "انتباہ",
+          "info": "معلومات"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "شعبہ",
+          "none": "غیر درجہ بند"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "ترسیل {number}",
+        "heading": "ترسیل کا سرورق",
+        "number": "نمبر",
+        "subject": "موضوع",
+        "reason": "وجہ",
+        "sent_at": "بھیجنے کا وقت",
+        "status": "حالت",
+        "notes": "نوٹس",
+        "items": "آئٹمز",
+        "recipients": "وصول کنندگان",
+        "no_items": "کوئی آئٹم نہیں۔",
+        "no_recipients": "کوئی وصول کنندہ نہیں۔",
+        "col_kind": "قسم",
+        "col_name": "نام",
+        "col_version": "ورژن",
+        "col_email": "ای میل",
+        "col_role": "کردار",
+        "generated_by": "OpenConstructionERP کی جانب سے تیار کردہ - فائل ترسیل۔"
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "تیار کیا گیا {timestamp}",
+        "no_data": "(کوئی ڈیٹا نہیں)",
+        "no_rows": "(کوئی قطار نہیں)"
+      }
     }
   },
   "cost_control": {

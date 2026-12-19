@@ -1914,6 +1914,153 @@
         "grand_total": "الإجمالي العام",
         "schedule_less_line3": "جدول الكميات ناقص البند 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "حزمة التسليم",
+        "default_title": "التسليم الرقمي وحزمة التسليم",
+        "default_project": "المشروع",
+        "project_type": "نوع المشروع",
+        "built": "تاريخ الإنشاء",
+        "banner_ready": "جاهز - اكتمل {pct}% - جميع البنود المطلوبة تم التحقق منها",
+        "banner_open": "اكتمل {pct}% - بنود مطلوبة معلقة: {missing}",
+        "required_items": "البنود المطلوبة",
+        "delivered": "تم تسليمها",
+        "checklist": "قائمة التحقق",
+        "col_item": "البند",
+        "col_status": "الحالة",
+        "col_evidence": "الدليل",
+        "col_verified": "تم التحقق",
+        "outstanding": "البنود المطلوبة المعلقة",
+        "name_punch": "معالجة الملاحظات",
+        "title_punch": "دليل معالجة الملاحظات",
+        "name_inspection": "شهادات الفحص النهائي",
+        "title_inspection": "شهادات الفحص النهائي",
+        "name_commissioning": "شهادات التشغيل التجريبي",
+        "title_commissioning": "شهادات الاختبار والتشغيل التجريبي"
+      },
+      "labels": {
+        "status": {
+          "empty": "فارغ",
+          "bound": "مرتبط",
+          "verified": "تم التحقق"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "تقييم الخيارات",
+        "sheet_trade": "حسب التخصص",
+        "title_appraisal": "تقييم خيارات التصميم - {name}",
+        "file_prefix": "تقييم خيارات التصميم",
+        "file_fallback": "taqyim",
+        "meta_matrix": "عملة المقارنة: {ccy}    الأساس: {baseline}    الخيارات: {count}    تاريخ الإنشاء: {generated}",
+        "section_options": "الخيارات",
+        "h_no": "الرقم",
+        "h_option": "الخيار",
+        "h_direct": "التكلفة المباشرة",
+        "h_markups": "الإضافات",
+        "h_total": "الإجمالي الكلي",
+        "h_delta": "الفرق عن الأساس",
+        "h_delta_pct": "الفرق %",
+        "h_cost_m2": "التكلفة لكل م2",
+        "h_gfa": "المساحة الإجمالية (م2)",
+        "h_duration": "المدة (أيام)",
+        "h_finish": "الانتهاء",
+        "h_delta_days": "فرق الأيام عن الأساس",
+        "h_carbon": "الكربون المتجسد A1-A5 (kgCO2e)",
+        "h_carbon_m2": "الكربون لكل م2 (kgCO2e/م2)",
+        "h_elements": "العناصر",
+        "h_positions": "البنود",
+        "h_validation": "التحقق",
+        "h_note": "ملاحظة",
+        "role_baseline": "الأساس",
+        "role_recommended": "موصى به",
+        "role_linked": "تقدير مرتبط",
+        "no_options": "لا توجد خيارات في هذه المجموعة بعد.",
+        "section_recommendation": "التوصية",
+        "recommended_option": "الخيار الموصى به",
+        "none": "لا شيء",
+        "confidence": "درجة الثقة (0-1)",
+        "basis": "الأساس",
+        "fairness_heading": "فحص الإنصاف: {status}",
+        "h_severity": "الخطورة",
+        "h_check": "الفحص",
+        "fairness_ok": "OK",
+        "fairness_none": "لم تُثر أي مخاوف بشأن الإنصاف.",
+        "title_trade": "التكلفة حسب التخصص - {name}",
+        "meta_trade": "عملة المقارنة: {ccy}    التخصصات: {count}    تاريخ الإنشاء: {generated}",
+        "section_trade": "التكلفة حسب التخصص (عمود لكل خيار)",
+        "h_trade": "التخصص",
+        "h_classification": "التصنيف",
+        "h_base_qty": "الكمية الأساسية",
+        "h_base_unit": "الوحدة الأساسية",
+        "total": "الإجمالي",
+        "no_trade_rows": "لا توجد بنود مسعّرة في أي خيار بعد.",
+        "unclassified": "غير مصنف",
+        "reason.lowestCostPerM2": "أقل تكلفة لكل م2 بين الخيارات المسعّرة.",
+        "reason.lowestTotal": "أقل إجمالي كلي بين الخيارات المسعّرة.",
+        "reason.onlyOption": "الخيار الوحيد المسعّر في المجموعة.",
+        "reason.none": "تعذر تسعير أي خيار، لذا لا يوجد خيار موصى به بعد.",
+        "fairness.singleOption": "توجد خيار واحد فقط في المجموعة، فلا شيء للمقارنة معه.",
+        "fairness.noBaseline": "لم يُختر خيار أساس، لذا لا تُعرض الفروق.",
+        "fairness.unpricedOptions": "{count} خيار(ات) لم تُسعّر بعد وتُحتسب صفرًا.",
+        "fairness.mixedCurrencyOption": "{count} خيار(ات) تخلط العملات في جدول كمياتها؛ حُوّل كل إجمالي إلى عملة المقارنة قبل الجمع ولم يُخلط أبدًا.",
+        "fairness.comparisonCurrencyUnavailable": "تعذر تطبيق عملة المقارنة المطلوبة {requested}؛ تُعرض الأرقام بعملة {used}.",
+        "fairness.missingGfa": "خيار مسعّر واحد على الأقل بلا مساحة إجمالية، لذا فتكلفته لكل م2 غير ذات دلالة.",
+        "fairness.mixedGfa": "تستخدم الخيارات مساحات إجمالية مختلفة، فاقرأ التكلفة لكل م2 بحذر.",
+        "fairness.validationPending": "لم يُتحقق من أي خيار بعد.",
+        "fairness.partialProgramme": "{answered} من {total} خيارات ترتبط ببرنامج زمني، لذا لا يرتّب عمود المدة المجموعة كلها.",
+        "fairness.partialCarbon": "{answered} من {total} خيارات ترتبط بجرد الكربون، لذا لا يرتّب عمود الكربون المجموعة كلها."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "تحذيرات",
+          "error": "يتطلب انتباهًا",
+          "pending": "قيد الانتظار"
+        },
+        "severity": {
+          "error": "خطأ",
+          "warning": "تحذير",
+          "info": "معلومة"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "التخصص",
+          "none": "غير مصنف"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "مراسلة {number}",
+        "heading": "صفحة غلاف المراسلة",
+        "number": "الرقم",
+        "subject": "الموضوع",
+        "reason": "السبب",
+        "sent_at": "تاريخ الإرسال",
+        "status": "الحالة",
+        "notes": "ملاحظات",
+        "items": "البنود",
+        "recipients": "المستلمون",
+        "no_items": "لا توجد بنود.",
+        "no_recipients": "لا يوجد مستلمون.",
+        "col_kind": "النوع",
+        "col_name": "الاسم",
+        "col_version": "الإصدار",
+        "col_email": "البريد الإلكتروني",
+        "col_role": "الدور",
+        "generated_by": "أُنشئ بواسطة OpenConstructionERP - مراسلات الملفات."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "تاريخ الإنشاء {timestamp}",
+        "no_data": "(لا توجد بيانات)",
+        "no_rows": "(لا توجد صفوف)"
+      }
     }
   },
   "cost_control": {

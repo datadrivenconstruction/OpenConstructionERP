@@ -2054,6 +2054,153 @@
         "grand_total": "Eindtotaal",
         "schedule_less_line3": "Bestekspecificatie minus regel 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Opleveringsdossier",
+        "default_title": "Digitale overdracht en opleveringsdossier",
+        "default_project": "Project",
+        "project_type": "Projecttype",
+        "built": "Opgesteld",
+        "banner_ready": "KLAAR - {pct}% voltooid - alle vereiste onderdelen gecontroleerd",
+        "banner_open": "{pct}% voltooid - {missing} vereist(e) onderdeel/onderdelen open",
+        "required_items": "Vereiste onderdelen",
+        "delivered": "Geleverd",
+        "checklist": "Controlelijst",
+        "col_item": "Onderdeel",
+        "col_status": "Status",
+        "col_evidence": "Bewijs",
+        "col_verified": "Gecontroleerd",
+        "outstanding": "Openstaande vereiste onderdelen",
+        "name_punch": "Afwerking van opleverpunten",
+        "title_punch": "Bewijs van afgewerkte opleverpunten",
+        "name_inspection": "Eindinspectiecertificaten",
+        "title_inspection": "Eindinspectiecertificaten",
+        "name_commissioning": "Inbedrijfstellingscertificaten",
+        "title_commissioning": "Test- en inbedrijfstellingscertificaten"
+      },
+      "labels": {
+        "status": {
+          "empty": "Leeg",
+          "bound": "Gekoppeld",
+          "verified": "Gecontroleerd"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Variantenbeoordeling",
+        "sheet_trade": "Per discipline",
+        "title_appraisal": "Beoordeling van ontwerpvarianten - {name}",
+        "file_prefix": "Beoordeling van ontwerpvarianten",
+        "file_fallback": "beoordeling",
+        "meta_matrix": "Vergelijkingsvaluta: {ccy}    Basis: {baseline}    Varianten: {count}    Opgesteld: {generated}",
+        "section_options": "Varianten",
+        "h_no": "Nr.",
+        "h_option": "Variant",
+        "h_direct": "Directe kosten",
+        "h_markups": "Opslagen",
+        "h_total": "Totaal",
+        "h_delta": "Verschil met basis",
+        "h_delta_pct": "Verschil %",
+        "h_cost_m2": "Kosten per m2",
+        "h_gfa": "BVO (m2)",
+        "h_duration": "Duur (dagen)",
+        "h_finish": "Einde",
+        "h_delta_days": "Verschil in dagen met basis",
+        "h_carbon": "Ingebedde koolstof A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Koolstof per m2 (kgCO2e/m2)",
+        "h_elements": "Elementen",
+        "h_positions": "Posten",
+        "h_validation": "Validatie",
+        "h_note": "Opmerking",
+        "role_baseline": "Basis",
+        "role_recommended": "Aanbevolen",
+        "role_linked": "Gekoppelde raming",
+        "no_options": "Nog geen varianten in deze set.",
+        "section_recommendation": "Aanbeveling",
+        "recommended_option": "Aanbevolen variant",
+        "none": "Geen",
+        "confidence": "Zekerheid (0-1)",
+        "basis": "Grondslag",
+        "fairness_heading": "Eerlijkheidscontrole: {status}",
+        "h_severity": "Ernst",
+        "h_check": "Controle",
+        "fairness_ok": "OK",
+        "fairness_none": "Er zijn geen eerlijkheidsbezwaren gesignaleerd.",
+        "title_trade": "Kosten per discipline - {name}",
+        "meta_trade": "Vergelijkingsvaluta: {ccy}    Disciplines: {count}    Opgesteld: {generated}",
+        "section_trade": "Kosten per discipline (één kolom per variant)",
+        "h_trade": "Discipline",
+        "h_classification": "Classificatie",
+        "h_base_qty": "Basishoeveelheid",
+        "h_base_unit": "Basiseenheid",
+        "total": "TOTAAL",
+        "no_trade_rows": "Nog geen geprijsde posten in enige variant.",
+        "unclassified": "Niet geclassificeerd",
+        "reason.lowestCostPerM2": "Laagste kosten per m2 van de geprijsde varianten.",
+        "reason.lowestTotal": "Laagste totaal van de geprijsde varianten.",
+        "reason.onlyOption": "De enige geprijsde variant in de set.",
+        "reason.none": "Geen variant kon worden geprijsd, dus er is nog geen aanbeveling.",
+        "fairness.singleOption": "Slechts één variant in de set, dus er is niets om mee te vergelijken.",
+        "fairness.noBaseline": "Er is geen basisvariant gekozen, dus de verschillen worden niet getoond.",
+        "fairness.unpricedOptions": "{count} variant(en) zijn nog niet geprijsd en tellen als nul.",
+        "fairness.mixedCurrencyOption": "{count} variant(en) mengen valuta's in hun eigen begroting; elk totaal is vóór het optellen naar de vergelijkingsvaluta omgerekend, nooit gemengd.",
+        "fairness.comparisonCurrencyUnavailable": "De gevraagde vergelijkingsvaluta {requested} kon niet worden toegepast; de bedragen staan in {used}.",
+        "fairness.missingGfa": "Minstens één geprijsde variant heeft geen bruto vloeroppervlak, dus de kosten per m2 zijn niet betekenisvol.",
+        "fairness.mixedGfa": "Varianten gebruiken verschillende bruto vloeroppervlakken, lees de kosten per m2 dus met voorzichtigheid.",
+        "fairness.validationPending": "Er is nog geen variant gevalideerd.",
+        "fairness.partialProgramme": "{answered} van {total} varianten koppelen een planning, dus de kolom duur rangschikt niet de hele set.",
+        "fairness.partialCarbon": "{answered} van {total} varianten koppelen een koolstofinventaris, dus de koolstofkolom rangschikt niet de hele set."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Waarschuwingen",
+          "error": "Aandacht nodig",
+          "pending": "In behandeling"
+        },
+        "severity": {
+          "error": "Fout",
+          "warning": "Waarschuwing",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Discipline",
+          "none": "Niet geclassificeerd"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Transmittal {number}",
+        "heading": "DEKBLAD VAN DE TRANSMITTAL",
+        "number": "Nummer",
+        "subject": "Onderwerp",
+        "reason": "Reden",
+        "sent_at": "Verzonden op",
+        "status": "Status",
+        "notes": "Opmerkingen",
+        "items": "Onderdelen",
+        "recipients": "Ontvangers",
+        "no_items": "Geen onderdelen.",
+        "no_recipients": "Geen ontvangers.",
+        "col_kind": "Soort",
+        "col_name": "Naam",
+        "col_version": "Versie",
+        "col_email": "E-mail",
+        "col_role": "Rol",
+        "generated_by": "Gegenereerd door OpenConstructionERP - Bestandstransmittals."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Opgesteld {timestamp}",
+        "no_data": "(geen gegevens)",
+        "no_rows": "(geen rijen)"
+      }
     }
   },
   "pdf_footer": {

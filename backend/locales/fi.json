@@ -2054,6 +2054,153 @@
         "grand_total": "Kokonaissumma",
         "schedule_less_line3": "Työluettelo miinus rivi 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Luovutuspaketti",
+        "default_title": "Digitaalinen luovutus ja luovutuspaketti",
+        "default_project": "Hanke",
+        "project_type": "Hankkeen tyyppi",
+        "built": "Luotu",
+        "banner_ready": "VALMIS - {pct} % valmis - kaikki vaaditut kohdat tarkastettu",
+        "banner_open": "{pct} % valmis - vaadittuja kohtia avoinna: {missing}",
+        "required_items": "Vaaditut kohdat",
+        "delivered": "Toimitettu",
+        "checklist": "Tarkistuslista",
+        "col_item": "Kohta",
+        "col_status": "Tila",
+        "col_evidence": "Todiste",
+        "col_verified": "Tarkastettu",
+        "outstanding": "Avoimet vaaditut kohdat",
+        "name_punch": "Puutteiden korjaus",
+        "title_punch": "Todiste puutteiden korjauksesta",
+        "name_inspection": "Loppukatselmuksen todistukset",
+        "title_inspection": "Loppukatselmuksen todistukset",
+        "name_commissioning": "Käyttöönottotodistukset",
+        "title_commissioning": "Koeajo- ja käyttöönottotodistukset"
+      },
+      "labels": {
+        "status": {
+          "empty": "Tyhjä",
+          "bound": "Liitetty",
+          "verified": "Tarkastettu"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Vaihtoehtojen arviointi",
+        "sheet_trade": "Työlajeittain",
+        "title_appraisal": "Suunnitteluvaihtoehtojen arviointi - {name}",
+        "file_prefix": "Suunnitteluvaihtoehtojen arviointi",
+        "file_fallback": "arviointi",
+        "meta_matrix": "Vertailuvaluutta: {ccy}    Perusvaihtoehto: {baseline}    Vaihtoehtoja: {count}    Luotu: {generated}",
+        "section_options": "Vaihtoehdot",
+        "h_no": "Nro",
+        "h_option": "Vaihtoehto",
+        "h_direct": "Suorat kustannukset",
+        "h_markups": "Lisät",
+        "h_total": "Kokonaissumma",
+        "h_delta": "Poikkeama perusvaihtoehdosta",
+        "h_delta_pct": "Poikkeama %",
+        "h_cost_m2": "Kustannus per m2",
+        "h_gfa": "Bruttoala (m2)",
+        "h_duration": "Kesto (päivää)",
+        "h_finish": "Valmistuminen",
+        "h_delta_days": "Poikkeama päivinä perusvaihtoehdosta",
+        "h_carbon": "Sitoutunut hiili A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Hiili per m2 (kgCO2e/m2)",
+        "h_elements": "Elementit",
+        "h_positions": "Nimikkeet",
+        "h_validation": "Validointi",
+        "h_note": "Huomautus",
+        "role_baseline": "Perus",
+        "role_recommended": "Suositeltu",
+        "role_linked": "Liitetty kustannusarvio",
+        "no_options": "Tässä joukossa ei vielä ole vaihtoehtoja.",
+        "section_recommendation": "Suositus",
+        "recommended_option": "Suositeltu vaihtoehto",
+        "none": "Ei mitään",
+        "confidence": "Luottamus (0-1)",
+        "basis": "Perustelu",
+        "fairness_heading": "Vertailukelpoisuuden tarkistus: {status}",
+        "h_severity": "Vakavuus",
+        "h_check": "Tarkistus",
+        "fairness_ok": "OK",
+        "fairness_none": "Vertailukelpoisuuteen ei esitetty huomautuksia.",
+        "title_trade": "Kustannus työlajeittain - {name}",
+        "meta_trade": "Vertailuvaluutta: {ccy}    Työlajit: {count}    Luotu: {generated}",
+        "section_trade": "Kustannus työlajeittain (yksi sarake per vaihtoehto)",
+        "h_trade": "Työlaji",
+        "h_classification": "Luokitus",
+        "h_base_qty": "Perusmäärä",
+        "h_base_unit": "Perusyksikkö",
+        "total": "YHTEENSÄ",
+        "no_trade_rows": "Missään vaihtoehdossa ei vielä ole hinnoiteltuja nimikkeitä.",
+        "unclassified": "Luokittelematon",
+        "reason.lowestCostPerM2": "Alin kustannus per m2 hinnoiteltujen vaihtoehtojen joukossa.",
+        "reason.lowestTotal": "Alin kokonaissumma hinnoiteltujen vaihtoehtojen joukossa.",
+        "reason.onlyOption": "Joukon ainoa hinnoiteltu vaihtoehto.",
+        "reason.none": "Yhtäkään vaihtoehtoa ei voitu hinnoitella, joten suositusta ei vielä ole.",
+        "fairness.singleOption": "Joukossa on vain yksi vaihtoehto, joten vertailtavaa ei ole.",
+        "fairness.noBaseline": "Perusvaihtoehtoa ei valittu, joten poikkeamia ei näytetä.",
+        "fairness.unpricedOptions": "{count} vaihtoehtoa ei ole vielä hinnoiteltu, ja ne lasketaan nollaksi.",
+        "fairness.mixedCurrencyOption": "{count} vaihtoehdon oma kustannusarvio sekoittaa valuuttoja; jokainen summa muunnettiin vertailuvaluuttaan ennen yhteenlaskua, ei koskaan sekoitettu.",
+        "fairness.comparisonCurrencyUnavailable": "Pyydettyä vertailuvaluuttaa {requested} ei voitu käyttää; summat näytetään valuutassa {used}.",
+        "fairness.missingGfa": "Ainakin yhdeltä hinnoitellulta vaihtoehdolta puuttuu bruttoala, joten sen kustannus per m2 ei ole merkityksellinen.",
+        "fairness.mixedGfa": "Vaihtoehdoissa on eri bruttoalat, joten lue kustannus per m2 varoen.",
+        "fairness.validationPending": "Yhtäkään vaihtoehtoa ei ole vielä validoitu.",
+        "fairness.partialProgramme": "{answered}/{total} vaihtoehtoa on liitetty aikatauluun, joten kestosarake ei järjestä koko joukkoa.",
+        "fairness.partialCarbon": "{answered}/{total} vaihtoehtoa on liitetty hiili-inventaarioon, joten hiilisarake ei järjestä koko joukkoa."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Varoitukset",
+          "error": "Vaatii huomiota",
+          "pending": "Odottaa"
+        },
+        "severity": {
+          "error": "Virhe",
+          "warning": "Varoitus",
+          "info": "Tieto"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Työlaji",
+          "none": "Luokittelematon"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Lähetys {number}",
+        "heading": "LÄHETYKSEN SAATELEHTI",
+        "number": "Numero",
+        "subject": "Aihe",
+        "reason": "Syy",
+        "sent_at": "Lähetetty",
+        "status": "Tila",
+        "notes": "Huomautukset",
+        "items": "Kohteet",
+        "recipients": "Vastaanottajat",
+        "no_items": "Ei kohteita.",
+        "no_recipients": "Ei vastaanottajia.",
+        "col_kind": "Laji",
+        "col_name": "Nimi",
+        "col_version": "Versio",
+        "col_email": "Sähköposti",
+        "col_role": "Rooli",
+        "generated_by": "Luotu OpenConstructionERP:ssä - Tiedostolähetykset."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Luotu {timestamp}",
+        "no_data": "(ei tietoja)",
+        "no_rows": "(ei rivejä)"
+      }
     }
   },
   "pdf_footer": {

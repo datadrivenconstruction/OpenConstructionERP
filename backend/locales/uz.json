@@ -2070,6 +2070,153 @@
         "grand_total": "Umumiy jami",
         "schedule_less_line3": "Ishlar qaydnomasi minus 3-qator"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Topshirish paketi",
+        "default_title": "Raqamli topshirish va topshirish paketi",
+        "default_project": "Loyiha",
+        "project_type": "Loyiha turi",
+        "built": "Yaratildi",
+        "banner_ready": "TAYYOR - {pct}% bajarildi - barcha majburiy bandlar tekshirildi",
+        "banner_open": "{pct}% bajarildi - ochiq majburiy bandlar: {missing}",
+        "required_items": "Majburiy bandlar",
+        "delivered": "Topshirildi",
+        "checklist": "Nazorat ro'yxati",
+        "col_item": "Band",
+        "col_status": "Holat",
+        "col_evidence": "Dalil",
+        "col_verified": "Tekshirildi",
+        "outstanding": "Ochiq majburiy bandlar",
+        "name_punch": "Kamchiliklarni bartaraf etish",
+        "title_punch": "Kamchiliklar bartaraf etilganini tasdiqlovchi dalil",
+        "name_inspection": "Yakuniy tekshiruv sertifikatlari",
+        "title_inspection": "Yakuniy tekshiruv sertifikatlari",
+        "name_commissioning": "Ishga tushirish sertifikatlari",
+        "title_commissioning": "Sinov va ishga tushirish sertifikatlari"
+      },
+      "labels": {
+        "status": {
+          "empty": "Bo'sh",
+          "bound": "Bog'langan",
+          "verified": "Tekshirildi"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Variantlarni baholash",
+        "sheet_trade": "Ish turlari bo'yicha",
+        "title_appraisal": "Loyiha variantlarini baholash - {name}",
+        "file_prefix": "Loyiha variantlarini baholash",
+        "file_fallback": "baholash",
+        "meta_matrix": "Taqqoslash valyutasi: {ccy}    Asos: {baseline}    Variantlar: {count}    Yaratildi: {generated}",
+        "section_options": "Variantlar",
+        "h_no": "№",
+        "h_option": "Variant",
+        "h_direct": "To'g'ridan-to'g'ri xarajat",
+        "h_markups": "Ustamalar",
+        "h_total": "Umumiy summa",
+        "h_delta": "Asosdan farq",
+        "h_delta_pct": "Farq %",
+        "h_cost_m2": "m2 uchun narx",
+        "h_gfa": "Umumiy maydon (m2)",
+        "h_duration": "Davomiyligi (kun)",
+        "h_finish": "Tugashi",
+        "h_delta_days": "Asosdan kunlardagi farq",
+        "h_carbon": "Singdirilgan uglerod A1-A5 (kgCO2e)",
+        "h_carbon_m2": "m2 uchun uglerod (kgCO2e/m2)",
+        "h_elements": "Elementlar",
+        "h_positions": "Pozitsiyalar",
+        "h_validation": "Tekshiruv",
+        "h_note": "Izoh",
+        "role_baseline": "Asos",
+        "role_recommended": "Tavsiya etilgan",
+        "role_linked": "Bog'langan smeta",
+        "no_options": "Bu to'plamda hali variant yo'q.",
+        "section_recommendation": "Tavsiya",
+        "recommended_option": "Tavsiya etilgan variant",
+        "none": "Yo'q",
+        "confidence": "Ishonchlilik (0-1)",
+        "basis": "Asoslash",
+        "fairness_heading": "Adolatlilik tekshiruvi: {status}",
+        "h_severity": "Jiddiylik",
+        "h_check": "Tekshiruv",
+        "fairness_ok": "OK",
+        "fairness_none": "Adolatlilik bo'yicha e'tirozlar bildirilmadi.",
+        "title_trade": "Ish turlari bo'yicha xarajat - {name}",
+        "meta_trade": "Taqqoslash valyutasi: {ccy}    Ish turlari: {count}    Yaratildi: {generated}",
+        "section_trade": "Ish turlari bo'yicha xarajat (har bir variantga bitta ustun)",
+        "h_trade": "Ish turi",
+        "h_classification": "Tasnif",
+        "h_base_qty": "Asosiy miqdor",
+        "h_base_unit": "Asosiy birlik",
+        "total": "JAMI",
+        "no_trade_rows": "Hech bir variantda hali bahosi qo'yilgan pozitsiya yo'q.",
+        "unclassified": "Tasniflanmagan",
+        "reason.lowestCostPerM2": "Baholangan variantlar orasida m2 uchun eng past narx.",
+        "reason.lowestTotal": "Baholangan variantlar orasida eng past umumiy summa.",
+        "reason.onlyOption": "To'plamdagi yagona baholangan variant.",
+        "reason.none": "Hech bir variantni baholab bo'lmadi, shuning uchun hozircha tavsiya yo'q.",
+        "fairness.singleOption": "To'plamda faqat bitta variant bor, taqqoslash uchun hech narsa yo'q.",
+        "fairness.noBaseline": "Asos variant tanlanmadi, shuning uchun farqlar ko'rsatilmaydi.",
+        "fairness.unpricedOptions": "Baholanmagan variantlar: {count}; ular nol deb hisoblanadi.",
+        "fairness.mixedCurrencyOption": "O'z smetasida valyutalarni aralashtiradigan variantlar: {count}; har bir summa qo'shishdan oldin taqqoslash valyutasiga o'tkazildi, hech qachon aralashtirilmadi.",
+        "fairness.comparisonCurrencyUnavailable": "So'ralgan taqqoslash valyutasi {requested} qo'llanmadi; summalar {used} da ko'rsatilgan.",
+        "fairness.missingGfa": "Kamida bitta baholangan variantda umumiy maydon yo'q, shuning uchun uning m2 uchun narxi ma'noga ega emas.",
+        "fairness.mixedGfa": "Variantlar turli umumiy maydonlardan foydalanadi, shuning uchun m2 uchun narxni ehtiyotkorlik bilan o'qing.",
+        "fairness.validationPending": "Hali birorta variant tekshirilmagan.",
+        "fairness.partialProgramme": "{total} ta variantdan {answered} tasida jadval bog'langan, shuning uchun davomiylik ustuni butun to'plamni tartiblamaydi.",
+        "fairness.partialCarbon": "{total} ta variantdan {answered} tasida uglerod inventarizatsiyasi bog'langan, shuning uchun uglerod ustuni butun to'plamni tartiblamaydi."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Ogohlantirishlar",
+          "error": "E'tibor talab qiladi",
+          "pending": "Kutilmoqda"
+        },
+        "severity": {
+          "error": "Xato",
+          "warning": "Ogohlantirish",
+          "info": "Ma'lumot"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Ish turi",
+          "none": "Tasniflanmagan"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Yuborma {number}",
+        "heading": "YUBORMANING TITUL VARAG'I",
+        "number": "Raqam",
+        "subject": "Mavzu",
+        "reason": "Sabab",
+        "sent_at": "Yuborilgan vaqt",
+        "status": "Holat",
+        "notes": "Izohlar",
+        "items": "Bandlar",
+        "recipients": "Qabul qiluvchilar",
+        "no_items": "Bandlar yo'q.",
+        "no_recipients": "Qabul qiluvchilar yo'q.",
+        "col_kind": "Turi",
+        "col_name": "Nomi",
+        "col_version": "Versiya",
+        "col_email": "E-pochta",
+        "col_role": "Rol",
+        "generated_by": "OpenConstructionERP tomonidan yaratilgan - Fayl yubormalari."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Yaratildi {timestamp}",
+        "no_data": "(ma'lumot yo'q)",
+        "no_rows": "(qatorlar yo'q)"
+      }
     }
   },
   "pdf_footer": {

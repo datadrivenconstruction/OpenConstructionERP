@@ -366072,10 +366072,10 @@
     },
     {
       "name": "design-options",
-      "ts_files": 5,
+      "ts_files": 6,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "test_files": 2,
+      "total_files": 6
     },
     {
       "name": "design_management",
@@ -369737,7 +369737,7 @@
     "total_schemas": 5581,
     "total_python_files": 4463,
     "frontend_features": 265,
-    "frontend_ts_files": 5168,
+    "frontend_ts_files": 5169,
     "frontend_backend_mapped": 234
   },
   "frontend_backend_mapping": {

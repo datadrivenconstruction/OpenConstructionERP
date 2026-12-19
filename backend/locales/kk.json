@@ -2070,6 +2070,153 @@
         "grand_total": "Жалпы сома",
         "schedule_less_line3": "Жұмыстар ведомосы минус 3-жол"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Тапсыру пакеті",
+        "default_title": "Цифрлық тапсыру және тапсыру пакеті",
+        "default_project": "Жоба",
+        "project_type": "Жоба түрі",
+        "built": "Жасалды",
+        "banner_ready": "ДАЙЫН - {pct}% орындалды - барлық міндетті позициялар тексерілді",
+        "banner_open": "{pct}% орындалды - ашық міндетті позициялар: {missing}",
+        "required_items": "Міндетті позициялар",
+        "delivered": "Тапсырылды",
+        "checklist": "Бақылау тізімі",
+        "col_item": "Позиция",
+        "col_status": "Мәртебе",
+        "col_evidence": "Растау",
+        "col_verified": "Тексерілді",
+        "outstanding": "Ашық міндетті позициялар",
+        "name_punch": "Ескертулерді жою",
+        "title_punch": "Ескертулердің жойылғанын растау",
+        "name_inspection": "Қорытынды қабылдау актілері",
+        "title_inspection": "Қорытынды қабылдау актілері",
+        "name_commissioning": "Іске қосу-баптау актілері",
+        "title_commissioning": "Сынақ және іске қосу-баптау актілері"
+      },
+      "labels": {
+        "status": {
+          "empty": "Бос",
+          "bound": "Байланысты",
+          "verified": "Тексерілді"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Нұсқаларды бағалау",
+        "sheet_trade": "Жұмыс түрлері бойынша",
+        "title_appraisal": "Жобалық нұсқаларды бағалау - {name}",
+        "file_prefix": "Жобалық нұсқаларды бағалау",
+        "file_fallback": "baga",
+        "meta_matrix": "Салыстыру валютасы: {ccy}    Негіз: {baseline}    Нұсқалар: {count}    Жасалды: {generated}",
+        "section_options": "Нұсқалар",
+        "h_no": "№",
+        "h_option": "Нұсқа",
+        "h_direct": "Тікелей шығындар",
+        "h_markups": "Үстемелер",
+        "h_total": "Жалпы сома",
+        "h_delta": "Негізден ауытқу",
+        "h_delta_pct": "Ауытқу %",
+        "h_cost_m2": "м2 үшін құны",
+        "h_gfa": "Жалпы аудан (м2)",
+        "h_duration": "Ұзақтығы (күн)",
+        "h_finish": "Аяқталуы",
+        "h_delta_days": "Негізден күндегі ауытқу",
+        "h_carbon": "Енгізілген көміртек A1-A5 (kgCO2e)",
+        "h_carbon_m2": "м2 үшін көміртек (kgCO2e/м2)",
+        "h_elements": "Элементтер",
+        "h_positions": "Позициялар",
+        "h_validation": "Тексеру",
+        "h_note": "Ескертпе",
+        "role_baseline": "Негіз",
+        "role_recommended": "Ұсынылған",
+        "role_linked": "Байланысты смета",
+        "no_options": "Бұл жиында әлі нұсқа жоқ.",
+        "section_recommendation": "Ұсыныс",
+        "recommended_option": "Ұсынылған нұсқа",
+        "none": "Жоқ",
+        "confidence": "Сенімділік (0-1)",
+        "basis": "Негіздеме",
+        "fairness_heading": "Салыстырмалылықты тексеру: {status}",
+        "h_severity": "Маңыздылығы",
+        "h_check": "Тексеру",
+        "fairness_ok": "OK",
+        "fairness_none": "Салыстырмалылық бойынша ескертулер жоқ.",
+        "title_trade": "Жұмыс түрлері бойынша құны - {name}",
+        "meta_trade": "Салыстыру валютасы: {ccy}    Жұмыс түрлері: {count}    Жасалды: {generated}",
+        "section_trade": "Жұмыс түрлері бойынша құны (әр нұсқаға бір баған)",
+        "h_trade": "Жұмыс түрі",
+        "h_classification": "Жіктеу",
+        "h_base_qty": "Негізгі көлем",
+        "h_base_unit": "Негізгі өлшем бірлігі",
+        "total": "БАРЛЫҒЫ",
+        "no_trade_rows": "Ешбір нұсқада әлі бағаланған позиция жоқ.",
+        "unclassified": "Жіктелмеген",
+        "reason.lowestCostPerM2": "Бағаланған нұсқалар арасында м2 үшін ең төмен құн.",
+        "reason.lowestTotal": "Бағаланған нұсқалар арасында ең төмен жалпы сома.",
+        "reason.onlyOption": "Жиындағы жалғыз бағаланған нұсқа.",
+        "reason.none": "Ешбір нұсқаны бағалау мүмкін болмады, сондықтан әзірге ұсыныс жоқ.",
+        "fairness.singleOption": "Жиында тек бір нұсқа бар, салыстыратын ештеңе жоқ.",
+        "fairness.noBaseline": "Негізгі нұсқа таңдалмады, сондықтан ауытқулар көрсетілмейді.",
+        "fairness.unpricedOptions": "Бағаланбаған нұсқалар: {count}; олар нөл деп есептеледі.",
+        "fairness.mixedCurrencyOption": "Өз сметасында валюталарды араластыратын нұсқалар: {count}; әр сома қосар алдында салыстыру валютасына ауыстырылды, ешқашан араластырылмады.",
+        "fairness.comparisonCurrencyUnavailable": "Сұралған салыстыру валютасын {requested} қолдану мүмкін болмады; сомалар {used} бойынша көрсетілді.",
+        "fairness.missingGfa": "Кемінде бір бағаланған нұсқада жалпы аудан жоқ, сондықтан оның м2 үшін құны мағыналы емес.",
+        "fairness.mixedGfa": "Нұсқалар әртүрлі жалпы аудандарды пайдаланады, сондықтан м2 үшін құнды абайлап оқыңыз.",
+        "fairness.validationPending": "Әзірге бірде-бір нұсқа тексерілмеген.",
+        "fairness.partialProgramme": "{total} нұсқаның {answered} нұсқасында кесте байланған, сондықтан ұзақтық бағаны бүкіл жиынды саралай алмайды.",
+        "fairness.partialCarbon": "{total} нұсқаның {answered} нұсқасында көміртек түгендемесі байланған, сондықтан көміртек бағаны бүкіл жиынды саралай алмайды."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Ескертулер",
+          "error": "Назар қажет",
+          "pending": "Күтуде"
+        },
+        "severity": {
+          "error": "Қате",
+          "warning": "Ескерту",
+          "info": "Ақпарат"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Жұмыс түрі",
+          "none": "Жіктелмеген"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Жолдама {number}",
+        "heading": "ЖОЛДАМАНЫҢ ТИТУЛ ПАРАҒЫ",
+        "number": "Нөмірі",
+        "subject": "Тақырыбы",
+        "reason": "Себебі",
+        "sent_at": "Жіберілді",
+        "status": "Мәртебе",
+        "notes": "Ескертулер",
+        "items": "Позициялар",
+        "recipients": "Алушылар",
+        "no_items": "Позициялар жоқ.",
+        "no_recipients": "Алушылар жоқ.",
+        "col_kind": "Түрі",
+        "col_name": "Атауы",
+        "col_version": "Нұсқасы",
+        "col_email": "Эл. пошта",
+        "col_role": "Рөлі",
+        "generated_by": "OpenConstructionERP жасаған - Файл жолдамалары."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Жасалды {timestamp}",
+        "no_data": "(деректер жоқ)",
+        "no_rows": "(жолдар жоқ)"
+      }
     }
   },
   "pdf_footer": {

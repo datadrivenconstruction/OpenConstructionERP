@@ -1914,6 +1914,153 @@
         "grand_total": "جمع کل",
         "schedule_less_line3": "فهرست بها منهای ردیف 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "بسته تحویل",
+        "default_title": "تحویل دیجیتال و بسته تحویل",
+        "default_project": "پروژه",
+        "project_type": "نوع پروژه",
+        "built": "ایجاد شده",
+        "banner_ready": "آماده - {pct}٪ تکمیل شده - همه موارد الزامی تأیید شده‌اند",
+        "banner_open": "{pct}٪ تکمیل شده - {missing} مورد الزامی باز است",
+        "required_items": "موارد الزامی",
+        "delivered": "تحویل شده",
+        "checklist": "فهرست بررسی",
+        "col_item": "مورد",
+        "col_status": "وضعیت",
+        "col_evidence": "مدرک",
+        "col_verified": "تأیید شده",
+        "outstanding": "موارد الزامی باز",
+        "name_punch": "رفع نواقص",
+        "title_punch": "مدرک رفع نواقص",
+        "name_inspection": "گواهی‌های بازرسی نهایی",
+        "title_inspection": "گواهی‌های بازرسی نهایی",
+        "name_commissioning": "گواهی‌های راه‌اندازی",
+        "title_commissioning": "گواهی‌های آزمون و راه‌اندازی"
+      },
+      "labels": {
+        "status": {
+          "empty": "خالی",
+          "bound": "مرتبط",
+          "verified": "تأیید شده"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "ارزیابی گزینه‌ها",
+        "sheet_trade": "بر حسب رشته",
+        "title_appraisal": "ارزیابی گزینه‌های طراحی - {name}",
+        "file_prefix": "ارزیابی گزینه‌های طراحی",
+        "file_fallback": "arzyabi",
+        "meta_matrix": "ارز مقایسه: {ccy}    مبنا: {baseline}    گزینه‌ها: {count}    ایجاد شده: {generated}",
+        "section_options": "گزینه‌ها",
+        "h_no": "ردیف",
+        "h_option": "گزینه",
+        "h_direct": "هزینه مستقیم",
+        "h_markups": "اضافات",
+        "h_total": "جمع کل",
+        "h_delta": "اختلاف با مبنا",
+        "h_delta_pct": "اختلاف ٪",
+        "h_cost_m2": "هزینه هر m2",
+        "h_gfa": "زیربنای ناخالص (m2)",
+        "h_duration": "مدت (روز)",
+        "h_finish": "پایان",
+        "h_delta_days": "اختلاف روز با مبنا",
+        "h_carbon": "کربن نهفته A1-A5 (kgCO2e)",
+        "h_carbon_m2": "کربن هر m2 (kgCO2e/m2)",
+        "h_elements": "عناصر",
+        "h_positions": "اقلام",
+        "h_validation": "اعتبارسنجی",
+        "h_note": "توضیح",
+        "role_baseline": "مبنا",
+        "role_recommended": "پیشنهادی",
+        "role_linked": "برآورد مرتبط",
+        "no_options": "هنوز گزینه‌ای در این مجموعه نیست.",
+        "section_recommendation": "توصیه",
+        "recommended_option": "گزینه پیشنهادی",
+        "none": "هیچ",
+        "confidence": "اطمینان (0-1)",
+        "basis": "مبنا",
+        "fairness_heading": "بررسی انصاف: {status}",
+        "h_severity": "شدت",
+        "h_check": "بررسی",
+        "fairness_ok": "OK",
+        "fairness_none": "نگرانی‌ای درباره انصاف مطرح نشد.",
+        "title_trade": "هزینه بر حسب رشته - {name}",
+        "meta_trade": "ارز مقایسه: {ccy}    رشته‌ها: {count}    ایجاد شده: {generated}",
+        "section_trade": "هزینه بر حسب رشته (یک ستون برای هر گزینه)",
+        "h_trade": "رشته",
+        "h_classification": "طبقه‌بندی",
+        "h_base_qty": "مقدار مبنا",
+        "h_base_unit": "واحد مبنا",
+        "total": "جمع",
+        "no_trade_rows": "هنوز در هیچ گزینه‌ای قلم قیمت‌گذاری‌شده‌ای نیست.",
+        "unclassified": "طبقه‌بندی‌نشده",
+        "reason.lowestCostPerM2": "کمترین هزینه هر m2 میان گزینه‌های قیمت‌گذاری‌شده.",
+        "reason.lowestTotal": "کمترین جمع کل میان گزینه‌های قیمت‌گذاری‌شده.",
+        "reason.onlyOption": "تنها گزینه قیمت‌گذاری‌شده در مجموعه.",
+        "reason.none": "هیچ گزینه‌ای قابل قیمت‌گذاری نبود، پس هنوز توصیه‌ای نیست.",
+        "fairness.singleOption": "در مجموعه فقط یک گزینه هست، پس چیزی برای مقایسه نیست.",
+        "fairness.noBaseline": "گزینه مبنا انتخاب نشده، پس اختلاف‌ها نشان داده نمی‌شوند.",
+        "fairness.unpricedOptions": "{count} گزینه هنوز قیمت‌گذاری نشده و صفر به حساب می‌آید.",
+        "fairness.mixedCurrencyOption": "{count} گزینه در صورت‌ریز خود ارزها را مخلوط می‌کنند؛ هر جمع پیش از جمع‌زدن به ارز مقایسه تبدیل شد و هرگز مخلوط نشد.",
+        "fairness.comparisonCurrencyUnavailable": "ارز مقایسه درخواستی {requested} قابل اعمال نبود؛ مبالغ به {used} نشان داده می‌شوند.",
+        "fairness.missingGfa": "دست‌کم یک گزینه قیمت‌گذاری‌شده زیربنای ناخالص ندارد، پس هزینه هر m2 آن معنادار نیست.",
+        "fairness.mixedGfa": "گزینه‌ها زیربناهای ناخالص متفاوتی دارند، پس هزینه هر m2 را با احتیاط بخوانید.",
+        "fairness.validationPending": "هنوز هیچ گزینه‌ای اعتبارسنجی نشده است.",
+        "fairness.partialProgramme": "{answered} از {total} گزینه برنامه زمانی را پیوند داده‌اند، پس ستون مدت کل مجموعه را رتبه‌بندی نمی‌کند.",
+        "fairness.partialCarbon": "{answered} از {total} گزینه فهرست کربن را پیوند داده‌اند، پس ستون کربن کل مجموعه را رتبه‌بندی نمی‌کند."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "هشدارها",
+          "error": "نیازمند توجه",
+          "pending": "در انتظار"
+        },
+        "severity": {
+          "error": "خطا",
+          "warning": "هشدار",
+          "info": "اطلاعات"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "رشته",
+          "none": "طبقه‌بندی‌نشده"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "ارسال {number}",
+        "heading": "صفحه روی ارسال",
+        "number": "شماره",
+        "subject": "موضوع",
+        "reason": "دلیل",
+        "sent_at": "زمان ارسال",
+        "status": "وضعیت",
+        "notes": "یادداشت‌ها",
+        "items": "اقلام",
+        "recipients": "گیرندگان",
+        "no_items": "قلمی نیست.",
+        "no_recipients": "گیرنده‌ای نیست.",
+        "col_kind": "نوع",
+        "col_name": "نام",
+        "col_version": "نسخه",
+        "col_email": "ایمیل",
+        "col_role": "نقش",
+        "generated_by": "ایجاد شده توسط OpenConstructionERP - ارسال فایل‌ها."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "ایجاد شده {timestamp}",
+        "no_data": "(داده‌ای نیست)",
+        "no_rows": "(ردیفی نیست)"
+      }
     }
   },
   "cost_control": {

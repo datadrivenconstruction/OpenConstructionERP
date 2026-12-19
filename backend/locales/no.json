@@ -2054,6 +2054,153 @@
         "grand_total": "Totalsum",
         "schedule_less_line3": "Tilbudsskjema minus linje 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Overleveringspakke",
+        "default_title": "Digital overlevering og overleveringspakke",
+        "default_project": "Prosjekt",
+        "project_type": "Prosjekttype",
+        "built": "Opprettet",
+        "banner_ready": "KLAR - {pct} % ferdig - alle påkrevde punkter er kontrollert",
+        "banner_open": "{pct} % ferdig - {missing} påkrevd(e) punkt(er) åpent/åpne",
+        "required_items": "Påkrevde punkter",
+        "delivered": "Levert",
+        "checklist": "Sjekkliste",
+        "col_item": "Punkt",
+        "col_status": "Status",
+        "col_evidence": "Dokumentasjon",
+        "col_verified": "Kontrollert",
+        "outstanding": "Åpne påkrevde punkter",
+        "name_punch": "Utbedring av mangler",
+        "title_punch": "Dokumentasjon for utbedrede mangler",
+        "name_inspection": "Sluttkontrollattester",
+        "title_inspection": "Sluttkontrollattester",
+        "name_commissioning": "Idriftsettelsesattester",
+        "title_commissioning": "Prøvings- og idriftsettelsesattester"
+      },
+      "labels": {
+        "status": {
+          "empty": "Tom",
+          "bound": "Knyttet",
+          "verified": "Kontrollert"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Vurdering av alternativer",
+        "sheet_trade": "Per fag",
+        "title_appraisal": "Vurdering av prosjektalternativer - {name}",
+        "file_prefix": "Vurdering av prosjektalternativer",
+        "file_fallback": "vurdering",
+        "meta_matrix": "Sammenligningsvaluta: {ccy}    Basis: {baseline}    Alternativer: {count}    Opprettet: {generated}",
+        "section_options": "Alternativer",
+        "h_no": "Nr.",
+        "h_option": "Alternativ",
+        "h_direct": "Direkte kostnad",
+        "h_markups": "Påslag",
+        "h_total": "Totalsum",
+        "h_delta": "Avvik fra basis",
+        "h_delta_pct": "Avvik %",
+        "h_cost_m2": "Kostnad per m2",
+        "h_gfa": "Bruttoareal (m2)",
+        "h_duration": "Varighet (dager)",
+        "h_finish": "Ferdig",
+        "h_delta_days": "Avvik i dager fra basis",
+        "h_carbon": "Innebygd karbon A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Karbon per m2 (kgCO2e/m2)",
+        "h_elements": "Elementer",
+        "h_positions": "Poster",
+        "h_validation": "Validering",
+        "h_note": "Merknad",
+        "role_baseline": "Basis",
+        "role_recommended": "Anbefalt",
+        "role_linked": "Knyttet kalkyle",
+        "no_options": "Ingen alternativer i dette settet ennå.",
+        "section_recommendation": "Anbefaling",
+        "recommended_option": "Anbefalt alternativ",
+        "none": "Ingen",
+        "confidence": "Sikkerhet (0-1)",
+        "basis": "Begrunnelse",
+        "fairness_heading": "Rimelighetskontroll: {status}",
+        "h_severity": "Alvorlighet",
+        "h_check": "Kontroll",
+        "fairness_ok": "OK",
+        "fairness_none": "Ingen rimelighetsbekymringer ble reist.",
+        "title_trade": "Kostnad per fag - {name}",
+        "meta_trade": "Sammenligningsvaluta: {ccy}    Fag: {count}    Opprettet: {generated}",
+        "section_trade": "Kostnad per fag (én kolonne per alternativ)",
+        "h_trade": "Fag",
+        "h_classification": "Klassifisering",
+        "h_base_qty": "Basismengde",
+        "h_base_unit": "Basisenhet",
+        "total": "SUM",
+        "no_trade_rows": "Ingen prisede poster i noe alternativ ennå.",
+        "unclassified": "Uklassifisert",
+        "reason.lowestCostPerM2": "Laveste kostnad per m2 blant de prisede alternativene.",
+        "reason.lowestTotal": "Laveste totalsum blant de prisede alternativene.",
+        "reason.onlyOption": "Det eneste prisede alternativet i settet.",
+        "reason.none": "Ingen alternativer kunne prises, så ingen anbefales ennå.",
+        "fairness.singleOption": "Bare ett alternativ i settet, så det er ingenting å sammenligne med.",
+        "fairness.noBaseline": "Det er ikke valgt noe basisalternativ, så avvikene vises ikke.",
+        "fairness.unpricedOptions": "{count} alternativ(er) er ikke priset ennå og telles som null.",
+        "fairness.mixedCurrencyOption": "{count} alternativ(er) blander valutaer i sin egen kalkyle; hver sum er regnet om til sammenligningsvalutaen før summering, aldri blandet.",
+        "fairness.comparisonCurrencyUnavailable": "Den ønskede sammenligningsvalutaen {requested} kunne ikke brukes; beløpene vises i {used}.",
+        "fairness.missingGfa": "Minst ett priset alternativ mangler bruttoareal, så kostnaden per m2 er ikke meningsfull.",
+        "fairness.mixedGfa": "Alternativene bruker ulike bruttoarealer, så les kostnaden per m2 med forsiktighet.",
+        "fairness.validationPending": "Ingen alternativer er validert ennå.",
+        "fairness.partialProgramme": "{answered} av {total} alternativer er knyttet til en fremdriftsplan, så varighetskolonnen rangerer ikke hele settet.",
+        "fairness.partialCarbon": "{answered} av {total} alternativer er knyttet til en karbonoversikt, så karbonkolonnen rangerer ikke hele settet."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Advarsler",
+          "error": "Krever oppmerksomhet",
+          "pending": "Venter"
+        },
+        "severity": {
+          "error": "Feil",
+          "warning": "Advarsel",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Fag",
+          "none": "Uklassifisert"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Oversendelse {number}",
+        "heading": "FORSIDE FOR OVERSENDELSE",
+        "number": "Nummer",
+        "subject": "Emne",
+        "reason": "Årsak",
+        "sent_at": "Sendt",
+        "status": "Status",
+        "notes": "Merknader",
+        "items": "Punkter",
+        "recipients": "Mottakere",
+        "no_items": "Ingen punkter.",
+        "no_recipients": "Ingen mottakere.",
+        "col_kind": "Type",
+        "col_name": "Navn",
+        "col_version": "Versjon",
+        "col_email": "E-post",
+        "col_role": "Rolle",
+        "generated_by": "Opprettet av OpenConstructionERP - Filoversendelser."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Opprettet {timestamp}",
+        "no_data": "(ingen data)",
+        "no_rows": "(ingen rader)"
+      }
     }
   },
   "pdf_footer": {
