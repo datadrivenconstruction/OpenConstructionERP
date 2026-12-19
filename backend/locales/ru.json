@@ -1822,6 +1822,153 @@
           "none": "Нет"
         }
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Пакет закрытия",
+        "default_title": "Цифровая передача и пакет закрытия",
+        "default_project": "Проект",
+        "project_type": "Тип проекта",
+        "built": "Сформирован",
+        "banner_ready": "ГОТОВО - выполнено {pct}% - все обязательные позиции проверены",
+        "banner_open": "Выполнено {pct}% - не закрыто обязательных позиций: {missing}",
+        "required_items": "Обязательных позиций",
+        "delivered": "Передано",
+        "checklist": "Чек-лист",
+        "col_item": "Позиция",
+        "col_status": "Статус",
+        "col_evidence": "Подтверждение",
+        "col_verified": "Проверено",
+        "outstanding": "Не закрытые обязательные позиции",
+        "name_punch": "Устранение замечаний",
+        "title_punch": "Подтверждение устранения замечаний",
+        "name_inspection": "Акты итоговой приёмки",
+        "title_inspection": "Акты итоговой приёмки",
+        "name_commissioning": "Акты пусконаладки",
+        "title_commissioning": "Акты испытаний и пусконаладки"
+      },
+      "labels": {
+        "status": {
+          "empty": "Пусто",
+          "bound": "Привязано",
+          "verified": "Проверено"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Оценка вариантов",
+        "sheet_trade": "По видам работ",
+        "title_appraisal": "Оценка вариантов проекта - {name}",
+        "file_prefix": "Оценка вариантов проекта",
+        "file_fallback": "оценка",
+        "meta_matrix": "Валюта сравнения: {ccy}    Базовый вариант: {baseline}    Вариантов: {count}    Сформировано: {generated}",
+        "section_options": "Варианты",
+        "h_no": "№",
+        "h_option": "Вариант",
+        "h_direct": "Прямые затраты",
+        "h_markups": "Надбавки",
+        "h_total": "Итого",
+        "h_delta": "Отклонение от базы",
+        "h_delta_pct": "Отклонение %",
+        "h_cost_m2": "Стоимость за м2",
+        "h_gfa": "Общая площадь (м2)",
+        "h_duration": "Срок (дни)",
+        "h_finish": "Окончание",
+        "h_delta_days": "Отклонение по срокам от базы, дн.",
+        "h_carbon": "Воплощённый углерод A1-A5 (кгCO2e)",
+        "h_carbon_m2": "Углерод на м2 (кгCO2e/м2)",
+        "h_elements": "Элементы",
+        "h_positions": "Позиции",
+        "h_validation": "Проверка",
+        "h_note": "Примечание",
+        "role_baseline": "База",
+        "role_recommended": "Рекомендуется",
+        "role_linked": "Связанная смета",
+        "no_options": "В этом наборе пока нет вариантов.",
+        "section_recommendation": "Рекомендация",
+        "recommended_option": "Рекомендуемый вариант",
+        "none": "Нет",
+        "confidence": "Уверенность (0-1)",
+        "basis": "Основание",
+        "fairness_heading": "Проверка сопоставимости: {status}",
+        "h_severity": "Серьёзность",
+        "h_check": "Проверка",
+        "fairness_ok": "OK",
+        "fairness_none": "Замечаний по сопоставимости нет.",
+        "title_trade": "Стоимость по видам работ - {name}",
+        "meta_trade": "Валюта сравнения: {ccy}    Видов работ: {count}    Сформировано: {generated}",
+        "section_trade": "Стоимость по видам работ (колонка на вариант)",
+        "h_trade": "Вид работ",
+        "h_classification": "Классификация",
+        "h_base_qty": "Объём базы",
+        "h_base_unit": "Ед. изм. базы",
+        "total": "ИТОГО",
+        "no_trade_rows": "Пока нет оценённых позиций ни в одном варианте.",
+        "unclassified": "Не классифицировано",
+        "reason.lowestCostPerM2": "Самая низкая стоимость за м2 среди оценённых вариантов.",
+        "reason.lowestTotal": "Самая низкая итоговая сумма среди оценённых вариантов.",
+        "reason.onlyOption": "Единственный оценённый вариант в наборе.",
+        "reason.none": "Ни один вариант не удалось оценить, поэтому рекомендации пока нет.",
+        "fairness.singleOption": "В наборе один вариант, сравнивать не с чем.",
+        "fairness.noBaseline": "Базовый вариант не выбран, поэтому отклонения не показаны.",
+        "fairness.unpricedOptions": "Вариантов без оценки: {count}, они считаются нулевыми.",
+        "fairness.mixedCurrencyOption": "Вариантов со смешанными валютами в собственной смете: {count}; каждая сумма пересчитана в валюту сравнения до суммирования, без смешивания.",
+        "fairness.comparisonCurrencyUnavailable": "Запрошенную валюту сравнения {requested} применить не удалось; суммы показаны в {used}.",
+        "fairness.missingGfa": "Хотя бы у одного оценённого варианта нет общей площади, поэтому его стоимость за м2 не показательна.",
+        "fairness.mixedGfa": "У вариантов разная общая площадь, поэтому стоимость за м2 читайте осторожно.",
+        "fairness.validationPending": "Ни один вариант ещё не проверен.",
+        "fairness.partialProgramme": "График привязан у {answered} из {total} вариантов, поэтому столбец срока не ранжирует весь набор.",
+        "fairness.partialCarbon": "Углеродный расчёт привязан у {answered} из {total} вариантов, поэтому столбец углерода не ранжирует весь набор."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Предупреждения",
+          "error": "Требует внимания",
+          "pending": "Ожидает"
+        },
+        "severity": {
+          "error": "Ошибка",
+          "warning": "Предупреждение",
+          "info": "Информация"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Вид работ",
+          "none": "Не классифицировано"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Передача {number}",
+        "heading": "СОПРОВОДИТЕЛЬНЫЙ ЛИСТ ПЕРЕДАЧИ",
+        "number": "Номер",
+        "subject": "Тема",
+        "reason": "Основание",
+        "sent_at": "Отправлено",
+        "status": "Статус",
+        "notes": "Примечания",
+        "items": "Позиции",
+        "recipients": "Получатели",
+        "no_items": "Позиций нет.",
+        "no_recipients": "Получателей нет.",
+        "col_kind": "Вид",
+        "col_name": "Название",
+        "col_version": "Версия",
+        "col_email": "Эл. почта",
+        "col_role": "Роль",
+        "generated_by": "Сформировано в OpenConstructionERP - Передача файлов."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Сформировано {timestamp}",
+        "no_data": "(нет данных)",
+        "no_rows": "(нет строк)"
+      }
     }
   },
   "cost_control": {

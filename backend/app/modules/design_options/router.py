@@ -29,8 +29,9 @@ this module persists.
 
 import asyncio
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, Query, status
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.design_options.schemas import (
@@ -306,6 +307,7 @@ from fastapi.responses import StreamingResponse
 
 from app.core.content_disposition import attachment_disposition
 from app.modules.design_options.exporters import (
+    CATALOGUE,
     XLSX_MEDIA_TYPE,
     build_option_appraisal_workbook,
     option_appraisal_filename,
@@ -317,6 +319,11 @@ async def export_comparison_xlsx(
     set_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
+    locale: Annotated[
+        str | None,
+        Query(max_length=10, description="Force the workbook language (e.g. 'de'). Overrides Accept-Language."),
+    ] = None,
+    accept_language: Annotated[str | None, Header(alias="accept-language")] = None,
     service: DesignOptionsService = Depends(_get_service),
 ) -> StreamingResponse:
     """Download the option appraisal for a set as a formatted spreadsheet.
@@ -333,13 +340,15 @@ async def export_comparison_xlsx(
     comparison = await DesignOptionComparator(session).build(option_set)
     # Writing the workbook is pure CPU over the already-built comparison DTO, so it
     # runs in a worker thread instead of holding up every other request on the loop.
-    blob = await asyncio.to_thread(build_option_appraisal_workbook, comparison)
-    filename = option_appraisal_filename(comparison.set_name)
+    doc_locale = CATALOGUE.resolve(locale, accept_language)
+    blob = await asyncio.to_thread(build_option_appraisal_workbook, comparison, locale=doc_locale)
+    filename = option_appraisal_filename(comparison.set_name, doc_locale)
     return StreamingResponse(
         io.BytesIO(blob),
         media_type=XLSX_MEDIA_TYPE,
         headers={
             "Content-Disposition": attachment_disposition(filename),
             "Content-Length": str(len(blob)),
+            "Content-Language": doc_locale,
         },
     )

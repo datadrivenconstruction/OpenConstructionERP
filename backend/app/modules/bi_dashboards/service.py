@@ -1310,6 +1310,7 @@ class BIDashboardsService:
         produce_file: bool = True,
         project_override: uuid.UUID | None = None,
         recipients: list[Any] | None = None,
+        locale: str | None = None,
     ) -> ReportRunResponse | None:
         """Run a report definition synchronously, render a file, return URL.
 
@@ -1392,6 +1393,7 @@ class BIDashboardsService:
                     report_name=report.code or report.name,
                     rows=rows,
                     description=report.description,
+                    locale=locale,
                 )
 
             finished_at = _now()

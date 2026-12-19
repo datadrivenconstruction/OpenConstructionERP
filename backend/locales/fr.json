@@ -1983,6 +1983,153 @@
           "none": "Aucune"
         }
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Dossier de clôture",
+        "default_title": "Remise numérique et dossier de clôture",
+        "default_project": "Projet",
+        "project_type": "Type de projet",
+        "built": "Généré",
+        "banner_ready": "PRÊT - {pct} % complet - tous les éléments requis sont vérifiés",
+        "banner_open": "{pct} % complet - {missing} élément(s) requis en attente",
+        "required_items": "Éléments requis",
+        "delivered": "Livrés",
+        "checklist": "Liste de contrôle",
+        "col_item": "Élément",
+        "col_status": "Statut",
+        "col_evidence": "Justificatif",
+        "col_verified": "Vérifié",
+        "outstanding": "Éléments requis en attente",
+        "name_punch": "Levée des réserves",
+        "title_punch": "Justificatifs de levée des réserves",
+        "name_inspection": "Certificats d'inspection finale",
+        "title_inspection": "Certificats d'inspection finale",
+        "name_commissioning": "Certificats de mise en service",
+        "title_commissioning": "Certificats d'essais et de mise en service"
+      },
+      "labels": {
+        "status": {
+          "empty": "Vide",
+          "bound": "Lié",
+          "verified": "Vérifié"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Évaluation des variantes",
+        "sheet_trade": "Par corps d'état",
+        "title_appraisal": "Évaluation des variantes de conception - {name}",
+        "file_prefix": "Évaluation des variantes de conception",
+        "file_fallback": "evaluation",
+        "meta_matrix": "Devise de comparaison : {ccy}    Référence : {baseline}    Variantes : {count}    Généré : {generated}",
+        "section_options": "Variantes",
+        "h_no": "N°",
+        "h_option": "Variante",
+        "h_direct": "Coût direct",
+        "h_markups": "Majorations",
+        "h_total": "Total général",
+        "h_delta": "Écart par rapport à la référence",
+        "h_delta_pct": "Écart %",
+        "h_cost_m2": "Coût par m2",
+        "h_gfa": "Surface de plancher (m2)",
+        "h_duration": "Durée (jours)",
+        "h_finish": "Fin",
+        "h_delta_days": "Écart en jours par rapport à la référence",
+        "h_carbon": "Carbone intrinsèque A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Carbone par m2 (kgCO2e/m2)",
+        "h_elements": "Éléments",
+        "h_positions": "Postes",
+        "h_validation": "Validation",
+        "h_note": "Remarque",
+        "role_baseline": "Référence",
+        "role_recommended": "Recommandée",
+        "role_linked": "Estimation liée",
+        "no_options": "Aucune variante dans cet ensemble pour l'instant.",
+        "section_recommendation": "Recommandation",
+        "recommended_option": "Variante recommandée",
+        "none": "Aucune",
+        "confidence": "Confiance (0-1)",
+        "basis": "Justification",
+        "fairness_heading": "Contrôle d'équité : {status}",
+        "h_severity": "Gravité",
+        "h_check": "Contrôle",
+        "fairness_ok": "OK",
+        "fairness_none": "Aucune réserve d'équité n'a été relevée.",
+        "title_trade": "Coût par corps d'état - {name}",
+        "meta_trade": "Devise de comparaison : {ccy}    Corps d'état : {count}    Généré : {generated}",
+        "section_trade": "Coût par corps d'état (une colonne par variante)",
+        "h_trade": "Corps d'état",
+        "h_classification": "Classification",
+        "h_base_qty": "Quantité de référence",
+        "h_base_unit": "Unité de référence",
+        "total": "TOTAL",
+        "no_trade_rows": "Aucun poste chiffré dans aucune variante pour l'instant.",
+        "unclassified": "Non classé",
+        "reason.lowestCostPerM2": "Coût par m2 le plus bas parmi les variantes chiffrées.",
+        "reason.lowestTotal": "Total général le plus bas parmi les variantes chiffrées.",
+        "reason.onlyOption": "La seule variante chiffrée de l'ensemble.",
+        "reason.none": "Aucune variante n'a pu être chiffrée, donc aucune n'est recommandée pour l'instant.",
+        "fairness.singleOption": "Une seule variante dans l'ensemble, il n'y a rien à comparer.",
+        "fairness.noBaseline": "Aucune variante de référence n'a été choisie, les écarts ne sont donc pas affichés.",
+        "fairness.unpricedOptions": "{count} variante(s) ne sont pas encore chiffrées et comptent pour zéro.",
+        "fairness.mixedCurrencyOption": "{count} variante(s) mélangent des devises dans leur propre métré ; chaque total a été converti dans la devise de comparaison avant d'être additionné, jamais mélangé.",
+        "fairness.comparisonCurrencyUnavailable": "La devise de comparaison demandée {requested} n'a pas pu être appliquée ; les montants sont affichés en {used}.",
+        "fairness.missingGfa": "Au moins une variante chiffrée n'a pas de surface de plancher, son coût par m2 n'est donc pas significatif.",
+        "fairness.mixedGfa": "Les variantes utilisent des surfaces de plancher différentes, lisez donc le coût par m2 avec prudence.",
+        "fairness.validationPending": "Aucune variante n'a encore été validée.",
+        "fairness.partialProgramme": "{answered} variante(s) sur {total} sont liées à un planning, la colonne de durée ne classe donc pas tout l'ensemble.",
+        "fairness.partialCarbon": "{answered} variante(s) sur {total} sont liées à un inventaire carbone, la colonne carbone ne classe donc pas tout l'ensemble."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Avertissements",
+          "error": "Attention requise",
+          "pending": "En attente"
+        },
+        "severity": {
+          "error": "Erreur",
+          "warning": "Avertissement",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Corps d'état",
+          "none": "Non classé"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Transmission {number}",
+        "heading": "BORDEREAU DE TRANSMISSION",
+        "number": "Numéro",
+        "subject": "Objet",
+        "reason": "Motif",
+        "sent_at": "Envoyé le",
+        "status": "Statut",
+        "notes": "Remarques",
+        "items": "Éléments",
+        "recipients": "Destinataires",
+        "no_items": "Aucun élément.",
+        "no_recipients": "Aucun destinataire.",
+        "col_kind": "Type",
+        "col_name": "Nom",
+        "col_version": "Version",
+        "col_email": "E-mail",
+        "col_role": "Rôle",
+        "generated_by": "Généré par OpenConstructionERP - Transmissions de fichiers."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Généré le {timestamp}",
+        "no_data": "(aucune donnée)",
+        "no_rows": "(aucune ligne)"
+      }
     }
   },
   "pdf_footer": {

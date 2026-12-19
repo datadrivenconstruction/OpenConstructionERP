@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Exports follow your language: the closeout cover sheet and its generated reports, the design option appraisal workbook, the transmittal cover sheet and the dashboard report files are now written in English, German, Russian, French or Spanish, picked by `?locale=` or the browser language, English otherwise.
+
 ## [21.0.0] - 2026-12-18
 
 Drawings, bills and offers now share one assistant that knows which page you are on, takeoff reads more from a sheet by itself, and a customer offer goes from the priced bill to an issued document without leaving the app.

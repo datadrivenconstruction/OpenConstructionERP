@@ -335,7 +335,7 @@ class DossierService:
         package = await self.closeout.get_package_or_404(dossier.package_id)
         locale = (dossier.metadata_ or {}).get("locale")
         scope = dossier.scope or {"kind": "project", "value": None}
-        parts = await self.closeout._collect_package(package)
+        parts = await self.closeout._collect_package(package, locale)
         members: list[tuple[str, bytes]] = list(parts["documents"]) + list(parts["generated"])
         notes: list[str] = list(parts["notes"])
 
@@ -343,7 +343,7 @@ class DossierService:
         members.extend(punch_members)
         if register:
             members.append(("punch/register.json", json.dumps(register, indent=2, ensure_ascii=False).encode()))
-        cx_pdf = await self._commissioning_pdf(package.project_id, scope, notes)
+        cx_pdf = await self._commissioning_pdf(package.project_id, scope, notes, locale)
         if cx_pdf is not None:
             members.append(("generated/commissioning_certificates.pdf", cx_pdf))
 
@@ -516,7 +516,9 @@ class DossierService:
 
         return rows, await asyncio.to_thread(_read), register
 
-    async def _commissioning_pdf(self, project_id: uuid.UUID, scope: dict[str, Any], notes: list[str]) -> bytes | None:
+    async def _commissioning_pdf(
+        self, project_id: uuid.UUID, scope: dict[str, Any], notes: list[str], locale: str | None = None
+    ) -> bytes | None:
         """Commissioning certificate of the systems in scope (same layout as the closeout reports)."""
         systems = await self._systems_in_scope(project_id, scope)
         if not systems:
@@ -540,9 +542,8 @@ class DossierService:
             for s in systems
         ]
         summary = {
-            "project_name": "Commissioning certificates",
+            "kind": "commissioning",
             "project_type": "commissioning",
-            "title": "Test and commissioning certificates",
             "completeness_pct": round(len(done) * 100 / len(systems)),
             "required_slot_count": len(systems),
             "delivered_slot_count": len(done),
@@ -550,7 +551,7 @@ class DossierService:
             "gaps": [s.name for s in systems if s not in done][:50],
             "slots": rows,
         }
-        return await asyncio.to_thread(render_cover_pdf, summary)
+        return await asyncio.to_thread(render_cover_pdf, summary, locale)
 
     # ── Delivery ─────────────────────────────────────────────────────────
 

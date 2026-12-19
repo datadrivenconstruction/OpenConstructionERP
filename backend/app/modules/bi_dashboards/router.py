@@ -42,9 +42,9 @@ import asyncio
 import logging
 import uuid
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from fastapi.responses import FileResponse
 
 from app.dependencies import (
@@ -63,6 +63,7 @@ from app.modules.bi_dashboards.models import (
     ReportDefinition,
     ReportSchedule,
 )
+from app.modules.bi_dashboards.report_builder import CATALOGUE
 from app.modules.bi_dashboards.schemas import (
     AlertRuleCreate,
     AlertRuleRead,
@@ -2051,10 +2052,15 @@ async def run_report(
     report_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
+    locale: Annotated[
+        str | None,
+        Query(max_length=10, description="Language of the generated file (e.g. 'de'). Overrides Accept-Language."),
+    ] = None,
+    accept_language: Annotated[str | None, Header(alias="accept-language")] = None,
     service: BIDashboardsService = Depends(_service),
 ) -> ReportRunResponse:
     await _ensure_report_owner(report_id, user_id, session)
-    result = await service.run_report(report_id)
+    result = await service.run_report(report_id, locale=CATALOGUE.resolve(locale, accept_language))
     if result is None:
         raise _not_found("Report not found")
     return result
@@ -2598,13 +2604,20 @@ async def snapshot_dashboard_now(
     session: SessionDep,
     service: BIDashboardsService = Depends(_service),
     project_id: uuid.UUID = Query(...),
+    locale: Annotated[
+        str | None,
+        Query(max_length=10, description="Language of the generated file (e.g. 'de'). Overrides Accept-Language."),
+    ] = None,
+    accept_language: Annotated[str | None, Header(alias="accept-language")] = None,
 ) -> ReportRunResponse:
     """Render the dashboard to PDF now and file it in the project's CDE."""
     dashboard = await _ensure_dashboard_read_access(dashboard_id, user_id, session)
     await verify_project_access(project_id, user_id, session)
     caller = _user_uuid(user_id)
     report = await _snapshot_report(session, dashboard, project_id, caller, False)
-    result = await service.run_report(report.id, triggered_by_user_id=caller)
+    result = await service.run_report(
+        report.id, triggered_by_user_id=caller, locale=CATALOGUE.resolve(locale, accept_language)
+    )
     await session.commit()
     if result is None:
         raise _not_found("Report not found")

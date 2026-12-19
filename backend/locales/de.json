@@ -1822,6 +1822,153 @@
           "none": "Keine"
         }
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Abschlusspaket",
+        "default_title": "Digitale Übergabe und Abschlusspaket",
+        "default_project": "Projekt",
+        "project_type": "Projektart",
+        "built": "Erstellt",
+        "banner_ready": "BEREIT - {pct} % vollständig - alle erforderlichen Positionen geprüft",
+        "banner_open": "{pct} % vollständig - {missing} erforderliche Position(en) offen",
+        "required_items": "Erforderliche Positionen",
+        "delivered": "Geliefert",
+        "checklist": "Checkliste",
+        "col_item": "Position",
+        "col_status": "Status",
+        "col_evidence": "Nachweis",
+        "col_verified": "Geprüft",
+        "outstanding": "Offene erforderliche Positionen",
+        "name_punch": "Mängelabarbeitung",
+        "title_punch": "Nachweis der Mängelbeseitigung",
+        "name_inspection": "Abnahmebescheinigungen",
+        "title_inspection": "Abnahmebescheinigungen",
+        "name_commissioning": "Inbetriebnahmebescheinigungen",
+        "title_commissioning": "Prüf- und Inbetriebnahmebescheinigungen"
+      },
+      "labels": {
+        "status": {
+          "empty": "Leer",
+          "bound": "Zugeordnet",
+          "verified": "Geprüft"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Variantenbewertung",
+        "sheet_trade": "Nach Gewerk",
+        "title_appraisal": "Bewertung der Planungsvarianten - {name}",
+        "file_prefix": "Bewertung der Planungsvarianten",
+        "file_fallback": "Bewertung",
+        "meta_matrix": "Vergleichswährung: {ccy}    Basis: {baseline}    Varianten: {count}    Erstellt: {generated}",
+        "section_options": "Varianten",
+        "h_no": "Nr.",
+        "h_option": "Variante",
+        "h_direct": "Direkte Kosten",
+        "h_markups": "Zuschläge",
+        "h_total": "Gesamtsumme",
+        "h_delta": "Abweichung zur Basis",
+        "h_delta_pct": "Abweichung %",
+        "h_cost_m2": "Kosten je m2",
+        "h_gfa": "BGF (m2)",
+        "h_duration": "Dauer (Tage)",
+        "h_finish": "Fertigstellung",
+        "h_delta_days": "Abweichung in Tagen zur Basis",
+        "h_carbon": "Graue Emissionen A1-A5 (kgCO2e)",
+        "h_carbon_m2": "CO2 je m2 (kgCO2e/m2)",
+        "h_elements": "Elemente",
+        "h_positions": "Positionen",
+        "h_validation": "Prüfung",
+        "h_note": "Hinweis",
+        "role_baseline": "Basis",
+        "role_recommended": "Empfohlen",
+        "role_linked": "Verknüpfte Kalkulation",
+        "no_options": "Noch keine Varianten in diesem Satz.",
+        "section_recommendation": "Empfehlung",
+        "recommended_option": "Empfohlene Variante",
+        "none": "Keine",
+        "confidence": "Konfidenz (0-1)",
+        "basis": "Begründung",
+        "fairness_heading": "Fairness-Prüfung: {status}",
+        "h_severity": "Schweregrad",
+        "h_check": "Prüfpunkt",
+        "fairness_ok": "OK",
+        "fairness_none": "Es wurden keine Fairness-Bedenken festgestellt.",
+        "title_trade": "Kosten nach Gewerk - {name}",
+        "meta_trade": "Vergleichswährung: {ccy}    Gewerke: {count}    Erstellt: {generated}",
+        "section_trade": "Kosten nach Gewerk (eine Spalte je Variante)",
+        "h_trade": "Gewerk",
+        "h_classification": "Klassifikation",
+        "h_base_qty": "Menge Basis",
+        "h_base_unit": "Einheit Basis",
+        "total": "SUMME",
+        "no_trade_rows": "In keiner Variante gibt es bisher bepreiste Positionen.",
+        "unclassified": "Nicht klassifiziert",
+        "reason.lowestCostPerM2": "Niedrigste Kosten je m2 unter den bepreisten Varianten.",
+        "reason.lowestTotal": "Niedrigste Gesamtsumme unter den bepreisten Varianten.",
+        "reason.onlyOption": "Die einzige bepreiste Variante im Satz.",
+        "reason.none": "Keine Variante konnte bepreist werden, daher gibt es noch keine Empfehlung.",
+        "fairness.singleOption": "Der Satz enthält nur eine Variante, es gibt nichts zu vergleichen.",
+        "fairness.noBaseline": "Es wurde keine Basisvariante gewählt, daher werden keine Abweichungen gezeigt.",
+        "fairness.unpricedOptions": "{count} Variante(n) sind noch nicht bepreist und gelten als null.",
+        "fairness.mixedCurrencyOption": "{count} Variante(n) mischen Währungen in ihrem eigenen Leistungsverzeichnis; jede Summe wurde vor dem Addieren in die Vergleichswährung umgerechnet, nie gemischt.",
+        "fairness.comparisonCurrencyUnavailable": "Die gewünschte Vergleichswährung {requested} ließ sich nicht anwenden; die Werte erscheinen in {used}.",
+        "fairness.missingGfa": "Mindestens eine bepreiste Variante hat keine Bruttogrundfläche, daher sind ihre Kosten je m2 nicht aussagekräftig.",
+        "fairness.mixedGfa": "Die Varianten verwenden unterschiedliche Bruttogrundflächen, daher die Kosten je m2 mit Vorsicht lesen.",
+        "fairness.validationPending": "Noch keine Variante wurde geprüft.",
+        "fairness.partialProgramme": "{answered} von {total} Varianten verknüpfen einen Terminplan, daher reiht die Spalte Dauer nicht den ganzen Satz.",
+        "fairness.partialCarbon": "{answered} von {total} Varianten verknüpfen eine CO2-Bilanz, daher reiht die CO2-Spalte nicht den ganzen Satz."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Warnungen",
+          "error": "Handlungsbedarf",
+          "pending": "Ausstehend"
+        },
+        "severity": {
+          "error": "Fehler",
+          "warning": "Warnung",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Gewerk",
+          "none": "Nicht klassifiziert"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Übermittlung {number}",
+        "heading": "DECKBLATT DER ÜBERMITTLUNG",
+        "number": "Nummer",
+        "subject": "Betreff",
+        "reason": "Anlass",
+        "sent_at": "Gesendet am",
+        "status": "Status",
+        "notes": "Anmerkungen",
+        "items": "Positionen",
+        "recipients": "Empfänger",
+        "no_items": "Keine Positionen.",
+        "no_recipients": "Keine Empfänger.",
+        "col_kind": "Art",
+        "col_name": "Name",
+        "col_version": "Version",
+        "col_email": "E-Mail",
+        "col_role": "Rolle",
+        "generated_by": "Erstellt mit OpenConstructionERP - Dateiübermittlungen."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Erstellt {timestamp}",
+        "no_data": "(keine Daten)",
+        "no_rows": "(keine Zeilen)"
+      }
     }
   },
   "cost_control": {

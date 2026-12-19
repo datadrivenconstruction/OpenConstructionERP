@@ -1843,6 +1843,153 @@
           "none": "None"
         }
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Closeout package",
+        "default_title": "Digital handover & closeout package",
+        "default_project": "Project",
+        "project_type": "Project type",
+        "built": "Built",
+        "banner_ready": "READY - {pct}% complete - all required items verified",
+        "banner_open": "{pct}% complete - {missing} required item(s) outstanding",
+        "required_items": "Required items",
+        "delivered": "Delivered",
+        "checklist": "Checklist",
+        "col_item": "Item",
+        "col_status": "Status",
+        "col_evidence": "Evidence",
+        "col_verified": "Verified",
+        "outstanding": "Outstanding required items",
+        "name_punch": "Punch / snag closure",
+        "title_punch": "Punch and snag closure evidence",
+        "name_inspection": "Final inspection certificates",
+        "title_inspection": "Final inspection certificates",
+        "name_commissioning": "Commissioning certificates",
+        "title_commissioning": "Test and commissioning certificates"
+      },
+      "labels": {
+        "status": {
+          "empty": "Empty",
+          "bound": "Bound",
+          "verified": "Verified"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Option Appraisal",
+        "sheet_trade": "By Trade",
+        "title_appraisal": "Design Option Appraisal - {name}",
+        "file_prefix": "Design Option Appraisal",
+        "file_fallback": "appraisal",
+        "meta_matrix": "Comparison currency: {ccy}    Baseline: {baseline}    Options: {count}    Generated: {generated}",
+        "section_options": "Options",
+        "h_no": "#",
+        "h_option": "Option",
+        "h_direct": "Direct cost",
+        "h_markups": "Markups",
+        "h_total": "Grand total",
+        "h_delta": "Delta vs baseline",
+        "h_delta_pct": "Delta %",
+        "h_cost_m2": "Cost per m2",
+        "h_gfa": "GFA (m2)",
+        "h_duration": "Duration (days)",
+        "h_finish": "Finish",
+        "h_delta_days": "Delta days vs baseline",
+        "h_carbon": "Embodied carbon A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Carbon per m2 (kgCO2e/m2)",
+        "h_elements": "Elements",
+        "h_positions": "Positions",
+        "h_validation": "Validation",
+        "h_note": "Note",
+        "role_baseline": "Baseline",
+        "role_recommended": "Recommended",
+        "role_linked": "Linked estimate",
+        "no_options": "No options in this set yet.",
+        "section_recommendation": "Recommendation",
+        "recommended_option": "Recommended option",
+        "none": "None",
+        "confidence": "Confidence (0-1)",
+        "basis": "Basis",
+        "fairness_heading": "Fairness check: {status}",
+        "h_severity": "Severity",
+        "h_check": "Check",
+        "fairness_ok": "OK",
+        "fairness_none": "No fairness concerns were raised.",
+        "title_trade": "Cost by trade - {name}",
+        "meta_trade": "Comparison currency: {ccy}    Trades: {count}    Generated: {generated}",
+        "section_trade": "Cost by trade (one column per option)",
+        "h_trade": "Trade",
+        "h_classification": "Classification",
+        "h_base_qty": "Baseline qty",
+        "h_base_unit": "Baseline unit",
+        "total": "TOTAL",
+        "no_trade_rows": "No priced positions in any option yet.",
+        "unclassified": "Unclassified",
+        "reason.lowestCostPerM2": "Lowest cost per m2 among the priced options.",
+        "reason.lowestTotal": "Lowest grand total among the priced options.",
+        "reason.onlyOption": "The only priced option in the set.",
+        "reason.none": "No option could be priced, so none is recommended yet.",
+        "fairness.singleOption": "Only one option in the set, so there is nothing to compare against.",
+        "fairness.noBaseline": "No baseline option was chosen, so the deltas are not shown.",
+        "fairness.unpricedOptions": "{count} option(s) are not priced yet and read as zero.",
+        "fairness.mixedCurrencyOption": "{count} option(s) mix currencies in their own bill; each total was converted to the comparison currency before it was summed, never blended.",
+        "fairness.comparisonCurrencyUnavailable": "The requested comparison currency {requested} could not be applied; the figures are shown in {used}.",
+        "fairness.missingGfa": "At least one priced option has no gross floor area, so its cost per m2 is not meaningful.",
+        "fairness.mixedGfa": "Options use different gross floor areas, so read the cost per m2 with care.",
+        "fairness.validationPending": "No option has been validated yet.",
+        "fairness.partialProgramme": "{answered} of {total} options link a schedule, so the duration column does not rank the whole set.",
+        "fairness.partialCarbon": "{answered} of {total} options link a carbon inventory, so the carbon column does not rank the whole set."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Warnings",
+          "error": "Attention needed",
+          "pending": "Pending"
+        },
+        "severity": {
+          "error": "Error",
+          "warning": "Warning",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Trade",
+          "none": "Unclassified"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Transmittal {number}",
+        "heading": "TRANSMITTAL COVER SHEET",
+        "number": "Number",
+        "subject": "Subject",
+        "reason": "Reason",
+        "sent_at": "Sent at",
+        "status": "Status",
+        "notes": "Notes",
+        "items": "Items",
+        "recipients": "Recipients",
+        "no_items": "No items.",
+        "no_recipients": "No recipients.",
+        "col_kind": "Kind",
+        "col_name": "Name",
+        "col_version": "Version",
+        "col_email": "Email",
+        "col_role": "Role",
+        "generated_by": "Generated by OpenConstructionERP - File Transmittals."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Generated {timestamp}",
+        "no_data": "(no data)",
+        "no_rows": "(no rows)"
+      }
     }
   },
   "cost_control": {
