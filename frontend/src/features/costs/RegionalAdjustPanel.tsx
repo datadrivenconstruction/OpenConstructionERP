@@ -114,7 +114,7 @@ export function RegionalAdjustPanel({
           >
             {SEED_REGIONS.map((r) => (
               <option key={r.code} value={r.code}>
-                {r.label} ({r.currency})
+                {t(`costs.regional_city_${r.code.toLowerCase()}`, { defaultValue: r.label })} ({r.currency})
               </option>
             ))}
           </select>
@@ -131,7 +131,7 @@ export function RegionalAdjustPanel({
           >
             {CATEGORIES.map((c) => (
               <option key={c.key} value={c.key}>
-                {c.label}
+                {c.key === 'mep' ? c.label : t(`costs.regional_cat_${c.key}`, { defaultValue: c.label })}
               </option>
             ))}
           </select>

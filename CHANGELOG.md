@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.

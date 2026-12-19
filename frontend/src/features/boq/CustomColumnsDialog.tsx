@@ -76,13 +76,13 @@ const COLUMN_TYPE_ICONS: Record<CustomColumnDef['column_type'], typeof Type> = {
 };
 
 /** Quick-insert formula presets surfaced as chips below the textarea. */
-const FORMULA_PRESETS: { label: string; snippet: string; hint: string }[] = [
-  { label: '× 1.19 (VAT)', snippet: '=$QUANTITY * $UNIT_RATE * 1.19', hint: 'Total with German VAT' },
-  { label: 'qty × rate', snippet: '=$QUANTITY * $UNIT_RATE', hint: 'Net total' },
-  { label: 'pos ref', snippet: '=pos("01.001").qty', hint: 'Pull qty from another row' },
-  { label: 'if branch', snippet: '=if($QUANTITY > 100, $UNIT_RATE * 0.95, $UNIT_RATE)', hint: 'Volume discount' },
-  { label: '$VAR', snippet: '=$QUANTITY * $LABOR_RATE', hint: 'Use a BOQ variable' },
-  { label: 'round', snippet: '=round($QUANTITY * $UNIT_RATE, 2)', hint: 'Round to 2 decimals' },
+const FORMULA_PRESETS: { label: string; snippet: string; hint: string; hintKey: string }[] = [
+  { label: '× 1.19 (VAT)', snippet: '=$QUANTITY * $UNIT_RATE * 1.19', hint: 'Total with 19% VAT', hintKey: 'boq.formula_hint_vat' },
+  { label: 'qty × rate', snippet: '=$QUANTITY * $UNIT_RATE', hint: 'Net total', hintKey: 'boq.formula_hint_net' },
+  { label: 'pos ref', snippet: '=pos("01.001").qty', hint: 'Pull quantity from another row', hintKey: 'boq.formula_hint_pos' },
+  { label: 'if branch', snippet: '=if($QUANTITY > 100, $UNIT_RATE * 0.95, $UNIT_RATE)', hint: 'Volume discount', hintKey: 'boq.formula_hint_if' },
+  { label: '$VAR', snippet: '=$QUANTITY * $LABOR_RATE', hint: 'Use a BOQ variable', hintKey: 'boq.formula_hint_var' },
+  { label: 'round', snippet: '=round($QUANTITY * $UNIT_RATE, 2)', hint: 'Round to 2 decimals', hintKey: 'boq.formula_hint_round' },
 ];
 
 /* ── Helpers ───────────────────────────────────────────────────────────── */
@@ -792,7 +792,7 @@ export function CustomColumnsDialog({
                           <button
                             key={p.label}
                             type="button"
-                            title={p.hint}
+                            title={t(p.hintKey, { defaultValue: p.hint })}
                             onClick={() => {
                               setNewFormula(p.snippet);
                               setTestResult(null);

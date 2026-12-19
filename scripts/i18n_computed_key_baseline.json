@@ -75,7 +75,6 @@
   "schedule.codes.scope_": "closed family, English default reads correctly, translation job",
   "schedule.compare.change_": "closed family, English default reads correctly, translation job",
   "schedule.interchange.stat_": "default already carries English, wants translating not labelling",
-  "schedule.ptype_": "default already carries English, wants translating not labelling",
   "schedule.snapshot.status_": "no bounded member set found in any producer",
   "schedule_advanced.template_phase.": "permanently open: the key is slug(p.name) over the phase names of a schedule template, and users author those, so members appear as templates are created and no producer can enumerate them. The default is the user's own phase name, which is the only correct thing to show",
   "site_inventory.movement_type_": "closed family, English default reads correctly, translation job",
