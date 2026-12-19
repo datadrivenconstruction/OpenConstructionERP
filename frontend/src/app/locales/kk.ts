@@ -74670,6 +74670,11 @@ const resource = {
     "leveling_run.status_applied": "Қолданылған",
     "leveling_run.status_undone": "Болдырылмаған",
     "leveling_run.undo": "Болдырмау",
+    "leveling_run.project_order": "Қай жоба бірінші",
+    "leveling_run.project_order_hint": "Жобаларға бір ресурс керек болғанда, жоғарғы жоба өз мерзімдерін сақтайды, ал төмендегілер күтеді.",
+    "leveling_run.move_up": "{{name}} жоғары жылжыту",
+    "leveling_run.move_down": "{{name}} төмен жылжыту",
+    "leveling_run.reset_order": "Барлығын тең ету",
   }
 } as { translation: Record<string, string> };
 

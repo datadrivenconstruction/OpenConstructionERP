@@ -74680,6 +74680,11 @@ const resource = {
     "leveling_run.status_applied": "Εφαρμόστηκε",
     "leveling_run.status_undone": "Αναιρέθηκε",
     "leveling_run.undo": "Αναίρεση",
+    "leveling_run.project_order": "Ποιο έργο προηγείται",
+    "leveling_run.project_order_hint": "Όταν έργα χρειάζονται τον ίδιο πόρο, το επάνω έργο κρατά τις ημερομηνίες του και τα από κάτω περιμένουν.",
+    "leveling_run.move_up": "Μετακίνηση {{name}} πάνω",
+    "leveling_run.move_down": "Μετακίνηση {{name}} κάτω",
+    "leveling_run.reset_order": "Όλα ίσα",
   }
 } as { translation: Record<string, string> };
 

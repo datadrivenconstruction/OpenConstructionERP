@@ -76923,6 +76923,11 @@ const resource = {
     "leveling_run.status_applied": "Застосовано",
     "leveling_run.status_undone": "Скасовано",
     "leveling_run.undo": "Скасувати",
+    "leveling_run.project_order": "Який проєкт перший",
+    "leveling_run.project_order_hint": "Якщо проєктам потрібен той самий ресурс, верхній проєкт зберігає свої строки, а нижчі чекають.",
+    "leveling_run.move_up": "Підняти {{name}}",
+    "leveling_run.move_down": "Опустити {{name}}",
+    "leveling_run.reset_order": "Зробити всіх рівними",
   }
 } as { translation: Record<string, string> };
 

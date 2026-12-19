@@ -75333,6 +75333,11 @@ const resource = {
     "leveling_run.status_applied": "Tillämpat",
     "leveling_run.status_undone": "Ångrat",
     "leveling_run.undo": "Ångra",
+    "leveling_run.project_order": "Vilket projekt går först",
+    "leveling_run.project_order_hint": "När projekt behöver samma resurs behåller det översta projektet sina datum och de nedanför väntar.",
+    "leveling_run.move_up": "Flytta upp {{name}}",
+    "leveling_run.move_down": "Flytta ned {{name}}",
+    "leveling_run.reset_order": "Alla lika",
   }
 } as { translation: Record<string, string> };
 

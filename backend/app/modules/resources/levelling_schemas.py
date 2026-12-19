@@ -18,9 +18,13 @@ class LevellingRequest(BaseModel):
     end: date
     project_id: uuid.UUID | None = None
     max_delay_days: int = Field(default=90, ge=1, le=365)
+    # Projects in the order they get a contested resource; first keeps its dates.
+    project_priority: list[uuid.UUID] = Field(default_factory=list, max_length=200)
 
     @model_validator(mode="after")
     def _window(self) -> LevellingRequest:
+        if len(set(self.project_priority)) != len(self.project_priority):
+            raise ValueError("project_priority lists a project twice")
         if self.end <= self.start:
             raise ValueError("end must be after start")
         if (self.end - self.start).days > 731:
@@ -76,6 +80,12 @@ class LevellingResourceLoad(BaseModel):
     buckets: list[LevellingLoadBucket]
 
 
+class LevellingProject(BaseModel):
+    id: str
+    name: str
+    rank: int | None = None
+
+
 class LevellingFinding(BaseModel):
     rule_id: str
     severity: str
@@ -91,6 +101,7 @@ class LevellingPreview(BaseModel):
     unresolved: list[LevellingUnresolved]
     resources: list[LevellingResourceLoad]
     affected_project_ids: list[str]
+    projects: list[LevellingProject] = Field(default_factory=list)
     findings: list[LevellingFinding] = Field(default_factory=list)
     can_apply: bool = False
 

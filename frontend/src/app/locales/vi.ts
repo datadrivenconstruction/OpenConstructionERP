@@ -74429,6 +74429,11 @@ const resource = {
     "leveling_run.status_applied": "Đã áp dụng",
     "leveling_run.status_undone": "Đã hoàn tác",
     "leveling_run.undo": "Hoàn tác",
+    "leveling_run.project_order": "Dự án nào đi trước",
+    "leveling_run.project_order_hint": "Khi các dự án cần cùng một tài nguyên, dự án trên cùng giữ nguyên ngày và các dự án bên dưới phải chờ.",
+    "leveling_run.move_up": "Đưa {{name}} lên",
+    "leveling_run.move_down": "Đưa {{name}} xuống",
+    "leveling_run.reset_order": "Đặt tất cả ngang nhau",
   }
 } as { translation: Record<string, string> };
 

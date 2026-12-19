@@ -69154,6 +69154,11 @@ const resource = {
     "leveling_run.status_applied": "Applied",
     "leveling_run.status_undone": "Undone",
     "leveling_run.undo": "Undo",
+    "leveling_run.project_order": "Which project goes first",
+    "leveling_run.project_order_hint": "When projects need the same resource, the top project keeps its dates and the ones below wait.",
+    "leveling_run.move_up": "Move {{name}} up",
+    "leveling_run.move_down": "Move {{name}} down",
+    "leveling_run.reset_order": "Make all equal",
   }
 } as { translation: Record<string, string> };
 

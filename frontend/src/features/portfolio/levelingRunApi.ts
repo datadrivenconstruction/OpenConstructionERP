@@ -9,6 +9,15 @@ export interface LevelingRunRequest {
   end: string;
   project_id?: string | null;
   max_delay_days: number;
+  /** Project ids in the order they get a contested resource; omitted = all equal. */
+  project_priority?: string[];
+}
+
+export interface LevelingProject {
+  id: string;
+  name: string;
+  /** 0 = goes first; null when the planner has not ranked the projects. */
+  rank: number | null;
 }
 
 export interface LevelingMove {
@@ -82,6 +91,7 @@ export interface LevelingPreview {
   unresolved: LevelingUnresolved[];
   resources: LevelingResourceLoad[];
   affected_project_ids: string[];
+  projects?: LevelingProject[];
   findings: LevelingFinding[];
   can_apply: boolean;
 }

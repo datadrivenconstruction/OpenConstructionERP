@@ -78048,6 +78048,11 @@ const resource = {
     "leveling_run.status_applied": "مطبّق",
     "leveling_run.status_undone": "تم التراجع",
     "leveling_run.undo": "تراجع",
+    "leveling_run.project_order": "أي مشروع يأتي أولاً",
+    "leveling_run.project_order_hint": "عندما تحتاج المشاريع إلى المورد نفسه، يحتفظ المشروع الأعلى بتواريخه وتنتظر المشاريع التي تحته.",
+    "leveling_run.move_up": "نقل {{name}} لأعلى",
+    "leveling_run.move_down": "نقل {{name}} لأسفل",
+    "leveling_run.reset_order": "جعل الكل متساوياً",
   }
 } as { translation: Record<string, string> };
 

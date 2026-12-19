@@ -74669,6 +74669,11 @@ const resource = {
     "leveling_run.status_applied": "اعمال شده",
     "leveling_run.status_undone": "واگرد شده",
     "leveling_run.undo": "واگرد",
+    "leveling_run.project_order": "کدام پروژه اول است",
+    "leveling_run.project_order_hint": "وقتی پروژه‌ها به یک منبع نیاز دارند، پروژه بالایی تاریخ‌های خود را حفظ می‌کند و پروژه‌های پایین‌تر منتظر می‌مانند.",
+    "leveling_run.move_up": "انتقال {{name}} به بالا",
+    "leveling_run.move_down": "انتقال {{name}} به پایین",
+    "leveling_run.reset_order": "همه برابر",
   }
 } as { translation: Record<string, string> };
 
