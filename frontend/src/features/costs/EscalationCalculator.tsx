@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { regionOptionLabel } from '@/features/projects/regionLabel';
 import { TrendingUp, Calculator, Info } from 'lucide-react';
 import clsx from 'clsx';
 import { fmtPercent, fmtFixed } from '@/shared/lib/formatters';
@@ -12,25 +13,30 @@ import { getNumberLocale } from '@/stores/usePreferencesStore';
 /** Regional escalation index data (average annual % change by period).
  *  Sources: a German index (DE), a UK index (UK), a US index (US), Eurostat (EU).
  *  These are representative averages — actual project indices may differ. */
-const ESCALATION_INDICES: Record<string, { label: string; rates: Record<string, number> }> = {
+const ESCALATION_INDICES: Record<string, { label: string; iso?: string; rates: Record<string, number> }> = {
   DE: {
     label: 'Germany',
+    iso: 'DE',
     rates: { '2020': 3.2, '2021': 5.1, '2022': 14.6, '2023': 7.8, '2024': 4.2, '2025': 3.5, '2026': 3.0 },
   },
   AT: {
     label: 'Austria',
+    iso: 'AT',
     rates: { '2020': 2.8, '2021': 4.9, '2022': 12.3, '2023': 6.5, '2024': 3.8, '2025': 3.2, '2026': 2.8 },
   },
   CH: {
     label: 'Switzerland',
+    iso: 'CH',
     rates: { '2020': 1.5, '2021': 2.8, '2022': 6.2, '2023': 3.4, '2024': 2.5, '2025': 2.0, '2026': 1.8 },
   },
   UK: {
     label: 'United Kingdom',
+    iso: 'GB',
     rates: { '2020': 2.0, '2021': 8.5, '2022': 10.2, '2023': 4.8, '2024': 3.5, '2025': 3.0, '2026': 2.8 },
   },
   US: {
     label: 'United States',
+    iso: 'US',
     rates: { '2020': 1.2, '2021': 6.3, '2022': 11.5, '2023': 3.2, '2024': 2.8, '2025': 2.5, '2026': 2.3 },
   },
   EU: {
@@ -54,7 +60,7 @@ export function EscalationCalculator({
   onApply,
   className,
 }: EscalationCalculatorProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [region, setRegion] = useState('DE');
   const [baseYear, setBaseYear] = useState(2023);
   const [targetYear, setTargetYear] = useState(2026);
@@ -148,7 +154,9 @@ export function EscalationCalculator({
           >
             {Object.entries(ESCALATION_INDICES).map(([key, val]) => (
               <option key={key} value={key}>
-                {val.label}
+                {val.iso
+                  ? regionOptionLabel({ value: key, label: val.label, iso: val.iso }, i18n.language)
+                  : t('costs.escalation_region_eu', { defaultValue: val.label })}
               </option>
             ))}
           </select>

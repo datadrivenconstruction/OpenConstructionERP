@@ -617,9 +617,9 @@
   "features/boq/CustomColumnsDialog.tsx": {
    "data_label": {
     "Net total": 1,
-    "Pull qty from another row": 1,
+    "Pull quantity from another row": 1,
     "Round to 2 decimals": 1,
-    "Total with German VAT": 1,
+    "Total with 19% VAT": 1,
     "Use a BOQ variable": 1,
     "Volume discount": 1,
     "if branch": 1,
@@ -783,11 +783,6 @@
     "Paris": 1,
     "Sitework": 1,
     "Steel": 1
-   }
-  },
-  "features/dashboard/DashboardLayoutManager.tsx": {
-   "data_label": {
-    "Full": 1
    }
   },
   "features/document-tables/DocumentTablesPanel.tsx": {
@@ -1726,5 +1721,5 @@
    }
   }
  },
- "total": 834
+ "total": 833
 }
