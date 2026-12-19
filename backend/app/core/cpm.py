@@ -699,9 +699,14 @@ async def calculate_cpm(
             elif rel_type == "SS":
                 candidate = pred["early_start"] + lag
             elif rel_type == "FF":
-                candidate = pred["early_finish"] + lag - act["duration"]
+                # Duration is in working days and offsets are calendar days.
+                candidate = _sub_working_days(
+                    pred["early_finish"] + lag, act["duration"], act["work_days"], act["exceptions"], p_start
+                )
             elif rel_type == "SF":
-                candidate = pred["early_start"] + lag - act["duration"]
+                candidate = _sub_working_days(
+                    pred["early_start"] + lag, act["duration"], act["work_days"], act["exceptions"], p_start
+                )
             else:
                 candidate = pred["early_finish"] + lag  # Default to FS
 
@@ -748,11 +753,15 @@ async def calculate_cpm(
             if rel_type == "FS":
                 candidate = succ["late_start"] - lag
             elif rel_type == "SS":
-                candidate = succ["late_start"] - lag + act["duration"]
+                candidate = _add_working_days(
+                    succ["late_start"] - lag, act["duration"], act["work_days"], act["exceptions"], p_start
+                )
             elif rel_type == "FF":
                 candidate = succ["late_finish"] - lag
             elif rel_type == "SF":
-                candidate = succ["late_finish"] - lag + act["duration"]
+                candidate = _add_working_days(
+                    succ["late_finish"] - lag, act["duration"], act["work_days"], act["exceptions"], p_start
+                )
             else:
                 candidate = succ["late_start"] - lag  # Default to FS
 

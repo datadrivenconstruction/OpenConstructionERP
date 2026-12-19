@@ -24,8 +24,8 @@ choices a planner makes explicitly, and this pass honours them:
 Offsets are calendar days from the project origin, as in the plain pass, and
 the same day-stepping helpers are used, so a profile with every option at its
 default and no progress gives the plain pass's early dates for FS and SS
-links. FF and SF links count the successor's duration in working days here,
-where the plain pass subtracts it in calendar days. Float is reported in
+links. FF and SF links count the successor's duration in working days, as the
+plain pass does. Float is reported in
 working days of the activity's own calendar, which is what a threshold means
 to a planner. Pure and stateless.
 """

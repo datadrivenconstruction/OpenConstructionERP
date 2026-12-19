@@ -547,3 +547,42 @@ def test_cost_curve_5k_activities_is_fast():
     out = build_cost_curve(acts, "EUR")
     assert out["points"]
     assert time.perf_counter() - t0 < 2.0
+
+
+@pytest.mark.asyncio
+async def test_schedule_link_rejects_model_of_another_project(
+    client: AsyncClient, schedule_id: str, temp_engine_and_factory
+):
+    """A link and its dry-run must not resolve elements of a model in a foreign project."""
+    _engine, factory = temp_engine_and_factory
+    from app.modules.bim_hub.models import BIMModel
+    from app.modules.schedule.models import Activity
+
+    async with factory() as session:
+        foreign = BIMModel(project_id=uuid.uuid4(), name="Foreign model")
+        activity = Activity(
+            schedule_id=uuid.UUID(schedule_id),
+            name="Slabs",
+            start_date="2026-01-01",
+            end_date="2026-01-31",
+            duration_days=30,
+            progress_pct="0",
+        )
+        session.add_all([foreign, activity])
+        await session.commit()
+        foreign_id, task_id = str(foreign.id), str(activity.id)
+
+    created = await client.post(
+        "/api/v2/eac/schedule-links",
+        json={"task_id": task_id, "predicate_json": {"selector": "slabs"}, "model_version_id": foreign_id},
+    )
+    assert created.status_code == 404, created.text
+
+    ok = await client.post(
+        "/api/v2/eac/schedule-links", json={"task_id": task_id, "predicate_json": {"selector": "slabs"}}
+    )
+    assert ok.status_code == 201, ok.text
+    dry = await client.post(
+        f"/api/v2/eac/schedule-links/{ok.json()['id']}:dry-run", json={"model_version_id": foreign_id}
+    )
+    assert dry.status_code == 404, dry.text
