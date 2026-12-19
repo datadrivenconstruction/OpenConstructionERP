@@ -3920,6 +3920,7 @@ class TakeoffService:
         # push_quantity, overwrite the quantity of - a position in a project
         # they cannot access.
         boq = await self._assert_position_in_project(boq_position_id, item.project_id)
+        self._assert_confirmed_for_link(item)
         if push_quantity:
             # A locked bill refuses every position write (BOQService._ensure_not_locked),
             # and the push rewrites the quantity and total. Refuse before the link is
@@ -3969,7 +3970,17 @@ class TakeoffService:
         allowed on a locked bill.
         """
         await self._assert_position_in_project(boq_position_id, measurement.project_id)
+        self._assert_confirmed_for_link(measurement)
         await self._plan_push(boq_position_id, measurement)
+
+    @staticmethod
+    def _assert_confirmed_for_link(measurement: Any) -> None:
+        """Raise 422 for an AI proposal nobody has accepted: it is not a bill quantity (same rule as create)."""
+        if (getattr(measurement, "review_status", None) or "confirmed") != "confirmed":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Accept this suggested measurement before putting it into a bill",
+            )
 
     async def _resync_positions(self, position_ids: Iterable[str | None], *, only_followed: bool = False) -> None:
         """Bring positions back to the sum of the measurements still linked to them."""

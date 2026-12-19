@@ -16,6 +16,7 @@ from pydantic import (
     ConfigDict,
     Field,
     PlainSerializer,
+    ValidationInfo,
     computed_field,
     field_validator,
     model_validator,
@@ -42,6 +43,19 @@ DecimalMoney = Annotated[
 ]
 
 logger = logging.getLogger(__name__)
+
+
+#: Largest unit rate a catalogue row may carry; anything above is a data error, not a price.
+MAX_RATE = Decimal("1e15")
+
+
+def _strip_required(v: str, field: str) -> str:
+    """Trim a code or unit; a blank one is refused so ``" "`` never becomes a key or a unit."""
+    stripped = v.strip()
+    if not stripped:
+        raise ValueError(f"{field} must not be blank")
+    return stripped
+
 
 # Canonical CWICR region shape - ``<2-3 letter country>_<UPPERCASE city>``.
 # Anything else is junk / a typo and we log a warning rather than silently
@@ -178,7 +192,7 @@ class CostItemCreate(BaseModel):
         max_length=20,
         description="Unit of measurement (m, m2, m3, kg, pcs, hr, etc.)",
     )
-    rate: DecimalMoney = Field(..., ge=0, description="Unit rate (must be >= 0)")
+    rate: DecimalMoney = Field(..., ge=0, le=MAX_RATE, description="Unit rate (must be >= 0)")
     currency: str = Field(default="", max_length=10, description="ISO 4217 currency code (empty when unknown)")
     source: str = Field(default="cwicr", max_length=50, description="Data source (e.g. cwicr, manual)")
     classification: dict[str, str] = Field(
@@ -212,6 +226,16 @@ class CostItemCreate(BaseModel):
     )
     metadata: dict[str, Any] = Field(default_factory=dict, description="Arbitrary metadata")
 
+    @field_validator("code")
+    @classmethod
+    def _validate_code(cls, v: str) -> str:
+        return _strip_required(v, "code")
+
+    @field_validator("unit")
+    @classmethod
+    def _validate_unit(cls, v: str) -> str:
+        return _strip_required(v, "unit")
+
     @field_validator("mass_basis")
     @classmethod
     def _validate_mass_basis(cls, v: str) -> str:
@@ -240,7 +264,7 @@ class CostItemUpdate(BaseModel):
     description: str | None = Field(default=None)
     descriptions: dict[str, str] | None = None
     unit: str | None = Field(default=None, min_length=1, max_length=20)
-    rate: DecimalMoney | None = Field(default=None, ge=0)
+    rate: DecimalMoney | None = Field(default=None, ge=0, le=MAX_RATE)
     currency: str | None = Field(default=None, max_length=10)
     source: str | None = Field(default=None, max_length=50)
     classification: dict[str, str] | None = None
@@ -251,6 +275,23 @@ class CostItemUpdate(BaseModel):
     tags: list[str] | None = None
     metadata: dict[str, Any] | None = None
     is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def _no_null_for_required_columns(self) -> CostItemUpdate:
+        """An explicit ``null`` would write NULL into a NOT NULL column; omit the field to leave it alone."""
+        required = {
+            "code", "description", "descriptions", "unit", "rate", "currency", "source",
+            "classification", "components", "mass_per_unit", "mass_basis", "tags", "metadata", "is_active",
+        }  # fmt: skip
+        nulled = sorted(n for n in self.model_fields_set & required if getattr(self, n) is None)
+        if nulled:
+            raise ValueError(f"{', '.join(nulled)} cannot be null; omit the field to leave it unchanged")
+        return self
+
+    @field_validator("code", "unit")
+    @classmethod
+    def _validate_code_unit(cls, v: str | None, info: ValidationInfo) -> str | None:
+        return None if v is None else _strip_required(v, info.field_name or "value")
 
     @field_validator("mass_basis")
     @classmethod

@@ -159,3 +159,19 @@ def test_half_empty_rows_take_the_non_empty_side() -> None:
 def test_join_is_per_row_not_per_frame() -> None:
     out = _join(["same", "native", ""], ["same", "english", "only-final"])
     assert out == ["same", "native english", "only-final"]
+
+
+# ── _safe_float: a unit or year written after the number ────────────────────
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("12,5 €/m2", 12.5),
+        ("45.00 EUR/m3", 45.0),
+        ("RUB1,500.00 (2024)", 1500.0),
+        ("1 234,56 руб.", 1234.56),
+    ],
+)
+def test_safe_float_ignores_a_unit_or_year_after_the_number(text, expected) -> None:
+    assert _safe_float(text, default=-1.0) == pytest.approx(expected)

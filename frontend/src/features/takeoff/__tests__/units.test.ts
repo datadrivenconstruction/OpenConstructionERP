@@ -24,6 +24,10 @@ describe('canonicalizeUnit', () => {
     expect(canonicalizeUnit('qm')).toBe('m2');
   });
 
+  it('does not relabel running feet as metres', () => {
+    expect(canonicalizeUnit('RFT')).toBe('rft');
+  });
+
   it('empty / nullish → pcs (neutral countable default)', () => {
     expect(canonicalizeUnit('')).toBe('pcs');
     expect(canonicalizeUnit('   ')).toBe('pcs');
