@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "В таблице {table} есть строка заголовка.",
   "document_tables.rules.header_fail": "В таблице {table} нет строки заголовка; столбцы пронумерованы.",
   "costs.catalog_name_unavailable": "Это имя нельзя использовать для нового каталога. Выберите другое имя.",
+  "costs.region_outside_catalog": "Регион позиции в каталоге должен совпадать с регионом самого каталога.",
+  "takeoff.proposal_not_accepted": "Примите это предложенное измерение, прежде чем вносить его в ведомость.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Open-source сметное дело"

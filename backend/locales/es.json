@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "La tabla {table} tiene fila de encabezado.",
   "document_tables.rules.header_fail": "La tabla {table} no tiene fila de encabezado; sus columnas están numeradas.",
   "costs.catalog_name_unavailable": "Este nombre no se puede usar para un nuevo catálogo. Elige otro nombre.",
+  "costs.region_outside_catalog": "La región de un elemento de un catálogo debe ser la del propio catálogo.",
+  "takeoff.proposal_not_accepted": "Acepte esta medición sugerida antes de incluirla en un presupuesto.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Presupuesto de construcción de código abierto"

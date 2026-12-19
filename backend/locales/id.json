@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tabel {table} memiliki baris header.",
   "document_tables.rules.header_fail": "Tabel {table} tidak memiliki baris header; kolomnya diberi nomor.",
   "costs.catalog_name_unavailable": "Nama ini tidak dapat digunakan untuk katalog baru. Pilih nama lain.",
+  "costs.region_outside_catalog": "Wilayah item dalam katalog harus sama dengan wilayah katalog itu sendiri.",
+  "takeoff.proposal_not_accepted": "Terima pengukuran yang disarankan ini sebelum memasukkannya ke dalam RAB.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Estimasi biaya konstruksi sumber terbuka"

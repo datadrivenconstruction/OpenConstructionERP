@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tabulka {table} má záhlaví.",
   "document_tables.rules.header_fail": "Tabulka {table} nemá záhlaví; sloupce jsou očíslovány.",
   "costs.catalog_name_unavailable": "Tento název nelze použít pro nový katalog. Vyberte jiný název.",
+  "costs.region_outside_catalog": "Region položky v katalogu musí být region samotného katalogu.",
+  "takeoff.proposal_not_accepted": "Přijměte toto navržené zaměření, než jej vložíte do rozpočtu.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Open-source rozpočtování staveb"

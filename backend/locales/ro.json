@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tabelul {table} are rând de antet.",
   "document_tables.rules.header_fail": "Tabelul {table} nu are rând de antet; coloanele sale sunt numerotate.",
   "costs.catalog_name_unavailable": "Acest nume nu poate fi folosit pentru un catalog nou. Alegeți alt nume.",
+  "costs.region_outside_catalog": "Regiunea unui articol dintr-un catalog trebuie să fie regiunea catalogului însuși.",
+  "takeoff.proposal_not_accepted": "Acceptați această măsurătoare sugerată înainte de a o introduce într-un deviz.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Estimare de costuri în construcții open-source"

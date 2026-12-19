@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "A tabela {table} tem linha de cabeçalho.",
   "document_tables.rules.header_fail": "A tabela {table} não tem linha de cabeçalho; as colunas estão numeradas.",
   "costs.catalog_name_unavailable": "Este nome não pode ser usado para um novo catálogo. Escolha outro nome.",
+  "costs.region_outside_catalog": "A região de um item de um catálogo deve ser a do próprio catálogo.",
+  "takeoff.proposal_not_accepted": "Aceite esta medição sugerida antes de a incluir num orçamento.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Orçamento de construção de código aberto"

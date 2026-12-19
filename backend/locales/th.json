@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "ตาราง {table} มีแถวหัวเรื่อง",
   "document_tables.rules.header_fail": "ตาราง {table} ไม่มีแถวหัวเรื่อง คอลัมน์ถูกกำกับด้วยตัวเลข",
   "costs.catalog_name_unavailable": "ไม่สามารถใช้ชื่อนี้สำหรับแคตตาล็อกใหม่ได้ กรุณาเลือกชื่ออื่น",
+  "costs.region_outside_catalog": "ภูมิภาคของรายการในแคตตาล็อกต้องเป็นภูมิภาคของแคตตาล็อกนั้นเอง",
+  "takeoff.proposal_not_accepted": "โปรดยอมรับการวัดที่แนะนำนี้ก่อนนำไปใส่ในใบแสดงปริมาณ",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "การประมาณราคาก่อสร้างแบบโอเพนซอร์ส"

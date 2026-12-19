@@ -421,6 +421,12 @@ def split_header_unit(header: str) -> str | None:
     return None
 
 
+def _inch_only(text: str) -> bool:
+    """True when the cell names inches and no feet (``6"``, ``3/4"``, ``0.5 in``)."""
+    text = re.sub(r"(?:''|\u2019\u2019)", '"', text)
+    return not re.search(r"[\u2032'`\u2019]|\d\s*(?:ft|feet|foot)\b", text, re.IGNORECASE)
+
+
 def parse_quantity(
     text: object,
     *,
@@ -454,13 +460,14 @@ def parse_quantity(
     ftin = parse_feet_inches(raw)
     if ftin is not None:
         metres, total_in = ftin
+        inch_only = _inch_only(raw)
         return ParsedQuantity(
             value=metres,
             dimension="length",
             unit="m",
             source_text=source,
-            source_value=total_in / 12,
-            source_unit="ft",
+            source_value=total_in if inch_only else total_in / 12,
+            source_unit="in" if inch_only else "ft",
         )
 
     m = _NUM_UNIT_RE.match(raw)

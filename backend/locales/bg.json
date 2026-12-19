@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Таблица {table} има ред със заглавия.",
   "document_tables.rules.header_fail": "Таблица {table} няма ред със заглавия; колоните ѝ са номерирани.",
   "costs.catalog_name_unavailable": "Това име не може да се използва за нов каталог. Изберете друго име.",
+  "costs.region_outside_catalog": "Регионът на позиция в каталог трябва да е регионът на самия каталог.",
+  "takeoff.proposal_not_accepted": "Приемете това предложено измерване, преди да го включите в количествена сметка.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Остойностяване на строителството с отворен код"

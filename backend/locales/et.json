@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tabelil {table} on päiserida.",
   "document_tables.rules.header_fail": "Tabelil {table} pole päiserida; selle veerud on nummerdatud.",
   "costs.catalog_name_unavailable": "Seda nime ei saa uue kataloogi jaoks kasutada. Valige teine nimi.",
+  "costs.region_outside_catalog": "Kataloogi kirje piirkond peab olema kataloogi enda piirkond.",
+  "takeoff.proposal_not_accepted": "Aktsepteerige see pakutud mõõtmine enne selle eelarvesse lisamist.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Avatud lähtekoodiga ehituskulude kalkulatsioon"

@@ -23,6 +23,8 @@
     }
   },
   "costs.catalog_name_unavailable": "এই নাম নতুন ক্যাটালগের জন্য ব্যবহার করা যাবে না। অন্য নাম বেছে নিন।",
+  "costs.region_outside_catalog": "ক্যাটালগের কোনো আইটেমের অঞ্চল অবশ্যই ক্যাটালগের নিজের অঞ্চল হতে হবে।",
+  "takeoff.proposal_not_accepted": "এই প্রস্তাবিত পরিমাপটি বিলে যোগ করার আগে গ্রহণ করুন।",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "ওপেন-সোর্স নির্মাণ ব্যয় এস্টিমেশন"

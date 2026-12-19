@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tablica {table} ima redak zaglavlja.",
   "document_tables.rules.header_fail": "Tablica {table} nema redak zaglavlja; stupci su numerirani.",
   "costs.catalog_name_unavailable": "Ovaj naziv ne može se koristiti za novi katalog. Odaberite drugi naziv.",
+  "costs.region_outside_catalog": "Regija stavke u katalogu mora biti regija samog kataloga.",
+  "takeoff.proposal_not_accepted": "Prihvatite ovo predloženo mjerenje prije nego ga unesete u troškovnik.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Open-source procjena građevinskih troškova"
