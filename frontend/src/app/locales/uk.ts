@@ -45529,6 +45529,7 @@ const resource = {
     "punch.field_area": "Площа або приміщення",
     "punch.location_save_failed": "Не вдалося зберегти місце",
     "punch.contract_save_failed": "Не вдалося зберегти зв'язок із договором",
+    "punch.reopen_reason_required": "Вкажіть, чому цей пункт відкривається повторно",
     "reporting.schedule_none": "—",
     "reporting.tab_reports": "Звіти",
     "reporting.tab_finance": "Фінанси",

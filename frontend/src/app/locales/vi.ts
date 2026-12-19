@@ -38094,6 +38094,7 @@ const resource = {
   "punch.field_area": "Diện tích hoặc phòng",
   "punch.location_save_failed": "Không lưu được vị trí",
   "punch.contract_save_failed": "Không lưu được liên kết hợp đồng",
+  "punch.reopen_reason_required": "Nêu lý do mở lại mục này",
     "punchlist.confirm_delete": "Xóa mục danh sách sửa chữa này? Không thể hoàn tác.",
     "qdrant_health.down_title": "Cơ sở dữ liệu vectơ không chạy",
     "qdrant_health.download_manual": "Tải xuống thủ công",

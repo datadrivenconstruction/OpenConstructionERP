@@ -38708,6 +38708,7 @@ const resource = {
   "punch.field_area": "Alan veya oda",
   "punch.location_save_failed": "Konum kaydedilemedi",
   "punch.contract_save_failed": "Sözleşme bağlantısı kaydedilemedi",
+  "punch.reopen_reason_required": "Bu öğenin neden yeniden açıldığını belirtin",
     "punchlist.confirm_delete": "Bu punch listesi öğesini sil? Bu geri alınamaz.",
     "qdrant_health.down_title": "Vektör veritabanı çalışmıyor",
     "qdrant_health.download_manual": "Elle indirme",

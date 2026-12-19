@@ -2670,7 +2670,7 @@ class UnitRateAverage(BaseModel):
 
     unit: str
     currency: str
-    avg_unit_rate: Decimal = Decimal("0")
+    avg_unit_rate: FiniteDecimal = Decimal("0")
     position_count: int = 0
 
     @field_serializer("avg_unit_rate", when_used="json")

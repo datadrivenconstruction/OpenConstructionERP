@@ -38220,6 +38220,7 @@ const resource = {
   "punch.field_area": "面积或房间",
   "punch.location_save_failed": "无法保存位置",
   "punch.contract_save_failed": "无法保存合同关联",
+  "punch.reopen_reason_required": "请说明重新打开此项的原因",
     "punchlist.confirm_delete": "删除此打孔清单项？这无法撤销。",
     "qdrant_health.down_title": "向量数据库未在运行",
     "qdrant_health.download_manual": "手动下载",

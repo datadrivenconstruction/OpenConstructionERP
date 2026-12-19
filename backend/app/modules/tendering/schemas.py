@@ -180,9 +180,9 @@ class BidLineItem(BaseModel):
     position_id: str | None = None
     description: str = ""
     unit: str = ""
-    quantity: Decimal = Field(default=Decimal("0"), allow_inf_nan=False)
+    quantity: FiniteDecimal = Decimal("0")
     unit_rate: Decimal = Field(default=Decimal("0"), allow_inf_nan=False, max_digits=24)
-    total: Decimal = Field(default=Decimal("0"), allow_inf_nan=False)
+    total: FiniteDecimal = Decimal("0")
 
     @field_serializer("quantity", "unit_rate", "total", when_used="json")
     def _ser_unit_rate(self, v: Decimal) -> str | None:

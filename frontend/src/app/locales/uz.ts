@@ -53366,6 +53366,7 @@ const resource = {
     "punch.field_area": "Maydon yoki xona",
     "punch.location_save_failed": "Joylashuvni saqlab boʻlmadi",
     "punch.contract_save_failed": "Shartnoma havolasini saqlab boʻlmadi",
+    "punch.reopen_reason_required": "Bu band nima uchun qayta ochilayotganini koʻrsating",
     "settings.number_format_preview": "Ilova boʻylab summalar endi {{example}} koʻrinishida oʻqiladi",
     "settings.digit_system": "Raqamlar",
     "settings.digit_system_auto": "Avtomatik",

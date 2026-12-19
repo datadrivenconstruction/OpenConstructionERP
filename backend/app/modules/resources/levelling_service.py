@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.validation.engine import ValidationContext
@@ -344,9 +344,10 @@ class LevellingService:
         await self.session.flush()
         return row
 
-    async def list_scenarios(self, limit: int = 100) -> list[LevellingScenario]:
-        stmt = select(LevellingScenario).order_by(LevellingScenario.created_at.desc()).limit(limit)
-        return list((await self.session.execute(stmt)).scalars().all())
+    async def list_scenarios(self, offset: int = 0, limit: int = 100) -> tuple[list[LevellingScenario], int]:
+        total = (await self.session.execute(select(func.count()).select_from(LevellingScenario))).scalar_one()
+        stmt = select(LevellingScenario).order_by(LevellingScenario.created_at.desc()).offset(offset).limit(limit)
+        return list((await self.session.execute(stmt)).scalars().all()), total
 
     async def get_scenario(self, scenario_id: uuid.UUID) -> LevellingScenario:
         row = await self.session.get(LevellingScenario, scenario_id)

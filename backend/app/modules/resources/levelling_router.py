@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.dependencies import (
     CurrentUserId,
@@ -27,6 +27,7 @@ from app.modules.resources.levelling_schemas import (
     LevellingRequest,
     LevellingScenarioCreate,
     LevellingScenarioDetail,
+    LevellingScenarioListResponse,
     LevellingScenarioSummary,
 )
 from app.modules.resources.levelling_service import LevellingError, LevellingParams, LevellingService
@@ -79,13 +80,16 @@ async def levelling_preview(
     return LevellingPreview.model_validate(data)
 
 
-@levelling_router.get("/portfolio/leveling/scenarios", response_model=list[LevellingScenarioSummary])
+@levelling_router.get("/portfolio/leveling/scenarios", response_model=LevellingScenarioListResponse)
 async def levelling_scenarios(
     session: SessionDep,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=500),
     _perm: None = Depends(RequirePermission("resources.read")),
-) -> list[LevellingScenarioSummary]:
-    rows = await LevellingService(session).list_scenarios()
-    return [LevellingScenarioSummary.model_validate(r) for r in rows]
+) -> LevellingScenarioListResponse:
+    rows, total = await LevellingService(session).list_scenarios(offset=offset, limit=limit)
+    items = [LevellingScenarioSummary.model_validate(r) for r in rows]
+    return LevellingScenarioListResponse(items=items, total=total, offset=offset, limit=limit)
 
 
 @levelling_router.post("/portfolio/leveling/scenarios", response_model=LevellingScenarioDetail, status_code=201)

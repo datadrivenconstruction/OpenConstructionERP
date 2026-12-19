@@ -109,19 +109,22 @@ export interface LevelingScenarioDetail extends LevelingScenarioSummary {
   changed_rows: number;
 }
 
-const BASE = '/v1/resources/portfolio/leveling';
-
 export const levelingRunApi = {
-  preview: (body: LevelingRunRequest) => apiPost<LevelingPreview, LevelingRunRequest>(`${BASE}/preview`, body),
-  listScenarios: () => apiGet<LevelingScenarioSummary[]>(`${BASE}/scenarios`),
-  getScenario: (id: string) => apiGet<LevelingScenarioDetail>(`${BASE}/scenarios/${encodeURIComponent(id)}`),
+  preview: (body: LevelingRunRequest) =>
+    apiPost<LevelingPreview, LevelingRunRequest>(`/v1/resources/portfolio/leveling/preview`, body),
+  listScenarios: () =>
+    apiGet<{ items: LevelingScenarioSummary[]; total: number }>(`/v1/resources/portfolio/leveling/scenarios`).then(
+      (p) => p.items,
+    ),
+  getScenario: (id: string) =>
+    apiGet<LevelingScenarioDetail>(`/v1/resources/portfolio/leveling/scenarios/${encodeURIComponent(id)}`),
   createScenario: (body: LevelingRunRequest & { name: string }) =>
-    apiPost<LevelingScenarioDetail, LevelingRunRequest & { name: string }>(`${BASE}/scenarios`, body),
+    apiPost<LevelingScenarioDetail, LevelingRunRequest & { name: string }>(`/v1/resources/portfolio/leveling/scenarios`, body),
   applyScenario: (id: string) =>
-    apiPost<LevelingScenarioDetail>(`${BASE}/scenarios/${encodeURIComponent(id)}/apply`, {}),
+    apiPost<LevelingScenarioDetail>(`/v1/resources/portfolio/leveling/scenarios/${encodeURIComponent(id)}/apply`, {}),
   undoScenario: (id: string) =>
-    apiPost<LevelingScenarioDetail>(`${BASE}/scenarios/${encodeURIComponent(id)}/undo`, {}),
-  deleteScenario: (id: string) => apiDelete(`${BASE}/scenarios/${encodeURIComponent(id)}`),
+    apiPost<LevelingScenarioDetail>(`/v1/resources/portfolio/leveling/scenarios/${encodeURIComponent(id)}/undo`, {}),
+  deleteScenario: (id: string) => apiDelete(`/v1/resources/portfolio/leveling/scenarios/${encodeURIComponent(id)}`),
 };
 
 /** Stable refusal code from a levelling route (`stale`, `changed_since_apply`, `forbidden`...), if any. */

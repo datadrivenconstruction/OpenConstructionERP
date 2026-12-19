@@ -111,6 +111,13 @@ class LevellingScenarioSummary(BaseModel):
     undone_at: datetime | None = None
 
 
+class LevellingScenarioListResponse(BaseModel):
+    items: list[LevellingScenarioSummary]
+    total: int
+    offset: int = 0
+    limit: int = 100
+
+
 class LevellingScenarioDetail(LevellingScenarioSummary):
     stale: bool = False
     can_apply: bool = False

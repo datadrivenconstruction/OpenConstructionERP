@@ -14,7 +14,9 @@ from app.main import create_app
 
 pytestmark = __import__("pytest").mark.asyncio
 
-TODAY = datetime.now(UTC).date().isoformat()
+
+def _today() -> str:
+    return datetime.now(UTC).date().isoformat()
 
 
 @pytest_asyncio.fixture(scope="module")
@@ -53,7 +55,7 @@ async def _invoice(client: AsyncClient, admin: dict[str, str], project_id: str, 
         json={
             "project_id": project_id,
             "invoice_direction": direction,
-            "invoice_date": TODAY,
+            "invoice_date": _today(),
             "currency_code": "EUR",
             "amount_subtotal": "1000.00",
             "amount_total": "1000.00",
@@ -71,7 +73,7 @@ async def _pay(
         "/api/v1/finance/payments/",
         json={
             "invoice_id": invoice_id,
-            "payment_date": TODAY,
+            "payment_date": _today(),
             "amount": amount,
             "currency_code": "EUR",
             "is_refund": refund,
