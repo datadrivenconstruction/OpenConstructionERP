@@ -51,6 +51,21 @@ export function parseLengthInput(raw: string, fallbackUnit: CalibrationUnit = 'm
     return metres > 0 ? metres : null;
   }
 
+  // Feet then inches in words: 5 ft 6 in, 5 ft 6 1/2 in
+  m = new RegExp(`^(${NUM})\\s*(?:ft|feet|foot)\\s*-?\\s*(${NUM})(${FRACTION})\\s*(?:"|in|inch|inches)?$`, 'i').exec(s);
+  if (m) {
+    const metres = num(m[1]!) * FT + fractionInches(m[2]!, m[3]) * IN;
+    return metres > 0 ? metres : null;
+  }
+
+  // Fraction-only inches: 3/4"  1/2 in
+  m = /^(\d+)\/(\d+)\s*(?:"|in|inch|inches)$/i.exec(s);
+  if (m && Number(m[2]) > 0) return (Number(m[1]) / Number(m[2])) * IN || null;
+
+  // Whole millimetres with a comma thousands group: 1,250 mm
+  m = /^(\d{1,3}(?:,\d{3})+)\s*mm$/i.exec(s);
+  if (m) return Number(m[1]!.replace(/,/g, '')) * 0.001;
+
   // Inches only: 186"  186 in  6 1/2"
   m = new RegExp(`^(${NUM})(${FRACTION})\\s*(?:"|in|inch|inches)$`, 'i').exec(s);
   if (m) {

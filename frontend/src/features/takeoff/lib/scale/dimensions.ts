@@ -20,7 +20,10 @@ const UNIT_MM: Record<string, number> = { mm: 1, cm: 10, m: 1000 };
 
 export function parseDimensionText(raw: string): DimValue | null {
   const s = raw.trim().replace(/[\u2032\u2019\u2018]/g, "'").replace(/[\u2033\u201d\u201c]/g, '"');
-  let m = /^(\d+(?:[.,]\d+)?)\s*(mm|cm|m)$/i.exec(s);
+  // Millimetres are whole numbers on drawings: `1,250 mm` and `1 250 mm` carry a thousands group.
+  let m = /^(\d{1,3}(?:[,\s\u00a0]\d{3})+)\s*mm$/i.exec(s);
+  if (m) return { mm: Number(m[1]!.replace(/[,\s\u00a0]/g, '')), basis: 'explicit' };
+  m = /^(\d+(?:[.,]\d+)?)\s*(mm|cm|m)$/i.exec(s);
   if (m) {
     const v = Number(m[1]!.replace(',', '.')) * UNIT_MM[m[2]!.toLowerCase()]!;
     return v > 0 ? { mm: v, basis: 'explicit' } : null;
@@ -32,11 +35,14 @@ export function parseDimensionText(raw: string): DimValue | null {
     const inches = /^(?:ft|feet|foot)$/i.test(m[2]!) ? n * 12 : n;
     return inches > 0 ? { mm: inches * 25.4, basis: 'imperial' } : null;
   }
-  m = /^(?:(\d+)\s*')?\s*-?\s*(?:(\d+(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?\s*")?$/.exec(s);
+  m = /^(?:(\d+(?:\.\d+)?)\s*')?\s*-?\s*(?:(\d+(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?\s*")?$/.exec(s);
   if (m && (m[1] !== undefined || m[2] !== undefined) && /['"]/.test(s)) {
     const inches = (m[1] ? Number(m[1]) * 12 : 0) + (m[2] ? Number(m[2]) : 0) + (m[3] && m[4] && Number(m[4]) ? Number(m[3]) / Number(m[4]) : 0);
     return inches > 0 ? { mm: inches * 25.4, basis: 'imperial' } : null;
   }
+  // Fraction-only inches: `3/4"`.
+  m = /^(\d+)\/(\d+)\s*"$/.exec(s);
+  if (m && Number(m[2]) > 0) return { mm: (Number(m[1]) / Number(m[2])) * 25.4, basis: 'imperial' };
   m = /^(\d{2,6})$/.exec(s);
   if (m) {
     const v = Number(m[1]);

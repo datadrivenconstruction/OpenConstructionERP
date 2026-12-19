@@ -4823,6 +4823,11 @@ def _safe_float(value: Any, default: float = 0.0, *, dot_thousands: bool | None 
     # code in any language (₽ € $ £ ₺ ¥ kr zł Kč RUB ...), and percent.
     # Keeping only digits, separators and sign is locale-agnostic, so no
     # currency list to maintain.
+    # A unit, year or abbreviation written after the number ("12,5 €/m2",
+    # "1 234,56 руб.", "RUB 1,500 (2024)") must not feed digits or a dot into it.
+    lead = _re.match(r"[^\d+-]*([+-]?\d(?:[\d\s.,'\u2019\u00a0\u202f]*\d)?)", text)
+    if lead and _re.search(r"[^\W_]", text[lead.end() :]):
+        text = lead.group(1)
     text = _re.sub(r"[^0-9.,+-]", "", text)
     if not text:
         return default
