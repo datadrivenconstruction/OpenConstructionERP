@@ -2974,5 +2974,16 @@
     "award_package_status": "{status} holatidagi paketni berib bo'lmaydi",
     "award_bid_status": "{status} holatidagi taklifni berib bo'lmaydi",
     "upload_lost": "Yuklangan fayl yo'qolgan. Iltimos, faylni qayta yuboring."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "'{code}' spetsifikatsiya kodi allaqachon mavjud",
+      "procured_no_delete": "Buyurtma qilingan spetsifikatsiyani oʻchirib boʻlmaydi",
+      "positions_not_in_project": "Ayrim pozitsiyalar ushbu loyihaga tegishli emas",
+      "already_candidate": "Bu mahsulot allaqachon nomzod",
+      "reject_approved_candidate": "Buni rad etishdan oldin boshqa nomzodni tasdiqlang",
+      "attachment_not_of_item": "Ilova ushbu mahsulotga tegishli emas",
+      "procure_needs_approval": "Faqat tasdiqlangan spetsifikatsiyani buyurtma qilingan deb belgilash mumkin"
+    }
   }
 }

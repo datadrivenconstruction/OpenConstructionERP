@@ -2969,5 +2969,16 @@
     "award_package_status": "状态为 {status} 的标段无法授标",
     "award_bid_status": "状态为 {status} 的投标无法授标",
     "upload_lost": "上传的文件已丢失，请重新发送文件。"
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "规格代码 '{code}' 已存在",
+      "procured_no_delete": "已订购的规格无法删除",
+      "positions_not_in_project": "部分清单项不属于此项目",
+      "already_candidate": "该物品已是候选项",
+      "reject_approved_candidate": "请先批准另一个候选项，再拒绝此候选项",
+      "attachment_not_of_item": "附件不属于该物品",
+      "procure_needs_approval": "只有已批准的规格才能标记为已订购"
+    }
   }
 }

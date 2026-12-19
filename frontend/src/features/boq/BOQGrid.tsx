@@ -152,6 +152,8 @@ import { copyToClipboard, readClipboard } from '@/shared/lib/browser';
 import { parseDecimalInput, parsePastedNumber } from '@/shared/lib/parseDecimal';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { isAltOrAltGraph } from './boqShortcuts';
+import type { ProductSpec } from '@/features/product-specs/api';
+import { BoqPositionSpecChip } from '@/features/product-specs/SpecExtras';
 
 /* ── Column width persistence ─────────────────────────────────────── */
 
@@ -617,6 +619,8 @@ export interface BOQGridProps {
    * reads (collapse, price analysis, links, actuals) stays.
    */
   readOnly?: boolean;
+  /** Product specs per position id; the page fetches them once. Absent: no chip. */
+  specsByPosition?: Record<string, { id: string; code: string; status: ProductSpec['status'] }[]>;
   /**
    * Show the Material/Labor/Equipment % cost-driver split columns (tri-state
    * `columns` position). Toggled from the BOQ toolbar; off by default.
@@ -709,6 +713,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   onDeletePosition,
   onAddPosition,
   readOnly = false,
+  specsByPosition,
   onSelectSuggestion: _onSelectSuggestion,
   onSaveToDatabase,
   onAddComment,
@@ -853,6 +858,26 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
   useEffect(() => {
     gridApiRef.current?.refreshCells({ columns: ['ordinal'], force: true });
   }, [variationTraces, variationUntracedBadge]);
+
+  // Product-spec chip on the description cell, only while that module is on.
+  const renderSpecChip = useMemo(() => {
+    if (!projectId || !specsByPosition) return undefined;
+    return (row: Record<string, unknown>) => (
+      <BoqPositionSpecChip
+        projectId={projectId}
+        position={{
+          id: String(row.id ?? ''),
+          description: String(row.description ?? ''),
+          unit: String(row.unit ?? ''),
+          unit_rate: (row.unit_rate as string | number | null | undefined) ?? null,
+        }}
+        specs={specsByPosition[String(row.id ?? '')]}
+      />
+    );
+  }, [projectId, specsByPosition]);
+  useEffect(() => {
+    gridApiRef.current?.refreshCells({ columns: ['description'], force: true });
+  }, [renderSpecChip]);
 
   // Track all setTimeout(..., 0) handles scheduled to refresh AG Grid cells
   // after a state change (toggle resources, open variant picker, position
@@ -1594,6 +1619,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       readOnly,
       projectId: projectId ?? null,
       unitsSystem,
+      renderSpecChip,
     }) as FullGridContext,
     [descDensity, openTextEditor, expandedSectionTexts, toggleSectionText, currencySymbol, currencyCode, fxRates, onUpsertProjectFxRate, displayCurrency, onOpenFxRateSettings, locale, fmt, t, collapsedSections, onToggleSection, onAddPosition, onAddSubSection, onSetSectionFactor,
      expandedPositions, toggleResources, onRemoveResource, onUpdateResource, onUpdateResourceFields, onSetResourceBasis,
@@ -1604,7 +1630,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
      onUpdatePosition, onHighlightBIMElements, onLinkFromModel, onDeleteSection, onReorderSections, onFormulaApplied,
      positions, boqVariablesMap, customColumns, showResourceSplit, showResourceSplitPill, showCostAllocation, costAllocations, onOpenCostAllocation, drawingRefs, onOpenDrawingRef, onCompareDrawingRef, onOpenDrawingRefs, onPositionImageChanged, groupImages, showGroupImages, displayQuantity,
      sectionTotalBasis, variationTraces, variationUntracedBadge, readOnly, canDelete, addToast, projectId, unitsSystem,
-     gridBoqId, quantityLinksByPosition, quantityLinkWarnings],
+     gridBoqId, quantityLinksByPosition, quantityLinkWarnings, renderSpecChip],
   );
 
   /* ── Column defs (standard + custom) ─────────────────────────────── */

@@ -2977,5 +2977,16 @@
     "award_package_status": "לא ניתן לזכות חבילה בסטטוס {status}",
     "award_bid_status": "לא ניתן לזכות הצעה בסטטוס {status}",
     "upload_lost": "ההעלאה אבדה. נא לשלוח את הקובץ שוב."
+  },
+  "product_specs": {
+    "errors": {
+      "code_exists": "קוד המפרט '{code}' כבר קיים",
+      "procured_no_delete": "לא ניתן למחוק מפרט שהוזמן",
+      "positions_not_in_project": "חלק מהסעיפים אינם שייכים לפרויקט זה",
+      "already_candidate": "פריט זה כבר מועמד",
+      "reject_approved_candidate": "אשרו מועמד אחר לפני דחיית מועמד זה",
+      "attachment_not_of_item": "הקובץ המצורף אינו שייך לפריט זה",
+      "procure_needs_approval": "רק מפרט מאושר ניתן לסמן כמוזמן"
+    }
   }
 }

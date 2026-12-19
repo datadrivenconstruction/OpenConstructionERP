@@ -8488,6 +8488,12 @@
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
               "nullable": true
+            },
+            {
+              "name": "kind",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
             }
           ],
           "relationships": [
@@ -8734,6 +8740,11 @@
               "name": "note",
               "type": "str | None",
               "default": "None"
+            },
+            {
+              "name": "kind",
+              "type": "str",
+              "default": "'drawdown'"
             },
             {
               "name": "created_by",
@@ -239452,6 +239463,1654 @@
       ]
     },
     {
+      "module_id": "product_specs",
+      "module_label": "Product Specs",
+      "module_category": "core",
+      "files": [
+        "__init__.py",
+        "compliance.py",
+        "data_paths.py",
+        "manifest.py",
+        "models.py",
+        "permissions.py",
+        "repository.py",
+        "router.py",
+        "schemas.py",
+        "seed.py",
+        "service.py",
+        "validators.py"
+      ],
+      "manifest": {
+        "name": "oe_product_specs",
+        "version": "0.1.0",
+        "display_name": "Product Specs",
+        "description": "Placeholder products that BOQ positions are priced against before a product is chosen, equivalent catalogue candidates checked parameter by parameter, human approval with history, and the cost still exposed on unconfirmed products",
+        "author": "OpenConstructionERP Core Team",
+        "category": "core",
+        "depends": [
+          "oe_projects",
+          "oe_boq",
+          "oe_supplier_catalogs",
+          "oe_allowances",
+          "oe_estimate_basis"
+        ],
+        "auto_install": true,
+        "enabled": true
+      },
+      "models": [
+        {
+          "class_name": "ProductSpec",
+          "tablename": "oe_product_specs_spec",
+          "docstring": "A product requirement that BOQ positions are priced against.\n\n``required_params`` is a list of ``{\"name\", \"constraint\", \"value\", \"unit\"}``\nplus ``mandatory`` and ``evidence_type``, where ``constraint`` is one of ``min``, ``max``, ``equals``, ``in``,\n``between``, ``exists``. Until a candidate is approved the spec is priced at\n``benchmark_unit_rate``; that is the cost exposure the summary reports.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "classification_ref",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "spec_type",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "unit",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "required_params",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "benchmark_unit_rate",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "rate_source",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "approved_item_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_supplier_catalogs_catalog_item.id"
+            },
+            {
+              "name": "approved_candidate_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "approved_unit_rate",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "approved_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "approved_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            },
+            {
+              "name": "override_reason",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            },
+            {
+              "name": "submittal_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_submittals_submittal.id"
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "allowance_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_allowances_allowance.id"
+            },
+            {
+              "name": "derived_rules",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "client_approval",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "client_approval_ref",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": [
+            {
+              "name": "candidates",
+              "type": "one-to-many",
+              "annotation": "Mapped[list['ProductSpecCandidate']]",
+              "back_populates": "spec"
+            },
+            {
+              "name": "position_links",
+              "type": "one-to-many",
+              "annotation": "Mapped[list['ProductSpecPositionLink']]",
+              "back_populates": "spec"
+            },
+            {
+              "name": "events",
+              "type": "one-to-many",
+              "annotation": "Mapped[list['ProductSpecEvent']]",
+              "back_populates": "spec"
+            }
+          ]
+        },
+        {
+          "class_name": "ProductSpecCandidate",
+          "tablename": "oe_product_specs_candidate",
+          "docstring": "A catalogue item proposed for a spec.\n\n``compliance`` is ``{\"overall\": pass|fail|unknown, \"params\": [...]}``, computed\nfrom the item's ``spec_json`` against the spec's ``required_params``. SKU and\nname are snapshotted so the history still reads if the catalogue row goes.",
+          "columns": [
+            {
+              "name": "spec_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_product_specs_spec.id"
+            },
+            {
+              "name": "catalog_item_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_supplier_catalogs_catalog_item.id"
+            },
+            {
+              "name": "item_sku",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "item_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "unit_rate",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "compliance",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "confidence",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "added_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "decision",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "decision_reason",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            },
+            {
+              "name": "decided_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "decided_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            }
+          ],
+          "relationships": [
+            {
+              "name": "spec",
+              "type": "many-to-one",
+              "annotation": "Mapped[ProductSpec]",
+              "target_model": "ProductSpec",
+              "back_populates": "candidates"
+            },
+            {
+              "name": "evidence",
+              "type": "one-to-many",
+              "annotation": "Mapped[list['ProductSpecEvidence']]",
+              "back_populates": "candidate"
+            }
+          ]
+        },
+        {
+          "class_name": "ProductSpecEvidence",
+          "tablename": "oe_product_specs_evidence",
+          "docstring": "A document proving a candidate meets a parameter: type, reference, issuer, expiry.",
+          "columns": [
+            {
+              "name": "candidate_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_product_specs_candidate.id"
+            },
+            {
+              "name": "evidence_type",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "issuer",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "valid_until",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "attachment_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_supplier_catalogs_item_attachment.id"
+            },
+            {
+              "name": "added_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": [
+            {
+              "name": "candidate",
+              "type": "many-to-one",
+              "annotation": "Mapped[ProductSpecCandidate]",
+              "target_model": "ProductSpecCandidate",
+              "back_populates": "evidence"
+            }
+          ]
+        },
+        {
+          "class_name": "ProductSpecPositionLink",
+          "tablename": "oe_product_specs_position_link",
+          "docstring": "A BOQ position priced against a spec.",
+          "columns": [
+            {
+              "name": "spec_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_product_specs_spec.id"
+            },
+            {
+              "name": "boq_position_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_boq_position.id"
+            }
+          ],
+          "relationships": [
+            {
+              "name": "spec",
+              "type": "many-to-one",
+              "annotation": "Mapped[ProductSpec]",
+              "target_model": "ProductSpec",
+              "back_populates": "position_links"
+            }
+          ]
+        },
+        {
+          "class_name": "ProductSpecEvent",
+          "tablename": "oe_product_specs_event",
+          "docstring": "One entry in a spec's approval and supplier history.",
+          "columns": [
+            {
+              "name": "spec_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_product_specs_spec.id"
+            },
+            {
+              "name": "action",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "from_item_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "to_item_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "unit_rate",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "reason",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            },
+            {
+              "name": "actor_id",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "payload",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            }
+          ],
+          "relationships": [
+            {
+              "name": "spec",
+              "type": "many-to-one",
+              "annotation": "Mapped[ProductSpec]",
+              "target_model": "ProductSpec",
+              "back_populates": "events"
+            }
+          ]
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/specs/",
+          "handler": "list_specs",
+          "response_model": "Page[ProductSpecResponse]",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "POST",
+          "path": "/specs/",
+          "handler": "create_spec",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "ProductSpecCreate"
+        },
+        {
+          "method": "GET",
+          "path": "/specs/{spec_id}",
+          "handler": "get_spec",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "PATCH",
+          "path": "/specs/{spec_id}",
+          "handler": "update_spec",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "ProductSpecUpdate"
+        },
+        {
+          "method": "DELETE",
+          "path": "/specs/{spec_id}",
+          "handler": "delete_spec",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "POST",
+          "path": "/specs/{spec_id}/positions",
+          "handler": "link_positions",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "PositionLinkRequest"
+        },
+        {
+          "method": "DELETE",
+          "path": "/specs/{spec_id}/positions/{position_id}",
+          "handler": "unlink_position",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "POST",
+          "path": "/specs/{spec_id}/candidates",
+          "handler": "add_candidate",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "CandidateCreate"
+        },
+        {
+          "method": "POST",
+          "path": "/specs/{spec_id}/candidates/{candidate_id}/reject",
+          "handler": "reject_candidate",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "CandidateReject"
+        },
+        {
+          "method": "POST",
+          "path": "/specs/{spec_id}/approve",
+          "handler": "approve",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "ApproveRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/specs/{spec_id}/candidates/{candidate_id}/evidence",
+          "handler": "add_evidence",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "EvidenceCreate"
+        },
+        {
+          "method": "DELETE",
+          "path": "/specs/{spec_id}/candidates/{candidate_id}/evidence/{evidence_id}",
+          "handler": "remove_evidence",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "POST",
+          "path": "/specs/{spec_id}/client-approval",
+          "handler": "client_approval",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "ClientApprovalRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/specs/{spec_id}/send-for-approval",
+          "handler": "send_for_approval",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "SendForApprovalRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/specs/{spec_id}/derived",
+          "handler": "derived_lines",
+          "response_model": "DerivedLinesResponse",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "GET",
+          "path": "/settings",
+          "handler": "get_settings",
+          "response_model": "ProductSpecSettings",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "PUT",
+          "path": "/settings",
+          "handler": "save_settings",
+          "response_model": "ProductSpecSettings",
+          "request_schema": "ProductSpecSettings"
+        },
+        {
+          "method": "GET",
+          "path": "/positions/specs",
+          "handler": "specs_by_position",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "POST",
+          "path": "/specs/{spec_id}/procure",
+          "handler": "procure",
+          "response_model": "ProductSpecResponse",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "GET",
+          "path": "/specs/{spec_id}/events",
+          "handler": "list_events",
+          "response_model": "Page[SpecEventResponse]",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "GET",
+          "path": "/exposure",
+          "handler": "exposure",
+          "response_model": "ExposureResponse",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "POST",
+          "path": "/validate",
+          "handler": "validate",
+          "response_model": "None",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "GET",
+          "path": "/elements/{element_id}/derived-items",
+          "handler": "derived_items",
+          "response_model": "DerivedItemsResponse",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "GET",
+          "path": "/positions/{position_id}/elements",
+          "handler": "position_elements",
+          "response_model": "ParentElementsResponse",
+          "request_schema": "ProductSpecService"
+        },
+        {
+          "method": "GET",
+          "path": "/components/{component_id}/elements",
+          "handler": "component_elements",
+          "response_model": "ParentElementsResponse",
+          "request_schema": "ProductSpecService"
+        }
+      ],
+      "schemas": [
+        {
+          "class_name": "Page",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Platform list envelope.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[T]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "0"
+            }
+          ]
+        },
+        {
+          "class_name": "RequiredParam",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One parameter a product must meet, e.g. ``thickness min 12.5 mm``.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "constraint",
+              "type": "Constraint",
+              "default": "'equals'"
+            },
+            {
+              "name": "value",
+              "type": "Any",
+              "default": "None"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "mandatory",
+              "type": "bool",
+              "default": "True"
+            },
+            {
+              "name": "evidence_type",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "DerivedRule",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "An item the model does not draw, quantified from the parent: e.g. 2.6 screws per m2.\n\n``component_id`` reuses an assemblies component as the recipe; its description,\nunit and factor fill any field left empty here.",
+          "fields": [
+            {
+              "name": "derived_code",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "basis",
+              "type": "DerivedBasis",
+              "default": "'per_unit'"
+            },
+            {
+              "name": "factor",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "waste_pct",
+              "type": "Decimal5_2"
+            },
+            {
+              "name": "source",
+              "type": "str"
+            },
+            {
+              "name": "component_id",
+              "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ProductSpecCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "UUID"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "classification_ref",
+              "type": "str | None"
+            },
+            {
+              "name": "spec_type",
+              "type": "SpecType",
+              "default": "'performance'"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "required_params",
+              "type": "list[RequiredParam]"
+            },
+            {
+              "name": "benchmark_unit_rate",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "rate_source",
+              "type": "str | None"
+            },
+            {
+              "name": "submittal_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None"
+            },
+            {
+              "name": "position_ids",
+              "type": "list[UUID]"
+            },
+            {
+              "name": "derived_rules",
+              "type": "list[DerivedRule]"
+            }
+          ]
+        },
+        {
+          "class_name": "ProductSpecUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Partial update. Status, approval and supplier change only through their own actions.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "str | None"
+            },
+            {
+              "name": "classification_ref",
+              "type": "str | None"
+            },
+            {
+              "name": "spec_type",
+              "type": "SpecType | None",
+              "default": "None"
+            },
+            {
+              "name": "unit",
+              "type": "str | None"
+            },
+            {
+              "name": "required_params",
+              "type": "list[RequiredParam] | None",
+              "default": "None"
+            },
+            {
+              "name": "benchmark_unit_rate",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "currency",
+              "type": "str | None"
+            },
+            {
+              "name": "rate_source",
+              "type": "str | None"
+            },
+            {
+              "name": "submittal_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None"
+            },
+            {
+              "name": "derived_rules",
+              "type": "list[DerivedRule] | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "CandidateCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "catalog_item_id",
+              "type": "UUID"
+            },
+            {
+              "name": "unit_rate",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "currency",
+              "type": "str | None"
+            },
+            {
+              "name": "confidence",
+              "type": "Decimal4_3 | None"
+            }
+          ]
+        },
+        {
+          "class_name": "CandidateReject",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "reason",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "ApproveRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "candidate_id",
+              "type": "UUID"
+            },
+            {
+              "name": "override_reason",
+              "type": "str | None"
+            },
+            {
+              "name": "change_reason",
+              "type": "str | None"
+            },
+            {
+              "name": "fx_rate",
+              "type": "Decimal18_6 | None"
+            },
+            {
+              "name": "fx_source",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "SendForApprovalRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "candidate_id",
+              "type": "UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "ClientApprovalRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "reference",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "EvidenceCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "evidence_type",
+              "type": "str"
+            },
+            {
+              "name": "ref",
+              "type": "str"
+            },
+            {
+              "name": "issuer",
+              "type": "str | None"
+            },
+            {
+              "name": "valid_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "attachment_id",
+              "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "EvidenceResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "candidate_id",
+              "type": "UUID"
+            },
+            {
+              "name": "evidence_type",
+              "type": "str"
+            },
+            {
+              "name": "ref",
+              "type": "str"
+            },
+            {
+              "name": "issuer",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "valid_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "attachment_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "ProductSpecSettings",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Per-project settings, kept in the project's metadata under ``product_specs``.",
+          "fields": [
+            {
+              "name": "price_unconfirmed_at_benchmark",
+              "type": "bool",
+              "default": "True"
+            },
+            {
+              "name": "cutoff_stage",
+              "type": "Literal['concept', 'design', 'tender', 'construction', 'handover']",
+              "default": "'tender'"
+            },
+            {
+              "name": "client_approval_threshold_pct",
+              "type": "Decimal5_2"
+            },
+            {
+              "name": "public_procurement",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "DerivedLine",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "derived_code",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "unit",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "basis",
+              "type": "str",
+              "default": "'per_unit'"
+            },
+            {
+              "name": "factor",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "waste_pct",
+              "type": "str",
+              "default": "'0'"
+            },
+            {
+              "name": "source",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "component_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "quantity",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "applied",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "DerivedLinesResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "spec_id",
+              "type": "UUID"
+            },
+            {
+              "name": "parent_quantity",
+              "type": "str"
+            },
+            {
+              "name": "lines",
+              "type": "list[DerivedLine]"
+            }
+          ]
+        },
+        {
+          "class_name": "PositionLinkRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "position_ids",
+              "type": "list[UUID]"
+            }
+          ]
+        },
+        {
+          "class_name": "CandidateResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "spec_id",
+              "type": "UUID"
+            },
+            {
+              "name": "catalog_item_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "item_sku",
+              "type": "str"
+            },
+            {
+              "name": "item_name",
+              "type": "str"
+            },
+            {
+              "name": "unit_rate",
+              "type": "DecimalStr | None",
+              "default": "None"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "compliance",
+              "type": "dict[str, Any]"
+            },
+            {
+              "name": "confidence",
+              "type": "DecimalStr | None",
+              "default": "None"
+            },
+            {
+              "name": "added_by",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "decision",
+              "type": "str"
+            },
+            {
+              "name": "decision_reason",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "decided_by",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "decided_at",
+              "type": "datetime | None",
+              "default": "None"
+            },
+            {
+              "name": "evidence",
+              "type": "list[EvidenceResponse]"
+            },
+            {
+              "name": "missing_evidence",
+              "type": "list[str]"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "ProductSpecResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "project_id",
+              "type": "UUID"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "classification_ref",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "spec_type",
+              "type": "str",
+              "default": "'performance'"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "required_params",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "benchmark_unit_rate",
+              "type": "DecimalStr | None",
+              "default": "None"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "rate_source",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "approved_item_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "approved_candidate_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "approved_unit_rate",
+              "type": "DecimalStr | None",
+              "default": "None"
+            },
+            {
+              "name": "approved_by",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "approved_at",
+              "type": "datetime | None",
+              "default": "None"
+            },
+            {
+              "name": "override_reason",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "submittal_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "position_ids",
+              "type": "list[UUID]"
+            },
+            {
+              "name": "candidates",
+              "type": "list[CandidateResponse]"
+            },
+            {
+              "name": "allowance_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "derived_rules",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "client_approval",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "client_approval_ref",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            },
+            {
+              "name": "updated_at",
+              "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "SpecEventResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "action",
+              "type": "str"
+            },
+            {
+              "name": "from_item_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "to_item_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "unit_rate",
+              "type": "DecimalStr | None",
+              "default": "None"
+            },
+            {
+              "name": "reason",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "actor_id",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "payload",
+              "type": "dict[str, Any]"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "ExposureBucket",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "unconfirmed_count",
+              "type": "int"
+            },
+            {
+              "name": "unconfirmed_at_benchmark",
+              "type": "DecimalStr"
+            },
+            {
+              "name": "unpriced_count",
+              "type": "int"
+            },
+            {
+              "name": "approved_count",
+              "type": "int"
+            },
+            {
+              "name": "approved_cost",
+              "type": "DecimalStr"
+            },
+            {
+              "name": "approved_at_benchmark",
+              "type": "DecimalStr"
+            },
+            {
+              "name": "variance",
+              "type": "DecimalStr"
+            },
+            {
+              "name": "swap_variance",
+              "type": "DecimalStr"
+            },
+            {
+              "name": "allowance_held",
+              "type": "DecimalStr"
+            },
+            {
+              "name": "allowance_drawn",
+              "type": "DecimalStr"
+            }
+          ]
+        },
+        {
+          "class_name": "ExposureResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "UUID"
+            },
+            {
+              "name": "status_counts",
+              "type": "dict[str, int]"
+            },
+            {
+              "name": "by_currency",
+              "type": "list[ExposureBucket]"
+            }
+          ]
+        },
+        {
+          "class_name": "DerivedComponent",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "component_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            },
+            {
+              "name": "resource_type",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "quantity",
+              "type": "str"
+            },
+            {
+              "name": "quantity_formula",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "factor",
+              "type": "str",
+              "default": "'1'"
+            }
+          ]
+        },
+        {
+          "class_name": "DerivedPosition",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "position_id",
+              "type": "UUID"
+            },
+            {
+              "name": "ordinal",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "quantity",
+              "type": "str"
+            },
+            {
+              "name": "assembly_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "components",
+              "type": "list[DerivedComponent]"
+            },
+            {
+              "name": "spec_codes",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "DerivedItemsResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "element_id",
+              "type": "UUID"
+            },
+            {
+              "name": "positions",
+              "type": "list[DerivedPosition]"
+            }
+          ]
+        },
+        {
+          "class_name": "ParentElementsResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "element_ids",
+              "type": "list[UUID]"
+            },
+            {
+              "name": "stable_ids",
+              "type": "list[str]"
+            }
+          ]
+        }
+      ],
+      "import_dependencies": [
+        "allowances",
+        "assemblies",
+        "bim_hub",
+        "boq",
+        "estimate_basis",
+        "fx",
+        "projects",
+        "submittals",
+        "supplier_catalogs"
+      ]
+    },
+    {
       "module_id": "progress",
       "module_label": "Progress Tracking",
       "module_category": "core",
@@ -366839,6 +368498,13 @@
       "total_files": 26
     },
     {
+      "name": "product-specs",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 9
+    },
+    {
       "name": "progress",
       "ts_files": 5,
       "css_files": 0,
@@ -369063,6 +370729,17 @@
       "tendering",
       "users"
     ],
+    "product_specs": [
+      "allowances",
+      "assemblies",
+      "bim_hub",
+      "boq",
+      "estimate_basis",
+      "fx",
+      "projects",
+      "submittals",
+      "supplier_catalogs"
+    ],
     "progress": [
       "bi_dashboards",
       "bim_hub",
@@ -369726,17 +371403,17 @@
     ]
   },
   "statistics": {
-    "backend_modules": 274,
-    "modules_with_manifests": 274,
-    "total_models": 1044,
-    "total_columns": 12243,
-    "total_relationships": 266,
-    "total_routes": 5916,
-    "total_schemas": 5581,
-    "total_python_files": 4463,
-    "frontend_features": 265,
-    "frontend_ts_files": 5167,
-    "frontend_backend_mapped": 234
+    "backend_modules": 275,
+    "modules_with_manifests": 275,
+    "total_models": 1049,
+    "total_columns": 12298,
+    "total_relationships": 274,
+    "total_routes": 5941,
+    "total_schemas": 5606,
+    "total_python_files": 4475,
+    "frontend_features": 266,
+    "frontend_ts_files": 5176,
+    "frontend_backend_mapped": 235
   },
   "frontend_backend_mapping": {
     "about": null,
@@ -369925,6 +371602,7 @@
     "processes": null,
     "procurement": "procurement",
     "procurement_concept": "procurement_concept",
+    "product-specs": "product_specs",
     "progress": "progress",
     "project-catalogue": "project_catalogue",
     "project-controls": "project_controls",
