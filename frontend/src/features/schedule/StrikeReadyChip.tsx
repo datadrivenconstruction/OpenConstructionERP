@@ -3,7 +3,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Check, Hammer, X } from 'lucide-react';
-import { apiPost } from '@/shared/lib/api';
+import { apiPost, getErrorMessage } from '@/shared/lib/api';
+import { useToastStore } from '@/stores/useToastStore';
 
 export interface StrikeSuggestion {
   status: 'pending' | 'accepted' | 'dismissed';
@@ -31,11 +32,18 @@ export function StrikeReadyChip({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const addToast = useToastStore((s) => s.addToast);
   const sug = pendingStrike(metadata);
   const resolve = useMutation({
     mutationFn: (action: 'accept' | 'dismiss') =>
       apiPost(`/v1/schedule/activities/${activityId}/strike-suggestion/${action}`, {}),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['gantt'] }),
+    onError: (err) =>
+      addToast({
+        type: 'error',
+        title: t('common.error', { defaultValue: 'Error' }),
+        message: getErrorMessage(err),
+      }),
   });
   if (!sug) return null;
   const pct = Math.round((sug.confidence ?? 0) * 100);
