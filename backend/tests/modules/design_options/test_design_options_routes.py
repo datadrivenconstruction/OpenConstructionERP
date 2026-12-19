@@ -21,6 +21,7 @@ rather than from the token payload.
 from __future__ import annotations
 
 import uuid
+from urllib.parse import unquote
 
 import pytest
 from sqlalchemy import select
@@ -567,3 +568,24 @@ async def test_comparison_export_of_an_unknown_set_returns_404(session: AsyncSes
         res = await client.get(f"{API_PREFIX}/sets/{uuid.uuid4()}/comparison.xlsx")
 
     assert res.status_code == 404, res.text
+
+
+async def test_comparison_export_follows_the_requested_language(session: AsyncSession) -> None:
+    """``?locale=`` picks the workbook language, the header says which one was written."""
+    owner = await make_user(session)
+    project = await make_project(session, owner.id)
+    option_set = await make_set(session, project.id, name="Tower")
+    await session.commit()
+
+    app = build_app(session, caller_id=owner.id)
+    async with http_client(app) as client:
+        german = await client.get(f"{API_PREFIX}/sets/{option_set.id}/comparison.xlsx?locale=de")
+        fallback = await client.get(
+            f"{API_PREFIX}/sets/{option_set.id}/comparison.xlsx", headers={"Accept-Language": "xx"}
+        )
+
+    assert german.status_code == 200, german.text
+    assert german.headers["content-language"] == "de"
+    assert "Bewertung" in unquote(german.headers["content-disposition"])
+    assert fallback.headers["content-language"] == "en"
+    assert "Design Option Appraisal" in unquote(fallback.headers["content-disposition"])

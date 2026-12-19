@@ -58,12 +58,14 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.worksheet import Worksheet
 
 from app.core.csv_safety import neutralise_formula
+from app.core.document_forms_i18n import register_form_catalogue
 from app.modules.design_options.schemas import (
     DesignOptionComparisonResponse,
     DesignOptionFairnessWarning,
 )
 
 __all__ = [
+    "CATALOGUE",
     "XLSX_MEDIA_TYPE",
     "build_option_appraisal_workbook",
     "option_appraisal_filename",
@@ -97,52 +99,10 @@ _WRAP = Alignment(wrap_text=True, vertical="top")
 _LEFT = Alignment(horizontal="left", vertical="center")
 
 # ── Offline renderings of the comparison i18n keys ────────────────────────────
-# The API emits stable i18n keys; a downloaded file has no i18n runtime, so the
-# text is rendered here in honest English. Keep in step with the keys the
-# comparator emits (recommendation reasons + fairness notices). An unknown key
-# falls back to a de-camel-cased label so nothing ever leaks a raw dotted key.
-_REASON_TEXT: dict[str, str] = {
-    "designOptions.recommendation.lowestCostPerM2": "Lowest cost per m2 among the priced options.",
-    "designOptions.recommendation.lowestTotal": "Lowest grand total among the priced options.",
-    "designOptions.recommendation.onlyOption": "The only priced option in the set.",
-    "designOptions.recommendation.none": "No option could be priced, so none is recommended yet.",
-}
+CATALOGUE = register_form_catalogue("design_options")
 
-_FAIRNESS_TEXT: dict[str, str] = {
-    "designOptions.fairness.singleOption": ("Only one option in the set, so there is nothing to compare against."),
-    "designOptions.fairness.noBaseline": ("No baseline option was chosen, so the deltas are not shown."),
-    "designOptions.fairness.unpricedOptions": ("{count} option(s) are not priced yet and read as zero."),
-    "designOptions.fairness.mixedCurrencyOption": (
-        "{count} option(s) mix currencies in their own bill; each total was converted "
-        "to the comparison currency before it was summed, never blended."
-    ),
-    "designOptions.fairness.comparisonCurrencyUnavailable": (
-        "The requested comparison currency {requested} could not be applied; the figures are shown in {used}."
-    ),
-    "designOptions.fairness.missingGfa": (
-        "At least one priced option has no gross floor area, so its cost per m2 is not meaningful."
-    ),
-    "designOptions.fairness.mixedGfa": ("Options use different gross floor areas, so read the cost per m2 with care."),
-    "designOptions.fairness.validationPending": "No option has been validated yet.",
-    "designOptions.fairness.partialProgramme": (
-        "{answered} of {total} options link a schedule, so the duration column does not rank the whole set."
-    ),
-    "designOptions.fairness.partialCarbon": (
-        "{answered} of {total} options link a carbon inventory, so the carbon column does not rank the whole set."
-    ),
-}
-
-_CLASSIFICATION_LABEL: dict[str, str] = {
-    "din276": "DIN 276",
-    "masterformat": "MasterFormat",
-    "trade": "Trade",
-    "none": "Unclassified",
-}
-
-_STATUS_LABEL: dict[str, str] = {"ok": "OK", "warnings": "Warnings", "error": "Attention needed"}
 _STATUS_FILL: dict[str, PatternFill] = {"ok": _OK_FILL, "warnings": _WARN_FILL, "error": _ERROR_FILL}
 _SEVERITY_RANK: dict[str, int] = {"error": 0, "warning": 1, "info": 2}
-_SEVERITY_LABEL: dict[str, str] = {"error": "Error", "warning": "Warning", "info": "Info"}
 
 
 # ── Value helpers ─────────────────────────────────────────────────────────────
@@ -220,25 +180,27 @@ def _decamel(text: str) -> str:
     return (spaced[:1].upper() + spaced[1:]) if spaced else text
 
 
-def _render_reason(reason_key: str) -> str:
+def _render_reason(reason_key: str, lang: str) -> str:
     """Human-readable recommendation basis for the given i18n reason key."""
     if not reason_key:
         return ""
-    text = _REASON_TEXT.get(reason_key)
-    return text if text is not None else _decamel(reason_key.rsplit(".", 1)[-1])
+    tail = reason_key.rsplit(".", 1)[-1]
+    text = CATALOGUE.tr(lang, f"reason.{tail}")
+    return _decamel(tail) if text == f"reason.{tail}" else text
 
 
-def _render_fairness(warning: DesignOptionFairnessWarning) -> str:
+def _render_fairness(warning: DesignOptionFairnessWarning, lang: str) -> str:
     """Human-readable fairness notice, interpolating its context values."""
-    template = _FAIRNESS_TEXT.get(warning.key)
-    if template is None:
+    tail = warning.key.rsplit(".", 1)[-1]
+    template = CATALOGUE.tr(lang, f"fairness.{tail}")
+    if template == f"fairness.{tail}":
         # No offline template for this key (e.g. a validation-derived notice):
         # prefer the human-readable message the warning already carries before
         # falling back to a de-camel-cased slug, so the real finding is not lost.
         message = (warning.context or {}).get("message")
         if message:
             return str(message)
-        return _decamel(warning.key.rsplit(".", 1)[-1])
+        return _decamel(tail)
     try:
         return template.format(**(warning.context or {}))
     except (KeyError, IndexError, ValueError):
@@ -265,7 +227,10 @@ def _autosize(ws: Worksheet, *, min_row: int = 1) -> None:
 # ── Sheet 1: option appraisal matrix + recommendation + fairness ──────────────
 
 
-def _write_matrix_sheet(ws: Worksheet, comparison: DesignOptionComparisonResponse, now: datetime) -> None:
+def _write_matrix_sheet(ws: Worksheet, comparison: DesignOptionComparisonResponse, now: datetime, lang: str) -> None:
+    def tr(key: str, **params: Any) -> str:
+        return CATALOGUE.tr(lang, key, **params)
+
     options = list(comparison.options)
     ccy = (comparison.comparison_currency or "").strip()
     money_suffix = f" ({ccy})" if ccy else ""
@@ -277,37 +242,34 @@ def _write_matrix_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespons
     baseline_name = names.get(baseline_id, "-") if baseline_id is not None else "-"
 
     ws.cell(
-        row=1, column=1, value=neutralise_formula(f"Design Option Appraisal - {comparison.set_name or ''}")
+        row=1, column=1, value=neutralise_formula(tr("title_appraisal", name=comparison.set_name or ""))
     ).font = _TITLE_FONT
-    meta = (
-        f"Comparison currency: {ccy or '-'}    Baseline: {baseline_name or '-'}    "
-        f"Options: {len(options)}    Generated: {_fmt_dt(now)}"
-    )
+    meta = tr("meta_matrix", ccy=ccy or "-", baseline=baseline_name or "-", count=len(options), generated=_fmt_dt(now))
     ws.cell(row=2, column=1, value=neutralise_formula(meta)).font = _META_FONT
 
     row = 4
-    _section_heading(ws, row, "Options", span)
+    _section_heading(ws, row, tr("section_options"), span)
     row += 1
 
     headers = [
-        "#",
-        "Option",
-        f"Direct cost{money_suffix}",
-        f"Markups{money_suffix}",
-        f"Grand total{money_suffix}",
-        f"Delta vs baseline{money_suffix}",
-        "Delta %",
-        f"Cost per m2{money_suffix}",
-        "GFA (m2)",
-        "Duration (days)",
-        "Finish",
-        "Delta days vs baseline",
-        "Embodied carbon A1-A5 (kgCO2e)",
-        "Carbon per m2 (kgCO2e/m2)",
-        "Elements",
-        "Positions",
-        "Validation",
-        "Note",
+        tr("h_no"),
+        tr("h_option"),
+        f"{tr('h_direct')}{money_suffix}",
+        f"{tr('h_markups')}{money_suffix}",
+        f"{tr('h_total')}{money_suffix}",
+        f"{tr('h_delta')}{money_suffix}",
+        tr("h_delta_pct"),
+        f"{tr('h_cost_m2')}{money_suffix}",
+        tr("h_gfa"),
+        tr("h_duration"),
+        tr("h_finish"),
+        tr("h_delta_days"),
+        tr("h_carbon"),
+        tr("h_carbon_m2"),
+        tr("h_elements"),
+        tr("h_positions"),
+        tr("h_validation"),
+        tr("h_note"),
     ]
     for idx, label in enumerate(headers, start=1):
         _header_cell(ws, row, idx, label)
@@ -317,14 +279,14 @@ def _write_matrix_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespons
         is_baseline = baseline_id is not None and col.option_id == baseline_id
         roles: list[str] = []
         if is_baseline:
-            roles.append("Baseline")
+            roles.append(tr("role_baseline"))
         if recommended_id is not None and col.option_id == recommended_id:
-            roles.append("Recommended")
+            roles.append(tr("role_recommended"))
         # Says where the option's money came from. A linked bill is shared with
         # whatever else in the project uses it, which a reader of the appraisal
         # should know before treating the figure as this module's own.
         if (col.boq_source or "") == "linked":
-            roles.append("Linked estimate")
+            roles.append(tr("role_linked"))
 
         ws.cell(row=row, column=1, value=line_no).number_format = _COUNT_FORMAT
         name_cell = _text_cell(ws, row, 2, col.name or "")
@@ -351,7 +313,7 @@ def _write_matrix_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespons
             _num_cell(ws, row, 14, col.carbon_per_m2, _MONEY_FORMAT)
         ws.cell(row=row, column=15, value=int(col.element_count or 0)).number_format = _COUNT_FORMAT
         ws.cell(row=row, column=16, value=int(col.position_count or 0)).number_format = _COUNT_FORMAT
-        _text_cell(ws, row, 17, col.validation_status or "pending")
+        _text_cell(ws, row, 17, CATALOGUE.label("status", col.validation_status or "pending", lang))
         _text_cell(ws, row, 18, ", ".join(roles))
 
         if is_baseline:
@@ -360,22 +322,22 @@ def _write_matrix_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespons
         row += 1
 
     if not options:
-        _text_cell(ws, row, 1, "No options in this set yet.")
+        _text_cell(ws, row, 1, tr("no_options"))
         row += 1
 
     # ── Recommendation ────────────────────────────────────────────────────────
     row += 1
-    _section_heading(ws, row, "Recommendation", span)
+    _section_heading(ws, row, tr("section_recommendation"), span)
     row += 1
-    recommended_name = names.get(recommended_id, str(recommended_id)) if recommended_id is not None else "None"
-    _text_cell(ws, row, 1, "Recommended option").font = _BOLD_FONT
+    recommended_name = names.get(recommended_id, str(recommended_id)) if recommended_id is not None else tr("none")
+    _text_cell(ws, row, 1, tr("recommended_option")).font = _BOLD_FONT
     _text_cell(ws, row, 2, recommended_name)
     row += 1
-    _text_cell(ws, row, 1, "Confidence (0-1)").font = _BOLD_FONT
+    _text_cell(ws, row, 1, tr("confidence")).font = _BOLD_FONT
     _num_cell(ws, row, 2, comparison.recommendation.confidence, _RATIO_FORMAT)
     row += 1
-    _text_cell(ws, row, 1, "Basis").font = _BOLD_FONT
-    basis_cell = _text_cell(ws, row, 2, _render_reason(comparison.recommendation.reason_key))
+    _text_cell(ws, row, 1, tr("basis")).font = _BOLD_FONT
+    basis_cell = _text_cell(ws, row, 2, _render_reason(comparison.recommendation.reason_key, lang))
     basis_cell.alignment = _WRAP
     row += 2
 
@@ -385,7 +347,7 @@ def _write_matrix_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespons
     heading = ws.cell(
         row=row,
         column=1,
-        value=neutralise_formula(f"Fairness check: {_STATUS_LABEL.get(status, status)}"),
+        value=neutralise_formula(tr("fairness_heading", status=CATALOGUE.label("status", status, lang))),
     )
     heading.font = _SECTION_FONT
     status_fill = _STATUS_FILL.get(status, _SECTION_FILL)
@@ -393,20 +355,20 @@ def _write_matrix_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespons
         ws.cell(row=row, column=c).fill = status_fill
     row += 1
 
-    _header_cell(ws, row, 1, "Severity")
-    _header_cell(ws, row, 2, "Check")
+    _header_cell(ws, row, 1, tr("h_severity"))
+    _header_cell(ws, row, 2, tr("h_check"))
     row += 1
 
     ordered = sorted(fairness.warnings, key=lambda w: _SEVERITY_RANK.get(w.severity, 3))
     if ordered:
         for warning in ordered:
-            _text_cell(ws, row, 1, _SEVERITY_LABEL.get(warning.severity, warning.severity or "info"))
-            note_cell = _text_cell(ws, row, 2, _render_fairness(warning))
+            _text_cell(ws, row, 1, CATALOGUE.label("severity", warning.severity or "info", lang))
+            note_cell = _text_cell(ws, row, 2, _render_fairness(warning, lang))
             note_cell.alignment = _WRAP
             row += 1
     else:
-        _text_cell(ws, row, 1, "OK")
-        _text_cell(ws, row, 2, "No fairness concerns were raised.")
+        _text_cell(ws, row, 1, tr("fairness_ok"))
+        _text_cell(ws, row, 2, tr("fairness_none"))
         row += 1
 
     _autosize(ws, min_row=4)
@@ -417,7 +379,10 @@ def _write_matrix_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespons
 # ── Sheet 2: by-trade cost breakdown ──────────────────────────────────────────
 
 
-def _write_by_trade_sheet(ws: Worksheet, comparison: DesignOptionComparisonResponse, now: datetime) -> None:
+def _write_by_trade_sheet(ws: Worksheet, comparison: DesignOptionComparisonResponse, now: datetime, lang: str) -> None:
+    def tr(key: str, **params: Any) -> str:
+        return CATALOGUE.tr(lang, key, **params)
+
     options = list(comparison.options)
     ccy = (comparison.comparison_currency or "").strip()
     money_suffix = f" ({ccy})" if ccy else ""
@@ -429,16 +394,16 @@ def _write_by_trade_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespo
     ws.cell(
         row=1,
         column=1,
-        value=neutralise_formula(f"Cost by trade - {comparison.set_name or ''}"),
+        value=neutralise_formula(tr("title_trade", name=comparison.set_name or "")),
     ).font = _TITLE_FONT
-    meta = f"Comparison currency: {ccy or '-'}    Trades: {len(comparison.by_trade)}    Generated: {_fmt_dt(now)}"
+    meta = tr("meta_trade", ccy=ccy or "-", count=len(comparison.by_trade), generated=_fmt_dt(now))
     ws.cell(row=2, column=1, value=neutralise_formula(meta)).font = _META_FONT
 
     row = 4
-    _section_heading(ws, row, "Cost by trade (one column per option)", max(span, 1))
+    _section_heading(ws, row, tr("section_trade"), max(span, 1))
     row += 1
 
-    headers = ["#", "Trade", "Classification", "Baseline qty", "Baseline unit"]
+    headers = [tr("h_no"), tr("h_trade"), tr("h_classification"), tr("h_base_qty"), tr("h_base_unit")]
     for idx, label in enumerate(headers, start=1):
         _header_cell(ws, row, idx, label)
     for offset, col in enumerate(options):
@@ -456,9 +421,9 @@ def _write_by_trade_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespo
                 "",
             )
             ws.cell(row=row, column=1, value=line_no).number_format = _COUNT_FORMAT
-            label_cell = _text_cell(ws, row, 2, trade.label or trade.key or "Unclassified")
+            label_cell = _text_cell(ws, row, 2, trade.label or trade.key or tr("unclassified"))
             label_cell.alignment = _WRAP
-            _text_cell(ws, row, 3, _CLASSIFICATION_LABEL.get(trade.classification_system, trade.classification_system))
+            _text_cell(ws, row, 3, CATALOGUE.label("classification", trade.classification_system, lang))
             _num_cell(ws, row, 4, trade.baseline_quantity, _QTY_FORMAT)
             _text_cell(ws, row, 5, baseline_unit)
             for offset, col in enumerate(options):
@@ -470,7 +435,7 @@ def _write_by_trade_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespo
             row += 1
 
         # TOTAL row: summing an option's column returns that option's direct cost.
-        total_label = ws.cell(row=row, column=1, value="TOTAL")
+        total_label = ws.cell(row=row, column=1, value=tr("total"))
         total_label.font = _BOLD_FONT
         for c in range(1, front_cols + 1):
             ws.cell(row=row, column=c).fill = _TOTAL_FILL
@@ -481,7 +446,7 @@ def _write_by_trade_sheet(ws: Worksheet, comparison: DesignOptionComparisonRespo
             cell.fill = _TOTAL_FILL
         row += 1
     else:
-        _text_cell(ws, row, 1, "No priced positions in any option yet.")
+        _text_cell(ws, row, 1, tr("no_trade_rows"))
         row += 1
 
     _autosize(ws, min_row=4)
@@ -496,6 +461,7 @@ def build_option_appraisal_workbook(
     comparison: DesignOptionComparisonResponse,
     *,
     generated_at: datetime | None = None,
+    locale: str | None = None,
 ) -> bytes:
     """Build the option-appraisal .xlsx for a computed comparison.
 
@@ -505,25 +471,27 @@ def build_option_appraisal_workbook(
             decimal string).
         generated_at: Optional generated-on stamp; defaults to now (UTC). Pass a
             fixed value for deterministic snapshot tests.
+        locale: Document language; unsupported or ``None`` prints English.
 
     Returns:
         The workbook as .xlsx bytes.
     """
     now = generated_at or datetime.now(UTC)
+    lang = CATALOGUE.normalize(locale)
 
     wb = Workbook()
     matrix = wb.active
     if matrix is not None:
-        matrix.title = "Option Appraisal"
-    _write_matrix_sheet(wb["Option Appraisal"], comparison, now)
-    _write_by_trade_sheet(wb.create_sheet("By Trade"), comparison, now)
+        matrix.title = CATALOGUE.tr(lang, "sheet_appraisal")
+    _write_matrix_sheet(wb[CATALOGUE.tr(lang, "sheet_appraisal")], comparison, now, lang)
+    _write_by_trade_sheet(wb.create_sheet(CATALOGUE.tr(lang, "sheet_trade")), comparison, now, lang)
 
     # Stamp authorship into docProps so a downloaded appraisal carries its origin
     # even when the UI strings are localised away (mirrors the BOQ / COBie export).
     try:
         wb.properties.creator = "OpenConstructionERP · DataDrivenConstruction"
         wb.properties.lastModifiedBy = "OpenConstructionERP"
-        wb.properties.title = f"Design Option Appraisal - {comparison.set_name or ''}"
+        wb.properties.title = CATALOGUE.tr(lang, "title_appraisal", name=comparison.set_name or "")
         wb.properties.description = "Generated by OpenConstructionERP (https://openconstructionerp.com)"
     except Exception:  # noqa: BLE001 - best-effort metadata stamp
         pass
@@ -533,7 +501,7 @@ def build_option_appraisal_workbook(
     return buffer.getvalue()
 
 
-def option_appraisal_filename(set_name: str) -> str:
+def option_appraisal_filename(set_name: str, locale: str | None = None) -> str:
     """Build a safe download filename for a set's appraisal workbook.
 
     Control characters (including CR / LF, which would let a crafted set name
@@ -543,5 +511,5 @@ def option_appraisal_filename(set_name: str) -> str:
     """
     base = "".join(ch for ch in (set_name or "") if ch.isprintable()).strip()
     base = base.replace("/", "-").replace("\\", "-")
-    base = base or "appraisal"
-    return f"Design Option Appraisal - {base}.xlsx"
+    base = base or CATALOGUE.tr(locale, "file_fallback")
+    return f"{CATALOGUE.tr(locale, 'file_prefix')} - {base}.xlsx"

@@ -20,10 +20,11 @@ import logging
 import os
 import tempfile
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from app.core.document_forms_i18n import register_form_catalogue
 from app.core.pdf_branding import branded_doc_metadata, branded_letterhead
 from app.core.pdf_fonts import (
     BODY_FONT,
@@ -208,10 +209,14 @@ def _reports_dir() -> str:
     return base
 
 
+CATALOGUE = register_form_catalogue("bi_report")
+
+
 def build_csv_report(
     *,
     report_name: str,
     rows: list[dict[str, Any]],
+    locale: str | None = None,
 ) -> tuple[str, int]:
     """Write CSV → return ``(path, byte_size)``."""
     if not rows:
@@ -221,7 +226,7 @@ def build_csv_report(
             _safe_filename(report_name, "csv"),
         )
         with open(path, "w", encoding="utf-8", newline="") as fh:
-            fh.write("(no rows)\n")
+            fh.write(CATALOGUE.tr(locale, "no_rows") + "\n")
         return path, os.path.getsize(path)
 
     path = os.path.join(
@@ -242,6 +247,7 @@ def build_pdf_report(
     report_name: str,
     rows: list[dict[str, Any]],
     description: str | None = None,
+    locale: str | None = None,
 ) -> tuple[str, int]:
     """Render rows to a PDF table using reportlab. Returns ``(path, bytes)``.
 
@@ -299,14 +305,18 @@ def build_pdf_report(
         story.append(Paragraph(description, styles["BodyText"]))
     story.append(
         Paragraph(
-            f"Generated {datetime.utcnow().isoformat(timespec='seconds')} UTC",
+            CATALOGUE.tr(
+                locale,
+                "generated",
+                timestamp=datetime.now(UTC).strftime(CATALOGUE.tr(locale, "datetime_format")),
+            ),
             styles["BodyText"],
         ),
     )
     story.append(Spacer(1, 0.5 * cm))
 
     if not rows:
-        story.append(Paragraph("(no data)", styles["BodyText"]))
+        story.append(Paragraph(CATALOGUE.tr(locale, "no_data"), styles["BodyText"]))
         doc.build(story)
         return path, os.path.getsize(path)
 
@@ -416,6 +426,7 @@ def build_xlsx_report(
     *,
     report_name: str,
     rows: list[dict[str, Any]],
+    locale: str | None = None,
 ) -> tuple[str, int]:
     """Render rows to an XLSX using openpyxl. Returns ``(path, bytes)``.
 
@@ -425,7 +436,7 @@ def build_xlsx_report(
         from openpyxl import Workbook  # type: ignore
     except ImportError:
         # Gracefully fall back to CSV with .xlsx renamed
-        return build_csv_report(report_name=report_name, rows=rows)
+        return build_csv_report(report_name=report_name, rows=rows, locale=locale)
 
     path = os.path.join(
         _reports_dir(),
@@ -438,7 +449,7 @@ def build_xlsx_report(
         for line in _report_table(rows):
             ws.append(line)
     else:
-        ws.append(["(no rows)"])
+        ws.append([CATALOGUE.tr(locale, "no_rows")])
     wb.save(path)
     return path, os.path.getsize(path)
 
@@ -512,6 +523,7 @@ def build_report(
     report_name: str,
     rows: list[dict[str, Any]],
     description: str | None = None,
+    locale: str | None = None,
 ) -> tuple[str, int]:
     """Dispatch on ``output_format`` (``pdf`` / ``xlsx`` / ``csv``)."""
     fmt = (output_format or "pdf").lower()
@@ -520,16 +532,17 @@ def build_report(
             report_name=report_name,
             rows=rows,
             description=description,
+            locale=locale,
         )
     if fmt == "xlsx":
-        return build_xlsx_report(report_name=report_name, rows=rows)
+        return build_xlsx_report(report_name=report_name, rows=rows, locale=locale)
     if fmt == "csv":
-        return build_csv_report(report_name=report_name, rows=rows)
+        return build_csv_report(report_name=report_name, rows=rows, locale=locale)
     # Unknown - default to CSV, which is the format that survives being
     # opened by anything. It is not the machine's copy of the run: that is
     # ``ReportRunResponse.rows``, returned alongside this file with the row
     # keys and the raw values untouched.
-    return build_csv_report(report_name=report_name, rows=rows)
+    return build_csv_report(report_name=report_name, rows=rows, locale=locale)
 
 
 # ── Chart export (CSV + SVG) ────────────────────────────────────────────

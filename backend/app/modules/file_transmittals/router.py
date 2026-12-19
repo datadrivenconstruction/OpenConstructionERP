@@ -24,8 +24,9 @@ from __future__ import annotations
 
 import logging
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,7 +42,7 @@ from app.modules.file_transmittals.schemas import (
     TransmittalRecipientResponse,
     TransmittalResponse,
 )
-from app.modules.file_transmittals.service import TransmittalService
+from app.modules.file_transmittals.service import COVER_CATALOGUE, TransmittalService
 
 logger = logging.getLogger(__name__)
 
@@ -197,6 +198,11 @@ async def send_transmittal(
     transmittal_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
+    locale: Annotated[
+        str | None,
+        Query(max_length=10, description="Language of the cover sheet (e.g. 'de'). Overrides Accept-Language."),
+    ] = None,
+    accept_language: Annotated[str | None, Header(alias="accept-language")] = None,
     service: TransmittalService = Depends(_get_service),
 ) -> TransmittalResponse:
     """Flip draft → sent, mint ack tokens, generate cover sheet.
@@ -207,7 +213,7 @@ async def send_transmittal(
     """
     transmittal = await service.get(transmittal_id)
     await _require_project_access(session, transmittal.project_id, user_id)
-    transmittal = await service.send(transmittal_id)
+    transmittal = await service.send(transmittal_id, COVER_CATALOGUE.resolve(locale, accept_language))
     return _to_response(transmittal, mask_tokens=False)
 
 
@@ -323,12 +329,17 @@ async def download_cover(
     transmittal_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
+    locale: Annotated[
+        str | None,
+        Query(max_length=10, description="Language of the cover sheet (e.g. 'de'). Overrides Accept-Language."),
+    ] = None,
+    accept_language: Annotated[str | None, Header(alias="accept-language")] = None,
     service: TransmittalService = Depends(_get_service),
 ) -> Response:
     """Return the cover sheet bytes (PDF or TXT depending on availability)."""
     transmittal = await service.get(transmittal_id)
     await _require_project_access(session, transmittal.project_id, user_id)
-    data, media_type = await service.read_cover(transmittal_id)
+    data, media_type = await service.read_cover(transmittal_id, COVER_CATALOGUE.resolve(locale, accept_language))
     ext = "pdf" if media_type == "application/pdf" else "txt"
     safe_number = "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in (transmittal.number or "transmittal"))
     filename = f"transmittal_{safe_number}.{ext}"

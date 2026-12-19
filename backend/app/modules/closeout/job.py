@@ -54,7 +54,7 @@ async def closeout_build_handler(job_run: JobRun, payload: dict[str, Any]) -> di
             return {"error": "package not found"}
 
         await update_progress(job_run.id, percent=50, message="Rendering COBie / reports")
-        zip_bytes, summary = await service._build_zip_blob(package)
+        zip_bytes, summary = await service._build_zip_blob(package, payload.get("locale"))
 
         await update_progress(job_run.id, percent=90, message="Writing package to storage")
         key = _package_key(package.project_id, package.id)
