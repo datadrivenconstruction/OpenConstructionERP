@@ -236,8 +236,8 @@ class ActivityDependency(BaseModel):
 
     activity_id: UUID
     type: str = Field(default="FS", pattern=r"^(FS|SS|FF|SF)$")
-    # Negative lag allowed (lead time); bound both sides at int32.
-    lag_days: int = Field(default=0, ge=-_INT32_MAX, le=_INT32_MAX)
+    # Negative lag allowed (lead time); bounded so the CPM pass can still date it.
+    lag_days: int = Field(default=0, ge=-_MAX_SCHEDULE_DAYS, le=_MAX_SCHEDULE_DAYS)
 
 
 class ActivityResource(BaseModel):
@@ -1137,8 +1137,8 @@ class RelationshipCreate(BaseModel):
     predecessor_id: UUID
     successor_id: UUID
     relationship_type: str = Field(default="FS", pattern=r"^(FS|FF|SS|SF)$")
-    # Negative lag allowed (lead time); bound both sides at int32.
-    lag_days: int = Field(default=0, ge=-_INT32_MAX, le=_INT32_MAX)
+    # Negative lag allowed (lead time); bounded so the CPM pass can still date it.
+    lag_days: int = Field(default=0, ge=-_MAX_SCHEDULE_DAYS, le=_MAX_SCHEDULE_DAYS)
 
 
 class RelationshipUpdate(BaseModel):
@@ -1153,8 +1153,8 @@ class RelationshipUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
 
     relationship_type: Literal["FS", "FF", "SS", "SF"] | None = None
-    # Negative lag allowed (lead time); bound both sides at int32.
-    lag_days: int | None = Field(default=None, ge=-_INT32_MAX, le=_INT32_MAX)
+    # Negative lag allowed (lead time); bounded so the CPM pass can still date it.
+    lag_days: int | None = Field(default=None, ge=-_MAX_SCHEDULE_DAYS, le=_MAX_SCHEDULE_DAYS)
 
 
 class RelationshipResponse(BaseModel):
