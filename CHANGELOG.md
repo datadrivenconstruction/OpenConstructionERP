@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Product specifications: price a bill line on a neutral spec, compare candidate products parameter by parameter, and approve an equivalent product later with a reason, evidence, client sign-off and a full swap history; exposure is shown per currency and checked by validation rules.
+
 ### Changed
 
 - The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.
