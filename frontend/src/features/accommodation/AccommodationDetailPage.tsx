@@ -1059,6 +1059,13 @@ function BookingsTab({ data }: { data: AccommodationDetail }) {
           onClick={() => setPickerRoom(data.rooms[0] ?? null)}
           disabledReason={write.reason}
           disabled={data.rooms.length === 0}
+          title={
+            data.rooms.length === 0
+              ? t('accommodation.booking.actions.new_no_rooms', {
+                  defaultValue: 'Add a room first to create a booking',
+                })
+              : undefined
+          }
           data-testid="bookings-new-button"
         >
           <Plus size={14} className="mr-1.5" aria-hidden="true" />
@@ -1443,6 +1450,13 @@ function BookingActionMenu({
         })}
         onClick={() => !disabled && setOpen((v) => !v)}
         disabled={disabled}
+        title={
+          disabled
+            ? t('accommodation.bookings.row_menu_closed', {
+                defaultValue: 'No further actions: this booking is closed',
+              })
+            : undefined
+        }
         data-testid={`booking-actions-${booking.id}`}
         className={clsx(
           'inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-md border border-transparent transition focus:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue',

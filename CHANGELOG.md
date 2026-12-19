@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Disabled controls now say why: closed booking actions, new booking without rooms, clash models without elements, smart view save with rule errors, and the DWG intersection snap.
+
 ## [21.0.0] - 2026-12-18
 
 Drawings, bills and offers now share one assistant that knows which page you are on, takeoff reads more from a sheet by itself, and a customer offer goes from the priced bill to an issued document without leaving the app.
