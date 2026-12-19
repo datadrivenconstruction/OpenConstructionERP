@@ -3203,6 +3203,8 @@
     "award_package_no_boq": "Walang naka-link na BOQ ang package kung saan maisusulat pabalik ang mga presyo",
     "award_package_status": "Hindi maaaring i-award ang package na nasa status na {status}",
     "award_bid_status": "Hindi maaaring i-award ang bid na nasa status na {status}",
-    "upload_lost": "Nawala ang na-upload. Pakipadala muli ang file."
+    "upload_lost": "Nawala ang na-upload. Pakipadala muli ang file.",
+    "bid_status_fixed_after_award": "Ang status ng tender package na ito ay {status}, kaya hindi na mababago ang status ng nanalong bid.",
+    "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad."
   }
 }

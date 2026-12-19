@@ -3187,6 +3187,8 @@
     "award_package_no_boq": "パッケージに価格を書き戻す紐付き数量内訳書（BOQ）がありません",
     "award_package_status": "ステータスが {status} のパッケージは発注できません",
     "award_bid_status": "ステータスが {status} の入札は落札できません",
-    "upload_lost": "アップロードしたファイルが失われました。ファイルを再度送信してください。"
+    "upload_lost": "アップロードしたファイルが失われました。ファイルを再度送信してください。",
+    "bid_status_fixed_after_award": "この入札パッケージの状態は {status} のため、落札した入札の状態はこれ以上変更できません。",
+    "bid_has_no_price": "この入札には価格がないため、落札できません。"
   }
 }

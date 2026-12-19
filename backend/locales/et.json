@@ -3193,6 +3193,8 @@
     "award_package_no_boq": "Paketil puudub seotud koguste nimekiri, kuhu hinnad tagasi kirjutada",
     "award_package_status": "Staatuses {status} paketti ei saa välja anda",
     "award_bid_status": "Staatuses {status} pakkumust ei saa välja anda",
-    "upload_lost": "Üleslaadimine kadus. Palun saatke fail uuesti."
+    "upload_lost": "Üleslaadimine kadus. Palun saatke fail uuesti.",
+    "bid_status_fixed_after_award": "Selle hankepaketi olek on {status}, seega võidupakkumise olekut ei saa enam muuta.",
+    "bid_has_no_price": "Selles pakkumises ei ole hinda ja seda ei saa välja valida."
   }
 }

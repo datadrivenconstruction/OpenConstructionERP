@@ -3210,6 +3210,8 @@
     "award_package_no_boq": "The package has no linked BOQ to write the prices back to",
     "award_package_status": "A package in status {status} cannot be awarded",
     "award_bid_status": "A bid in status {status} cannot be awarded",
-    "upload_lost": "The upload was lost. Please send the file again."
+    "upload_lost": "The upload was lost. Please send the file again.",
+    "bid_status_fixed_after_award": "This tender package is {status}, so the status of its winning bid can no longer be changed.",
+    "bid_has_no_price": "This bid carries no price and cannot be awarded."
   }
 }

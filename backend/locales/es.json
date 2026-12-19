@@ -3173,6 +3173,8 @@
     "award_package_no_boq": "El paquete no tiene un presupuesto (BOQ) vinculado en el que escribir los precios",
     "award_package_status": "No se puede adjudicar un paquete en estado {status}",
     "award_bid_status": "No se puede adjudicar una oferta en estado {status}",
-    "upload_lost": "Se perdió la carga. Vuelva a enviar el archivo."
+    "upload_lost": "Se perdió la carga. Vuelva a enviar el archivo.",
+    "bid_status_fixed_after_award": "Este paquete de licitación está en estado {status}; el estado de la oferta ganadora ya no puede cambiarse.",
+    "bid_has_no_price": "Esta oferta no incluye ningún precio y no puede adjudicarse."
   }
 }

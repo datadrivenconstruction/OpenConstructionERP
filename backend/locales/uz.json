@@ -3191,6 +3191,8 @@
     "award_package_no_boq": "Paketga narxlarni qaytarib yozish uchun bog'langan BOQ yo'q",
     "award_package_status": "{status} holatidagi paketni berib bo'lmaydi",
     "award_bid_status": "{status} holatidagi taklifni berib bo'lmaydi",
-    "upload_lost": "Yuklangan fayl yo'qolgan. Iltimos, faylni qayta yuboring."
+    "upload_lost": "Yuklangan fayl yo'qolgan. Iltimos, faylni qayta yuboring.",
+    "bid_status_fixed_after_award": "Bu tender paketining holati {status}, shuning uchun g'olib taklifning holatini endi o'zgartirib bo'lmaydi.",
+    "bid_has_no_price": "Bu taklifda narx yo'q va uni g'olib deb belgilab bo'lmaydi."
   }
 }

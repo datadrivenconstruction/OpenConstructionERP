@@ -3192,6 +3192,8 @@
     "award_package_no_boq": "Pakken har ingen tilknyttet mengdebeskrivelse (BOQ) å skrive prisene tilbake til",
     "award_package_status": "En pakke med status {status} kan ikke tildeles",
     "award_bid_status": "Et tilbud med status {status} kan ikke tildeles",
-    "upload_lost": "Opplastingen gikk tapt. Send filen på nytt."
+    "upload_lost": "Opplastingen gikk tapt. Send filen på nytt.",
+    "bid_status_fixed_after_award": "Denne anbudspakken har status {status}, så statusen til det vinnende tilbudet kan ikke lenger endres.",
+    "bid_has_no_price": "Dette tilbudet inneholder ingen pris og kan ikke tildeles."
   }
 }

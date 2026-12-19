@@ -3192,6 +3192,8 @@
     "award_package_no_boq": "Pakken har ingen tilknyttet mængdefortegnelse at skrive priserne tilbage til",
     "award_package_status": "En pakke med status {status} kan ikke tildeles",
     "award_bid_status": "Et tilbud med status {status} kan ikke tildeles",
-    "upload_lost": "Uploadet gik tabt. Send venligst filen igen."
+    "upload_lost": "Uploadet gik tabt. Send venligst filen igen.",
+    "bid_status_fixed_after_award": "Denne udbudspakke har status {status}, så status for det vindende tilbud kan ikke længere ændres.",
+    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles."
   }
 }

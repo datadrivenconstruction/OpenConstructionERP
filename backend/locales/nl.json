@@ -3166,6 +3166,8 @@
     "award_package_no_boq": "Het pakket heeft geen gekoppelde hoeveelheidsstaat om de prijzen naar terug te schrijven",
     "award_package_status": "Een pakket met status {status} kan niet worden gegund",
     "award_bid_status": "Een inschrijving met status {status} kan niet worden gegund",
-    "upload_lost": "De upload is verloren gegaan. Stuur het bestand opnieuw."
+    "upload_lost": "De upload is verloren gegaan. Stuur het bestand opnieuw.",
+    "bid_status_fixed_after_award": "Dit aanbestedingspakket heeft de status {status}; de status van het winnende bod kan niet meer worden gewijzigd.",
+    "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund."
   }
 }

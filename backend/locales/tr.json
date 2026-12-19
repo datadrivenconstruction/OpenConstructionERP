@@ -3153,6 +3153,8 @@
     "award_package_no_boq": "Paketin fiyatların geri yazılacağı bağlı bir metraj cetveli (BOQ) yok",
     "award_package_status": "{status} durumundaki bir paket ihale edilemez",
     "award_bid_status": "{status} durumundaki bir teklif kabul edilemez",
-    "upload_lost": "Yüklenen dosya kayboldu. Lütfen dosyayı yeniden gönderin."
+    "upload_lost": "Yüklenen dosya kayboldu. Lütfen dosyayı yeniden gönderin.",
+    "bid_status_fixed_after_award": "Bu ihale paketinin durumu {status}; kazanan teklifin durumu artık değiştirilemez.",
+    "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez."
   }
 }

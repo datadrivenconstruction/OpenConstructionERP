@@ -3192,6 +3192,8 @@
     "award_package_no_boq": "Pachetul nu are un BOQ asociat în care să fie scrise înapoi prețurile",
     "award_package_status": "Un pachet cu statusul {status} nu poate fi atribuit",
     "award_bid_status": "O ofertă cu statusul {status} nu poate fi atribuită",
-    "upload_lost": "Încărcarea s-a pierdut. Trimiteți din nou fișierul."
+    "upload_lost": "Încărcarea s-a pierdut. Trimiteți din nou fișierul.",
+    "bid_status_fixed_after_award": "Acest pachet de licitație are starea {status}, deci starea ofertei câștigătoare nu mai poate fi modificată.",
+    "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită."
   }
 }

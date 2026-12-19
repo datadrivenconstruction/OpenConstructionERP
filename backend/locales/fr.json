@@ -3168,6 +3168,8 @@
     "award_package_no_boq": "Le lot n'a pas de BOQ lié dans lequel reporter les prix",
     "award_package_status": "Un lot au statut {status} ne peut pas être attribué",
     "award_bid_status": "Une offre au statut {status} ne peut pas être attribuée",
-    "upload_lost": "Le fichier téléversé a été perdu. Veuillez le renvoyer."
+    "upload_lost": "Le fichier téléversé a été perdu. Veuillez le renvoyer.",
+    "bid_status_fixed_after_award": "Ce lot d'appel d'offres est au statut {status} ; le statut de l'offre retenue ne peut plus être modifié.",
+    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée."
   }
 }

@@ -3168,6 +3168,8 @@
     "award_package_no_boq": "Das Paket hat kein verknüpftes LV, in das die Preise zurückgeschrieben werden können",
     "award_package_status": "Ein Paket im Status {status} kann nicht vergeben werden",
     "award_bid_status": "Ein Angebot im Status {status} kann nicht beauftragt werden",
-    "upload_lost": "Der Upload ist verloren gegangen. Bitte senden Sie die Datei erneut."
+    "upload_lost": "Der Upload ist verloren gegangen. Bitte senden Sie die Datei erneut.",
+    "bid_status_fixed_after_award": "Dieses Ausschreibungspaket hat den Status {status}; der Status des Zuschlagsangebots kann nicht mehr geändert werden.",
+    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden."
   }
 }

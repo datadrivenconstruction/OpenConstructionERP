@@ -3186,6 +3186,8 @@
     "award_package_no_boq": "该标段未关联工程量清单（BOQ），无法回写价格",
     "award_package_status": "状态为 {status} 的标段无法授标",
     "award_bid_status": "状态为 {status} 的投标无法授标",
-    "upload_lost": "上传的文件已丢失，请重新发送文件。"
+    "upload_lost": "上传的文件已丢失，请重新发送文件。",
+    "bid_status_fixed_after_award": "此招标包的状态为 {status}，因此中标报价的状态不能再更改。",
+    "bid_has_no_price": "此报价没有价格，无法授标。"
   }
 }

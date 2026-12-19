@@ -3171,6 +3171,8 @@
     "award_package_no_boq": "O pacote não tem um BOQ vinculado para gravar os preços de volta",
     "award_package_status": "Um pacote no status {status} não pode ser adjudicado",
     "award_bid_status": "Uma proposta no status {status} não pode ser adjudicada",
-    "upload_lost": "O envio foi perdido. Envie o arquivo novamente."
+    "upload_lost": "O envio foi perdido. Envie o arquivo novamente.",
+    "bid_status_fixed_after_award": "Este pacote de concorrência está no estado {status}; o estado da proposta vencedora já não pode ser alterado.",
+    "bid_has_no_price": "Esta proposta não contém nenhum preço e não pode ser adjudicada."
   }
 }

@@ -3191,6 +3191,8 @@
     "award_package_no_boq": "Paketet har ingen kopplad mängdförteckning att skriva tillbaka priserna till",
     "award_package_status": "Ett paket med status {status} kan inte tilldelas",
     "award_bid_status": "Ett anbud med status {status} kan inte tilldelas",
-    "upload_lost": "Uppladdningen gick förlorad. Skicka filen igen."
+    "upload_lost": "Uppladdningen gick förlorad. Skicka filen igen.",
+    "bid_status_fixed_after_award": "Detta upphandlingspaket har status {status}, så den vinnande offertens status kan inte längre ändras.",
+    "bid_has_no_price": "Den här offerten innehåller inget pris och kan inte tilldelas."
   }
 }

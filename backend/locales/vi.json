@@ -3189,6 +3189,8 @@
     "award_package_no_boq": "Gói thầu không có BOQ liên kết để ghi lại đơn giá",
     "award_package_status": "Gói thầu ở trạng thái {status} không thể trao thầu",
     "award_bid_status": "Hồ sơ dự thầu ở trạng thái {status} không thể trao thầu",
-    "upload_lost": "Tệp đã tải lên bị mất. Vui lòng gửi lại tệp."
+    "upload_lost": "Tệp đã tải lên bị mất. Vui lòng gửi lại tệp.",
+    "bid_status_fixed_after_award": "Gói thầu này đang ở trạng thái {status} nên không thể đổi trạng thái của hồ sơ dự thầu trúng thầu nữa.",
+    "bid_has_no_price": "Hồ sơ dự thầu này không có giá và không thể được trao thầu."
   }
 }

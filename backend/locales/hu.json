@@ -3191,6 +3191,8 @@
     "award_package_no_boq": "A csomaghoz nincs kapcsolt költségvetés (BOQ), amelybe az árakat vissza lehetne írni",
     "award_package_status": "A {status} állapotú csomag nem ítélhető oda",
     "award_bid_status": "A {status} állapotú ajánlat nem ítélhető oda",
-    "upload_lost": "A feltöltés elveszett. Kérjük, küldje el újra a fájlt."
+    "upload_lost": "A feltöltés elveszett. Kérjük, küldje el újra a fájlt.",
+    "bid_status_fixed_after_award": "Ez a pályázati csomag {status} állapotú, ezért a nyertes ajánlat állapota már nem módosítható.",
+    "bid_has_no_price": "Ez az ajánlat nem tartalmaz árat, ezért nem ítélhető oda."
   }
 }

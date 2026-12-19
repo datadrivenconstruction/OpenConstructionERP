@@ -3195,6 +3195,8 @@
     "award_package_no_boq": "Paket tidak memiliki BOQ tertaut untuk menuliskan kembali harga",
     "award_package_status": "Paket dengan status {status} tidak dapat diberikan",
     "award_bid_status": "Penawaran dengan status {status} tidak dapat dimenangkan",
-    "upload_lost": "Unggahan hilang. Silakan kirim ulang file."
+    "upload_lost": "Unggahan hilang. Silakan kirim ulang file.",
+    "bid_status_fixed_after_award": "Paket tender ini berstatus {status}, sehingga status penawaran pemenang tidak dapat diubah lagi.",
+    "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan."
   }
 }

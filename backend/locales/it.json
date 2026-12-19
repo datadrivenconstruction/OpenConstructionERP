@@ -3163,6 +3163,8 @@
     "award_package_no_boq": "Il pacchetto non ha un computo metrico collegato in cui riportare i prezzi",
     "award_package_status": "Un pacchetto in stato {status} non può essere aggiudicato",
     "award_bid_status": "Un'offerta in stato {status} non può essere aggiudicata",
-    "upload_lost": "Il caricamento è andato perso. Invia di nuovo il file."
+    "upload_lost": "Il caricamento è andato perso. Invia di nuovo il file.",
+    "bid_status_fixed_after_award": "Questo pacchetto di gara è nello stato {status}; lo stato dell'offerta vincitrice non può più essere modificato.",
+    "bid_has_no_price": "Questa offerta non contiene alcun prezzo e non può essere aggiudicata."
   }
 }
