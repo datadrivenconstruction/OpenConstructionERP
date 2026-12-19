@@ -51,6 +51,17 @@ def collect() -> list[tuple[str, str]]:
     return steps
 
 
+_FETCH = re.compile(r"git fetch\b.*?(?= \|\| true\b|$)", re.M)
+
+
+def local_only(body: str) -> str:
+    """Replace CI's `git fetch` lines with a no-op: a depth-limited fetch would make this clone shallow.
+
+    The base commit is already local because BASE_SHA is the merge base with origin/main.
+    """
+    return _FETCH.sub(":", body)
+
+
 def base_sha() -> str:
     out = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=ROOT, capture_output=True, text=True)
     return out.stdout.strip() or "origin/main"
@@ -75,7 +86,7 @@ def run(step: tuple[str, str], env: dict[str, str], bash: str, timeout: int) -> 
     start = time.monotonic()
     try:
         proc = subprocess.run(
-            [bash, "-c", "set -e\n" + body],
+            [bash, "-c", "set -e\n" + local_only(body)],
             cwd=ROOT,
             capture_output=True,
             text=True,
