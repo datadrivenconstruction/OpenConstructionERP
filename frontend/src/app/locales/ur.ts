@@ -63255,6 +63255,8 @@ const resource = {
     "procurement.line_billing_balance": "بقایا",
     "procurement.invoice_dialog_title": "{{po}} کے لیے انوائس درج کریں",
     "procurement.invoice_dialog_confirm": "انوائس بنائیں",
+    "procurement.po_number_hint": "خودکار نمبرنگ کے لیے خالی چھوڑیں۔ آرڈر کے مسودہ رہنے تک تبدیل کیا جا سکتا ہے۔",
+    "procurement.po_number_locked_hint": "آرڈر کے مسودے سے نکلتے ہی نمبر مقفل ہو جاتا ہے۔",
     "portal.deliveries.submitted": "ڈیلیوری تصدیق کے لیے سائٹ کو بھیج دی گئی",
     "portal.deliveries.no_orders": "آپ کے ساتھ خریداری آرڈر شیئر نہیں کیا گیا",
     "portal.deliveries.no_orders_desc": "جب خریدار آپ کے ساتھ خریداری آرڈر شیئر کرے گا تو آپ یہاں اس کی ڈیلیوریوں کا اعلان کر سکیں گے۔",

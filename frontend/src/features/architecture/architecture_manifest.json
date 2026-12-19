@@ -233823,6 +233823,11 @@
         },
         {
           "method": "GET",
+          "path": "/next-number/",
+          "handler": "next_po_number"
+        },
+        {
+          "method": "GET",
           "path": "/delivery-performance/",
           "handler": "get_delivery_performance",
           "response_model": "ProjectDeliveryPerformanceResponse",
@@ -234236,6 +234241,10 @@
             },
             {
               "name": "status",
+              "type": "str | None"
+            },
+            {
+              "name": "po_number",
               "type": "str | None"
             },
             {
@@ -369733,7 +369742,7 @@
     "total_models": 1044,
     "total_columns": 12243,
     "total_relationships": 266,
-    "total_routes": 5916,
+    "total_routes": 5917,
     "total_schemas": 5581,
     "total_python_files": 4463,
     "frontend_features": 265,

@@ -63581,6 +63581,8 @@ const resource = {
     "procurement.line_billing_balance": "יתרה",
     "procurement.invoice_dialog_title": "רישום חשבונית עבור {{po}}",
     "procurement.invoice_dialog_confirm": "יצירת חשבונית",
+    "procurement.po_number_hint": "השאירו ריק למספור אוטומטי. ניתן לשנות כל עוד ההזמנה בטיוטה.",
+    "procurement.po_number_locked_hint": "המספר ננעל כאשר ההזמנה יוצאת ממצב טיוטה.",
     "portal.deliveries.submitted": "המשלוח נשלח לאתר לאישור",
     "portal.deliveries.no_orders": "לא שותפו איתך הזמנות רכש",
     "portal.deliveries.no_orders_desc": "כאשר קונה משתף איתך הזמנת רכש, תוכל להכריז כאן על המשלוחים שלה.",

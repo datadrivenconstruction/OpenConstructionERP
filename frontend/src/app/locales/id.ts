@@ -63039,6 +63039,8 @@ const resource = {
     "procurement.line_billing_balance": "Sisa",
     "procurement.invoice_dialog_title": "Catat faktur untuk {{po}}",
     "procurement.invoice_dialog_confirm": "Buat faktur",
+    "procurement.po_number_hint": "Kosongkan untuk penomoran otomatis. Dapat diubah selama pesanan masih draf.",
+    "procurement.po_number_locked_hint": "Nomor terkunci setelah pesanan keluar dari status draf.",
     "portal.deliveries.submitted": "Pengiriman dikirim ke lapangan untuk konfirmasi",
     "portal.deliveries.no_orders": "Belum ada pesanan pembelian yang dibagikan kepada Anda",
     "portal.deliveries.no_orders_desc": "Saat pembeli membagikan pesanan pembelian kepada Anda, Anda dapat mengumumkan pengirimannya di sini.",

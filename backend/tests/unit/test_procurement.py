@@ -95,6 +95,11 @@ class _StubPORepo:
                 setattr(po, k, v)
             po.updated_at = datetime.now(UTC)
 
+    async def number_taken(self, project_id: uuid.UUID, po_number: str, *, exclude_id: uuid.UUID | None = None) -> bool:
+        return any(
+            r.project_id == project_id and r.po_number == po_number and r.id != exclude_id for r in self.rows.values()
+        )
+
     async def next_po_number(self, project_id: uuid.UUID) -> str:
         self._counter += 1
         return f"PO-{self._counter:04d}"

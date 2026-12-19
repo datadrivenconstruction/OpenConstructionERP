@@ -63270,6 +63270,8 @@ const resource = {
     "procurement.line_billing_balance": "Үлдэгдэл",
     "procurement.invoice_dialog_title": "{{po}}-д нэхэмжлэх бүртгэх",
     "procurement.invoice_dialog_confirm": "Нэхэмжлэх үүсгэх",
+    "procurement.po_number_hint": "Автомат дугаарлахын тулд хоосон үлдээнэ үү. Захиалга ноорог байх хугацаанд засч болно.",
+    "procurement.po_number_locked_hint": "Захиалга ноорог төлвөөс гармагц дугаар түгжигдэнэ.",
     "portal.deliveries.submitted": "Хүргэлтийг баталгаажуулахаар талбайд илгээлээ",
     "portal.deliveries.no_orders": "Танд хуваалцсан худалдан авалтын захиалга алга",
     "portal.deliveries.no_orders_desc": "Худалдан авагч танд худалдан авалтын захиалга хуваалцах үед энд түүний хүргэлтийг мэдэгдэж болно.",

@@ -63250,6 +63250,8 @@ const resource = {
     "procurement.line_billing_balance": "Υπόλοιπο",
     "procurement.invoice_dialog_title": "Καταχώριση τιμολογίου για {{po}}",
     "procurement.invoice_dialog_confirm": "Δημιουργία τιμολογίου",
+    "procurement.po_number_hint": "Αφήστε κενό για αυτόματη αρίθμηση. Αλλάζει όσο η παραγγελία είναι πρόχειρη.",
+    "procurement.po_number_locked_hint": "Ο αριθμός κλειδώνει μόλις η παραγγελία βγει από την κατάσταση πρόχειρου.",
     "portal.deliveries.submitted": "Η παράδοση εστάλη στο εργοτάξιο για επιβεβαίωση",
     "portal.deliveries.no_orders": "Δεν έχουν κοινοποιηθεί παραγγελίες αγοράς σε εσάς",
     "portal.deliveries.no_orders_desc": "Όταν ένας αγοραστής κοινοποιεί μια παραγγελία αγοράς σε εσάς, μπορείτε να δηλώνετε εδώ τις παραδόσεις της.",

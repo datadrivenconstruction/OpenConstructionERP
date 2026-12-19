@@ -104,21 +104,19 @@ _DIVERGENCES: dict[str, Divergence] = {
     "AE": Divergence(
         side=UNADJUDICATED,
         why=(
-            "four separate causes in one country. (a) Eid al-Fitr: the seed starts it on 19 March "
-            "and the engine on 20 March. The astronomical new moon is 2026-03-19 01:24 UTC, so a "
-            "civil 19 March would require the Shawwal crescent to have been sighted on the evening "
-            "of 18 March, about ten hours BEFORE conjunction, which no sighting criterion permits. "
-            "The seed's own India row says 20 March for the same event, and India never sights "
-            "earlier than the Gulf. This one looks like a seed defect and is reported, not fixed. "
-            "(b) Eid al-Adha: the engine runs a four-day span 27-30 May and no Arafat Day; the seed "
-            "runs Arafat on the 26th and three Eid days. Both yield four non-working days, shifted "
-            "by one. _GCC_EID_SPANS documents Eid length as annually announced policy. "
-            "(c) Islamic New Year and (d) the Prophet's Birthday: the seed is one day later than "
-            "the tabular converter, which is the ordinary direction for a sighted calendar. "
-            "Commemoration Day differs by one day and neither side was checked against the law."
+            "four separate causes in one country. (a) Eid al-Fitr 2026: Ramadan lasted 30 days, "
+            "so 19 March was the last day of Ramadan and, under Cabinet Resolution 27 of 2024, an "
+            "Eid holiday as well; the break ran 19 to 22 March. The seed holds all four days, the "
+            "engine only 20 to 22 March. (b) Eid al-Adha: the engine runs a four-day span 27-30 May "
+            "and no Arafat Day; the seed runs Arafat on the 26th and three Eid days. Both yield "
+            "four non-working days, shifted by one. _GCC_EID_SPANS documents Eid length as "
+            "annually announced policy. (c) Islamic New Year and (d) the Prophet's Birthday: the "
+            "seed is one day later than the tabular converter, which is the ordinary direction for "
+            "a sighted calendar. (e) The engine has a Commemoration Day on 1 December that is not on "
+            "the government's list of public holidays; the seed no longer carries one."
         ),
-        seed_only=frozenset({"2026-03-19", "2026-05-26", "2026-06-17", "2026-08-26", "2026-11-30"}),
-        engine_only=frozenset({"2026-03-22", "2026-05-30", "2026-06-16", "2026-08-25", "2026-12-01"}),
+        seed_only=frozenset({"2026-03-19", "2026-05-26", "2026-06-17", "2026-08-26"}),
+        engine_only=frozenset({"2026-05-30", "2026-06-16", "2026-08-25", "2026-12-01"}),
     ),
     "AT": Divergence(
         side=SEED_IS_RIGHT,

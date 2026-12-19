@@ -63290,6 +63290,8 @@ const resource = {
     "procurement.line_billing_balance": "Saldo",
     "procurement.invoice_dialog_title": "Registrer faktura for {{po}}",
     "procurement.invoice_dialog_confirm": "Opprett faktura",
+    "procurement.po_number_hint": "La stå tomt for automatisk nummerering. Kan endres mens bestillingen er et utkast.",
+    "procurement.po_number_locked_hint": "Nummeret er låst når bestillingen ikke lenger er et utkast.",
     "portal.deliveries.submitted": "Leveransen er sendt til byggeplassen for bekreftelse",
     "portal.deliveries.no_orders": "Ingen innkjøpsordrer er delt med deg",
     "portal.deliveries.no_orders_desc": "Når en innkjøper deler en innkjøpsordre med deg, kan du melde leveransene fra den her.",

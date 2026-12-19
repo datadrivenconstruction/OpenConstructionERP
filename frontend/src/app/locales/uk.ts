@@ -65382,6 +65382,8 @@ const resource = {
     "procurement.line_billing_balance": "Залишок",
     "procurement.invoice_dialog_title": "Записати рахунок за {{po}}",
     "procurement.invoice_dialog_confirm": "Створити рахунок",
+    "procurement.po_number_hint": "Залиште порожнім для автоматичної нумерації. Можна змінити, поки замовлення в чернетці.",
+    "procurement.po_number_locked_hint": "Номер фіксується, щойно замовлення виходить зі статусу чернетки.",
     "portal.deliveries.submitted": "Поставку надіслано на об'єкт для підтвердження",
     "portal.deliveries.no_orders": "Жодного замовлення на постачання не передано вам",
     "portal.deliveries.no_orders_desc": "Коли замовник передасть вам замовлення на постачання, ви зможете оголошувати його поставки тут.",

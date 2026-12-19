@@ -66200,6 +66200,8 @@ const resource = {
     "procurement.line_billing_balance": "Saldo",
     "procurement.invoice_dialog_title": "Registar fatura de {{po}}",
     "procurement.invoice_dialog_confirm": "Criar fatura",
+    "procurement.po_number_hint": "Deixe em branco para numeração automática. Editável enquanto a encomenda for um rascunho.",
+    "procurement.po_number_locked_hint": "O número fica fixo quando a encomenda deixa de ser rascunho.",
     "portal.deliveries.submitted": "Entrega enviada à obra para confirmação",
     "portal.deliveries.no_orders": "Nenhum pedido de compra compartilhado com você",
     "portal.deliveries.no_orders_desc": "Quando um comprador compartilhar um pedido de compra com você, você poderá anunciar as entregas aqui.",

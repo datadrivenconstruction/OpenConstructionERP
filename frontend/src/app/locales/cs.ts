@@ -64574,6 +64574,8 @@ const resource = {
     "procurement.line_billing_balance": "Zůstatek",
     "procurement.invoice_dialog_title": "Zaevidovat fakturu k {{po}}",
     "procurement.invoice_dialog_confirm": "Vytvořit fakturu",
+    "procurement.po_number_hint": "Nechte prázdné pro automatické číslování. Lze měnit, dokud je objednávka koncept.",
+    "procurement.po_number_locked_hint": "Číslo je pevné, jakmile objednávka opustí stav konceptu.",
     "portal.deliveries.submitted": "Dodávka odeslána na stavbu k potvrzení",
     "portal.deliveries.no_orders": "Nejsou s vámi sdíleny žádné objednávky",
     "portal.deliveries.no_orders_desc": "Jakmile vám kupující sdílí objednávku, můžete zde ohlásit její dodávky.",

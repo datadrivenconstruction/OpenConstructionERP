@@ -271,6 +271,20 @@ async def procurement_stats(
     return await service.get_stats(project_id)
 
 
+@router.get(
+    "/next-number/",
+    dependencies=[Depends(RequirePermission("procurement.read"))],
+)
+async def next_po_number(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+) -> dict[str, str]:
+    """The number a purchase order created now without one would receive."""
+    await verify_project_access(project_id, str(user_id), session)
+    return {"po_number": await PurchaseOrderRepository(session).next_po_number(project_id)}
+
+
 # -- Supplier delivery performance / OTIF (fixed path - before /{po_id}) -----
 
 

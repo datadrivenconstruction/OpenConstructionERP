@@ -63249,6 +63249,8 @@ const resource = {
     "procurement.line_billing_balance": "مانده",
     "procurement.invoice_dialog_title": "ثبت فاکتور برای {{po}}",
     "procurement.invoice_dialog_confirm": "ایجاد فاکتور",
+    "procurement.po_number_hint": "برای شماره‌گذاری خودکار خالی بگذارید. تا زمانی که سفارش پیش‌نویس است قابل ویرایش است.",
+    "procurement.po_number_locked_hint": "شماره پس از خروج سفارش از حالت پیش‌نویس ثابت می‌شود.",
     "portal.deliveries.submitted": "تحویل برای تأیید به کارگاه ارسال شد",
     "portal.deliveries.no_orders": "هیچ سفارش خریدی با شما به اشتراک گذاشته نشده است",
     "portal.deliveries.no_orders_desc": "وقتی خریدار سفارش خریدی را با شما به اشتراک بگذارد، می‌توانید تحویل‌های آن را اینجا اعلام کنید.",

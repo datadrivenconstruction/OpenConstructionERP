@@ -63239,6 +63239,8 @@ const resource = {
     "procurement.line_billing_balance": "Jääk",
     "procurement.invoice_dialog_title": "Registreeri arve tellimusele {{po}}",
     "procurement.invoice_dialog_confirm": "Loo arve",
+    "procurement.po_number_hint": "Jätke tühjaks automaatseks numbriks. Muudetav, kuni tellimus on mustand.",
+    "procurement.po_number_locked_hint": "Number kinnistub, kui tellimus mustandist väljub.",
     "portal.deliveries.submitted": "Tarne saadeti objektile kinnitamiseks",
     "portal.deliveries.no_orders": "Sinuga pole ühtegi ostutellimust jagatud",
     "portal.deliveries.no_orders_desc": "Kui ostja jagab sinuga ostutellimuse, saad siin teatada selle tarnetest.",

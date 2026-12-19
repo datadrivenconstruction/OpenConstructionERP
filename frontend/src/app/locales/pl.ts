@@ -64835,6 +64835,8 @@ const resource = {
     "procurement.line_billing_balance": "Saldo",
     "procurement.invoice_dialog_title": "Zarejestruj fakturę do {{po}}",
     "procurement.invoice_dialog_confirm": "Utwórz fakturę",
+    "procurement.po_number_hint": "Zostaw puste, aby numerować automatycznie. Można zmienić, dopóki zamówienie jest wersją roboczą.",
+    "procurement.po_number_locked_hint": "Numer jest stały, gdy zamówienie przestaje być wersją roboczą.",
     "portal.deliveries.submitted": "Dostawa wysłana na budowę do potwierdzenia",
     "portal.deliveries.no_orders": "Nie udostępniono ci żadnych zamówień",
     "portal.deliveries.no_orders_desc": "Gdy kupujący udostępni ci zamówienie, możesz tutaj zgłaszać jego dostawy.",

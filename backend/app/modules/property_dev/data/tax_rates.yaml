@@ -294,7 +294,15 @@ jurisdictions:
       sharjah: 0.02
       ajman: 0.02
     late_interest:
-      annual: 0.09          # FTA penalty (capped) — illustrative.
+      # FTA late-payment penalty on unsettled payable tax: Cabinet Decision
+      # 40 of 2017, Table 1 item 9, as amended by Cabinet Decision 129 of
+      # 2025 (in force 2026-04-14): 14 % per annum, simple, per month or part
+      # thereof. The earlier period is a flat placeholder kept so that
+      # accruals ending before the amendment still resolve; it is not the
+      # statutory rate of that time.
+      annual:
+        - { rate: 0.09 }
+        - { rate: 0.14, effective_from: "2026-04-14" }
       compounding: simple
   # ── Saudi Arabia ───────────────────────────────────────────────
   SA:

@@ -64508,6 +64508,8 @@ const resource = {
     "procurement.line_billing_balance": "Saldo",
     "procurement.invoice_dialog_title": "Registra fattura per {{po}}",
     "procurement.invoice_dialog_confirm": "Crea fattura",
+    "procurement.po_number_hint": "Lasciare vuoto per la numerazione automatica. Modificabile finché l'ordine è in bozza.",
+    "procurement.po_number_locked_hint": "Il numero è fisso una volta che l'ordine esce dalla bozza.",
     "portal.deliveries.submitted": "Consegna inviata al cantiere per la conferma",
     "portal.deliveries.no_orders": "Nessun ordine d'acquisto condiviso con te",
     "portal.deliveries.no_orders_desc": "Quando un acquirente condivide con te un ordine d'acquisto, puoi annunciarne qui le consegne.",

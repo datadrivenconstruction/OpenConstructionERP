@@ -63293,6 +63293,8 @@ const resource = {
     "procurement.line_billing_balance": "शेष",
     "procurement.invoice_dialog_title": "{{po}} के लिए चालान दर्ज करें",
     "procurement.invoice_dialog_confirm": "चालान बनाएँ",
+    "procurement.po_number_hint": "स्वचालित क्रमांक के लिए खाली छोड़ें। ऑर्डर के ड्राफ़्ट रहने तक बदला जा सकता है।",
+    "procurement.po_number_locked_hint": "ऑर्डर के ड्राफ़्ट से बाहर जाते ही क्रमांक स्थिर हो जाता है।",
     "portal.deliveries.submitted": "पुष्टि के लिए डिलीवरी साइट पर भेजी गई",
     "portal.deliveries.no_orders": "आपके साथ कोई खरीद ऑर्डर साझा नहीं किया गया है",
     "portal.deliveries.no_orders_desc": "जब कोई खरीदार आपके साथ खरीद ऑर्डर साझा करेगा, तो आप यहाँ उसकी डिलीवरी की घोषणा कर सकते हैं।",

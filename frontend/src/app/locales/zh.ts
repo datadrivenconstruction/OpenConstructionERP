@@ -65900,6 +65900,8 @@ const resource = {
     "procurement.line_billing_balance": "余额",
     "procurement.invoice_dialog_title": "登记 {{po}} 的发票",
     "procurement.invoice_dialog_confirm": "创建发票",
+    "procurement.po_number_hint": "留空则自动编号。订单为草稿时可修改。",
+    "procurement.po_number_locked_hint": "订单离开草稿状态后，编号即被锁定。",
     "portal.deliveries.submitted": "交付已发送至现场确认",
     "portal.deliveries.no_orders": "没有与您共享的采购订单",
     "portal.deliveries.no_orders_desc": "采购方与您共享采购订单后，您可以在此申报该订单的交付。",

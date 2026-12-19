@@ -65963,6 +65963,8 @@ const resource = {
     "procurement.line_billing_balance": "Restbetrag",
     "procurement.invoice_dialog_title": "Rechnung zu {{po}} erfassen",
     "procurement.invoice_dialog_confirm": "Rechnung anlegen",
+    "procurement.po_number_hint": "Leer lassen für automatische Nummerierung. Änderbar, solange die Bestellung ein Entwurf ist.",
+    "procurement.po_number_locked_hint": "Die Nummer ist fest, sobald die Bestellung den Entwurfsstatus verlässt.",
     "portal.deliveries.submitted": "Lieferung zur Bestätigung an die Baustelle gesendet",
     "portal.deliveries.no_orders": "Keine Bestellungen mit Ihnen geteilt",
     "portal.deliveries.no_orders_desc": "Sobald ein Einkäufer eine Bestellung mit Ihnen teilt, können Sie hier deren Lieferungen ankündigen.",

@@ -63294,6 +63294,8 @@ const resource = {
     "procurement.line_billing_balance": "Saldo",
     "procurement.invoice_dialog_title": "Kirjaa lasku tilaukselle {{po}}",
     "procurement.invoice_dialog_confirm": "Luo lasku",
+    "procurement.po_number_hint": "Jätä tyhjäksi automaattista numerointia varten. Muokattavissa, kun tilaus on luonnos.",
+    "procurement.po_number_locked_hint": "Numero lukittuu, kun tilaus poistuu luonnostilasta.",
     "portal.deliveries.submitted": "Toimitus lähetetty työmaalle vahvistettavaksi",
     "portal.deliveries.no_orders": "Sinulle ei ole jaettu ostotilauksia",
     "portal.deliveries.no_orders_desc": "Kun ostaja jakaa sinulle ostotilauksen, voit ilmoittaa sen toimitukset täällä.",

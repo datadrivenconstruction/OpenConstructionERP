@@ -66212,6 +66212,8 @@ const resource = {
     "procurement.line_billing_balance": "Saldo",
     "procurement.invoice_dialog_title": "Registrar factura de {{po}}",
     "procurement.invoice_dialog_confirm": "Crear factura",
+    "procurement.po_number_hint": "Déjelo vacío para numerar automáticamente. Se puede editar mientras el pedido sea un borrador.",
+    "procurement.po_number_locked_hint": "El número queda fijo cuando el pedido deja de ser borrador.",
     "portal.deliveries.submitted": "Entrega enviada a obra para confirmación",
     "portal.deliveries.no_orders": "No hay pedidos compartidos con usted",
     "portal.deliveries.no_orders_desc": "Cuando un comprador comparta un pedido con usted, podrá anunciar aquí sus entregas.",

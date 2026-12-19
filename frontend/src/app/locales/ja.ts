@@ -64572,6 +64572,8 @@ const resource = {
     "procurement.line_billing_balance": "残高",
     "procurement.invoice_dialog_title": "{{po}} の請求書を記録",
     "procurement.invoice_dialog_confirm": "請求書を作成",
+    "procurement.po_number_hint": "空欄にすると自動採番されます。発注が下書きの間は変更できます。",
+    "procurement.po_number_locked_hint": "発注が下書きでなくなると番号は固定されます。",
     "portal.deliveries.submitted": "納品を現場の確定のため送信しました",
     "portal.deliveries.no_orders": "共有された発注書はありません",
     "portal.deliveries.no_orders_desc": "購入者から発注書が共有されると、ここで納品を通知できます。",

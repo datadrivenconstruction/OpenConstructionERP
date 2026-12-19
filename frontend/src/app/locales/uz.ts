@@ -64221,6 +64221,8 @@ const resource = {
     "procurement.line_billing_balance": "Qoldiq",
     "procurement.invoice_dialog_title": "{{po}} bo‘yicha hisob-fakturani qayd etish",
     "procurement.invoice_dialog_confirm": "Hisob-faktura yaratish",
+    "procurement.po_number_hint": "Avtomatik raqamlash uchun boʻsh qoldiring. Buyurtma qoralama boʻlgan paytda oʻzgartirish mumkin.",
+    "procurement.po_number_locked_hint": "Buyurtma qoralamadan chiqqach, raqam oʻzgarmas boʻlib qoladi.",
     "portal.deliveries.submitted": "Yetkazib berish tasdiqlash uchun obyektga yuborildi",
     "portal.deliveries.no_orders": "Siz bilan ulashilgan xarid buyurtmalari yo‘q",
     "portal.deliveries.no_orders_desc": "Xaridor siz bilan xarid buyurtmasini ulashganda, bu yerda uning yetkazib berishlarini e’lon qilishingiz mumkin.",

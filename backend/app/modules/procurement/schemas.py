@@ -228,6 +228,8 @@ class POUpdate(BaseModel):
     # drops it, after which ``tax_amount`` is absolute again.
     tax_rate_pct: str | None = Field(default=None, max_length=20)
     status: str | None = Field(default=None, max_length=50)
+    # Renumbering is accepted on a draft only; the service refuses it later.
+    po_number: str | None = Field(default=None, max_length=50)
     payment_terms: str | None = Field(default=None, max_length=100)
     delivery_address: str | None = Field(default=None, max_length=500)
     notes: str | None = Field(default=None, max_length=5000)
@@ -238,6 +240,13 @@ class POUpdate(BaseModel):
     # smaller band wins). Unset keeps the one-cent rounding band.
     invoice_tolerance_pct: str | None = Field(default=None, max_length=20)
     invoice_tolerance_abs: str | None = Field(default=None, max_length=50)
+
+    @field_validator("po_number")
+    @classmethod
+    def _po_number_not_blank(cls, v: str | None) -> str | None:
+        if v is not None and not v.strip():
+            raise ValueError("po_number must not be blank")
+        return v
 
     @field_validator("amount_subtotal", "tax_amount", "amount_total")
     @classmethod
