@@ -24,7 +24,7 @@ async def test_the_aia_pdf_is_rendered_in_a_worker_thread(monkeypatch: pytest.Mo
     loop_thread = threading.get_ident()
     drawn_on: list[int] = []
 
-    def _render(payload: dict[str, Any]) -> bytes:
+    def _render(payload: dict[str, Any], locale: str = "en") -> bytes:
         drawn_on.append(threading.get_ident())
         return b"%PDF-1.4 stub"
 

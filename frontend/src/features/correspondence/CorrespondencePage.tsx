@@ -14,7 +14,6 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   FileText,
-  Webhook,
   Pencil,
   Trash2,
   Send,
@@ -1383,51 +1382,6 @@ const CorrespondenceRow = React.memo(function CorrespondenceRow({
   );
 });
 
-/* ── Connector Card ───────────────────────────────────────────────────── */
-
-function ConnectorCard({
-  name,
-  status,
-  icon: Icon,
-  description,
-  onSetup,
-}: {
-  name: string;
-  status: 'available' | 'coming_soon';
-  icon: React.ElementType;
-  description: string;
-  onSetup?: () => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-col gap-2 rounded-xl border border-border-light bg-surface-primary p-3 transition-colors hover:border-border-medium">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <Icon size={16} className="shrink-0 text-content-tertiary" />
-          <span className="text-sm font-medium text-content-primary truncate">{name}</span>
-        </div>
-        <Badge
-          variant={status === 'available' ? 'success' : 'neutral'}
-          size="sm"
-          className="shrink-0"
-        >
-          {status === 'available'
-            ? t('correspondence.connector_available', { defaultValue: 'Available' })
-            : t('correspondence.connector_coming_soon', { defaultValue: 'Coming Soon' })}
-        </Badge>
-      </div>
-      <p className="text-xs text-content-tertiary leading-relaxed">{description}</p>
-      {status === 'available' && (
-        <div className="mt-1">
-          <Button variant="secondary" size="sm" onClick={onSetup}>
-            {t('correspondence.setup_integration', { defaultValue: 'Set Up in Integrations' })}
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* ── How-it-works flow + module integrations ───────────────────────────── */
 
 /** A compact inline link to a sibling module (keeps the flow copy readable). */
@@ -1883,29 +1837,6 @@ export function CorrespondencePage() {
       <HowCorrespondenceWorks />
 
       {!projectId && <RequiresProject>{null}</RequiresProject>}
-
-      {/* Connectors — inbound auto-import (IMAP / webhook ingestion) is not
-          built yet; the integrations module only dispatches OUTBOUND
-          webhooks. Marked "Coming Soon" so the cards don't promise a flow
-          that doesn't exist. Entries are logged manually today. */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <ConnectorCard
-          name={t('correspondence.connector_email', { defaultValue: 'Email (IMAP/SMTP)' })}
-          status="coming_soon"
-          icon={Mail}
-          description={t('correspondence.connector_email_desc_planned', {
-            defaultValue: 'Planned: auto-import project emails into this register.',
-          })}
-        />
-        <ConnectorCard
-          name={t('correspondence.connector_webhook', { defaultValue: 'API Webhook' })}
-          status="coming_soon"
-          icon={Webhook}
-          description={t('correspondence.connector_webhook_desc_planned', {
-            defaultValue: 'Planned: create entries from inbound REST webhooks.',
-          })}
-        />
-      </div>
 
       {/* Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
