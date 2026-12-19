@@ -23,8 +23,8 @@ describe('fetchFieldReports', () => {
     const out = await fetchFieldReports('p1');
     expect(out).toHaveLength(207);
     expect(apiGet).toHaveBeenCalledTimes(3);
-    expect(apiGet.mock.calls[1][0]).toContain('offset=100');
-    expect(apiGet.mock.calls[0][0]).toContain('limit=100');
+    expect(String(apiGet.mock.calls[1]?.[0])).toContain('offset=100');
+    expect(String(apiGet.mock.calls[0]?.[0])).toContain('limit=100');
   });
 
   it('makes a single call when the first page is short', async () => {
