@@ -78,7 +78,7 @@ function WidgetRow({ id, hidden, onToggle, span, onSetSpan }: RowProps) {
     },
     {
       value: 6,
-      label: 'Full',
+      label: t('dashboard.layout.width_full_short', { defaultValue: 'Full' }),
       title: t('dashboard.layout.width_full', { defaultValue: 'Full width' }),
     },
   ];

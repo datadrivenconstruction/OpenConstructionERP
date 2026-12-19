@@ -409,7 +409,7 @@ function ActivityProgressEditor({ scheduleId, activityId }: { scheduleId: string
                 onMouseEnter={() => previewType(typeKey)}
                 onFocus={() => previewType(typeKey)}
                 onClick={() => changeType.mutate(typeKey)}
-                title={meta.hint}
+                title={t(`schedule.ptype_${typeKey}_hint`, { defaultValue: meta.hint })}
                 className={`flex flex-1 flex-col items-center gap-1 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
                   active
                     ? 'border-oe-blue bg-oe-blue/10 text-oe-blue'
