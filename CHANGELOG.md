@@ -55,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.
 - Disabled controls now say why: closed booking actions, new booking without rooms, clash models without elements, smart view save with rule errors. The unfinished DWG intersection snap checkbox is removed.
+- Schedule: finish-to-finish and start-to-finish links no longer push the successor late on calendars with weekends, and start-to-start predecessors no longer show negative float.
+- Schedule: a finish constraint date is the last working day, so a deadline met exactly shows zero float instead of minus one day.
+- Schedule: relationship lags are capped at the schedule horizon; a lag of millions of days made the critical path run fail.
+- Schedule: 4D progress entries refuse non-ISO actual dates and a finish before the start; EAC links refuse a model from another project.
+- Schedule: the 4D data date, generation start and resource window default to the local day, not the UTC day; the strike chip and interchange import report their errors in the user's language.
 
 ### Removed
 
