@@ -19,10 +19,15 @@ import {
   fetchBbs,
   fetchBbsValidation,
   fetchShapeCodes,
+  type BarMarkSuggestion,
   type BbsInput,
   type DimKey,
   type ShapeStandard,
 } from './bbsApi';
+import { DrawingBarMarks } from './DrawingBarMarks';
+
+// A straight bar of length A in each standard, so a callout's length can fill dimension A.
+const STRAIGHT_BAR: Record<ShapeStandard, string> = { BS8666: '00', IS2502: 'A' };
 
 const inputCls =
   'oe-input';
@@ -81,6 +86,18 @@ export function BarBendingSchedulePanel({ projectId }: { projectId: string }) {
     },
     onError,
   });
+  const applySuggestion = (s: BarMarkSuggestion) =>
+    setF({
+      ...f,
+      bar_mark: s.bar_mark ?? '',
+      diameter_mm: Number(s.diameter_mm),
+      bars_per_member: s.count ? String(s.count) : f.bars_per_member,
+      shape_code: s.length_mm ? STRAIGHT_BAR[f.standard] : f.shape_code,
+      dims: s.length_mm ? { dim_a: s.length_mm } : {},
+    });
+  const diameters = BBS_DIAMETERS.includes(f.diameter_mm)
+    ? BBS_DIAMETERS
+    : [...BBS_DIAMETERS, f.diameter_mm].sort((a, b) => a - b);
   const del = useMutation({ mutationFn: (id: string) => deleteBbsEntry(id), onSuccess: refresh, onError });
 
   const ready =
@@ -96,6 +113,8 @@ export function BarBendingSchedulePanel({ projectId }: { projectId: string }) {
             'Type the bars of a member by standard shape code. Cut length, weight and totals per diameter are worked out for you.',
         })}
       </p>
+
+      <DrawingBarMarks projectId={projectId} onUse={applySuggestion} />
 
       <Card padding="sm">
         <div className="grid gap-3 sm:grid-cols-4 lg:grid-cols-8">
@@ -132,7 +151,7 @@ export function BarBendingSchedulePanel({ projectId }: { projectId: string }) {
           <label className="flex flex-col gap-1 text-xs text-content-secondary">
             <span>{t('rebar_schedule.bbs_diameter', { defaultValue: 'Dia (mm)' })}</span>
             <select className="oe-select" dir="ltr" value={f.diameter_mm} onChange={(e) => setF({ ...f, diameter_mm: Number(e.target.value) })}>
-              {BBS_DIAMETERS.map((d) => (
+              {diameters.map((d) => (
                 <option key={d} value={d}>
                   {d}
                 </option>
