@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.
 - Disabled controls now say why: closed booking actions, new booking without rooms, clash models without elements, smart view save with rule errors. The unfinished DWG intersection snap checkbox is removed.
+- BOQ statistics convert foreign-currency lines into the project currency and skip blank rows, so their direct cost, grand total and line count match the bill.
+- BOQ snapshots and the snapshot compare leave out provisional lines priced without a total, as every other bill total does.
+- The bill footer prices banded (bond) and escalation markups the way the markup panel and the server do, and no longer shows "0%" after fixed, banded or escalation lines.
+- BOQ variables and measurement sheet cells have accessible names, and variable types are translated.
 
 ### Removed
 

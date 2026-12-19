@@ -103,7 +103,7 @@ import { changeKindLabel } from '@/features/variations/VariationSourcePicker';
 import { SensitivityChart } from './SensitivityChart';
 import { CostRiskPanel } from './CostRiskPanel';
 import { MarkupPanel } from './MarkupPanel';
-import { levyAdjusted } from './markupLevy';
+import { footerMarkupLabel, footerMarkupTotals } from './footerMarkups';
 import BOQGrid from './BOQGrid';
 import type { BOQGridHandle } from './BOQGrid';
 import { allResourcesExpanded, type ResourceExpansionState } from './resourceExpansion';
@@ -2600,32 +2600,9 @@ export function BOQEditorPage() {
     [boq, currencyCode, fxRates],
   );
 
-  const markupTotals = useMemo(() => {
-    let running = directCost;
-    return markups
-      .filter((m) => m.is_active !== false && m.category !== 'tax')
-      .map((m) => {
-        let amount = 0;
-        if (m.markup_type === 'fixed') {
-          // fixed_amount arrives as a Decimal-as-string ("500.00"); coerce
-          // before arithmetic so ``running += amount`` adds rather than
-          // string-concatenating (which poisoned the footer + Excel/PDF totals).
-          amount = toNum(m.fixed_amount);
-        } else if (m.apply_to === 'cumulative' || m.apply_to === 'subtotal') {
-          // 'subtotal' shares the cumulative base on the server (direct cost +
-          // preceding markups); keep the footer Net Total / VAT / gross in step
-          // with the authoritative grand total for GAEB-imported tax markups.
-          amount = running * (m.percentage / 100);
-        } else {
-          amount = directCost * (m.percentage / 100);
-        }
-        const base = m.apply_to === 'cumulative' || m.apply_to === 'subtotal' ? running : directCost;
-        const levy = levyAdjusted(m.metadata, base, amount);
-        amount = levy.amount;
-        if (levy.compounds) running += amount;
-        return { ...m, amount, runningTotal: running };
-      });
-  }, [directCost, markups]);
+  // Banded and escalation lines need their own arithmetic; the panel and the
+  // server price them, so the footer does too (see footerMarkups.ts).
+  const markupTotals = useMemo(() => footerMarkupTotals(markups, directCost), [directCost, markups]);
 
   const netTotal = useMemo(() => {
     if (markupTotals.length === 0) return directCost;
@@ -4978,7 +4955,7 @@ export function BOQEditorPage() {
     );
     rows.push({ ...base, _footerType: 'direct_cost', id: '_direct_cost', description: t('boq.direct_cost', { defaultValue: 'DIRECT COST' }), total: directCost, ...(splitMoney ? { _resourceSplitMoney: splitMoney } : {}) });
     for (const m of markupTotals) {
-      rows.push({ ...base, _footerType: `markup_${m.id}`, id: `_markup_${m.id}`, description: `${m.name} ${fmt.format(m.percentage)}%`, total: m.amount });
+      rows.push({ ...base, _footerType: `markup_${m.id}`, id: `_markup_${m.id}`, description: footerMarkupLabel(m, (n) => fmt.format(n)), total: m.amount });
     }
     rows.push({ ...base, _footerType: 'net_total', id: '_net_total', description: t('boq.net_total', { defaultValue: 'NET TOTAL' }), total: netTotal });
     if (vatRate > 0) {
