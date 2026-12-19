@@ -76290,7 +76290,7 @@ const resource = {
     "boq.formula_hint_net": "不含稅合計",
     "boq.formula_hint_pos": "從另一行取得數量",
     "boq.formula_hint_if": "批量折扣",
-    "boq.formula_hint_var": "使用BOQ變數",
+    "boq.formula_hint_var": "使用工料清單變數",
     "boq.formula_hint_round": "四捨五入至2位小數",
     "file_references.target_type.issue": "問題",
     "file_references.target_type.task": "任務",
