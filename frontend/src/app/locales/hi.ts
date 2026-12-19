@@ -74713,6 +74713,11 @@ const resource = {
     "leveling_run.status_applied": "लागू",
     "leveling_run.status_undone": "पूर्ववत",
     "leveling_run.undo": "पूर्ववत करें",
+    "leveling_run.project_order": "कौन सी परियोजना पहले",
+    "leveling_run.project_order_hint": "जब परियोजनाओं को एक ही संसाधन चाहिए, तो सबसे ऊपर वाली परियोजना अपनी तारीखें रखती है और नीचे वाली प्रतीक्षा करती हैं।",
+    "leveling_run.move_up": "{{name}} को ऊपर ले जाएँ",
+    "leveling_run.move_down": "{{name}} को नीचे ले जाएँ",
+    "leveling_run.reset_order": "सभी को बराबर करें",
   }
 } as { translation: Record<string, string> };
 

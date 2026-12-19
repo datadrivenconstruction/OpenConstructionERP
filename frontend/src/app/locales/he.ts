@@ -75076,6 +75076,11 @@ const resource = {
     "leveling_run.status_applied": "הוחל",
     "leveling_run.status_undone": "בוטל",
     "leveling_run.undo": "ביטול",
+    "leveling_run.project_order": "איזה פרויקט קודם",
+    "leveling_run.project_order_hint": "כשפרויקטים צריכים את אותו משאב, הפרויקט העליון שומר על התאריכים שלו והפרויקטים שמתחתיו ממתינים.",
+    "leveling_run.move_up": "הזז את {{name}} למעלה",
+    "leveling_run.move_down": "הזז את {{name}} למטה",
+    "leveling_run.reset_order": "הכול שווים",
   }
 } as { translation: Record<string, string> };
 

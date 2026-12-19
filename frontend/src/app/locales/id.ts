@@ -74420,6 +74420,11 @@ const resource = {
     "leveling_run.status_applied": "Diterapkan",
     "leveling_run.status_undone": "Dibatalkan",
     "leveling_run.undo": "Batalkan",
+    "leveling_run.project_order": "Proyek mana yang lebih dulu",
+    "leveling_run.project_order_hint": "Saat beberapa proyek membutuhkan sumber daya yang sama, proyek teratas mempertahankan tanggalnya dan yang di bawah menunggu.",
+    "leveling_run.move_up": "Naikkan {{name}}",
+    "leveling_run.move_down": "Turunkan {{name}}",
+    "leveling_run.reset_order": "Samakan semua",
   }
 } as { translation: Record<string, string> };
 

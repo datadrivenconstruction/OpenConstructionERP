@@ -75601,6 +75601,11 @@ const resource = {
     "leveling_run.status_applied": "Toegepast",
     "leveling_run.status_undone": "Ongedaan gemaakt",
     "leveling_run.undo": "Ongedaan maken",
+    "leveling_run.project_order": "Welk project gaat voor",
+    "leveling_run.project_order_hint": "Als projecten dezelfde resource nodig hebben, houdt het bovenste project zijn data en wachten de projecten eronder.",
+    "leveling_run.move_up": "{{name}} omhoog",
+    "leveling_run.move_down": "{{name}} omlaag",
+    "leveling_run.reset_order": "Alle gelijk",
   }
 } as { translation: Record<string, string> };
 

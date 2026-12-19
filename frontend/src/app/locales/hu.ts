@@ -77275,6 +77275,11 @@ const resource = {
     "leveling_run.status_applied": "Alkalmazva",
     "leveling_run.status_undone": "Visszavonva",
     "leveling_run.undo": "Visszavonás",
+    "leveling_run.project_order": "Melyik projekt az első",
+    "leveling_run.project_order_hint": "Ha több projektnek ugyanaz az erőforrás kell, a legfelső projekt megtartja a dátumait, az alatta lévők várnak.",
+    "leveling_run.move_up": "{{name}} feljebb",
+    "leveling_run.move_down": "{{name}} lejjebb",
+    "leveling_run.reset_order": "Mind egyenlő",
   }
 } as { translation: Record<string, string> };
 

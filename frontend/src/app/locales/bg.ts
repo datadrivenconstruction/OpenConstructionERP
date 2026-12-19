@@ -74718,6 +74718,11 @@ const resource = {
     "leveling_run.status_applied": "Приложен",
     "leveling_run.status_undone": "Отменен",
     "leveling_run.undo": "Отмени",
+    "leveling_run.project_order": "Кой проект е първи",
+    "leveling_run.project_order_hint": "Когато проектите се нуждаят от един и същ ресурс, горният проект запазва датите си, а долните чакат.",
+    "leveling_run.move_up": "Премести {{name}} нагоре",
+    "leveling_run.move_down": "Премести {{name}} надолу",
+    "leveling_run.reset_order": "Всички равни",
   }
 } as { translation: Record<string, string> };
 

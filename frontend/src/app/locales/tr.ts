@@ -75590,6 +75590,11 @@ const resource = {
     "leveling_run.status_applied": "Uygulandı",
     "leveling_run.status_undone": "Geri alındı",
     "leveling_run.undo": "Geri al",
+    "leveling_run.project_order": "Hangi proje önce gelir",
+    "leveling_run.project_order_hint": "Projeler aynı kaynağa ihtiyaç duyduğunda en üstteki proje tarihlerini korur, alttakiler bekler.",
+    "leveling_run.move_up": "{{name}} yukarı taşı",
+    "leveling_run.move_down": "{{name}} aşağı taşı",
+    "leveling_run.reset_order": "Hepsini eşitle",
   }
 } as { translation: Record<string, string> };
 

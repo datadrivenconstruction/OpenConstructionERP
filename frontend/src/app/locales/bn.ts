@@ -74980,6 +74980,11 @@ const resource = {
     "leveling_run.status_applied": "প্রয়োগ হয়েছে",
     "leveling_run.status_undone": "পূর্বাবস্থায় ফেরানো",
     "leveling_run.undo": "পূর্বাবস্থায় ফেরান",
+    "leveling_run.project_order": "কোন প্রকল্প আগে",
+    "leveling_run.project_order_hint": "যখন প্রকল্পগুলোর একই সম্পদ দরকার, উপরের প্রকল্প তার তারিখ রাখে এবং নিচেরগুলো অপেক্ষা করে।",
+    "leveling_run.move_up": "{{name}} উপরে সরান",
+    "leveling_run.move_down": "{{name}} নিচে সরান",
+    "leveling_run.reset_order": "সব সমান করুন",
   }
 } as { translation: Record<string, string> };
 

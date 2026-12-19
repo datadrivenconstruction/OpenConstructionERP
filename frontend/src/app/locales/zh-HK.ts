@@ -77190,6 +77190,11 @@ const resource = {
     "leveling_run.status_applied": "已套用",
     "leveling_run.status_undone": "已復原",
     "leveling_run.undo": "復原",
+    "leveling_run.project_order": "哪個項目優先",
+    "leveling_run.project_order_hint": "當多個項目需要同一資源時，最上面的項目保持原定日期，下面的項目等候。",
+    "leveling_run.move_up": "上移 {{name}}",
+    "leveling_run.move_down": "下移 {{name}}",
+    "leveling_run.reset_order": "全部設為同等",
   }
 } as { translation: Record<string, string> };
 

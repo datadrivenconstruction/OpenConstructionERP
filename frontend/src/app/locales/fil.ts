@@ -74673,6 +74673,11 @@ const resource = {
     "leveling_run.status_applied": "Na-apply",
     "leveling_run.status_undone": "Na-undo",
     "leveling_run.undo": "I-undo",
+    "leveling_run.project_order": "Aling proyekto ang mauuna",
+    "leveling_run.project_order_hint": "Kapag kailangan ng mga proyekto ang parehong resource, mananatili ang mga petsa ng nasa itaas at maghihintay ang mga nasa ibaba.",
+    "leveling_run.move_up": "Itaas ang {{name}}",
+    "leveling_run.move_down": "Ibaba ang {{name}}",
+    "leveling_run.reset_order": "Gawing pantay lahat",
   }
 } as { translation: Record<string, string> };
 

@@ -77555,6 +77555,11 @@ const resource = {
     "leveling_run.status_applied": "已应用",
     "leveling_run.status_undone": "已撤销",
     "leveling_run.undo": "撤销",
+    "leveling_run.project_order": "哪个项目优先",
+    "leveling_run.project_order_hint": "当多个项目需要同一资源时，最上面的项目保持原定日期，下面的项目等待。",
+    "leveling_run.move_up": "上移 {{name}}",
+    "leveling_run.move_down": "下移 {{name}}",
+    "leveling_run.reset_order": "全部设为同等",
   }
 } as { translation: Record<string, string> };
 

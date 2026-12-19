@@ -180,4 +180,53 @@ describe('LevelResourcesDialog', () => {
       ),
     );
   });
+
+  it('lets the planner put one project first and re-runs the preview with that order', async () => {
+    const sites = [
+      { id: 'p-harbour', name: 'Harbour Offices', rank: null },
+      { id: 'p-school', name: 'School Annex', rank: null },
+    ];
+    levelingRunApi.preview.mockImplementation(async (body) => {
+      const order = body.project_priority ?? [];
+      const projects = order.length
+        ? order.map((id, i) => ({ ...sites.find((p) => p.id === id), rank: i }))
+        : sites;
+      return { ...preview(true), projects };
+    });
+    levelingRunApi.createScenario.mockResolvedValue({ id: 's2' });
+    renderDialog();
+    const box = await screen.findByTestId('leveling-project-order');
+    expect(within(box).getByText('Which project goes first')).toBeInTheDocument();
+    expect(within(box).getByRole('button', { name: 'Move Harbour Offices up' })).toBeDisabled();
+
+    fireEvent.click(within(box).getByRole('button', { name: 'Move School Annex up' }));
+    await waitFor(() =>
+      expect(levelingRunApi.preview).toHaveBeenLastCalledWith(
+        expect.objectContaining({ project_priority: ['p-school', 'p-harbour'] }),
+      ),
+    );
+    await waitFor(() =>
+      expect(within(box).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+        '1School Annex',
+        '2Harbour Offices',
+      ]),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save as scenario' }));
+    await waitFor(() =>
+      expect(levelingRunApi.createScenario).toHaveBeenCalledWith(
+        expect.objectContaining({ project_priority: ['p-school', 'p-harbour'] }),
+      ),
+    );
+
+    fireEvent.click(await within(box).findByRole('button', { name: 'Make all equal' }));
+    await waitFor(() => expect(levelingRunApi.preview.mock.lastCall[0]).not.toHaveProperty('project_priority'));
+  });
+
+  it('hides the project order when only one project is in the run', async () => {
+    levelingRunApi.preview.mockResolvedValue({ ...preview(true), projects: [{ id: 'p1', name: 'Tower', rank: null }] });
+    renderDialog();
+    await screen.findByText('A2 Formwork');
+    expect(screen.queryByTestId('leveling-project-order')).not.toBeInTheDocument();
+  });
 });

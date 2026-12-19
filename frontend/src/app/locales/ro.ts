@@ -75114,6 +75114,11 @@ const resource = {
     "leveling_run.status_applied": "Aplicat",
     "leveling_run.status_undone": "Anulat",
     "leveling_run.undo": "Anulează",
+    "leveling_run.project_order": "Ce proiect este primul",
+    "leveling_run.project_order_hint": "Când proiectele au nevoie de aceeași resursă, proiectul de sus își păstrează datele, iar cele de dedesubt așteaptă.",
+    "leveling_run.move_up": "Mută {{name}} în sus",
+    "leveling_run.move_down": "Mută {{name}} în jos",
+    "leveling_run.reset_order": "Toate egale",
   }
 } as { translation: Record<string, string> };
 

@@ -75953,6 +75953,11 @@ const resource = {
     "leveling_run.status_applied": "適用済み",
     "leveling_run.status_undone": "元に戻し済み",
     "leveling_run.undo": "元に戻す",
+    "leveling_run.project_order": "どのプロジェクトを優先するか",
+    "leveling_run.project_order_hint": "複数のプロジェクトが同じリソースを必要とする場合、一番上のプロジェクトは日程を維持し、下のプロジェクトは待機します。",
+    "leveling_run.move_up": "{{name}} を上へ",
+    "leveling_run.move_down": "{{name}} を下へ",
+    "leveling_run.reset_order": "すべて同等にする",
   }
 } as { translation: Record<string, string> };
 

@@ -74669,6 +74669,11 @@ const resource = {
     "leveling_run.status_applied": "Rakendatud",
     "leveling_run.status_undone": "Tagasi võetud",
     "leveling_run.undo": "Võta tagasi",
+    "leveling_run.project_order": "Milline projekt läheb esimesena",
+    "leveling_run.project_order_hint": "Kui projektid vajavad sama ressurssi, säilitab ülemine projekt oma kuupäevad ja allpool olevad ootavad.",
+    "leveling_run.move_up": "Liiguta {{name}} üles",
+    "leveling_run.move_down": "Liiguta {{name}} alla",
+    "leveling_run.reset_order": "Kõik võrdsed",
   }
 } as { translation: Record<string, string> };
 

@@ -74421,6 +74421,11 @@ const resource = {
     "leveling_run.status_applied": "นำไปใช้แล้ว",
     "leveling_run.status_undone": "เลิกทำแล้ว",
     "leveling_run.undo": "เลิกทำ",
+    "leveling_run.project_order": "โครงการใดไปก่อน",
+    "leveling_run.project_order_hint": "เมื่อหลายโครงการต้องใช้ทรัพยากรเดียวกัน โครงการบนสุดจะคงวันที่ไว้ และโครงการที่อยู่ด้านล่างจะรอ",
+    "leveling_run.move_up": "เลื่อน {{name}} ขึ้น",
+    "leveling_run.move_down": "เลื่อน {{name}} ลง",
+    "leveling_run.reset_order": "ให้ทุกโครงการเท่ากัน",
   }
 } as { translation: Record<string, string> };
 

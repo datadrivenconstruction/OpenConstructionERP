@@ -77612,6 +77612,11 @@ const resource = {
     "leveling_run.status_applied": "Übernommen",
     "leveling_run.status_undone": "Rückgängig gemacht",
     "leveling_run.undo": "Rückgängig",
+    "leveling_run.project_order": "Welches Projekt hat Vorrang",
+    "leveling_run.project_order_hint": "Brauchen Projekte dieselbe Ressource, behält das oberste Projekt seine Termine und die darunter warten.",
+    "leveling_run.move_up": "{{name}} nach oben",
+    "leveling_run.move_down": "{{name}} nach unten",
+    "leveling_run.reset_order": "Alle gleichstellen",
   }
 } as { translation: Record<string, string> };
 
