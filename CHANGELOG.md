@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
+- RFIs can no longer be closed or marked answered by editing the status alone, and an RFI due today is no longer shown as overdue until the next day.
+- NCRs can no longer be closed by a status edit, which skipped the corrective-action check and the cost hand-off; their audit rows now name the user.
+- Submittals are submitted only through the submit action, so revision, submitted date and reviewer hand-off are always set.
+- Opening the same day's site diary from two devices at once returns a clear conflict instead of an error.
+- Field reports list loads every page instead of stopping at the first 100, and new inspections and the diary agent default to the local calendar day.
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.
