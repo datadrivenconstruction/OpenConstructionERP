@@ -74120,7 +74120,7 @@ const resource = {
     "boq.formula_hint_net": "순합계",
     "boq.formula_hint_pos": "다른 행에서 수량 가져오기",
     "boq.formula_hint_if": "물량 할인",
-    "boq.formula_hint_var": "BOQ 변수 사용",
+    "boq.formula_hint_var": "내역서 변수 사용",
     "boq.formula_hint_round": "소수 둘째 자리로 반올림",
     "file_references.target_type.issue": "이슈",
     "file_references.target_type.task": "작업",

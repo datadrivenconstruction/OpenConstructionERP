@@ -75036,7 +75036,7 @@ const resource = {
     "boq.formula_hint_net": "税抜合計",
     "boq.formula_hint_pos": "別の行から数量を取得",
     "boq.formula_hint_if": "数量割引",
-    "boq.formula_hint_var": "BOQ変数を使用",
+    "boq.formula_hint_var": "内訳書の変数を使用",
     "boq.formula_hint_round": "小数第2位で丸める",
     "file_references.target_type.issue": "課題",
     "file_references.target_type.task": "タスク",

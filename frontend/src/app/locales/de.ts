@@ -76562,7 +76562,7 @@ const resource = {
     "boq.formula_hint_net": "Nettosumme",
     "boq.formula_hint_pos": "Menge aus anderer Zeile übernehmen",
     "boq.formula_hint_if": "Mengenrabatt",
-    "boq.formula_hint_var": "BOQ-Variable verwenden",
+    "boq.formula_hint_var": "Variable des Leistungsverzeichnisses verwenden",
     "boq.formula_hint_round": "Auf 2 Dezimalstellen runden",
     "file_references.target_type.issue": "Problem",
     "file_references.target_type.task": "Aufgabe",

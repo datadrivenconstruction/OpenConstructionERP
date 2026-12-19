@@ -76515,7 +76515,7 @@ const resource = {
     "boq.formula_hint_net": "不含税合计",
     "boq.formula_hint_pos": "从另一行获取数量",
     "boq.formula_hint_if": "批量折扣",
-    "boq.formula_hint_var": "使用BOQ变量",
+    "boq.formula_hint_var": "使用工程量清单变量",
     "boq.formula_hint_round": "四舍五入到2位小数",
     "file_references.target_type.issue": "问题",
     "file_references.target_type.task": "任务",
