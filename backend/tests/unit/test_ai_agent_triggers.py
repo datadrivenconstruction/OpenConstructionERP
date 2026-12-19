@@ -17,6 +17,7 @@ from app.modules.ai_agents.events import (
     EVENT_TO_TRIGGER,
     MAX_SAMPLE_IDS,
     AgentRateLimiter,
+    SubscribedTriggers,
     TriggerDispatcher,
 )
 from app.modules.ai_agents.triggers import list_event_triggers, normalise_triggers
@@ -46,7 +47,7 @@ def test_position_events_map_to_one_trigger() -> None:
 
 
 def test_unknown_or_unscoped_events_are_ignored() -> None:
-    d = TriggerDispatcher()
+    d = TriggerDispatcher(subscribers=SubscribedTriggers())
     assert d.enqueue("boq.markup.created", {"boq_id": BOQ_A}) is False
     # No project and no BOQ: access cannot be checked, so nothing is queued.
     assert d.enqueue("rfi.created", {"rfi_id": "x"}) is False
@@ -57,7 +58,7 @@ def test_unknown_or_unscoped_events_are_ignored() -> None:
 
 
 def test_five_hundred_position_edits_collapse_into_one_batch() -> None:
-    d = TriggerDispatcher()
+    d = TriggerDispatcher(subscribers=SubscribedTriggers())
     for _ in range(500):
         assert d.enqueue("boq.position.updated", {"boq_id": BOQ_A, "position_id": str(uuid.uuid4())})
     assert len(d.pending) == 1
@@ -72,7 +73,7 @@ def test_five_hundred_position_edits_collapse_into_one_batch() -> None:
 
 
 def test_bulk_event_counts_every_position() -> None:
-    d = TriggerDispatcher()
+    d = TriggerDispatcher(subscribers=SubscribedTriggers())
     ids = [str(uuid.uuid4()) for _ in range(3)]
     d.enqueue("boq.positions.bulk_created", {"boq_id": BOQ_A, "count": 3, "position_ids": ids})
     batch = next(iter(d.pending.values()))
@@ -81,7 +82,7 @@ def test_bulk_event_counts_every_position() -> None:
 
 
 def test_batches_are_kept_per_scope_and_trigger() -> None:
-    d = TriggerDispatcher()
+    d = TriggerDispatcher(subscribers=SubscribedTriggers())
     d.enqueue("boq.position.updated", {"boq_id": BOQ_A, "position_id": "1"})
     d.enqueue("boq.position.created", {"boq_id": BOQ_B, "position_id": "2"})
     d.enqueue("rfi.created", {"project_id": PROJECT, "rfi_id": "r1", "rfi_number": "RFI-001"})
@@ -90,7 +91,7 @@ def test_batches_are_kept_per_scope_and_trigger() -> None:
 
 
 def test_single_event_keeps_its_specific_prompt() -> None:
-    d = TriggerDispatcher()
+    d = TriggerDispatcher(subscribers=SubscribedTriggers())
     d.enqueue("rfi.created", {"project_id": PROJECT, "rfi_id": "r1", "rfi_number": "RFI-007"})
     prompt = next(iter(d.pending.values())).build_input()
     assert "RFI-007" in prompt
@@ -105,7 +106,7 @@ async def test_debounce_timer_flushes_once() -> None:
             fired.append(batch.count)
             return 1
 
-    d = _Probe(debounce_seconds=0.02)
+    d = _Probe(subscribers=SubscribedTriggers(), debounce_seconds=0.02)
     for i in range(50):
         d.enqueue("boq.position.updated", {"boq_id": BOQ_A, "position_id": str(i)})
     await asyncio.sleep(0.15)
@@ -138,7 +139,7 @@ async def test_handler_never_raises_into_the_bus(monkeypatch: pytest.MonkeyPatch
         def enqueue(self, event_name, data):  # type: ignore[no-untyped-def]
             raise RuntimeError("boom")
 
-    monkeypatch.setattr(agent_events, "dispatcher", _Broken())
+    monkeypatch.setattr(agent_events, "dispatcher", _Broken(subscribers=SubscribedTriggers()))
     await agent_events._on_trigger_event(Event(name="rfi.created", data={"project_id": PROJECT}))
 
 
@@ -146,14 +147,14 @@ async def test_a_failing_batch_is_contained() -> None:
     def _no_db():  # type: ignore[no-untyped-def]
         raise RuntimeError("database unavailable")
 
-    d = TriggerDispatcher(session_factory=_no_db)
+    d = TriggerDispatcher(subscribers=SubscribedTriggers(), session_factory=_no_db)
     d.enqueue("rfi.created", {"project_id": PROJECT, "rfi_id": "r1"})
     assert await d.flush_all() == 0
     assert d.pending == {}
 
 
 async def test_handler_returns_without_waiting_for_the_run() -> None:
-    d = TriggerDispatcher(debounce_seconds=60)
+    d = TriggerDispatcher(subscribers=SubscribedTriggers(), debounce_seconds=60)
     original = agent_events.dispatcher
     agent_events.dispatcher = d
     try:
@@ -165,3 +166,35 @@ async def test_handler_returns_without_waiting_for_the_run() -> None:
     finally:
         d.cancel_pending()
         agent_events.dispatcher = original
+
+
+# ── Subscriber cache: no database work for triggers nobody subscribes to ─────
+
+
+async def test_events_without_subscribers_never_open_a_session() -> None:
+    def _no_session():  # type: ignore[no-untyped-def]
+        raise AssertionError("a session was opened for a trigger nobody subscribes to")
+
+    subs = SubscribedTriggers()
+    subs.set({"rfi_created"})
+    d = TriggerDispatcher(subscribers=subs, session_factory=_no_session)
+    assert d.enqueue("boq.position.updated", {"boq_id": BOQ_A, "position_id": "1"}) is False
+    assert d.pending == {}
+    # A batch queued while the set was unknown is dropped at flush once it is known.
+    subs.invalidate()
+    assert d.enqueue("document.uploaded", {"project_id": PROJECT, "document_id": "d1"}) is True
+    subs.set(set())
+    assert await d.flush_all() == 0
+
+
+def test_subscriber_cache_expires_and_invalidates() -> None:
+    now = [0.0]
+    subs = SubscribedTriggers(ttl_seconds=10.0, clock=lambda: now[0])
+    assert subs.known_absent("rfi_created") is False  # unknown: never drop
+    subs.set(set())
+    assert subs.known_absent("rfi_created") is True
+    now[0] = 11.0
+    assert subs.known_absent("rfi_created") is False  # stale: reload at next flush
+    subs.set(set())
+    subs.invalidate()
+    assert subs.known_absent("rfi_created") is False

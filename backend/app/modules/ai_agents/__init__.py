@@ -48,3 +48,18 @@ async def on_startup() -> None:
 
     register_catalogue()
     register_ai_agent_rules()
+    await _prime_trigger_subscribers()
+
+
+async def _prime_trigger_subscribers() -> None:
+    """Load the subscribed-trigger set once at boot, so request-time events need no query."""
+    import logging
+
+    try:
+        from app.database import async_session_factory
+        from app.modules.ai_agents.events import subscribed_triggers
+
+        async with async_session_factory() as session:
+            await subscribed_triggers.load(session)
+    except Exception:  # noqa: BLE001 - the first flush loads it instead
+        logging.getLogger(__name__).debug("ai_agents: trigger subscribers not primed at startup", exc_info=True)

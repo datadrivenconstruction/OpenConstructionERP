@@ -24,6 +24,10 @@ Guarantees:
 * **Scoped.** An agent fires only when its creator is active, holds
   ``ai_agents.run`` and may access the event's project (admin, owner or team
   member: the same rule as :func:`app.dependencies.verify_project_access`).
+* **No database work without a subscriber.** The set of trigger slugs any
+  agent subscribes to is cached in memory (:class:`SubscribedTriggers`), so an
+  event nobody listens to is dropped at intake and a batch for it never opens a
+  session. Saving triggers invalidates the cache; a TTL covers other workers.
 * **One run at a time.** Batches execute sequentially behind one lock, which
   bounds LLM calls and memory on the single-process deploy.
 
@@ -68,6 +72,9 @@ RATE_WINDOW_SECONDS = 3600.0
 MAX_PENDING_BATCHES = 500
 # Record ids quoted in the prompt of a collapsed batch.
 MAX_SAMPLE_IDS = 20
+
+# Seconds a cached subscriber set stays valid; bounds staleness across workers.
+SUBSCRIBERS_TTL_SECONDS = 300.0
 
 _ID_KEYS: dict[str, str] = {
     "rfi_created": "rfi_id",
@@ -223,6 +230,53 @@ class AgentRateLimiter:
         return True
 
 
+class SubscribedTriggers:
+    """In-memory set of trigger slugs at least one custom agent subscribes to.
+
+    ``None`` means unknown: the next flush loads it with one query. While the
+    set is known and fresh, events for an absent trigger cost no database work.
+    """
+
+    def __init__(self, ttl_seconds: float = SUBSCRIBERS_TTL_SECONDS, clock: Callable[[], float] = time.monotonic):
+        self.ttl = ttl_seconds
+        self.clock = clock
+        self.names: frozenset[str] | None = None
+        self._loaded_at = 0.0
+
+    def is_fresh(self) -> bool:
+        return self.names is not None and self.clock() - self._loaded_at < self.ttl
+
+    def known_absent(self, trigger: str) -> bool:
+        """``True`` only when the set is fresh and nobody subscribes to ``trigger``."""
+        return self.is_fresh() and trigger not in (self.names or frozenset())
+
+    def set(self, names: set[str] | frozenset[str]) -> None:
+        self.names = frozenset(names)
+        self._loaded_at = self.clock()
+
+    def invalidate(self) -> None:
+        self.names = None
+
+    async def load(self, session: Any) -> frozenset[str]:
+        """Return the fresh set, reading it from the database when stale."""
+        if not self.is_fresh():
+            from sqlalchemy import select
+
+            from app.modules.ai_agents.models import CustomAgent
+
+            stmt = select(CustomAgent.automation).where(CustomAgent.automation["triggers"].is_not(None))
+            found: set[str] = set()
+            for auto in (await session.execute(stmt)).scalars().all():
+                triggers = auto.get("triggers") if isinstance(auto, dict) else None
+                if isinstance(triggers, list):
+                    found.update(str(t) for t in triggers)
+            self.set(found)
+        return self.names or frozenset()
+
+
+subscribed_triggers = SubscribedTriggers()
+
+
 class TriggerDispatcher:
     """Collects trigger events into debounced batches and runs subscribed agents."""
 
@@ -232,10 +286,12 @@ class TriggerDispatcher:
         debounce_seconds: float = DEBOUNCE_SECONDS,
         limiter: AgentRateLimiter | None = None,
         session_factory: Callable[[], Any] | None = None,
+        subscribers: SubscribedTriggers | None = None,
     ) -> None:
         self.debounce_seconds = debounce_seconds
         self.limiter = limiter or AgentRateLimiter()
         self.session_factory = session_factory
+        self.subscribers = subscribers or subscribed_triggers
         self._pending: dict[tuple[str, str], TriggerBatch] = {}
         self._timers: dict[tuple[str, str], asyncio.TimerHandle] = {}
         self._tasks: set[asyncio.Task[Any]] = set()
@@ -250,7 +306,7 @@ class TriggerDispatcher:
     def enqueue(self, event_name: str, data: dict[str, Any]) -> bool:
         """Add one event to its batch. Returns ``False`` when it was ignored."""
         trigger = EVENT_TO_TRIGGER.get(event_name)
-        if trigger is None:
+        if trigger is None or self.subscribers.known_absent(trigger):
             return False
         project_id = _coerce_uuid(data.get("project_id"))
         boq_id = _coerce_uuid(data.get("boq_id"))
@@ -305,7 +361,7 @@ class TriggerDispatcher:
 
     async def _flush_key(self, key: tuple[str, str]) -> int:
         batch = self._pending.pop(key, None)
-        if batch is None:
+        if batch is None or self.subscribers.known_absent(batch.trigger):
             return 0
         if self._run_lock is None:
             self._run_lock = asyncio.Lock()
@@ -329,6 +385,8 @@ class TriggerDispatcher:
 
         started = 0
         async with self._open_session() as session:
+            if batch.trigger not in await self.subscribers.load(session):
+                return 0
             project_id = batch.project_id
             if project_id is None and batch.boq_id is not None:
                 project_id = await _project_of_boq(session, batch.boq_id)
