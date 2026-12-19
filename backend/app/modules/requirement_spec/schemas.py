@@ -28,6 +28,9 @@ class SourceIngest(BaseModel):
     source_hash: str = Field(min_length=1, max_length=64)
     rows: list[dict[str, Any]] = Field(default_factory=list, max_length=5000)
     requirement_set_id: uuid.UUID | None = None
+    # Replaces the profile's column map for this read: {requirement field: source column}.
+    columns: dict[str, str] | None = None
+    dry_run: bool = False
 
 
 class SourceCheck(BaseModel):
@@ -78,6 +81,14 @@ class VerificationCreate(BaseModel):
     actual_value: str = ""
     evidence_ref: str = ""
     note: str = ""
+
+
+class ResolutionAction(BaseModel):
+    """How a person settles a requirement: confirm targets, set it aside as not applicable, or reopen it."""
+
+    action: str
+    target_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+    note: str = Field(default="", max_length=500)
 
 
 class ReleaseCheck(BaseModel):

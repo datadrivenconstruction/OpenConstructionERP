@@ -147,26 +147,56 @@ def conflicts(lines: Iterable[Mapping[str, Any]]) -> list[Conflict]:
     return found
 
 
-def draft_from_row(
-    columns: Mapping[str, str], defaults: Mapping[str, Any], row: Mapping[str, Any]
-) -> dict[str, str] | None:
-    """One requirement draft from a parsed source row, or ``None`` when it lacks an entity, attribute or value.
+ROW_PROBLEMS: tuple[str, ...] = (
+    "entity_missing",
+    "attribute_missing",
+    "operator_unknown",
+    "value_missing",
+    "too_long",
+)
 
-    ``columns`` maps a requirement field to the source column that carries it; ``defaults`` fills a field the
-    row does not give. A row that names no ``constraint_type`` is read as ``equals``.
-    """
+
+def _raw_draft(columns: Mapping[str, str], defaults: Mapping[str, Any], row: Mapping[str, Any]) -> dict[str, str]:
     draft: dict[str, str] = {}
     for field in SOURCE_FIELDS:
         raw = row.get(columns.get(field, field))
         value = str(raw).strip() if raw is not None else ""
         draft[field] = value or str(defaults.get(field, "") or "")
     draft["constraint_type"] = draft["constraint_type"] or "equals"
-    needs_value = draft["constraint_type"] not in VALUE_OPTIONAL
-    if not draft["entity"] or not draft["attribute"] or (needs_value and not draft["constraint_value"]):
-        return None
-    if draft["constraint_type"] not in OPERATORS:
-        return None
     return draft
+
+
+def draft_problems(draft: Mapping[str, str]) -> list[str]:
+    """Why a draft cannot become a requirement, as codes of :data:`ROW_PROBLEMS`; empty when it can."""
+    out: list[str] = []
+    if not draft["entity"]:
+        out.append("entity_missing")
+    if not draft["attribute"]:
+        out.append("attribute_missing")
+    if draft["constraint_type"] not in OPERATORS:
+        out.append("operator_unknown")
+    elif draft["constraint_type"] not in VALUE_OPTIONAL and not draft["constraint_value"]:
+        out.append("value_missing")
+    if len(draft["constraint_value"]) > 500 or max(len(draft["entity"]), len(draft["attribute"])) > 255:
+        out.append("too_long")
+    return out
+
+
+def row_problems(columns: Mapping[str, str], defaults: Mapping[str, Any], row: Mapping[str, Any]) -> list[str]:
+    """The problems of one source row read through ``columns`` and ``defaults``."""
+    return draft_problems(_raw_draft(columns, defaults, row))
+
+
+def draft_from_row(
+    columns: Mapping[str, str], defaults: Mapping[str, Any], row: Mapping[str, Any]
+) -> dict[str, str] | None:
+    """One requirement draft from a parsed source row, or ``None`` when :func:`draft_problems` finds any.
+
+    ``columns`` maps a requirement field to the source column that carries it; ``defaults`` fills a field the
+    row does not give. A row that names no ``constraint_type`` is read as ``equals``.
+    """
+    draft = _raw_draft(columns, defaults, row)
+    return None if draft_problems(draft) else draft
 
 
 def draft_key(draft: Mapping[str, Any]) -> tuple[str, str, str, str, str]:

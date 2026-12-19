@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.core.i18n import get_locale
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
@@ -27,6 +27,7 @@ from app.modules.requirement_spec.schemas import (
     ProfileCreate,
     ReleaseCheck,
     ReleaseCreate,
+    ResolutionAction,
     SourceCheck,
     SourceIngest,
     TargetCreate,
@@ -40,6 +41,7 @@ from app.modules.requirement_spec.service import (
     source_dict,
     verification_dict,
 )
+from app.modules.requirement_spec.xlsx_source import MAX_BYTES, read_xlsx
 
 router = APIRouter(tags=["requirement_spec"])
 
@@ -117,6 +119,40 @@ async def ingest_source(
 ) -> dict[str, Any]:
     svc = await _svc(project_id, user_id, session)
     return await _run(svc.ingest_source(project_id, _uid(user_id), **body.model_dump()))
+
+
+@router.post("/projects/{project_id}/sources/parse-xlsx", dependencies=[EDIT])
+async def parse_xlsx_source(
+    project_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    file: UploadFile = File(...),
+    profile_code: str = Form(default=""),
+    sheet: str | None = Form(default=None),
+) -> dict[str, Any]:
+    """Read one sheet of an .xlsx into rows for the preview; nothing is stored until the ingest."""
+    svc = await _svc(project_id, user_id, session)
+    content = await file.read(MAX_BYTES + 1)
+    known: list[str] = []
+    if profile_code:
+        profile = await svc.repo.profile_by_code(project_id, profile_code)
+        if profile is not None:
+            known = [str(c) for c in ((profile.mapping or {}).get("columns") or {}).values()]
+
+    async def _parse() -> Any:
+        return read_xlsx(content, known_columns=known, sheet=sheet or None)
+
+    parsed = await _run(_parse())
+    return {
+        "sheet": parsed.sheet,
+        "sheets": parsed.sheets,
+        "header_row": parsed.header_row,
+        "columns": parsed.columns,
+        "rows": parsed.rows,
+        "row_numbers": parsed.row_numbers,
+        "truncated": parsed.truncated,
+        "source_hash": parsed.source_hash,
+    }
 
 
 @router.post("/projects/{project_id}/sources/check", dependencies=[EDIT])
@@ -221,6 +257,25 @@ async def resolve_element(
     """The article specifications that apply to one element, by element key or by IFC class and GUID."""
     svc = await _svc(project_id, user_id, session)
     return await _run(svc.resolve_element(project_id, body.model_dump(exclude_none=True)))
+
+
+@router.get("/projects/{project_id}/resolution", dependencies=[READ])
+async def resolution_queue(project_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> dict[str, Any]:
+    """Requirements whose elements are ambiguous, only suggested, missing, or set aside as not applicable."""
+    svc = await _svc(project_id, user_id, session)
+    return await svc.resolution_queue(project_id)
+
+
+@router.post("/projects/{project_id}/requirements/{requirement_id}/resolution", dependencies=[EDIT])
+async def resolve_requirement(
+    project_id: uuid.UUID,
+    requirement_id: uuid.UUID,
+    body: ResolutionAction,
+    session: SessionDep,
+    user_id: CurrentUserId,
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    return await _run(svc.resolve_requirement(project_id, requirement_id, _uid(user_id), **body.model_dump()))
 
 
 # ── releases and verification ──────────────────────────────────────────────
