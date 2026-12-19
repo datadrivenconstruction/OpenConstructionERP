@@ -425,7 +425,10 @@
     "committed": "Bundet",
     "actual": "Utfall",
     "forecast": "Prognos",
-    "variance": "Avvikelse"
+    "variance": "Avvikelse",
+    "errors": {
+      "payment_settles_nothing": "Den här betalningen skulle inte reglera något: fakturan har inget kvar att betala, eller så är både belopp och innehållning noll."
+    }
   },
   "procurement": {
     "title": "Inköp",

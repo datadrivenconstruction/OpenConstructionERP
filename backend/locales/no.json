@@ -425,7 +425,10 @@
     "committed": "Bundet",
     "actual": "Faktisk",
     "forecast": "Prognose",
-    "variance": "Avvik"
+    "variance": "Avvik",
+    "errors": {
+      "payment_settles_nothing": "Denne betalingen ville ikke gjøre opp noe: fakturaen har ikke noe åpent igjen, eller både beløp og tilbakeholdelse er null."
+    }
   },
   "procurement": {
     "title": "Innkjøp",

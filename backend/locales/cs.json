@@ -425,7 +425,10 @@
     "committed": "Nasmlouváno",
     "actual": "Skutečnost",
     "forecast": "Předpověď",
-    "variance": "Odchylka"
+    "variance": "Odchylka",
+    "errors": {
+      "payment_settles_nothing": "Tato platba by nic neuhradila: na faktuře nic nezbývá k úhradě, nebo jsou částka i zádržné nulové."
+    }
   },
   "procurement": {
     "title": "Nákup",

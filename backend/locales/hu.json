@@ -425,7 +425,10 @@
     "committed": "Lekötött",
     "actual": "Tényleges",
     "forecast": "Előrejelzés",
-    "variance": "Eltérés"
+    "variance": "Eltérés",
+    "errors": {
+      "payment_settles_nothing": "Ez a kifizetés semmit sem rendezne: a számlán nincs több nyitott összeg, vagy az összeg és a visszatartás is nulla."
+    }
   },
   "procurement": {
     "title": "Beszerzés",

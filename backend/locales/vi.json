@@ -425,7 +425,10 @@
     "committed": "Đã cam kết",
     "actual": "Thực tế",
     "forecast": "Dự báo",
-    "variance": "Chênh lệch"
+    "variance": "Chênh lệch",
+    "errors": {
+      "payment_settles_nothing": "Khoản thanh toán này sẽ không tất toán gì: hóa đơn không còn khoản nào mở, hoặc số tiền và khoản giữ lại đều bằng không."
+    }
   },
   "procurement": {
     "title": "Mua sắm",

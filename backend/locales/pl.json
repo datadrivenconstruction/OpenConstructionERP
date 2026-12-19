@@ -425,7 +425,10 @@
     "committed": "Zakontraktowane",
     "actual": "Rzeczywiste",
     "forecast": "Prognoza",
-    "variance": "Odchylenie"
+    "variance": "Odchylenie",
+    "errors": {
+      "payment_settles_nothing": "Ta płatność niczego nie rozliczy: na fakturze nic nie pozostało do zapłaty albo kwota i potrącenie wynoszą zero."
+    }
   },
   "procurement": {
     "title": "Zakupy",

@@ -425,7 +425,10 @@
     "committed": "Taahhüt edilen",
     "actual": "Gerçekleşen",
     "forecast": "Tahmin",
-    "variance": "Sapma"
+    "variance": "Sapma",
+    "errors": {
+      "payment_settles_nothing": "Bu ödeme hiçbir şeyi kapatmaz: faturada açık tutar kalmadı ya da tutar ve kesinti ikisi de sıfır."
+    }
   },
   "procurement": {
     "title": "Satın alma",

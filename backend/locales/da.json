@@ -425,7 +425,10 @@
     "committed": "Bundet",
     "actual": "Faktisk",
     "forecast": "Prognose",
-    "variance": "Afvigelse"
+    "variance": "Afvigelse",
+    "errors": {
+      "payment_settles_nothing": "Denne betaling ville ikke udligne noget: fakturaen har intet åbent tilbage, eller både beløb og tilbageholdelse er nul."
+    }
   },
   "procurement": {
     "title": "Indkøb",

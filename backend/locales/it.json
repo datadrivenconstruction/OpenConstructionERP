@@ -425,7 +425,10 @@
     "committed": "Impegnato",
     "actual": "Consuntivo",
     "forecast": "Previsione",
-    "variance": "Scostamento"
+    "variance": "Scostamento",
+    "errors": {
+      "payment_settles_nothing": "Questo pagamento non salderebbe nulla: la fattura non ha più nulla di aperto, oppure importo e ritenuta sono entrambi zero."
+    }
   },
   "procurement": {
     "title": "Approvvigionamenti",

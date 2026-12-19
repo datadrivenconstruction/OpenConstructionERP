@@ -425,7 +425,10 @@
     "committed": "Gebunden",
     "actual": "Ist",
     "forecast": "Prognose",
-    "variance": "Abweichung"
+    "variance": "Abweichung",
+    "errors": {
+      "payment_settles_nothing": "Diese Zahlung würde nichts begleichen: Auf der Rechnung ist nichts mehr offen, oder Betrag und Einbehalt sind beide null."
+    }
   },
   "procurement": {
     "title": "Beschaffung",

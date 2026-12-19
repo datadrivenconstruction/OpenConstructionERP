@@ -441,7 +441,10 @@
     "committed": "Shartnoma boʻyicha",
     "actual": "Haqiqiy",
     "forecast": "Prognoz",
-    "variance": "Ogʻish"
+    "variance": "Ogʻish",
+    "errors": {
+      "payment_settles_nothing": "Bu toʻlov hech narsani yopmaydi: hisobda toʻlanadigan hech narsa qolmagan yoki summa va ushlab qolish ikkalasi ham nolga teng."
+    }
   },
   "procurement": {
     "title": "Xaridlar",

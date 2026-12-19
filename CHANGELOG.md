@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Finance: a payment with retainage is split at the invoice currency's own decimals, so a dinar invoice keeps its third decimal and a yen invoice holds back whole yen; the "mark paid" button works out the open balance in exact decimals for the same reason.
+- Finance: settling the rest of an invoice after a refund pays the refunded part again, and a payment that would settle nothing is refused instead of being written as an empty row.
+- Finance: the dashboard rounds its totals half up at the currency's own decimals instead of two decimals half to even.
+- Finance: raising an invoice from a progress claim checks access to the claim's project before anything is written.
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.

@@ -425,7 +425,10 @@
     "committed": "Committed",
     "actual": "Actual",
     "forecast": "Forecast",
-    "variance": "Variance"
+    "variance": "Variance",
+    "errors": {
+      "payment_settles_nothing": "This payment would settle nothing: the invoice has nothing left open, or the amount and the withholding are both zero."
+    }
   },
   "procurement": {
     "title": "Procurement",
