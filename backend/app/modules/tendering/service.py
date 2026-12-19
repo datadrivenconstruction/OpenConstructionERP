@@ -1185,6 +1185,18 @@ class TenderingService:
         if "line_items" in fields and data.line_items is not None:
             fields["line_items"] = [item.model_dump(mode="json") for item in data.line_items]
 
+        # The winner of a decided package stays the winner: flipping an accepted
+        # bid, or accepting another one, would leave the award record, the
+        # contract draft and the bid statuses naming different firms.
+        new_bid_status = fields.get("status")
+        if new_bid_status is not None and new_bid_status != bid.status and "accepted" in (new_bid_status, bid.status):
+            decided = await self.get_package(bid.package_id)
+            if decided.status in _BID_FIGURES_FROZEN_STATES:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=f"Package is '{decided.status}'; the winning bid's status is fixed",
+                )
+
         # Once the package is decided the bid's money is final. Compared in the
         # stored form, so a client that sends the bid back unchanged is not
         # refused, and fields without money (notes, contact) stay editable.
@@ -1416,7 +1428,8 @@ class TenderingService:
             total = _to_decimal(bid.total_amount)
             # The 0.0 below is a placeholder, not a match; ``deviation_known``
             # lets a reader print N/A instead of "0.0%".
-            deviation_known = budget_total > 0 and _same_currency(bid)
+            # A bid with no amount is unpriced, not 100% under the budget.
+            deviation_known = budget_total > 0 and total > 0 and _same_currency(bid)
             if deviation_known:
                 deviation = (total - budget_total) / budget_total * Decimal("100")
                 dev_val = round(float(deviation), 1)
@@ -1515,6 +1528,14 @@ class TenderingService:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=(f"Bid is {bid.status!r} and cannot be awarded (disqualified bids are not eligible)"),
+            )
+
+        if _to_decimal(bid.total_amount) <= 0 and not any(
+            isinstance(item, dict) and item.get("unit_rate") not in (None, "") for item in (bid.line_items or [])
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Bid carries no price and cannot be awarded",
             )
 
         # ── Currency-mismatch guard ────────────────────────────────────────
@@ -3184,7 +3205,14 @@ class TenderingService:
         ]
 
         # Cohort restricted to the dominant currency for spread/outliers.
-        cohort = [(b, _to_decimal(b.total_amount)) for b in bids if _norm_ccy(b.currency) == dominant_ccy]
+        # A bid with no amount is unpriced; as a zero it would be the minimum and drag the mean down.
+        cohort = [
+            (b, _to_decimal(b.total_amount))
+            for b in bids
+            if _norm_ccy(b.currency) == dominant_ccy and _to_decimal(b.total_amount) > 0
+        ]
+        if not cohort:
+            return BidAnalysisResponse(vendors=vendors)
         totals: list[Decimal] = [t for _, t in cohort]
         sorted_totals = sorted(totals)
 
