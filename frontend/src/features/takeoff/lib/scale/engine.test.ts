@@ -77,6 +77,14 @@ describe('parseDimensionText', () => {
     expect(v.mm).toBeCloseTo(mm, 0);
   });
   it.each(['', 'A-101', '1:100', 'ROOM', '7', '12.3456', "x'"])('rejects %j', (s) => expect(parseDimensionText(s)).toBeNull());
+  it.each([
+    ["12.5'", 3810, 'imperial'], ["3/4\"", 19.05, 'imperial'], ["1/2\"", 12.7, 'imperial'],
+    ['1,250 mm', 1250, 'explicit'], ['1 250 mm', 1250, 'explicit'], ['12,500 mm', 12500, 'explicit'], ['1,5 mm', 1.5, 'explicit'],
+  ])('reads %s', (s, mm, basis) => {
+    const v = parseDimensionText(s)!;
+    expect(v.basis).toBe(basis);
+    expect(v.mm).toBeCloseTo(mm, 1);
+  });
 });
 
 describe('dimension strings against geometry', () => {

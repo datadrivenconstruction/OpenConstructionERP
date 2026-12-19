@@ -29,7 +29,7 @@ const UNIT_ALIASES: Readonly<Record<string, string>> = {
   lm: 'm',
   lfm: 'm', // German "laufende Meter"
   ml: 'm',
-  rft: 'm',
+  // `rft` is running FEET, not metres: left uncanonicalized so the conversion table converts it.
   // (mm / cm kept distinct — they are real, different units)
   mm: 'mm',
   cm: 'cm',

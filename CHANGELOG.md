@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Opening the same day's site diary from two devices at once returns a clear conflict instead of an error.
 - Marking an inspection failed by edit now raises the punch-list hand-off like a failing result; reopening resolved, verified or closed punch items needs a reason; a link to a deleted field report says so.
 - Field reports list loads every page instead of stopping at the first 100, and new inspections and the diary agent default to the local calendar day.
+- Cost items: a blank or space-padded code or unit is refused (padded codes no longer sit beside the trimmed one), an absurd rate such as 1e400 is refused, and a PATCH with an explicit null for a required field answers 422 instead of a database error.
+- Cost import: a unit, year or trailing dot after a rate (`12,5 €/m2`, `1 234,56 руб.`) no longer adds digits to it or multiplies it by 100.
+- PDF takeoff: an AI proposal nobody accepted can no longer be linked to a bill line or pushed into its quantity.
+- PDF takeoff scale: decimal feet (`12.5'`), fraction-only inches (`3/4"`), `5 ft 6 in` and `1,250 mm` are read correctly in dimension text and the calibration field; `RFT` stays running feet instead of being relabelled as metres.
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.
