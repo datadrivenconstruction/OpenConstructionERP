@@ -5699,6 +5699,13 @@ function ModelCardPicker({
                 key={m.id}
                 type="button"
                 disabled={disabled}
+                title={
+                  disabled
+                    ? t('clash.model_no_elements', {
+                        defaultValue: 'This model has no elements yet. Process it in BIM first.',
+                      })
+                    : undefined
+                }
                 aria-pressed={isSel}
                 onClick={() => !disabled && onToggle(m.id)}
                 className={clsx(
