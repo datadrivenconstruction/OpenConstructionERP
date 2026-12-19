@@ -206,7 +206,8 @@
       "cat_other": "其他及未分配",
       "col_category": "费用类别",
       "empty": "这些估算中没有已计价的清单项。"
-    }
+    },
+    "markup_negative_percentage": "仅投标调整行允许使用负百分比（低于单价表的报价）。"
   },
   "costs": {
     "title": "价格数据库",

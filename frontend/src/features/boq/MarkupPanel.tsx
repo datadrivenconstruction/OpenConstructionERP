@@ -8,6 +8,7 @@ import { fmtWithCurrency } from './boqHelpers';
 import { markupRegionLabel, type MarkupRegion } from './markupRegionLabel';
 import { toNum } from '@/shared/lib/money';
 import { levyAdjusted } from './markupLevy';
+import { hasActiveScopedLine, scopedMarkupAmounts, type MarkupScope } from './scopedMarkups';
 import { grossProfit, markupForTargetGp } from './grossProfit';
 import { parseDecimalInput } from '@/shared/lib/parseDecimal';
 import { useToastStore } from '@/stores/useToastStore';
@@ -214,6 +215,8 @@ interface MarkupPanelProps {
   taxIncludedInPrices?: boolean;
   /** Direct cost already carrying its tax (``metadata.tax_inclusive`` lines); kept out of every tax line's base. */
   taxInclusiveCost?: number;
+  /** The bill's positions as the markup cascade sees them; a section-scoped line prices only its section. */
+  scope?: MarkupScope;
   readOnly?: boolean;
   /** The project's ISO country; its template is listed first. */
   countryCode?: string | null;
@@ -233,7 +236,7 @@ interface EditState {
   value: string;
 }
 
-export function MarkupPanel({ boqId, markups, directCost, currencySymbol, currencyCode, locale, fmt, openSignal, sections, pricedFromPublishedRates = false, taxIncludedInPrices = false, taxInclusiveCost = 0, readOnly = false, countryCode = null }: MarkupPanelProps) {
+export function MarkupPanel({ boqId, markups, directCost, currencySymbol, currencyCode, locale, fmt, openSignal, sections, pricedFromPublishedRates = false, taxIncludedInPrices = false, taxInclusiveCost = 0, scope, readOnly = false, countryCode = null }: MarkupPanelProps) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
@@ -354,6 +357,20 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
   // footer's real one. Net-of-tax lives in exactly one place now: the grid
   // footer in ``BOQEditorPage`` (``markupTotals`` filters ``category !== 'tax'``).
   const { calcMap, grandTotal, calculated } = useMemo(() => {
+    const list = Array.isArray(markups) ? markups : [];
+    if (scope && hasActiveScopedLine(list)) {
+      // Section-scoped lines: priced bucket by bucket, as the server does.
+      const amounts = scopedMarkupAmounts(list, directCost, scope);
+      let total = directCost;
+      const scoped = list
+        .filter((m) => m && m.is_active !== false)
+        .map((m) => {
+          const amount = amounts.get(m.id) ?? 0;
+          if ((m.metadata ?? {}).not_compounded !== true) total += amount;
+          return { id: m.id, amount };
+        });
+      return { calcMap: new Map(scoped.map((c) => [c.id, c.amount])), grandTotal: total, calculated: scoped };
+    }
     let running = directCost;
     const calculated = (Array.isArray(markups) ? markups : [])
       .filter((m) => m && m.is_active !== false)
@@ -395,7 +412,7 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
         return { id: m.id, amount };
       });
     return { calcMap: new Map(calculated.map((c) => [c.id, c.amount])), grandTotal: running, calculated };
-  }, [markups, directCost, taxInclusiveCost]);
+  }, [markups, directCost, taxInclusiveCost, scope]);
 
   const gp = useMemo(() => {
     const byId = new Map((Array.isArray(markups) ? markups : []).map((m) => [m.id, m]));

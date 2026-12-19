@@ -92,3 +92,16 @@ async def test_statistics_do_not_count_the_untouched_row(session: AsyncSession) 
     assert stats.position_count == 2
     assert stats.position_count == detail.position_count
     assert stats.completion_pct == 100.0
+
+
+@pytest.mark.asyncio
+async def test_statistics_average_rates_per_unit_and_currency(session: AsyncSession) -> None:
+    """A rate per m3 in EUR and a rate per t in USD have no common average."""
+    from app.modules.boq.service import BOQService
+
+    boq_id = await _seed(session)
+    stats = await BOQService(session).get_statistics(boq_id)
+
+    assert stats.avg_unit_rate is None
+    groups = {(g.unit, g.currency): (g.avg_unit_rate, g.position_count) for g in stats.avg_unit_rate_by_unit}
+    assert groups == {("m3", "EUR"): (Decimal("100.00"), 1), ("t", "USD"): (Decimal("1000.00"), 1)}

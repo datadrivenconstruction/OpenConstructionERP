@@ -206,7 +206,8 @@
       "cat_other": "Muu ja jaotamata",
       "col_category": "Kulukategooria",
       "empty": "Neis hinnangutes pole hinnastatud positsioone."
-    }
+    },
+    "markup_negative_percentage": "Negatiivne protsent on lubatud ainult pakkumuse korrigeerimise real (pakkumus alla hinnakirja)."
   },
   "costs": {
     "title": "Kuluandmebaas",

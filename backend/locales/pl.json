@@ -206,7 +206,8 @@
       "cat_other": "Pozostałe i nieprzypisane",
       "col_category": "Kategoria kosztów",
       "empty": "Brak wycenionych pozycji w tych kosztorysach."
-    }
+    },
+    "markup_negative_percentage": "Ujemny procent jest dozwolony tylko w pozycji korekty oferty (oferta poniżej cennika)."
   },
   "costs": {
     "title": "Baza cenowa",

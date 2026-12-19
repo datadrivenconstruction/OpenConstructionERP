@@ -206,7 +206,8 @@
       "cat_other": "Øvrige og ufordelte",
       "col_category": "Omkostningskategori",
       "empty": "Ingen prissatte positioner i disse overslag."
-    }
+    },
+    "markup_negative_percentage": "En negativ procentsats er kun tilladt på en tilbudsjusteringslinje (et bud under prislisten)."
   },
   "costs": {
     "title": "Prisdatabase",

@@ -206,7 +206,8 @@
       "cat_other": "Sonstiges und nicht zugeordnet",
       "col_category": "Kostenart",
       "empty": "Keine bepreisten Positionen in diesen Kalkulationen."
-    }
+    },
+    "markup_negative_percentage": "Ein negativer Prozentsatz ist nur bei einer Angebotsanpassung zulässig (ein Angebot unter dem Preisverzeichnis)."
   },
   "costs": {
     "title": "Preisdatenbank",

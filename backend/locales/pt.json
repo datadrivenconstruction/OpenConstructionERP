@@ -206,7 +206,8 @@
       "cat_other": "Outros e não alocados",
       "col_category": "Categoria de custo",
       "empty": "Não há itens com preço nestas estimativas."
-    }
+    },
+    "markup_negative_percentage": "Uma percentagem negativa só é permitida numa linha de ajuste da proposta (proposta abaixo da tabela de preços)."
   },
   "costs": {
     "title": "Base de preços",
