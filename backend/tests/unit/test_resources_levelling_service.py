@@ -219,7 +219,8 @@ async def test_api_editor_outside_the_project_is_refused_and_owner_applies(sessi
         r = await c.post(f"/v1/resources/portfolio/leveling/scenarios/{sid}/undo")
         assert r.status_code == 200 and r.json()["status"] == "undone"
         listed = await c.get("/v1/resources/portfolio/leveling/scenarios")
-        assert [s["name"] for s in listed.json()] == ["Plan"]
+        assert [s["name"] for s in listed.json()["items"]] == ["Plan"]
+        assert listed.json()["total"] == 1
 
 
 @pytest.mark.asyncio

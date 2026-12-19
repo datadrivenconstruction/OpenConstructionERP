@@ -37207,6 +37207,7 @@ const resource = {
     "punch.field_area": "رقبہ یا کمرہ",
     "punch.location_save_failed": "مقام محفوظ نہیں ہو سکا",
     "punch.contract_save_failed": "معاہدے کا لنک محفوظ نہیں ہو سکا",
+    "punch.reopen_reason_required": "بتائیں کہ یہ آئٹم دوبارہ کیوں کھولا جا رہا ہے",
     "punchlist.confirm_delete": "یہ punch list آئٹم حذف کریں؟ یہ واپس نہیں ہو سکتا۔",
     "qdrant_health.down_title": "Vector database نہیں چل رہا",
     "qdrant_health.download_manual": "دستی ڈاؤن لوڈ",

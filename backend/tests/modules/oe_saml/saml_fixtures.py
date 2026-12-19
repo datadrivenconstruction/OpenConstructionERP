@@ -55,16 +55,46 @@ def sign(xml: str, label: str = "idp", algorithm: str = "rsa-sha256", digest: st
     from lxml import etree
     from signxml import XMLSigner
 
-    class _Signer(XMLSigner):
-        def check_deprecated_methods(self) -> None:  # the test IdP may sign with SHA-1 on purpose
-            return None
-
     key, cert = keypair(label)
     root = etree.fromstring(xml.encode())
-    signed = _Signer(signature_algorithm=algorithm, digest_algorithm=digest, c14n_algorithm=EXC_C14N).sign(
-        root, key=key, cert=cert
-    )
+    sha1 = (algorithm, digest) == ("rsa-sha1", "sha1")
+    if not sha1 and "sha1" in (algorithm + digest):
+        raise ValueError("only the full rsa-sha1/sha1 pair is supported")
+    # signxml 5.5 refuses to sign with SHA-1 at all, so a SHA-256 signature is re-signed by hand.
+    signed = XMLSigner(
+        signature_algorithm="rsa-sha256" if sha1 else algorithm,
+        digest_algorithm="sha256" if sha1 else digest,
+        c14n_algorithm=EXC_C14N,
+    ).sign(root, key=key, cert=cert)
+    if sha1:
+        _resign_sha1(signed, key)
     return etree.tostring(signed).decode()
+
+
+def _resign_sha1(root, key_pem: str) -> None:
+    """Turn a signxml enveloped signature into a valid RSA-SHA1 / SHA-1 one, in place."""
+    import copy
+    import hashlib
+
+    from cryptography.hazmat.primitives.asymmetric import padding
+    from lxml import etree
+
+    ds = "http://www.w3.org/2000/09/xmldsig#"
+    sig = root.find(f"{{{ds}}}Signature")
+    info = sig.find(f"{{{ds}}}SignedInfo")
+    info.find(f"{{{ds}}}SignatureMethod").set("Algorithm", f"{ds}rsa-sha1")
+    ref = info.find(f"{{{ds}}}Reference")
+    ref.find(f"{{{ds}}}DigestMethod").set("Algorithm", f"{ds}sha1")
+    bare = copy.deepcopy(root)
+    bare.remove(bare.find(f"{{{ds}}}Signature"))
+    body = etree.tostring(bare, method="c14n", exclusive=True)
+    # Same bytes signxml digested, or the SHA-1 digest below would be wrong rather than merely SHA-1.
+    assert ref.findtext(f"{{{ds}}}DigestValue") == base64.b64encode(hashlib.sha256(body).digest()).decode()
+    digest = hashlib.sha1(body).digest()  # noqa: S324
+    ref.find(f"{{{ds}}}DigestValue").text = base64.b64encode(digest).decode()
+    key = serialization.load_pem_private_key(key_pem.encode(), password=None)
+    value = key.sign(etree.tostring(info, method="c14n", exclusive=True), padding.PKCS1v15(), hashes.SHA1())  # noqa: S303
+    sig.find(f"{{{ds}}}SignatureValue").text = base64.b64encode(value).decode()
 
 
 def assertion_xml(

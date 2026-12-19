@@ -38163,6 +38163,7 @@ const resource = {
     "punch.field_area": "面積或房間",
     "punch.location_save_failed": "無法儲存位置",
     "punch.contract_save_failed": "無法儲存合約連結",
+    "punch.reopen_reason_required": "請說明重新開啟此項目的原因",
     "punchlist.confirm_delete": "刪除此打孔清單項？這無法撤銷。",
     "qdrant_health.down_title": "向量數據庫未在運行",
     "qdrant_health.download_manual": "手動下載",

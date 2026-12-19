@@ -299,9 +299,10 @@ jurisdictions:
       # 2025 (in force 2026-04-14): 14 % per annum, simple, per month or part
       # thereof. The earlier period is a flat placeholder kept so that
       # accruals ending before the amendment still resolve; it is not the
-      # statutory rate of that time.
+      # statutory rate of that time. It starts on 2018-01-01, when VAT and the
+      # FTA penalty regime began, so no earlier accrual is answered.
       annual:
-        - { rate: 0.09 }
+        - { rate: 0.09, effective_from: "2018-01-01" }
         - { rate: 0.14, effective_from: "2026-04-14" }
       compounding: simple
   # ── Saudi Arabia ───────────────────────────────────────────────
