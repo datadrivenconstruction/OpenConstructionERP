@@ -3012,6 +3012,8 @@
     "urgent_no_due": "Dringender Vorgang '{title}' hat keinen Fälligkeitstermin"
   },
   "api_errors": {
+    "po_number_locked": "Bestellung {number} hat den Status {status}; ihre Nummer lässt sich nur ändern, solange sie ein Entwurf ist.",
+    "po_number_taken": "Die Bestellnummer '{number}' existiert in diesem Projekt bereits.",
     "position_not_found": "Position nicht gefunden",
     "trade_template_unknown": "Unbekannte Gewerkvorlage",
     "layout_not_found": "Layout nicht gefunden",

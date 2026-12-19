@@ -3039,6 +3039,8 @@
     "urgent_no_due": "المشكلة العاجلة '{title}' بدون تاريخ استحقاق"
   },
   "api_errors": {
+    "po_number_locked": "أمر الشراء {number} في حالة {status}؛ لا يمكن تغيير رقمه إلا أثناء كونه مسودة.",
+    "po_number_taken": "رقم أمر الشراء '{number}' موجود بالفعل في هذا المشروع.",
     "position_not_found": "لم يتم العثور على البند",
     "trade_template_unknown": "قالب الأعمال غير معروف",
     "layout_not_found": "المخطط غير موجود",

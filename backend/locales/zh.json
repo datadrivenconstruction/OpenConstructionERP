@@ -3030,6 +3030,8 @@
     "urgent_no_due": "紧急问题“{title}”未设置截止日期"
   },
   "api_errors": {
+    "po_number_locked": "采购订单 {number} 当前状态为 {status}；仅在草稿状态下才能更改其编号。",
+    "po_number_taken": "采购订单编号“{number}”在此项目中已存在。",
     "position_not_found": "未找到清单项",
     "trade_template_unknown": "未知的工种模板",
     "layout_not_found": "未找到布局",

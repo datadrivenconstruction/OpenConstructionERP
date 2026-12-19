@@ -3035,6 +3035,8 @@
     "urgent_no_due": "'{title}' shoshilinch muammosining muddati yo'q"
   },
   "api_errors": {
+    "po_number_locked": "{number} buyurtma {status} holatida; uning raqamini faqat qoralama paytida o'zgartirish mumkin.",
+    "po_number_taken": "'{number}' buyurtma raqami bu loyihada allaqachon mavjud.",
     "position_not_found": "Pozitsiya topilmadi",
     "trade_template_unknown": "Noma'lum ish turi shabloni",
     "layout_not_found": "Maket topilmadi",

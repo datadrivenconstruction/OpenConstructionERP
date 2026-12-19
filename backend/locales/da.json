@@ -3036,6 +3036,8 @@
     "urgent_no_due": "Hastesagen '{title}' har ingen frist"
   },
   "api_errors": {
+    "po_number_locked": "Indkøbsordre {number} har status {status}; nummeret kan kun ændres, mens den er en kladde.",
+    "po_number_taken": "Indkøbsordrenummer '{number}' findes allerede i dette projekt.",
     "position_not_found": "Position blev ikke fundet",
     "trade_template_unknown": "Ukendt fagskabelon",
     "layout_not_found": "Layout blev ikke fundet",

@@ -3040,6 +3040,8 @@
     "urgent_no_due": "فوری مسئلہ '{title}' کی کوئی آخری تاریخ نہیں"
   },
   "api_errors": {
+    "po_number_locked": "خریداری آرڈر {number} {status} حالت میں ہے؛ اس کا نمبر صرف مسودہ رہنے تک تبدیل ہو سکتا ہے۔",
+    "po_number_taken": "خریداری آرڈر نمبر '{number}' اس پروجیکٹ میں پہلے سے موجود ہے۔",
     "position_not_found": "آئٹم نہیں ملا",
     "trade_template_unknown": "نامعلوم ٹریڈ ٹیمپلیٹ",
     "layout_not_found": "لے آؤٹ نہیں ملا",

@@ -3031,6 +3031,8 @@
     "urgent_no_due": "緊急課題「{title}」には期限が設定されていません"
   },
   "api_errors": {
+    "po_number_locked": "発注 {number} は {status} です。番号は下書きの間のみ変更できます。",
+    "po_number_taken": "発注番号 '{number}' はこのプロジェクトに既に存在します。",
     "position_not_found": "項目が見つかりません",
     "trade_template_unknown": "不明な工種テンプレートです",
     "layout_not_found": "レイアウトが見つかりません",

@@ -3010,6 +3010,8 @@
     "urgent_no_due": "Spoedpunt '{title}' heeft geen deadline"
   },
   "api_errors": {
+    "po_number_locked": "Bestelling {number} heeft status {status}; het nummer kan alleen worden gewijzigd zolang het een concept is.",
+    "po_number_taken": "Bestelnummer '{number}' bestaat al in dit project.",
     "position_not_found": "Post niet gevonden",
     "trade_template_unknown": "Onbekende bouwdeelsjabloon",
     "layout_not_found": "Indeling niet gevonden",

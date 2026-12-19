@@ -28,7 +28,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.modules.procurement.cost_spine import resolve_cost_line_ids
@@ -1177,15 +1177,16 @@ class ProcurementService:
                 if po.status not in _PO_EDITABLE_STATUSES:
                     raise HTTPException(
                         status_code=status.HTTP_409_CONFLICT,
-                        detail=(
-                            f"Purchase order {po.po_number} is {po.status.replace('_', ' ')}; "
-                            "its number can only be changed while it is a draft."
+                        detail=t(
+                            "api_errors.po_number_locked",
+                            number=po.po_number,
+                            status=po.status.replace("_", " "),
                         ),
                     )
                 if await self.po_repo.number_taken(po.project_id, new_number, exclude_id=po_id):
                     raise HTTPException(
                         status_code=status.HTTP_409_CONFLICT,
-                        detail=f"Purchase order number '{new_number}' already exists for this project.",
+                        detail=t("api_errors.po_number_taken", number=new_number),
                     )
 
         # Re-apply the vendor prequalification gate (TOP-30 #20) only when the

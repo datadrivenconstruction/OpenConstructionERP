@@ -3033,6 +3033,8 @@
     "urgent_no_due": "Vấn đề khẩn '{title}' không có hạn xử lý"
   },
   "api_errors": {
+    "po_number_locked": "Đơn đặt hàng {number} đang ở trạng thái {status}; chỉ đổi được số khi còn là bản nháp.",
+    "po_number_taken": "Số đơn đặt hàng '{number}' đã tồn tại trong dự án này.",
     "position_not_found": "Không tìm thấy hạng mục",
     "trade_template_unknown": "Mẫu công việc không xác định",
     "layout_not_found": "Không tìm thấy bố cục",

@@ -2997,6 +2997,8 @@
     "urgent_no_due": "Acil '{title}' sorununun son tarihi yok"
   },
   "api_errors": {
+    "po_number_locked": "{number} numaralı sipariş {status} durumunda; numarası yalnızca taslakken değiştirilebilir.",
+    "po_number_taken": "'{number}' sipariş numarası bu projede zaten var.",
     "position_not_found": "Kalem bulunamadı",
     "trade_template_unknown": "Bilinmeyen iş kalemi şablonu",
     "layout_not_found": "Düzen bulunamadı",

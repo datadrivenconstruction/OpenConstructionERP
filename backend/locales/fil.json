@@ -3047,6 +3047,8 @@
     "urgent_no_due": "Ang agarang isyung '{title}' ay walang takdang petsa"
   },
   "api_errors": {
+    "po_number_locked": "Ang purchase order {number} ay nasa estadong {status}; mababago lang ang numero nito habang draft.",
+    "po_number_taken": "Ang numero ng purchase order na '{number}' ay mayroon na sa proyektong ito.",
     "position_not_found": "Hindi nahanap ang posisyon",
     "trade_template_unknown": "Hindi kilalang trade template",
     "layout_not_found": "Hindi nahanap ang layout",
