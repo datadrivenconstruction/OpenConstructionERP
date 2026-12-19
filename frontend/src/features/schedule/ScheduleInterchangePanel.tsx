@@ -338,22 +338,20 @@ export function ScheduleInterchangePanel({
       try {
         const parsed = JSON.parse(String(reader.result));
         if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-          throw new Error('Document must be a JSON object');
+          throw new TypeError('not an object');
         }
         setImportDoc(parsed as InterchangeDocument);
         setImportFileName(file.name);
-      } catch (e) {
+      } catch {
+        // The parser's own text is English and engine-specific; the user gets the translated reason.
         setImportDoc(null);
         setImportFileName('');
         addToast({
           type: 'error',
           title: t('schedule.interchange.parse_error', { defaultValue: 'Could not read file' }),
-          message:
-            e instanceof Error
-              ? e.message
-              : t('schedule.interchange.parse_error_msg', {
-                  defaultValue: 'The selected file is not valid interchange JSON.',
-                }),
+          message: t('schedule.interchange.parse_error_msg', {
+            defaultValue: 'The selected file is not valid interchange JSON.',
+          }),
         });
       }
     };
