@@ -30,12 +30,14 @@ from __future__ import annotations
 import io
 import logging
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.responses import FileResponse, StreamingResponse
 
 from app.core.content_disposition import attachment_disposition
 from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
+from app.modules.closeout.cover_pdf import CATALOGUE as COVER_CATALOGUE
 from app.modules.closeout.dossier import normalise_scope
 from app.modules.closeout.dossier_service import DossierService
 from app.modules.closeout.models import CloseoutBinding, CloseoutDossier, CloseoutPackage, CloseoutSlot
@@ -360,16 +362,26 @@ async def suggest_bindings(
     return SuggestBindingsResponse(suggestions=[BindingSuggestion(**s) for s in raw])
 
 
+def resolve_closeout_locale(locale: str | None, accept_language: str | None) -> str:
+    """The language the build's PDFs are written in; English when the catalogue lacks the reader's."""
+    return COVER_CATALOGUE.resolve(locale, accept_language)
+
+
 @router.post("/packages/{package_id}/build", response_model=BuildPackageResponse)
 async def build_package(
     package_id: uuid.UUID,
+    locale: Annotated[
+        str | None,
+        Query(max_length=10, description="Language of the generated PDFs (e.g. 'de'). Overrides Accept-Language."),
+    ] = None,
+    accept_language: Annotated[str | None, Header(alias="accept-language")] = None,
     user_id: CurrentUserId = None,  # type: ignore[assignment]
     _perm: None = Depends(RequirePermission("closeout.build")),
     service: CloseoutService = Depends(_get_service),
 ) -> BuildPackageResponse:
     """Submit an idempotent build job and return the JobRun id to poll."""
     package = await _load_package_and_verify(service, package_id, user_id)
-    job = await service.build_package(package)
+    job = await service.build_package(package, resolve_closeout_locale(locale, accept_language))
     return BuildPackageResponse(
         job_id=job.id,
         status=job.status,

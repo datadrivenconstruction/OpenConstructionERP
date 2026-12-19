@@ -2054,6 +2054,153 @@
         "grand_total": "Total general",
         "schedule_less_line3": "Presupuesto menos línea 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Paquete de cierre",
+        "default_title": "Entrega digital y paquete de cierre",
+        "default_project": "Proyecto",
+        "project_type": "Tipo de proyecto",
+        "built": "Generado",
+        "banner_ready": "LISTO - {pct} % completo - todos los elementos requeridos verificados",
+        "banner_open": "{pct} % completo - {missing} elemento(s) requerido(s) pendiente(s)",
+        "required_items": "Elementos requeridos",
+        "delivered": "Entregados",
+        "checklist": "Lista de verificación",
+        "col_item": "Elemento",
+        "col_status": "Estado",
+        "col_evidence": "Evidencia",
+        "col_verified": "Verificado",
+        "outstanding": "Elementos requeridos pendientes",
+        "name_punch": "Cierre de remates",
+        "title_punch": "Evidencia de cierre de remates",
+        "name_inspection": "Certificados de inspección final",
+        "title_inspection": "Certificados de inspección final",
+        "name_commissioning": "Certificados de puesta en marcha",
+        "title_commissioning": "Certificados de pruebas y puesta en marcha"
+      },
+      "labels": {
+        "status": {
+          "empty": "Vacío",
+          "bound": "Vinculado",
+          "verified": "Verificado"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Evaluación de opciones",
+        "sheet_trade": "Por oficio",
+        "title_appraisal": "Evaluación de opciones de diseño - {name}",
+        "file_prefix": "Evaluación de opciones de diseño",
+        "file_fallback": "evaluacion",
+        "meta_matrix": "Moneda de comparación: {ccy}    Base: {baseline}    Opciones: {count}    Generado: {generated}",
+        "section_options": "Opciones",
+        "h_no": "N.º",
+        "h_option": "Opción",
+        "h_direct": "Coste directo",
+        "h_markups": "Recargos",
+        "h_total": "Total general",
+        "h_delta": "Diferencia con la base",
+        "h_delta_pct": "Diferencia %",
+        "h_cost_m2": "Coste por m2",
+        "h_gfa": "Superficie construida (m2)",
+        "h_duration": "Duración (días)",
+        "h_finish": "Fin",
+        "h_delta_days": "Diferencia en días con la base",
+        "h_carbon": "Carbono incorporado A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Carbono por m2 (kgCO2e/m2)",
+        "h_elements": "Elementos",
+        "h_positions": "Partidas",
+        "h_validation": "Validación",
+        "h_note": "Nota",
+        "role_baseline": "Base",
+        "role_recommended": "Recomendada",
+        "role_linked": "Presupuesto vinculado",
+        "no_options": "Aún no hay opciones en este conjunto.",
+        "section_recommendation": "Recomendación",
+        "recommended_option": "Opción recomendada",
+        "none": "Ninguna",
+        "confidence": "Confianza (0-1)",
+        "basis": "Fundamento",
+        "fairness_heading": "Control de equidad: {status}",
+        "h_severity": "Gravedad",
+        "h_check": "Control",
+        "fairness_ok": "OK",
+        "fairness_none": "No se planteó ninguna objeción de equidad.",
+        "title_trade": "Coste por oficio - {name}",
+        "meta_trade": "Moneda de comparación: {ccy}    Oficios: {count}    Generado: {generated}",
+        "section_trade": "Coste por oficio (una columna por opción)",
+        "h_trade": "Oficio",
+        "h_classification": "Clasificación",
+        "h_base_qty": "Cantidad base",
+        "h_base_unit": "Unidad base",
+        "total": "TOTAL",
+        "no_trade_rows": "Aún no hay partidas valoradas en ninguna opción.",
+        "unclassified": "Sin clasificar",
+        "reason.lowestCostPerM2": "Menor coste por m2 entre las opciones valoradas.",
+        "reason.lowestTotal": "Menor total general entre las opciones valoradas.",
+        "reason.onlyOption": "La única opción valorada del conjunto.",
+        "reason.none": "Ninguna opción pudo valorarse, por lo que aún no se recomienda ninguna.",
+        "fairness.singleOption": "Solo hay una opción en el conjunto, así que no hay nada con qué comparar.",
+        "fairness.noBaseline": "No se eligió ninguna opción base, por lo que no se muestran las diferencias.",
+        "fairness.unpricedOptions": "{count} opción(es) aún no están valoradas y cuentan como cero.",
+        "fairness.mixedCurrencyOption": "{count} opción(es) mezclan monedas en su propio presupuesto; cada total se convirtió a la moneda de comparación antes de sumarse, nunca se mezcló.",
+        "fairness.comparisonCurrencyUnavailable": "No se pudo aplicar la moneda de comparación solicitada {requested}; las cifras se muestran en {used}.",
+        "fairness.missingGfa": "Al menos una opción valorada no tiene superficie construida, por lo que su coste por m2 no es significativo.",
+        "fairness.mixedGfa": "Las opciones usan superficies construidas distintas, así que lea el coste por m2 con cautela.",
+        "fairness.validationPending": "Ninguna opción se ha validado todavía.",
+        "fairness.partialProgramme": "{answered} de {total} opciones enlazan un cronograma, por lo que la columna de duración no ordena todo el conjunto.",
+        "fairness.partialCarbon": "{answered} de {total} opciones enlazan un inventario de carbono, por lo que la columna de carbono no ordena todo el conjunto."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Advertencias",
+          "error": "Requiere atención",
+          "pending": "Pendiente"
+        },
+        "severity": {
+          "error": "Error",
+          "warning": "Advertencia",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Oficio",
+          "none": "Sin clasificar"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Remisión {number}",
+        "heading": "HOJA DE REMISIÓN",
+        "number": "Número",
+        "subject": "Asunto",
+        "reason": "Motivo",
+        "sent_at": "Enviado el",
+        "status": "Estado",
+        "notes": "Notas",
+        "items": "Elementos",
+        "recipients": "Destinatarios",
+        "no_items": "Sin elementos.",
+        "no_recipients": "Sin destinatarios.",
+        "col_kind": "Tipo",
+        "col_name": "Nombre",
+        "col_version": "Versión",
+        "col_email": "Correo",
+        "col_role": "Rol",
+        "generated_by": "Generado por OpenConstructionERP - Remisiones de archivos."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Generado {timestamp}",
+        "no_data": "(sin datos)",
+        "no_rows": "(sin filas)"
+      }
     }
   },
   "pdf_footer": {

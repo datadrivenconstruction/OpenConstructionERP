@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.
+- Exports follow your language: the closeout cover sheet and its generated reports, the design option appraisal workbook, the transmittal cover sheet and the dashboard report files are now written in English, German, Russian, French or Spanish, picked by `?locale=` or the browser language, English otherwise.
 
 ### Fixed
 

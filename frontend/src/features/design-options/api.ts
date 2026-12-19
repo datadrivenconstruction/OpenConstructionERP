@@ -25,6 +25,7 @@
  */
 
 import {
+  activeLanguageTag,
   apiGet,
   apiPost,
   apiDelete,
@@ -487,8 +488,11 @@ export async function downloadComparisonXlsx(
   filename: string,
 ): Promise<void> {
   const token = getAuthToken();
+  // A raw fetch carries the browser's language, not the interface's: ask for the interface's.
+  const lang = activeLanguageTag();
+  const query = lang ? `?locale=${encodeURIComponent(lang)}` : '';
   const response = await fetch(
-    `${API_BASE}${BASE}/sets/${encodeURIComponent(setId)}/comparison.xlsx`,
+    `${API_BASE}${BASE}/sets/${encodeURIComponent(setId)}/comparison.xlsx${query}`,
     { headers: token ? { Authorization: `Bearer ${token}` } : {} },
   );
   if (!response.ok) {

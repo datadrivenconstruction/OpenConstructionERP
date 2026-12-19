@@ -28,12 +28,15 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from app.core.document_forms_i18n import register_form_catalogue
 from app.core.pdf_branding import branded_doc_metadata, branded_header_logo, branded_letterhead
 from app.core.pdf_fonts import BODY_FONT, BOLD_FONT, pdf_style_for_text, register_pdf_fonts
 
 # Register the bundled Unicode (DejaVu) faces so Cyrillic / Greek / accented
 # Latin text renders as glyphs rather than tofu boxes. Idempotent and safe.
 register_pdf_fonts()
+
+CATALOGUE = register_form_catalogue("closeout")
 
 PAGE_WIDTH, PAGE_HEIGHT = A4
 USABLE_WIDTH = PAGE_WIDTH - 40 * mm
@@ -132,13 +135,6 @@ def _styles() -> dict[str, ParagraphStyle]:
     }
 
 
-_STATUS_LABELS = {
-    "empty": "Empty",
-    "bound": "Bound",
-    "verified": "Verified",
-}
-
-
 def _completeness_colour(pct: int, ready: bool) -> colors.Color:
     if ready:
         return _GREEN
@@ -147,7 +143,7 @@ def _completeness_colour(pct: int, ready: bool) -> colors.Color:
     return _RED
 
 
-def render_cover_pdf(summary: dict[str, Any]) -> bytes:
+def render_cover_pdf(summary: dict[str, Any], locale: str | None = None) -> bytes:
     """Render the cover + completeness summary PDF for a closeout package.
 
     Args:
@@ -155,12 +151,21 @@ def render_cover_pdf(summary: dict[str, Any]) -> bytes:
             project_name, project_type, title, completeness_pct (int),
             required_slot_count, delivered_slot_count, ready (bool),
             gaps (list[str]), slots (list of {title, status, evidence,
-            verified_at}), built_at (iso str | None).
+            verified_at}), built_at (iso str | None). ``kind`` (``punch``,
+            ``inspection`` or ``commissioning``) replaces a missing title and
+            project name with the localized wording of that report.
+        locale: Document language; unsupported or ``None`` prints English.
 
     Returns:
         PDF file bytes.
     """
     styles = _styles()
+    lang = CATALOGUE.normalize(locale)
+
+    def tr(key: str, **params: Any) -> str:
+        return CATALOGUE.tr(lang, key, **params)
+
+    kind = summary.get("kind")
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
         buf,
@@ -169,7 +174,7 @@ def render_cover_pdf(summary: dict[str, Any]) -> bytes:
         rightMargin=20 * mm,
         topMargin=18 * mm,
         bottomMargin=18 * mm,
-        title="Closeout package",
+        title=tr("doc_title"),
         **branded_doc_metadata(),
     )
 
@@ -178,11 +183,17 @@ def render_cover_pdf(summary: dict[str, Any]) -> bytes:
     built_at = summary.get("built_at") or datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
 
     story: list[Any] = []
-    story.append(_safe_para(summary.get("title") or "Digital handover & closeout package", styles["title"]))
-    story.append(_safe_para(summary.get("project_name") or "Project", styles["subtitle"]))
+    story.append(
+        _safe_para(summary.get("title") or (tr(f"title_{kind}") if kind else tr("default_title")), styles["title"])
+    )
     story.append(
         _safe_para(
-            f"Project type: {summary.get('project_type', '-')}   |   Built: {built_at}",
+            summary.get("project_name") or (tr(f"name_{kind}") if kind else tr("default_project")), styles["subtitle"]
+        )
+    )
+    story.append(
+        _safe_para(
+            f"{tr('project_type')}: {summary.get('project_type', '-')}   |   {tr('built')}: {built_at}",
             styles["subtitle"],
         )
     )
@@ -191,10 +202,10 @@ def render_cover_pdf(summary: dict[str, Any]) -> bytes:
     # ── Traffic-light completeness band ──────────────────────────────────
     band_colour = _completeness_colour(pct, ready)
     if ready:
-        band_text = f"READY - {pct}% complete - all required items verified"
+        band_text = tr("banner_ready", pct=pct)
     else:
         missing = len(summary.get("gaps", []) or [])
-        band_text = f"{pct}% complete - {missing} required item(s) outstanding"
+        band_text = tr("banner_open", pct=pct, missing=missing)
     band = Table([[_safe_para(band_text, styles["banner"])]], colWidths=[USABLE_WIDTH])
     band.setStyle(
         TableStyle(
@@ -210,19 +221,19 @@ def render_cover_pdf(summary: dict[str, Any]) -> bytes:
     story.append(Spacer(1, 4 * mm))
     story.append(
         _safe_para(
-            f"Required items: {summary.get('required_slot_count', 0)}   "
-            f"Delivered: {summary.get('delivered_slot_count', 0)}",
+            f"{tr('required_items')}: {summary.get('required_slot_count', 0)}   "
+            f"{tr('delivered')}: {summary.get('delivered_slot_count', 0)}",
             styles["subtitle"],
         )
     )
 
     # ── Per-slot table ───────────────────────────────────────────────────
-    story.append(_safe_para("Checklist", styles["section"]))
+    story.append(_safe_para(tr("checklist"), styles["section"]))
     header = [
-        _safe_para("Item", styles["cell_head"]),
-        _safe_para("Status", styles["cell_head"]),
-        _safe_para("Evidence", styles["cell_head"]),
-        _safe_para("Verified", styles["cell_head"]),
+        _safe_para(tr("col_item"), styles["cell_head"]),
+        _safe_para(tr("col_status"), styles["cell_head"]),
+        _safe_para(tr("col_evidence"), styles["cell_head"]),
+        _safe_para(tr("col_verified"), styles["cell_head"]),
     ]
     rows: list[list[Any]] = [header]
     for slot in summary.get("slots", []) or []:
@@ -230,7 +241,7 @@ def render_cover_pdf(summary: dict[str, Any]) -> bytes:
         rows.append(
             [
                 _safe_para(slot.get("title", ""), styles["cell"]),
-                _safe_para(_STATUS_LABELS.get(status, status), styles["cell"]),
+                _safe_para(CATALOGUE.label("status", status, lang), styles["cell"]),
                 _safe_para(slot.get("evidence") or "-", styles["cell"]),
                 _safe_para(slot.get("verified_at") or "-", styles["cell"]),
             ]
@@ -258,7 +269,7 @@ def render_cover_pdf(summary: dict[str, Any]) -> bytes:
     # ── Gap list ─────────────────────────────────────────────────────────
     gaps = summary.get("gaps", []) or []
     if gaps:
-        story.append(_safe_para("Outstanding required items", styles["section"]))
+        story.append(_safe_para(tr("outstanding"), styles["section"]))
         for gap in gaps:
             story.append(_safe_para(f"- {gap}", styles["gap"]))
 
