@@ -3160,6 +3160,8 @@
     "urgent_no_due": "Pilne zgłoszenie '{title}' nie ma terminu"
   },
   "api_errors": {
+    "po_number_locked": "Zamówienie {number} ma status {status}; jego numer można zmienić tylko w wersji roboczej.",
+    "po_number_taken": "Numer zamówienia '{number}' już istnieje w tym projekcie.",
     "position_not_found": "Nie znaleziono pozycji",
     "trade_template_unknown": "Nieznany szablon branży",
     "layout_not_found": "Nie znaleziono układu",

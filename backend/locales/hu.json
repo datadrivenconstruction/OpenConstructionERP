@@ -3182,6 +3182,8 @@
     "urgent_no_due": "A(z) '{title}' sürgős problémának nincs határideje"
   },
   "api_errors": {
+    "po_number_locked": "A(z) {number} megrendelés állapota {status}; a száma csak vázlat állapotban módosítható.",
+    "po_number_taken": "A(z) '{number}' megrendelésszám már létezik ebben a projektben.",
     "position_not_found": "A tétel nem található",
     "trade_template_unknown": "Ismeretlen szakágsablon",
     "layout_not_found": "Az elrendezés nem található",

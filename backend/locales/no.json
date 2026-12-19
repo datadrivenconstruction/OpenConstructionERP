@@ -3183,6 +3183,8 @@
     "urgent_no_due": "Hastesaken '{title}' har ingen frist"
   },
   "api_errors": {
+    "po_number_locked": "Bestilling {number} har status {status}; nummeret kan bare endres mens den er et utkast.",
+    "po_number_taken": "Bestillingsnummer '{number}' finnes allerede i dette prosjektet.",
     "position_not_found": "Posten ble ikke funnet",
     "trade_template_unknown": "Ukjent fagmal",
     "layout_not_found": "Oppsettet ble ikke funnet",

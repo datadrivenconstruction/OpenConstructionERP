@@ -3184,6 +3184,8 @@
     "urgent_no_due": "مشکل فوری '{title}' تاریخ سررسید ندارد"
   },
   "api_errors": {
+    "po_number_locked": "سفارش خرید {number} در وضعیت {status} است؛ شماره آن فقط تا زمانی که پیش‌نویس است قابل تغییر است.",
+    "po_number_taken": "شماره سفارش خرید '{number}' از قبل در این پروژه وجود دارد.",
     "position_not_found": "ردیف یافت نشد",
     "trade_template_unknown": "الگوی حرفه ناشناخته است",
     "layout_not_found": "طرح‌بندی یافت نشد",

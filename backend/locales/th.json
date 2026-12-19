@@ -3178,6 +3178,8 @@
     "urgent_no_due": "ประเด็นเร่งด่วน '{title}' ไม่มีกำหนดส่ง"
   },
   "api_errors": {
+    "po_number_locked": "ใบสั่งซื้อ {number} อยู่ในสถานะ {status} เปลี่ยนเลขที่ได้เฉพาะตอนเป็นฉบับร่าง",
+    "po_number_taken": "เลขที่ใบสั่งซื้อ '{number}' มีอยู่แล้วในโครงการนี้",
     "position_not_found": "ไม่พบรายการ",
     "trade_template_unknown": "ไม่รู้จักเทมเพลตงาน",
     "layout_not_found": "ไม่พบเลย์เอาต์",
