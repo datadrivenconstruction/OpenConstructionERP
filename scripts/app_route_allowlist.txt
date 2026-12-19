@@ -14,8 +14,8 @@
 # Caddyfile first and here second. Editing this file to make CI green ships a
 # route that still 404s for every visitor.
 #
-# Extracted from: Caddyfile.live (sha256 beea681d001ef3cf3012959268d0eb31c01a4ce9a66c144b2a769808bbea7f17)
-# Segments: 249
+# Extracted from: Caddyfile.live (sha256 997e74009757ddfb4d3eb67e08bc7e4191cd6fc09e1c34d83778cc1421751496)
+# Segments: 251
 5d
 about
 academy-courses
@@ -184,6 +184,7 @@ prefab
 preliminaries
 price-index
 procurement
+product-specs
 profile
 progress
 project-catalogue
@@ -205,6 +206,7 @@ regional-exchange
 register
 reporting
 reports
+requirement-spec
 requirements
 resource-summary
 resources
