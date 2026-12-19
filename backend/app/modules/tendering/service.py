@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.event_effects import tender_award_key
 from app.core.events import event_bus, publish_after_commit
+from app.core.i18n import t
 from app.core.json_merge import merge_metadata
 from app.core.unit_conversion import display_unit_for
 
@@ -1194,7 +1195,7 @@ class TenderingService:
             if decided.status in _BID_FIGURES_FROZEN_STATES:
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail=f"Package is '{decided.status}'; the winning bid's status is fixed",
+                    detail=t("api_errors.bid_status_fixed_after_award", status=decided.status),
                 )
 
         # Once the package is decided the bid's money is final. Compared in the
@@ -1535,7 +1536,7 @@ class TenderingService:
         ):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="Bid carries no price and cannot be awarded",
+                detail=t("api_errors.bid_has_no_price"),
             )
 
         # ── Currency-mismatch guard ────────────────────────────────────────

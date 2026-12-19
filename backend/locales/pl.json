@@ -3183,7 +3183,9 @@
     "ncr_close_via_action": "Zamknij raport niezgodności (NCR) akcją Zamknij, a nie zmianą statusu.",
     "submittal_submit_via_action": "Prześlij dokument akcją Prześlij, a nie zmianą statusu.",
     "diary_already_exists": "Dziennik budowy projektu {project_id} z dnia {diary_date} już istnieje.",
-    "punch_reopen_reason_required": "Podaj, dlaczego ta pozycja jest ponownie otwierana."
+    "punch_reopen_reason_required": "Podaj, dlaczego ta pozycja jest ponownie otwierana.",
+    "bid_status_fixed_after_award": "Ten pakiet przetargowy ma status {status}, więc statusu zwycięskiej oferty nie można już zmienić.",
+    "bid_has_no_price": "Ta oferta nie zawiera ceny i nie może zostać wybrana."
   },
   "product_specs": {
     "errors": {

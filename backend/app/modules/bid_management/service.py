@@ -439,16 +439,16 @@ def compute_bid_summary(submissions: list[Any]) -> dict[str, Any]:
     # runs over the valid bids only, so a rejected bid cannot decide the
     # currency label stamped on the bids that remain. completeness / late are
     # currency-agnostic so they stay over the full set.
-    totals_by_currency: dict[str, list[float]] = {}
+    totals_by_currency: dict[str, list[Decimal]] = {}
     for s in valid_subs:
         amt = _to_decimal(getattr(s, "total_amount", 0))
         if amt <= 0:
             continue
         cur = (getattr(s, "currency", "") or "").strip().upper()
-        totals_by_currency.setdefault(cur, []).append(float(amt))
+        totals_by_currency.setdefault(cur, []).append(amt)
 
     report_currency = ""
-    totals: list[float] = []
+    totals: list[Decimal] = []
     if totals_by_currency:
         # Dominant currency = the one with the most priced bids (max() returns
         # the first maximal key, i.e. stable over insertion order on ties).
@@ -460,12 +460,14 @@ def compute_bid_summary(submissions: list[Any]) -> dict[str, Any]:
     late_count = sum(1 for s in submissions if getattr(s, "open_after_deadline", False))
 
     if totals:
-        avg = statistics.mean(totals)
-        sd = statistics.pstdev(totals) if len(totals) > 1 else 0.0
-        result_min: Decimal | None = Decimal(str(min(totals))).quantize(Decimal("0.01"))
-        result_max: Decimal | None = Decimal(str(max(totals))).quantize(Decimal("0.01"))
-        result_avg: Decimal | None = Decimal(str(avg)).quantize(Decimal("0.01"))
-        result_sd: Decimal | None = Decimal(str(sd)).quantize(Decimal("0.01"))
+        count = Decimal(len(totals))
+        avg = sum(totals, Decimal("0")) / count
+        sd = (sum(((x - avg) ** 2 for x in totals), Decimal("0")) / count).sqrt() if len(totals) > 1 else Decimal("0")
+        cents = Decimal("0.01")
+        result_min: Decimal | None = min(totals).quantize(cents)
+        result_max: Decimal | None = max(totals).quantize(cents)
+        result_avg: Decimal | None = avg.quantize(cents)
+        result_sd: Decimal | None = sd.quantize(cents)
     else:
         result_min = result_max = result_avg = result_sd = None
 

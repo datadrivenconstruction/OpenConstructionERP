@@ -3209,7 +3209,9 @@
     "ncr_close_via_action": "Sulje poikkeamaraportti (NCR) Sulje-toiminnolla, ei muokkaamalla tilaa.",
     "submittal_submit_via_action": "Lähetä toimitus Lähetä-toiminnolla, ei muokkaamalla tilaa.",
     "diary_already_exists": "Projektin {project_id} työmaapäiväkirja päivälle {diary_date} on jo olemassa.",
-    "punch_reopen_reason_required": "Kerro, miksi tämä kohde avataan uudelleen."
+    "punch_reopen_reason_required": "Kerro, miksi tämä kohde avataan uudelleen.",
+    "bid_status_fixed_after_award": "Tämän tarjouspyyntöpaketin tila on {status}, joten voittaneen tarjouksen tilaa ei voi enää muuttaa.",
+    "bid_has_no_price": "Tässä tarjouksessa ei ole hintaa, eikä sitä voi valita voittajaksi."
   },
   "product_specs": {
     "errors": {

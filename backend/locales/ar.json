@@ -3209,7 +3209,9 @@
     "ncr_close_via_action": "أغلق تقرير عدم المطابقة (NCR) بإجراء الإغلاق وليس بتعديل الحالة.",
     "submittal_submit_via_action": "قدّم المستند بإجراء الإرسال وليس بتعديل الحالة.",
     "diary_already_exists": "سجل الموقع اليومي للمشروع {project_id} بتاريخ {diary_date} موجود بالفعل.",
-    "punch_reopen_reason_required": "اذكر سبب إعادة فتح هذا البند."
+    "punch_reopen_reason_required": "اذكر سبب إعادة فتح هذا البند.",
+    "bid_status_fixed_after_award": "حالة حزمة المناقصة هذه هي {status}، لذا لا يمكن بعد الآن تغيير حالة العرض الفائز.",
+    "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته."
   },
   "product_specs": {
     "errors": {

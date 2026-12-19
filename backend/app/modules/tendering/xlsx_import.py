@@ -375,9 +375,9 @@ class XlsxBidImportService:
                     position_id=pid,
                     description=position.description or "",
                     unit=position.unit or "",
-                    quantity=float(quantity),
+                    quantity=quantity,
                     unit_rate=prices[pid],
-                    total=float(prices[pid] * quantity),
+                    total=prices[pid] * quantity,
                 )
             )
         unpriced = [pid for pid in priceable if pid not in prices]

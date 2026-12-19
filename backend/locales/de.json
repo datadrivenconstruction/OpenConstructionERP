@@ -3182,7 +3182,9 @@
     "ncr_close_via_action": "Schließen Sie eine Abweichungsmeldung (NCR) mit der Aktion Schließen, nicht durch Ändern des Status.",
     "submittal_submit_via_action": "Reichen Sie eine Einreichung mit der Aktion Einreichen ein, nicht durch Ändern des Status.",
     "diary_already_exists": "Das Bautagebuch für Projekt {project_id} am {diary_date} existiert bereits.",
-    "punch_reopen_reason_required": "Geben Sie an, warum dieser Punkt wieder geöffnet wird."
+    "punch_reopen_reason_required": "Geben Sie an, warum dieser Punkt wieder geöffnet wird.",
+    "bid_status_fixed_after_award": "Dieses Ausschreibungspaket hat den Status {status}; der Status des Zuschlagsangebots kann nicht mehr geändert werden.",
+    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden."
   },
   "product_specs": {
     "errors": {

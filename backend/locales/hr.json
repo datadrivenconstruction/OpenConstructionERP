@@ -3206,7 +3206,9 @@
     "ncr_close_via_action": "Izvješće o nesukladnosti (NCR) zatvorite radnjom Zatvori, a ne izmjenom statusa.",
     "submittal_submit_via_action": "Dostavu pošaljite radnjom Pošalji, a ne izmjenom statusa.",
     "diary_already_exists": "Dnevnik projekta {project_id} za {diary_date} već postoji.",
-    "punch_reopen_reason_required": "Navedite zašto se ova stavka ponovno otvara."
+    "punch_reopen_reason_required": "Navedite zašto se ova stavka ponovno otvara.",
+    "bid_status_fixed_after_award": "Ovaj paket natječaja ima status {status}, pa se status pobjedničke ponude više ne može mijenjati.",
+    "bid_has_no_price": "Ova ponuda ne sadrži cijenu i ne može se dodijeliti."
   },
   "product_specs": {
     "errors": {

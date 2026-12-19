@@ -425,12 +425,12 @@ def price_lines(
                 position_id=str(position.id),
                 description=position.description or "",
                 unit=position.unit or "",
-                quantity=float(quantity),
+                quantity=quantity,
                 unit_rate=unit_price,
                 # Exact product, not rounded: leveling reads a gap above
                 # 0.01 between rate x quantity and the line sum as a scaled
                 # line.
-                total=float(line_sum),
+                total=line_sum,
             )
         )
     unpriced = [pid for pid in priceable if pid not in priced]

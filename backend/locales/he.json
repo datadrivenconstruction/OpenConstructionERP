@@ -3208,7 +3208,9 @@
     "ncr_close_via_action": "סגרו דוח אי-התאמה (NCR) בפעולת סגירה ולא על ידי עריכת הסטטוס.",
     "submittal_submit_via_action": "הגישו מסמך בפעולת שליחה ולא על ידי עריכת הסטטוס.",
     "diary_already_exists": "יומן העבודה של פרויקט {project_id} לתאריך {diary_date} כבר קיים.",
-    "punch_reopen_reason_required": "ציינו מדוע פריט זה נפתח מחדש."
+    "punch_reopen_reason_required": "ציינו מדוע פריט זה נפתח מחדש.",
+    "bid_status_fixed_after_award": "חבילת המכרז הזו במצב {status}, ולכן לא ניתן עוד לשנות את מצב ההצעה הזוכה.",
+    "bid_has_no_price": "הצעה זו אינה כוללת מחיר ולא ניתן לזכות בה."
   },
   "product_specs": {
     "errors": {
