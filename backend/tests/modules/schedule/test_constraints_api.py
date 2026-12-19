@@ -112,3 +112,27 @@ async def test_validation_rules_flag_missing_dates_and_conflicts():
     assert [(r.element_ref, r.passed) for r in conflicts] == [("3", False), ("4", True)]
     assert conflicts[0].severity.value == "warning"
     assert conflicts[0].details["late_by_days"] == 5
+
+
+@pytest.mark.asyncio
+async def test_finish_constraint_date_is_the_last_working_day_not_the_day_after():
+    """A finish constraint names the day the work ends; the engine's finish is the day after it."""
+    from datetime import date, timedelta
+
+    seven_day = {"work_days": [0, 1, 2, 3, 4, 5, 6], "exceptions": []}
+    async with _api("editor", calendar=seven_day) as (client, svc, sched):
+        origin = date.fromisoformat(str(sched.start_date)[:10])
+        exact = await _act(svc, sched.id, "Exact", 5)
+        floor = await _act(svc, sched.id, "Floor", 2)
+        # Five days from the origin end on origin + 4: a deadline on that day is met exactly.
+        svc.activity_repo.rows[exact.id].constraint_type = "finish_no_later"
+        svc.activity_repo.rows[exact.id].constraint_date = (origin + timedelta(days=4)).isoformat()
+        # Two days that may not finish before origin + 6 run on days 5 and 6.
+        svc.activity_repo.rows[floor.id].constraint_type = "finish_no_earlier"
+        svc.activity_repo.rows[floor.id].constraint_date = (origin + timedelta(days=6)).isoformat()
+
+        body = (await client.post(f"/schedule/schedules/{sched.id}/calculate-cpm/")).json()
+
+        rows = {r["name"]: r for r in body["all_activities"]}
+        assert rows["Exact"]["total_float"] == 0
+        assert (rows["Floor"]["early_start"], rows["Floor"]["early_finish"]) == (5, 7)
