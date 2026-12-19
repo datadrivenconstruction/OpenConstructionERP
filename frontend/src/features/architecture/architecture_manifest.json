@@ -366981,6 +366981,13 @@
       "total_files": 7
     },
     {
+      "name": "requirement_spec",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 8
+    },
+    {
       "name": "requirements",
       "ts_files": 5,
       "css_files": 0,
@@ -369736,9 +369743,9 @@
     "total_routes": 5916,
     "total_schemas": 5581,
     "total_python_files": 4463,
-    "frontend_features": 265,
-    "frontend_ts_files": 5169,
-    "frontend_backend_mapped": 234
+    "frontend_features": 266,
+    "frontend_ts_files": 5177,
+    "frontend_backend_mapped": 235
   },
   "frontend_backend_mapping": {
     "about": null,
@@ -369947,6 +369954,7 @@
     "record-publishing": "record_publishing",
     "reporting": "reporting",
     "reports": "fieldreports",
+    "requirement_spec": "requirement_spec",
     "requirements": "requirements",
     "resource-summary": "resource_summary",
     "resources": "resources",

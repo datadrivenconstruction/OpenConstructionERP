@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Requirement specification workspace (Model Coordination menu, `/requirement-spec`): source profiles, reading a CSV or JSON specification table, a review step a person confirms, articles with linked requirements, releases with their effective date, and verification of the current release (#603).
+
 ### Changed
 
 - The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.

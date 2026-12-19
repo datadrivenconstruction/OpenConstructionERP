@@ -60,6 +60,7 @@ export const MENU_ROW_TIERS: readonly MenuRowTier[] = [
   { route: '/openings', module: 'openings', tier: 'advanced' },
   { route: '/bim/rules?mode=requirements', module: 'bim_requirements', tier: 'advanced' },
   { route: '/requirements/matrix', module: 'requirements', tier: 'advanced' },
+  { route: '/requirement-spec', module: 'requirement_spec', tier: 'advanced' },
   { route: '/schedule', module: 'schedule', tier: 'essentials' },
   { route: '/schedule-advanced', module: 'schedule_advanced', tier: 'advanced' },
   { route: '/portfolio', module: 'portfolio', tier: 'common' },

@@ -199,6 +199,7 @@ const EXTRA_ROUTE_ICONS: Record<string, LucideIcon> = {
   '/clash': Radar,
   '/bim/rules': SlidersHorizontal,
   '/requirements/matrix': FileCheck,
+  '/requirement-spec': ListChecks,
   // ── 6. Scheduling ─────────────────────────────────────────────────
   '/schedule': CalendarDays,
   '/schedule-advanced': LineChart,

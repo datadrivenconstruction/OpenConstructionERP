@@ -284,6 +284,7 @@ export const ROUTE_BACKEND_MODULE: Record<string, string | readonly string[]> = 
   '/bim/rules': 'oe_bim_hub',
   '/bim/rules?mode=requirements': ['oe_requirements', 'oe_bim_requirements'],
   '/requirements/matrix': 'oe_requirements',
+  '/requirement-spec': 'oe_requirement_spec',
   '/geo': 'oe_geo_hub',
   // AI & tools
   '/ai-agents': 'oe_ai_agents',
