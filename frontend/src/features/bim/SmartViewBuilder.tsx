@@ -1326,6 +1326,11 @@ export default function SmartViewBuilder({
             type="button"
             onClick={() => setSaveOpen(true)}
             disabled={report.errors.size > 0 || report.treeErrors.length > 0}
+            title={
+              report.errors.size > 0 || report.treeErrors.length > 0
+                ? t('bim.smartview.save_blocked', { defaultValue: 'Fix the rule errors before saving' })
+                : undefined
+            }
             className="ms-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-oe-blue text-white text-2xs font-semibold hover:bg-oe-blue/90 disabled:opacity-50 disabled:cursor-not-allowed"
             data-testid="smart-view-save-button"
           >
