@@ -299,6 +299,7 @@ export function BOQVariablesDialog({ open, onClose, boqId, seed }: BOQVariablesD
                                   patchRow(d.uid, { name: e.target.value })
                                 }
                                 placeholder="GFA"
+                                aria-label={t('boq.variables_name', { defaultValue: 'Name' })}
                                 className="oe-input-sm w-full font-mono uppercase"
                                 aria-invalid={err ? true : undefined}
                               />
@@ -310,11 +311,12 @@ export function BOQVariablesDialog({ open, onClose, boqId, seed }: BOQVariablesD
                               onChange={(e) =>
                                 patchRow(d.uid, { type: e.target.value as BOQVariable['type'] })
                               }
+                              aria-label={t('boq.variables_type', { defaultValue: 'Type' })}
                               className="oe-select-sm w-full"
                             >
-                              <option value="number">number</option>
-                              <option value="text">text</option>
-                              <option value="date">date</option>
+                              <option value="number">{t('boq.variables_type_number', { defaultValue: 'Number' })}</option>
+                              <option value="text">{t('boq.variables_type_text', { defaultValue: 'Text' })}</option>
+                              <option value="date">{t('boq.variables_type_date', { defaultValue: 'Date' })}</option>
                             </select>
                           </td>
                           <td>
@@ -324,6 +326,7 @@ export function BOQVariablesDialog({ open, onClose, boqId, seed }: BOQVariablesD
                               value={d.value}
                               onChange={(e) => patchRow(d.uid, { value: e.target.value })}
                               placeholder={d.type === 'number' ? '1500' : ''}
+                              aria-label={t('boq.variables_value', { defaultValue: 'Value' })}
                               className="oe-input-sm w-full"
                             />
                           </td>
@@ -335,6 +338,7 @@ export function BOQVariablesDialog({ open, onClose, boqId, seed }: BOQVariablesD
                               placeholder={t('boq.variables_description_placeholder', {
                                 defaultValue: 'Optional note',
                               })}
+                              aria-label={t('boq.variables_description', { defaultValue: 'Description' })}
                               className="oe-input-sm w-full"
                             />
                           </td>

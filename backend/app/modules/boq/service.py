@@ -678,6 +678,12 @@ def _decimal_overrides(raw: Mapping[str, Any] | None) -> dict[str, Decimal]:
     return out
 
 
+def _snapshot_row_in_total(row: Mapping[str, Any]) -> bool:
+    """Whether a serialized snapshot position enters the bill total, as every live rollup decides."""
+    meta = row.get("metadata")
+    return not is_excluded_from_total(SimpleNamespace(metadata_=meta if isinstance(meta, dict) else {}))
+
+
 def is_empty_position(position: Any) -> bool:
     """Determine whether a position is a placeholder nobody has filled in yet.
 
@@ -9554,9 +9560,17 @@ class BOQService:
         all_positions = await self.position_repo.list_all_for_boq(boq_id)
 
         sections = [p for p in all_positions if _is_section(p)]
-        items = [p for p in all_positions if not _is_section(p)]
+        # A blank row "Add Position" left behind is not a line of the bill.
+        items = [p for p in all_positions if not _is_section(p) and not is_empty_position(p)]
 
-        # Direct cost
+        # Direct cost in the project base, the same conversion as the
+        # structured view, the bill list and the exports.
+        fx_base, fx_map = await self._resolve_project_fx(boq_id)
+        base = (fx_base or "").strip().upper()
+
+        def _leaf_amount(pos: Position) -> Decimal:
+            return _leaf_total_base_with_resources(pos, fx_map, base)
+
         direct_cost = Decimal("0")
         unit_rates: list[float] = []
         unit_breakdown: dict[str, int] = {}
@@ -9565,9 +9579,7 @@ class BOQService:
         classified_count = 0
 
         for pos in items:
-            total_val = _str_to_float(pos.total)
-            if not is_excluded_from_total(pos):
-                direct_cost += Decimal(str(total_val))
+            direct_cost += _leaf_amount(pos)
 
             rate = _str_to_float(pos.unit_rate)
             qty = _str_to_float(pos.quantity)
@@ -9593,15 +9605,14 @@ class BOQService:
         completion_pct = (complete_count / item_count * 100.0) if item_count > 0 else 0.0
         classification_pct = (classified_count / item_count * 100.0) if item_count > 0 else 0.0
 
-        # Grand total (direct cost + markups). The default leaf amount is the
-        # raw position total, which is exactly what ``direct_cost`` above sums,
-        # so the partition reproduces this rollup's own figure.
+        # Grand total (direct cost + markups), with the same leaf amount
+        # ``direct_cost`` above sums so the partition reproduces it.
         markups_orm = await self.markup_repo.list_for_boq(boq_id)
         markup_results = _calculate_markup_amounts_scoped(
             direct_cost,
             markups_orm,
             all_positions,
-            None,
+            _leaf_amount,
             (await self._resolve_escalation_factors(markups_orm)).factors,
         )
         markup_total = sum(amount for _, amount in markup_results)
@@ -10333,7 +10344,8 @@ class BOQService:
                     ),
                 }
             )
-            grand_total += _to_decimal(p.total)
+            if not is_excluded_from_total(p):
+                grand_total += _to_decimal(p.total)
 
         # Serialize markups
         markups_data = []
@@ -10513,8 +10525,8 @@ class BOQService:
                 )
 
         # Summary
-        total_a = sum(_to_decimal(p.get("total")) for p in positions_a.values())
-        total_b = sum(_to_decimal(p.get("total")) for p in positions_b.values())
+        total_a = sum(_to_decimal(p.get("total")) for p in positions_a.values() if _snapshot_row_in_total(p))
+        total_b = sum(_to_decimal(p.get("total")) for p in positions_b.values() if _snapshot_row_in_total(p))
         change_amount = total_b - total_a
         change_percent = float(change_amount / total_a * 100) if total_a else 0.0
 
