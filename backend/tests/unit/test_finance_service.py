@@ -160,6 +160,14 @@ class _StubPaymentRepo:
         # unless a test wires in a richer stub.
         return {}
 
+    async def aggregate_net_cash_by_direction(
+        self,
+        *,
+        project_id: uuid.UUID | None = None,
+        project_ids: set[uuid.UUID] | None = None,
+    ) -> dict[str, dict[str, Any]]:
+        return {"receivable": {}, "payable": {}}
+
 
 class _StubBudgetRepo:
     def __init__(self) -> None:
