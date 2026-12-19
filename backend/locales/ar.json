@@ -3197,7 +3197,14 @@
     "award_package_no_boq": "لا يوجد جدول كميات مرتبط بالحزمة لكتابة الأسعار إليه",
     "award_package_status": "لا يمكن ترسية حزمة في الحالة {status}",
     "award_bid_status": "لا يمكن ترسية عرض في الحالة {status}",
-    "upload_lost": "فُقد الملف المرفوع. يرجى إرسال الملف مرة أخرى."
+    "upload_lost": "فُقد الملف المرفوع. يرجى إرسال الملف مرة أخرى.",
+    "rfi_answer_via_respond": "استخدم إجراء الرد للإجابة عن طلب المعلومات (RFI).",
+    "rfi_close_needs_response": "لا يمكن إغلاق طلب المعلومات (RFI) دون رد رسمي.",
+    "rfi_close_bad_status": "لا يمكن إغلاق طلب المعلومات (RFI) بالحالة '{status}'.",
+    "ncr_close_via_action": "أغلق تقرير عدم المطابقة (NCR) بإجراء الإغلاق وليس بتعديل الحالة.",
+    "submittal_submit_via_action": "قدّم المستند بإجراء الإرسال وليس بتعديل الحالة.",
+    "diary_already_exists": "سجل الموقع اليومي للمشروع {project_id} بتاريخ {diary_date} موجود بالفعل.",
+    "punch_reopen_reason_required": "اذكر سبب إعادة فتح هذا البند."
   },
   "product_specs": {
     "errors": {

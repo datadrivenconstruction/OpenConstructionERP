@@ -342,6 +342,9 @@ class InspectionService:
         after = (inspection.status, str(inspection.inspector_id or ""), inspection.inspection_date)
         if inspection.status == "scheduled" and after != before:
             self._announce_scheduled(inspection, user_id)
+        if inspection.status == "failed" and before[0] != "failed":
+            # Same hand-off as a failing result: the defects reach the punch list.
+            self._announce_failure(inspection, "fail")
         inspection.validation_warnings = warning_findings(report)  # type: ignore[attr-defined]
         return inspection
 
@@ -361,6 +364,27 @@ class InspectionService:
             )
         await self.repo.delete(inspection_id)
         logger.info("Inspection deleted: %s", inspection_id)
+
+    def _announce_failure(self, inspection: QualityInspection, result: str) -> None:
+        """Tell the punch-list bridge that an inspection failed or partly failed."""
+        checklist = inspection.checklist_data or []
+        failed_items = [
+            item for item in checklist if isinstance(item, dict) and item.get("response") in ("fail", "no", "false")
+        ]
+        # Deferred to the commit: the punchlist bridge inserts
+        # PunchItem(project_id=...) from its own session.
+        publish_after_commit(
+            self.session,
+            "inspection.completed.failed",
+            data={
+                "project_id": str(inspection.project_id),
+                "inspection_id": str(inspection.id),
+                "inspection_number": inspection.inspection_number,
+                "result": result,
+                "failed_items": failed_items,
+            },
+            source_module="inspections",
+        )
 
     async def complete_inspection(
         self,
@@ -436,25 +460,7 @@ class InspectionService:
 
         # Emit event for failed/partial inspections -> punchlist creation flow
         if result in ("fail", "partial"):
-            # Collect failed checklist items for the event payload
-            checklist = inspection.checklist_data or []
-            failed_items = [
-                item for item in checklist if isinstance(item, dict) and item.get("response") in ("fail", "no", "false")
-            ]
-            # Deferred to the commit: the punchlist bridge inserts
-            # PunchItem(project_id=...) from its own session.
-            publish_after_commit(
-                self.session,
-                "inspection.completed.failed",
-                data={
-                    "project_id": str(inspection.project_id),
-                    "inspection_id": str(inspection_id),
-                    "inspection_number": inspection.inspection_number,
-                    "result": result,
-                    "failed_items": failed_items,
-                },
-                source_module="inspections",
-            )
+            self._announce_failure(inspection, result)
         else:
             # A pass is closure evidence too: closeout marks a built handover
             # package stale on it, the same as on a failure.

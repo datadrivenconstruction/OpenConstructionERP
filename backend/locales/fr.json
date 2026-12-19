@@ -3170,7 +3170,14 @@
     "award_package_no_boq": "Le lot n'a pas de BOQ lié dans lequel reporter les prix",
     "award_package_status": "Un lot au statut {status} ne peut pas être attribué",
     "award_bid_status": "Une offre au statut {status} ne peut pas être attribuée",
-    "upload_lost": "Le fichier téléversé a été perdu. Veuillez le renvoyer."
+    "upload_lost": "Le fichier téléversé a été perdu. Veuillez le renvoyer.",
+    "rfi_answer_via_respond": "Utilisez l'action Répondre pour répondre à une demande d'information (RFI).",
+    "rfi_close_needs_response": "Impossible de clôturer une demande d'information (RFI) sans réponse officielle.",
+    "rfi_close_bad_status": "Impossible de clôturer une demande d'information (RFI) au statut « {status} ».",
+    "ncr_close_via_action": "Clôturez une non-conformité (NCR) avec l'action Clôturer, et non en modifiant le statut.",
+    "submittal_submit_via_action": "Soumettez un document avec l'action Soumettre, et non en modifiant le statut.",
+    "diary_already_exists": "Le journal de chantier du projet {project_id} pour le {diary_date} existe déjà.",
+    "punch_reopen_reason_required": "Indiquez pourquoi cet élément est rouvert."
   },
   "product_specs": {
     "errors": {

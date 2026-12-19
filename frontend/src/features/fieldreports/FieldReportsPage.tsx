@@ -58,6 +58,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useToastStore } from '@/stores/useToastStore';
+import { openLinkedReport } from './linkedReport';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { todayLocalISO } from '@/shared/lib/dates';
 import { useWeekStartsOn, type WeekStartsOn } from '@/shared/lib/weekStart';
@@ -455,11 +456,17 @@ export function FieldReportsPage() {
   useEffect(() => {
     if (!linkedReportId) return;
     let alive = true;
-    fetchFieldReport(linkedReportId)
-      .then((report) => {
-        if (alive) handleOpenEdit(report);
-      })
-      .catch(() => undefined)
+    openLinkedReport(fetchFieldReport, linkedReportId, {
+      onFound: handleOpenEdit,
+      onMissing: () =>
+        addToast({
+          type: 'error',
+          title: t('fieldreports.report_not_found', {
+            defaultValue: 'The field report could not be found. It may have been deleted.',
+          }),
+        }),
+      isAlive: () => alive,
+    })
       .finally(() => {
         if (!alive) return;
         const next = new URLSearchParams(searchParams);
@@ -469,7 +476,7 @@ export function FieldReportsPage() {
     return () => {
       alive = false;
     };
-  }, [linkedReportId, handleOpenEdit, searchParams, setSearchParams]);
+  }, [linkedReportId, handleOpenEdit, searchParams, setSearchParams, addToast, t]);
 
   const handleDelete = useCallback(
     async (id: string) => {

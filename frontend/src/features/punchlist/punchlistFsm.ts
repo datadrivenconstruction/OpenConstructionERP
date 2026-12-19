@@ -68,3 +68,8 @@ export function punchNextMoves(status: PunchStatus): {
   }
   return { forward, backward };
 }
+
+/** Reopening work that was done (resolved, verified or closed) must say why. */
+export function needsReopenReason(status: PunchStatus): boolean {
+  return status === 'resolved' || status === 'verified' || status === 'closed';
+}

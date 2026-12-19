@@ -3168,7 +3168,14 @@
     "award_package_no_boq": "Het pakket heeft geen gekoppelde hoeveelheidsstaat om de prijzen naar terug te schrijven",
     "award_package_status": "Een pakket met status {status} kan niet worden gegund",
     "award_bid_status": "Een inschrijving met status {status} kan niet worden gegund",
-    "upload_lost": "De upload is verloren gegaan. Stuur het bestand opnieuw."
+    "upload_lost": "De upload is verloren gegaan. Stuur het bestand opnieuw.",
+    "rfi_answer_via_respond": "Gebruik de actie Beantwoorden om een informatieaanvraag (RFI) te beantwoorden.",
+    "rfi_close_needs_response": "Een informatieaanvraag (RFI) kan niet worden gesloten zonder officieel antwoord.",
+    "rfi_close_bad_status": "Een informatieaanvraag (RFI) met status '{status}' kan niet worden gesloten.",
+    "ncr_close_via_action": "Sluit een afwijkingsrapport (NCR) met de actie Sluiten, niet door de status te wijzigen.",
+    "submittal_submit_via_action": "Dien een indiening in met de actie Indienen, niet door de status te wijzigen.",
+    "diary_already_exists": "Het dagboek voor project {project_id} op {diary_date} bestaat al.",
+    "punch_reopen_reason_required": "Geef aan waarom dit item opnieuw wordt geopend."
   },
   "product_specs": {
     "errors": {

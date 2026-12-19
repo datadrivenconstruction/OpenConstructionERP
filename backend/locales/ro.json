@@ -3194,7 +3194,14 @@
     "award_package_no_boq": "Pachetul nu are un BOQ asociat în care să fie scrise înapoi prețurile",
     "award_package_status": "Un pachet cu statusul {status} nu poate fi atribuit",
     "award_bid_status": "O ofertă cu statusul {status} nu poate fi atribuită",
-    "upload_lost": "Încărcarea s-a pierdut. Trimiteți din nou fișierul."
+    "upload_lost": "Încărcarea s-a pierdut. Trimiteți din nou fișierul.",
+    "rfi_answer_via_respond": "Folosiți acțiunea Răspunde pentru a răspunde la o cerere de clarificare (RFI).",
+    "rfi_close_needs_response": "O cerere de clarificare (RFI) nu poate fi închisă fără un răspuns oficial.",
+    "rfi_close_bad_status": "O cerere de clarificare (RFI) cu starea '{status}' nu poate fi închisă.",
+    "ncr_close_via_action": "Închideți o neconformitate (NCR) cu acțiunea Închide, nu modificând starea.",
+    "submittal_submit_via_action": "Transmiteți un document cu acțiunea Trimite, nu modificând starea.",
+    "diary_already_exists": "Jurnalul de șantier al proiectului {project_id} din {diary_date} există deja.",
+    "punch_reopen_reason_required": "Indicați de ce acest element este redeschis."
   },
   "product_specs": {
     "errors": {

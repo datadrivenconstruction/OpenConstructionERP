@@ -3196,7 +3196,14 @@
     "award_package_no_boq": "לחבילה אין כתב כמויות מקושר שאליו ניתן להחזיר את המחירים",
     "award_package_status": "לא ניתן לזכות חבילה בסטטוס {status}",
     "award_bid_status": "לא ניתן לזכות הצעה בסטטוס {status}",
-    "upload_lost": "ההעלאה אבדה. נא לשלוח את הקובץ שוב."
+    "upload_lost": "ההעלאה אבדה. נא לשלוח את הקובץ שוב.",
+    "rfi_answer_via_respond": "השתמשו בפעולה מענה כדי להשיב לבקשת מידע (RFI).",
+    "rfi_close_needs_response": "לא ניתן לסגור בקשת מידע (RFI) ללא תשובה רשמית.",
+    "rfi_close_bad_status": "לא ניתן לסגור בקשת מידע (RFI) בסטטוס '{status}'.",
+    "ncr_close_via_action": "סגרו דוח אי-התאמה (NCR) בפעולת סגירה ולא על ידי עריכת הסטטוס.",
+    "submittal_submit_via_action": "הגישו מסמך בפעולת שליחה ולא על ידי עריכת הסטטוס.",
+    "diary_already_exists": "יומן העבודה של פרויקט {project_id} לתאריך {diary_date} כבר קיים.",
+    "punch_reopen_reason_required": "ציינו מדוע פריט זה נפתח מחדש."
   },
   "product_specs": {
     "errors": {

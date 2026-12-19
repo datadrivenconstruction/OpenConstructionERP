@@ -16,3 +16,14 @@ describe('punch lifecycle offered in the UI', () => {
     expect(punchNextMoves('verified').forward).toEqual(['closed']);
   });
 });
+
+describe('needsReopenReason', () => {
+  it('asks for a reason only when finished work is reopened', async () => {
+    const { needsReopenReason } = await import('./punchlistFsm');
+    expect(needsReopenReason('closed')).toBe(true);
+    expect(needsReopenReason('verified')).toBe(true);
+    expect(needsReopenReason('resolved')).toBe(true);
+    expect(needsReopenReason('assigned')).toBe(false);
+    expect(needsReopenReason('in_progress')).toBe(false);
+  });
+});

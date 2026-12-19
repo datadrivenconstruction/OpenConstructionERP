@@ -3195,7 +3195,14 @@
     "award_package_no_boq": "بسته به صورت مقادیر (BOQ) متصلی برای ثبت قیمت‌ها ندارد",
     "award_package_status": "بسته در وضعیت {status} را نمی‌توان واگذار کرد",
     "award_bid_status": "پیشنهاد در وضعیت {status} را نمی‌توان پذیرفت",
-    "upload_lost": "فایل آپلودشده از بین رفت. لطفاً فایل را دوباره ارسال کنید."
+    "upload_lost": "فایل آپلودشده از بین رفت. لطفاً فایل را دوباره ارسال کنید.",
+    "rfi_answer_via_respond": "برای پاسخ به درخواست اطلاعات (RFI) از عملیات پاسخ استفاده کنید.",
+    "rfi_close_needs_response": "درخواست اطلاعات (RFI) بدون پاسخ رسمی بسته نمی‌شود.",
+    "rfi_close_bad_status": "درخواست اطلاعات (RFI) با وضعیت '{status}' را نمی‌توان بست.",
+    "ncr_close_via_action": "گزارش عدم انطباق (NCR) را با عملیات بستن ببندید، نه با ویرایش وضعیت.",
+    "submittal_submit_via_action": "مدرک را با عملیات ارسال ارسال کنید، نه با ویرایش وضعیت.",
+    "diary_already_exists": "گزارش روزانه پروژه {project_id} برای {diary_date} از قبل وجود دارد.",
+    "punch_reopen_reason_required": "بنویسید چرا این مورد دوباره باز می‌شود."
   },
   "product_specs": {
     "errors": {
