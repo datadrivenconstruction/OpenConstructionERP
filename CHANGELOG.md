@@ -129,6 +129,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Equipment: a machine written down by declining balance stays at its residual value instead of jumping back up, and utilisation counts only the days since an owned machine was bought.
 - Labour rates: built-up rates and crew blends round to the currency's own minor unit, so yen rates have no decimals and dinar rates keep three.
 - Field time: when someone else approved or changed a timesheet first, the editor reloads it instead of offering the old buttons.
+- A project member without access to a restricted document folder can no longer download its files, mint signed links to them or read their activity; creating or revoking a share link now needs write access to the folder.
 
 ### Removed
 
