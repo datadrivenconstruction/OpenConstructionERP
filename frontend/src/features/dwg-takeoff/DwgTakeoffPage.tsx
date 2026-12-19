@@ -3716,22 +3716,6 @@ export function DwgTakeoffPage() {
               defaultValue: 'Midpoint snap',
             })}
           </label>
-          <label
-            className="flex h-8 cursor-not-allowed items-center gap-2 rounded-lg px-2 text-sm text-content-quaternary"
-            title={t('dwg_takeoff.snap_intersection_soon', {
-              defaultValue: 'Not available yet',
-            })}
-          >
-            <input
-              type="checkbox"
-              data-testid="dwg-snap-intersection"
-              checked={!!snapModes.intersection}
-              disabled
-            />
-            {t('dwg_takeoff.snap_intersection', {
-              defaultValue: 'Intersection snap (soon)',
-            })}
-          </label>
         </div>
       )}
 

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.
+- Disabled controls now say why: closed booking actions, new booking without rooms, clash models without elements, smart view save with rule errors. The unfinished DWG intersection snap checkbox is removed.
 
 ### Removed
 
