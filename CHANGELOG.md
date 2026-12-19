@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Product specifications: price a bill line on a neutral spec, compare candidate products parameter by parameter, and approve an equivalent product later with a reason, evidence, client sign-off and a full swap history; exposure is shown per currency and checked by validation rules.
+
 ### Fixed
 
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
