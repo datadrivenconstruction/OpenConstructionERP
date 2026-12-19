@@ -427,7 +427,10 @@
     "committed": "계약 확정액",
     "actual": "실적",
     "forecast": "예측",
-    "variance": "차이"
+    "variance": "차이",
+    "errors": {
+      "payment_settles_nothing": "이 결제로는 아무것도 정산되지 않습니다. 송장에 남은 미결 금액이 없거나 금액과 보류액이 모두 0입니다."
+    }
   },
   "procurement": {
     "title": "조달",

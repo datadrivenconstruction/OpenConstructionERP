@@ -427,7 +427,10 @@
     "committed": "Nakatakda na",
     "actual": "Aktwal",
     "forecast": "Pagtataya",
-    "variance": "Pagkakaiba"
+    "variance": "Pagkakaiba",
+    "errors": {
+      "payment_settles_nothing": "Walang mababayaran ang bayad na ito: wala nang natitirang bukas sa invoice, o parehong zero ang halaga at ang pinigil."
+    }
   },
   "procurement": {
     "title": "Panunustos",

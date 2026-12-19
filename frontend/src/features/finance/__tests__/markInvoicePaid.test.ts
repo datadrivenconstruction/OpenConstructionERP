@@ -29,18 +29,39 @@ describe('remainingSettlement', () => {
       { amount: '300.00', withholding_amount: '50.00' },
       { amount: '100.00', is_refund: true },
     ]);
-    expect(left).toEqual({ gross: 750, cash: 750, withheld: 0 });
+    expect(left).toEqual({ gross: '750.00', cash: '750.00', withheld: '0' });
   });
 
   it('holds back only the retainage not withheld yet', () => {
     const left = remainingSettlement({ id: 'i', amount_total: '1000', retention_amount: '100' }, [
       { amount: '460', withholding_amount: '40' },
     ]);
-    expect(left).toEqual({ gross: 500, cash: 440, withheld: 60 });
+    expect(left).toEqual({ gross: '500', cash: '440', withheld: '60' });
+  });
+});
+
+describe('remainingSettlement in a currency without two decimals', () => {
+  it('keeps the third decimal of a dinar invoice instead of rounding it up to cents', () => {
+    const left = remainingSettlement({ id: 'i', amount_total: '100.125', currency_code: 'KWD' }, [
+      { amount: '40.010' },
+    ]);
+    expect(left).toEqual({ gross: '60.115', cash: '60.115', withheld: '0' });
+  });
+
+  it('settles a yen invoice in whole yen', () => {
+    const left = remainingSettlement({ id: 'i', amount_total: '1000', retention_amount: '50', currency_code: 'JPY' }, [
+      { amount: '333', withholding_amount: '17' },
+    ]);
+    expect(left).toEqual({ gross: '650', cash: '617', withheld: '33' });
   });
 });
 
 describe('settleAndMarkPaid', () => {
+  it('posts the open dinar balance exactly', async () => {
+    await settleAndMarkPaid({ id: 'inv-k', amount_total: '100.125', currency_code: 'KWD' }, '2026-09-25');
+    expect(api.posted[0]?.body).toMatchObject({ amount: '100.125', withholding_amount: '0' });
+  });
+
   it('records the open balance with a stable key before moving the status', async () => {
     await settleAndMarkPaid({ id: 'inv-1', amount_total: '1210.00', currency_code: 'EUR' }, '2026-09-25');
     expect(api.posted.map((p) => p.url)).toEqual([
@@ -50,7 +71,7 @@ describe('settleAndMarkPaid', () => {
     expect(api.posted[0]?.body).toEqual({
       payment_date: '2026-09-25',
       amount: '1210.00',
-      withholding_amount: '0.00',
+      withholding_amount: '0',
       currency_code: 'EUR',
       idempotency_key: 'markpaid:inv-1',
     });

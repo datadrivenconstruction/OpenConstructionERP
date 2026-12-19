@@ -427,7 +427,10 @@
     "committed": "Kohustatud",
     "actual": "Tegelik",
     "forecast": "Prognoos",
-    "variance": "Hälve"
+    "variance": "Hälve",
+    "errors": {
+      "payment_settles_nothing": "See makse ei tasuks midagi: arvel pole midagi tasumata või on summa ja kinnipeetav osa mõlemad nullid."
+    }
   },
   "procurement": {
     "title": "Hanked",

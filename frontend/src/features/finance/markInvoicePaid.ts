@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { apiGet, apiPost, type Page } from '@/shared/lib/api';
+import { isDecimalString, subtractDecimalStrings, sumDecimalStrings } from '@/shared/lib/exactDecimal';
 
 /** The slice of an invoice that settling it needs (InvoiceResponse on the wire). */
 export interface SettleableInvoice {
@@ -17,13 +18,25 @@ interface PaymentRow {
   is_refund?: boolean;
 }
 
-function num(value: unknown): number {
-  const n = Number(value ?? 0);
-  return Number.isFinite(n) ? n : 0;
+function dec(value: unknown): string {
+  const text = typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '';
+  return isDecimalString(text) ? text : '0';
 }
 
-function cents(value: number): number {
-  return Math.round(value * 100) / 100;
+function isNegative(value: string): boolean {
+  return value.startsWith('-') && /[1-9]/.test(value);
+}
+
+function sub(left: string, right: string): string {
+  return subtractDecimalStrings(left, right) ?? '0';
+}
+
+function minDec(a: string, b: string): string {
+  return isNegative(sub(a, b)) ? a : b;
+}
+
+function atLeastZero(value: string): string {
+  return isNegative(value) ? '0' : value;
 }
 
 /**
@@ -32,23 +45,30 @@ function cents(value: number): number {
  * A payment row carries the cash paid and the retainage withheld beside it,
  * and both reduce what is still owed. The retainage still to hold back is the
  * invoice's own retention less what earlier payments already withheld, and it
- * never exceeds what is left.
+ * never exceeds what is left. Worked in exact decimal strings: rounding to
+ * cents here overpaid a three-decimal currency and paid a yen its fractions.
  */
 export function remainingSettlement(
   invoice: SettleableInvoice,
   payments: PaymentRow[],
-): { gross: number; cash: number; withheld: number } {
-  const total = num(invoice.amount_total ?? invoice.amount);
-  let settled = 0;
-  let withheldBefore = 0;
+): { gross: string; cash: string; withheld: string } {
+  const total = dec(invoice.amount_total ?? invoice.amount);
+  const settled: string[] = [];
+  const refunded: string[] = [];
+  const withheldBefore: string[] = [];
   for (const p of payments) {
-    const sign = p.is_refund ? -1 : 1;
-    settled += sign * (num(p.amount) + num(p.withholding_amount));
-    if (!p.is_refund) withheldBefore += num(p.withholding_amount);
+    if (p.is_refund) {
+      refunded.push(dec(p.amount), dec(p.withholding_amount));
+    } else {
+      settled.push(dec(p.amount), dec(p.withholding_amount));
+      withheldBefore.push(dec(p.withholding_amount));
+    }
   }
-  const gross = cents(Math.max(0, total - settled));
-  const withheld = cents(Math.min(gross, Math.max(0, num(invoice.retention_amount) - withheldBefore)));
-  return { gross, cash: cents(gross - withheld), withheld };
+  const net = sub(sumDecimalStrings(settled) ?? '0', sumDecimalStrings(refunded) ?? '0');
+  const gross = atLeastZero(sub(total, net));
+  const retentionLeft = atLeastZero(sub(dec(invoice.retention_amount), sumDecimalStrings(withheldBefore) ?? '0'));
+  const withheld = minDec(gross, retentionLeft);
+  return { gross, cash: sub(gross, withheld), withheld };
 }
 
 /**
@@ -76,11 +96,11 @@ export async function settleAndMarkPaid(invoice: SettleableInvoice, paymentDate:
     if (rows.length === 0 || payments.length >= (page?.total ?? 0)) break;
   }
   const { gross, cash, withheld } = remainingSettlement(invoice, payments);
-  if (gross > 0) {
+  if (isNegative(sub('0', gross))) {
     await apiPost(`/v1/finance/invoices/${encodeURIComponent(invoice.id)}/record-payment/`, {
       payment_date: paymentDate,
-      amount: cash.toFixed(2),
-      withholding_amount: withheld.toFixed(2),
+      amount: cash,
+      withholding_amount: withheld,
       currency_code: invoice.currency_code || '',
       idempotency_key: `markpaid:${invoice.id}`,
     });

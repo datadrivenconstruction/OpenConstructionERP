@@ -427,7 +427,10 @@
     "committed": "Sidottu",
     "actual": "Toteutunut",
     "forecast": "Ennuste",
-    "variance": "Poikkeama"
+    "variance": "Poikkeama",
+    "errors": {
+      "payment_settles_nothing": "Tämä maksu ei suorittaisi mitään: laskulla ei ole enää avointa saldoa, tai sekä summa että pidätys ovat nolla."
+    }
   },
   "procurement": {
     "title": "Hankinta",

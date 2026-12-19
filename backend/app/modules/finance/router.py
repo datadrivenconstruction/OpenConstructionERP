@@ -1542,13 +1542,17 @@ async def create_invoice_from_claim(
     returned (idempotent retry). The 200/201 distinction is set on the
     response after the service resolves whether the invoice already existed.
     """
+    # Authorise against the claim's project before anything is read back or
+    # written: the invoice, its status hint and its event are all project data.
+    project_id = await service.project_of_claim(data.claim_id)
+    if project_id is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Progress claim not found")
+    await _require_project_access(session, project_id, user_id)
     pre_existing = await service.get_receivable_for_claim(data.claim_id)
     invoice = await service.create_receivable_from_claim(
         data.claim_id,
         actor_id=str(user_id) if user_id else None,
     )
-    # Authorise against the resolved project (the claim's contract project).
-    await _require_project_access(session, invoice.project_id, user_id)
     response.status_code = status.HTTP_200_OK if pre_existing is not None else status.HTTP_201_CREATED
     names = await _fetch_counterparty_names(session, [invoice.contact_id])
     await _add_people_names(session, names, [invoice])

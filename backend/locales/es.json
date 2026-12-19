@@ -427,7 +427,10 @@
     "committed": "Comprometido",
     "actual": "Real",
     "forecast": "Previsión",
-    "variance": "Desviación"
+    "variance": "Desviación",
+    "errors": {
+      "payment_settles_nothing": "Este pago no liquidaría nada: la factura no tiene nada pendiente, o el importe y la retención son ambos cero."
+    }
   },
   "procurement": {
     "title": "Compras",

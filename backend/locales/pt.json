@@ -427,7 +427,10 @@
     "committed": "Comprometido",
     "actual": "Real",
     "forecast": "Previsão",
-    "variance": "Desvio"
+    "variance": "Desvio",
+    "errors": {
+      "payment_settles_nothing": "Este pagamento não liquidaria nada: a fatura não tem nada em aberto, ou o valor e a retenção são ambos zero."
+    }
   },
   "procurement": {
     "title": "Compras",
