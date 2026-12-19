@@ -66,6 +66,7 @@ import {
   type LevelPreviewResult,
   type LevelApplyResult,
 } from '@/features/schedule-advanced/api';
+import { localTodayIso } from './evm';
 
 interface ScheduleResourcePanelProps {
   scheduleId: string;
@@ -89,7 +90,7 @@ function defaultWindow(): { start: string; end: string } {
   const start = new Date();
   const end = new Date();
   end.setDate(end.getDate() + 90);
-  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
+  return { start: localTodayIso(start), end: localTodayIso(end) };
 }
 
 export function ScheduleResourcePanel({

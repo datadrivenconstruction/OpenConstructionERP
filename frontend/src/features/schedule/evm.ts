@@ -152,6 +152,15 @@ export function daysBetweenIso(from: string, to: string): number {
 }
 
 /**
+ * The caller's local calendar day as YYYY-MM-DD. toISOString would give the
+ * UTC day, which is yesterday or tomorrow for part of every day away from UTC.
+ */
+export function localTodayIso(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/**
  * Add ``days`` whole days to an ISO (YYYY-MM-DD) date, UTC-safe. Returns the
  * input unchanged when it cannot be parsed.
  */

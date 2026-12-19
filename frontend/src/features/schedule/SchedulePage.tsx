@@ -58,6 +58,7 @@ import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { scheduleApi, type GenerationPreview, type ScheduleBaseline } from './api';
 import { PlanningCrossLinks } from './PlanningCrossLinks';
 import { EvmPanel } from './EvmPanel';
+import { localTodayIso } from './evm';
 import { Snapshot4DView } from './Snapshot4DView';
 import { ScheduleQualityPanel } from './ScheduleQualityPanel';
 import { ScheduleRiskPanel } from './ScheduleRiskPanel';
@@ -1203,7 +1204,7 @@ export function ScheduleDetail({
   const [showGenerateBOQ, setShowGenerateBOQ] = useState(false);
   const [selectedBOQId, setSelectedBOQId] = useState('');
   const [generateStartDate, setGenerateStartDate] = useState(
-    () => schedule.start_date?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+    () => schedule.start_date?.slice(0, 10) || localTodayIso(),
   );
   const [generateEndDate, setGenerateEndDate] = useState('');
   const generateWindowDays = projectWindowDays(generateStartDate, generateEndDate);

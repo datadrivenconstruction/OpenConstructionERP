@@ -26,6 +26,7 @@ import {
   deriveScrubberRange,
   daysBetweenIso,
   addDaysIso,
+  localTodayIso,
   type SnapshotStatus,
 } from './evm';
 
@@ -59,7 +60,7 @@ export function Snapshot4DView({
   const { t } = useTranslation();
 
   // Today (ISO) once per render - drives the default scrubber position.
-  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const todayIso = useMemo(() => localTodayIso(), []);
   const range = useMemo(
     () => deriveScrubberRange(scheduleStart, scheduleEnd, todayIso),
     [scheduleStart, scheduleEnd, todayIso],

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -87,5 +87,27 @@ describe('Snapshot4DView cost strip', () => {
     fireEvent.change(input, { target: { value: '2026-06-01' } });
     await waitFor(() => expect(scheduleApi.getSnapshotCost.mock.calls.length).toBeGreaterThan(before));
     expect(scheduleApi.getSnapshotCost.mock.calls.at(-1)[1].asOfDate).toBe('2026-06-01');
+  });
+});
+
+describe('Snapshot4DView default data date', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('defaults to the local calendar day, not the UTC one', async () => {
+    // 00:30 local on 1 June; in any zone east of UTC the UTC date is still 31 May.
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 5, 1, 0, 30));
+    const realIso = Date.prototype.toISOString;
+    // Pin the UTC rendering a day back so the check does not depend on the runner's zone.
+    const spy = vi.spyOn(Date.prototype, 'toISOString').mockImplementation(function (this: Date) {
+      return realIso.call(new Date(this.getTime() - 86_400_000));
+    });
+    scheduleApi.getSnapshot.mockResolvedValue(SNAPSHOT);
+    scheduleApi.getSnapshotCost.mockResolvedValue(COST);
+    renderIt();
+    spy.mockRestore();
+    await waitFor(() => expect(scheduleApi.getSnapshotCost).toHaveBeenCalled());
+    expect(scheduleApi.getSnapshotCost.mock.calls[0][1].asOfDate).toBe('2026-06-01');
   });
 });
