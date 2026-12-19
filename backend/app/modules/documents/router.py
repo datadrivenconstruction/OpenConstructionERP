@@ -182,6 +182,36 @@ async def _assert_org_visible(session: Any, doc: Any, user_id: Any) -> None:
     await assert_document_visible(session, doc, user_id)
 
 
+async def _require_folder_access(session: Any, doc: Any, user_id: Any, *, write: bool = False) -> None:
+    """404 unless the caller's folder role lets them read (or, with ``write``, change) ``doc``.
+
+    Runs after ``verify_project_access``. A caller that check admits through a route the
+    folder service does not count as membership is refused only where the folder is restricted.
+    """
+    from app.modules.documents.folder_permissions_service import (
+        can_write,
+        folder_access_for,
+        kind_and_path_for_document,
+        restricted_scopes_for_project,
+    )
+
+    kind, path = kind_and_path_for_document(doc.category)
+    role = await folder_access_for(
+        session,
+        project_id=doc.project_id,
+        user_id=uuid.UUID(str(user_id)),
+        scope_kind=kind,
+        scope_path=path,
+    )
+    if role is None:
+        restricted = await restricted_scopes_for_project(session, doc.project_id)
+        if (kind, path) in restricted or (path is not None and (kind, None) in restricted):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+        role = "editor"
+    if write and role != "owner" and not can_write(role):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+
+
 def _doc_to_response(doc: object) -> DocumentResponse:
     """Build a DocumentResponse from a Document ORM object."""
     return DocumentResponse(
@@ -2215,6 +2245,7 @@ async def download_document(
     doc = await service.get_document(document_id)
     await verify_project_access(doc.project_id, user_id, session)
     await _assert_org_visible(session, doc, user_id)
+    await _require_folder_access(session, doc, user_id)
     upload_base = Path(UPLOAD_BASE).resolve()
     meta = getattr(doc, "metadata_", None) or {}
     is_demo = bool(meta.get("is_demo"))
@@ -2710,6 +2741,7 @@ async def list_document_activity(
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
     await _assert_org_visible(session, existing, user_id)
+    await _require_folder_access(session, existing, user_id)
     rows, total = await list_activity(session, document_id, limit=limit)
     return DocumentActivityListResponse(
         items=[DocumentActivityResponse.model_validate(r) for r in rows],
@@ -2748,6 +2780,7 @@ async def create_document_share_link(
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
     await _assert_org_visible(session, existing, user_id)
+    await _require_folder_access(session, existing, user_id, write=True)
 
     try:
         created_by_uuid = uuid.UUID(str(user_id))
@@ -2792,6 +2825,7 @@ async def list_document_share_links(
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
     await _assert_org_visible(session, existing, user_id)
+    await _require_folder_access(session, existing, user_id)
     links = await list_share_links_for_document(session, document_id)
     return [_link_list_item(link) for link in links]
 
@@ -2820,6 +2854,7 @@ async def revoke_document_share_link(
     existing = await service.get_document(document_id)
     await verify_project_access(existing.project_id, user_id, session)
     await _assert_org_visible(session, existing, user_id)
+    await _require_folder_access(session, existing, user_id, write=True)
     await revoke_share_link(session, link_id=link_id, document_id=document_id)
     # Signed links already handed out through this share link die with it.
     await revoke_signed_links(session, (KIND, document_id), actor_id=user_id)
@@ -2844,6 +2879,7 @@ async def create_document_signed_link(
     doc = await service.get_document(document_id)
     await verify_project_access(doc.project_id, user_id, session)
     await _assert_org_visible(session, doc, user_id)
+    await _require_folder_access(session, doc, user_id)
     try:
         signed = await signed_url(
             session,
