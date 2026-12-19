@@ -19,7 +19,7 @@ Nothing is backfilled: there is no earlier record of product approvals.
 Idempotent: every step is guarded by the inspector.
 
 Revision ID: v3330_product_specs
-Revises: vsch06_schedule_logic_review
+Revises: vai13
 Create Date: 2026-12-12
 """
 
@@ -31,7 +31,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "v3330_product_specs"
-down_revision: Union[str, Sequence[str], None] = "vsch06_schedule_logic_review"
+down_revision: Union[str, Sequence[str], None] = "vai13"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
