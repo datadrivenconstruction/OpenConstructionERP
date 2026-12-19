@@ -427,7 +427,10 @@
     "committed": "Engagé",
     "actual": "Réel",
     "forecast": "Prévision",
-    "variance": "Écart"
+    "variance": "Écart",
+    "errors": {
+      "payment_settles_nothing": "Ce paiement ne réglerait rien : la facture n'a plus rien d'ouvert, ou le montant et la retenue sont tous deux nuls."
+    }
   },
   "procurement": {
     "title": "Achats",

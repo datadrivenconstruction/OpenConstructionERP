@@ -427,7 +427,10 @@
     "committed": "Angajat",
     "actual": "Real",
     "forecast": "Prognoză",
-    "variance": "Variație"
+    "variance": "Variație",
+    "errors": {
+      "payment_settles_nothing": "Această plată nu ar achita nimic: factura nu mai are nimic de plată sau suma și reținerea sunt ambele zero."
+    }
   },
   "procurement": {
     "title": "Achiziții",

@@ -19,6 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
+from app.core.i18n import t as i18n_t
 from app.core.money import money_quantum
 from app.modules.finance import gaap
 from app.modules.finance.account_statement import STATEMENT_STATUSES, AccountStatement, build_statement
@@ -520,11 +521,30 @@ def _q2(value: Decimal) -> Decimal:
     return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def _settled_totals(rows: Sequence[Any]) -> tuple[Decimal, Decimal]:
+    """Gross settled and retention held by an invoice's payment rows.
+
+    A refund gives cash back, so it reopens what it returns: the settle-the-rest
+    default and the row button's own reading of what is open must agree.
+    """
+    settled = Decimal("0")
+    held = Decimal("0")
+    for r in rows:
+        if getattr(r, "is_refund", False):
+            settled -= _safe_decimal(r.amount)
+            continue
+        withheld = _safe_decimal(r.withholding_amount)
+        held += withheld
+        settled += _safe_decimal(r.amount) + withheld
+    return settled, held
+
+
 def compute_payment_withholding(
     gross: object,
     *,
     retention_pct: object = Decimal("0"),
     withholding_amount: object | None = None,
+    currency: str | None = None,
 ) -> tuple[Decimal, Decimal]:
     """Split a certified gross into (cash to pay, retainage withheld).
 
@@ -535,7 +555,8 @@ def compute_payment_withholding(
     gross can never produce a negative cash payment (which would be a phantom
     refund) nor a withholding larger than the claim.
 
-    Returns ``(amount_to_pay, withheld)`` at 2dp. Retainage is rounded half-up;
+    Returns ``(amount_to_pay, withheld)`` at the minor unit of ``currency``
+    (two places when it is blank). Retainage is rounded half-up;
     cash is the rounded gross less that rounded retainage, so the two legs
     conserve the rounded gross. Percentages use the original gross. Pure
     function: no DB, no I/O - the unit suite asserts exact Decimals against it.
@@ -553,8 +574,9 @@ def compute_payment_withholding(
         withheld = Decimal("0")
     if withheld > g:
         withheld = g
-    rounded_withheld = _q2(withheld)
-    return _q2(g) - rounded_withheld, rounded_withheld
+    quantum = money_quantum(currency)
+    rounded_withheld = withheld.quantize(quantum, rounding=ROUND_HALF_UP)
+    return g.quantize(quantum, rounding=ROUND_HALF_UP) - rounded_withheld, rounded_withheld
 
 
 def _line_item_from(
@@ -2567,6 +2589,16 @@ class FinanceService:
         rate = Decimal(str(calc.vat_rate_pct)) if calc.vat_rate_pct is not None else None
         return (vat.amount if vat.status == "value" and vat.amount is not None else Decimal("0")), rate
 
+    async def project_of_claim(self, claim_id: uuid.UUID) -> uuid.UUID | None:
+        """The project a progress claim's contract belongs to, or None when either is missing."""
+        from app.modules.contracts.repository import ContractRepository, ProgressClaimRepository
+
+        claim = await ProgressClaimRepository(self.session).get_by_id(claim_id)
+        if claim is None:
+            return None
+        contract = await ContractRepository(self.session).get_by_id(claim.contract_id)
+        return contract.project_id if contract is not None else None
+
     async def create_receivable_from_claim(
         self,
         claim_id: uuid.UUID,
@@ -2946,17 +2978,15 @@ class FinanceService:
         return await self.invoices.find_by_source_claim(claim_id)
 
     async def _settled_on_invoice(self, invoice_id: uuid.UUID) -> tuple[Decimal, Decimal]:
-        """Gross settled (cash plus retention held) and retention held by the invoice's forward payments."""
+        """Gross settled (cash plus retention held, less refunds) and retention held on an invoice."""
         rows = (
             await self.session.execute(
-                select(Payment.amount, Payment.withholding_amount).where(
-                    Payment.invoice_id == invoice_id, Payment.is_refund.is_(False)
+                select(Payment.amount, Payment.withholding_amount, Payment.is_refund).where(
+                    Payment.invoice_id == invoice_id
                 )
             )
         ).all()
-        held = sum((_safe_decimal(r.withholding_amount) for r in rows), Decimal("0"))
-        cash = sum((_safe_decimal(r.amount) for r in rows), Decimal("0"))
-        return cash + held, held
+        return _settled_totals(rows)
 
     async def record_payment_with_withholding(
         self,
@@ -3032,7 +3062,14 @@ class FinanceService:
             gross = max(inv_total - settled_gross, Decimal("0"))
             withheld = explicit_withholding if explicit_withholding is not None else retention_left
 
-        amount_to_pay, withholding = compute_payment_withholding(gross, withholding_amount=withheld)
+        amount_to_pay, withholding = compute_payment_withholding(
+            gross, withholding_amount=withheld, currency=invoice.currency_code
+        )
+        if amount_to_pay == 0 and withholding == 0:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=i18n_t("finance.errors.payment_settles_nothing"),
+            )
 
         pay_currency = data.currency_code or invoice.currency_code or ""
         payment = Payment(
@@ -4252,27 +4289,32 @@ class FinanceService:
         # Net cash flow: receivable payments received minus payable payments made
         cash_flow_net = total_receivable - total_payable
 
+        def _money(value: Decimal) -> Decimal:
+            # The dashboard's own currency sets the places, half up like every
+            # other money figure; round() would bank half-even at two places.
+            return value.quantize(money_quantum(currency), rounding=ROUND_HALF_UP)
+
         return FinanceDashboardResponse(
-            total_payable=round(total_payable, 2),
-            total_receivable=round(total_receivable, 2),
-            total_overdue=round(total_overdue, 2),
+            total_payable=_money(total_payable),
+            total_receivable=_money(total_receivable),
+            total_overdue=_money(total_overdue),
             overdue_count=overdue_count,
             invoices_draft=status_counts["draft"],
             invoices_pending=status_counts["pending"],
             invoices_approved=status_counts["approved"] + status_counts.get("sent", 0),
             invoices_paid=status_counts["paid"],
-            total_budget_original=round(total_budget_original, 2),
-            total_budget_revised=round(total_budget_revised, 2),
-            total_committed=round(total_committed, 2),
-            total_invoiced=round(total_invoiced, 2),
-            total_actual=round(total_actual, 2),
-            total_paid=round(total_paid, 2),
-            total_over_commitment=round(total_over_commitment, 2),
-            total_variance=round(total_variance, 2),
+            total_budget_original=_money(total_budget_original),
+            total_budget_revised=_money(total_budget_revised),
+            total_committed=_money(total_committed),
+            total_invoiced=_money(total_invoiced),
+            total_actual=_money(total_actual),
+            total_paid=_money(total_paid),
+            total_over_commitment=_money(total_over_commitment),
+            total_variance=_money(total_variance),
             budget_consumed_pct=round(budget_consumed_pct, 1),
             budget_warning_level=warning_level,
-            total_payments=round(total_payments, 2),
-            cash_flow_net=round(cash_flow_net, 2),
+            total_payments=_money(total_payments),
+            cash_flow_net=_money(cash_flow_net),
             currency=currency,
             mixed_currencies=mixed_currencies,
             missing_fx_rates=sorted(missing),
