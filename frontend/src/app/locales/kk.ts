@@ -63251,6 +63251,8 @@ const resource = {
     "procurement.line_billing_balance": "Қалдық",
     "procurement.invoice_dialog_title": "{{po}} бойынша шотты тіркеу",
     "procurement.invoice_dialog_confirm": "Шот жасау",
+    "procurement.po_number_hint": "Автоматты нөмірлеу үшін бос қалдырыңыз. Тапсырыс жоба күйінде болғанда өзгертуге болады.",
+    "procurement.po_number_locked_hint": "Тапсырыс жоба күйінен шыққан соң нөмір бекітіледі.",
     "portal.deliveries.submitted": "Жеткізу растау үшін нысанға жіберілді",
     "portal.deliveries.no_orders": "Сізбен бөлісілген сатып алу тапсырыстары жоқ",
     "portal.deliveries.no_orders_desc": "Сатып алушы сізбен тапсырысты бөлісе салысымен, осында оның жеткізулерін хабарлауға болады.",

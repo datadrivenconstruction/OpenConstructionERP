@@ -66640,6 +66640,8 @@ const resource = {
     "procurement.line_billing_balance": "Остаток",
     "procurement.invoice_dialog_title": "Записать счёт по {{po}}",
     "procurement.invoice_dialog_confirm": "Создать счёт",
+    "procurement.po_number_hint": "Оставьте пустым для автоматической нумерации. Можно изменить, пока заказ в статусе черновика.",
+    "procurement.po_number_locked_hint": "Номер фиксируется, когда заказ выходит из черновика.",
     "portal.deliveries.submitted": "Поставка отправлена на объект для подтверждения",
     "portal.deliveries.no_orders": "С вами не поделились ни одним заказом на поставку",
     "portal.deliveries.no_orders_desc": "Когда заказчик поделится с вами заказом на поставку, вы сможете заявить о его поставках здесь.",

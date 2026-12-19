@@ -63626,6 +63626,8 @@ const resource = {
     "procurement.line_billing_balance": "Sold",
     "procurement.invoice_dialog_title": "Înregistrează factura pentru {{po}}",
     "procurement.invoice_dialog_confirm": "Creează factura",
+    "procurement.po_number_hint": "Lăsați gol pentru numerotare automată. Poate fi modificat cât timp comanda este ciornă.",
+    "procurement.po_number_locked_hint": "Numărul devine fix când comanda iese din starea de ciornă.",
     "portal.deliveries.submitted": "Livrarea a fost trimisă pe șantier pentru confirmare",
     "portal.deliveries.no_orders": "Nu ți-a fost partajată nicio comandă de achiziție",
     "portal.deliveries.no_orders_desc": "Când un cumpărător îți partajează o comandă de achiziție, poți anunța aici livrările acesteia.",

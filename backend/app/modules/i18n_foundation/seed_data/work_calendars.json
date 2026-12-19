@@ -351,16 +351,16 @@
     "work_days": [1, 2, 3, 4, 5],
     "exceptions": [
       {"date": "2026-01-01", "name": {"en": "New Year's Day", "ar": "رأس السنة الميلادية"}, "type": "public_holiday"},
-      {"date": "2026-03-19", "name": {"en": "Eid al-Fitr Day 1", "ar": "عيد الفطر"}, "type": "public_holiday"},
-      {"date": "2026-03-20", "name": {"en": "Eid al-Fitr Day 2", "ar": "عيد الفطر"}, "type": "public_holiday"},
-      {"date": "2026-03-21", "name": {"en": "Eid al-Fitr Day 3", "ar": "عيد الفطر"}, "type": "public_holiday"},
+      {"date": "2026-03-19", "name": {"en": "Ramadan Day 30 (Eid al-Fitr holiday)", "ar": "اليوم الثلاثون من رمضان"}, "type": "public_holiday"},
+      {"date": "2026-03-20", "name": {"en": "Eid al-Fitr Day 1", "ar": "عيد الفطر"}, "type": "public_holiday"},
+      {"date": "2026-03-21", "name": {"en": "Eid al-Fitr Day 2", "ar": "عيد الفطر"}, "type": "public_holiday"},
+      {"date": "2026-03-22", "name": {"en": "Eid al-Fitr Day 3", "ar": "عيد الفطر"}, "type": "public_holiday"},
       {"date": "2026-05-26", "name": {"en": "Arafat Day", "ar": "يوم عرفة"}, "type": "public_holiday"},
       {"date": "2026-05-27", "name": {"en": "Eid al-Adha Day 1", "ar": "عيد الأضحى"}, "type": "public_holiday"},
       {"date": "2026-05-28", "name": {"en": "Eid al-Adha Day 2", "ar": "عيد الأضحى"}, "type": "public_holiday"},
       {"date": "2026-05-29", "name": {"en": "Eid al-Adha Day 3", "ar": "عيد الأضحى"}, "type": "public_holiday"},
       {"date": "2026-06-17", "name": {"en": "Islamic New Year", "ar": "رأس السنة الهجرية"}, "type": "public_holiday"},
       {"date": "2026-08-26", "name": {"en": "Prophet's Birthday", "ar": "المولد النبوي"}, "type": "public_holiday"},
-      {"date": "2026-11-30", "name": {"en": "Commemoration Day", "ar": "يوم الشهيد"}, "type": "public_holiday"},
       {"date": "2026-12-02", "name": {"en": "National Day", "ar": "اليوم الوطني"}, "type": "public_holiday"},
       {"date": "2026-12-03", "name": {"en": "National Day Holiday", "ar": "عطلة اليوم الوطني"}, "type": "public_holiday"}
     ]

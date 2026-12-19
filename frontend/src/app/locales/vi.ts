@@ -63049,6 +63049,8 @@ const resource = {
     "procurement.line_billing_balance": "Còn lại",
     "procurement.invoice_dialog_title": "Ghi nhận hóa đơn cho {{po}}",
     "procurement.invoice_dialog_confirm": "Tạo hóa đơn",
+    "procurement.po_number_hint": "Để trống để đánh số tự động. Có thể sửa khi đơn hàng còn là bản nháp.",
+    "procurement.po_number_locked_hint": "Số được cố định khi đơn hàng rời trạng thái bản nháp.",
     "portal.deliveries.submitted": "Đã gửi giao hàng đến công trường để xác nhận",
     "portal.deliveries.no_orders": "Chưa có đơn mua hàng nào được chia sẻ với bạn",
     "portal.deliveries.no_orders_desc": "Khi bên mua chia sẻ đơn mua hàng với bạn, bạn có thể thông báo các đợt giao hàng tại đây.",

@@ -18,8 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.
 - Exports follow your language: the closeout cover sheet and its generated reports, the design option appraisal workbook, the transmittal cover sheet and the dashboard report files are now written in English, German, Russian, French or Spanish, picked by `?locale=` or the browser language, English otherwise.
 
+### Added
+
+- The purchase order form has a PO number field. Empty keeps automatic numbering and shows the next number; a draft can be renumbered, a duplicate in the project is refused.
+
 ### Fixed
 
+- UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - A draft offer shows one "Issue offer" button, in the page header; the draft notice only explains the watermark.
 - A regression test pins that each push of a drawing mark writes the sum of all marks linked to the bill line.
 - Equipment: an unknown depreciation method is refused with a validation error when the unit is saved instead of failing later when its book value is read.

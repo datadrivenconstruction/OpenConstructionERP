@@ -63407,6 +63407,8 @@ const resource = {
     "procurement.line_billing_balance": "Калдык",
     "procurement.invoice_dialog_title": "{{po}} боюнча эсепти каттоо",
     "procurement.invoice_dialog_confirm": "Эсеп түзүү",
+    "procurement.po_number_hint": "Автоматтык номер үчүн бош калтырыңыз. Буйрутма долбоор болгондо өзгөртүүгө болот.",
+    "procurement.po_number_locked_hint": "Буйрутма долбоор абалынан чыккандан кийин номер бекилет.",
     "portal.deliveries.submitted": "Жеткирүү ырастоо үчүн объектке жөнөтүлдү",
     "portal.deliveries.no_orders": "Сиз менен бөлүшүлгөн сатып алуу буйрутмалары жок",
     "portal.deliveries.no_orders_desc": "Сатып алуучу сиз менен буйрутманы бөлүшкөндө, анын жеткирүүлөрүн бул жерден жарыялай аласыз.",

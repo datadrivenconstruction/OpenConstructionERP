@@ -64172,6 +64172,8 @@ const resource = {
     "procurement.line_billing_balance": "Bakiye",
     "procurement.invoice_dialog_title": "{{po}} için fatura kaydet",
     "procurement.invoice_dialog_confirm": "Fatura oluştur",
+    "procurement.po_number_hint": "Otomatik numaralandırma için boş bırakın. Sipariş taslakken değiştirilebilir.",
+    "procurement.po_number_locked_hint": "Sipariş taslaktan çıktığında numara sabitlenir.",
     "portal.deliveries.submitted": "Teslimat onay için şantiyeye gönderildi",
     "portal.deliveries.no_orders": "Sizinle paylaşılan satınalma siparişi yok",
     "portal.deliveries.no_orders_desc": "Bir alıcı sizinle satınalma siparişi paylaştığında, bu siparişin teslimatlarını burada bildirebilirsiniz.",

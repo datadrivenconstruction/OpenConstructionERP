@@ -63561,6 +63561,8 @@ const resource = {
     "procurement.line_billing_balance": "অবশিষ্ট",
     "procurement.invoice_dialog_title": "{{po}}-এর জন্য চালান নথিভুক্ত করুন",
     "procurement.invoice_dialog_confirm": "চালান তৈরি করুন",
+    "procurement.po_number_hint": "স্বয়ংক্রিয় নম্বরের জন্য ফাঁকা রাখুন। অর্ডার খসড়া থাকা পর্যন্ত বদলানো যায়।",
+    "procurement.po_number_locked_hint": "অর্ডার খসড়া অবস্থা ছাড়লে নম্বর আর বদলানো যায় না।",
     "portal.deliveries.submitted": "নিশ্চিতকরণের জন্য ডেলিভারি সাইটে পাঠানো হয়েছে",
     "portal.deliveries.no_orders": "আপনার সঙ্গে কোনো ক্রয় অর্ডার শেয়ার করা হয়নি",
     "portal.deliveries.no_orders_desc": "ক্রেতা আপনার সঙ্গে ক্রয় অর্ডার শেয়ার করলে এখানে তার ডেলিভারি ঘোষণা করতে পারবেন।",

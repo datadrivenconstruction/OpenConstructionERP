@@ -1301,6 +1301,7 @@ def compute_late_interest(
     days_overdue: int | None = None,
     due_date: date | None = None,
     paid_date: date | None = None,
+    effective_on: date | None = None,
 ) -> Decimal:
     """Return accrued late-payment interest on an overdue instalment.
 
@@ -1313,8 +1314,14 @@ def compute_late_interest(
         * ``simple``  - ``principal * annual_rate * days / 365``.
         * ``daily``   - full daily compounding (rare).
 
+    ``annual`` may be one number or a history of ``{rate, effective_from}``
+    periods; the period in force on ``effective_on`` applies (default: the
+    payment date when known, otherwise the newest period).
+
     Negative ``days_overdue`` → Decimal("0.00") (paid early - no charge).
     """
+    if effective_on is None and paid_date is not None:
+        effective_on = paid_date
     if days_overdue is None:
         if due_date is None:
             raise TaxEngineError("compute_late_interest needs either days_overdue or due_date")
@@ -1324,7 +1331,10 @@ def compute_late_interest(
         return _money(_ZERO)
     jur = _table_for(jurisdiction)
     block = jur.get("late_interest") or {}
-    rate = _D(block.get("annual", 0))
+    annual = block.get("annual", 0)
+    if isinstance(annual, list):
+        annual = _period_in_force(_rate_periods(annual), jurisdiction, "late_interest", effective_on).get("rate", 0)
+    rate = _D(annual)
     if rate == _ZERO:
         return _money(_ZERO)
     compounding = (block.get("compounding") or "simple").lower()
@@ -1562,6 +1572,7 @@ def compute_total_taxes_for_contract(
                 days_overdue=days,
                 due_date=due_dt,
                 paid_date=paid_dt,
+                effective_on=effective_on,
             )
             late_interest += this
             overdue_lines.append(

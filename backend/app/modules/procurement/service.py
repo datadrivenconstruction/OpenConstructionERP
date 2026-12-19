@@ -1167,6 +1167,27 @@ class ProcurementService:
                 merge_metadata(getattr(po, "metadata_", None), _incoming) if isinstance(_incoming, dict) else _incoming
             )
 
+        # A number is changed on a draft only: once approved or issued it is
+        # quoted on commitments, receipts and supplier documents.
+        if "po_number" in fields:
+            new_number = fields["po_number"]
+            if new_number is None or new_number == po.po_number:
+                fields.pop("po_number")
+            else:
+                if po.status not in _PO_EDITABLE_STATUSES:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=(
+                            f"Purchase order {po.po_number} is {po.status.replace('_', ' ')}; "
+                            "its number can only be changed while it is a draft."
+                        ),
+                    )
+                if await self.po_repo.number_taken(po.project_id, new_number, exclude_id=po_id):
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail=f"Purchase order number '{new_number}' already exists for this project.",
+                    )
+
         # Re-apply the vendor prequalification gate (TOP-30 #20) only when the
         # PATCH actually changes the vendor - re-gate the NEW vendor, hard-block
         # if blocked, collect the non-blocking warnings for the response.
