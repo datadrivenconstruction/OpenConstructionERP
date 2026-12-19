@@ -541,7 +541,9 @@ async def create_link(
     body: EacScheduleLinkCreate = Body(...),
 ) -> EacScheduleLinkResponse:
     """Create an EAC schedule link and run a dry-run for the cached count."""
-    await _verify_task_access(session, body.task_id, user_id)
+    activity = await _verify_task_access(session, body.task_id, user_id)
+    schedule = await session.get(Schedule, activity.schedule_id)
+    await _verify_model_in_project(session, schedule, body.model_version_id)
 
     service = EacScheduleLinkService(session)
     try:
@@ -623,7 +625,9 @@ async def dry_run_link(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Link {link_id} not found",
         )
-    await _verify_link_access(session, link, user_id)
+    activity = await _verify_task_access(session, link.task_id, user_id)
+    schedule = await session.get(Schedule, activity.schedule_id)
+    await _verify_model_in_project(session, schedule, body.model_version_id)
     outcome = await service.dry_run(link, body.model_version_id)
     link.matched_element_count = outcome.matched_count
     await session.commit()
