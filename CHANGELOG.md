@@ -136,6 +136,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A transmittal can no longer list a document or revision of another project; its cover sheet now shows the document number and revision of every item, and editing the recipients keeps their names and e-mail addresses.
 - Correspondence attachments download under the name the file was sent with instead of a generated one.
 - A user who reaches a project through its legal entity can now open document details, not only download the file.
+- Safety: the rolling 12-month LTIFR and TRIR are now total incidents over total hours of the last 12 calendar months (52 weeks) instead of a mean of monthly rates over the last 12 months that happened to have data, and a fatality counts as a lost-time injury even with no days lost recorded.
 
 ### Removed
 
