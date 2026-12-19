@@ -320,6 +320,19 @@ class TestSubmitBid:
         assert bid.status == "received"
         assert bid.is_late is False
 
+    async def test_a_quote_on_the_deadline_day_is_on_time(self) -> None:
+        """The RFQ form sends a date only; that date runs to the end of the day."""
+        rfq = _rfq(submission_deadline=datetime.now(UTC).date().isoformat())
+        bid = await _service(rfq).submit_bid(self._payload(rfq))
+        assert bid.is_late is False
+        assert bid.status == "received"
+
+    async def test_a_quote_the_day_after_a_date_deadline_is_late(self) -> None:
+        rfq = _rfq(submission_deadline=(datetime.now(UTC) - timedelta(days=1)).date().isoformat())
+        with pytest.raises(HTTPException) as exc:
+            await _service(rfq).submit_bid(self._payload(rfq))
+        assert exc.value.status_code == 409
+
     async def test_a_late_quote_without_a_reason_is_refused(self) -> None:
         rfq = _rfq(submission_deadline="2026-01-01")
         service = _service(rfq)

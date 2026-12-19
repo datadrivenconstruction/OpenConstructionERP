@@ -795,6 +795,10 @@ class RFQService:
             ) from None
         if deadline.tzinfo is None:
             deadline = deadline.replace(tzinfo=UTC)
+        # A date-only deadline (what the RFQ form sends) is the end of that day:
+        # a quote sent any time on the deadline day is on time.
+        if "T" not in rfq.submission_deadline.upper() and ":" not in rfq.submission_deadline:
+            deadline = deadline.replace(hour=23, minute=59, second=59, microsecond=999999)
         return datetime.now(UTC) > deadline
 
     @staticmethod
