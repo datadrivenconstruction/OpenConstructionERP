@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Disabled controls now say why: closed booking actions, new booking without rooms, clash models without elements, smart view save with rule errors, and the DWG intersection snap.
+- Disabled controls now say why: closed booking actions, new booking without rooms, clash models without elements, smart view save with rule errors. The unfinished DWG intersection snap checkbox is removed.
 
 ## [21.0.0] - 2026-12-18
 
