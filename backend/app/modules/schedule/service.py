@@ -3740,7 +3740,11 @@ class ScheduleService:
             reason = "has no date" if not raw else f"has an unreadable date {raw!r}"
             warnings.append(f"{label}: constraint {c_type} {reason}; it was ignored")
             return {}
-        return {"constraint_type": c_type, "constraint_offset": (day - project_start).days}
+        offset = (day - project_start).days
+        if c_type in ("finish_no_earlier", "finish_no_later", "must_finish_on"):
+            # The stored date is the last working day; the engine's finish is the day after it.
+            offset += 1
+        return {"constraint_type": c_type, "constraint_offset": offset}
 
     async def _resolve_activity_calendars(self, activities: list[Activity], project_id: uuid.UUID) -> dict[str, dict]:
         """Load each activity's per-activity work calendar as ``{work_days, exceptions}``.
