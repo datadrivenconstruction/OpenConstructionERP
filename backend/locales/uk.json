@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "У таблиці {table} є рядок заголовка.",
   "document_tables.rules.header_fail": "У таблиці {table} немає рядка заголовка; стовпці пронумеровано.",
   "costs.catalog_name_unavailable": "Цю назву не можна використати для нового каталогу. Виберіть іншу назву.",
+  "costs.region_outside_catalog": "Регіон позиції в каталозі має збігатися з регіоном самого каталогу.",
+  "takeoff.proposal_not_accepted": "Прийміть цей запропонований вимір, перш ніж вносити його у відомість.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Кошторисна справа з відкритим кодом"

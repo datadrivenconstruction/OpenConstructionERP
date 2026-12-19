@@ -3979,7 +3979,7 @@ class TakeoffService:
         if (getattr(measurement, "review_status", None) or "confirmed") != "confirmed":
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="Accept this suggested measurement before putting it into a bill",
+                detail=t("takeoff.proposal_not_accepted"),
             )
 
     async def _resync_positions(self, position_ids: Iterable[str | None], *, only_followed: bool = False) -> None:

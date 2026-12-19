@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tabell {table} har en rubrikrad.",
   "document_tables.rules.header_fail": "Tabell {table} saknar rubrikrad; kolumnerna är numrerade.",
   "costs.catalog_name_unavailable": "Det här namnet kan inte användas för en ny katalog. Välj ett annat namn.",
+  "costs.region_outside_catalog": "Regionen för en post i en katalog måste vara katalogens egen region.",
+  "takeoff.proposal_not_accepted": "Godkänn den föreslagna mätningen innan den förs in i en kalkyl.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Byggkalkylering med öppen källkod"

@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tabela {table} ma wiersz nagłówka.",
   "document_tables.rules.header_fail": "Tabela {table} nie ma wiersza nagłówka; jej kolumny są ponumerowane.",
   "costs.catalog_name_unavailable": "Tej nazwy nie można użyć dla nowego katalogu. Wybierz inną nazwę.",
+  "costs.region_outside_catalog": "Region pozycji w katalogu musi być regionem samego katalogu.",
+  "takeoff.proposal_not_accepted": "Zaakceptuj ten sugerowany pomiar, zanim wprowadzisz go do kosztorysu.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Kosztorysowanie budowlane open-source"

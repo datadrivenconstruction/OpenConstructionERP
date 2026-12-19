@@ -165,3 +165,18 @@ def test_unit_lookup_and_header_units() -> None:
     assert split_header_unit("Area (m\u00b2)") == "m\u00b2"
     assert split_header_unit("Length [ft]") == "ft"
     assert split_header_unit("Quantity") is None
+
+
+@pytest.mark.parametrize(
+    ("text", "unit", "source_value"),
+    [
+        ('6"', "in", Decimal("6")),
+        ('3/4"', "in", Decimal("0.75")),
+        ("0.5 in", "in", Decimal("0.5")),
+        ("5' 6\"", "ft", Decimal("5.5")),
+    ],
+)
+def test_source_unit_names_inches_for_inch_only_input(text, unit, source_value) -> None:
+    got = parse_quantity(text)
+    assert got.source_unit == unit
+    assert got.source_value == source_value

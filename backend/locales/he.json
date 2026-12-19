@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "לטבלה {table} יש שורת כותרות.",
   "document_tables.rules.header_fail": "לטבלה {table} אין שורת כותרות; העמודות ממוספרות.",
   "costs.catalog_name_unavailable": "אי אפשר להשתמש בשם זה לקטלוג חדש. בחרו שם אחר.",
+  "costs.region_outside_catalog": "אזור הפריט בקטלוג חייב להיות אזור הקטלוג עצמו.",
+  "takeoff.proposal_not_accepted": "אשרו את המדידה המוצעת לפני הכנסתה לכתב כמויות.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "אומדן עלויות בנייה בקוד פתוח"

@@ -175,3 +175,9 @@ def test_join_is_per_row_not_per_frame() -> None:
 )
 def test_safe_float_ignores_a_unit_or_year_after_the_number(text, expected) -> None:
     assert _safe_float(text, default=-1.0) == pytest.approx(expected)
+
+
+def test_safe_float_reads_accounting_parentheses_as_negative() -> None:
+    assert _safe_float("(1,234.50)", default=-1.0) == pytest.approx(-1234.5)
+    assert _safe_float("(12,5)", default=-1.0) == pytest.approx(-12.5)
+    assert _safe_float("(abc)", default=-1.0) == -1.0

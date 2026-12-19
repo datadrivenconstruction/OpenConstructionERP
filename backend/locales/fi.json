@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Taulukossa {table} on otsikkorivi.",
   "document_tables.rules.header_fail": "Taulukossa {table} ei ole otsikkoriviä; sen sarakkeet on numeroitu.",
   "costs.catalog_name_unavailable": "Tätä nimeä ei voi käyttää uudelle luettelolle. Valitse toinen nimi.",
+  "costs.region_outside_catalog": "Luettelon rivin alueen on oltava luettelon oma alue.",
+  "takeoff.proposal_not_accepted": "Hyväksy ehdotettu mittaus ennen kuin lisäät sen kustannusarvioon.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Avoimen lähdekoodin rakennuskustannuslaskenta"

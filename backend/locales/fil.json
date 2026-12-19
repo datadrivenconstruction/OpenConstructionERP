@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "May hilera ng header ang talahanayang {table}.",
   "document_tables.rules.header_fail": "Walang hilera ng header ang talahanayang {table}; may numero ang mga hanay nito.",
   "costs.catalog_name_unavailable": "Hindi magagamit ang pangalang ito para sa bagong katalogo. Pumili ng ibang pangalan.",
+  "costs.region_outside_catalog": "Ang rehiyon ng isang aytem sa katalogo ay dapat ang mismong rehiyon ng katalogo.",
+  "takeoff.proposal_not_accepted": "Tanggapin ang iminungkahing sukat na ito bago ilagay sa bill.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Open-source na pagtantya ng gastos sa konstruksyon"

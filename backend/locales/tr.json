@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "{table} tablosunda başlık satırı var.",
   "document_tables.rules.header_fail": "{table} tablosunda başlık satırı yok; sütunları numaralandırıldı.",
   "costs.catalog_name_unavailable": "Bu ad yeni bir katalog için kullanılamaz. Başka bir ad seçin.",
+  "costs.region_outside_catalog": "Bir katalogdaki kalemin bölgesi, kataloğun kendi bölgesi olmalıdır.",
+  "takeoff.proposal_not_accepted": "Bu önerilen ölçümü metraja eklemeden önce kabul edin.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Açık kaynak inşaat maliyet tahmini"

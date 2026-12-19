@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Le tableau {table} a une ligne d'en-tête.",
   "document_tables.rules.header_fail": "Le tableau {table} n'a pas de ligne d'en-tête ; ses colonnes sont numérotées.",
   "costs.catalog_name_unavailable": "Ce nom ne peut pas être utilisé pour un nouveau catalogue. Choisissez un autre nom.",
+  "costs.region_outside_catalog": "La région d'un article d'un catalogue doit être celle du catalogue lui-même.",
+  "takeoff.proposal_not_accepted": "Acceptez cette mesure suggérée avant de l'inscrire dans un métré.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Estimation des coûts de construction open-source"

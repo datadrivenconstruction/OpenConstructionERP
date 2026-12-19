@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Bảng {table} có dòng tiêu đề.",
   "document_tables.rules.header_fail": "Bảng {table} không có dòng tiêu đề; các cột được đánh số.",
   "costs.catalog_name_unavailable": "Không thể dùng tên này cho danh mục mới. Hãy chọn tên khác.",
+  "costs.region_outside_catalog": "Khu vực của một mục trong danh mục phải là khu vực của chính danh mục đó.",
+  "takeoff.proposal_not_accepted": "Hãy chấp nhận phép đo được đề xuất này trước khi đưa vào bảng khối lượng.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Dự toán chi phí xây dựng mã nguồn mở"

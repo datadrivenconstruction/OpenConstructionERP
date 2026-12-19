@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tabelle {table} hat eine Kopfzeile.",
   "document_tables.rules.header_fail": "Tabelle {table} hat keine Kopfzeile; ihre Spalten sind nummeriert.",
   "costs.catalog_name_unavailable": "Dieser Name kann nicht für einen neuen Katalog verwendet werden. Wählen Sie einen anderen Namen.",
+  "costs.region_outside_catalog": "Die Region eines Katalogeintrags muss die Region des Katalogs selbst sein.",
+  "takeoff.proposal_not_accepted": "Übernehmen Sie diese vorgeschlagene Messung, bevor Sie sie in ein Leistungsverzeichnis übernehmen.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Open-Source Baukalkulation"

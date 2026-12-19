@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "Tabell {table} har en overskriftsrad.",
   "document_tables.rules.header_fail": "Tabell {table} har ingen overskriftsrad; kolonnene er nummerert.",
   "costs.catalog_name_unavailable": "Dette navnet kan ikke brukes for en ny katalog. Velg et annet navn.",
+  "costs.region_outside_catalog": "Regionen til en post i en katalog må være katalogens egen region.",
+  "takeoff.proposal_not_accepted": "Godta denne foreslåtte målingen før den tas inn i en kalkyle.",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "Byggekalkyle med åpen kildekode"

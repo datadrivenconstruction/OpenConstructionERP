@@ -7,6 +7,8 @@
   "document_tables.rules.header_ok": "表格 {table} 有表头行。",
   "document_tables.rules.header_fail": "表格 {table} 没有表头行；各列已编号。",
   "costs.catalog_name_unavailable": "该名称不能用于新目录，请换一个名称。",
+  "costs.region_outside_catalog": "目录中条目的区域必须是该目录自身的区域。",
+  "takeoff.proposal_not_accepted": "请先接受此建议的测量结果，再将其放入清单。",
   "app": {
     "name": "OpenConstructionERP",
     "tagline": "开源建筑工程造价"
