@@ -173,16 +173,18 @@ describe('MarkupPreviewTable', () => {
 });
 
 describe('draft watermark path', () => {
-  it('explains the watermark and offers the issue action', () => {
-    const onIssue = vi.fn();
-    render(<DraftNotice canIssue onIssue={onIssue} />);
+  it('explains the watermark without a second issue button', () => {
+    render(<DraftNotice />);
     expect(screen.getByTestId('offer-draft-notice').textContent).toMatch(/DRAFT watermark/);
-    fireEvent.click(screen.getByRole('button', { name: 'Issue offer' }));
-    expect(onIssue).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Issue offer' })).toBeNull();
   });
 
-  it('blocks issuing while the offer has errors', () => {
-    render(<DraftNotice canIssue={false} onIssue={vi.fn()} />);
+  it('keeps the header action as the one way to issue, blocked while the offer has errors', () => {
+    const onSend = vi.fn();
+    const { rerender } = render(<SendAction canSend firstError={null} pending={false} onSend={onSend} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Issue offer' }));
+    expect(onSend).toHaveBeenCalledTimes(1);
+    rerender(<SendAction canSend={false} firstError="Missing customer" pending={false} onSend={onSend} />);
     expect((screen.getByRole('button', { name: 'Issue offer' }) as HTMLButtonElement).disabled).toBe(true);
   });
 

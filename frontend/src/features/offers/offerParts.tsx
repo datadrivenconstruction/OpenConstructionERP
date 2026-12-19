@@ -375,22 +375,19 @@ export function MarkupPreviewTable({ preview, spread }: { preview: MarkupPreview
 }
 
 /** Explains the DRAFT watermark and where it goes; the issue button sits in the page header. */
-export function DraftNotice({ canIssue, onIssue }: { canIssue: boolean; onIssue: () => void }) {
+export function DraftNotice() {
   const { t } = useTranslation();
   return (
     <div
       role="note"
       data-testid="offer-draft-notice"
-      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-light bg-surface-secondary px-3 py-2 text-sm text-content-secondary"
+      className="rounded-lg border border-border-light bg-surface-secondary px-3 py-2 text-sm text-content-secondary"
     >
       <span>
         {t('offers.draft_notice', {
           defaultValue: 'This offer is a draft. The preview and any download carry a DRAFT watermark until you issue it.',
         })}
       </span>
-      <Button size="sm" disabled={!canIssue} onClick={onIssue}>
-        {t('offers.issue_offer', { defaultValue: 'Issue offer' })}
-      </Button>
     </div>
   );
 }

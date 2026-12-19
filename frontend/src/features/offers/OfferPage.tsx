@@ -214,7 +214,7 @@ export function OfferPage() {
         }
       />
 
-      {offer.status === 'draft' && <DraftNotice canIssue={valQ.data?.can_send !== false} onIssue={() => setIssuing(true)} />}
+      {offer.status === 'draft' && <DraftNotice />}
       <IssueConfirm
         open={issuing}
         number={`${offer.number} ${offer.revision}`}
