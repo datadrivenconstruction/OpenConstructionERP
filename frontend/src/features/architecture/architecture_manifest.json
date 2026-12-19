@@ -278202,6 +278202,10 @@
         "data_paths.py",
         "events.py",
         "intl.py",
+        "levelling.py",
+        "levelling_router.py",
+        "levelling_schemas.py",
+        "levelling_service.py",
         "manifest.py",
         "models.py",
         "permissions.py",
@@ -278789,6 +278793,80 @@
               "annotation": "Mapped[dict]",
               "sql_type": "JSON",
               "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "LevellingScenario",
+          "tablename": "oe_resources_levelling_scenario",
+          "docstring": "A saved levelling preview that a planner can apply later, and undo after applying.\n\n``base_hash`` fingerprints the plan the preview was computed from; apply\nrefuses when the current plan hashes differently. ``changes`` holds the old\nand new dates of every row apply wrote, which is what undo restores.",
+          "columns": [
+            {
+              "name": "name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "params",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "base_hash",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "result",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "changes",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "applied_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "applied_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            },
+            {
+              "name": "undone_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "undone_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
             }
           ],
           "relationships": []
@@ -366786,10 +366864,10 @@
     },
     {
       "name": "portfolio",
-      "ts_files": 15,
+      "ts_files": 18,
       "css_files": 0,
-      "test_files": 5,
-      "total_files": 15
+      "test_files": 6,
+      "total_files": 18
     },
     {
       "name": "postcalc",
@@ -369730,14 +369808,14 @@
   "statistics": {
     "backend_modules": 274,
     "modules_with_manifests": 274,
-    "total_models": 1044,
-    "total_columns": 12243,
+    "total_models": 1045,
+    "total_columns": 12254,
     "total_relationships": 266,
     "total_routes": 5916,
     "total_schemas": 5581,
-    "total_python_files": 4463,
+    "total_python_files": 4467,
     "frontend_features": 265,
-    "frontend_ts_files": 5169,
+    "frontend_ts_files": 5172,
     "frontend_backend_mapped": 234
   },
   "frontend_backend_mapping": {
