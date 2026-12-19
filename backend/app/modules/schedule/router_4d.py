@@ -24,7 +24,7 @@ from datetime import date, datetime
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.schedule.models import (
@@ -33,6 +33,7 @@ from app.modules.schedule.models import (
     EacScheduleLink,
     Schedule,
 )
+from app.modules.schedule.schemas import _iso_day
 from app.modules.schedule.service_4d import (
     EacScheduleLinkService,
     ScheduleDashboardService,
@@ -110,6 +111,17 @@ class ProgressEntryRequest(BaseModel):
     device: str = Field(default="desktop")
     actual_start_date: str | None = None
     actual_finish_date: str | None = None
+
+    @field_validator("actual_start_date", "actual_finish_date", mode="after")
+    @classmethod
+    def _dates_are_iso(cls, value: str | None, info: Any) -> str | None:
+        return _iso_day(value, field=info.field_name)
+
+    @model_validator(mode="after")
+    def _finish_not_before_start(self) -> ProgressEntryRequest:
+        if self.actual_start_date and self.actual_finish_date and self.actual_finish_date < self.actual_start_date:
+            raise ValueError("actual_finish_date must not be before actual_start_date")
+        return self
 
 
 class ProgressEntryResponse(BaseModel):
