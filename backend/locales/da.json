@@ -2054,6 +2054,153 @@
         "grand_total": "Samlet total",
         "schedule_less_line3": "Tilbudsliste minus linje 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Afleveringspakke",
+        "default_title": "Digital aflevering og afleveringspakke",
+        "default_project": "Projekt",
+        "project_type": "Projekttype",
+        "built": "Oprettet",
+        "banner_ready": "KLAR - {pct} % færdig - alle krævede punkter er kontrolleret",
+        "banner_open": "{pct} % færdig - {missing} krævet/krævede punkt(er) åbent/åbne",
+        "required_items": "Krævede punkter",
+        "delivered": "Leveret",
+        "checklist": "Kontrolliste",
+        "col_item": "Punkt",
+        "col_status": "Status",
+        "col_evidence": "Dokumentation",
+        "col_verified": "Kontrolleret",
+        "outstanding": "Åbne krævede punkter",
+        "name_punch": "Afhjælpning af mangler",
+        "title_punch": "Dokumentation for afhjælpede mangler",
+        "name_inspection": "Afleveringsattester",
+        "title_inspection": "Afleveringsattester",
+        "name_commissioning": "Idriftsættelsesattester",
+        "title_commissioning": "Prøvnings- og idriftsættelsesattester"
+      },
+      "labels": {
+        "status": {
+          "empty": "Tom",
+          "bound": "Tilknyttet",
+          "verified": "Kontrolleret"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Vurdering af varianter",
+        "sheet_trade": "Pr. fag",
+        "title_appraisal": "Vurdering af projektvarianter - {name}",
+        "file_prefix": "Vurdering af projektvarianter",
+        "file_fallback": "vurdering",
+        "meta_matrix": "Sammenligningsvaluta: {ccy}    Basis: {baseline}    Varianter: {count}    Oprettet: {generated}",
+        "section_options": "Varianter",
+        "h_no": "Nr.",
+        "h_option": "Variant",
+        "h_direct": "Direkte omkostninger",
+        "h_markups": "Tillæg",
+        "h_total": "Samlet sum",
+        "h_delta": "Afvigelse fra basis",
+        "h_delta_pct": "Afvigelse %",
+        "h_cost_m2": "Pris pr. m2",
+        "h_gfa": "Bruttoareal (m2)",
+        "h_duration": "Varighed (dage)",
+        "h_finish": "Afslutning",
+        "h_delta_days": "Afvigelse i dage fra basis",
+        "h_carbon": "Indlejret kulstof A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Kulstof pr. m2 (kgCO2e/m2)",
+        "h_elements": "Elementer",
+        "h_positions": "Poster",
+        "h_validation": "Validering",
+        "h_note": "Note",
+        "role_baseline": "Basis",
+        "role_recommended": "Anbefalet",
+        "role_linked": "Tilknyttet overslag",
+        "no_options": "Ingen varianter i dette sæt endnu.",
+        "section_recommendation": "Anbefaling",
+        "recommended_option": "Anbefalet variant",
+        "none": "Ingen",
+        "confidence": "Sikkerhed (0-1)",
+        "basis": "Begrundelse",
+        "fairness_heading": "Rimelighedskontrol: {status}",
+        "h_severity": "Alvorlighed",
+        "h_check": "Kontrol",
+        "fairness_ok": "OK",
+        "fairness_none": "Der er ikke rejst nogen rimelighedsbetænkeligheder.",
+        "title_trade": "Omkostninger pr. fag - {name}",
+        "meta_trade": "Sammenligningsvaluta: {ccy}    Fag: {count}    Oprettet: {generated}",
+        "section_trade": "Omkostninger pr. fag (én kolonne pr. variant)",
+        "h_trade": "Fag",
+        "h_classification": "Klassifikation",
+        "h_base_qty": "Basismængde",
+        "h_base_unit": "Basisenhed",
+        "total": "I ALT",
+        "no_trade_rows": "Ingen prissatte poster i nogen variant endnu.",
+        "unclassified": "Uklassificeret",
+        "reason.lowestCostPerM2": "Laveste pris pr. m2 blandt de prissatte varianter.",
+        "reason.lowestTotal": "Laveste samlede sum blandt de prissatte varianter.",
+        "reason.onlyOption": "Den eneste prissatte variant i sættet.",
+        "reason.none": "Ingen variant kunne prissættes, så der anbefales endnu ingen.",
+        "fairness.singleOption": "Kun én variant i sættet, så der er intet at sammenligne med.",
+        "fairness.noBaseline": "Der er ikke valgt nogen basisvariant, så afvigelserne vises ikke.",
+        "fairness.unpricedOptions": "{count} variant(er) er endnu ikke prissat og tæller som nul.",
+        "fairness.mixedCurrencyOption": "{count} variant(er) blander valutaer i deres eget overslag; hver sum er omregnet til sammenligningsvalutaen før summering, aldrig blandet.",
+        "fairness.comparisonCurrencyUnavailable": "Den ønskede sammenligningsvaluta {requested} kunne ikke anvendes; beløbene vises i {used}.",
+        "fairness.missingGfa": "Mindst én prissat variant har intet bruttoareal, så dens pris pr. m2 er ikke retvisende.",
+        "fairness.mixedGfa": "Varianterne bruger forskellige bruttoarealer, så læs prisen pr. m2 med forsigtighed.",
+        "fairness.validationPending": "Ingen variant er endnu valideret.",
+        "fairness.partialProgramme": "{answered} af {total} varianter er knyttet til en tidsplan, så varighedskolonnen rangerer ikke hele sættet.",
+        "fairness.partialCarbon": "{answered} af {total} varianter er knyttet til en kulstofopgørelse, så kulstofkolonnen rangerer ikke hele sættet."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Advarsler",
+          "error": "Kræver opmærksomhed",
+          "pending": "Afventer"
+        },
+        "severity": {
+          "error": "Fejl",
+          "warning": "Advarsel",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Fag",
+          "none": "Uklassificeret"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Fremsendelse {number}",
+        "heading": "FORSIDE TIL FREMSENDELSE",
+        "number": "Nummer",
+        "subject": "Emne",
+        "reason": "Årsag",
+        "sent_at": "Sendt",
+        "status": "Status",
+        "notes": "Noter",
+        "items": "Punkter",
+        "recipients": "Modtagere",
+        "no_items": "Ingen punkter.",
+        "no_recipients": "Ingen modtagere.",
+        "col_kind": "Type",
+        "col_name": "Navn",
+        "col_version": "Version",
+        "col_email": "E-mail",
+        "col_role": "Rolle",
+        "generated_by": "Oprettet af OpenConstructionERP - Filfremsendelser."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Oprettet {timestamp}",
+        "no_data": "(ingen data)",
+        "no_rows": "(ingen rækker)"
+      }
     }
   },
   "pdf_footer": {

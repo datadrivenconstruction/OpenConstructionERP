@@ -2054,6 +2054,153 @@
         "grand_total": "Pangkalahatang kabuuan",
         "schedule_less_line3": "Schedule of values bawas ang linya 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Pakete ng pagsasara",
+        "default_title": "Digital na turnover at pakete ng pagsasara",
+        "default_project": "Proyekto",
+        "project_type": "Uri ng proyekto",
+        "built": "Nabuo",
+        "banner_ready": "HANDA - {pct}% kumpleto - lahat ng kinakailangang aytem ay na-verify",
+        "banner_open": "{pct}% kumpleto - {missing} kinakailangang aytem ang nakabinbin",
+        "required_items": "Mga kinakailangang aytem",
+        "delivered": "Naihatid",
+        "checklist": "Checklist",
+        "col_item": "Aytem",
+        "col_status": "Katayuan",
+        "col_evidence": "Patunay",
+        "col_verified": "Na-verify",
+        "outstanding": "Mga nakabinbing kinakailangang aytem",
+        "name_punch": "Pag-aayos ng mga depekto",
+        "title_punch": "Patunay ng pag-aayos ng mga depekto",
+        "name_inspection": "Mga sertipiko ng huling inspeksyon",
+        "title_inspection": "Mga sertipiko ng huling inspeksyon",
+        "name_commissioning": "Mga sertipiko ng commissioning",
+        "title_commissioning": "Mga sertipiko ng pagsubok at commissioning"
+      },
+      "labels": {
+        "status": {
+          "empty": "Walang laman",
+          "bound": "Nakaugnay",
+          "verified": "Na-verify"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Pagsusuri ng mga opsyon",
+        "sheet_trade": "Ayon sa trabaho",
+        "title_appraisal": "Pagsusuri ng mga opsyon sa disenyo - {name}",
+        "file_prefix": "Pagsusuri ng mga opsyon sa disenyo",
+        "file_fallback": "pagsusuri",
+        "meta_matrix": "Pera ng paghahambing: {ccy}    Batayan: {baseline}    Mga opsyon: {count}    Nabuo: {generated}",
+        "section_options": "Mga opsyon",
+        "h_no": "Blg.",
+        "h_option": "Opsyon",
+        "h_direct": "Direktang gastos",
+        "h_markups": "Mga dagdag",
+        "h_total": "Kabuuang halaga",
+        "h_delta": "Pagkakaiba sa batayan",
+        "h_delta_pct": "Pagkakaiba %",
+        "h_cost_m2": "Gastos kada m2",
+        "h_gfa": "Gross na lawak (m2)",
+        "h_duration": "Tagal (araw)",
+        "h_finish": "Tapos",
+        "h_delta_days": "Pagkakaiba sa araw mula sa batayan",
+        "h_carbon": "Embodied carbon A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Carbon kada m2 (kgCO2e/m2)",
+        "h_elements": "Mga elemento",
+        "h_positions": "Mga item",
+        "h_validation": "Pagpapatunay",
+        "h_note": "Tala",
+        "role_baseline": "Batayan",
+        "role_recommended": "Inirerekomenda",
+        "role_linked": "Nakaugnay na estimate",
+        "no_options": "Wala pang opsyon sa set na ito.",
+        "section_recommendation": "Rekomendasyon",
+        "recommended_option": "Inirerekomendang opsyon",
+        "none": "Wala",
+        "confidence": "Kumpiyansa (0-1)",
+        "basis": "Batayan ng rekomendasyon",
+        "fairness_heading": "Pagsusuri ng pagkakapantay: {status}",
+        "h_severity": "Bigat",
+        "h_check": "Pagsusuri",
+        "fairness_ok": "OK",
+        "fairness_none": "Walang naitalang alalahanin sa pagkakapantay.",
+        "title_trade": "Gastos ayon sa trabaho - {name}",
+        "meta_trade": "Pera ng paghahambing: {ccy}    Mga trabaho: {count}    Nabuo: {generated}",
+        "section_trade": "Gastos ayon sa trabaho (isang kolum kada opsyon)",
+        "h_trade": "Trabaho",
+        "h_classification": "Klasipikasyon",
+        "h_base_qty": "Batayang dami",
+        "h_base_unit": "Batayang yunit",
+        "total": "KABUUAN",
+        "no_trade_rows": "Wala pang napresyuhang item sa alinmang opsyon.",
+        "unclassified": "Hindi pa naklasipika",
+        "reason.lowestCostPerM2": "Pinakamababang gastos kada m2 sa mga napresyuhang opsyon.",
+        "reason.lowestTotal": "Pinakamababang kabuuang halaga sa mga napresyuhang opsyon.",
+        "reason.onlyOption": "Ang tanging napresyuhang opsyon sa set.",
+        "reason.none": "Walang opsyong napresyuhan, kaya wala pang inirerekomenda.",
+        "fairness.singleOption": "Iisa lang ang opsyon sa set, kaya walang ihahambing.",
+        "fairness.noBaseline": "Walang napiling batayang opsyon, kaya hindi ipinapakita ang mga pagkakaiba.",
+        "fairness.unpricedOptions": "{count} opsyon ang hindi pa napresyuhan at binibilang na zero.",
+        "fairness.mixedCurrencyOption": "{count} opsyon ang naghahalo ng pera sa sarili nilang bill; bawat kabuuan ay kinonvert sa pera ng paghahambing bago pagsamahin, hindi kailanman pinaghalo.",
+        "fairness.comparisonCurrencyUnavailable": "Hindi mailapat ang hiniling na pera ng paghahambing na {requested}; ipinapakita ang mga halaga sa {used}.",
+        "fairness.missingGfa": "Kahit isang napresyuhang opsyon ay walang gross na lawak, kaya hindi makabuluhan ang gastos nito kada m2.",
+        "fairness.mixedGfa": "Magkakaiba ang gross na lawak ng mga opsyon, kaya basahin nang maingat ang gastos kada m2.",
+        "fairness.validationPending": "Wala pang opsyong na-validate.",
+        "fairness.partialProgramme": "{answered} sa {total} opsyon ang may nakaugnay na iskedyul, kaya hindi nirarango ng kolum ng tagal ang buong set.",
+        "fairness.partialCarbon": "{answered} sa {total} opsyon ang may nakaugnay na imbentaryo ng carbon, kaya hindi nirarango ng kolum ng carbon ang buong set."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Mga babala",
+          "error": "Kailangang bigyang-pansin",
+          "pending": "Nakabinbin"
+        },
+        "severity": {
+          "error": "Error",
+          "warning": "Babala",
+          "info": "Impormasyon"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Trabaho",
+          "none": "Hindi pa naklasipika"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Transmittal {number}",
+        "heading": "PANGUNAHING PAHINA NG TRANSMITTAL",
+        "number": "Numero",
+        "subject": "Paksa",
+        "reason": "Dahilan",
+        "sent_at": "Ipinadala noong",
+        "status": "Katayuan",
+        "notes": "Mga tala",
+        "items": "Mga aytem",
+        "recipients": "Mga tatanggap",
+        "no_items": "Walang aytem.",
+        "no_recipients": "Walang tatanggap.",
+        "col_kind": "Uri",
+        "col_name": "Pangalan",
+        "col_version": "Bersyon",
+        "col_email": "Email",
+        "col_role": "Tungkulin",
+        "generated_by": "Binuo ng OpenConstructionERP - Mga File Transmittal."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Nabuo {timestamp}",
+        "no_data": "(walang datos)",
+        "no_rows": "(walang hanay)"
+      }
     }
   },
   "pdf_footer": {

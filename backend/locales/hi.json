@@ -2070,6 +2070,153 @@
         "grand_total": "कुल योग",
         "schedule_less_line3": "मात्रा सूची घटाकर पंक्ति 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "हस्तांतरण पैकेज",
+        "default_title": "डिजिटल हस्तांतरण और हस्तांतरण पैकेज",
+        "default_project": "परियोजना",
+        "project_type": "परियोजना का प्रकार",
+        "built": "बनाया गया",
+        "banner_ready": "तैयार - {pct}% पूर्ण - सभी आवश्यक मदें सत्यापित",
+        "banner_open": "{pct}% पूर्ण - {missing} आवश्यक मद(ें) लंबित",
+        "required_items": "आवश्यक मदें",
+        "delivered": "सौंपी गईं",
+        "checklist": "जाँच सूची",
+        "col_item": "मद",
+        "col_status": "स्थिति",
+        "col_evidence": "प्रमाण",
+        "col_verified": "सत्यापित",
+        "outstanding": "लंबित आवश्यक मदें",
+        "name_punch": "त्रुटि सुधार",
+        "title_punch": "त्रुटि सुधार का प्रमाण",
+        "name_inspection": "अंतिम निरीक्षण प्रमाणपत्र",
+        "title_inspection": "अंतिम निरीक्षण प्रमाणपत्र",
+        "name_commissioning": "कमीशनिंग प्रमाणपत्र",
+        "title_commissioning": "परीक्षण और कमीशनिंग प्रमाणपत्र"
+      },
+      "labels": {
+        "status": {
+          "empty": "खाली",
+          "bound": "जुड़ा हुआ",
+          "verified": "सत्यापित"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "विकल्पों का मूल्यांकन",
+        "sheet_trade": "ट्रेड के अनुसार",
+        "title_appraisal": "डिज़ाइन विकल्पों का मूल्यांकन - {name}",
+        "file_prefix": "डिज़ाइन विकल्पों का मूल्यांकन",
+        "file_fallback": "mulyankan",
+        "meta_matrix": "तुलना मुद्रा: {ccy}    आधार: {baseline}    विकल्प: {count}    बनाया गया: {generated}",
+        "section_options": "विकल्प",
+        "h_no": "क्र.",
+        "h_option": "विकल्प",
+        "h_direct": "प्रत्यक्ष लागत",
+        "h_markups": "अतिरिक्त शुल्क",
+        "h_total": "कुल योग",
+        "h_delta": "आधार से अंतर",
+        "h_delta_pct": "अंतर %",
+        "h_cost_m2": "प्रति m2 लागत",
+        "h_gfa": "सकल फ़र्श क्षेत्र (m2)",
+        "h_duration": "अवधि (दिन)",
+        "h_finish": "समाप्ति",
+        "h_delta_days": "आधार से दिनों का अंतर",
+        "h_carbon": "अंतर्निहित कार्बन A1-A5 (kgCO2e)",
+        "h_carbon_m2": "प्रति m2 कार्बन (kgCO2e/m2)",
+        "h_elements": "तत्व",
+        "h_positions": "मदें",
+        "h_validation": "सत्यापन",
+        "h_note": "टिप्पणी",
+        "role_baseline": "आधार",
+        "role_recommended": "अनुशंसित",
+        "role_linked": "जुड़ा हुआ अनुमान",
+        "no_options": "इस समूह में अभी कोई विकल्प नहीं है।",
+        "section_recommendation": "अनुशंसा",
+        "recommended_option": "अनुशंसित विकल्प",
+        "none": "कोई नहीं",
+        "confidence": "विश्वास (0-1)",
+        "basis": "आधार",
+        "fairness_heading": "निष्पक्षता जाँच: {status}",
+        "h_severity": "गंभीरता",
+        "h_check": "जाँच",
+        "fairness_ok": "OK",
+        "fairness_none": "निष्पक्षता को लेकर कोई चिंता नहीं उठाई गई।",
+        "title_trade": "ट्रेड के अनुसार लागत - {name}",
+        "meta_trade": "तुलना मुद्रा: {ccy}    ट्रेड: {count}    बनाया गया: {generated}",
+        "section_trade": "ट्रेड के अनुसार लागत (प्रति विकल्प एक स्तंभ)",
+        "h_trade": "ट्रेड",
+        "h_classification": "वर्गीकरण",
+        "h_base_qty": "आधार मात्रा",
+        "h_base_unit": "आधार इकाई",
+        "total": "कुल",
+        "no_trade_rows": "किसी भी विकल्प में अभी कोई मूल्यांकित मद नहीं है।",
+        "unclassified": "अवर्गीकृत",
+        "reason.lowestCostPerM2": "मूल्यांकित विकल्पों में प्रति m2 सबसे कम लागत।",
+        "reason.lowestTotal": "मूल्यांकित विकल्पों में सबसे कम कुल योग।",
+        "reason.onlyOption": "समूह का एकमात्र मूल्यांकित विकल्प।",
+        "reason.none": "कोई विकल्प मूल्यांकित नहीं हो सका, इसलिए अभी कोई अनुशंसा नहीं है।",
+        "fairness.singleOption": "समूह में केवल एक विकल्प है, इसलिए तुलना के लिए कुछ नहीं है।",
+        "fairness.noBaseline": "कोई आधार विकल्प नहीं चुना गया, इसलिए अंतर नहीं दिखाए गए।",
+        "fairness.unpricedOptions": "{count} विकल्प का अभी मूल्यांकन नहीं हुआ है और उन्हें शून्य माना गया है।",
+        "fairness.mixedCurrencyOption": "{count} विकल्प अपने बिल में मुद्राएँ मिलाते हैं; हर कुल को जोड़ने से पहले तुलना मुद्रा में बदला गया, कभी मिलाया नहीं गया।",
+        "fairness.comparisonCurrencyUnavailable": "अनुरोधित तुलना मुद्रा {requested} लागू नहीं की जा सकी; राशियाँ {used} में दिखाई गई हैं।",
+        "fairness.missingGfa": "कम से कम एक मूल्यांकित विकल्प का सकल फ़र्श क्षेत्र नहीं है, इसलिए उसकी प्रति m2 लागत सार्थक नहीं है।",
+        "fairness.mixedGfa": "विकल्पों में अलग-अलग सकल फ़र्श क्षेत्र हैं, इसलिए प्रति m2 लागत सावधानी से पढ़ें।",
+        "fairness.validationPending": "अभी कोई विकल्प सत्यापित नहीं हुआ है।",
+        "fairness.partialProgramme": "{total} में से {answered} विकल्प समय-सारणी जोड़ते हैं, इसलिए अवधि स्तंभ पूरे समूह को क्रमबद्ध नहीं करता।",
+        "fairness.partialCarbon": "{total} में से {answered} विकल्प कार्बन सूची जोड़ते हैं, इसलिए कार्बन स्तंभ पूरे समूह को क्रमबद्ध नहीं करता।"
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "चेतावनियाँ",
+          "error": "ध्यान आवश्यक",
+          "pending": "लंबित"
+        },
+        "severity": {
+          "error": "त्रुटि",
+          "warning": "चेतावनी",
+          "info": "जानकारी"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "ट्रेड",
+          "none": "अवर्गीकृत"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "प्रेषण {number}",
+        "heading": "प्रेषण आवरण पृष्ठ",
+        "number": "संख्या",
+        "subject": "विषय",
+        "reason": "कारण",
+        "sent_at": "भेजा गया",
+        "status": "स्थिति",
+        "notes": "टिप्पणियाँ",
+        "items": "मदें",
+        "recipients": "प्राप्तकर्ता",
+        "no_items": "कोई मद नहीं।",
+        "no_recipients": "कोई प्राप्तकर्ता नहीं।",
+        "col_kind": "प्रकार",
+        "col_name": "नाम",
+        "col_version": "संस्करण",
+        "col_email": "ईमेल",
+        "col_role": "भूमिका",
+        "generated_by": "OpenConstructionERP द्वारा बनाया गया - फ़ाइल प्रेषण।"
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "बनाया गया {timestamp}",
+        "no_data": "(कोई डेटा नहीं)",
+        "no_rows": "(कोई पंक्ति नहीं)"
+      }
     }
   },
   "pdf_footer": {

@@ -2054,6 +2054,153 @@
         "grand_total": "Tổng cộng chung",
         "schedule_less_line3": "Bảng tiên lượng trừ dòng 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Gói bàn giao",
+        "default_title": "Bàn giao số và gói bàn giao",
+        "default_project": "Dự án",
+        "project_type": "Loại dự án",
+        "built": "Đã tạo",
+        "banner_ready": "SẴN SÀNG - hoàn thành {pct}% - mọi hạng mục bắt buộc đã được xác minh",
+        "banner_open": "Hoàn thành {pct}% - còn {missing} hạng mục bắt buộc chưa xong",
+        "required_items": "Hạng mục bắt buộc",
+        "delivered": "Đã bàn giao",
+        "checklist": "Danh mục kiểm tra",
+        "col_item": "Hạng mục",
+        "col_status": "Trạng thái",
+        "col_evidence": "Bằng chứng",
+        "col_verified": "Đã xác minh",
+        "outstanding": "Hạng mục bắt buộc còn tồn đọng",
+        "name_punch": "Khắc phục tồn đọng",
+        "title_punch": "Bằng chứng khắc phục tồn đọng",
+        "name_inspection": "Chứng nhận kiểm tra cuối cùng",
+        "title_inspection": "Chứng nhận kiểm tra cuối cùng",
+        "name_commissioning": "Chứng nhận chạy thử và nghiệm thu",
+        "title_commissioning": "Chứng nhận thử nghiệm và vận hành thử"
+      },
+      "labels": {
+        "status": {
+          "empty": "Trống",
+          "bound": "Đã liên kết",
+          "verified": "Đã xác minh"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Đánh giá phương án",
+        "sheet_trade": "Theo hạng mục công việc",
+        "title_appraisal": "Đánh giá phương án thiết kế - {name}",
+        "file_prefix": "Đánh giá phương án thiết kế",
+        "file_fallback": "danh-gia",
+        "meta_matrix": "Tiền tệ so sánh: {ccy}    Cơ sở: {baseline}    Phương án: {count}    Đã tạo: {generated}",
+        "section_options": "Phương án",
+        "h_no": "STT",
+        "h_option": "Phương án",
+        "h_direct": "Chi phí trực tiếp",
+        "h_markups": "Phụ phí",
+        "h_total": "Tổng cộng",
+        "h_delta": "Chênh lệch so với cơ sở",
+        "h_delta_pct": "Chênh lệch %",
+        "h_cost_m2": "Chi phí trên m2",
+        "h_gfa": "Diện tích sàn (m2)",
+        "h_duration": "Thời gian (ngày)",
+        "h_finish": "Kết thúc",
+        "h_delta_days": "Chênh lệch ngày so với cơ sở",
+        "h_carbon": "Carbon hàm chứa A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Carbon trên m2 (kgCO2e/m2)",
+        "h_elements": "Cấu kiện",
+        "h_positions": "Vị trí",
+        "h_validation": "Kiểm tra hợp lệ",
+        "h_note": "Ghi chú",
+        "role_baseline": "Cơ sở",
+        "role_recommended": "Được đề xuất",
+        "role_linked": "Dự toán liên kết",
+        "no_options": "Bộ này chưa có phương án nào.",
+        "section_recommendation": "Đề xuất",
+        "recommended_option": "Phương án được đề xuất",
+        "none": "Không có",
+        "confidence": "Độ tin cậy (0-1)",
+        "basis": "Căn cứ",
+        "fairness_heading": "Kiểm tra tính công bằng: {status}",
+        "h_severity": "Mức độ",
+        "h_check": "Kiểm tra",
+        "fairness_ok": "OK",
+        "fairness_none": "Không có lo ngại nào về tính công bằng.",
+        "title_trade": "Chi phí theo hạng mục công việc - {name}",
+        "meta_trade": "Tiền tệ so sánh: {ccy}    Hạng mục công việc: {count}    Đã tạo: {generated}",
+        "section_trade": "Chi phí theo hạng mục công việc (một cột cho mỗi phương án)",
+        "h_trade": "Hạng mục công việc",
+        "h_classification": "Phân loại",
+        "h_base_qty": "Khối lượng cơ sở",
+        "h_base_unit": "Đơn vị cơ sở",
+        "total": "TỔNG",
+        "no_trade_rows": "Chưa có vị trí nào được định giá trong bất kỳ phương án nào.",
+        "unclassified": "Chưa phân loại",
+        "reason.lowestCostPerM2": "Chi phí trên m2 thấp nhất trong các phương án đã định giá.",
+        "reason.lowestTotal": "Tổng cộng thấp nhất trong các phương án đã định giá.",
+        "reason.onlyOption": "Phương án duy nhất được định giá trong bộ.",
+        "reason.none": "Không phương án nào định giá được, nên chưa đề xuất phương án nào.",
+        "fairness.singleOption": "Bộ chỉ có một phương án nên không có gì để so sánh.",
+        "fairness.noBaseline": "Chưa chọn phương án cơ sở nên không hiển thị chênh lệch.",
+        "fairness.unpricedOptions": "{count} phương án chưa được định giá và được tính bằng không.",
+        "fairness.mixedCurrencyOption": "{count} phương án trộn nhiều loại tiền trong dự toán riêng; mỗi tổng được quy đổi sang tiền tệ so sánh trước khi cộng, không bao giờ trộn lẫn.",
+        "fairness.comparisonCurrencyUnavailable": "Không thể áp dụng tiền tệ so sánh được yêu cầu {requested}; số liệu hiển thị bằng {used}.",
+        "fairness.missingGfa": "Có ít nhất một phương án đã định giá không có diện tích sàn nên chi phí trên m2 không có ý nghĩa.",
+        "fairness.mixedGfa": "Các phương án dùng diện tích sàn khác nhau, nên hãy đọc chi phí trên m2 cẩn thận.",
+        "fairness.validationPending": "Chưa có phương án nào được kiểm tra hợp lệ.",
+        "fairness.partialProgramme": "{answered} trong {total} phương án liên kết tiến độ nên cột thời gian không xếp hạng toàn bộ.",
+        "fairness.partialCarbon": "{answered} trong {total} phương án liên kết kiểm kê carbon nên cột carbon không xếp hạng toàn bộ."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Cảnh báo",
+          "error": "Cần chú ý",
+          "pending": "Đang chờ"
+        },
+        "severity": {
+          "error": "Lỗi",
+          "warning": "Cảnh báo",
+          "info": "Thông tin"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Hạng mục công việc",
+          "none": "Chưa phân loại"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Phiếu chuyển {number}",
+        "heading": "TRANG BÌA PHIẾU CHUYỂN",
+        "number": "Số",
+        "subject": "Chủ đề",
+        "reason": "Lý do",
+        "sent_at": "Gửi lúc",
+        "status": "Trạng thái",
+        "notes": "Ghi chú",
+        "items": "Hạng mục",
+        "recipients": "Người nhận",
+        "no_items": "Không có hạng mục.",
+        "no_recipients": "Không có người nhận.",
+        "col_kind": "Loại",
+        "col_name": "Tên",
+        "col_version": "Phiên bản",
+        "col_email": "Email",
+        "col_role": "Vai trò",
+        "generated_by": "Tạo bởi OpenConstructionERP - Chuyển tệp."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Đã tạo {timestamp}",
+        "no_data": "(không có dữ liệu)",
+        "no_rows": "(không có dòng)"
+      }
     }
   },
   "pdf_footer": {

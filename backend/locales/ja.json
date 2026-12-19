@@ -2054,6 +2054,153 @@
         "grand_total": "総合計",
         "schedule_less_line3": "内訳書から3行目を差し引いた額"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "引渡しパッケージ",
+        "default_title": "デジタル引渡しと引渡しパッケージ",
+        "default_project": "プロジェクト",
+        "project_type": "プロジェクト種別",
+        "built": "作成日時",
+        "banner_ready": "完了 - {pct}% 完了 - 必須項目はすべて確認済み",
+        "banner_open": "{pct}% 完了 - 未完了の必須項目 {missing} 件",
+        "required_items": "必須項目",
+        "delivered": "引渡し済み",
+        "checklist": "チェックリスト",
+        "col_item": "項目",
+        "col_status": "状態",
+        "col_evidence": "証跡",
+        "col_verified": "確認済み",
+        "outstanding": "未完了の必須項目",
+        "name_punch": "不具合の是正",
+        "title_punch": "不具合是正の証跡",
+        "name_inspection": "最終検査証明書",
+        "title_inspection": "最終検査証明書",
+        "name_commissioning": "試運転証明書",
+        "title_commissioning": "試験および試運転証明書"
+      },
+      "labels": {
+        "status": {
+          "empty": "未設定",
+          "bound": "紐付け済み",
+          "verified": "確認済み"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "案の評価",
+        "sheet_trade": "工種別",
+        "title_appraisal": "設計案の評価 - {name}",
+        "file_prefix": "設計案の評価",
+        "file_fallback": "hyoka",
+        "meta_matrix": "比較通貨: {ccy}    基準: {baseline}    案の数: {count}    作成日時: {generated}",
+        "section_options": "案",
+        "h_no": "番号",
+        "h_option": "案",
+        "h_direct": "直接費",
+        "h_markups": "諸経費",
+        "h_total": "総額",
+        "h_delta": "基準との差",
+        "h_delta_pct": "差 %",
+        "h_cost_m2": "m2あたり費用",
+        "h_gfa": "延床面積 (m2)",
+        "h_duration": "期間 (日)",
+        "h_finish": "完了",
+        "h_delta_days": "基準との日数差",
+        "h_carbon": "内包炭素 A1-A5 (kgCO2e)",
+        "h_carbon_m2": "m2あたり炭素 (kgCO2e/m2)",
+        "h_elements": "要素",
+        "h_positions": "明細",
+        "h_validation": "検証",
+        "h_note": "備考",
+        "role_baseline": "基準",
+        "role_recommended": "推奨",
+        "role_linked": "紐付けた見積",
+        "no_options": "このセットにはまだ案がありません。",
+        "section_recommendation": "推奨",
+        "recommended_option": "推奨案",
+        "none": "なし",
+        "confidence": "信頼度 (0-1)",
+        "basis": "根拠",
+        "fairness_heading": "公平性チェック: {status}",
+        "h_severity": "重大度",
+        "h_check": "チェック",
+        "fairness_ok": "OK",
+        "fairness_none": "公平性に関する懸念はありませんでした。",
+        "title_trade": "工種別費用 - {name}",
+        "meta_trade": "比較通貨: {ccy}    工種: {count}    作成日時: {generated}",
+        "section_trade": "工種別費用 (案ごとに1列)",
+        "h_trade": "工種",
+        "h_classification": "分類",
+        "h_base_qty": "基準数量",
+        "h_base_unit": "基準単位",
+        "total": "合計",
+        "no_trade_rows": "どの案にも単価付けされた明細がまだありません。",
+        "unclassified": "未分類",
+        "reason.lowestCostPerM2": "単価付けされた案の中で m2あたり費用が最も低い案です。",
+        "reason.lowestTotal": "単価付けされた案の中で総額が最も低い案です。",
+        "reason.onlyOption": "セット内で単価付けされた唯一の案です。",
+        "reason.none": "単価付けできた案がないため、まだ推奨はありません。",
+        "fairness.singleOption": "セットに案が1つしかないため、比較対象がありません。",
+        "fairness.noBaseline": "基準案が選ばれていないため、差は表示されません。",
+        "fairness.unpricedOptions": "{count} 件の案はまだ単価付けされておらず、0として扱われます。",
+        "fairness.mixedCurrencyOption": "{count} 件の案は自身の内訳で通貨が混在しています。各合計は加算前に比較通貨へ換算しており、混合はしていません。",
+        "fairness.comparisonCurrencyUnavailable": "指定された比較通貨 {requested} は適用できなかったため、金額は {used} で表示しています。",
+        "fairness.missingGfa": "単価付けされた案の少なくとも1つに延床面積がないため、m2あたり費用は意味を持ちません。",
+        "fairness.mixedGfa": "案ごとに延床面積が異なるため、m2あたり費用は注意して読んでください。",
+        "fairness.validationPending": "まだ検証された案はありません。",
+        "fairness.partialProgramme": "{total} 件中 {answered} 件の案だけが工程を紐付けているため、期間列はセット全体を順位付けしません。",
+        "fairness.partialCarbon": "{total} 件中 {answered} 件の案だけが炭素インベントリを紐付けているため、炭素列はセット全体を順位付けしません。"
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "警告",
+          "error": "要確認",
+          "pending": "保留中"
+        },
+        "severity": {
+          "error": "エラー",
+          "warning": "警告",
+          "info": "情報"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "工種",
+          "none": "未分類"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "送付 {number}",
+        "heading": "送付状",
+        "number": "番号",
+        "subject": "件名",
+        "reason": "理由",
+        "sent_at": "送付日時",
+        "status": "状態",
+        "notes": "メモ",
+        "items": "項目",
+        "recipients": "宛先",
+        "no_items": "項目なし。",
+        "no_recipients": "宛先なし。",
+        "col_kind": "種別",
+        "col_name": "名前",
+        "col_version": "バージョン",
+        "col_email": "メール",
+        "col_role": "役割",
+        "generated_by": "OpenConstructionERP で作成 - ファイル送付。"
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "作成日時 {timestamp}",
+        "no_data": "(データなし)",
+        "no_rows": "(行なし)"
+      }
     }
   },
   "pdf_footer": {

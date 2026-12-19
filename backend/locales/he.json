@@ -1914,6 +1914,153 @@
         "grand_total": "סך הכול",
         "schedule_less_line3": "כתב כמויות בניכוי שורה 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "חבילת מסירה",
+        "default_title": "מסירה דיגיטלית וחבילת מסירה",
+        "default_project": "פרויקט",
+        "project_type": "סוג פרויקט",
+        "built": "נוצר",
+        "banner_ready": "מוכן - הושלם {pct}% - כל הפריטים הנדרשים אומתו",
+        "banner_open": "הושלם {pct}% - פריטים נדרשים פתוחים: {missing}",
+        "required_items": "פריטים נדרשים",
+        "delivered": "נמסרו",
+        "checklist": "רשימת בדיקה",
+        "col_item": "פריט",
+        "col_status": "סטטוס",
+        "col_evidence": "ראיה",
+        "col_verified": "אומת",
+        "outstanding": "פריטים נדרשים פתוחים",
+        "name_punch": "תיקון ליקויים",
+        "title_punch": "ראיה לתיקון ליקויים",
+        "name_inspection": "תעודות בדיקה סופית",
+        "title_inspection": "תעודות בדיקה סופית",
+        "name_commissioning": "תעודות הרצה",
+        "title_commissioning": "תעודות בדיקות והרצה"
+      },
+      "labels": {
+        "status": {
+          "empty": "ריק",
+          "bound": "מקושר",
+          "verified": "אומת"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "הערכת חלופות",
+        "sheet_trade": "לפי מקצוע",
+        "title_appraisal": "הערכת חלופות תכנון - {name}",
+        "file_prefix": "הערכת חלופות תכנון",
+        "file_fallback": "haarachat",
+        "meta_matrix": "מטבע השוואה: {ccy}    בסיס: {baseline}    חלופות: {count}    נוצר: {generated}",
+        "section_options": "חלופות",
+        "h_no": "מס'",
+        "h_option": "חלופה",
+        "h_direct": "עלות ישירה",
+        "h_markups": "תוספות",
+        "h_total": "סכום כולל",
+        "h_delta": "הפרש מהבסיס",
+        "h_delta_pct": "הפרש %",
+        "h_cost_m2": "עלות למ\"ר",
+        "h_gfa": "שטח ברוטו (מ\"ר)",
+        "h_duration": "משך (ימים)",
+        "h_finish": "סיום",
+        "h_delta_days": "הפרש בימים מהבסיס",
+        "h_carbon": "פחמן מגולם A1-A5 (kgCO2e)",
+        "h_carbon_m2": "פחמן למ\"ר (kgCO2e/מ\"ר)",
+        "h_elements": "רכיבים",
+        "h_positions": "סעיפים",
+        "h_validation": "אימות",
+        "h_note": "הערה",
+        "role_baseline": "בסיס",
+        "role_recommended": "מומלצת",
+        "role_linked": "אומדן מקושר",
+        "no_options": "אין עדיין חלופות בקבוצה זו.",
+        "section_recommendation": "המלצה",
+        "recommended_option": "חלופה מומלצת",
+        "none": "אין",
+        "confidence": "רמת ביטחון (0-1)",
+        "basis": "נימוק",
+        "fairness_heading": "בדיקת הוגנות: {status}",
+        "h_severity": "חומרה",
+        "h_check": "בדיקה",
+        "fairness_ok": "OK",
+        "fairness_none": "לא עלו חששות בנוגע להוגנות.",
+        "title_trade": "עלות לפי מקצוע - {name}",
+        "meta_trade": "מטבע השוואה: {ccy}    מקצועות: {count}    נוצר: {generated}",
+        "section_trade": "עלות לפי מקצוע (עמודה אחת לכל חלופה)",
+        "h_trade": "מקצוע",
+        "h_classification": "סיווג",
+        "h_base_qty": "כמות בסיס",
+        "h_base_unit": "יחידת בסיס",
+        "total": "סה\"כ",
+        "no_trade_rows": "אין עדיין סעיפים מתומחרים באף חלופה.",
+        "unclassified": "לא מסווג",
+        "reason.lowestCostPerM2": "העלות הנמוכה ביותר למ\"ר בין החלופות המתומחרות.",
+        "reason.lowestTotal": "הסכום הכולל הנמוך ביותר בין החלופות המתומחרות.",
+        "reason.onlyOption": "החלופה המתומחרת היחידה בקבוצה.",
+        "reason.none": "לא ניתן היה לתמחר אף חלופה, ולכן אין עדיין המלצה.",
+        "fairness.singleOption": "יש חלופה אחת בלבד בקבוצה, ולכן אין עם מה להשוות.",
+        "fairness.noBaseline": "לא נבחרה חלופת בסיס, ולכן ההפרשים אינם מוצגים.",
+        "fairness.unpricedOptions": "{count} חלופות עדיין לא תומחרו ונחשבות כאפס.",
+        "fairness.mixedCurrencyOption": "{count} חלופות מערבבות מטבעות בכתב הכמויות שלהן; כל סכום הומר למטבע ההשוואה לפני החיבור ולא עורבב מעולם.",
+        "fairness.comparisonCurrencyUnavailable": "לא ניתן היה להחיל את מטבע ההשוואה המבוקש {requested}; הסכומים מוצגים ב-{used}.",
+        "fairness.missingGfa": "לפחות לחלופה מתומחרת אחת אין שטח ברוטו, ולכן העלות שלה למ\"ר אינה משמעותית.",
+        "fairness.mixedGfa": "החלופות משתמשות בשטחי ברוטו שונים, ולכן יש לקרוא את העלות למ\"ר בזהירות.",
+        "fairness.validationPending": "אף חלופה עדיין לא אומתה.",
+        "fairness.partialProgramme": "{answered} מתוך {total} חלופות מקשרות לוח זמנים, ולכן עמודת המשך אינה מדרגת את כל הקבוצה.",
+        "fairness.partialCarbon": "{answered} מתוך {total} חלופות מקשרות מלאי פחמן, ולכן עמודת הפחמן אינה מדרגת את כל הקבוצה."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "אזהרות",
+          "error": "דורש תשומת לב",
+          "pending": "ממתין"
+        },
+        "severity": {
+          "error": "שגיאה",
+          "warning": "אזהרה",
+          "info": "מידע"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "מקצוע",
+          "none": "לא מסווג"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "העברה {number}",
+        "heading": "דף שער להעברה",
+        "number": "מספר",
+        "subject": "נושא",
+        "reason": "סיבה",
+        "sent_at": "נשלח ב",
+        "status": "סטטוס",
+        "notes": "הערות",
+        "items": "פריטים",
+        "recipients": "נמענים",
+        "no_items": "אין פריטים.",
+        "no_recipients": "אין נמענים.",
+        "col_kind": "סוג",
+        "col_name": "שם",
+        "col_version": "גרסה",
+        "col_email": "דוא\"ל",
+        "col_role": "תפקיד",
+        "generated_by": "נוצר על ידי OpenConstructionERP - העברות קבצים."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "נוצר {timestamp}",
+        "no_data": "(אין נתונים)",
+        "no_rows": "(אין שורות)"
+      }
     }
   },
   "cost_control": {

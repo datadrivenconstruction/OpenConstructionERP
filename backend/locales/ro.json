@@ -2054,6 +2054,153 @@
         "grand_total": "Total general",
         "schedule_less_line3": "Deviz minus rândul 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Pachet de predare",
+        "default_title": "Predare digitală și pachet de predare",
+        "default_project": "Proiect",
+        "project_type": "Tip proiect",
+        "built": "Generat",
+        "banner_ready": "GATA - {pct}% finalizat - toate elementele obligatorii verificate",
+        "banner_open": "{pct}% finalizat - {missing} element(e) obligatoriu/obligatorii rămas/rămase",
+        "required_items": "Elemente obligatorii",
+        "delivered": "Livrate",
+        "checklist": "Listă de verificare",
+        "col_item": "Element",
+        "col_status": "Stare",
+        "col_evidence": "Dovadă",
+        "col_verified": "Verificat",
+        "outstanding": "Elemente obligatorii rămase",
+        "name_punch": "Remedierea defectelor",
+        "title_punch": "Dovada remedierii defectelor",
+        "name_inspection": "Certificate de inspecție finală",
+        "title_inspection": "Certificate de inspecție finală",
+        "name_commissioning": "Certificate de punere în funcțiune",
+        "title_commissioning": "Certificate de probe și punere în funcțiune"
+      },
+      "labels": {
+        "status": {
+          "empty": "Gol",
+          "bound": "Asociat",
+          "verified": "Verificat"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Evaluarea variantelor",
+        "sheet_trade": "Pe meserii",
+        "title_appraisal": "Evaluarea variantelor de proiect - {name}",
+        "file_prefix": "Evaluarea variantelor de proiect",
+        "file_fallback": "evaluare",
+        "meta_matrix": "Moneda de comparație: {ccy}    Bază: {baseline}    Variante: {count}    Generat: {generated}",
+        "section_options": "Variante",
+        "h_no": "Nr.",
+        "h_option": "Variantă",
+        "h_direct": "Cost direct",
+        "h_markups": "Majorări",
+        "h_total": "Total general",
+        "h_delta": "Diferență față de bază",
+        "h_delta_pct": "Diferență %",
+        "h_cost_m2": "Cost pe m2",
+        "h_gfa": "Suprafață desfășurată (m2)",
+        "h_duration": "Durată (zile)",
+        "h_finish": "Finalizare",
+        "h_delta_days": "Diferență în zile față de bază",
+        "h_carbon": "Carbon încorporat A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Carbon pe m2 (kgCO2e/m2)",
+        "h_elements": "Elemente",
+        "h_positions": "Poziții",
+        "h_validation": "Validare",
+        "h_note": "Notă",
+        "role_baseline": "Bază",
+        "role_recommended": "Recomandată",
+        "role_linked": "Deviz asociat",
+        "no_options": "Încă nu există variante în acest set.",
+        "section_recommendation": "Recomandare",
+        "recommended_option": "Varianta recomandată",
+        "none": "Niciuna",
+        "confidence": "Încredere (0-1)",
+        "basis": "Temei",
+        "fairness_heading": "Verificare de echitate: {status}",
+        "h_severity": "Gravitate",
+        "h_check": "Verificare",
+        "fairness_ok": "OK",
+        "fairness_none": "Nu s-au ridicat obiecții de echitate.",
+        "title_trade": "Cost pe meserii - {name}",
+        "meta_trade": "Moneda de comparație: {ccy}    Meserii: {count}    Generat: {generated}",
+        "section_trade": "Cost pe meserii (o coloană pe variantă)",
+        "h_trade": "Meserie",
+        "h_classification": "Clasificare",
+        "h_base_qty": "Cantitate de bază",
+        "h_base_unit": "Unitate de bază",
+        "total": "TOTAL",
+        "no_trade_rows": "Încă nu există poziții evaluate în nicio variantă.",
+        "unclassified": "Neclasificat",
+        "reason.lowestCostPerM2": "Cel mai mic cost pe m2 dintre variantele evaluate.",
+        "reason.lowestTotal": "Cel mai mic total general dintre variantele evaluate.",
+        "reason.onlyOption": "Singura variantă evaluată din set.",
+        "reason.none": "Nicio variantă nu a putut fi evaluată, deci încă nu se recomandă nimic.",
+        "fairness.singleOption": "În set există o singură variantă, deci nu există cu ce compara.",
+        "fairness.noBaseline": "Nu s-a ales nicio variantă de bază, deci diferențele nu sunt afișate.",
+        "fairness.unpricedOptions": "{count} variantă/variante nu sunt încă evaluate și se consideră zero.",
+        "fairness.mixedCurrencyOption": "{count} variantă/variante amestecă monede în propriul deviz; fiecare total a fost convertit în moneda de comparație înainte de însumare, niciodată amestecat.",
+        "fairness.comparisonCurrencyUnavailable": "Moneda de comparație cerută {requested} nu a putut fi aplicată; sumele sunt afișate în {used}.",
+        "fairness.missingGfa": "Cel puțin o variantă evaluată nu are suprafață desfășurată, deci costul ei pe m2 nu este relevant.",
+        "fairness.mixedGfa": "Variantele folosesc suprafețe desfășurate diferite, deci citiți costul pe m2 cu atenție.",
+        "fairness.validationPending": "Nicio variantă nu a fost încă validată.",
+        "fairness.partialProgramme": "{answered} din {total} variante leagă un grafic, deci coloana de durată nu ordonează întregul set.",
+        "fairness.partialCarbon": "{answered} din {total} variante leagă un inventar de carbon, deci coloana de carbon nu ordonează întregul set."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Avertismente",
+          "error": "Necesită atenție",
+          "pending": "În așteptare"
+        },
+        "severity": {
+          "error": "Eroare",
+          "warning": "Avertisment",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Meserie",
+          "none": "Neclasificat"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Transmitere {number}",
+        "heading": "FOAIE DE ÎNSOȚIRE A TRANSMITERII",
+        "number": "Număr",
+        "subject": "Subiect",
+        "reason": "Motiv",
+        "sent_at": "Trimis la",
+        "status": "Stare",
+        "notes": "Note",
+        "items": "Elemente",
+        "recipients": "Destinatari",
+        "no_items": "Fără elemente.",
+        "no_recipients": "Fără destinatari.",
+        "col_kind": "Tip",
+        "col_name": "Nume",
+        "col_version": "Versiune",
+        "col_email": "E-mail",
+        "col_role": "Rol",
+        "generated_by": "Generat de OpenConstructionERP - Transmiteri de fișiere."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Generat {timestamp}",
+        "no_data": "(fără date)",
+        "no_rows": "(fără rânduri)"
+      }
     }
   },
   "pdf_footer": {

@@ -2054,6 +2054,153 @@
         "grand_total": "Végösszeg",
         "schedule_less_line3": "Költségvetés mínusz 3. sor"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Átadási csomag",
+        "default_title": "Digitális átadás és átadási csomag",
+        "default_project": "Projekt",
+        "project_type": "Projekt típusa",
+        "built": "Létrehozva",
+        "banner_ready": "KÉSZ - {pct}% kész - minden kötelező tétel ellenőrizve",
+        "banner_open": "{pct}% kész - {missing} kötelező tétel nyitott",
+        "required_items": "Kötelező tételek",
+        "delivered": "Átadva",
+        "checklist": "Ellenőrzőlista",
+        "col_item": "Tétel",
+        "col_status": "Állapot",
+        "col_evidence": "Bizonyíték",
+        "col_verified": "Ellenőrizve",
+        "outstanding": "Nyitott kötelező tételek",
+        "name_punch": "Hibajavítás",
+        "title_punch": "Hibajavítás igazolása",
+        "name_inspection": "Végellenőrzési igazolások",
+        "title_inspection": "Végellenőrzési igazolások",
+        "name_commissioning": "Üzembe helyezési igazolások",
+        "title_commissioning": "Próba- és üzembe helyezési igazolások"
+      },
+      "labels": {
+        "status": {
+          "empty": "Üres",
+          "bound": "Kapcsolt",
+          "verified": "Ellenőrizve"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Változatok értékelése",
+        "sheet_trade": "Szakmák szerint",
+        "title_appraisal": "Tervváltozatok értékelése - {name}",
+        "file_prefix": "Tervváltozatok értékelése",
+        "file_fallback": "ertekeles",
+        "meta_matrix": "Összehasonlító pénznem: {ccy}    Alap: {baseline}    Változatok: {count}    Létrehozva: {generated}",
+        "section_options": "Változatok",
+        "h_no": "Sz.",
+        "h_option": "Változat",
+        "h_direct": "Közvetlen költség",
+        "h_markups": "Felárak",
+        "h_total": "Végösszeg",
+        "h_delta": "Eltérés az alaptól",
+        "h_delta_pct": "Eltérés %",
+        "h_cost_m2": "Költség m2-enként",
+        "h_gfa": "Bruttó alapterület (m2)",
+        "h_duration": "Időtartam (nap)",
+        "h_finish": "Befejezés",
+        "h_delta_days": "Eltérés napokban az alaptól",
+        "h_carbon": "Beépített szén A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Szén m2-enként (kgCO2e/m2)",
+        "h_elements": "Elemek",
+        "h_positions": "Tételek",
+        "h_validation": "Ellenőrzés",
+        "h_note": "Megjegyzés",
+        "role_baseline": "Alap",
+        "role_recommended": "Ajánlott",
+        "role_linked": "Kapcsolt költségvetés",
+        "no_options": "Ebben a halmazban még nincs változat.",
+        "section_recommendation": "Ajánlás",
+        "recommended_option": "Ajánlott változat",
+        "none": "Nincs",
+        "confidence": "Megbízhatóság (0-1)",
+        "basis": "Indoklás",
+        "fairness_heading": "Méltányossági ellenőrzés: {status}",
+        "h_severity": "Súlyosság",
+        "h_check": "Ellenőrzés",
+        "fairness_ok": "OK",
+        "fairness_none": "Méltányossági kifogás nem merült fel.",
+        "title_trade": "Költség szakmák szerint - {name}",
+        "meta_trade": "Összehasonlító pénznem: {ccy}    Szakmák: {count}    Létrehozva: {generated}",
+        "section_trade": "Költség szakmák szerint (változatonként egy oszlop)",
+        "h_trade": "Szakma",
+        "h_classification": "Osztályozás",
+        "h_base_qty": "Alapmennyiség",
+        "h_base_unit": "Alapegység",
+        "total": "ÖSSZESEN",
+        "no_trade_rows": "Egyik változatban sincs még árazott tétel.",
+        "unclassified": "Besorolatlan",
+        "reason.lowestCostPerM2": "Legalacsonyabb költség m2-enként az árazott változatok között.",
+        "reason.lowestTotal": "Legalacsonyabb végösszeg az árazott változatok között.",
+        "reason.onlyOption": "A halmaz egyetlen árazott változata.",
+        "reason.none": "Egy változatot sem sikerült beárazni, ezért még nincs ajánlás.",
+        "fairness.singleOption": "A halmazban csak egy változat van, nincs mivel összehasonlítani.",
+        "fairness.noBaseline": "Nincs alapváltozat kiválasztva, ezért az eltérések nem láthatók.",
+        "fairness.unpricedOptions": "{count} változat még nincs beárazva, nullának számít.",
+        "fairness.mixedCurrencyOption": "{count} változat a saját költségvetésében keveri a pénznemeket; minden összeget az összeadás előtt az összehasonlító pénznemre váltottunk, soha nem kevertük.",
+        "fairness.comparisonCurrencyUnavailable": "A kért {requested} összehasonlító pénznem nem alkalmazható; az összegek {used} pénznemben láthatók.",
+        "fairness.missingGfa": "Legalább egy árazott változatnak nincs bruttó alapterülete, ezért az m2-enkénti költsége nem értelmezhető.",
+        "fairness.mixedGfa": "A változatok eltérő bruttó alapterületet használnak, ezért az m2-enkénti költséget óvatosan olvassa.",
+        "fairness.validationPending": "Még egyik változat sincs validálva.",
+        "fairness.partialProgramme": "A(z) {total} változatból {answered} kapcsol ütemtervet, ezért az időtartam oszlop nem rangsorolja a teljes halmazt.",
+        "fairness.partialCarbon": "A(z) {total} változatból {answered} kapcsol szénleltárat, ezért a szén oszlop nem rangsorolja a teljes halmazt."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Figyelmeztetések",
+          "error": "Figyelmet igényel",
+          "pending": "Függőben"
+        },
+        "severity": {
+          "error": "Hiba",
+          "warning": "Figyelmeztetés",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Szakma",
+          "none": "Besorolatlan"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Küldemény {number}",
+        "heading": "KÜLDEMÉNY FEDŐLAPJA",
+        "number": "Szám",
+        "subject": "Tárgy",
+        "reason": "Ok",
+        "sent_at": "Elküldve",
+        "status": "Állapot",
+        "notes": "Megjegyzések",
+        "items": "Tételek",
+        "recipients": "Címzettek",
+        "no_items": "Nincs tétel.",
+        "no_recipients": "Nincs címzett.",
+        "col_kind": "Fajta",
+        "col_name": "Név",
+        "col_version": "Verzió",
+        "col_email": "E-mail",
+        "col_role": "Szerep",
+        "generated_by": "Készítette: OpenConstructionERP - Fájlküldemények."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Létrehozva {timestamp}",
+        "no_data": "(nincs adat)",
+        "no_rows": "(nincs sor)"
+      }
     }
   },
   "pdf_footer": {

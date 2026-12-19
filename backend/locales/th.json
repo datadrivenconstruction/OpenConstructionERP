@@ -2054,6 +2054,153 @@
         "grand_total": "รวมทั้งสิ้น",
         "schedule_less_line3": "ตารางปริมาณงานหักบรรทัด 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "ชุดส่งมอบงาน",
+        "default_title": "การส่งมอบดิจิทัลและชุดส่งมอบงาน",
+        "default_project": "โครงการ",
+        "project_type": "ประเภทโครงการ",
+        "built": "สร้างเมื่อ",
+        "banner_ready": "พร้อม - เสร็จ {pct}% - ตรวจสอบรายการที่จำเป็นครบทั้งหมดแล้ว",
+        "banner_open": "เสร็จ {pct}% - รายการที่จำเป็นค้างอยู่ {missing} รายการ",
+        "required_items": "รายการที่จำเป็น",
+        "delivered": "ส่งมอบแล้ว",
+        "checklist": "รายการตรวจสอบ",
+        "col_item": "รายการ",
+        "col_status": "สถานะ",
+        "col_evidence": "หลักฐาน",
+        "col_verified": "ตรวจสอบแล้ว",
+        "outstanding": "รายการที่จำเป็นที่ค้างอยู่",
+        "name_punch": "การแก้ไขข้อบกพร่อง",
+        "title_punch": "หลักฐานการแก้ไขข้อบกพร่อง",
+        "name_inspection": "ใบรับรองการตรวจสอบขั้นสุดท้าย",
+        "title_inspection": "ใบรับรองการตรวจสอบขั้นสุดท้าย",
+        "name_commissioning": "ใบรับรองการทดสอบระบบ",
+        "title_commissioning": "ใบรับรองการทดสอบและการเดินระบบ"
+      },
+      "labels": {
+        "status": {
+          "empty": "ว่าง",
+          "bound": "เชื่อมโยงแล้ว",
+          "verified": "ตรวจสอบแล้ว"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "การประเมินทางเลือก",
+        "sheet_trade": "แยกตามหมวดงาน",
+        "title_appraisal": "การประเมินทางเลือกการออกแบบ - {name}",
+        "file_prefix": "การประเมินทางเลือกการออกแบบ",
+        "file_fallback": "การประเมิน",
+        "meta_matrix": "สกุลเงินเปรียบเทียบ: {ccy}    ฐาน: {baseline}    ทางเลือก: {count}    สร้างเมื่อ: {generated}",
+        "section_options": "ทางเลือก",
+        "h_no": "ลำดับ",
+        "h_option": "ทางเลือก",
+        "h_direct": "ต้นทุนทางตรง",
+        "h_markups": "ส่วนเพิ่ม",
+        "h_total": "ยอดรวมทั้งสิ้น",
+        "h_delta": "ผลต่างจากฐาน",
+        "h_delta_pct": "ผลต่าง %",
+        "h_cost_m2": "ต้นทุนต่อ ตร.ม.",
+        "h_gfa": "พื้นที่รวม (ตร.ม.)",
+        "h_duration": "ระยะเวลา (วัน)",
+        "h_finish": "เสร็จสิ้น",
+        "h_delta_days": "ผลต่างเป็นวันจากฐาน",
+        "h_carbon": "คาร์บอนแฝง A1-A5 (kgCO2e)",
+        "h_carbon_m2": "คาร์บอนต่อ ตร.ม. (kgCO2e/ตร.ม.)",
+        "h_elements": "องค์ประกอบ",
+        "h_positions": "รายการงาน",
+        "h_validation": "การตรวจสอบความถูกต้อง",
+        "h_note": "หมายเหตุ",
+        "role_baseline": "ฐาน",
+        "role_recommended": "แนะนำ",
+        "role_linked": "ประมาณการที่เชื่อมโยง",
+        "no_options": "ชุดนี้ยังไม่มีทางเลือก",
+        "section_recommendation": "ข้อเสนอแนะ",
+        "recommended_option": "ทางเลือกที่แนะนำ",
+        "none": "ไม่มี",
+        "confidence": "ความเชื่อมั่น (0-1)",
+        "basis": "เหตุผล",
+        "fairness_heading": "การตรวจสอบความเป็นธรรม: {status}",
+        "h_severity": "ความรุนแรง",
+        "h_check": "การตรวจสอบ",
+        "fairness_ok": "OK",
+        "fairness_none": "ไม่พบข้อกังวลด้านความเป็นธรรม",
+        "title_trade": "ต้นทุนแยกตามหมวดงาน - {name}",
+        "meta_trade": "สกุลเงินเปรียบเทียบ: {ccy}    หมวดงาน: {count}    สร้างเมื่อ: {generated}",
+        "section_trade": "ต้นทุนแยกตามหมวดงาน (หนึ่งคอลัมน์ต่อทางเลือก)",
+        "h_trade": "หมวดงาน",
+        "h_classification": "การจัดประเภท",
+        "h_base_qty": "ปริมาณฐาน",
+        "h_base_unit": "หน่วยฐาน",
+        "total": "รวม",
+        "no_trade_rows": "ยังไม่มีรายการงานที่ตั้งราคาในทางเลือกใด",
+        "unclassified": "ยังไม่จัดประเภท",
+        "reason.lowestCostPerM2": "ต้นทุนต่อ ตร.ม. ต่ำสุดในบรรดาทางเลือกที่ตั้งราคาแล้ว",
+        "reason.lowestTotal": "ยอดรวมทั้งสิ้นต่ำสุดในบรรดาทางเลือกที่ตั้งราคาแล้ว",
+        "reason.onlyOption": "ทางเลือกเดียวที่ตั้งราคาแล้วในชุด",
+        "reason.none": "ไม่สามารถตั้งราคาทางเลือกใดได้ จึงยังไม่มีข้อแนะนำ",
+        "fairness.singleOption": "ชุดมีทางเลือกเดียว จึงไม่มีสิ่งที่ใช้เปรียบเทียบ",
+        "fairness.noBaseline": "ยังไม่ได้เลือกทางเลือกฐาน จึงไม่แสดงผลต่าง",
+        "fairness.unpricedOptions": "ทางเลือก {count} รายการยังไม่ได้ตั้งราคาและนับเป็นศูนย์",
+        "fairness.mixedCurrencyOption": "ทางเลือก {count} รายการใช้หลายสกุลเงินในบัญชีปริมาณของตนเอง ทุกยอดรวมถูกแปลงเป็นสกุลเงินเปรียบเทียบก่อนรวม ไม่เคยปะปนกัน",
+        "fairness.comparisonCurrencyUnavailable": "ไม่สามารถใช้สกุลเงินเปรียบเทียบที่ร้องขอ {requested} ได้ ตัวเลขแสดงเป็น {used}",
+        "fairness.missingGfa": "ทางเลือกที่ตั้งราคาแล้วอย่างน้อยหนึ่งรายการไม่มีพื้นที่รวม ต้นทุนต่อ ตร.ม. จึงไม่มีความหมาย",
+        "fairness.mixedGfa": "ทางเลือกใช้พื้นที่รวมต่างกัน โปรดอ่านต้นทุนต่อ ตร.ม. อย่างระมัดระวัง",
+        "fairness.validationPending": "ยังไม่มีทางเลือกใดที่ผ่านการตรวจสอบความถูกต้อง",
+        "fairness.partialProgramme": "{answered} จาก {total} ทางเลือกเชื่อมโยงตารางเวลา คอลัมน์ระยะเวลาจึงไม่จัดอันดับทั้งชุด",
+        "fairness.partialCarbon": "{answered} จาก {total} ทางเลือกเชื่อมโยงบัญชีคาร์บอน คอลัมน์คาร์บอนจึงไม่จัดอันดับทั้งชุด"
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "คำเตือน",
+          "error": "ต้องให้ความสนใจ",
+          "pending": "รอดำเนินการ"
+        },
+        "severity": {
+          "error": "ข้อผิดพลาด",
+          "warning": "คำเตือน",
+          "info": "ข้อมูล"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "หมวดงาน",
+          "none": "ยังไม่จัดประเภท"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "การส่งเอกสาร {number}",
+        "heading": "ใบปะหน้าการส่งเอกสาร",
+        "number": "หมายเลข",
+        "subject": "เรื่อง",
+        "reason": "เหตุผล",
+        "sent_at": "ส่งเมื่อ",
+        "status": "สถานะ",
+        "notes": "หมายเหตุ",
+        "items": "รายการ",
+        "recipients": "ผู้รับ",
+        "no_items": "ไม่มีรายการ",
+        "no_recipients": "ไม่มีผู้รับ",
+        "col_kind": "ประเภท",
+        "col_name": "ชื่อ",
+        "col_version": "เวอร์ชัน",
+        "col_email": "อีเมล",
+        "col_role": "บทบาท",
+        "generated_by": "สร้างโดย OpenConstructionERP - การส่งไฟล์"
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "สร้างเมื่อ {timestamp}",
+        "no_data": "(ไม่มีข้อมูล)",
+        "no_rows": "(ไม่มีแถว)"
+      }
     }
   },
   "pdf_footer": {

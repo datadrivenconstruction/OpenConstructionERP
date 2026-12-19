@@ -2054,6 +2054,153 @@
         "grand_total": "Total geral",
         "schedule_less_line3": "Mapa de quantidades menos linha 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Pacote de encerramento",
+        "default_title": "Entrega digital e pacote de encerramento",
+        "default_project": "Projeto",
+        "project_type": "Tipo de projeto",
+        "built": "Gerado",
+        "banner_ready": "PRONTO - {pct}% concluído - todos os itens obrigatórios verificados",
+        "banner_open": "{pct}% concluído - {missing} item(ns) obrigatório(s) pendente(s)",
+        "required_items": "Itens obrigatórios",
+        "delivered": "Entregues",
+        "checklist": "Lista de verificação",
+        "col_item": "Item",
+        "col_status": "Estado",
+        "col_evidence": "Evidência",
+        "col_verified": "Verificado",
+        "outstanding": "Itens obrigatórios pendentes",
+        "name_punch": "Encerramento de pendências",
+        "title_punch": "Evidência de encerramento de pendências",
+        "name_inspection": "Certificados de inspeção final",
+        "title_inspection": "Certificados de inspeção final",
+        "name_commissioning": "Certificados de comissionamento",
+        "title_commissioning": "Certificados de ensaio e comissionamento"
+      },
+      "labels": {
+        "status": {
+          "empty": "Vazio",
+          "bound": "Associado",
+          "verified": "Verificado"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Avaliação de opções",
+        "sheet_trade": "Por especialidade",
+        "title_appraisal": "Avaliação de opções de projeto - {name}",
+        "file_prefix": "Avaliação de opções de projeto",
+        "file_fallback": "avaliacao",
+        "meta_matrix": "Moeda de comparação: {ccy}    Base: {baseline}    Opções: {count}    Gerado: {generated}",
+        "section_options": "Opções",
+        "h_no": "N.º",
+        "h_option": "Opção",
+        "h_direct": "Custo direto",
+        "h_markups": "Acréscimos",
+        "h_total": "Total geral",
+        "h_delta": "Diferença para a base",
+        "h_delta_pct": "Diferença %",
+        "h_cost_m2": "Custo por m2",
+        "h_gfa": "Área bruta (m2)",
+        "h_duration": "Duração (dias)",
+        "h_finish": "Fim",
+        "h_delta_days": "Diferença em dias para a base",
+        "h_carbon": "Carbono incorporado A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Carbono por m2 (kgCO2e/m2)",
+        "h_elements": "Elementos",
+        "h_positions": "Posições",
+        "h_validation": "Validação",
+        "h_note": "Nota",
+        "role_baseline": "Base",
+        "role_recommended": "Recomendada",
+        "role_linked": "Orçamento associado",
+        "no_options": "Ainda não há opções neste conjunto.",
+        "section_recommendation": "Recomendação",
+        "recommended_option": "Opção recomendada",
+        "none": "Nenhuma",
+        "confidence": "Confiança (0-1)",
+        "basis": "Fundamento",
+        "fairness_heading": "Verificação de equidade: {status}",
+        "h_severity": "Gravidade",
+        "h_check": "Verificação",
+        "fairness_ok": "OK",
+        "fairness_none": "Nenhuma questão de equidade foi levantada.",
+        "title_trade": "Custo por especialidade - {name}",
+        "meta_trade": "Moeda de comparação: {ccy}    Especialidades: {count}    Gerado: {generated}",
+        "section_trade": "Custo por especialidade (uma coluna por opção)",
+        "h_trade": "Especialidade",
+        "h_classification": "Classificação",
+        "h_base_qty": "Quantidade base",
+        "h_base_unit": "Unidade base",
+        "total": "TOTAL",
+        "no_trade_rows": "Ainda não há posições orçamentadas em nenhuma opção.",
+        "unclassified": "Sem classificação",
+        "reason.lowestCostPerM2": "Menor custo por m2 entre as opções orçamentadas.",
+        "reason.lowestTotal": "Menor total geral entre as opções orçamentadas.",
+        "reason.onlyOption": "A única opção orçamentada do conjunto.",
+        "reason.none": "Nenhuma opção pôde ser orçamentada, por isso ainda não há recomendação.",
+        "fairness.singleOption": "Só há uma opção no conjunto, por isso não há com que comparar.",
+        "fairness.noBaseline": "Nenhuma opção base foi escolhida, por isso as diferenças não são mostradas.",
+        "fairness.unpricedOptions": "{count} opção(ões) ainda não orçamentada(s), tratada(s) como zero.",
+        "fairness.mixedCurrencyOption": "{count} opção(ões) misturam moedas no próprio orçamento; cada total foi convertido para a moeda de comparação antes de somar, nunca misturado.",
+        "fairness.comparisonCurrencyUnavailable": "Não foi possível aplicar a moeda de comparação pedida {requested}; os valores são mostrados em {used}.",
+        "fairness.missingGfa": "Pelo menos uma opção orçamentada não tem área bruta, por isso o seu custo por m2 não é significativo.",
+        "fairness.mixedGfa": "As opções usam áreas brutas diferentes, por isso leia o custo por m2 com cuidado.",
+        "fairness.validationPending": "Nenhuma opção foi ainda validada.",
+        "fairness.partialProgramme": "{answered} de {total} opções ligam um cronograma, por isso a coluna de duração não ordena todo o conjunto.",
+        "fairness.partialCarbon": "{answered} de {total} opções ligam um inventário de carbono, por isso a coluna de carbono não ordena todo o conjunto."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Avisos",
+          "error": "Requer atenção",
+          "pending": "Pendente"
+        },
+        "severity": {
+          "error": "Erro",
+          "warning": "Aviso",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Especialidade",
+          "none": "Sem classificação"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Remessa {number}",
+        "heading": "FOLHA DE ROSTO DA REMESSA",
+        "number": "Número",
+        "subject": "Assunto",
+        "reason": "Motivo",
+        "sent_at": "Enviado em",
+        "status": "Estado",
+        "notes": "Notas",
+        "items": "Itens",
+        "recipients": "Destinatários",
+        "no_items": "Sem itens.",
+        "no_recipients": "Sem destinatários.",
+        "col_kind": "Tipo",
+        "col_name": "Nome",
+        "col_version": "Versão",
+        "col_email": "E-mail",
+        "col_role": "Função",
+        "generated_by": "Gerado por OpenConstructionERP - Remessas de ficheiros."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Gerado {timestamp}",
+        "no_data": "(sem dados)",
+        "no_rows": "(sem linhas)"
+      }
     }
   },
   "pdf_footer": {

@@ -2070,6 +2070,153 @@
         "grand_total": "Жалпы жыйынтык",
         "schedule_less_line3": "Иштер ведомосу минус 3-сап"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Тапшыруу пакети",
+        "default_title": "Санариптик тапшыруу жана тапшыруу пакети",
+        "default_project": "Долбоор",
+        "project_type": "Долбоордун түрү",
+        "built": "Түзүлдү",
+        "banner_ready": "ДАЯР - {pct}% аткарылды - бардык милдеттүү позициялар текшерилди",
+        "banner_open": "{pct}% аткарылды - ачык милдеттүү позициялар: {missing}",
+        "required_items": "Милдеттүү позициялар",
+        "delivered": "Тапшырылды",
+        "checklist": "Текшерүү тизмеси",
+        "col_item": "Позиция",
+        "col_status": "Абал",
+        "col_evidence": "Тастыктоо",
+        "col_verified": "Текшерилди",
+        "outstanding": "Ачык милдеттүү позициялар",
+        "name_punch": "Кемчиликтерди жоюу",
+        "title_punch": "Кемчиликтер жоюлганын тастыктоо",
+        "name_inspection": "Жыйынтыктоочу кабыл алуу актылары",
+        "title_inspection": "Жыйынтыктоочу кабыл алуу актылары",
+        "name_commissioning": "Ишке киргизүү актылары",
+        "title_commissioning": "Сыноо жана ишке киргизүү актылары"
+      },
+      "labels": {
+        "status": {
+          "empty": "Бош",
+          "bound": "Байланышкан",
+          "verified": "Текшерилди"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Варианттарды баалоо",
+        "sheet_trade": "Жумуш түрлөрү боюнча",
+        "title_appraisal": "Долбоор варианттарын баалоо - {name}",
+        "file_prefix": "Долбоор варианттарын баалоо",
+        "file_fallback": "baalo",
+        "meta_matrix": "Салыштыруу валютасы: {ccy}    Негиз: {baseline}    Варианттар: {count}    Түзүлдү: {generated}",
+        "section_options": "Варианттар",
+        "h_no": "№",
+        "h_option": "Вариант",
+        "h_direct": "Түз чыгымдар",
+        "h_markups": "Кошумчалар",
+        "h_total": "Жалпы сумма",
+        "h_delta": "Негизден четтөө",
+        "h_delta_pct": "Четтөө %",
+        "h_cost_m2": "м2 үчүн баасы",
+        "h_gfa": "Жалпы аянт (м2)",
+        "h_duration": "Узактыгы (күн)",
+        "h_finish": "Аякташы",
+        "h_delta_days": "Негизден күн боюнча четтөө",
+        "h_carbon": "Камтылган көмүртек A1-A5 (kgCO2e)",
+        "h_carbon_m2": "м2 үчүн көмүртек (kgCO2e/м2)",
+        "h_elements": "Элементтер",
+        "h_positions": "Позициялар",
+        "h_validation": "Текшерүү",
+        "h_note": "Эскертүү",
+        "role_baseline": "Негиз",
+        "role_recommended": "Сунушталган",
+        "role_linked": "Байланышкан смета",
+        "no_options": "Бул топтомдо азырынча вариант жок.",
+        "section_recommendation": "Сунуш",
+        "recommended_option": "Сунушталган вариант",
+        "none": "Жок",
+        "confidence": "Ишенимдүүлүк (0-1)",
+        "basis": "Негиздөө",
+        "fairness_heading": "Салыштырмалуулукту текшерүү: {status}",
+        "h_severity": "Олуттуулугу",
+        "h_check": "Текшерүү",
+        "fairness_ok": "OK",
+        "fairness_none": "Салыштырмалуулук боюнча эскертүүлөр жок.",
+        "title_trade": "Жумуш түрлөрү боюнча баасы - {name}",
+        "meta_trade": "Салыштыруу валютасы: {ccy}    Жумуш түрлөрү: {count}    Түзүлдү: {generated}",
+        "section_trade": "Жумуш түрлөрү боюнча баасы (ар бир вариантка бир мамыча)",
+        "h_trade": "Жумуш түрү",
+        "h_classification": "Классификация",
+        "h_base_qty": "Негизги көлөм",
+        "h_base_unit": "Негизги өлчөм бирдиги",
+        "total": "БАРДЫГЫ",
+        "no_trade_rows": "Бир дагы вариантта азырынча бааланган позиция жок.",
+        "unclassified": "Классификацияланбаган",
+        "reason.lowestCostPerM2": "Бааланган варианттардын ичинен м2 үчүн эң төмөн баа.",
+        "reason.lowestTotal": "Бааланган варианттардын ичинен эң төмөн жалпы сумма.",
+        "reason.onlyOption": "Топтомдогу жалгыз бааланган вариант.",
+        "reason.none": "Бир дагы вариантты баалоо мүмкүн болгон жок, ошондуктан азырынча сунуш жок.",
+        "fairness.singleOption": "Топтомдо бир гана вариант бар, салыштыра турган эч нерсе жок.",
+        "fairness.noBaseline": "Негизги вариант тандалган жок, ошондуктан четтөөлөр көрсөтүлбөйт.",
+        "fairness.unpricedOptions": "Бааланбаган варианттар: {count}; алар нөл деп эсептелет.",
+        "fairness.mixedCurrencyOption": "Өз сметасында валюталарды аралаштырган варианттар: {count}; ар бир сумма кошуудан мурун салыштыруу валютасына которулду, эч качан аралаштырылган жок.",
+        "fairness.comparisonCurrencyUnavailable": "Суралган салыштыруу валютасын {requested} колдонуу мүмкүн болгон жок; суммалар {used} менен көрсөтүлдү.",
+        "fairness.missingGfa": "Жок дегенде бир бааланган вариантта жалпы аянт жок, ошондуктан анын м2 үчүн баасы мааниге ээ эмес.",
+        "fairness.mixedGfa": "Варианттар ар башка жалпы аянттарды колдонот, ошондуктан м2 үчүн баасын этият окуңуз.",
+        "fairness.validationPending": "Азырынча бир дагы вариант текшерилген эмес.",
+        "fairness.partialProgramme": "{total} варианттын {answered} вариантында график байланган, ошондуктан узактык мамычасы бүт топтомду иреттей албайт.",
+        "fairness.partialCarbon": "{total} варианттын {answered} вариантында көмүртек инвентаризациясы байланган, ошондуктан көмүртек мамычасы бүт топтомду иреттей албайт."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Эскертүүлөр",
+          "error": "Көңүл бурууну талап кылат",
+          "pending": "Күтүүдө"
+        },
+        "severity": {
+          "error": "Ката",
+          "warning": "Эскертүү",
+          "info": "Маалымат"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Жумуш түрү",
+          "none": "Классификацияланбаган"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Жиберүү {number}",
+        "heading": "ЖИБЕРҮҮНҮН ТИТУЛ БАРАГЫ",
+        "number": "Номери",
+        "subject": "Темасы",
+        "reason": "Себеби",
+        "sent_at": "Жөнөтүлдү",
+        "status": "Абал",
+        "notes": "Эскертүүлөр",
+        "items": "Позициялар",
+        "recipients": "Алуучулар",
+        "no_items": "Позициялар жок.",
+        "no_recipients": "Алуучулар жок.",
+        "col_kind": "Түрү",
+        "col_name": "Аталышы",
+        "col_version": "Версиясы",
+        "col_email": "Эл. почта",
+        "col_role": "Ролу",
+        "generated_by": "OpenConstructionERP түзгөн - Файл жиберүүлөр."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Түзүлдү {timestamp}",
+        "no_data": "(маалымат жок)",
+        "no_rows": "(саптар жок)"
+      }
     }
   },
   "pdf_footer": {

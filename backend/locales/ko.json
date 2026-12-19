@@ -2054,6 +2054,153 @@
         "grand_total": "총계",
         "schedule_less_line3": "내역서에서 3행을 뺀 금액"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "인수인계 패키지",
+        "default_title": "디지털 인계 및 인수인계 패키지",
+        "default_project": "프로젝트",
+        "project_type": "프로젝트 유형",
+        "built": "생성일",
+        "banner_ready": "준비 완료 - {pct}% 완료 - 필수 항목이 모두 검증됨",
+        "banner_open": "{pct}% 완료 - 필수 항목 {missing}건 미완료",
+        "required_items": "필수 항목",
+        "delivered": "인도됨",
+        "checklist": "체크리스트",
+        "col_item": "항목",
+        "col_status": "상태",
+        "col_evidence": "증빙",
+        "col_verified": "검증됨",
+        "outstanding": "미완료 필수 항목",
+        "name_punch": "하자 조치",
+        "title_punch": "하자 조치 증빙",
+        "name_inspection": "최종 검사 증명서",
+        "title_inspection": "최종 검사 증명서",
+        "name_commissioning": "시운전 증명서",
+        "title_commissioning": "시험 및 시운전 증명서"
+      },
+      "labels": {
+        "status": {
+          "empty": "비어 있음",
+          "bound": "연결됨",
+          "verified": "검증됨"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "대안 평가",
+        "sheet_trade": "공종별",
+        "title_appraisal": "설계 대안 평가 - {name}",
+        "file_prefix": "설계 대안 평가",
+        "file_fallback": "평가",
+        "meta_matrix": "비교 통화: {ccy}    기준: {baseline}    대안: {count}    생성일: {generated}",
+        "section_options": "대안",
+        "h_no": "번호",
+        "h_option": "대안",
+        "h_direct": "직접비",
+        "h_markups": "가산액",
+        "h_total": "총계",
+        "h_delta": "기준 대비 차이",
+        "h_delta_pct": "차이 %",
+        "h_cost_m2": "m2당 비용",
+        "h_gfa": "연면적 (m2)",
+        "h_duration": "기간 (일)",
+        "h_finish": "종료",
+        "h_delta_days": "기준 대비 일수 차이",
+        "h_carbon": "내재 탄소 A1-A5 (kgCO2e)",
+        "h_carbon_m2": "m2당 탄소 (kgCO2e/m2)",
+        "h_elements": "요소",
+        "h_positions": "항목 수",
+        "h_validation": "검증",
+        "h_note": "비고",
+        "role_baseline": "기준",
+        "role_recommended": "권장",
+        "role_linked": "연결된 견적",
+        "no_options": "이 세트에는 아직 대안이 없습니다.",
+        "section_recommendation": "권고",
+        "recommended_option": "권장 대안",
+        "none": "없음",
+        "confidence": "신뢰도 (0-1)",
+        "basis": "근거",
+        "fairness_heading": "공정성 점검: {status}",
+        "h_severity": "심각도",
+        "h_check": "점검",
+        "fairness_ok": "OK",
+        "fairness_none": "제기된 공정성 우려가 없습니다.",
+        "title_trade": "공종별 비용 - {name}",
+        "meta_trade": "비교 통화: {ccy}    공종: {count}    생성일: {generated}",
+        "section_trade": "공종별 비용 (대안당 한 열)",
+        "h_trade": "공종",
+        "h_classification": "분류",
+        "h_base_qty": "기준 수량",
+        "h_base_unit": "기준 단위",
+        "total": "합계",
+        "no_trade_rows": "어느 대안에도 아직 단가가 산정된 항목이 없습니다.",
+        "unclassified": "미분류",
+        "reason.lowestCostPerM2": "단가가 산정된 대안 중 m2당 비용이 가장 낮습니다.",
+        "reason.lowestTotal": "단가가 산정된 대안 중 총계가 가장 낮습니다.",
+        "reason.onlyOption": "세트에서 단가가 산정된 유일한 대안입니다.",
+        "reason.none": "단가를 산정할 수 있는 대안이 없어 아직 권장하는 대안이 없습니다.",
+        "fairness.singleOption": "세트에 대안이 하나뿐이어서 비교할 대상이 없습니다.",
+        "fairness.noBaseline": "기준 대안이 선택되지 않아 차이를 표시하지 않습니다.",
+        "fairness.unpricedOptions": "대안 {count}건은 아직 단가가 산정되지 않아 0으로 처리됩니다.",
+        "fairness.mixedCurrencyOption": "대안 {count}건은 자체 내역서에서 통화를 혼합합니다. 각 합계는 합산 전에 비교 통화로 환산했으며 혼합하지 않았습니다.",
+        "fairness.comparisonCurrencyUnavailable": "요청한 비교 통화 {requested}을(를) 적용할 수 없어 금액을 {used}(으)로 표시합니다.",
+        "fairness.missingGfa": "단가가 산정된 대안 중 하나 이상에 연면적이 없어 m2당 비용이 의미가 없습니다.",
+        "fairness.mixedGfa": "대안마다 연면적이 달라 m2당 비용은 주의해서 보십시오.",
+        "fairness.validationPending": "아직 검증된 대안이 없습니다.",
+        "fairness.partialProgramme": "{total}개 대안 중 {answered}개만 일정을 연결하여 기간 열이 전체 세트를 순위 매기지 못합니다.",
+        "fairness.partialCarbon": "{total}개 대안 중 {answered}개만 탄소 인벤토리를 연결하여 탄소 열이 전체 세트를 순위 매기지 못합니다."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "경고",
+          "error": "주의 필요",
+          "pending": "대기 중"
+        },
+        "severity": {
+          "error": "오류",
+          "warning": "경고",
+          "info": "정보"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "공종",
+          "none": "미분류"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "송부 {number}",
+        "heading": "송부 표지",
+        "number": "번호",
+        "subject": "제목",
+        "reason": "사유",
+        "sent_at": "발송일",
+        "status": "상태",
+        "notes": "메모",
+        "items": "항목",
+        "recipients": "수신자",
+        "no_items": "항목 없음.",
+        "no_recipients": "수신자 없음.",
+        "col_kind": "종류",
+        "col_name": "이름",
+        "col_version": "버전",
+        "col_email": "이메일",
+        "col_role": "역할",
+        "generated_by": "OpenConstructionERP에서 생성됨 - 파일 송부."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "생성일 {timestamp}",
+        "no_data": "(데이터 없음)",
+        "no_rows": "(행 없음)"
+      }
     }
   },
   "pdf_footer": {

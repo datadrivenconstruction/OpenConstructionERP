@@ -2054,6 +2054,153 @@
         "grand_total": "Загальна сума",
         "schedule_less_line3": "Відомість обсягів мінус рядок 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Пакет закриття",
+        "default_title": "Цифрова передача та пакет закриття",
+        "default_project": "Проєкт",
+        "project_type": "Тип проєкту",
+        "built": "Сформовано",
+        "banner_ready": "ГОТОВО - виконано {pct}% - усі обов'язкові позиції перевірено",
+        "banner_open": "Виконано {pct}% - незакритих обов'язкових позицій: {missing}",
+        "required_items": "Обов'язкових позицій",
+        "delivered": "Передано",
+        "checklist": "Контрольний список",
+        "col_item": "Позиція",
+        "col_status": "Статус",
+        "col_evidence": "Підтвердження",
+        "col_verified": "Перевірено",
+        "outstanding": "Незакриті обов'язкові позиції",
+        "name_punch": "Усунення зауважень",
+        "title_punch": "Підтвердження усунення зауважень",
+        "name_inspection": "Акти підсумкового приймання",
+        "title_inspection": "Акти підсумкового приймання",
+        "name_commissioning": "Акти пусконалагодження",
+        "title_commissioning": "Акти випробувань і пусконалагодження"
+      },
+      "labels": {
+        "status": {
+          "empty": "Порожньо",
+          "bound": "Прив'язано",
+          "verified": "Перевірено"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Оцінка варіантів",
+        "sheet_trade": "За видами робіт",
+        "title_appraisal": "Оцінка варіантів проєкту - {name}",
+        "file_prefix": "Оцінка варіантів проєкту",
+        "file_fallback": "оцінка",
+        "meta_matrix": "Валюта порівняння: {ccy}    Базовий варіант: {baseline}    Варіантів: {count}    Сформовано: {generated}",
+        "section_options": "Варіанти",
+        "h_no": "№",
+        "h_option": "Варіант",
+        "h_direct": "Прямі витрати",
+        "h_markups": "Надбавки",
+        "h_total": "Разом",
+        "h_delta": "Відхилення від бази",
+        "h_delta_pct": "Відхилення %",
+        "h_cost_m2": "Вартість за м2",
+        "h_gfa": "Загальна площа (м2)",
+        "h_duration": "Тривалість (дні)",
+        "h_finish": "Завершення",
+        "h_delta_days": "Відхилення в днях від бази",
+        "h_carbon": "Закладений вуглець A1-A5 (кгCO2e)",
+        "h_carbon_m2": "Вуглець на м2 (кгCO2e/м2)",
+        "h_elements": "Елементи",
+        "h_positions": "Позиції",
+        "h_validation": "Перевірка",
+        "h_note": "Примітка",
+        "role_baseline": "База",
+        "role_recommended": "Рекомендовано",
+        "role_linked": "Пов'язаний кошторис",
+        "no_options": "У цьому наборі ще немає варіантів.",
+        "section_recommendation": "Рекомендація",
+        "recommended_option": "Рекомендований варіант",
+        "none": "Немає",
+        "confidence": "Впевненість (0-1)",
+        "basis": "Підстава",
+        "fairness_heading": "Перевірка зіставності: {status}",
+        "h_severity": "Серйозність",
+        "h_check": "Перевірка",
+        "fairness_ok": "OK",
+        "fairness_none": "Зауважень щодо зіставності немає.",
+        "title_trade": "Вартість за видами робіт - {name}",
+        "meta_trade": "Валюта порівняння: {ccy}    Видів робіт: {count}    Сформовано: {generated}",
+        "section_trade": "Вартість за видами робіт (колонка на варіант)",
+        "h_trade": "Вид робіт",
+        "h_classification": "Класифікація",
+        "h_base_qty": "Базовий обсяг",
+        "h_base_unit": "Базова одиниця",
+        "total": "РАЗОМ",
+        "no_trade_rows": "Жоден варіант ще не має оцінених позицій.",
+        "unclassified": "Не класифіковано",
+        "reason.lowestCostPerM2": "Найнижча вартість за м2 серед оцінених варіантів.",
+        "reason.lowestTotal": "Найнижча підсумкова сума серед оцінених варіантів.",
+        "reason.onlyOption": "Єдиний оцінений варіант у наборі.",
+        "reason.none": "Жоден варіант не вдалося оцінити, тому рекомендації поки немає.",
+        "fairness.singleOption": "У наборі лише один варіант, порівнювати нема з чим.",
+        "fairness.noBaseline": "Базовий варіант не вибрано, тому відхилення не показано.",
+        "fairness.unpricedOptions": "Варіантів без оцінки: {count}; вони вважаються нульовими.",
+        "fairness.mixedCurrencyOption": "Варіантів зі змішаними валютами у власному кошторисі: {count}; кожну суму переведено у валюту порівняння перед підсумовуванням, без змішування.",
+        "fairness.comparisonCurrencyUnavailable": "Запитану валюту порівняння {requested} застосувати не вдалося; суми показано в {used}.",
+        "fairness.missingGfa": "Принаймні в одного оціненого варіанта немає загальної площі, тому його вартість за м2 не показова.",
+        "fairness.mixedGfa": "Варіанти мають різну загальну площу, тому вартість за м2 читайте обережно.",
+        "fairness.validationPending": "Жоден варіант ще не перевірено.",
+        "fairness.partialProgramme": "Графік прив'язано у {answered} із {total} варіантів, тому стовпець тривалості не ранжує весь набір.",
+        "fairness.partialCarbon": "Вуглецевий розрахунок прив'язано у {answered} із {total} варіантів, тому стовпець вуглецю не ранжує весь набір."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Попередження",
+          "error": "Потребує уваги",
+          "pending": "Очікує"
+        },
+        "severity": {
+          "error": "Помилка",
+          "warning": "Попередження",
+          "info": "Інформація"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Вид робіт",
+          "none": "Не класифіковано"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Передача {number}",
+        "heading": "СУПРОВІДНИЙ ЛИСТ ПЕРЕДАЧІ",
+        "number": "Номер",
+        "subject": "Тема",
+        "reason": "Підстава",
+        "sent_at": "Надіслано",
+        "status": "Статус",
+        "notes": "Примітки",
+        "items": "Позиції",
+        "recipients": "Одержувачі",
+        "no_items": "Позицій немає.",
+        "no_recipients": "Одержувачів немає.",
+        "col_kind": "Вид",
+        "col_name": "Назва",
+        "col_version": "Версія",
+        "col_email": "Ел. пошта",
+        "col_role": "Роль",
+        "generated_by": "Сформовано в OpenConstructionERP - Передача файлів."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Сформовано {timestamp}",
+        "no_data": "(немає даних)",
+        "no_rows": "(немає рядків)"
+      }
     }
   },
   "pdf_footer": {

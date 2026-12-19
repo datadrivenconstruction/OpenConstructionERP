@@ -2054,6 +2054,153 @@
         "grand_total": "Total keseluruhan",
         "schedule_less_line3": "Daftar kuantitas dikurangi baris 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Paket serah terima",
+        "default_title": "Serah terima digital dan paket serah terima",
+        "default_project": "Proyek",
+        "project_type": "Jenis proyek",
+        "built": "Dibuat",
+        "banner_ready": "SIAP - {pct}% selesai - semua butir wajib telah diverifikasi",
+        "banner_open": "{pct}% selesai - {missing} butir wajib masih terbuka",
+        "required_items": "Butir wajib",
+        "delivered": "Diserahkan",
+        "checklist": "Daftar periksa",
+        "col_item": "Butir",
+        "col_status": "Status",
+        "col_evidence": "Bukti",
+        "col_verified": "Terverifikasi",
+        "outstanding": "Butir wajib yang masih terbuka",
+        "name_punch": "Penyelesaian cacat pekerjaan",
+        "title_punch": "Bukti penyelesaian cacat pekerjaan",
+        "name_inspection": "Sertifikat inspeksi akhir",
+        "title_inspection": "Sertifikat inspeksi akhir",
+        "name_commissioning": "Sertifikat commissioning",
+        "title_commissioning": "Sertifikat pengujian dan commissioning"
+      },
+      "labels": {
+        "status": {
+          "empty": "Kosong",
+          "bound": "Terkait",
+          "verified": "Terverifikasi"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Penilaian opsi",
+        "sheet_trade": "Per bidang kerja",
+        "title_appraisal": "Penilaian opsi desain - {name}",
+        "file_prefix": "Penilaian opsi desain",
+        "file_fallback": "penilaian",
+        "meta_matrix": "Mata uang pembanding: {ccy}    Dasar: {baseline}    Opsi: {count}    Dibuat: {generated}",
+        "section_options": "Opsi",
+        "h_no": "No.",
+        "h_option": "Opsi",
+        "h_direct": "Biaya langsung",
+        "h_markups": "Tambahan",
+        "h_total": "Total keseluruhan",
+        "h_delta": "Selisih terhadap dasar",
+        "h_delta_pct": "Selisih %",
+        "h_cost_m2": "Biaya per m2",
+        "h_gfa": "Luas lantai bruto (m2)",
+        "h_duration": "Durasi (hari)",
+        "h_finish": "Selesai",
+        "h_delta_days": "Selisih hari terhadap dasar",
+        "h_carbon": "Karbon terkandung A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Karbon per m2 (kgCO2e/m2)",
+        "h_elements": "Elemen",
+        "h_positions": "Pos",
+        "h_validation": "Validasi",
+        "h_note": "Catatan",
+        "role_baseline": "Dasar",
+        "role_recommended": "Direkomendasikan",
+        "role_linked": "Estimasi terkait",
+        "no_options": "Belum ada opsi dalam set ini.",
+        "section_recommendation": "Rekomendasi",
+        "recommended_option": "Opsi yang direkomendasikan",
+        "none": "Tidak ada",
+        "confidence": "Tingkat keyakinan (0-1)",
+        "basis": "Dasar pertimbangan",
+        "fairness_heading": "Pemeriksaan kewajaran: {status}",
+        "h_severity": "Tingkat keparahan",
+        "h_check": "Pemeriksaan",
+        "fairness_ok": "OK",
+        "fairness_none": "Tidak ada keberatan terkait kewajaran.",
+        "title_trade": "Biaya per bidang kerja - {name}",
+        "meta_trade": "Mata uang pembanding: {ccy}    Bidang kerja: {count}    Dibuat: {generated}",
+        "section_trade": "Biaya per bidang kerja (satu kolom per opsi)",
+        "h_trade": "Bidang kerja",
+        "h_classification": "Klasifikasi",
+        "h_base_qty": "Kuantitas dasar",
+        "h_base_unit": "Satuan dasar",
+        "total": "TOTAL",
+        "no_trade_rows": "Belum ada pos yang diberi harga di opsi mana pun.",
+        "unclassified": "Belum diklasifikasikan",
+        "reason.lowestCostPerM2": "Biaya per m2 terendah di antara opsi yang diberi harga.",
+        "reason.lowestTotal": "Total keseluruhan terendah di antara opsi yang diberi harga.",
+        "reason.onlyOption": "Satu-satunya opsi yang diberi harga dalam set.",
+        "reason.none": "Tidak ada opsi yang dapat diberi harga, sehingga belum ada yang direkomendasikan.",
+        "fairness.singleOption": "Hanya ada satu opsi dalam set, jadi tidak ada pembanding.",
+        "fairness.noBaseline": "Opsi dasar belum dipilih, sehingga selisih tidak ditampilkan.",
+        "fairness.unpricedOptions": "{count} opsi belum diberi harga dan dihitung nol.",
+        "fairness.mixedCurrencyOption": "{count} opsi mencampur mata uang dalam anggarannya sendiri; setiap total dikonversi ke mata uang pembanding sebelum dijumlahkan, tidak pernah dicampur.",
+        "fairness.comparisonCurrencyUnavailable": "Mata uang pembanding yang diminta {requested} tidak dapat diterapkan; angka ditampilkan dalam {used}.",
+        "fairness.missingGfa": "Setidaknya satu opsi yang diberi harga tidak memiliki luas lantai bruto, sehingga biaya per m2-nya tidak bermakna.",
+        "fairness.mixedGfa": "Opsi memakai luas lantai bruto yang berbeda, jadi baca biaya per m2 dengan hati-hati.",
+        "fairness.validationPending": "Belum ada opsi yang divalidasi.",
+        "fairness.partialProgramme": "{answered} dari {total} opsi menautkan jadwal, sehingga kolom durasi tidak mengurutkan seluruh set.",
+        "fairness.partialCarbon": "{answered} dari {total} opsi menautkan inventaris karbon, sehingga kolom karbon tidak mengurutkan seluruh set."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Peringatan",
+          "error": "Perlu perhatian",
+          "pending": "Menunggu"
+        },
+        "severity": {
+          "error": "Kesalahan",
+          "warning": "Peringatan",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Bidang kerja",
+          "none": "Belum diklasifikasikan"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Transmital {number}",
+        "heading": "LEMBAR PENGANTAR TRANSMITAL",
+        "number": "Nomor",
+        "subject": "Perihal",
+        "reason": "Alasan",
+        "sent_at": "Dikirim pada",
+        "status": "Status",
+        "notes": "Catatan",
+        "items": "Butir",
+        "recipients": "Penerima",
+        "no_items": "Tidak ada butir.",
+        "no_recipients": "Tidak ada penerima.",
+        "col_kind": "Jenis",
+        "col_name": "Nama",
+        "col_version": "Versi",
+        "col_email": "Email",
+        "col_role": "Peran",
+        "generated_by": "Dibuat oleh OpenConstructionERP - Transmital Berkas."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Dibuat {timestamp}",
+        "no_data": "(tidak ada data)",
+        "no_rows": "(tidak ada baris)"
+      }
     }
   },
   "pdf_footer": {

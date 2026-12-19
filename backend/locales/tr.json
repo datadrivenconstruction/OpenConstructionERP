@@ -2033,6 +2033,153 @@
         "grand_total": "Genel toplam",
         "schedule_less_line3": "Birim fiyat listesi eksi satır 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Kapanış paketi",
+        "default_title": "Dijital teslim ve kapanış paketi",
+        "default_project": "Proje",
+        "project_type": "Proje türü",
+        "built": "Oluşturuldu",
+        "banner_ready": "HAZIR - %{pct} tamamlandı - gerekli tüm kalemler doğrulandı",
+        "banner_open": "%{pct} tamamlandı - {missing} gerekli kalem açık",
+        "required_items": "Gerekli kalemler",
+        "delivered": "Teslim edilen",
+        "checklist": "Kontrol listesi",
+        "col_item": "Kalem",
+        "col_status": "Durum",
+        "col_evidence": "Kanıt",
+        "col_verified": "Doğrulandı",
+        "outstanding": "Açık gerekli kalemler",
+        "name_punch": "Eksik/kusur giderme",
+        "title_punch": "Eksik/kusur giderme kanıtı",
+        "name_inspection": "Nihai muayene belgeleri",
+        "title_inspection": "Nihai muayene belgeleri",
+        "name_commissioning": "Devreye alma belgeleri",
+        "title_commissioning": "Test ve devreye alma belgeleri"
+      },
+      "labels": {
+        "status": {
+          "empty": "Boş",
+          "bound": "Bağlı",
+          "verified": "Doğrulandı"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Seçenek değerlendirmesi",
+        "sheet_trade": "Mesleğe göre",
+        "title_appraisal": "Tasarım seçeneği değerlendirmesi - {name}",
+        "file_prefix": "Tasarım seçeneği değerlendirmesi",
+        "file_fallback": "degerlendirme",
+        "meta_matrix": "Karşılaştırma para birimi: {ccy}    Temel: {baseline}    Seçenekler: {count}    Oluşturuldu: {generated}",
+        "section_options": "Seçenekler",
+        "h_no": "No",
+        "h_option": "Seçenek",
+        "h_direct": "Doğrudan maliyet",
+        "h_markups": "Ek oranlar",
+        "h_total": "Genel toplam",
+        "h_delta": "Temele göre fark",
+        "h_delta_pct": "Fark %",
+        "h_cost_m2": "m2 başına maliyet",
+        "h_gfa": "Brüt alan (m2)",
+        "h_duration": "Süre (gün)",
+        "h_finish": "Bitiş",
+        "h_delta_days": "Temele göre gün farkı",
+        "h_carbon": "Gömülü karbon A1-A5 (kgCO2e)",
+        "h_carbon_m2": "m2 başına karbon (kgCO2e/m2)",
+        "h_elements": "Elemanlar",
+        "h_positions": "Pozlar",
+        "h_validation": "Doğrulama",
+        "h_note": "Not",
+        "role_baseline": "Temel",
+        "role_recommended": "Önerilen",
+        "role_linked": "Bağlı keşif",
+        "no_options": "Bu sette henüz seçenek yok.",
+        "section_recommendation": "Öneri",
+        "recommended_option": "Önerilen seçenek",
+        "none": "Yok",
+        "confidence": "Güven (0-1)",
+        "basis": "Gerekçe",
+        "fairness_heading": "Adillik kontrolü: {status}",
+        "h_severity": "Önem",
+        "h_check": "Kontrol",
+        "fairness_ok": "OK",
+        "fairness_none": "Adillikle ilgili bir sorun bildirilmedi.",
+        "title_trade": "Mesleğe göre maliyet - {name}",
+        "meta_trade": "Karşılaştırma para birimi: {ccy}    Meslekler: {count}    Oluşturuldu: {generated}",
+        "section_trade": "Mesleğe göre maliyet (seçenek başına bir sütun)",
+        "h_trade": "Meslek",
+        "h_classification": "Sınıflandırma",
+        "h_base_qty": "Temel miktar",
+        "h_base_unit": "Temel birim",
+        "total": "TOPLAM",
+        "no_trade_rows": "Hiçbir seçenekte henüz fiyatlandırılmış poz yok.",
+        "unclassified": "Sınıflandırılmamış",
+        "reason.lowestCostPerM2": "Fiyatlandırılan seçenekler arasında en düşük m2 maliyeti.",
+        "reason.lowestTotal": "Fiyatlandırılan seçenekler arasında en düşük genel toplam.",
+        "reason.onlyOption": "Sette fiyatlandırılan tek seçenek.",
+        "reason.none": "Hiçbir seçenek fiyatlandırılamadı, bu yüzden henüz öneri yok.",
+        "fairness.singleOption": "Sette yalnızca bir seçenek var, karşılaştıracak bir şey yok.",
+        "fairness.noBaseline": "Temel seçenek seçilmedi, bu yüzden farklar gösterilmiyor.",
+        "fairness.unpricedOptions": "{count} seçenek henüz fiyatlandırılmadı ve sıfır sayılıyor.",
+        "fairness.mixedCurrencyOption": "{count} seçenek kendi metrajında para birimlerini karıştırıyor; her toplam toplanmadan önce karşılaştırma para birimine çevrildi, hiç karıştırılmadı.",
+        "fairness.comparisonCurrencyUnavailable": "İstenen karşılaştırma para birimi {requested} uygulanamadı; tutarlar {used} cinsinden gösteriliyor.",
+        "fairness.missingGfa": "Fiyatlandırılan en az bir seçeneğin brüt alanı yok, bu yüzden m2 maliyeti anlamlı değil.",
+        "fairness.mixedGfa": "Seçenekler farklı brüt alanlar kullanıyor, m2 maliyetini dikkatle okuyun.",
+        "fairness.validationPending": "Henüz hiçbir seçenek doğrulanmadı.",
+        "fairness.partialProgramme": "{total} seçeneğin {answered} tanesi bir program bağlıyor, bu yüzden süre sütunu tüm seti sıralamaz.",
+        "fairness.partialCarbon": "{total} seçeneğin {answered} tanesi bir karbon envanteri bağlıyor, bu yüzden karbon sütunu tüm seti sıralamaz."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Uyarılar",
+          "error": "Dikkat gerekli",
+          "pending": "Beklemede"
+        },
+        "severity": {
+          "error": "Hata",
+          "warning": "Uyarı",
+          "info": "Bilgi"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Meslek",
+          "none": "Sınıflandırılmamış"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Gönderim {number}",
+        "heading": "GÖNDERİM KAPAK SAYFASI",
+        "number": "Numara",
+        "subject": "Konu",
+        "reason": "Neden",
+        "sent_at": "Gönderim tarihi",
+        "status": "Durum",
+        "notes": "Notlar",
+        "items": "Kalemler",
+        "recipients": "Alıcılar",
+        "no_items": "Kalem yok.",
+        "no_recipients": "Alıcı yok.",
+        "col_kind": "Tür",
+        "col_name": "Ad",
+        "col_version": "Sürüm",
+        "col_email": "E-posta",
+        "col_role": "Rol",
+        "generated_by": "OpenConstructionERP ile oluşturuldu - Dosya Gönderimleri."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Oluşturuldu {timestamp}",
+        "no_data": "(veri yok)",
+        "no_rows": "(satır yok)"
+      }
     }
   },
   "pdf_footer": {

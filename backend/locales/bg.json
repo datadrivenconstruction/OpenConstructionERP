@@ -2054,6 +2054,153 @@
         "grand_total": "Общо",
         "schedule_less_line3": "Количествена сметка минус ред 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Пакет за предаване",
+        "default_title": "Дигитално предаване и пакет за предаване",
+        "default_project": "Проект",
+        "project_type": "Тип проект",
+        "built": "Генерирано",
+        "banner_ready": "ГОТОВО - завършено {pct}% - всички задължителни позиции са проверени",
+        "banner_open": "Завършено {pct}% - неизпълнени задължителни позиции: {missing}",
+        "required_items": "Задължителни позиции",
+        "delivered": "Предадени",
+        "checklist": "Контролен списък",
+        "col_item": "Позиция",
+        "col_status": "Статус",
+        "col_evidence": "Доказателство",
+        "col_verified": "Проверено",
+        "outstanding": "Неизпълнени задължителни позиции",
+        "name_punch": "Отстраняване на забележки",
+        "title_punch": "Доказателство за отстраняване на забележки",
+        "name_inspection": "Протоколи за окончателен преглед",
+        "title_inspection": "Протоколи за окончателен преглед",
+        "name_commissioning": "Протоколи за въвеждане в експлоатация",
+        "title_commissioning": "Протоколи за изпитвания и въвеждане в експлоатация"
+      },
+      "labels": {
+        "status": {
+          "empty": "Празно",
+          "bound": "Свързано",
+          "verified": "Проверено"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Оценка на варианти",
+        "sheet_trade": "По специалности",
+        "title_appraisal": "Оценка на проектни варианти - {name}",
+        "file_prefix": "Оценка на проектни варианти",
+        "file_fallback": "otsenka",
+        "meta_matrix": "Валута за сравнение: {ccy}    База: {baseline}    Варианти: {count}    Генерирано: {generated}",
+        "section_options": "Варианти",
+        "h_no": "№",
+        "h_option": "Вариант",
+        "h_direct": "Преки разходи",
+        "h_markups": "Надбавки",
+        "h_total": "Общо",
+        "h_delta": "Отклонение от базата",
+        "h_delta_pct": "Отклонение %",
+        "h_cost_m2": "Цена на м2",
+        "h_gfa": "Разгъната площ (м2)",
+        "h_duration": "Продължителност (дни)",
+        "h_finish": "Край",
+        "h_delta_days": "Отклонение в дни от базата",
+        "h_carbon": "Влагащ се въглерод A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Въглерод на м2 (kgCO2e/м2)",
+        "h_elements": "Елементи",
+        "h_positions": "Позиции",
+        "h_validation": "Валидиране",
+        "h_note": "Бележка",
+        "role_baseline": "База",
+        "role_recommended": "Препоръчан",
+        "role_linked": "Свързана количествена сметка",
+        "no_options": "В този набор още няма варианти.",
+        "section_recommendation": "Препоръка",
+        "recommended_option": "Препоръчан вариант",
+        "none": "Няма",
+        "confidence": "Достоверност (0-1)",
+        "basis": "Обосновка",
+        "fairness_heading": "Проверка за съпоставимост: {status}",
+        "h_severity": "Тежест",
+        "h_check": "Проверка",
+        "fairness_ok": "OK",
+        "fairness_none": "Не са повдигнати възражения за съпоставимост.",
+        "title_trade": "Разходи по специалности - {name}",
+        "meta_trade": "Валута за сравнение: {ccy}    Специалности: {count}    Генерирано: {generated}",
+        "section_trade": "Разходи по специалности (една колона на вариант)",
+        "h_trade": "Специалност",
+        "h_classification": "Класификация",
+        "h_base_qty": "Базово количество",
+        "h_base_unit": "Базова единица",
+        "total": "ОБЩО",
+        "no_trade_rows": "В нито един вариант още няма остойностени позиции.",
+        "unclassified": "Некласифицирано",
+        "reason.lowestCostPerM2": "Най-ниска цена на м2 сред остойностените варианти.",
+        "reason.lowestTotal": "Най-ниска обща сума сред остойностените варианти.",
+        "reason.onlyOption": "Единственият остойностен вариант в набора.",
+        "reason.none": "Нито един вариант не можа да бъде остойностен, затова още няма препоръка.",
+        "fairness.singleOption": "В набора има само един вариант, няма с какво да се сравнява.",
+        "fairness.noBaseline": "Не е избран базов вариант, затова отклоненията не се показват.",
+        "fairness.unpricedOptions": "{count} вариант(а) още не са остойностени и се броят за нула.",
+        "fairness.mixedCurrencyOption": "{count} вариант(а) смесват валути в собствената си сметка; всяка сума е преобразувана във валутата за сравнение преди сумирането, никога смесена.",
+        "fairness.comparisonCurrencyUnavailable": "Заявената валута за сравнение {requested} не можа да бъде приложена; сумите са показани в {used}.",
+        "fairness.missingGfa": "Поне един остойностен вариант няма разгъната площ, затова цената му на м2 не е показателна.",
+        "fairness.mixedGfa": "Вариантите използват различни разгънати площи, затова четете цената на м2 внимателно.",
+        "fairness.validationPending": "Нито един вариант още не е валидиран.",
+        "fairness.partialProgramme": "{answered} от {total} варианта свързват график, затова колоната за продължителност не подрежда целия набор.",
+        "fairness.partialCarbon": "{answered} от {total} варианта свързват въглеродна опис, затова колоната за въглерод не подрежда целия набор."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Предупреждения",
+          "error": "Изисква внимание",
+          "pending": "Чакащо"
+        },
+        "severity": {
+          "error": "Грешка",
+          "warning": "Предупреждение",
+          "info": "Инфо"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Специалност",
+          "none": "Некласифицирано"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Предаване {number}",
+        "heading": "ПРИДРУЖИТЕЛЕН ЛИСТ НА ПРЕДАВАНЕТО",
+        "number": "Номер",
+        "subject": "Тема",
+        "reason": "Причина",
+        "sent_at": "Изпратено на",
+        "status": "Статус",
+        "notes": "Бележки",
+        "items": "Позиции",
+        "recipients": "Получатели",
+        "no_items": "Няма позиции.",
+        "no_recipients": "Няма получатели.",
+        "col_kind": "Вид",
+        "col_name": "Име",
+        "col_version": "Версия",
+        "col_email": "Имейл",
+        "col_role": "Роля",
+        "generated_by": "Генерирано от OpenConstructionERP - Предаване на файлове."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Генерирано {timestamp}",
+        "no_data": "(няма данни)",
+        "no_rows": "(няма редове)"
+      }
     }
   },
   "pdf_footer": {

@@ -2054,6 +2054,153 @@
         "grand_total": "Celkem",
         "schedule_less_line3": "Soupis prací minus řádek 3"
       }
+    },
+    "closeout": {
+      "strings": {
+        "doc_title": "Předávací balíček",
+        "default_title": "Digitální předání a předávací balíček",
+        "default_project": "Projekt",
+        "project_type": "Typ projektu",
+        "built": "Vytvořeno",
+        "banner_ready": "HOTOVO - dokončeno {pct} % - všechny požadované položky ověřeny",
+        "banner_open": "Dokončeno {pct} % - nesplněných požadovaných položek: {missing}",
+        "required_items": "Požadované položky",
+        "delivered": "Předáno",
+        "checklist": "Kontrolní seznam",
+        "col_item": "Položka",
+        "col_status": "Stav",
+        "col_evidence": "Doklad",
+        "col_verified": "Ověřeno",
+        "outstanding": "Nesplněné požadované položky",
+        "name_punch": "Odstranění vad",
+        "title_punch": "Doklad o odstranění vad",
+        "name_inspection": "Certifikáty závěrečné kontroly",
+        "title_inspection": "Certifikáty závěrečné kontroly",
+        "name_commissioning": "Certifikáty o uvedení do provozu",
+        "title_commissioning": "Certifikáty zkoušek a uvedení do provozu"
+      },
+      "labels": {
+        "status": {
+          "empty": "Prázdné",
+          "bound": "Přiřazeno",
+          "verified": "Ověřeno"
+        }
+      }
+    },
+    "design_options": {
+      "strings": {
+        "sheet_appraisal": "Hodnocení variant",
+        "sheet_trade": "Podle profesí",
+        "title_appraisal": "Hodnocení návrhových variant - {name}",
+        "file_prefix": "Hodnocení návrhových variant",
+        "file_fallback": "hodnoceni",
+        "meta_matrix": "Měna porovnání: {ccy}    Základ: {baseline}    Varianty: {count}    Vytvořeno: {generated}",
+        "section_options": "Varianty",
+        "h_no": "Č.",
+        "h_option": "Varianta",
+        "h_direct": "Přímé náklady",
+        "h_markups": "Přirážky",
+        "h_total": "Celkem",
+        "h_delta": "Rozdíl oproti základu",
+        "h_delta_pct": "Rozdíl %",
+        "h_cost_m2": "Náklady na m2",
+        "h_gfa": "Hrubá podlahová plocha (m2)",
+        "h_duration": "Doba trvání (dny)",
+        "h_finish": "Dokončení",
+        "h_delta_days": "Rozdíl ve dnech oproti základu",
+        "h_carbon": "Vázaný uhlík A1-A5 (kgCO2e)",
+        "h_carbon_m2": "Uhlík na m2 (kgCO2e/m2)",
+        "h_elements": "Prvky",
+        "h_positions": "Pozice",
+        "h_validation": "Validace",
+        "h_note": "Poznámka",
+        "role_baseline": "Základ",
+        "role_recommended": "Doporučeno",
+        "role_linked": "Propojený rozpočet",
+        "no_options": "V této sadě zatím nejsou žádné varianty.",
+        "section_recommendation": "Doporučení",
+        "recommended_option": "Doporučená varianta",
+        "none": "Žádná",
+        "confidence": "Spolehlivost (0-1)",
+        "basis": "Zdůvodnění",
+        "fairness_heading": "Kontrola férovosti: {status}",
+        "h_severity": "Závažnost",
+        "h_check": "Kontrola",
+        "fairness_ok": "OK",
+        "fairness_none": "Nebyly vzneseny žádné výhrady k férovosti.",
+        "title_trade": "Náklady podle profesí - {name}",
+        "meta_trade": "Měna porovnání: {ccy}    Profese: {count}    Vytvořeno: {generated}",
+        "section_trade": "Náklady podle profesí (jeden sloupec na variantu)",
+        "h_trade": "Profese",
+        "h_classification": "Klasifikace",
+        "h_base_qty": "Základní množství",
+        "h_base_unit": "Základní jednotka",
+        "total": "CELKEM",
+        "no_trade_rows": "Žádná varianta zatím nemá oceněné pozice.",
+        "unclassified": "Nezařazeno",
+        "reason.lowestCostPerM2": "Nejnižší náklady na m2 mezi oceněnými variantami.",
+        "reason.lowestTotal": "Nejnižší celková částka mezi oceněnými variantami.",
+        "reason.onlyOption": "Jediná oceněná varianta v sadě.",
+        "reason.none": "Žádnou variantu se nepodařilo ocenit, proto zatím nic nedoporučujeme.",
+        "fairness.singleOption": "V sadě je jen jedna varianta, nemá se s čím porovnávat.",
+        "fairness.noBaseline": "Nebyla vybrána základní varianta, proto se rozdíly nezobrazují.",
+        "fairness.unpricedOptions": "Počet neoceněných variant: {count}; počítají se jako nula.",
+        "fairness.mixedCurrencyOption": "Počet variant s více měnami ve vlastním rozpočtu: {count}; každá částka byla před sečtením převedena na měnu porovnání, nikdy nebyla míchána.",
+        "fairness.comparisonCurrencyUnavailable": "Požadovanou měnu porovnání {requested} nebylo možné použít; částky jsou zobrazeny v {used}.",
+        "fairness.missingGfa": "Alespoň jedna oceněná varianta nemá hrubou podlahovou plochu, proto její náklady na m2 nejsou smysluplné.",
+        "fairness.mixedGfa": "Varianty používají různé hrubé podlahové plochy, proto náklady na m2 čtěte opatrně.",
+        "fairness.validationPending": "Žádná varianta zatím nebyla ověřena.",
+        "fairness.partialProgramme": "Harmonogram má připojen {answered} z {total} variant, proto sloupec doby trvání neřadí celou sadu.",
+        "fairness.partialCarbon": "Bilanci uhlíku má připojenu {answered} z {total} variant, proto sloupec uhlíku neřadí celou sadu."
+      },
+      "labels": {
+        "status": {
+          "ok": "OK",
+          "warnings": "Upozornění",
+          "error": "Vyžaduje pozornost",
+          "pending": "Čeká"
+        },
+        "severity": {
+          "error": "Chyba",
+          "warning": "Upozornění",
+          "info": "Info"
+        },
+        "classification": {
+          "din276": "DIN 276",
+          "masterformat": "MasterFormat",
+          "trade": "Profese",
+          "none": "Nezařazeno"
+        }
+      }
+    },
+    "file_transmittal_cover": {
+      "strings": {
+        "title": "Předání {number}",
+        "heading": "TITULNÍ LIST PŘEDÁNÍ",
+        "number": "Číslo",
+        "subject": "Předmět",
+        "reason": "Důvod",
+        "sent_at": "Odesláno",
+        "status": "Stav",
+        "notes": "Poznámky",
+        "items": "Položky",
+        "recipients": "Příjemci",
+        "no_items": "Žádné položky.",
+        "no_recipients": "Žádní příjemci.",
+        "col_kind": "Druh",
+        "col_name": "Název",
+        "col_version": "Verze",
+        "col_email": "E-mail",
+        "col_role": "Role",
+        "generated_by": "Vytvořeno v OpenConstructionERP - Předávání souborů."
+      }
+    },
+    "bi_report": {
+      "strings": {
+        "generated": "Vytvořeno {timestamp}",
+        "no_data": "(žádná data)",
+        "no_rows": "(žádné řádky)"
+      }
     }
   },
   "pdf_footer": {
