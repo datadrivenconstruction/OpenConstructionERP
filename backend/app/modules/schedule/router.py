@@ -1843,8 +1843,13 @@ async def import_xer(
     from app.modules.schedule.service import end_from_working_days
     from app.modules.schedule.xer_encoding import decode_xer
     from app.modules.schedule.xer_plan import (
+        LAG_24_HOUR,
+        LAG_ELAPSED,
+        LAG_FORMAT_KEY,
         hours_per_day,
         hours_to_days,
+        lag_hours_per_day,
+        lag_rule,
         plan_rows,
         select_project,
         task_assignments,
@@ -2083,6 +2088,9 @@ async def import_xer(
         "PR_SF": "SF",
     }
 
+    # lag_hr_cnt is counted on the calendar the project names (predecessor by default).
+    lag_basis = lag_rule(project_row)
+    project_hpd = hours_per_day(tables, project_row.get("clndr_id"))
     for pred_row in preds:
         pred_task_id = pred_row.get("pred_task_id", "")
         succ_task_id = pred_row.get("task_id", "")
@@ -2099,8 +2107,11 @@ async def import_xer(
         rel_type_xer = pred_row.get("pred_type", "PR_FS")
         rel_type = pred_type_map.get(rel_type_xer, "FS")
 
+        lag_hpd = lag_hours_per_day(
+            lag_basis, task_hpd.get(pred_task_id, 8.0), task_hpd.get(succ_task_id, 8.0), project_hpd
+        )
         try:
-            lag = hours_to_days(float(pred_row.get("lag_hr_cnt", "0")), task_hpd.get(pred_task_id, 8.0))
+            lag = hours_to_days(float(pred_row.get("lag_hr_cnt", "0")), lag_hpd)
         except (ValueError, TypeError):
             lag = 0
 
@@ -2110,6 +2121,7 @@ async def import_xer(
             successor_id=succ_uuid,
             relationship_type=rel_type,
             lag_days=lag,
+            metadata_={LAG_FORMAT_KEY: LAG_ELAPSED} if lag_basis == LAG_24_HOUR and lag else {},
         )
         session.add(rel)
         relationships_imported += 1
@@ -2475,6 +2487,7 @@ async def export_schedule_msp_xml(
         task_extras,
         tree_order,
     )
+    from app.modules.schedule.xer_plan import is_elapsed_lag
 
     await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
     schedule = await service.get_schedule(schedule_id)
@@ -2520,7 +2533,7 @@ async def export_schedule_msp_xml(
     preds_by_uid: dict[int, list[MspdiPredecessor]] = {}
     seen: set[tuple[int, int, str]] = set()
 
-    def _add_link(succ_uid: int, pred_uid: int, rel_type: str, lag_days: int) -> None:
+    def _add_link(succ_uid: int, pred_uid: int, rel_type: str, lag_days: int, elapsed: bool = False) -> None:
         key = (succ_uid, pred_uid, rel_type)
         if pred_uid == succ_uid or key in seen:
             return
@@ -2530,6 +2543,7 @@ async def export_schedule_msp_xml(
                 predecessor_uid=pred_uid,
                 relationship_type=rel_type,
                 lag_days=lag_days,
+                lag_elapsed=elapsed,
             )
         )
 
@@ -2540,7 +2554,7 @@ async def export_schedule_msp_xml(
         pred = uid_by_act.get(str(rel.predecessor_id))
         if succ is None or pred is None:
             continue
-        _add_link(succ, pred, rel.relationship_type or "FS", rel.lag_days or 0)
+        _add_link(succ, pred, rel.relationship_type or "FS", rel.lag_days or 0, is_elapsed_lag(rel.metadata_))
 
     for act in activities:
         succ = uid_by_act.get(str(act.id))
