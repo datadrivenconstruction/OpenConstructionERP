@@ -5691,7 +5691,8 @@
         "reporting",
         "rfi",
         "submittals",
-        "teams"
+        "teams",
+        "users"
       ]
     },
     {
@@ -365589,10 +365590,10 @@
     },
     {
       "name": "ai-agents",
-      "ts_files": 28,
+      "ts_files": 29,
       "css_files": 0,
-      "test_files": 6,
-      "total_files": 28
+      "test_files": 7,
+      "total_files": 29
     },
     {
       "name": "ai-estimator",
@@ -367448,7 +367449,8 @@
       "reporting",
       "rfi",
       "submittals",
-      "teams"
+      "teams",
+      "users"
     ],
     "ai_estimator": [
       "ai",
