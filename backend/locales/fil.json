@@ -204,7 +204,8 @@
       "cat_other": "Iba pa at hindi nailaan",
       "col_category": "Kategorya ng gastos",
       "empty": "Walang may presyong aytem sa mga estimate na ito."
-    }
+    },
+    "markup_negative_percentage": "Pinapayagan lang ang negatibong porsiyento sa linya ng pagsasaayos ng bid (bid na mas mababa sa listahan ng presyo)."
   },
   "costs": {
     "title": "Database ng Gastos",

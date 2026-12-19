@@ -204,7 +204,8 @@
       "cat_other": "Overig en niet toegewezen",
       "col_category": "Kostencategorie",
       "empty": "Geen geprijsde posten in deze ramingen."
-    }
+    },
+    "markup_negative_percentage": "Een negatief percentage is alleen toegestaan op een regel voor inschrijvingsaanpassing (een bod onder de prijslijst)."
   },
   "costs": {
     "title": "Prijsdatabase",

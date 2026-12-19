@@ -204,7 +204,8 @@
       "cat_other": "Övrigt och ofördelat",
       "col_category": "Kostnadskategori",
       "empty": "Inga prissatta poster i dessa kalkyler."
-    }
+    },
+    "markup_negative_percentage": "En negativ procentsats är bara tillåten på en rad för anbudsjustering (ett anbud under prislistan)."
   },
   "costs": {
     "title": "Prisdatabas",

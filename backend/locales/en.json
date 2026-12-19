@@ -204,7 +204,8 @@
       "cat_other": "Other and unallocated",
       "col_category": "Cost category",
       "empty": "No priced positions in these estimates."
-    }
+    },
+    "markup_negative_percentage": "A negative percentage is allowed only on a tender adjustment line (a bid below the schedule of rates)."
   },
   "costs": {
     "title": "Cost Database",

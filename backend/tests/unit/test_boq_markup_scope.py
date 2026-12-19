@@ -409,3 +409,39 @@ def test_effective_stack_is_the_bill_wide_stack_when_nothing_is_scoped() -> None
     bill_wide = [_mk("A", sort_order=1), _mk("B", sort_order=2)]
 
     assert _effective_stack(bill_wide, {}, ()) == bill_wide
+
+
+def test_a_fixed_line_is_charged_once_however_many_buckets_it_applies_in() -> None:
+    """A lump sum is not a share of a base, so a scoped bill must not charge it per bucket.
+
+    It is spread over the buckets in proportion to their direct cost, so a
+    cumulative line after it still compounds on the same money as before.
+    """
+    section = _pos("0", is_section=True)
+    leaf = _pos("400", parent_id=section.id)
+    other = _pos("600")
+    site_fee = _mk("Site fee", markup_type="fixed", fixed_amount="500", sort_order=1)
+    profit = _mk("Profit", percentage="10", apply_to="cumulative", sort_order=3, category="profit")
+    extra = _mk("Scaffold levy", percentage="5", sort_order=2, scope_position_id=section.id, category="other")
+
+    amounts = _amounts(
+        _calculate_markup_amounts_scoped(Decimal("1000"), [site_fee, profit, extra], [section, leaf, other])
+    )
+
+    assert amounts["Site fee"] == Decimal("500")
+    assert amounts["Scaffold levy"] == Decimal("20")
+    # Section bucket: (400 + 200 + 20) x 10 %; rest: (600 + 300) x 10 %.
+    assert amounts["Profit"] == Decimal("62") + Decimal("90")
+
+
+def test_an_override_numbers_match_the_client_mirror() -> None:
+    """Same figures as ``scopedMarkups.test.ts``: the editor and the server agree."""
+    section = _pos("0", is_section=True)
+    leaf = _pos("400", parent_id=section.id)
+    other = _pos("600")
+    overhead = _mk("Overhead", percentage="10", sort_order=1)
+    special = _mk("Special", percentage="20", sort_order=1, scope_position_id=section.id, overrides_id=overhead.id)
+
+    amounts = _amounts(_calculate_markup_amounts_scoped(Decimal("1000"), [overhead, special], [section, leaf, other]))
+
+    assert amounts == {"Overhead": Decimal("60"), "Special": Decimal("80")}

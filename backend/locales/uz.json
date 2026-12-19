@@ -220,7 +220,8 @@
       "cat_other": "Boshqa va taqsimlanmagan",
       "col_category": "Xarajat turi",
       "empty": "Bu smetalarda narxlangan pozitsiyalar yo'q."
-    }
+    },
+    "markup_negative_percentage": "Manfiy foizga faqat taklifni tuzatish qatorida ruxsat beriladi (narxlar ro'yxatidan past taklif)."
   },
   "costs": {
     "title": "Narxlar bazasi",

@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - BOQ snapshots and the snapshot compare leave out provisional lines priced without a total, as every other bill total does.
 - The bill footer prices banded (bond) and escalation markups the way the markup panel and the server do, and no longer shows "0%" after fixed, banded or escalation lines.
 - BOQ variables and measurement sheet cells have accessible names, and variable types are translated.
+- A markup line scoped to a section is priced on that section's direct cost in the bill footer and the markup panel, as on the server, and a fixed markup in a bill with section-scoped lines is charged once instead of once per section.
+- BOQ statistics report the average unit rate per unit and currency (`avg_unit_rate_by_unit`); `avg_unit_rate` is empty when the priced lines mix units or currencies.
+- Refusing a negative percentage on a markup that is not a tender adjustment now answers in the reader's language.
 
 ### Removed
 

@@ -204,7 +204,8 @@
       "cat_other": "기타 및 미배분",
       "col_category": "원가 분류",
       "empty": "이 견적에는 단가가 책정된 항목이 없습니다."
-    }
+    },
+    "markup_negative_percentage": "음수 비율은 입찰 조정 항목에서만 허용됩니다(단가표보다 낮은 입찰)."
   },
   "costs": {
     "title": "단가 데이터베이스",

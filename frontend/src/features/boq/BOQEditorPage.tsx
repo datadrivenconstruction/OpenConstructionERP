@@ -104,6 +104,7 @@ import { SensitivityChart } from './SensitivityChart';
 import { CostRiskPanel } from './CostRiskPanel';
 import { MarkupPanel } from './MarkupPanel';
 import { footerMarkupLabel, footerMarkupTotals } from './footerMarkups';
+import { markupScopeOf } from './scopedMarkups';
 import BOQGrid from './BOQGrid';
 import type { BOQGridHandle } from './BOQGrid';
 import { allResourcesExpanded, type ResourceExpansionState } from './resourceExpansion';
@@ -2602,7 +2603,14 @@ export function BOQEditorPage() {
 
   // Banded and escalation lines need their own arithmetic; the panel and the
   // server price them, so the footer does too (see footerMarkups.ts).
-  const markupTotals = useMemo(() => footerMarkupTotals(markups, directCost), [directCost, markups]);
+  const markupScope = useMemo(
+    () => markupScopeOf(boq?.positions ?? [], currencyCode, fxRates),
+    [boq?.positions, currencyCode, fxRates],
+  );
+  const markupTotals = useMemo(
+    () => footerMarkupTotals(markups, directCost, markupScope),
+    [directCost, markups, markupScope],
+  );
 
   const netTotal = useMemo(() => {
     if (markupTotals.length === 0) return directCost;
@@ -6033,6 +6041,7 @@ export function BOQEditorPage() {
             pricedFromPublishedRates={boq?.metadata?.priced_from_published_rates === true}
             taxIncludedInPrices={boq?.metadata?.tax_included_in_prices === true}
             taxInclusiveCost={taxInclusiveCost}
+            scope={markupScope}
             readOnly={Boolean(boq?.is_locked)}
           />
         </div>

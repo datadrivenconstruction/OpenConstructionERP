@@ -2665,6 +2665,19 @@ class CheckScopeResponse(BaseModel):
     tokens_used: int = 0
 
 
+class UnitRateAverage(BaseModel):
+    """Average unit rate of the priced lines that share one unit and one currency."""
+
+    unit: str
+    currency: str
+    avg_unit_rate: Decimal = Decimal("0")
+    position_count: int = 0
+
+    @field_serializer("avg_unit_rate", when_used="json")
+    def _ser_money(self, v: Decimal) -> str | None:
+        return _serialise_money(v)
+
+
 class BOQStatisticsResponse(BaseModel):
     """Aggregated statistics for a BOQ.
 
@@ -2679,7 +2692,10 @@ class BOQStatisticsResponse(BaseModel):
     section_count: int = 0
     direct_cost: Decimal = Decimal("0")
     grand_total: Decimal = Decimal("0")
-    avg_unit_rate: Decimal = Decimal("0")
+    # One figure only when every priced line shares a unit and a currency: an
+    # average of a rate per m3 and a rate per t is no rate of anything.
+    avg_unit_rate: Decimal | None = None
+    avg_unit_rate_by_unit: list[UnitRateAverage] = Field(default_factory=list)
     completion_pct: float = Field(
         default=0.0,
         description="Percentage of positions with both quantity > 0 and unit_rate > 0",
@@ -2700,7 +2716,7 @@ class BOQStatisticsResponse(BaseModel):
     updated_at: datetime
 
     @field_serializer("direct_cost", "grand_total", "avg_unit_rate", when_used="json")
-    def _ser_money(self, v: Decimal) -> str | None:
+    def _ser_money(self, v: Decimal | None) -> str | None:
         return _serialise_money(v)
 
 

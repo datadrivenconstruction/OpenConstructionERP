@@ -13,10 +13,23 @@ import { toNum } from '@/shared/lib/money';
 import type { Markup } from './api';
 import { bandedAmount } from './MarkupPanel';
 import { levyAdjusted } from './markupLevy';
+import { hasActiveScopedLine, scopedMarkupAmounts, type MarkupScope } from './scopedMarkups';
 
 export type FooterMarkup = Markup & { amount: number; runningTotal: number };
 
-export function footerMarkupTotals(markups: Markup[], directCost: number): FooterMarkup[] {
+export function footerMarkupTotals(markups: Markup[], directCost: number, scope?: MarkupScope): FooterMarkup[] {
+  // A section-scoped line prices only its own section, so the bill is priced bucket by bucket as on the server.
+  if (scope && hasActiveScopedLine(markups)) {
+    const amounts = scopedMarkupAmounts(markups, directCost, scope);
+    let total = directCost;
+    return markups
+      .filter((m) => m.is_active !== false && m.category !== 'tax')
+      .map((m) => {
+        const amount = amounts.get(m.id) ?? 0;
+        if ((m.metadata ?? {}).not_compounded !== true) total += amount;
+        return { ...m, amount, runningTotal: total };
+      });
+  }
   let running = directCost;
   return markups
     .filter((m) => m.is_active !== false && m.category !== 'tax')

@@ -2404,7 +2404,9 @@ export const boqApi = {
       section_count: number;
       direct_cost: string;
       grand_total: string;
-      avg_unit_rate: string;
+      /** Null when the priced lines span more than one unit or currency. */
+      avg_unit_rate: string | null;
+      avg_unit_rate_by_unit: Array<{ unit: string; currency: string; avg_unit_rate: string; position_count: number }>;
       completion_pct: number;
       unit_breakdown: Record<string, number>;
       source_breakdown: Record<string, number>;

@@ -204,7 +204,8 @@
       "cat_other": "Altro e non allocato",
       "col_category": "Categoria di costo",
       "empty": "Nessuna voce prezzata in queste stime."
-    }
+    },
+    "markup_negative_percentage": "Una percentuale negativa è ammessa solo su una riga di rettifica dell'offerta (offerta inferiore all'elenco prezzi)."
   },
   "costs": {
     "title": "Prezzario",

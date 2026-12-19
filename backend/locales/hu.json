@@ -204,7 +204,8 @@
       "cat_other": "Egyéb és nem felosztott",
       "col_category": "Költségkategória",
       "empty": "Ezekben a költségbecslésekben nincs árazott tétel."
-    }
+    },
+    "markup_negative_percentage": "Negatív százalék csak ajánlati kiigazítás soron megengedett (az egységárjegyzék alatti ajánlat)."
   },
   "costs": {
     "title": "Költségadatbázis",

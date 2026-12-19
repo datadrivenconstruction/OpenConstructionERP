@@ -204,7 +204,8 @@
       "cat_other": "Diğer ve dağıtılmayan",
       "col_category": "Maliyet kategorisi",
       "empty": "Bu keşiflerde fiyatlandırılmış kalem yok."
-    }
+    },
+    "markup_negative_percentage": "Negatif yüzdeye yalnızca teklif düzeltme satırında izin verilir (birim fiyat listesinin altında teklif)."
   },
   "costs": {
     "title": "Fiyat veritabanı",

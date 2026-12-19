@@ -42,6 +42,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import cost_scope
 from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import get_locale
+from app.core.i18n import t as i18n_t
 from app.core.stats import percentile
 from app.core.validation.messages import translate
 from app.database import GUID
@@ -401,6 +402,7 @@ from app.modules.boq.schemas import (
     SectionResponse,
     SheetEditRequest,
     TemplateInfo,
+    UnitRateAverage,
     check_markup_sign,
 )
 from app.modules.boq.templates import TEMPLATES
@@ -1854,6 +1856,7 @@ def _calculate_markup_amounts(
     tax_inclusive_cost: Decimal = Decimal("0"),
     threshold_bases: Mapping[int, Decimal] | None = None,
     bases_out: dict[int, Decimal] | None = None,
+    fixed_shares: Mapping[int, Decimal] | None = None,
 ) -> list[tuple[BOQMarkup, Decimal]]:
     """Compute the dollar amount for each active markup line.
 
@@ -1953,7 +1956,9 @@ def _calculate_markup_amounts(
             pct = Decimal(str(markup.percentage or "0"))
             amount = base * pct / Decimal("100")
         elif markup_type == "fixed":
-            amount = Decimal(str(markup.fixed_amount or "0"))
+            # A scoped bill hands each bucket its share of the lump sum (``fixed_shares``).
+            share = (fixed_shares or {}).get(id(markup))
+            amount = share if share is not None else Decimal(str(markup.fixed_amount or "0"))
         elif markup_type == "banded":
             amount = _banded_amount(base, _markup_meta(markup))
         elif markup_type == "escalation":
@@ -2179,10 +2184,32 @@ def _calculate_markup_amounts_scoped(
         sum(inclusive_by_bucket.values(), Decimal("0")),
         bases_out=bill_bases,
     )
+    stacks = {key: _effective_stack(bill_wide, overrides_by_scope, key) for key in buckets}
+    # A fixed line is a lump sum, not a share of a base: it is charged once and
+    # spread over the buckets it applies in by their direct cost, instead of in full per bucket.
+    cost_under: dict[int, Decimal] = {}
+    first_bucket: dict[int, tuple[uuid.UUID, ...]] = {}
+    for key, stack in stacks.items():
+        for markup in stack:
+            if markup.is_active and (markup.markup_type or "percentage").lower() == "fixed":
+                cost_under[id(markup)] = cost_under.get(id(markup), Decimal("0")) + buckets[key]
+                first_bucket.setdefault(id(markup), key)
     for key, bucket_cost in buckets.items():
-        stack = _effective_stack(bill_wide, overrides_by_scope, key)
+        stack = stacks[key]
         inclusive = inclusive_by_bucket.get(key, Decimal("0"))
-        for markup, amount in _calculate_markup_amounts(bucket_cost, stack, escalation_factors, inclusive, bill_bases):
+        shares: dict[int, Decimal] = {}
+        for markup in stack:
+            if id(markup) not in cost_under:
+                continue
+            lump = Decimal(str(markup.fixed_amount or "0"))
+            under = cost_under[id(markup)]
+            if under != 0:
+                shares[id(markup)] = lump * bucket_cost / under
+            else:
+                shares[id(markup)] = lump if first_bucket[id(markup)] == key else Decimal("0")
+        for markup, amount in _calculate_markup_amounts(
+            bucket_cost, stack, escalation_factors, inclusive, bill_bases, fixed_shares=shares
+        ):
             earned[id(markup)] = earned.get(id(markup), Decimal("0")) + amount
 
     return [(m, earned.get(id(m), Decimal("0"))) for m in markups]
@@ -7232,7 +7259,10 @@ class BOQService:
                     fields.get("percentage", _float_or_none(markup.percentage)),
                 )
             except ValueError as exc:
-                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=i18n_t("boq.markup_negative_percentage", locale=get_locale()),
+                ) from exc
 
         # Convert float values to strings for storage
         if "percentage" in fields:
@@ -9572,7 +9602,7 @@ class BOQService:
             return _leaf_total_base_with_resources(pos, fx_map, base)
 
         direct_cost = Decimal("0")
-        unit_rates: list[float] = []
+        rate_groups: dict[tuple[str, str], list[Decimal]] = {}
         unit_breakdown: dict[str, int] = {}
         source_breakdown: dict[str, int] = {}
         complete_count = 0
@@ -9584,7 +9614,8 @@ class BOQService:
             rate = _str_to_float(pos.unit_rate)
             qty = _str_to_float(pos.quantity)
             if rate > 0:
-                unit_rates.append(rate)
+                group = ((pos.unit or "").strip(), _position_currency(pos) or base)
+                rate_groups.setdefault(group, []).append(_to_decimal(pos.unit_rate))
             if rate > 0 and qty > 0:
                 complete_count += 1
 
@@ -9601,7 +9632,15 @@ class BOQService:
                 classified_count += 1
 
         item_count = len(items)
-        avg_rate = sum(unit_rates) / len(unit_rates) if unit_rates else 0.0
+        rate_averages = [
+            UnitRateAverage(
+                unit=unit,
+                currency=currency,
+                avg_unit_rate=_round_currency(sum(rates, Decimal("0")) / len(rates)),
+                position_count=len(rates),
+            )
+            for (unit, currency), rates in sorted(rate_groups.items())
+        ]
         completion_pct = (complete_count / item_count * 100.0) if item_count > 0 else 0.0
         classification_pct = (classified_count / item_count * 100.0) if item_count > 0 else 0.0
 
@@ -9628,7 +9667,8 @@ class BOQService:
             # cost-breakdown / list so all read endpoints agree.
             direct_cost=_round_currency(direct_cost),
             grand_total=_round_currency(grand_total),
-            avg_unit_rate=round(avg_rate, 2),
+            avg_unit_rate=rate_averages[0].avg_unit_rate if len(rate_averages) == 1 else None,
+            avg_unit_rate_by_unit=rate_averages,
             completion_pct=round(completion_pct, 1),
             unit_breakdown=unit_breakdown,
             source_breakdown=source_breakdown,

@@ -204,7 +204,8 @@
       "cat_other": "Autres et non affectés",
       "col_category": "Catégorie de coût",
       "empty": "Aucun poste chiffré dans ces estimations."
-    }
+    },
+    "markup_negative_percentage": "Un pourcentage négatif n'est autorisé que sur une ligne d'ajustement d'offre (offre inférieure au bordereau de prix)."
   },
   "costs": {
     "title": "Base de prix",
