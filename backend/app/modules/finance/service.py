@@ -2403,9 +2403,19 @@ class FinanceService:
 
         # ── 3. Refund guard ───────────────────────────────────────────────────
         if data.is_refund:
-            all_payments, _ = await self.payments_repo.list(invoice_id=data.invoice_id)
-            total_forward = sum(_safe_decimal(p.amount) for p in all_payments if not getattr(p, "is_refund", False))
-            total_refunds = sum(_safe_decimal(p.amount) for p in all_payments if getattr(p, "is_refund", False))
+            all_payments, _ = await self.payments_repo.list(invoice_id=data.invoice_id, limit=None)
+            # A refund is weighed against what was paid in its own currency: a
+            # dinar paid is no headroom for a refund in yen.
+            refund_currency = (pay_currency or inv_currency).strip().upper()
+
+            def _same_currency(p: Any) -> bool:
+                return ((getattr(p, "currency_code", "") or inv_currency).strip().upper()) == refund_currency
+
+            same = [p for p in all_payments if _same_currency(p)]
+            total_forward = sum(
+                (_safe_decimal(p.amount) for p in same if not getattr(p, "is_refund", False)), Decimal("0")
+            )
+            total_refunds = sum((_safe_decimal(p.amount) for p in same if getattr(p, "is_refund", False)), Decimal("0"))
             refund_amount = _safe_decimal(data.amount)
             if total_forward - total_refunds - refund_amount < Decimal("0"):
                 raise HTTPException(
@@ -4189,6 +4199,9 @@ class FinanceService:
         payments_by_currency = await self.payments_repo.aggregate_by_currency(
             project_id=project_id, project_ids=project_ids
         )
+        cash_by_direction = await self.payments_repo.aggregate_net_cash_by_direction(
+            project_id=project_id, project_ids=project_ids
+        )
         # Committed, invoiced and paid come from the records themselves, not
         # from the ``committed`` / ``actual`` columns the budget rows carry;
         # ``cost_position`` explains why and names the basis of each figure.
@@ -4286,8 +4299,11 @@ class FinanceService:
         # ── Payments ───────────────────────────────────────────────────
         total_payments = _to_base(payments_by_currency)
 
-        # Net cash flow: receivable payments received minus payable payments made
-        cash_flow_net = total_receivable - total_payable
+        # Net cash flow is money that moved: received on client invoices less
+        # paid on supplier invoices, refunds netted. Open balances are not cash.
+        cash_flow_net = _to_base(cash_by_direction.get("receivable", {})) - _to_base(
+            cash_by_direction.get("payable", {})
+        )
 
         def _money(value: Decimal) -> Decimal:
             # The dashboard's own currency sets the places, half up like every

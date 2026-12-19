@@ -205,3 +205,99 @@ async def test_claim_invoice_is_not_written_for_a_project_the_caller_cannot_see(
         )
     assert exc.value.status_code == 404
     assert writes == []
+
+
+# ── A refund is weighed against what was paid in its own currency ──────────
+
+
+@pytest.mark.asyncio
+async def test_a_refund_in_another_currency_finds_no_headroom() -> None:
+    from app.modules.finance.schemas import PaymentCreate
+
+    service = _make_service()
+    inv = await _settleable(service)
+    await service.create_payment(
+        PaymentCreate(
+            invoice_id=inv.id,
+            payment_date="2026-04-05",
+            amount="1000",
+            currency_code="USD",
+            exchange_rate_snapshot="0.9",
+        )
+    )
+    with pytest.raises(HTTPException) as exc:
+        await service.create_payment(
+            PaymentCreate(
+                invoice_id=inv.id, payment_date="2026-04-06", amount="500", currency_code="EUR", is_refund=True
+            )
+        )
+    assert exc.value.status_code == 400
+    refund = await service.create_payment(
+        PaymentCreate(
+            invoice_id=inv.id,
+            payment_date="2026-04-06",
+            amount="500",
+            currency_code="USD",
+            exchange_rate_snapshot="0.9",
+            is_refund=True,
+        )
+    )
+    assert refund.is_refund is True
+
+
+# ── Net cash flow is money that moved, not open balances ───────────────────
+
+
+@pytest.mark.asyncio
+async def test_net_cash_flow_is_received_less_paid(monkeypatch: pytest.MonkeyPatch) -> None:
+    service_dash = await _dashboard_with_cash(
+        monkeypatch,
+        receivable_open="25000",
+        cash={"receivable": {"EUR": Decimal("300")}, "payable": {"EUR": Decimal("1000")}},
+    )
+    assert service_dash["cash_flow_net"] == -700
+
+
+async def _dashboard_with_cash(
+    monkeypatch: pytest.MonkeyPatch, *, receivable_open: str, cash: dict[str, dict[str, Decimal]]
+) -> dict[str, Any]:
+    from app.modules.finance import cost_position
+
+    service = _make_service()
+
+    async def _position(*_a: Any, **_k: Any) -> cost_position.CostPosition:
+        return cost_position.CostPosition(committed={}, actual={}, invoiced={}, paid={}, paid_net={})
+
+    monkeypatch.setattr(cost_position, "load_cost_position", _position)
+
+    async def _inv_agg(**_k: Any) -> dict[str, Any]:
+        return {
+            "payable_by_currency": {},
+            "receivable_by_currency": {"EUR": Decimal(receivable_open)},
+            "overdue_by_currency": {},
+            "overdue_count": 0,
+            "status_counts": {"draft": 0, "pending": 0, "approved": 1, "paid": 0},
+            "currency": "EUR",
+        }
+
+    async def _budget_agg(**_k: Any) -> dict[str, Any]:
+        return {
+            "original_by_currency": {},
+            "revised_by_currency": {},
+            "committed_by_currency": {},
+            "actual_by_currency": {},
+            "outturn_by_currency": {},
+            "currency": "EUR",
+        }
+
+    async def _payments(**_k: Any) -> dict[str, Decimal]:
+        return {}
+
+    async def _cash(**_k: Any) -> dict[str, dict[str, Decimal]]:
+        return cash
+
+    service.invoices.aggregate_for_dashboard = _inv_agg
+    service.budgets.aggregate_for_dashboard = _budget_agg
+    service.payments_repo.aggregate_by_currency = _payments
+    service.payments_repo.aggregate_net_cash_by_direction = _cash
+    return await service.get_dashboard(project_id=uuid.uuid4())
