@@ -12,6 +12,7 @@ import { Button, Card, Badge, Breadcrumb, DismissibleInfo, IntroRichText } from 
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { apiGet, apiPost, getErrorMessage, type Page } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
+import { fetchAllPages, type PagedResult } from '@/shared/lib/apiHelpers';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -68,6 +69,9 @@ interface CPMViewProps {
 
 /* ── Component ─────────────────────────────────────────────────────────── */
 
+/** Rows the CPM table reads at most; the route serves 5000 per page. */
+export const CPM_ROW_CEILING = 20_000;
+
 export function CPMView({ scheduleId }: CPMViewProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -77,11 +81,16 @@ export function CPMView({ scheduleId }: CPMViewProps) {
   const [levelResult, setLevelResult] = useState<LevelResourcesResponse | null>(null);
 
   // Pull the activity rows so we can render ES/EF/LS/LF columns.
-  const activitiesQuery = useQuery<ActivityRow[]>({
+  // Every page, not the first 1000; the ceiling is a memory guard and is reported when hit.
+  const activitiesQuery = useQuery<PagedResult<ActivityRow>>({
     queryKey: ['schedule', scheduleId, 'activities'],
     queryFn: () =>
-      apiGet<Page<ActivityRow>>(`/v1/schedule/schedules/${scheduleId}/activities/`).then(
-        (page) => page.items,
+      fetchAllPages<ActivityRow>(
+        (offset, limit) =>
+          apiGet<Page<ActivityRow>>(
+            `/v1/schedule/schedules/${scheduleId}/activities/?offset=${offset}&limit=${limit}`,
+          ),
+        { pageSize: 1000, ceiling: CPM_ROW_CEILING },
       ),
     enabled: Boolean(scheduleId),
   });
@@ -89,7 +98,7 @@ export function CPMView({ scheduleId }: CPMViewProps) {
   // Distinct resource codes — drives the leveling modal inputs.
   const distinctResources = useMemo(() => {
     const set = new Set<string>();
-    for (const a of activitiesQuery.data ?? []) {
+    for (const a of activitiesQuery.data?.items ?? []) {
       for (const r of a.resources ?? []) {
         if (r.name) set.add(r.name);
       }
@@ -171,7 +180,9 @@ export function CPMView({ scheduleId }: CPMViewProps) {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [levelOpen]);
 
-  const activities = activitiesQuery.data ?? [];
+  const activities = activitiesQuery.data?.items ?? [];
+  const truncated = activitiesQuery.data?.truncated ?? false;
+  const declaredTotal = activitiesQuery.data?.total;
   const numCritical = activities.filter((a) => a.is_critical).length;
   const projectDuration = activities.reduce(
     (acc, a) => Math.max(acc, Number(a.early_finish ?? 0)),
@@ -247,6 +258,16 @@ export function CPMView({ scheduleId }: CPMViewProps) {
 
       {/* ── Activity table ────────────────────────────────────────────── */}
       <Card>
+        {truncated && (
+          <p className="mb-2 text-xs text-semantic-warning" role="status" data-testid="cpm-rows-truncated">
+            {t('common.showing_range', {
+              defaultValue: 'Showing {{from}}-{{to}} of {{total}}',
+              from: 1,
+              to: activities.length,
+              total: declaredTotal ?? `${activities.length}+`,
+            })}
+          </p>
+        )}
         <div className="overflow-x-auto">
           <table className="oe-table min-w-full">
             <thead className="text-content-secondary">
