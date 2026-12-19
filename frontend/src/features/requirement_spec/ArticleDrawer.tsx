@@ -254,7 +254,7 @@ function LinkForm({ projectId, article, setIds, onDone }: { projectId: string; a
     );
   }
   return (
-    <div className="grid gap-2 rounded-xl border border-border-light p-3 sm:grid-cols-[2fr_1fr_1fr_auto]" data-testid="reqspec-link-form">
+    <div className="grid gap-2 rounded-xl border border-border-light p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]" data-testid="reqspec-link-form">
       <select className="oe-select" value={reqId} onChange={(e) => setReqId(e.target.value)} aria-label={t('requirementSpec.field.requirement', { defaultValue: 'Requirement' })}>
         <option value="">{t('requirementSpec.link.pick', { defaultValue: 'Pick a requirement' })}</option>
         {options.map((r) => (
