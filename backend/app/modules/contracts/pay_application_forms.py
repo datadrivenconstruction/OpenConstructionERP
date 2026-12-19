@@ -46,8 +46,11 @@ class PayApplicationForm:
         is_eligible: Project gate; False means the form does not exist for it.
         render_pdf: Draws the form from the neutral payment-application dict.
         filename_prefix: Prefix of the downloaded PDF's file name.
-        language: Language the printed form is written in.
+        language: Default language of the printed form, used when the reader's is not offered.
         render_xlsx: Writes the same figures as a workbook; None when the form has none.
+        languages: Every language the form can be printed in; empty means ``language`` only.
+
+    Both renderers take ``(payload, locale)``: the neutral dict and the document language.
     """
 
     slug: str
@@ -55,10 +58,11 @@ class PayApplicationForm:
     title: str
     markets: tuple[str, ...]
     is_eligible: ProjectGate
-    render_pdf: Callable[[dict[str, Any]], bytes]
+    render_pdf: Callable[[dict[str, Any], str], bytes]
     filename_prefix: str
     language: str = "en"
-    render_xlsx: Callable[[dict[str, Any]], bytes] | None = None
+    render_xlsx: Callable[[dict[str, Any], str], bytes] | None = None
+    languages: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

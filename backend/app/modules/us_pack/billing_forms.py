@@ -21,6 +21,7 @@ from app.modules.contracts.pay_application_forms import (
     register_form,
     register_lien_waiver_rules,
 )
+from app.modules.us_pack.aia_wording import SUPPORTED_LOCALES
 
 #: ISO 3166-1 alpha-2 codes whose projects may use the G702/G703 form.
 AIA_COUNTRY_CODES: frozenset[str] = frozenset({"US", "CA", "AU"})
@@ -175,16 +176,16 @@ def waiver_templates() -> tuple[dict[str, Any], ...]:
     return tuple(out)
 
 
-def _render_pdf(payload: dict[str, Any]) -> bytes:
+def _render_pdf(payload: dict[str, Any], locale: str = "en") -> bytes:
     from app.modules.us_pack.aia_pdf import render_aia_application_pdf  # noqa: PLC0415 - reportlab is heavy
 
-    return render_aia_application_pdf(payload)
+    return render_aia_application_pdf(payload, locale)
 
 
-def _render_xlsx(payload: dict[str, Any]) -> bytes:
+def _render_xlsx(payload: dict[str, Any], locale: str = "en") -> bytes:
     from app.modules.us_pack.aia_xlsx import render_aia_application_xlsx  # noqa: PLC0415 - openpyxl is heavy
 
-    return render_aia_application_xlsx(payload)
+    return render_aia_application_xlsx(payload, locale)
 
 
 def register() -> None:
@@ -200,6 +201,7 @@ def register() -> None:
             filename_prefix="AIA_G702",
             language="en",
             render_xlsx=_render_xlsx,
+            languages=SUPPORTED_LOCALES,
         )
     )
     register_lien_waiver_rules(

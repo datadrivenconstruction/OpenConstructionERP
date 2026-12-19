@@ -13,6 +13,7 @@
  */
 
 import {
+  activeLanguageTag,
   apiGet,
   apiPost,
   apiPatch,
@@ -1587,8 +1588,11 @@ export async function downloadAiaApplication(
   applicationNumber?: string,
 ): Promise<void> {
   const token = getAuthToken();
+  // A raw fetch carries the browser's language, not the interface's: ask for the interface's.
+  const lang = activeLanguageTag();
+  const query = lang ? `?locale=${encodeURIComponent(lang)}` : '';
   const res = await fetch(
-    `/api/v1/contracts/progress-claims/${encodeURIComponent(claimId)}/aia-application/${format}`,
+    `/api/v1/contracts/progress-claims/${encodeURIComponent(claimId)}/aia-application/${format}${query}`,
     { headers: token ? { Authorization: `Bearer ${token}` } : {} },
   );
   if (!res.ok) {

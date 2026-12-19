@@ -35,8 +35,10 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
 from app.core.content_disposition import attachment_disposition
+from app.core.document_locale import resolve_document_locale
 from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
+from app.core.register_context import AcceptLanguageHeader, LocaleQuery
 from app.core.validation.messages import translate
 from app.core.valuation_grid import ValuationGridResponse, ValuationNote
 from app.dependencies import (
@@ -3313,6 +3315,11 @@ async def get_form_application(
     return PaymentApplicationResponse.model_validate(payload)
 
 
+def _form_locale(form: Any, locale: str | None, accept_language: str | None) -> str:
+    """The language a regional payment-application form is printed in for this request."""
+    return resolve_document_locale(locale, accept_language, form.languages or (form.language,), form.language)
+
+
 @router.get(
     "/progress-claims/{claim_id}/{form_slug}/pdf",
     summary="Export a regional payment-application form as PDF",
@@ -3323,6 +3330,8 @@ async def export_form_application_pdf(
     form_slug: str,
     session: SessionDep,
     user_id: CurrentUserId,
+    locale: LocaleQuery = None,
+    accept_language: AcceptLanguageHeader = None,
     _perm: None = Depends(RequirePermission("contracts.read")),
 ) -> StreamingResponse:
     import io
@@ -3334,11 +3343,11 @@ async def export_form_application_pdf(
         raise HTTPException(status_code=404, detail="Not Found")
     await _verify_claim_access(session, claim_id, user_id)
     service = ContractsService(session)
-    # The form's own language, like every other word on it and the
-    # Content-Language below; the request's language would mix two on one page.
-    payload = await service.build_form_application(form_slug, claim_id, locale=form.language)
+    # One language for the whole page: ?locale=, then Accept-Language, then the form's own.
+    doc_locale = _form_locale(form, locale, accept_language)
+    payload = await service.build_form_application(form_slug, claim_id, locale=doc_locale)
     # ReportLab layout is CPU-bound; in a thread it does not stall the event loop.
-    pdf_bytes = await asyncio.to_thread(form.render_pdf, payload)
+    pdf_bytes = await asyncio.to_thread(form.render_pdf, payload, doc_locale)
     safe_num = "".join(c for c in str(payload.get("application_number") or "app") if c.isalnum() or c in "-_") or "app"
     filename = f"{form.filename_prefix}_{safe_num}.pdf"
     return StreamingResponse(
@@ -3346,9 +3355,8 @@ async def export_form_application_pdf(
         media_type="application/pdf",
         headers={
             "Content-Disposition": attachment_disposition(filename),
-            # The form is drawn in its own language and no locale reaches it, so the
-            # route declares that language rather than the Accept-Language middleware.
-            "Content-Language": form.language,
+            # The language the form is drawn in, which may differ from the request's.
+            "Content-Language": doc_locale,
         },
     )
 
@@ -3363,6 +3371,8 @@ async def export_form_application_xlsx(
     form_slug: str,
     session: SessionDep,
     user_id: CurrentUserId,
+    locale: LocaleQuery = None,
+    accept_language: AcceptLanguageHeader = None,
     _perm: None = Depends(RequirePermission("contracts.read")),
 ) -> StreamingResponse:
     import io
@@ -3373,15 +3383,16 @@ async def export_form_application_xlsx(
     if form is None or form.render_xlsx is None:
         raise HTTPException(status_code=404, detail="Not Found")
     await _verify_claim_access(session, claim_id, user_id)
-    payload = await ContractsService(session).build_form_application(form_slug, claim_id, locale=form.language)
-    workbook = await asyncio.to_thread(form.render_xlsx, payload)
+    doc_locale = _form_locale(form, locale, accept_language)
+    payload = await ContractsService(session).build_form_application(form_slug, claim_id, locale=doc_locale)
+    workbook = await asyncio.to_thread(form.render_xlsx, payload, doc_locale)
     safe_num = "".join(c for c in str(payload.get("application_number") or "app") if c.isalnum() or c in "-_") or "app"
     return StreamingResponse(
         io.BytesIO(workbook),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={
             "Content-Disposition": attachment_disposition(f"{form.filename_prefix}_{safe_num}.xlsx"),
-            "Content-Language": form.language,
+            "Content-Language": doc_locale,
         },
     )
 
