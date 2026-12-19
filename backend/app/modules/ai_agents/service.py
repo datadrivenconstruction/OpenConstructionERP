@@ -635,9 +635,11 @@ class AgentService:
         if bridge is None:
             bridge = await _resolve_production_llm(self.session, user_id)
         if bridge is None:
+            # An automated run with no AI credentials did not fail: it never
+            # started. Record it as skipped so the owner sees why.
             await self.run_repo.update_fields(
                 run_id,
-                status="failed",
+                status="failed" if trigger_source == "manual" else "skipped",
                 failure_reason="no_llm",
                 finished_at=_iso_now(),
             )
@@ -721,6 +723,37 @@ class AgentService:
         refreshed = await self.run_repo.get_by_id(run_id)
         assert refreshed is not None  # noqa: S101
         return refreshed
+
+    async def record_skipped_run(
+        self,
+        *,
+        user_id: uuid.UUID,
+        agent_name: str,
+        user_input: str,
+        project_id: uuid.UUID | None,
+        trigger_source: str,
+        reason: str,
+    ) -> AgentRun:
+        """Record an automated run that was deliberately not executed.
+
+        Used for triggered runs refused by the rate limit, so the owner sees in
+        the run list that an event arrived and why the agent did not run.
+        """
+        now = _iso_now()
+        run = AgentRun(
+            agent_name=agent_name,
+            project_id=project_id,
+            user_id=user_id,
+            status="skipped",
+            failure_reason=reason,
+            user_input=user_input,
+            iterations=0,
+            total_tokens=0,
+            started_at=now,
+            finished_at=now,
+            trigger_source=trigger_source,
+        )
+        return await self.run_repo.create(run)
 
     async def _notify_automated_failure(
         self,

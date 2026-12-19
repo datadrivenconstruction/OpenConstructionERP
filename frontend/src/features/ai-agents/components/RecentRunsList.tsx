@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
-import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle, MinusCircle } from 'lucide-react';
 
 import type { AgentDescriptor, AgentRunListItem } from '../api';
 import { resolveAgentIcon, agentDisplayName } from './agentMeta';
@@ -61,7 +61,9 @@ function RecentRunButton({
       ? Loader2
       : run.status === 'completed'
         ? CheckCircle2
-        : AlertCircle;
+        : run.status === 'skipped'
+          ? MinusCircle
+          : AlertCircle;
 
   return (
     <button
@@ -85,6 +87,7 @@ function RecentRunButton({
             run.status === 'running' && 'bg-semantic-warning-bg text-[#b45309]',
             run.status === 'completed' && 'bg-semantic-success-bg text-semantic-success',
             run.status === 'failed' && 'bg-semantic-error-bg text-semantic-error',
+            run.status === 'skipped' && 'bg-semantic-warning-bg text-[#b45309]',
           )}
         >
           <StatusIcon className={clsx('h-2.5 w-2.5', run.status === 'running' && 'animate-spin')} />
