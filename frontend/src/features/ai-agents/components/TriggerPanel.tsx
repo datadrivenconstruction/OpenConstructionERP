@@ -4,14 +4,15 @@
 //
 // Lets a user subscribe an agent to platform events so it runs automatically
 // when one fires (e.g. when an RFI is created). An event-fired run is a normal
-// run and never auto-applies its output. Triggers whose source event is not yet
-// wired are shown disabled with a "coming soon" hint, so the picker never
-// implies an action that does not happen.
+// run and never auto-applies its output. Only triggers wired to a live platform
+// event are listed; anything else is left out rather than shown disabled.
 import { useTranslation } from 'react-i18next';
 import { Zap } from 'lucide-react';
-import clsx from 'clsx';
 
 import type { EventTriggerDescriptor } from '../api';
+
+/** Hourly cap on event-fired runs per agent (mirrors the backend dispatcher). */
+const MAX_TRIGGERED_RUNS_PER_HOUR = 12;
 
 interface TriggerPanelProps {
   /** The full event-trigger catalogue (with availability) from the API. */
@@ -29,6 +30,7 @@ export function TriggerPanel({
   onChange,
 }: TriggerPanelProps): JSX.Element {
   const { t } = useTranslation();
+  const live = triggers.filter((trig) => trig.available);
 
   if (loading) {
     return (
@@ -38,7 +40,7 @@ export function TriggerPanel({
     );
   }
 
-  if (triggers.length === 0) {
+  if (live.length === 0) {
     return (
       <p className="text-xs text-content-tertiary">
         {t('agents.triggers.none', { defaultValue: 'No event triggers are available yet.' })}
@@ -59,23 +61,14 @@ export function TriggerPanel({
         })}
       </p>
       <ul className="space-y-1.5">
-        {triggers.map((trig) => {
+        {live.map((trig) => {
           const checked = selected.includes(trig.name);
-          const disabled = !trig.available;
           return (
             <li key={trig.name}>
-              <label
-                className={clsx(
-                  'flex items-start gap-2 rounded-lg border p-3 transition-colors',
-                  disabled
-                    ? 'cursor-not-allowed border-border-light bg-surface-secondary/30 opacity-60'
-                    : 'cursor-pointer border-border-light bg-surface-secondary/40 hover:border-oe-blue/40',
-                )}
-              >
+              <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-border-light bg-surface-secondary/40 p-3 transition-colors hover:border-oe-blue/40">
                 <input
                   type="checkbox"
                   checked={checked}
-                  disabled={disabled}
                   onChange={() => toggle(trig.name)}
                   className="mt-0.5 h-4 w-4 rounded border-border text-oe-blue focus:ring-oe-blue/30"
                 />
@@ -83,11 +76,6 @@ export function TriggerPanel({
                   <span className="flex items-center gap-1.5 text-sm font-medium text-content-primary">
                     <Zap className="h-3.5 w-3.5 text-oe-blue" aria-hidden="true" />
                     {t(`agents.triggers.${trig.name}.label`, { defaultValue: trig.label })}
-                    {disabled && (
-                      <span className="rounded-full bg-surface-tertiary px-1.5 py-0.5 text-2xs font-medium text-content-tertiary">
-                        {t('agents.triggers.coming_soon', { defaultValue: 'Coming soon' })}
-                      </span>
-                    )}
                   </span>
                   <span className="mt-0.5 block text-xs text-content-tertiary">
                     {t(`agents.triggers.${trig.name}.description`, { defaultValue: trig.description })}
@@ -102,6 +90,11 @@ export function TriggerPanel({
         {t('agents.triggers.review_note', {
           defaultValue:
             'Event-triggered runs are saved like any run for you to review - nothing is applied automatically.',
+        })}{' '}
+        {t('agents.triggers.limits_note', {
+          defaultValue:
+            'Events that arrive close together are grouped into one run, and each agent runs at most {{max}} times an hour from events.',
+          max: MAX_TRIGGERED_RUNS_PER_HOUR,
         })}
       </div>
     </div>
