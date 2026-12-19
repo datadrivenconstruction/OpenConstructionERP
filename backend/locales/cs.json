@@ -206,7 +206,8 @@
       "cat_other": "Ostatní a nepřiřazené",
       "col_category": "Kategorie nákladů",
       "empty": "V těchto rozpočtech nejsou žádné oceněné položky."
-    }
+    },
+    "markup_negative_percentage": "Záporné procento je povoleno pouze na řádku úpravy nabídky (nabídka pod ceníkem)."
   },
   "costs": {
     "title": "Cenová databáze",

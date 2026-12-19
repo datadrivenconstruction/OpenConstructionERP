@@ -206,7 +206,8 @@
       "cat_other": "Khác và chưa phân bổ",
       "col_category": "Loại chi phí",
       "empty": "Không có hạng mục nào được định giá trong các dự toán này."
-    }
+    },
+    "markup_negative_percentage": "Chỉ cho phép tỷ lệ phần trăm âm trên dòng điều chỉnh giá thầu (giá thầu thấp hơn bảng đơn giá)."
   },
   "costs": {
     "title": "Cơ sở dữ liệu chi phí",

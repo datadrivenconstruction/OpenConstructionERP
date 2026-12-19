@@ -206,7 +206,8 @@
       "cat_other": "Lain-lain dan belum dialokasikan",
       "col_category": "Kategori biaya",
       "empty": "Tidak ada item yang diberi harga dalam estimasi ini."
-    }
+    },
+    "markup_negative_percentage": "Persentase negatif hanya diizinkan pada baris penyesuaian penawaran (penawaran di bawah daftar harga)."
   },
   "costs": {
     "title": "Basis Data Biaya",

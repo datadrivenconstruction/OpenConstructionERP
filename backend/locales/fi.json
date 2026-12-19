@@ -206,7 +206,8 @@
       "cat_other": "Muut ja kohdistamattomat",
       "col_category": "Kustannusryhmä",
       "empty": "Näissä kustannusarvioissa ei ole hinnoiteltuja nimikkeitä."
-    }
+    },
+    "markup_negative_percentage": "Negatiivinen prosentti on sallittu vain tarjouksen oikaisurivillä (tarjous hinnaston alapuolella)."
   },
   "costs": {
     "title": "Hintatietokanta",

@@ -206,7 +206,8 @@
       "cat_other": "Altele și nealocate",
       "col_category": "Categorie de cost",
       "empty": "Nu există poziții evaluate în aceste devize."
-    }
+    },
+    "markup_negative_percentage": "Un procent negativ este permis doar pe o linie de ajustare a ofertei (ofertă sub lista de prețuri)."
   },
   "costs": {
     "title": "Bază de date costuri",

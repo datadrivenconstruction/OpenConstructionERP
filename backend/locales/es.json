@@ -206,7 +206,8 @@
       "cat_other": "Otros y sin asignar",
       "col_category": "Categoría de coste",
       "empty": "No hay partidas valoradas en estos presupuestos."
-    }
+    },
+    "markup_negative_percentage": "Solo se admite un porcentaje negativo en una línea de ajuste de oferta (una oferta por debajo del cuadro de precios)."
   },
   "costs": {
     "title": "Base de precios",
