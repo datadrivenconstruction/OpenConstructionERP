@@ -359,8 +359,8 @@ async def delete_custom_agent(
 async def list_event_triggers_endpoint() -> list[EventTriggerDescriptor]:
     """List the platform events a custom agent may subscribe to.
 
-    The catalogue is static (no DB). ``available`` is ``False`` for events whose
-    firing wiring is not yet live, so the builder can label them "coming soon".
+    The catalogue is static (no DB) and lists only triggers wired to a live
+    event publisher; a triggered run is recorded like any run and applies nothing.
     """
     from app.modules.ai_agents.triggers import list_event_triggers
 

@@ -12,9 +12,9 @@ transaction-isolated PostgreSQL session (rolled back on teardown):
   a viewer cannot grant a tool requiring a higher permission;
 * a granted tool flows into the runnable Agent's ``allowed_tools``.
 
-The LLM is never contacted: scheduled runs resolve to ``failure_reason="no_llm"``
-because the test user has no AI settings configured, which is the deterministic,
-no-key fallback (the run row still records the outcome — no silent action).
+The LLM is never contacted: scheduled runs are recorded as ``skipped`` with
+``failure_reason="no_llm"`` because the test user has no AI settings configured,
+which is the deterministic no-key fallback (the run row still records the outcome).
 """
 
 from __future__ import annotations
@@ -158,7 +158,12 @@ async def test_delete_schedule(session: AsyncSession) -> None:
 
 
 @pytest.mark.asyncio
-async def test_fire_due_agent_advances_clock(session: AsyncSession) -> None:
+async def test_fire_due_agent_advances_clock(session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    async def _no_llm(*_args: object, **_kwargs: object) -> None:
+        return None
+
+    # Deterministic no-key path even on a machine whose environment holds an AI key.
+    monkeypatch.setattr("app.modules.ai_agents.service._resolve_production_llm", _no_llm)
     owner = await _owner(session)
     svc = AgentService(session)
     agent_id = await _make_agent(svc, owner)
@@ -187,12 +192,12 @@ async def test_fire_due_agent_advances_clock(session: AsyncSession) -> None:
     assert after > now.isoformat(timespec="seconds")
     assert after != before
 
-    # A run row was created for the owner (status failed=no_llm — the
-    # deterministic no-key fallback; never a silent success).
+    # A run row was created for the owner (skipped, no_llm: an automated run
+    # without AI credentials never started; never a silent success).
     runs = await svc.list_runs(user_id=owner, limit=10)
     fired = [r for r in runs if r.agent_name == f"custom:{agent_id}"]
     assert len(fired) == 1
-    assert fired[0].status == "failed"
+    assert fired[0].status == "skipped"
     assert fired[0].failure_reason == "no_llm"
 
 
@@ -312,66 +317,7 @@ async def test_list_subscribed_to_trigger(session: AsyncSession) -> None:
     assert other not in ids
 
 
-# ── 6. Event-triggered run fires the subscribed agent ───────────────────────
-
-
-@pytest.mark.asyncio
-async def test_event_fires_subscribed_agent(session: AsyncSession) -> None:
-    owner = await _owner(session)
-    svc = AgentService(session)
-    agent_id = await _make_agent(svc, owner)
-    await svc.set_triggers(agent_id=agent_id, user_id=owner, triggers=["rfi_created"])
-
-    from app.modules.ai_agents import events as agent_events
-
-    # Drive the handler body directly (its own session path is bypassed by
-    # patching async_session_factory to a no-op context that yields our test
-    # session — instead we call the inner helper with the shared service).
-    fired = await _fire_with_shared_session(
-        svc,
-        trigger="rfi_created",
-        data={"project_id": None, "rfi_id": str(uuid.uuid4()), "rfi_number": "RFI-001"},
-    )
-    assert fired == 1
-
-    runs = await svc.list_automated_runs(user_id=owner, limit=10)
-    assert len(runs) == 1
-    # The run is tagged as event-fired (audit/monitoring marker) and lands in the
-    # deterministic no-key fallback (never a silent success).
-    assert runs[0].trigger_source == "event:rfi_created"
-    assert runs[0].status == "failed"
-    assert runs[0].failure_reason == "no_llm"
-
-    # Sanity: the module wires the two events that genuinely publish today.
-    assert agent_events._EVENT_TO_TRIGGER == {
-        "rfi.created": "rfi_created",
-        "document.uploaded": "document_uploaded",
-    }
-
-
-async def _fire_with_shared_session(svc: AgentService, *, trigger: str, data: dict) -> int:
-    """Run every agent subscribed to ``trigger`` on the test's shared session.
-
-    Mirrors ``events._fire_subscribed_agents`` but uses the transaction-isolated
-    session (the real handler opens its own session, which a rolled-back test
-    fixture cannot share).
-    """
-    from app.modules.ai_agents.events import _build_input, _coerce_project_id
-
-    project_id = _coerce_project_id(data.get("project_id"))
-    user_input = _build_input(trigger, data)
-    fired = 0
-    agents = await svc.custom_repo.list_subscribed_to_trigger(trigger)
-    for agent in agents:
-        await svc.start_run(
-            user_id=agent.user_id,
-            agent_name=agent.agent_name,
-            user_input=user_input,
-            project_id=project_id,
-            trigger_source=f"event:{trigger}",
-        )
-        fired += 1
-    return fired
+# ── 6. Event-triggered runs: see test_agent_triggers.py ─────────────────────
 
 
 # ── 7. Automated-runs monitoring query ──────────────────────────────────────

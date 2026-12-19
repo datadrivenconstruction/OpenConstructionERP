@@ -13,10 +13,9 @@ This module is the single source of truth for two things a user-authored
    contract the frontend tool picker renders ("you lack ``boq.write``").
 
 2. **Event-trigger catalogue** - the set of platform events a custom agent may
-   subscribe to (e.g. fire when an RFI is created). Storing the subscription is
-   implemented now; the actual event-bus wiring that fires the run is a later
-   wave (see module docstring of :mod:`app.modules.ai_agents.scheduler`), so the
-   catalogue is the stable surface the builder UI lists and validates against.
+   subscribe to (e.g. fire when an RFI is created). Every entry is wired to a
+   live event-bus publisher in :mod:`app.modules.ai_agents.events`; an event
+   without a publisher is not listed at all.
 
 Both are pure data + small pure helpers - no DB, no I/O - so they import
 cheaply from the service, the router and the tests.
@@ -76,10 +75,9 @@ def required_permission_for_tool(tool_name: str) -> str:
 # The events a custom agent may subscribe to. ``name`` is the stable slug stored
 # in ``automation.triggers``; ``label`` / ``description`` are English defaults
 # the frontend localises. The event-bus subscription that actually fires a
-# subscribed agent lives in :mod:`app.modules.ai_agents.events`. A trigger whose
-# platform event is wired carries ``available=True``; one whose source event is
-# not yet published carries ``available=False`` so the UI can label it "coming
-# soon" instead of implying an action that does not yet happen.
+# subscribed agent lives in :mod:`app.modules.ai_agents.events`. Only triggers
+# with a live publisher are listed (``available`` stays in the payload for API
+# compatibility and is always true); the builder never shows an inert option.
 
 
 class EventTrigger:
@@ -116,9 +114,11 @@ EVENT_TRIGGERS: tuple[EventTrigger, ...] = (
         available=True,
     ),
     EventTrigger(
-        "schedule_variance_recorded",
-        "When a schedule variance is recorded",
-        "Fire the agent when a programme variance is logged (e.g. draft a delay note).",
+        "boq_position_changed",
+        "When a BOQ position changes",
+        "Fire the agent when positions are added, edited or deleted (e.g. review the change). "
+        "Bulk edits are grouped into one run.",
+        available=True,
     ),
 )
 
@@ -126,8 +126,8 @@ VALID_TRIGGER_NAMES: frozenset[str] = frozenset(t.name for t in EVENT_TRIGGERS)
 
 
 def list_event_triggers() -> list[dict[str, object]]:
-    """Return the serialisable event-trigger catalogue for the API/UI."""
-    return [t.to_dict() for t in EVENT_TRIGGERS]
+    """Return the serialisable catalogue of triggers that fire today."""
+    return [t.to_dict() for t in EVENT_TRIGGERS if t.available]
 
 
 def normalise_triggers(names: list[str]) -> list[str]:

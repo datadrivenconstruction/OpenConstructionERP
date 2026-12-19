@@ -8,7 +8,7 @@
 // link the recent-runs list uses). This is the in-app monitoring surface; a
 // failed automated run also raises an in-app notification server-side.
 import { useTranslation } from 'react-i18next';
-import { CalendarClock, Zap, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { CalendarClock, Zap, CheckCircle2, AlertCircle, Loader2, MinusCircle } from 'lucide-react';
 import clsx from 'clsx';
 
 import { DateDisplay } from '@/shared/ui';
@@ -28,7 +28,8 @@ function triggerLabel(source: string, t: (k: string, o?: Record<string, unknown>
   if (source === 'schedule') return t('agents.monitor.via_schedule', { defaultValue: 'Scheduled' });
   if (source.startsWith('event:')) {
     const name = source.slice('event:'.length);
-    return t('agents.monitor.via_event', { defaultValue: 'Event: {{event}}', event: name });
+    const event = t(`agents.triggers.${name}.label`, { defaultValue: name });
+    return t('agents.monitor.via_event', { defaultValue: 'Event: {{event}}', event });
   }
   return source;
 }
@@ -74,6 +75,7 @@ export function AutomatedRunsPanel({
             const name = agentDisplayName(run.agent_name, agent?.display_name);
             const isActive = run.id === activeRunId;
             const failed = run.status === 'failed';
+            const skipped = run.status === 'skipped';
             return (
               <li key={run.id}>
                 <button
@@ -91,6 +93,8 @@ export function AutomatedRunsPanel({
                       <Loader2 className="h-4 w-4 animate-spin text-semantic-warning" />
                     ) : failed ? (
                       <AlertCircle className="h-4 w-4 text-semantic-error" />
+                    ) : skipped ? (
+                      <MinusCircle className="h-4 w-4 text-[#b45309]" />
                     ) : (
                       <CheckCircle2 className="h-4 w-4 text-semantic-success" />
                     )}
@@ -104,6 +108,13 @@ export function AutomatedRunsPanel({
                       <DateDisplay value={run.created_at} format="datetime" />
                       {failed && run.failure_reason && (
                         <span className="text-semantic-error">{run.failure_reason}</span>
+                      )}
+                      {skipped && (
+                        <span className="text-[#b45309]">
+                          {run.failure_reason
+                            ? t(`agents.failure.${run.failure_reason}`, { defaultValue: run.failure_reason })
+                            : t('agents.status.skipped', { defaultValue: 'Skipped' })}
+                        </span>
                       )}
                     </span>
                   </span>

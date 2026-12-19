@@ -33,7 +33,8 @@ class AgentRun(Base):
     agent_name: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     project_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     user_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False, index=True)
-    # running | completed | failed
+    # running | completed | failed | skipped (automated run not executed:
+    # no AI credentials, or the trigger rate limit; reason in failure_reason)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="running")
     # How the run was initiated (Item 29). One of:
     #   "manual"       - a user clicked Run (default; the existing path).
@@ -48,7 +49,7 @@ class AgentRun(Base):
         server_default="manual",
         index=True,
     )
-    # Free-form reason when status=failed (e.g. "iter_limit", "llm_error").
+    # Free-form reason when status=failed or skipped (e.g. "iter_limit", "no_llm", "rate_limited").
     failure_reason: Mapped[str | None] = mapped_column(String(100), nullable=True)
     user_input: Mapped[str] = mapped_column(Text, nullable=False, default="")
     # Final answer (markdown text) or structured proposal serialised as JSON-in-string.
