@@ -73585,13 +73585,13 @@
           "method": "GET",
           "path": "/progress-claims/{claim_id}/{form_slug}/pdf",
           "handler": "export_form_application_pdf",
-          "request_schema": "None"
+          "request_schema": "AcceptLanguageHeader"
         },
         {
           "method": "GET",
           "path": "/progress-claims/{claim_id}/{form_slug}/xlsx",
           "handler": "export_form_application_xlsx",
-          "request_schema": "None"
+          "request_schema": "AcceptLanguageHeader"
         }
       ],
       "schemas": [
@@ -132046,7 +132046,8 @@
             },
             {
               "name": "depreciation_method",
-              "type": "str"
+              "type": "DepreciationMethod",
+              "default": "'linear'"
             },
             {
               "name": "useful_life_years",
@@ -132161,7 +132162,8 @@
             },
             {
               "name": "depreciation_method",
-              "type": "str | None"
+              "type": "DepreciationMethod | None",
+              "default": "None"
             },
             {
               "name": "useful_life_years",
@@ -365902,10 +365904,10 @@
     },
     {
       "name": "contracts",
-      "ts_files": 92,
+      "ts_files": 93,
       "css_files": 0,
-      "test_files": 41,
-      "total_files": 92
+      "test_files": 42,
+      "total_files": 93
     },
     {
       "name": "coordination",
@@ -369735,7 +369737,7 @@
     "total_schemas": 5581,
     "total_python_files": 4463,
     "frontend_features": 265,
-    "frontend_ts_files": 5167,
+    "frontend_ts_files": 5168,
     "frontend_backend_mapped": 234
   },
   "frontend_backend_mapping": {
