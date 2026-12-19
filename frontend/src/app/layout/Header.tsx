@@ -130,6 +130,7 @@ export const TITLE_I18N_MAP: Record<string, string> = {
   'Clash Detection': 'nav.clash_detection',
   'Model Coordination': 'nav.coordination_hub',
   'EIR Matrix': 'nav.eir_matrix',
+  'Requirement specification': 'requirementSpec.title',
   'Geo Hub': 'sidebar.geo_hub',
   // AI
   'AI Agents': 'nav.ai_agents',
