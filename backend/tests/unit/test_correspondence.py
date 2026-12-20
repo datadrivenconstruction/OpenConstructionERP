@@ -273,6 +273,52 @@ class TestAttachmentMagicByteGate:
         assert stored.endswith(".pdf")
 
     @pytest.mark.asyncio
+    async def test_download_keeps_the_original_file_name(self, db_session, tmp_path, monkeypatch):
+        """The sender's file name survives storage and comes back RFC 5987 encoded."""
+        from urllib.parse import quote
+
+        from app.modules.correspondence import router as corr_router
+
+        monkeypatch.setattr(corr_router, "ATTACHMENTS_DIR", tmp_path / "correspondence" / "attachments")
+        monkeypatch.setattr(corr_router, "_UPLOADS_BASE", tmp_path)
+
+        owner_id = await _make_user(db_session)
+        owner = str(owner_id)
+        project_id = await _make_project(db_session, owner_id)
+        item = await CorrespondenceService(db_session).create_correspondence(
+            CorrespondenceCreate(
+                project_id=project_id, direction="incoming", subject="Letter", correspondence_type="letter"
+            ),
+            user_id=owner,
+        )
+        await db_session.commit()
+
+        name = "Письмо подрядчику №5.pdf"
+        transport = httpx.ASGITransport(app=_build_app(db_session, caller_id=owner))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            up = await client.post(
+                f"/v1/correspondence/{item.id}/attachments/",
+                files={"file": ("../../" + name, b"%PDF-1.7\nbody", "application/pdf")},
+            )
+            assert up.status_code == 200, up.text
+            stored = up.json()["attachments"][0]
+            assert stored.endswith("__" + name)
+            assert ".." not in stored
+            down = await client.get(f"/v1/correspondence/{item.id}/attachments/0")
+        assert down.status_code == 200, down.text
+        assert f"filename*=UTF-8''{quote(name, safe='')}" in down.headers["content-disposition"]
+
+    def test_original_name_is_bounded_and_cleaned(self):
+        from app.modules.correspondence.router import _original_name, attachment_download_name
+
+        assert _original_name('a<b>:c"|?*.pdf') == "a_b__c____.pdf"
+        assert _original_name(None) == "attachment.bin"
+        long_name = _original_name("x" * 300 + ".pdf")
+        assert len(long_name) == 120 and long_name.endswith(".pdf")
+        legacy = "3f2a7c1e-0b9d-4e55-8a61-2c4d9e0f1a2b_1a2b3c4d.pdf"
+        assert attachment_download_name(legacy) == legacy
+
+    @pytest.mark.asyncio
     async def test_attachment_over_the_cap_is_refused_with_413(self, db_session, tmp_path, monkeypatch):
         """The body is spooled with a ceiling; past it the upload is a 413, nothing is stored."""
         from app.modules.correspondence import router as corr_router

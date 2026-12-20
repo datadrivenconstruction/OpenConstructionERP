@@ -14,14 +14,15 @@ Endpoints:
 
 import contextlib
 import logging
+import re
 import shutil
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
 
+from app.core.content_disposition import attachment_disposition
 from app.core.file_signature import (
     SIGNATURE_BYTES_REQUIRED,
     FileSignatureMismatch,
@@ -70,6 +71,33 @@ logger = logging.getLogger(__name__)
 ATTACHMENTS_DIR = module_uploads_dir("correspondence", "attachments")
 # Same ceiling as a project document upload.
 MAX_ATTACHMENT_BYTES = 500 * 1024 * 1024
+
+# Stored names are ``{correspondence_id}_{hex8}__{original name}``: the prefix keeps them unique and
+# server-owned, the tail is what the sender called the file. Older names have no tail.
+_ORIGINAL_NAME_MARK = "__"
+_STORED_PREFIX = re.compile(r"^[0-9a-fA-F-]{36}_[0-9a-f]{8}__(?P<name>.+)$")
+_UNSAFE_NAME_CHARS = re.compile(r'[\x00-\x1f\x7f<>:"/\\|?*]')
+_MAX_ORIGINAL_NAME = 120
+
+
+def _original_name(filename: str | None) -> str:
+    """The client's file name made safe to store: no directories, no reserved characters, bounded length."""
+    base = (filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    base = _UNSAFE_NAME_CHARS.sub("_", base).strip(" .")
+    if not base:
+        return "attachment.bin"
+    if len(base) > _MAX_ORIGINAL_NAME:
+        stem, dot, ext = base.rpartition(".")
+        ext = ext[:16] if dot else ""
+        keep = _MAX_ORIGINAL_NAME - len(ext) - (1 if ext else 0)
+        base = (stem if dot else base)[:keep].rstrip(" .") + (f".{ext}" if ext else "")
+    return base
+
+
+def attachment_download_name(stored_name: str) -> str:
+    """The name a stored attachment downloads under: the sender's name when it was kept."""
+    match = _STORED_PREFIX.match(stored_name)
+    return match.group("name") if match else stored_name
 
 
 def _get_service(session: SessionDep) -> CorrespondenceService:
@@ -297,11 +325,7 @@ async def upload_attachment(
         # Server-derived filename. Extension is taken from the client-provided
         # name purely as a hint for OS file managers; the magic-byte gate
         # above is the only thing that decides whether we actually store it.
-        ext = Path(file.filename or "attachment.bin").suffix or ".bin"
-        # Strip any path separators that survived in the suffix (defence in
-        # depth - Path.suffix already returns at most one segment).
-        ext = ext.replace("/", "").replace("\\", "")
-        safe_name = f"{correspondence_id}_{uuid.uuid4().hex[:8]}{ext}"
+        safe_name = f"{correspondence_id}_{uuid.uuid4().hex[:8]}{_ORIGINAL_NAME_MARK}{_original_name(file.filename)}"
         filepath = ATTACHMENTS_DIR / safe_name
 
         # mkdir belongs inside the try: it, not the write, is what fails when the
@@ -405,7 +429,6 @@ async def download_attachment(
     media_type = _DOWNLOAD_MEDIA_TYPES.get(ext, "application/octet-stream")
     return FileResponse(
         path=str(file_path),
-        filename=file_path.name,
         media_type=media_type,
-        content_disposition_type="attachment",
+        headers={"Content-Disposition": attachment_disposition(attachment_download_name(file_path.name))},
     )
