@@ -224,3 +224,73 @@ async def test_new_user_without_mapping_gets_default_role(session):
     await _service(session).oidc_login(**kw)
     user = (await session.execute(select(User).where(User.oidc_sub == kw["oidc_sub"]))).scalar_one()
     assert user.role == "viewer"
+
+
+# ── linking an existing account by e-mail ───────────────────────────────────
+
+
+def test_claim_flag_reads_booleans_and_string_booleans():
+    assert oidc.claim_flag(True) is True
+    assert oidc.claim_flag("false") is False
+    assert oidc.claim_flag(" TRUE ") is True
+    assert oidc.claim_flag(None) is None
+    assert oidc.claim_flag("yes") is None
+
+
+class _NoSubMatch:
+    def scalar_one_or_none(self):
+        return None
+
+
+class _FakeSession:
+    async def execute(self, _stmt):
+        return _NoSubMatch()
+
+    async def flush(self):
+        return None
+
+
+def _linking_service(existing):
+    from types import SimpleNamespace
+
+    from app.modules.users.service import UserService
+
+    svc = UserService.__new__(UserService)
+    svc.session = _FakeSession()
+
+    async def _by_email(_email):
+        return existing
+
+    svc.user_repo = SimpleNamespace(get_by_email=_by_email)
+    return svc
+
+
+@pytest.mark.asyncio
+async def test_unverified_email_does_not_take_over_an_existing_account():
+    from types import SimpleNamespace
+
+    admin = SimpleNamespace(role="admin", is_active=True, oidc_sub=None, oidc_issuer=None)
+    svc = _linking_service(admin)
+    with pytest.raises(HTTPException) as exc:
+        await svc.oidc_login(**_login_kwargs(email_verified=False, role_from_groups="viewer"))
+    assert exc.value.status_code == 403
+    assert exc.value.detail["message_key"] == "auth.oidc_errors.email_not_verified"
+    assert admin.oidc_sub is None
+    assert admin.role == "admin"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("verified", [True, None])
+async def test_verified_or_unstated_email_still_links(verified):
+    from types import SimpleNamespace
+
+    user = SimpleNamespace(role="editor", is_active=True, oidc_sub=None, oidc_issuer=None)
+    svc = _linking_service(user)
+
+    async def _tokens(u, **_kw):
+        return u
+
+    svc._issue_token_pair = _tokens
+    kw = _login_kwargs(email_verified=verified)
+    assert await svc.oidc_login(**kw) is user
+    assert user.oidc_sub == kw["oidc_sub"]

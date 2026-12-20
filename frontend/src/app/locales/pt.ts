@@ -28165,6 +28165,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Não foi possível contactar o fornecedor de identidade.",
   "auth.oidc_errors.provider_invalid": "A configuração do fornecedor de identidade é inválida.",
   "auth.oidc_errors.missing_claims": "O fornecedor de identidade não devolveu um ID de utilizador nem um e-mail.",
+  "auth.oidc_errors.email_not_verified": "O seu fornecedor de início de sessão indica que este endereço de e-mail não está verificado, pelo que não pode ser associado à sua conta existente. Verifique o endereço junto do fornecedor e inicie sessão novamente.",
   "auth.oidc_back_to_login": "Voltar ao início de sessão",
   "auth.oidc_completing": "A concluir o início de sessão SSO...",
   "auth.verify_working": "A confirmar a sua conta...",

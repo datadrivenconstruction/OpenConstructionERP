@@ -26963,6 +26963,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "ارتباط با ارائه‌دهنده هویت برقرار نشد.",
     "auth.oidc_errors.provider_invalid": "پیکربندی ارائه‌دهنده هویت نامعتبر است.",
     "auth.oidc_errors.missing_claims": "ارائه‌دهنده هویت شناسه کاربر یا ایمیل برنگرداند.",
+    "auth.oidc_errors.email_not_verified": "ارائه‌دهندهٔ ورود شما این نشانی ایمیل را تأییدنشده گزارش می‌کند، بنابراین نمی‌توان آن را به حساب موجود شما پیوند داد. نشانی را نزد ارائه‌دهنده تأیید کنید و دوباره وارد شوید.",
     "auth.oidc_back_to_login": "بازگشت به ورود",
     "auth.oidc_completing": "در حال تکمیل ورود SSO...",
     "auth.verify_working": "در حال تأیید حساب شما...",

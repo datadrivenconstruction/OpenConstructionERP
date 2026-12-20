@@ -27892,6 +27892,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Tunnistepalveluun ei saatu yhteyttä.",
   "auth.oidc_errors.provider_invalid": "Tunnistepalvelun asetukset ovat virheelliset.",
   "auth.oidc_errors.missing_claims": "Tunnistepalvelu ei palauttanut käyttäjätunnusta tai sähköpostiosoitetta.",
+  "auth.oidc_errors.email_not_verified": "Kirjautumispalvelusi ilmoittaa, että tätä sähköpostiosoitetta ei ole vahvistettu, joten sitä ei voi liittää olemassa olevaan tiliisi. Vahvista osoite palveluntarjoajalla ja kirjaudu uudelleen.",
   "auth.oidc_back_to_login": "Takaisin kirjautumiseen",
   "auth.oidc_completing": "Viimeistellään SSO-kirjautumista...",
   "auth.verify_working": "Vahvistetaan tiliäsi...",

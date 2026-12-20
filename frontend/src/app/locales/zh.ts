@@ -57351,6 +57351,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "无法连接身份提供方。",
     "auth.oidc_errors.provider_invalid": "身份提供方配置无效。",
     "auth.oidc_errors.missing_claims": "身份提供方未返回用户 ID 或邮箱。",
+    "auth.oidc_errors.email_not_verified": "您的登录提供方报告此电子邮件地址未经验证，因此无法关联到您现有的账户。请在提供方处验证该地址后重新登录。",
     "auth.oidc_back_to_login": "返回登录",
     "auth.oidc_completing": "正在完成 SSO 登录...",
     "auth.verify_working": "正在确认您的账户...",
