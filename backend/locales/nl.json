@@ -3228,7 +3228,8 @@
     "gaeb_file_type_unsupported": "Bestandstype wordt niet ondersteund. Upload een GAEB XML-bestand (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Het geüploade bestand is leeg.",
     "ai_agents_project_halted": "Alle agents zijn gestopt in dit project. Er kan geen run starten.",
-    "ai_agents_run_already_applied": "Deze voorstellen zijn al op deze begroting toegepast. Opnieuw toepassen zou elke regel dupliceren."
+    "ai_agents_run_already_applied": "Deze voorstellen zijn al op deze begroting toegepast. Opnieuw toepassen zou elke regel dupliceren.",
+    "photo_too_large": "Foto te groot (max. {max_mb} MB). Verklein de afbeelding of upload deze in een lagere resolutie."
   },
   "product_specs": {
     "errors": {

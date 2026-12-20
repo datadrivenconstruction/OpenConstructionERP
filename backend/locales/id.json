@@ -3257,7 +3257,8 @@
     "gaeb_file_type_unsupported": "Jenis file tidak didukung. Unggah file GAEB XML (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "File yang diunggah kosong.",
     "ai_agents_project_halted": "Semua agen dihentikan di proyek ini. Tidak ada eksekusi yang dapat dimulai.",
-    "ai_agents_run_already_applied": "Usulan ini sudah diterapkan ke BOQ ini. Menerapkannya lagi akan menggandakan setiap baris."
+    "ai_agents_run_already_applied": "Usulan ini sudah diterapkan ke BOQ ini. Menerapkannya lagi akan menggandakan setiap baris.",
+    "photo_too_large": "Foto terlalu besar (maks. {max_mb} MB). Perkecil gambar atau unggah dengan resolusi lebih rendah."
   },
   "product_specs": {
     "errors": {

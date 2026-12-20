@@ -3258,7 +3258,8 @@
     "gaeb_file_type_unsupported": "Nepodporovaný typ souboru. Nahrajte soubor GAEB XML (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Nahraný soubor je prázdný.",
     "ai_agents_project_halted": "Všichni agenti jsou v tomto projektu zastaveni. Žádné spuštění nelze zahájit.",
-    "ai_agents_run_already_applied": "Tyto návrhy již byly použity v tomto rozpočtu. Opětovné použití by zdvojilo každou položku."
+    "ai_agents_run_already_applied": "Tyto návrhy již byly použity v tomto rozpočtu. Opětovné použití by zdvojilo každou položku.",
+    "photo_too_large": "Fotografie je příliš velká (max. {max_mb} MB). Zmenšete obrázek nebo jej nahrajte v nižším rozlišení."
   },
   "product_specs": {
     "errors": {

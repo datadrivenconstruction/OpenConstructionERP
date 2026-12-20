@@ -3251,7 +3251,8 @@
     "gaeb_file_type_unsupported": "Loại tệp không được hỗ trợ. Hãy tải lên tệp GAEB XML (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Tệp đã tải lên trống.",
     "ai_agents_project_halted": "Tất cả tác tử đã bị dừng trong dự án này. Không thể bắt đầu lần chạy nào.",
-    "ai_agents_run_already_applied": "Các đề xuất này đã được áp dụng vào BOQ này. Áp dụng lại sẽ nhân đôi mọi dòng."
+    "ai_agents_run_already_applied": "Các đề xuất này đã được áp dụng vào BOQ này. Áp dụng lại sẽ nhân đôi mọi dòng.",
+    "photo_too_large": "Ảnh quá lớn (tối đa {max_mb} MB). Hãy thu nhỏ ảnh hoặc tải lên với độ phân giải thấp hơn."
   },
   "product_specs": {
     "errors": {

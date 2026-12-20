@@ -3254,7 +3254,8 @@
     "gaeb_file_type_unsupported": "Tip de fișier neacceptat. Încărcați un fișier GAEB XML (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Fișierul încărcat este gol.",
     "ai_agents_project_halted": "Toți agenții sunt opriți în acest proiect. Nicio rulare nu poate porni.",
-    "ai_agents_run_already_applied": "Aceste propuneri au fost deja aplicate acestui antemăsurător. Reaplicarea lor ar dubla fiecare rând."
+    "ai_agents_run_already_applied": "Aceste propuneri au fost deja aplicate acestui antemăsurător. Reaplicarea lor ar dubla fiecare rând.",
+    "photo_too_large": "Fotografia este prea mare (max. {max_mb} MB). Micșorați imaginea sau încărcați-o la o rezoluție mai mică."
   },
   "product_specs": {
     "errors": {

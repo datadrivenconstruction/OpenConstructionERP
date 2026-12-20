@@ -3254,7 +3254,8 @@
     "gaeb_file_type_unsupported": "Filtypen understøttes ikke. Upload en GAEB XML-fil (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Den uploadede fil er tom.",
     "ai_agents_project_halted": "Alle agenter er stoppet i dette projekt. Ingen kørsel kan starte.",
-    "ai_agents_run_already_applied": "Disse forslag er allerede anvendt på denne tilbudsliste. Anvendes de igen, bliver hver linje dubleret."
+    "ai_agents_run_already_applied": "Disse forslag er allerede anvendt på denne tilbudsliste. Anvendes de igen, bliver hver linje dubleret.",
+    "photo_too_large": "Billedet er for stort (maks. {max_mb} MB). Gør billedet mindre, eller upload det i lavere opløsning."
   },
   "product_specs": {
     "errors": {

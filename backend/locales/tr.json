@@ -3215,7 +3215,8 @@
     "gaeb_file_type_unsupported": "Desteklenmeyen dosya türü. Bir GAEB XML dosyası yükleyin (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Yüklenen dosya boş.",
     "ai_agents_project_halted": "Bu projede tüm ajanlar durduruldu. Hiçbir çalıştırma başlatılamaz.",
-    "ai_agents_run_already_applied": "Bu öneriler bu keşif listesine zaten uygulandı. Yeniden uygulamak her satırı çoğaltır."
+    "ai_agents_run_already_applied": "Bu öneriler bu keşif listesine zaten uygulandı. Yeniden uygulamak her satırı çoğaltır.",
+    "photo_too_large": "Fotoğraf çok büyük (en fazla {max_mb} MB). Görüntüyü küçültün veya daha düşük çözünürlükte yükleyin."
   },
   "product_specs": {
     "errors": {

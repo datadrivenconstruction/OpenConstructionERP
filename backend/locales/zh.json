@@ -3248,7 +3248,8 @@
     "gaeb_file_type_unsupported": "不支持的文件类型。请上传 GAEB XML 文件 (.x81, .x83, .x84, .x86, .xml)。",
     "upload_empty": "上传的文件为空。",
     "ai_agents_project_halted": "此项目中的所有智能体均已停止，无法开始运行。",
-    "ai_agents_run_already_applied": "这些建议已应用到此工程量清单。再次应用会使每一行重复。"
+    "ai_agents_run_already_applied": "这些建议已应用到此工程量清单。再次应用会使每一行重复。",
+    "photo_too_large": "照片过大（最大 {max_mb} MB）。请缩小图片或以较低分辨率上传。"
   },
   "product_specs": {
     "errors": {

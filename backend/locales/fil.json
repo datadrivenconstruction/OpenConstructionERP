@@ -3265,7 +3265,8 @@
     "gaeb_file_type_unsupported": "Hindi suportadong uri ng file. Mag-upload ng GAEB XML file (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Walang laman ang na-upload na file.",
     "ai_agents_project_halted": "Lahat ng agent ay nakahinto sa proyektong ito. Walang run na maaaring magsimula.",
-    "ai_agents_run_already_applied": "Nailapat na ang mga mungkahing ito sa BOQ na ito. Kapag inilapat muli, madodoble ang bawat linya."
+    "ai_agents_run_already_applied": "Nailapat na ang mga mungkahing ito sa BOQ na ito. Kapag inilapat muli, madodoble ang bawat linya.",
+    "photo_too_large": "Masyadong malaki ang larawan (max {max_mb} MB). Paliitin ang larawan o i-upload ito sa mas mababang resolution."
   },
   "product_specs": {
     "errors": {

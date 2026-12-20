@@ -3272,7 +3272,8 @@
     "gaeb_file_type_unsupported": "Unsupported file type. Upload a GAEB XML file (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "The uploaded file is empty.",
     "ai_agents_project_halted": "All agents are stopped on this project. No run can start.",
-    "ai_agents_run_already_applied": "These proposals were already applied to this BOQ. Applying them again would duplicate every line."
+    "ai_agents_run_already_applied": "These proposals were already applied to this BOQ. Applying them again would duplicate every line.",
+    "photo_too_large": "Photo too large (max {max_mb} MB). Resize the image or upload it at a lower resolution."
   },
   "product_specs": {
     "errors": {

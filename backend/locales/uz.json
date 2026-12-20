@@ -3253,7 +3253,8 @@
     "gaeb_file_type_unsupported": "Fayl turi qo‘llab-quvvatlanmaydi. GAEB XML faylini yuklang (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Yuklangan fayl bo‘sh.",
     "ai_agents_project_halted": "Ushbu loyihada barcha agentlar to‘xtatilgan. Hech qanday ishga tushirish boshlanmaydi.",
-    "ai_agents_run_already_applied": "Bu takliflar ushbu smetaga allaqachon qo‘llangan. Qayta qo‘llash har bir qatorni takrorlaydi."
+    "ai_agents_run_already_applied": "Bu takliflar ushbu smetaga allaqachon qo‘llangan. Qayta qo‘llash har bir qatorni takrorlaydi.",
+    "photo_too_large": "Rasm juda katta (ko'pi bilan {max_mb} MB). Rasmni kichiklashtiring yoki pastroq aniqlikda yuklang."
   },
   "product_specs": {
     "errors": {

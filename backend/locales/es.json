@@ -3235,7 +3235,8 @@
     "gaeb_file_type_unsupported": "Tipo de archivo no admitido. Suba un archivo GAEB XML (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "El archivo subido está vacío.",
     "ai_agents_project_halted": "Todos los agentes están detenidos en este proyecto. No se puede iniciar ninguna ejecución.",
-    "ai_agents_run_already_applied": "Estas propuestas ya se aplicaron a este presupuesto. Aplicarlas de nuevo duplicaría cada partida."
+    "ai_agents_run_already_applied": "Estas propuestas ya se aplicaron a este presupuesto. Aplicarlas de nuevo duplicaría cada partida.",
+    "photo_too_large": "Foto demasiado grande (máx. {max_mb} MB). Reduzca la imagen o súbala con una resolución menor."
   },
   "product_specs": {
     "errors": {

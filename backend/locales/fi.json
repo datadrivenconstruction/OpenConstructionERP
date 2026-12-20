@@ -3257,7 +3257,8 @@
     "gaeb_file_type_unsupported": "Tiedostotyyppiä ei tueta. Lataa GAEB XML -tiedosto (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Ladattu tiedosto on tyhjä.",
     "ai_agents_project_halted": "Kaikki agentit on pysäytetty tässä projektissa. Suoritusta ei voi aloittaa.",
-    "ai_agents_run_already_applied": "Nämä ehdotukset on jo lisätty tähän määräluetteloon. Uudelleen lisääminen kahdentaisi jokaisen rivin."
+    "ai_agents_run_already_applied": "Nämä ehdotukset on jo lisätty tähän määräluetteloon. Uudelleen lisääminen kahdentaisi jokaisen rivin.",
+    "photo_too_large": "Kuva on liian suuri (enintään {max_mb} Mt). Pienennä kuvaa tai lataa se pienemmällä tarkkuudella."
   },
   "product_specs": {
     "errors": {

@@ -3225,7 +3225,8 @@
     "gaeb_file_type_unsupported": "Tipo di file non supportato. Carica un file GAEB XML (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "Il file caricato è vuoto.",
     "ai_agents_project_halted": "Tutti gli agenti sono fermati su questo progetto. Nessuna esecuzione può partire.",
-    "ai_agents_run_already_applied": "Queste proposte sono già state applicate a questo computo. Applicarle di nuovo duplicherebbe ogni voce."
+    "ai_agents_run_already_applied": "Queste proposte sono già state applicate a questo computo. Applicarle di nuovo duplicherebbe ogni voce.",
+    "photo_too_large": "Foto troppo grande (max {max_mb} MB). Ridimensiona l'immagine o caricala a una risoluzione inferiore."
   },
   "product_specs": {
     "errors": {

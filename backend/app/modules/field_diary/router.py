@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from datetime import date
 from pathlib import Path
 from typing import Annotated
 
@@ -552,10 +553,27 @@ async def upload_attachment(
 # ── Field Today screen ─────────────────────────────────────────────────────
 
 
+def _field_today_iso(local_date: str | None, utc_today: date) -> str:
+    """The worker's own calendar day when the phone sends one, else the UTC day.
+
+    A UTC day is yesterday on an Australian site in the morning and tomorrow on a
+    Californian one in the evening. Real offsets stay within a day of UTC, so a
+    date further out is a broken clock and the UTC day is used.
+    """
+    try:
+        day = date.fromisoformat(local_date) if local_date else None
+    except ValueError:
+        day = None
+    if day is None or abs((day - utc_today).days) > 1:
+        return utc_today.isoformat()
+    return day.isoformat()
+
+
 @router.get("/today/", response_model=FieldTodayResponse)
 async def field_today(
     session: SessionDep,
     field_session=Depends(_require_field_module_grant),
+    local_date: Annotated[str | None, Query(alias="date", max_length=10)] = None,
 ) -> FieldTodayResponse:
     """Single round-trip seed for the offline Today screen.
 
@@ -571,7 +589,7 @@ async def field_today(
     from app.modules.punchlist.repository import PunchListRepository
 
     project_id = field_session.project_id
-    today_iso = _dt.datetime.now(_dt.UTC).strftime("%Y-%m-%d")
+    today_iso = _field_today_iso(local_date, _dt.datetime.now(_dt.UTC).date())
 
     fds = _FDS(session)
     entries = await fds.list_diary_entries(
@@ -859,7 +877,7 @@ async def capture_photo(
         mime_for_signature,
     )
     from app.core.file_signature import require as require_signature
-    from app.core.photo_evidence import build_evidence_record, prepare_stored_photo, sha256_hex
+    from app.core.photo_evidence import build_evidence_record, prepare_stored_photo, read_photo_upload, sha256_hex
 
     # Borrow punchlist's own photo root rather than restating it. This handler
     # writes into another module's store, and two independent spellings of the
@@ -888,7 +906,9 @@ async def capture_photo(
         )
 
     try:
-        content = await file.read()
+        content = await read_photo_upload(file)
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception("Unable to read field photo capture for punch %s", punch_item_id)
         raise HTTPException(

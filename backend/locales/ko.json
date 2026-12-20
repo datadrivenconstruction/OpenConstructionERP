@@ -3254,7 +3254,8 @@
     "gaeb_file_type_unsupported": "지원되지 않는 파일 형식입니다. GAEB XML 파일을 업로드하세요 (.x81, .x83, .x84, .x86, .xml).",
     "upload_empty": "업로드한 파일이 비어 있습니다.",
     "ai_agents_project_halted": "이 프로젝트에서 모든 에이전트가 중지되었습니다. 실행을 시작할 수 없습니다.",
-    "ai_agents_run_already_applied": "이 제안은 이미 이 내역서에 적용되었습니다. 다시 적용하면 모든 행이 중복됩니다."
+    "ai_agents_run_already_applied": "이 제안은 이미 이 내역서에 적용되었습니다. 다시 적용하면 모든 행이 중복됩니다.",
+    "photo_too_large": "사진이 너무 큽니다(최대 {max_mb}MB). 이미지를 줄이거나 더 낮은 해상도로 업로드하세요."
   },
   "product_specs": {
     "errors": {
