@@ -2628,6 +2628,10 @@
     "urgent_no_due": "জরুরি সমস্যা '{title}'-এর কোনো শেষ তারিখ নেই"
   },
   "api_errors": {
+    "crm_lead_already_converted": "এই লিডটি আগেই রূপান্তরিত হয়েছে।",
+    "portal_document_no_access": "এই নথিতে আপনার প্রবেশাধিকার নেই।",
+    "portal_document_file_missing": "এই ফাইলটি আর নেই।",
+    "portal_document_file_gone": "এই ফাইলটি আর সার্ভারে সংরক্ষিত নেই।",
     "crm_stage_not_found": "পাইপলাইন পর্যায় পাওয়া যায়নি",
     "crm_deal_created_closed": "ডিল খোলা অবস্থায় তৈরি হয়। বন্ধ করতে জয় বা হার ব্যবহার করুন।",
     "crm_closing_stage": "খোলা ডিল জয় বা হার পর্যায়ে থাকতে পারে না। জয় বা হার ব্যবহার করুন।",

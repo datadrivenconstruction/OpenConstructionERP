@@ -3206,6 +3206,10 @@
     "urgent_no_due": "Hastesaken '{title}' har ingen frist"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Dette leadet er allerede konvertert.",
+    "portal_document_no_access": "Du har ikke tilgang til dette dokumentet.",
+    "portal_document_file_missing": "Filen finnes ikke lenger.",
+    "portal_document_file_gone": "Filen er ikke lenger lagret på serveren.",
     "crm_stage_not_found": "Fant ikke pipelinefasen",
     "crm_deal_created_closed": "En avtale opprettes åpen. Bruk Vunnet eller Tapt for å lukke den.",
     "crm_closing_stage": "En åpen avtale kan ikke stå i en vunnet eller tapt fase. Bruk Vunnet eller Tapt.",

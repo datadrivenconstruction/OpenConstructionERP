@@ -3205,6 +3205,10 @@
     "urgent_no_due": "'{title}' shoshilinch muammosining muddati yo'q"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Bu lid allaqachon aylantirilgan.",
+    "portal_document_no_access": "Bu hujjatga kirish huquqingiz yo'q.",
+    "portal_document_file_missing": "Bu fayl endi mavjud emas.",
+    "portal_document_file_gone": "Bu fayl endi serverda saqlanmaydi.",
     "crm_stage_not_found": "Voronka bosqichi topilmadi",
     "crm_deal_created_closed": "Bitim ochiq holda yaratiladi. Uni yopish uchun Yutildi yoki Yutqazildi amalidan foydalaning.",
     "crm_closing_stage": "Ochiq bitim yutilgan yoki yutqazilgan bosqichda turolmaydi. Yutildi yoki Yutqazildi amalidan foydalaning.",

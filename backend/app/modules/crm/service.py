@@ -1024,6 +1024,12 @@ class CrmService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid account_id for new opportunity",
             )
+        # Claim the lead first: of two conversions racing (a double click), only
+        # the one whose UPDATE still finds it qualified creates a deal.
+        if not await self.lead_repo.claim_status(lead_id, from_status="qualified", to_status="converted"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=_t("api_errors.crm_lead_already_converted")
+            )
 
         opp = Opportunity(
             account_id=account_id,
@@ -1234,7 +1240,9 @@ class CrmService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Opportunity not found")
         return opp
 
-    async def update_opportunity(self, opportunity_id: uuid.UUID, data: OpportunityUpdate) -> Opportunity:
+    async def update_opportunity(
+        self, opportunity_id: uuid.UUID, data: OpportunityUpdate, user_id: str | None = None
+    ) -> Opportunity:
         opp = await self.get_opportunity(opportunity_id)
         fields = data.model_dump(exclude_unset=True)
 
@@ -1277,7 +1285,9 @@ class CrmService:
                     ),
                 )
 
-        if fields.get("stage_id") is not None and fields["stage_id"] != opp.stage_id:
+        from_stage_id = opp.stage_id
+        stage_moved = fields.get("stage_id") is not None and fields["stage_id"] != from_stage_id
+        if stage_moved:
             new_stage = await self.stage_repo.get_by_id(fields["stage_id"])
             if new_stage is None:
                 raise HTTPException(
@@ -1293,6 +1303,8 @@ class CrmService:
 
         if fields:
             await self.opportunity_repo.update_fields(opportunity_id, **fields)
+            if stage_moved:
+                await self._record_stage_change(opportunity_id, from_stage_id, fields["stage_id"], user_id)
             await self.session.refresh(opp)
         return opp
 
@@ -1346,40 +1358,46 @@ class CrmService:
             else new_stage.default_probability_percent
         )
 
-        # Compute duration in previous stage
         from_stage_id = opp.stage_id
-        prev_change_ts: int | None = None
-        try:
-            history = await self.history_repo.list_for_opportunity(opportunity_id)
-            if history:
-                last = history[-1]
-                last_dt = last.created_at
-                if isinstance(last_dt, datetime):
-                    prev_change_ts = int(last_dt.timestamp())
-        except Exception:  # noqa: BLE001
-            prev_change_ts = None
-        duration = int(datetime.now(UTC).timestamp()) - prev_change_ts if prev_change_ts is not None else None
-
-        now_iso = datetime.now(UTC).isoformat()
         fields: dict[str, Any] = {
             "stage_id": to_stage_id,
             "probability_percent": new_prob,
             "weighted_value": compute_weighted_value(opp.estimated_value, new_prob),
         }
         await self.opportunity_repo.update_fields(opportunity_id, **fields)
+        await self._record_stage_change(opportunity_id, from_stage_id, to_stage_id, user_id)
+        await self.session.refresh(opp)
+        return opp
+
+    async def _record_stage_change(
+        self,
+        opportunity_id: uuid.UUID,
+        from_stage_id: uuid.UUID | None,
+        to_stage_id: uuid.UUID,
+        user_id: str | None,
+    ) -> None:
+        """History row (with time spent in the previous stage) and the stage-changed event."""
+        prev_change_ts: int | None = None
+        try:
+            history = await self.history_repo.list_for_opportunity(opportunity_id)
+            if history:
+                last_dt = history[-1].created_at
+                if isinstance(last_dt, datetime):
+                    prev_change_ts = int(last_dt.timestamp())
+        except Exception:  # noqa: BLE001
+            prev_change_ts = None
+        duration = int(datetime.now(UTC).timestamp()) - prev_change_ts if prev_change_ts is not None else None
 
         await self.history_repo.create(
             OpportunityStageHistory(
                 opportunity_id=opportunity_id,
                 from_stage_id=from_stage_id,
                 to_stage_id=to_stage_id,
-                changed_at=now_iso,
+                changed_at=datetime.now(UTC).isoformat(),
                 changed_by=_to_uuid_or_none(user_id),
                 duration_in_previous_seconds=duration,
             )
         )
-        await self.session.refresh(opp)
-
         event_bus.publish_detached(
             "crm.opportunity.stage_changed",
             data={
@@ -1390,7 +1408,6 @@ class CrmService:
             },
             source_module="crm",
         )
-        return opp
 
     async def win_opportunity(
         self,

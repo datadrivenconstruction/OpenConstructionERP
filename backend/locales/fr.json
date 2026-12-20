@@ -3182,6 +3182,10 @@
     "urgent_no_due": "Le problème urgent '{title}' n'a pas d'échéance"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Ce prospect a déjà été converti.",
+    "portal_document_no_access": "Vous n'avez pas accès à ce document.",
+    "portal_document_file_missing": "Ce fichier n'existe plus.",
+    "portal_document_file_gone": "Ce fichier n'est plus stocké sur le serveur.",
     "crm_stage_not_found": "Étape du pipeline introuvable",
     "crm_deal_created_closed": "Une affaire est créée ouverte. Utilisez Gagnée ou Perdue pour la clôturer.",
     "crm_closing_stage": "Une affaire ouverte ne peut pas être dans une étape gagnée ou perdue. Utilisez Gagnée ou Perdue.",

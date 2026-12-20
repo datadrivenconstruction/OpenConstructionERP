@@ -3208,6 +3208,10 @@
     "urgent_no_due": "לבעיה הדחופה '{title}' אין מועד יעד"
   },
   "api_errors": {
+    "crm_lead_already_converted": "ליד זה כבר הומר.",
+    "portal_document_no_access": "אין לך גישה למסמך זה.",
+    "portal_document_file_missing": "הקובץ הזה כבר לא קיים.",
+    "portal_document_file_gone": "הקובץ הזה כבר לא שמור בשרת.",
     "crm_stage_not_found": "שלב צינור המכירות לא נמצא",
     "crm_deal_created_closed": "עסקה נוצרת פתוחה. השתמש בזכייה או הפסד כדי לסגור אותה.",
     "crm_closing_stage": "עסקה פתוחה אינה יכולה להיות בשלב זכייה או הפסד. השתמש בזכייה או הפסד.",

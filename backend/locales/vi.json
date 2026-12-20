@@ -3203,6 +3203,10 @@
     "urgent_no_due": "Vấn đề khẩn '{title}' không có hạn xử lý"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Khách hàng tiềm năng này đã được chuyển đổi.",
+    "portal_document_no_access": "Bạn không có quyền truy cập tài liệu này.",
+    "portal_document_file_missing": "Tệp này không còn tồn tại.",
+    "portal_document_file_gone": "Tệp này không còn được lưu trên máy chủ.",
     "crm_stage_not_found": "Không tìm thấy giai đoạn trong quy trình bán hàng",
     "crm_deal_created_closed": "Cơ hội được tạo ở trạng thái mở. Dùng Thắng hoặc Thua để đóng.",
     "crm_closing_stage": "Cơ hội đang mở không thể nằm ở giai đoạn thắng hoặc thua. Hãy dùng Thắng hoặc Thua.",

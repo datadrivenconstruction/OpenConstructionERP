@@ -3187,6 +3187,10 @@
     "urgent_no_due": "La incidencia urgente '{title}' no tiene fecha de vencimiento"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Este cliente potencial ya se ha convertido.",
+    "portal_document_no_access": "No tiene acceso a este documento.",
+    "portal_document_file_missing": "Este archivo ya no existe.",
+    "portal_document_file_gone": "Este archivo ya no está almacenado en el servidor.",
     "crm_stage_not_found": "Etapa del embudo no encontrada",
     "crm_deal_created_closed": "Una oportunidad se crea abierta. Use Ganada o Perdida para cerrarla.",
     "crm_closing_stage": "Una oportunidad abierta no puede estar en una etapa ganada o perdida. Use Ganada o Perdida.",

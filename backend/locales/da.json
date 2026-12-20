@@ -3206,6 +3206,10 @@
     "urgent_no_due": "Hastesagen '{title}' har ingen frist"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Dette lead er allerede konverteret.",
+    "portal_document_no_access": "Du har ikke adgang til dette dokument.",
+    "portal_document_file_missing": "Filen findes ikke længere.",
+    "portal_document_file_gone": "Filen er ikke længere gemt på serveren.",
     "crm_stage_not_found": "Pipelinefasen blev ikke fundet",
     "crm_deal_created_closed": "En aftale oprettes åben. Brug Vundet eller Tabt for at lukke den.",
     "crm_closing_stage": "En åben aftale kan ikke stå i en vundet eller tabt fase. Brug Vundet eller Tabt.",

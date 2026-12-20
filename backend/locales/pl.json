@@ -3183,6 +3183,10 @@
     "urgent_no_due": "Pilne zgłoszenie '{title}' nie ma terminu"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Ten lead został już przekonwertowany.",
+    "portal_document_no_access": "Nie masz dostępu do tego dokumentu.",
+    "portal_document_file_missing": "Ten plik już nie istnieje.",
+    "portal_document_file_gone": "Ten plik nie jest już przechowywany na serwerze.",
     "crm_stage_not_found": "Nie znaleziono etapu lejka",
     "crm_deal_created_closed": "Szansa sprzedaży jest tworzona jako otwarta. Zamknij ją przez Wygrana lub Przegrana.",
     "crm_closing_stage": "Otwarta szansa nie może być na etapie wygranej ani przegranej. Użyj Wygrana lub Przegrana.",

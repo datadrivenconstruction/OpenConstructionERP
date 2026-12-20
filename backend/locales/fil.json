@@ -3217,6 +3217,10 @@
     "urgent_no_due": "Ang agarang isyung '{title}' ay walang takdang petsa"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Na-convert na ang lead na ito.",
+    "portal_document_no_access": "Wala kang access sa dokumentong ito.",
+    "portal_document_file_missing": "Wala na ang file na ito.",
+    "portal_document_file_gone": "Hindi na nakaimbak sa server ang file na ito.",
     "crm_stage_not_found": "Hindi nahanap ang yugto ng pipeline",
     "crm_deal_created_closed": "Ginagawang bukas ang deal. Gamitin ang Panalo o Talo para isara ito.",
     "crm_closing_stage": "Hindi maaaring nasa yugtong panalo o talo ang bukas na deal. Gamitin ang Panalo o Talo.",

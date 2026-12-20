@@ -3224,6 +3224,10 @@
     "urgent_no_due": "Urgent issue '{title}' has no due date"
   },
   "api_errors": {
+    "crm_lead_already_converted": "This lead has already been converted.",
+    "portal_document_no_access": "You have no access to this document.",
+    "portal_document_file_missing": "This file no longer exists.",
+    "portal_document_file_gone": "This file is no longer stored on the server.",
     "crm_stage_not_found": "Pipeline stage not found",
     "crm_deal_created_closed": "A deal is created open. Use Win or Lose to close it.",
     "crm_closing_stage": "An open deal cannot sit in a won or lost stage. Use Win or Lose instead.",

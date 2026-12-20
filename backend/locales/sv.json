@@ -3205,6 +3205,10 @@
     "urgent_no_due": "Det brådskande ärendet '{title}' saknar förfallodatum"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Det här leadet har redan konverterats.",
+    "portal_document_no_access": "Du har inte åtkomst till det här dokumentet.",
+    "portal_document_file_missing": "Filen finns inte längre.",
+    "portal_document_file_gone": "Filen lagras inte längre på servern.",
     "crm_stage_not_found": "Pipelinesteget hittades inte",
     "crm_deal_created_closed": "En affär skapas öppen. Använd Vunnen eller Förlorad för att stänga den.",
     "crm_closing_stage": "En öppen affär kan inte ligga i ett vunnet eller förlorat steg. Använd Vunnen eller Förlorad.",

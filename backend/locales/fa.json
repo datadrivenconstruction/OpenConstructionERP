@@ -3207,6 +3207,10 @@
     "urgent_no_due": "مشکل فوری '{title}' تاریخ سررسید ندارد"
   },
   "api_errors": {
+    "crm_lead_already_converted": "این سرنخ قبلاً تبدیل شده است.",
+    "portal_document_no_access": "به این سند دسترسی ندارید.",
+    "portal_document_file_missing": "این فایل دیگر وجود ندارد.",
+    "portal_document_file_gone": "این فایل دیگر روی سرور ذخیره نشده است.",
     "crm_stage_not_found": "مرحله قیف فروش یافت نشد",
     "crm_deal_created_closed": "معامله به صورت باز ایجاد می‌شود. برای بستن آن از برنده یا بازنده استفاده کنید.",
     "crm_closing_stage": "معامله باز نمی‌تواند در مرحله برنده یا بازنده باشد. از برنده یا بازنده استفاده کنید.",

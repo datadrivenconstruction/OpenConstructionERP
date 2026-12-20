@@ -3209,6 +3209,10 @@
     "urgent_no_due": "Isu mendesak '{title}' tidak memiliki tanggal jatuh tempo"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Prospek ini sudah dikonversi.",
+    "portal_document_no_access": "Anda tidak memiliki akses ke dokumen ini.",
+    "portal_document_file_missing": "File ini sudah tidak ada.",
+    "portal_document_file_gone": "File ini tidak lagi tersimpan di server.",
     "crm_stage_not_found": "Tahap pipeline tidak ditemukan",
     "crm_deal_created_closed": "Peluang dibuat dalam keadaan terbuka. Gunakan Menang atau Kalah untuk menutupnya.",
     "crm_closing_stage": "Peluang terbuka tidak boleh berada di tahap menang atau kalah. Gunakan Menang atau Kalah.",

@@ -3201,6 +3201,10 @@
     "urgent_no_due": "ประเด็นเร่งด่วน '{title}' ไม่มีกำหนดส่ง"
   },
   "api_errors": {
+    "crm_lead_already_converted": "ลีดนี้ถูกแปลงแล้ว",
+    "portal_document_no_access": "คุณไม่มีสิทธิ์เข้าถึงเอกสารนี้",
+    "portal_document_file_missing": "ไฟล์นี้ไม่มีอยู่แล้ว",
+    "portal_document_file_gone": "ไฟล์นี้ไม่ได้จัดเก็บบนเซิร์ฟเวอร์แล้ว",
     "crm_stage_not_found": "ไม่พบขั้นตอนของไปป์ไลน์",
     "crm_deal_created_closed": "ดีลจะถูกสร้างในสถานะเปิด ใช้ ชนะ หรือ แพ้ เพื่อปิดดีล",
     "crm_closing_stage": "ดีลที่เปิดอยู่ไม่สามารถอยู่ในขั้นชนะหรือแพ้ได้ ใช้ ชนะ หรือ แพ้ แทน",

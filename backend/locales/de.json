@@ -3182,6 +3182,10 @@
     "urgent_no_due": "Dringender Vorgang '{title}' hat keinen Fälligkeitstermin"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Dieser Lead wurde bereits umgewandelt.",
+    "portal_document_no_access": "Sie haben keinen Zugriff auf dieses Dokument.",
+    "portal_document_file_missing": "Diese Datei existiert nicht mehr.",
+    "portal_document_file_gone": "Diese Datei ist nicht mehr auf dem Server gespeichert.",
     "crm_stage_not_found": "Pipeline-Phase nicht gefunden",
     "crm_deal_created_closed": "Ein Geschäft wird offen angelegt. Schließen Sie es mit Gewonnen oder Verloren ab.",
     "crm_closing_stage": "Ein offenes Geschäft kann nicht in einer Gewonnen- oder Verloren-Phase stehen. Verwenden Sie Gewonnen oder Verloren.",
