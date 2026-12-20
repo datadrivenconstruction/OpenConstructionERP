@@ -3214,7 +3214,8 @@
     "punch_reopen_reason_required": "Kerro, miksi tämä kohde avataan uudelleen.",
     "bid_status_fixed_after_award": "Tämän tarjouspyyntöpaketin tila on {status}, joten voittaneen tarjouksen tilaa ei voi enää muuttaa.",
     "bid_has_no_price": "Tässä tarjouksessa ei ole hintaa, eikä sitä voi valita voittajaksi.",
-    "document_revision_archived": "Tämä asiakirja on arkistoitu. Arkistoituihin asiakirjoihin ei voi lisätä uutta revisiota."
+    "document_revision_archived": "Tämä asiakirja on arkistoitu. Arkistoituihin asiakirjoihin ei voi lisätä uutta revisiota.",
+    "attachment_too_large": "Liite on liian suuri (enintään {max_mb} Mt)."
   },
   "product_specs": {
     "errors": {

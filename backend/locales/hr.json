@@ -3211,7 +3211,8 @@
     "punch_reopen_reason_required": "Navedite zašto se ova stavka ponovno otvara.",
     "bid_status_fixed_after_award": "Ovaj paket natječaja ima status {status}, pa se status pobjedničke ponude više ne može mijenjati.",
     "bid_has_no_price": "Ova ponuda ne sadrži cijenu i ne može se dodijeliti.",
-    "document_revision_archived": "Ovaj je dokument arhiviran. Arhiviranim dokumentima ne može se dodati nova revizija."
+    "document_revision_archived": "Ovaj je dokument arhiviran. Arhiviranim dokumentima ne može se dodati nova revizija.",
+    "attachment_too_large": "Privitak je prevelik (najviše {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

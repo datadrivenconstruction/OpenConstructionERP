@@ -3210,7 +3210,8 @@
     "punch_reopen_reason_required": "Bu band nima uchun qayta ochilayotganini yozing.",
     "bid_status_fixed_after_award": "Bu tender paketining holati {status}, shuning uchun g'olib taklifning holatini endi o'zgartirib bo'lmaydi.",
     "bid_has_no_price": "Bu taklifda narx yo'q va uni g'olib deb belgilab bo'lmaydi.",
-    "document_revision_archived": "Bu hujjat arxivlangan. Arxivlangan hujjatlarga yangi reviziya qo‘shib bo‘lmaydi."
+    "document_revision_archived": "Bu hujjat arxivlangan. Arxivlangan hujjatlarga yangi reviziya qo‘shib bo‘lmaydi.",
+    "attachment_too_large": "Ilova juda katta (ko‘pi bilan {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

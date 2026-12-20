@@ -3205,7 +3205,8 @@
     "punch_reopen_reason_required": "请说明重新打开此项的原因。",
     "bid_status_fixed_after_award": "此招标包的状态为 {status}，因此中标报价的状态不能再更改。",
     "bid_has_no_price": "此报价没有价格，无法授标。",
-    "document_revision_archived": "此文档已归档。已归档的文档不能添加新修订版。"
+    "document_revision_archived": "此文档已归档。已归档的文档不能添加新修订版。",
+    "attachment_too_large": "附件过大(最大 {max_mb} MB)。"
   },
   "product_specs": {
     "errors": {

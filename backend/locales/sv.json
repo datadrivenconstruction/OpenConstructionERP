@@ -3210,7 +3210,8 @@
     "punch_reopen_reason_required": "Ange varför det här objektet öppnas igen.",
     "bid_status_fixed_after_award": "Detta upphandlingspaket har status {status}, så den vinnande offertens status kan inte längre ändras.",
     "bid_has_no_price": "Den här offerten innehåller inget pris och kan inte tilldelas.",
-    "document_revision_archived": "Det här dokumentet är arkiverat. Arkiverade dokument kan inte få en ny revision."
+    "document_revision_archived": "Det här dokumentet är arkiverat. Arkiverade dokument kan inte få en ny revision.",
+    "attachment_too_large": "Bilagan är för stor (högst {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

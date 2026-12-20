@@ -3215,7 +3215,8 @@
     "punch_reopen_reason_required": "Uveďte, proč se tato položka znovu otevírá.",
     "bid_status_fixed_after_award": "Tento balíček zakázky má stav {status}, proto již nelze změnit stav vítězné nabídky.",
     "bid_has_no_price": "Tato nabídka neobsahuje žádnou cenu a nelze ji zadat.",
-    "document_revision_archived": "Tento dokument je archivován. K archivovaným dokumentům nelze přidat novou revizi."
+    "document_revision_archived": "Tento dokument je archivován. K archivovaným dokumentům nelze přidat novou revizi.",
+    "attachment_too_large": "Příloha je příliš velká (nejvýše {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

@@ -3206,7 +3206,8 @@
     "punch_reopen_reason_required": "この項目を再オープンする理由を入力してください。",
     "bid_status_fixed_after_award": "この入札パッケージの状態は {status} のため、落札した入札の状態はこれ以上変更できません。",
     "bid_has_no_price": "この入札には価格がないため、落札できません。",
-    "document_revision_archived": "この文書はアーカイブ済みです。アーカイブ済みの文書に新しい版を追加することはできません。"
+    "document_revision_archived": "この文書はアーカイブ済みです。アーカイブ済みの文書に新しい版を追加することはできません。",
+    "attachment_too_large": "添付ファイルが大きすぎます(最大 {max_mb} MB)。"
   },
   "product_specs": {
     "errors": {

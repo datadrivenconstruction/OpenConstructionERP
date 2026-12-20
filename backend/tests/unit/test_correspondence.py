@@ -272,6 +272,38 @@ class TestAttachmentMagicByteGate:
         assert stored.startswith("correspondence/attachments/")
         assert stored.endswith(".pdf")
 
+    @pytest.mark.asyncio
+    async def test_attachment_over_the_cap_is_refused_with_413(self, db_session, tmp_path, monkeypatch):
+        """The body is spooled with a ceiling; past it the upload is a 413, nothing is stored."""
+        from app.modules.correspondence import router as corr_router
+
+        monkeypatch.setattr(corr_router, "ATTACHMENTS_DIR", tmp_path / "attachments")
+        monkeypatch.setattr(corr_router, "MAX_ATTACHMENT_BYTES", 32)
+
+        owner_id = await _make_user(db_session)
+        owner = str(owner_id)
+        project_id = await _make_project(db_session, owner_id)
+        item = await CorrespondenceService(db_session).create_correspondence(
+            CorrespondenceCreate(
+                project_id=project_id,
+                direction="incoming",
+                subject="Large scan",
+                correspondence_type="letter",
+            ),
+            user_id=owner,
+        )
+        await db_session.commit()
+
+        transport = httpx.ASGITransport(app=_build_app(db_session, caller_id=owner))
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            resp = await client.post(
+                f"/v1/correspondence/{item.id}/attachments/",
+                files={"file": ("scan.pdf", b"%PDF-1.7\n" + b"0" * 64, "application/pdf")},
+            )
+        assert resp.status_code == 413, resp.text
+        attachments_dir = tmp_path / "attachments"
+        assert not attachments_dir.exists() or list(attachments_dir.iterdir()) == []
+
 
 class TestLifecycleAndDeadline:
     """status + response_required_by + contract_clause_ref round-trip, and the

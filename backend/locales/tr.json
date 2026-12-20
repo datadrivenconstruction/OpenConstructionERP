@@ -3172,7 +3172,8 @@
     "punch_reopen_reason_required": "Bu öğenin neden yeniden açıldığını belirtin.",
     "bid_status_fixed_after_award": "Bu ihale paketinin durumu {status}; kazanan teklifin durumu artık değiştirilemez.",
     "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez.",
-    "document_revision_archived": "Bu belge arşivlendi. Arşivlenmiş belgelere yeni revizyon eklenemez."
+    "document_revision_archived": "Bu belge arşivlendi. Arşivlenmiş belgelere yeni revizyon eklenemez.",
+    "attachment_too_large": "Ek çok büyük (en fazla {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

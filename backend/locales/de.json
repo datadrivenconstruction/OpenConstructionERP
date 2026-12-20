@@ -3187,7 +3187,8 @@
     "punch_reopen_reason_required": "Geben Sie an, warum dieser Punkt wieder geöffnet wird.",
     "bid_status_fixed_after_award": "Dieses Ausschreibungspaket hat den Status {status}; der Status des Zuschlagsangebots kann nicht mehr geändert werden.",
     "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden.",
-    "document_revision_archived": "Dieses Dokument ist archiviert. Archivierte Dokumente können keinen neuen Revisionsstand erhalten."
+    "document_revision_archived": "Dieses Dokument ist archiviert. Archivierte Dokumente können keinen neuen Revisionsstand erhalten.",
+    "attachment_too_large": "Der Anhang ist zu groß (höchstens {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

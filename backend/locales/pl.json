@@ -3188,7 +3188,8 @@
     "punch_reopen_reason_required": "Podaj, dlaczego ta pozycja jest ponownie otwierana.",
     "bid_status_fixed_after_award": "Ten pakiet przetargowy ma status {status}, więc statusu zwycięskiej oferty nie można już zmienić.",
     "bid_has_no_price": "Ta oferta nie zawiera ceny i nie może zostać wybrana.",
-    "document_revision_archived": "Ten dokument jest zarchiwizowany. Do zarchiwizowanych dokumentów nie można dodać nowej rewizji."
+    "document_revision_archived": "Ten dokument jest zarchiwizowany. Do zarchiwizowanych dokumentów nie można dodać nowej rewizji.",
+    "attachment_too_large": "Załącznik jest za duży (maksymalnie {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

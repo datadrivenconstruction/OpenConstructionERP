@@ -3222,7 +3222,8 @@
     "punch_reopen_reason_required": "Sabihin kung bakit muling binubuksan ang aytem na ito.",
     "bid_status_fixed_after_award": "Ang status ng tender package na ito ay {status}, kaya hindi na mababago ang status ng nanalong bid.",
     "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad.",
-    "document_revision_archived": "Naka-archive ang dokumentong ito. Hindi maaaring magdagdag ng bagong rebisyon sa mga naka-archive na dokumento."
+    "document_revision_archived": "Naka-archive ang dokumentong ito. Hindi maaaring magdagdag ng bagong rebisyon sa mga naka-archive na dokumento.",
+    "attachment_too_large": "Masyadong malaki ang attachment (hanggang {max_mb} MB lamang)."
   },
   "product_specs": {
     "errors": {

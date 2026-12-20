@@ -3214,7 +3214,8 @@
     "punch_reopen_reason_required": "Jelaskan mengapa item ini dibuka kembali.",
     "bid_status_fixed_after_award": "Paket tender ini berstatus {status}, sehingga status penawaran pemenang tidak dapat diubah lagi.",
     "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan.",
-    "document_revision_archived": "Dokumen ini telah diarsipkan. Dokumen yang diarsipkan tidak dapat menerima revisi baru."
+    "document_revision_archived": "Dokumen ini telah diarsipkan. Dokumen yang diarsipkan tidak dapat menerima revisi baru.",
+    "attachment_too_large": "Lampiran terlalu besar (maksimum {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

@@ -3182,7 +3182,8 @@
     "punch_reopen_reason_required": "Indica perché questa voce viene riaperta.",
     "bid_status_fixed_after_award": "Questo pacchetto di gara è nello stato {status}; lo stato dell'offerta vincitrice non può più essere modificato.",
     "bid_has_no_price": "Questa offerta non contiene alcun prezzo e non può essere aggiudicata.",
-    "document_revision_archived": "Questo documento è archiviato. I documenti archiviati non possono ricevere una nuova revisione."
+    "document_revision_archived": "Questo documento è archiviato. I documenti archiviati non possono ricevere una nuova revisione.",
+    "attachment_too_large": "L'allegato è troppo grande (massimo {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

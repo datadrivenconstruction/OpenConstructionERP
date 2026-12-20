@@ -3210,7 +3210,8 @@
     "punch_reopen_reason_required": "Adja meg, miért nyitja újra ezt a tételt.",
     "bid_status_fixed_after_award": "Ez a pályázati csomag {status} állapotú, ezért a nyertes ajánlat állapota már nem módosítható.",
     "bid_has_no_price": "Ez az ajánlat nem tartalmaz árat, ezért nem ítélhető oda.",
-    "document_revision_archived": "Ez a dokumentum archivált. Archivált dokumentumhoz nem adható új revízió."
+    "document_revision_archived": "Ez a dokumentum archivált. Archivált dokumentumhoz nem adható új revízió.",
+    "attachment_too_large": "A melléklet túl nagy (legfeljebb {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

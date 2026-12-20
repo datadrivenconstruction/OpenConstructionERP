@@ -3229,7 +3229,8 @@
     "punch_reopen_reason_required": "Say why this item is being reopened.",
     "bid_status_fixed_after_award": "This tender package is {status}, so the status of its winning bid can no longer be changed.",
     "bid_has_no_price": "This bid carries no price and cannot be awarded.",
-    "document_revision_archived": "This document is archived. Archived documents cannot take a new revision."
+    "document_revision_archived": "This document is archived. Archived documents cannot take a new revision.",
+    "attachment_too_large": "The attachment is too large (maximum {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

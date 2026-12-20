@@ -3214,7 +3214,8 @@
     "punch_reopen_reason_required": "اذكر سبب إعادة فتح هذا البند.",
     "bid_status_fixed_after_award": "حالة حزمة المناقصة هذه هي {status}، لذا لا يمكن بعد الآن تغيير حالة العرض الفائز.",
     "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته.",
-    "document_revision_archived": "هذا المستند مؤرشف. لا يمكن إضافة مراجعة جديدة إلى المستندات المؤرشفة."
+    "document_revision_archived": "هذا المستند مؤرشف. لا يمكن إضافة مراجعة جديدة إلى المستندات المؤرشفة.",
+    "attachment_too_large": "المرفق كبير جدًا (الحد الأقصى {max_mb} ميغابايت)."
   },
   "product_specs": {
     "errors": {

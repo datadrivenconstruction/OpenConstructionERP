@@ -3213,7 +3213,8 @@
     "punch_reopen_reason_required": "ציינו מדוע פריט זה נפתח מחדש.",
     "bid_status_fixed_after_award": "חבילת המכרז הזו במצב {status}, ולכן לא ניתן עוד לשנות את מצב ההצעה הזוכה.",
     "bid_has_no_price": "הצעה זו אינה כוללת מחיר ולא ניתן לזכות בה.",
-    "document_revision_archived": "מסמך זה הועבר לארכיון. לא ניתן להוסיף מהדורה חדשה למסמכים בארכיון."
+    "document_revision_archived": "מסמך זה הועבר לארכיון. לא ניתן להוסיף מהדורה חדשה למסמכים בארכיון.",
+    "attachment_too_large": "הקובץ המצורף גדול מדי (עד {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

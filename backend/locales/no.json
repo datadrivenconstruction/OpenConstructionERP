@@ -3211,7 +3211,8 @@
     "punch_reopen_reason_required": "Oppgi hvorfor dette punktet åpnes på nytt.",
     "bid_status_fixed_after_award": "Denne anbudspakken har status {status}, så statusen til det vinnende tilbudet kan ikke lenger endres.",
     "bid_has_no_price": "Dette tilbudet inneholder ingen pris og kan ikke tildeles.",
-    "document_revision_archived": "Dette dokumentet er arkivert. Arkiverte dokumenter kan ikke få en ny revisjon."
+    "document_revision_archived": "Dette dokumentet er arkivert. Arkiverte dokumenter kan ikke få en ny revisjon.",
+    "attachment_too_large": "Vedlegget er for stort (maks {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

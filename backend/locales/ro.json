@@ -3211,7 +3211,8 @@
     "punch_reopen_reason_required": "Indicați de ce acest element este redeschis.",
     "bid_status_fixed_after_award": "Acest pachet de licitație are starea {status}, deci starea ofertei câștigătoare nu mai poate fi modificată.",
     "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită.",
-    "document_revision_archived": "Acest document este arhivat. Documentele arhivate nu pot primi o revizie nouă."
+    "document_revision_archived": "Acest document este arhivat. Documentele arhivate nu pot primi o revizie nouă.",
+    "attachment_too_large": "Atașamentul este prea mare (maximum {max_mb} MB)."
   },
   "product_specs": {
     "errors": {
