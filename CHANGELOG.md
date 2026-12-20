@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Classification: a curtain wall of aluminium or glass now maps to DIN 276 cost group 337 (element facades), the same as one without a material.
 - A failed GAEB export shows the reason the server gave instead of a fixed English message.
 - The GAEB upload refusals (wrong file type, empty file) are shown in the user's language.
 - A CSV or Excel bill exported from the platform and imported into a new bill brings its markups back as markups: the export writes each markup's definition beside its amount, a percentage keeps following the bill, an older file restores the amount as a fixed markup, and a bill that already has markups keeps them.

@@ -115,8 +115,8 @@ class TestMaterialAwareDin276:
             ("Columns", "Reinforced concrete column C30/37", "340.10"),
             ("column", "Concrete", "340.10"),  # alias
             ("Columns", "Structural steel S235JR", "340.20"),
-            ("Curtain Walls", "Aluminium curtain wall, structural glazing", "334.20"),
-            ("Curtain Walls", "Glass", "334.20"),
+            ("Curtain Walls", "Aluminium curtain wall, structural glazing", "337"),
+            ("Curtain Walls", "Glass", "337"),
         ],
     )
     def test_refinement(self, category: str, material: str, expected: str) -> None:
