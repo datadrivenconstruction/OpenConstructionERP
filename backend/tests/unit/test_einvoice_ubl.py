@@ -185,3 +185,13 @@ def test_vat_accounting_currency_is_declared_beside_its_tax_total():
     assert children.index("TaxCurrencyCode") == children.index("DocumentCurrencyCode") + 1
     totals = root.findall("cac:TaxTotal/cbc:TaxAmount", NS)
     assert {(t.attrib["currencyID"], t.text) for t in totals} == {("EUR", "200.00"), ("SEK", "2300.00")}
+
+
+@pytest.mark.parametrize(("code", "written"), [("DEUTDEFF", True), ("10070000", False)])
+def test_only_a_bic_is_written_as_the_payment_service_provider(code, written):
+    inv = _invoice()
+    inv["metadata"]["einvoice"]["payee_iban"] = "IE29AIBK93115212345678"
+    inv["metadata"]["einvoice"]["payee_bic"] = code
+    _, _, xml = render_einvoice(invoice=inv, line_items=_lines(), profile="ubl")
+    branch = ET.fromstring(xml).find("cac:PaymentMeans/cac:PayeeFinancialAccount/cac:FinancialInstitutionBranch", NS)
+    assert (branch is not None) is written
