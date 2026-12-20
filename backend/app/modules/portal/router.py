@@ -131,6 +131,35 @@ router = APIRouter(tags=["portal"])
 logger = logging.getLogger(__name__)
 
 
+# Portal resource types that carry a project, by the model that owns the id.
+_RESOURCE_MODELS: dict[str, tuple[str, str]] = {
+    "document": ("app.modules.documents.models", "Document"),
+    "bim": ("app.modules.bim_hub.models", "BIMModel"),
+    "invoice": ("app.modules.finance.models", "Invoice"),
+    "contract": ("app.modules.contracts.models", "Contract"),
+    "agreement": ("app.modules.subcontractors.models", "SubcontractAgreement"),
+    "service_contract": ("app.modules.service.models", "ServiceContract"),
+    "po": ("app.modules.procurement.models", "PurchaseOrder"),
+}
+
+
+async def _verify_resource_access(session: Any, resource_type: str, resource_id: uuid.UUID, user_id: str) -> None:
+    """Refuse to share a resource of a project the internal caller cannot open (404, as everywhere)."""
+    import importlib
+
+    if resource_type == "project":
+        await verify_project_access(resource_id, user_id, session)
+        return
+    spec = _RESOURCE_MODELS.get(resource_type)
+    if spec is None:
+        return
+    model = getattr(importlib.import_module(spec[0]), spec[1])
+    row = await session.get(model, resource_id)
+    project_id = getattr(row, "project_id", None) if row is not None else None
+    if project_id is not None:
+        await verify_project_access(uuid.UUID(str(project_id)), user_id, session)
+
+
 def _get_service(session: SessionDep) -> PortalService:
     return PortalService(session)
 
@@ -305,6 +334,7 @@ async def admin_grant_access(
     service: PortalService = Depends(_get_service),
 ) -> AccessRuleResponse:
     """Idempotently grant a portal user access to a resource."""
+    await _verify_resource_access(service.session, data.resource_type, data.resource_id, str(user_id))
     rule = await service.grant_access(
         portal_user_id=data.portal_user_id,
         resource_type=data.resource_type,
@@ -348,12 +378,18 @@ async def admin_list_access_rules(
 @router.delete("/admin/access-rules/{rule_id}", status_code=204)
 async def admin_revoke_access(
     rule_id: uuid.UUID,
+    user_id: CurrentUserId,
     _perm: None = Depends(
         RequirePermission("portal.admin.access_rules.manage"),
     ),
     service: PortalService = Depends(_get_service),
 ) -> None:
     """Revoke a specific access rule by its ID."""
+    from app.modules.portal.models import PortalAccessRule
+
+    rule = await service.session.get(PortalAccessRule, rule_id)
+    if rule is not None:
+        await _verify_resource_access(service.session, rule.resource_type, rule.resource_id, str(user_id))
     await service.revoke_access_rule(rule_id)
 
 
