@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDialogFocus } from '@/shared/hooks/useDialogFocus';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { apiGet, apiPost, apiDelete, type Page } from '@/shared/lib/api';
@@ -425,15 +426,17 @@ function ImportDemoModal({
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const [installingId, setInstallingId] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const isTopmost = useDialogFocus(dialogRef, open);
 
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && isTopmost()) onClose();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [open, onClose]);
+  }, [open, onClose, isTopmost]);
 
   const { data: catalog } = useQuery({
     queryKey: ['demo-catalog'],
@@ -478,7 +481,7 @@ function ImportDemoModal({
       />
 
       {/* Modal */}
-      <div role="dialog" aria-modal="true" aria-labelledby="demo-modal-title" className="relative z-10 w-full max-w-2xl mx-4 rounded-xl bg-surface-primary shadow-2xl border border-border-light animate-card-in">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="demo-modal-title" className="relative z-10 w-full max-w-2xl mx-4 rounded-xl bg-surface-primary shadow-2xl border border-border-light animate-card-in">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border-light">
           <div className="flex items-center gap-3">

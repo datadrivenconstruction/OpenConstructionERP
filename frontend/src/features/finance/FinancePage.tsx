@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDialogFocus } from '@/shared/hooks/useDialogFocus';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -1288,6 +1289,9 @@ function BudgetsTab({ projectId }: { projectId: string }) {
     return Object.keys(e).length === 0;
   };
 
+  const importDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(importDialogRef, showImport);
+
   // Escape key handler for inline modals
   useEffect(() => {
     if (!showCreate && !showImport && !isEditingBudget) return;
@@ -2020,7 +2024,7 @@ function BudgetsTab({ projectId }: { projectId: string }) {
     {/* Budget Import Modal */}
     {showImport && (
       <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/70 backdrop-blur-lg animate-fade-in">
-        <div className="w-full max-w-lg bg-surface-elevated rounded-xl shadow-xl border border-border animate-card-in mx-4 max-h-[90vh] overflow-y-auto" role="dialog" aria-label={t('finance.import_budgets', { defaultValue: 'Import Budgets' })}>
+        <div ref={importDialogRef} className="w-full max-w-lg bg-surface-elevated rounded-xl shadow-xl border border-border animate-card-in mx-4 max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true" aria-label={t('finance.import_budgets', { defaultValue: 'Import Budgets' })}>
           <div className="flex items-center justify-between px-6 py-4 border-b border-border-light">
             <h2 className="oe-section-title">
               {t('finance.import_budgets', { defaultValue: 'Import Budgets' })}
