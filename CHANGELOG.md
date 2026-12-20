@@ -168,6 +168,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - BOQ sheet: a bill under Uniformat now shows Uniformat level names and a Code column header instead of the generic ones.
 - E-invoices: a line marked with a zero-rate VAT category such as reverse charge (AE) and no rate of its own is now at 0 % and gets its own VAT group, instead of borrowing the invoice rate and blocking the export with five false errors.
 - UBL and Peppol e-invoices now carry the seller tax number when there is no VAT id, and declare the VAT accounting currency when VAT is also stated in a second currency, as the CII formats already did.
+- The readable page of a ZUGFeRD / Factur-X invoice now continues onto further pages instead of silently dropping every line past the first page, and the totals no longer run into the footer.
 
 ### Removed
 

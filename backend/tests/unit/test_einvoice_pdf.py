@@ -130,3 +130,28 @@ def test_hybrid_pdf_rejects_ubl_profiles():
     ei = build_einvoice(invoice=_invoice(), line_items=_lines(), profile="peppol")
     with pytest.raises(EInvoiceError):
         build_facturx_pdf(ei)
+
+
+def test_a_long_invoice_prints_every_line_and_the_totals_on_later_pages():
+    """The page used to stop at the first page's bottom and drop the rest."""
+    lines = [
+        {
+            "description": f"Position {n:02d}",
+            "unit": "m2",
+            "quantity": Decimal("1"),
+            "unit_rate": Decimal("10"),
+            "amount": Decimal("10.00"),
+        }
+        for n in range(1, 81)
+    ]
+    inv = _invoice()
+    inv["amount_subtotal"] = Decimal("800.00")
+    inv["tax_amount"] = Decimal("152.00")
+    ei = build_einvoice(invoice=inv, line_items=lines, profile="zugferd")
+    reader = PdfReader(io.BytesIO(build_facturx_pdf(ei)))
+    assert len(reader.pages) >= 2
+    text = "\n".join(page.extract_text() for page in reader.pages)
+    assert all(f"Position {n:02d}" in text for n in range(1, 81))
+    last = reader.pages[-1].extract_text()
+    assert "Amount due" in last
+    assert "952.00 EUR" in last

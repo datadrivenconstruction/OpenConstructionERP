@@ -284,25 +284,42 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
     # or one line under the deeper of the two blocks. A party that answers what
     # it answered before puts the header back exactly where it was.
     ty = min(y - 30 * mm, min(sy, by) - 5 * mm)
-    c.setFont(_F_BOLD, 8)
-    put(left, ty, tr(locale, "th_description"), base=_F_BOLD, size=8)
-    put(left + 95 * mm, ty, tr(locale, "th_qty"), base=_F_BOLD, size=8, align_right=True)
-    put(left + 100 * mm, ty, tr(locale, "th_unit"), base=_F_BOLD, size=8)
-    put(left + 140 * mm, ty, tr(locale, "th_unit_price"), base=_F_BOLD, size=8, align_right=True)
-    put(
-        width - 20 * mm,
-        ty,
-        tr(locale, "th_net", currency=inv.currency),
-        base=_F_BOLD,
-        size=8,
-        align_right=True,
-    )
-    c.setLineWidth(0.4)
-    c.line(left, ty - 2 * mm, width - 20 * mm, ty - 2 * mm)
+    footer_y = 20 * mm
 
-    c.setFont(_F_REG, 8)
+    def new_page() -> None:
+        """Close the page under the footer and start the next one at the top."""
+        c.setFont(_F_REG, 7)
+        c.setFillColor(colors.grey)
+        put(left, footer_y, tr(locale, "footer"), base=_F_REG, size=7)
+        c.showPage()
+
+    def table_header(ty: float) -> None:
+        c.setFont(_F_BOLD, 8)
+        put(left, ty, tr(locale, "th_description"), base=_F_BOLD, size=8)
+        put(left + 95 * mm, ty, tr(locale, "th_qty"), base=_F_BOLD, size=8, align_right=True)
+        put(left + 100 * mm, ty, tr(locale, "th_unit"), base=_F_BOLD, size=8)
+        put(left + 140 * mm, ty, tr(locale, "th_unit_price"), base=_F_BOLD, size=8, align_right=True)
+        put(
+            width - 20 * mm,
+            ty,
+            tr(locale, "th_net", currency=inv.currency),
+            base=_F_BOLD,
+            size=8,
+            align_right=True,
+        )
+        c.setLineWidth(0.4)
+        c.line(left, ty - 2 * mm, width - 20 * mm, ty - 2 * mm)
+        c.setFont(_F_REG, 8)
+
+    table_header(ty)
     ry = ty - 7 * mm
     for ln in inv.lines:
+        # Every line the XML carries is printed: a page that stopped early
+        # stated a net total its own rows did not add up to.
+        if ry < 30 * mm:
+            new_page()
+            table_header(top)
+            ry = top - 7 * mm
         put(
             left,
             ry,
@@ -329,10 +346,13 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
             align_right=True,
         )
         ry -= 5 * mm
-        if ry < 40 * mm:  # keep it one page for the v1 layout
-            break
 
-    # Totals
+    # Totals, kept whole on one page and clear of the footer.
+    total_rows = 5 if inv.prepaid_amount else 4
+    needed = 7 * mm + total_rows * 5 * mm + (19 * mm if inv.payee_iban else 0)
+    if ry - needed < footer_y + 5 * mm:
+        new_page()
+        ry = top
     c.setLineWidth(0.4)
     c.line(left + 100 * mm, ry - 1 * mm, width - 20 * mm, ry - 1 * mm)
     ry -= 6 * mm
@@ -390,10 +410,7 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
                 size=8,
             )
 
-    c.setFont(_F_REG, 7)
-    c.setFillColor(colors.grey)
-    put(left, 20 * mm, tr(locale, "footer"), base=_F_REG, size=7)
-    c.showPage()
+    new_page()
     c.save()
     return buf.getvalue()
 
