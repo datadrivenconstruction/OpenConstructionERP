@@ -189,6 +189,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CRM: converting the same lead twice at once (a double click) creates one deal; the second request gets a conflict. Moving a deal to another stage by editing it is now recorded in the stage history like a move on the board.
 - Client portal: a project grant no longer serves invoices, change orders, documents or milestones of an archived project, unless an `archived_project` grant keeps it open; document access errors read in the user's language.
 - Hourly and daily notification e-mails leave out entries of projects the reader can no longer open.
+- A field photo sent again after a lost response is attached to the punch item once, not twice. Field photos and photos attached to a diary entry are stored without their GPS block, like every other site photo.
 
 ### Removed
 

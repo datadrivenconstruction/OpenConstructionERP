@@ -507,6 +507,17 @@ async def upload_attachment(
             detail=(f"Attachment exceeds {MAX_ATTACHMENT_BYTES // (1024 * 1024)} MB cap"),
         )
 
+    from app.core.file_signature import ALLOWED_PHOTO_TYPES, SIGNATURE_BYTES_REQUIRED, detect, mime_for_signature
+    from app.core.photo_evidence import prepare_stored_photo
+
+    # A phone photo attached to the diary follows the platform GPS privacy default,
+    # and its stored type comes from the bytes, not the client's header.
+    detected = detect(content[:SIGNATURE_BYTES_REQUIRED])
+    mime_type = file.content_type or "application/octet-stream"
+    if detected in ALLOWED_PHOTO_TYPES:
+        content, _exif, _original_sha = prepare_stored_photo(content)
+        mime_type = mime_for_signature(detected)
+
     ext = Path(file.filename or "attachment.bin").suffix or ".bin"
     ext = ext.replace("/", "").replace("\\", "")
     safe_name = f"{entry_id}_{uuid.uuid4().hex[:8]}{ext}"
@@ -530,7 +541,7 @@ async def upload_attachment(
     attachment = await service.register_attachment(
         entry_id,
         filename=file.filename or safe_name,
-        mime_type=file.content_type or "application/octet-stream",
+        mime_type=mime_type,
         size_bytes=len(content),
         storage_key=relative_path,
         uploaded_by=field_session.user_id,
@@ -827,6 +838,7 @@ async def capture_schedule_progress(
 @router.post("/capture/photo/", response_model=FieldCaptureResponse, status_code=201)
 async def capture_photo(
     session: SessionDep,
+    response: Response,
     field_session=Depends(_require_field_module_grant),
     file: UploadFile = File(...),
     punch_item_id: Annotated[uuid.UUID | None, Header(alias="X-Punch-Item-Id")] = None,
@@ -847,6 +859,7 @@ async def capture_photo(
         mime_for_signature,
     )
     from app.core.file_signature import require as require_signature
+    from app.core.photo_evidence import build_evidence_record, prepare_stored_photo, sha256_hex
 
     # Borrow punchlist's own photo root rather than restating it. This handler
     # writes into another module's store, and two independent spellings of the
@@ -896,10 +909,25 @@ async def capture_photo(
         ) from exc
     safe_mime = mime_for_signature(detected)
 
+    # Same GPS privacy default and evidence record as the office punch upload.
+    content, exif_tags, original_sha256 = prepare_stored_photo(content)
     photos_dir = _PUNCH_PHOTOS_DIR
     ext = Path(file.filename or "photo.jpg").suffix or ".jpg"
     ext = ext.replace("/", "").replace("\\", "")
-    safe_name = f"{punch_item_id}_{uuid.uuid4().hex[:8]}{ext}"
+    # Content-addressed name: the offline queue re-sends a photo whose response was
+    # lost, and the replay must not attach a second copy.
+    safe_name = f"{punch_item_id}_{sha256_hex(content)[:16]}{ext}"
+    photo_path = f"punchlist/photos/{safe_name}"
+    if photo_path in (item.photos or []):
+        response.status_code = status.HTTP_200_OK
+        return FieldCaptureResponse(
+            client_op_id=client_op_id,
+            status="applied",
+            target_module="punchlist",
+            target_kind="punch_photo",
+            result_id=punch_item_id,
+            http_status=200,
+        )
     filepath = photos_dir / safe_name
     # mkdir inside the try - it is the call that fails on an unwritable storage
     # root, and outside it the failure never reached this handler.
@@ -913,7 +941,14 @@ async def capture_photo(
             detail="Unable to save photo - storage error",
         ) from exc
 
-    await punch_svc.add_photo(punch_item_id, f"punchlist/photos/{safe_name}")
+    evidence = build_evidence_record(
+        content,
+        path=photo_path,
+        exif=exif_tags,
+        uploaded_by=str(field_session.user_id),
+        original_sha256=original_sha256,
+    )
+    await punch_svc.add_photo(punch_item_id, photo_path, evidence)
 
     # Cross-link into the Documents hub (best-effort - the photo is persisted).
     try:
