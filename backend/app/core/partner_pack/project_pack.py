@@ -86,11 +86,12 @@ def project_country(country_code: Any, region: Any = None) -> str | None:
 
     ``region`` is free text in older rows ("Middle East", "DACH", "UK"), so it
     only counts when it is a clean two-letter code; anything else names no market.
+    "UK" is the common spelling of the ISO code "GB" and is read as it.
     """
     for value in (country_code, region):
         code = str(value or "").strip().upper()
         if len(code) == 2 and code.isascii() and code.isalpha():
-            return code
+            return "GB" if code == "UK" else code
     return None
 
 
