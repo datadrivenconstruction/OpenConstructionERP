@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- UBL and Peppol e-invoices now carry the seller tax number when there is no VAT id, and declare the VAT accounting currency when VAT is also stated in a second currency, as the CII formats already did.
 - E-invoices: a line marked with a zero-rate VAT category such as reverse charge (AE) and no rate of its own is now at 0 % and gets its own VAT group, instead of borrowing the invoice rate and blocking the export with five false errors.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
