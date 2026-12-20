@@ -1536,95 +1536,23 @@ class ProjectService:
     async def delete_project(self, project_id: uuid.UUID, *, changed_by: str | None = None) -> None:
         """Soft-delete a project by setting status to 'archived'.
 
-        Also hard-deletes child records (tasks, RFIs, etc.) that reference
-        the project so they don't remain accessible after the project is
-        archived.  The DB FK constraints use ``ondelete=CASCADE`` for real
-        deletes, but since the project row itself is kept (soft-delete) those
-        cascades never trigger - we do it explicitly here.
+        Every child record is kept, so ``restore_project`` brings the project
+        back whole; ``purge_project`` is the path that removes data.
 
         Raises 404 if not found. Idempotent - re-archiving an archived
         project is a no-op (returns 204) so the user gets a clean delete UX.
         """
-        from sqlalchemy import delete as sa_delete
-
         project = await self.get_project(project_id, include_archived=True)
         if project.status == "archived":
             return  # Already archived - silently succeed
-        # Snapshot fields now, while `project` is still fresh - the
-        # cascade-delete loop below tears down the rows around it, and reading
-        # anything back off `project` afterwards raises MissingGreenlet. The
-        # event emitted at the end reports the project as it was archived.
+        # Snapshot fields now: ``update_fields`` expires ``project`` and a later
+        # attribute read would raise MissingGreenlet.
         owner_id = str(project.owner_id)
         project_name = project.name
         prior_status = project.status
         from app.core.demo_marker import demo_id_of
 
         demo_id = demo_id_of(project.metadata_)
-
-        # Cascade-delete child records that belong to this project.
-        # These models all have project_id FK with ondelete=CASCADE, but
-        # since we only soft-delete the project row the DB cascade never
-        # fires.  Delete them explicitly so they don't remain accessible.
-        child_models: list[type] = []
-        try:
-            from app.modules.tasks.models import Task
-
-            child_models.append(Task)
-        except ImportError:
-            pass
-        try:
-            from app.modules.rfi.models import RFI
-
-            child_models.append(RFI)
-        except ImportError:
-            pass
-        try:
-            from app.modules.meetings.models import Meeting
-
-            child_models.append(Meeting)
-        except ImportError:
-            pass
-        try:
-            from app.modules.punchlist.models import PunchItem
-
-            child_models.append(PunchItem)
-        except ImportError:
-            pass
-        try:
-            from app.modules.inspections.models import QualityInspection
-
-            child_models.append(QualityInspection)
-        except ImportError:
-            pass
-        try:
-            from app.modules.ncr.models import NCR
-
-            child_models.append(NCR)
-        except ImportError:
-            pass
-        try:
-            from app.modules.fieldreports.models import FieldReport
-
-            child_models.append(FieldReport)
-        except ImportError:
-            pass
-        try:
-            from app.modules.risk.models import RiskItem
-
-            child_models.append(RiskItem)
-        except ImportError:
-            pass
-
-        for model in child_models:
-            try:
-                stmt = sa_delete(model).where(model.project_id == project_id)  # type: ignore[attr-defined]
-                await self.session.execute(stmt)
-            except Exception as exc:
-                logger.debug(
-                    "Cascade delete for %s skipped: %s",
-                    model.__tablename__,  # type: ignore[attr-defined]
-                    exc,
-                )
 
         await self.repo.update_fields(project_id, status="archived")
 

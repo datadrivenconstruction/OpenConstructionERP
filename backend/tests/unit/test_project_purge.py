@@ -83,6 +83,28 @@ async def test_archive_then_purge_removes_rows_and_files(session, tmp_path, monk
 
 
 @pytest.mark.asyncio
+async def test_archive_then_restore_keeps_tasks_and_rfis(session):
+    """DELETE archives; the records under the project must survive the round trip."""
+    from app.modules.rfi.models import RFI
+    from app.modules.tasks.models import Task
+
+    owner = await _user(session)
+    service = ProjectService(session, Settings(_env_file=None))
+    project = await service.create_project(ProjectCreate(name="Depot"), owner.id)
+    session.add(Task(project_id=project.id, task_type="general", title="Seal the roof joint"))
+    session.add(RFI(project_id=project.id, rfi_number="RFI-1", subject="Rebar", question="q", raised_by=owner.id))
+    await session.flush()
+
+    async with _client(session, owner.id) as client:
+        assert (await client.delete(f"/projects/{project.id}")).status_code == 204
+        assert (await client.post(f"/projects/{project.id}/restore/")).status_code == 200
+
+    for model in (Task, RFI):
+        count = await session.execute(select(func.count()).select_from(model).where(model.project_id == project.id))
+        assert count.scalar() == 1, model.__name__
+
+
+@pytest.mark.asyncio
 async def test_non_owner_cannot_purge(session, tmp_path, monkeypatch):
     owner = await _user(session)
     other = await _user(session)
