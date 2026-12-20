@@ -225,6 +225,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The contract API returns the original contract sum frozen at signing next to the revised sum.
 - A progress claim generated from completion or measurements bills whole minor units per line, so its gross equals the invoice raised from it.
 - The VAT on an invoice raised from a certified claim, and on draft invoices moved to a new VAT rate, is rounded to the invoice currency's minor unit.
+- Invoicing a certified claim while its automatic invoice is being raised no longer creates a second invoice for the same claim.
+- A payment that settles an invoice in full, cash plus the retention held, marks it paid, books its cost and takes it off the payables in the cost report.
+- Bill totals in the revision and branch lists are computed in Decimal and rounded to the project currency.
+- A bid entered without a currency is priced in the project's currency instead of euro.
+- Cost model EVM amounts are computed in Decimal and rounded to the project currency; actual cost reads as unavailable instead of 0 when the project has no budget lines.
 
 ### Removed
 
