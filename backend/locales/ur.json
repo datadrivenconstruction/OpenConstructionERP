@@ -3217,7 +3217,9 @@
     "bid_has_no_price": "اس بولی میں کوئی قیمت نہیں ہے اور اسے منظور نہیں کیا جا سکتا۔",
     "change_order_link_other_project": "منسلک خریداری آرڈر یا RFI کسی دوسرے منصوبے سے تعلق رکھتا ہے۔",
     "locale_unsupported": "زبان '{locale_code}' دستیاب نہیں ہے۔ ترتیبات میں دی گئی زبانوں میں سے ایک منتخب کریں۔",
-    "timezone_unknown": "ٹائم زون '{zone}' نامعلوم ہے۔ Europe/Berlin جیسا IANA نام استعمال کریں۔"
+    "timezone_unknown": "ٹائم زون '{zone}' نامعلوم ہے۔ Europe/Berlin جیسا IANA نام استعمال کریں۔",
+    "duplicate_record": "یہ ریکارڈ پہلے سے موجود ہے۔ وہ قدر تبدیل کریں جو منفرد ہونی چاہیے، یا موجودہ ریکارڈ میں ترمیم کریں۔",
+    "validation_rules_not_loaded": "'{rule_set}' توثیقی قواعد اس تنصیب پر لوڈ نہیں ہیں۔"
   },
   "product_specs": {
     "errors": {

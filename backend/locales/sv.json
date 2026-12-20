@@ -3212,7 +3212,9 @@
     "bid_has_no_price": "Den här offerten innehåller inget pris och kan inte tilldelas.",
     "change_order_link_other_project": "En länkad inköpsorder eller RFI tillhör ett annat projekt.",
     "locale_unsupported": "Språket '{locale_code}' är inte tillgängligt. Välj ett av språken i Inställningar.",
-    "timezone_unknown": "Tidszonen '{zone}' är okänd. Använd ett IANA-namn som Europe/Berlin."
+    "timezone_unknown": "Tidszonen '{zone}' är okänd. Använd ett IANA-namn som Europe/Berlin.",
+    "duplicate_record": "Posten finns redan. Ändra värdet som måste vara unikt, eller redigera den befintliga posten.",
+    "validation_rules_not_loaded": "Valideringsreglerna '{rule_set}' är inte laddade i den här installationen."
   },
   "product_specs": {
     "errors": {

@@ -3216,7 +3216,9 @@
     "bid_has_no_price": "Tässä tarjouksessa ei ole hintaa, eikä sitä voi valita voittajaksi.",
     "change_order_link_other_project": "Linkitetty ostotilaus tai RFI kuuluu toiseen projektiin.",
     "locale_unsupported": "Kieli '{locale_code}' ei ole saatavilla. Valitse jokin Asetuksissa tarjotuista kielistä.",
-    "timezone_unknown": "Aikavyöhyke '{zone}' on tuntematon. Käytä IANA-nimeä, kuten Europe/Berlin."
+    "timezone_unknown": "Aikavyöhyke '{zone}' on tuntematon. Käytä IANA-nimeä, kuten Europe/Berlin.",
+    "duplicate_record": "Tietue on jo olemassa. Muuta arvoa, jonka on oltava yksilöllinen, tai muokkaa olemassa olevaa tietuetta.",
+    "validation_rules_not_loaded": "Validointisääntöjä '{rule_set}' ei ole ladattu tähän asennukseen."
   },
   "product_specs": {
     "errors": {

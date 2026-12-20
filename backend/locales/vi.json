@@ -3210,7 +3210,9 @@
     "bid_has_no_price": "Hồ sơ dự thầu này không có giá và không thể được trao thầu.",
     "change_order_link_other_project": "Đơn đặt hàng hoặc RFI được liên kết thuộc về một dự án khác.",
     "locale_unsupported": "Ngôn ngữ '{locale_code}' không khả dụng. Hãy chọn một trong các ngôn ngữ có trong Cài đặt.",
-    "timezone_unknown": "Múi giờ '{zone}' không xác định. Hãy dùng tên IANA như Europe/Berlin."
+    "timezone_unknown": "Múi giờ '{zone}' không xác định. Hãy dùng tên IANA như Europe/Berlin.",
+    "duplicate_record": "Bản ghi này đã tồn tại. Hãy đổi giá trị phải là duy nhất, hoặc sửa bản ghi hiện có.",
+    "validation_rules_not_loaded": "Các quy tắc kiểm tra '{rule_set}' chưa được tải trên bản cài đặt này."
   },
   "product_specs": {
     "errors": {

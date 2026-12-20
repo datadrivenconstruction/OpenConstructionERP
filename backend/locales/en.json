@@ -3231,7 +3231,9 @@
     "bid_has_no_price": "This bid carries no price and cannot be awarded.",
     "change_order_link_other_project": "A linked purchase order or RFI belongs to another project.",
     "locale_unsupported": "Language '{locale_code}' is not available. Choose one of the languages offered in Settings.",
-    "timezone_unknown": "Time zone '{zone}' is unknown. Use an IANA name such as Europe/Berlin."
+    "timezone_unknown": "Time zone '{zone}' is unknown. Use an IANA name such as Europe/Berlin.",
+    "duplicate_record": "This record already exists. Change the value that must be unique, or edit the existing record.",
+    "validation_rules_not_loaded": "The '{rule_set}' validation rules are not loaded on this deployment."
   },
   "product_specs": {
     "errors": {

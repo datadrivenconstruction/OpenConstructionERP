@@ -3189,7 +3189,9 @@
     "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden.",
     "change_order_link_other_project": "Eine verknüpfte Bestellung oder RFI gehört zu einem anderen Projekt.",
     "locale_unsupported": "Die Sprache '{locale_code}' ist nicht verfügbar. Wählen Sie eine der in den Einstellungen angebotenen Sprachen.",
-    "timezone_unknown": "Die Zeitzone '{zone}' ist unbekannt. Verwenden Sie einen IANA-Namen wie Europe/Berlin."
+    "timezone_unknown": "Die Zeitzone '{zone}' ist unbekannt. Verwenden Sie einen IANA-Namen wie Europe/Berlin.",
+    "duplicate_record": "Dieser Datensatz existiert bereits. Ändern Sie den Wert, der eindeutig sein muss, oder bearbeiten Sie den vorhandenen Datensatz.",
+    "validation_rules_not_loaded": "Die Validierungsregeln '{rule_set}' sind in dieser Installation nicht geladen."
   },
   "product_specs": {
     "errors": {

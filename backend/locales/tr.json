@@ -3174,7 +3174,9 @@
     "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez.",
     "change_order_link_other_project": "Bağlı bir satın alma siparişi veya RFI başka bir projeye ait.",
     "locale_unsupported": "'{locale_code}' dili kullanılamıyor. Ayarlar'da sunulan dillerden birini seçin.",
-    "timezone_unknown": "'{zone}' saat dilimi bilinmiyor. Europe/Berlin gibi bir IANA adı kullanın."
+    "timezone_unknown": "'{zone}' saat dilimi bilinmiyor. Europe/Berlin gibi bir IANA adı kullanın.",
+    "duplicate_record": "Bu kayıt zaten var. Benzersiz olması gereken değeri değiştirin veya mevcut kaydı düzenleyin.",
+    "validation_rules_not_loaded": "'{rule_set}' doğrulama kuralları bu kurulumda yüklü değil."
   },
   "product_specs": {
     "errors": {

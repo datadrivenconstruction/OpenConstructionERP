@@ -3213,7 +3213,9 @@
     "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită.",
     "change_order_link_other_project": "O comandă de achiziție sau un RFI asociat aparține altui proiect.",
     "locale_unsupported": "Limba '{locale_code}' nu este disponibilă. Alegeți una dintre limbile oferite în Setări.",
-    "timezone_unknown": "Fusul orar '{zone}' este necunoscut. Folosiți un nume IANA, de exemplu Europe/Berlin."
+    "timezone_unknown": "Fusul orar '{zone}' este necunoscut. Folosiți un nume IANA, de exemplu Europe/Berlin.",
+    "duplicate_record": "Această înregistrare există deja. Modificați valoarea care trebuie să fie unică sau editați înregistrarea existentă.",
+    "validation_rules_not_loaded": "Regulile de validare '{rule_set}' nu sunt încărcate în această instalare."
   },
   "product_specs": {
     "errors": {

@@ -90,6 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Only an administrator can start the first-run provisioning (`POST /api/v1/onboarding/provision`): a cost base import or a sample project install; other roles get 403, and the setup wizard shows them a note to ask their administrator instead of the pickers.
 - Validation runs its rules in a fixed order, so a report, its export and the error list handed to the NCR register come out the same on every run.
 - A validation report in which nothing could be checked shows no score instead of 0 %, and a rule that failed to run is reported as such instead of being listed as an Info finding.
+- Saving a record that would duplicate one that must be unique (a number, a month of an index, a code) now answers with a clear, translated conflict message instead of an internal server error. The notice that a deployment lacks a set of validation rules is translated too.
 
 ### Removed
 

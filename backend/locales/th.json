@@ -3208,7 +3208,9 @@
     "bid_has_no_price": "ข้อเสนอนี้ไม่มีราคาและไม่สามารถมอบสัญญาได้",
     "change_order_link_other_project": "ใบสั่งซื้อหรือ RFI ที่เชื่อมโยงเป็นของโครงการอื่น",
     "locale_unsupported": "ภาษา '{locale_code}' ไม่พร้อมใช้งาน เลือกหนึ่งในภาษาที่มีในการตั้งค่า",
-    "timezone_unknown": "ไม่รู้จักเขตเวลา '{zone}' ใช้ชื่อ IANA เช่น Europe/Berlin"
+    "timezone_unknown": "ไม่รู้จักเขตเวลา '{zone}' ใช้ชื่อ IANA เช่น Europe/Berlin",
+    "duplicate_record": "มีระเบียนนี้อยู่แล้ว เปลี่ยนค่าที่ต้องไม่ซ้ำ หรือแก้ไขระเบียนที่มีอยู่",
+    "validation_rules_not_loaded": "กฎการตรวจสอบ '{rule_set}' ไม่ได้โหลดในการติดตั้งนี้"
   },
   "product_specs": {
     "errors": {

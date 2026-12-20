@@ -3213,7 +3213,9 @@
     "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles.",
     "change_order_link_other_project": "En tilknyttet indkøbsordre eller RFI tilhører et andet projekt.",
     "locale_unsupported": "Sproget '{locale_code}' er ikke tilgængeligt. Vælg et af sprogene i Indstillinger.",
-    "timezone_unknown": "Tidszonen '{zone}' er ukendt. Brug et IANA-navn som Europe/Berlin."
+    "timezone_unknown": "Tidszonen '{zone}' er ukendt. Brug et IANA-navn som Europe/Berlin.",
+    "duplicate_record": "Posten findes allerede. Ret den værdi, der skal være entydig, eller rediger den eksisterende post.",
+    "validation_rules_not_loaded": "Valideringsreglerne '{rule_set}' er ikke indlæst i denne installation."
   },
   "product_specs": {
     "errors": {

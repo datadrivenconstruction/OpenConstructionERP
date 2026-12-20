@@ -3213,7 +3213,9 @@
     "bid_has_no_price": "Ova ponuda ne sadrži cijenu i ne može se dodijeliti.",
     "change_order_link_other_project": "Povezana narudžbenica ili RFI pripada drugom projektu.",
     "locale_unsupported": "Jezik '{locale_code}' nije dostupan. Odaberite jedan od jezika ponuđenih u Postavkama.",
-    "timezone_unknown": "Vremenska zona '{zone}' nije poznata. Upotrijebite IANA naziv kao što je Europe/Berlin."
+    "timezone_unknown": "Vremenska zona '{zone}' nije poznata. Upotrijebite IANA naziv kao što je Europe/Berlin.",
+    "duplicate_record": "Ovaj zapis već postoji. Promijenite vrijednost koja mora biti jedinstvena ili uredite postojeći zapis.",
+    "validation_rules_not_loaded": "Pravila provjere '{rule_set}' nisu učitana u ovoj instalaciji."
   },
   "product_specs": {
     "errors": {

@@ -3212,7 +3212,9 @@
     "bid_has_no_price": "Bu taklifda narx yo'q va uni g'olib deb belgilab bo'lmaydi.",
     "change_order_link_other_project": "Bog'langan xarid buyurtmasi yoki RFI boshqa loyihaga tegishli.",
     "locale_unsupported": "'{locale_code}' tili mavjud emas. Sozlamalarda taklif qilingan tillardan birini tanlang.",
-    "timezone_unknown": "'{zone}' vaqt mintaqasi noma'lum. Europe/Berlin kabi IANA nomidan foydalaning."
+    "timezone_unknown": "'{zone}' vaqt mintaqasi noma'lum. Europe/Berlin kabi IANA nomidan foydalaning.",
+    "duplicate_record": "Bu yozuv allaqachon mavjud. Noyob bo'lishi kerak bo'lgan qiymatni o'zgartiring yoki mavjud yozuvni tahrirlang.",
+    "validation_rules_not_loaded": "'{rule_set}' tekshiruv qoidalari ushbu o'rnatishda yuklanmagan."
   },
   "product_specs": {
     "errors": {

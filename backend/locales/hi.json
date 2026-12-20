@@ -3218,7 +3218,9 @@
     "bid_has_no_price": "इस बोली में कोई कीमत नहीं है और इसे स्वीकृत नहीं किया जा सकता।",
     "change_order_link_other_project": "जुड़ा हुआ क्रय आदेश या RFI किसी अन्य परियोजना का है।",
     "locale_unsupported": "भाषा '{locale_code}' उपलब्ध नहीं है। सेटिंग्स में दी गई भाषाओं में से एक चुनें।",
-    "timezone_unknown": "समय क्षेत्र '{zone}' अज्ञात है। Europe/Berlin जैसे IANA नाम का उपयोग करें।"
+    "timezone_unknown": "समय क्षेत्र '{zone}' अज्ञात है। Europe/Berlin जैसे IANA नाम का उपयोग करें।",
+    "duplicate_record": "यह रिकॉर्ड पहले से मौजूद है। जो मान अद्वितीय होना चाहिए उसे बदलें, या मौजूदा रिकॉर्ड संपादित करें।",
+    "validation_rules_not_loaded": "'{rule_set}' सत्यापन नियम इस इंस्टॉलेशन पर लोड नहीं हैं।"
   },
   "product_specs": {
     "errors": {

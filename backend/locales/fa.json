@@ -3214,7 +3214,9 @@
     "bid_has_no_price": "این پیشنهاد قیمتی ندارد و نمی‌توان آن را برنده اعلام کرد.",
     "change_order_link_other_project": "یک سفارش خرید یا RFI پیوندشده متعلق به پروژه دیگری است.",
     "locale_unsupported": "زبان '{locale_code}' در دسترس نیست. یکی از زبان‌های موجود در تنظیمات را انتخاب کنید.",
-    "timezone_unknown": "منطقه زمانی '{zone}' ناشناخته است. از نام IANA مانند Europe/Berlin استفاده کنید."
+    "timezone_unknown": "منطقه زمانی '{zone}' ناشناخته است. از نام IANA مانند Europe/Berlin استفاده کنید.",
+    "duplicate_record": "این رکورد از قبل وجود دارد. مقداری را که باید یکتا باشد تغییر دهید یا رکورد موجود را ویرایش کنید.",
+    "validation_rules_not_loaded": "قواعد اعتبارسنجی '{rule_set}' در این نصب بارگذاری نشده‌اند."
   },
   "product_specs": {
     "errors": {

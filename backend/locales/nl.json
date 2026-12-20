@@ -3187,7 +3187,9 @@
     "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund.",
     "change_order_link_other_project": "Een gekoppelde inkooporder of RFI hoort bij een ander project.",
     "locale_unsupported": "De taal '{locale_code}' is niet beschikbaar. Kies een van de talen die in Instellingen worden aangeboden.",
-    "timezone_unknown": "Tijdzone '{zone}' is onbekend. Gebruik een IANA-naam zoals Europe/Berlin."
+    "timezone_unknown": "Tijdzone '{zone}' is onbekend. Gebruik een IANA-naam zoals Europe/Berlin.",
+    "duplicate_record": "Dit record bestaat al. Wijzig de waarde die uniek moet zijn, of bewerk het bestaande record.",
+    "validation_rules_not_loaded": "De validatieregels '{rule_set}' zijn op deze installatie niet geladen."
   },
   "product_specs": {
     "errors": {

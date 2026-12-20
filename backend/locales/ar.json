@@ -3216,7 +3216,9 @@
     "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته.",
     "change_order_link_other_project": "أمر شراء أو طلب معلومات مرتبط ينتمي إلى مشروع آخر.",
     "locale_unsupported": "اللغة '{locale_code}' غير متاحة. اختر إحدى اللغات المعروضة في الإعدادات.",
-    "timezone_unknown": "المنطقة الزمنية '{zone}' غير معروفة. استخدم اسم IANA مثل Europe/Berlin."
+    "timezone_unknown": "المنطقة الزمنية '{zone}' غير معروفة. استخدم اسم IANA مثل Europe/Berlin.",
+    "duplicate_record": "هذا السجل موجود بالفعل. غيّر القيمة التي يجب أن تكون فريدة، أو عدّل السجل الموجود.",
+    "validation_rules_not_loaded": "قواعد التحقق '{rule_set}' غير محمّلة في هذا التثبيت."
   },
   "product_specs": {
     "errors": {

@@ -3216,7 +3216,9 @@
     "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan.",
     "change_order_link_other_project": "Pesanan pembelian atau RFI yang ditautkan milik proyek lain.",
     "locale_unsupported": "Bahasa '{locale_code}' tidak tersedia. Pilih salah satu bahasa yang ditawarkan di Pengaturan.",
-    "timezone_unknown": "Zona waktu '{zone}' tidak dikenal. Gunakan nama IANA seperti Europe/Berlin."
+    "timezone_unknown": "Zona waktu '{zone}' tidak dikenal. Gunakan nama IANA seperti Europe/Berlin.",
+    "duplicate_record": "Catatan ini sudah ada. Ubah nilai yang harus unik, atau sunting catatan yang ada.",
+    "validation_rules_not_loaded": "Aturan validasi '{rule_set}' tidak dimuat pada instalasi ini."
   },
   "product_specs": {
     "errors": {

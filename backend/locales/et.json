@@ -3214,7 +3214,9 @@
     "bid_has_no_price": "Selles pakkumises ei ole hinda ja seda ei saa välja valida.",
     "change_order_link_other_project": "Seotud ostutellimus või RFI kuulub teise projekti.",
     "locale_unsupported": "Keel '{locale_code}' pole saadaval. Valige üks seadetes pakutud keeltest.",
-    "timezone_unknown": "Ajavöönd '{zone}' on tundmatu. Kasutage IANA nime, näiteks Europe/Berlin."
+    "timezone_unknown": "Ajavöönd '{zone}' on tundmatu. Kasutage IANA nime, näiteks Europe/Berlin.",
+    "duplicate_record": "See kirje on juba olemas. Muutke väärtust, mis peab olema kordumatu, või muutke olemasolevat kirjet.",
+    "validation_rules_not_loaded": "Valideerimisreegleid '{rule_set}' pole selles paigalduses laaditud."
   },
   "product_specs": {
     "errors": {

@@ -3190,7 +3190,9 @@
     "bid_has_no_price": "Ta oferta nie zawiera ceny i nie może zostać wybrana.",
     "change_order_link_other_project": "Powiązane zamówienie zakupu lub RFI należy do innego projektu.",
     "locale_unsupported": "Język '{locale_code}' jest niedostępny. Wybierz jeden z języków oferowanych w Ustawieniach.",
-    "timezone_unknown": "Strefa czasowa '{zone}' jest nieznana. Użyj nazwy IANA, np. Europe/Berlin."
+    "timezone_unknown": "Strefa czasowa '{zone}' jest nieznana. Użyj nazwy IANA, np. Europe/Berlin.",
+    "duplicate_record": "Ten rekord już istnieje. Zmień wartość, która musi być unikalna, lub edytuj istniejący rekord.",
+    "validation_rules_not_loaded": "Reguły walidacji '{rule_set}' nie są załadowane w tej instalacji."
   },
   "product_specs": {
     "errors": {

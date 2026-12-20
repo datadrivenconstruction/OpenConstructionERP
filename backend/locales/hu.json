@@ -3212,7 +3212,9 @@
     "bid_has_no_price": "Ez az ajánlat nem tartalmaz árat, ezért nem ítélhető oda.",
     "change_order_link_other_project": "Egy kapcsolt megrendelés vagy RFI egy másik projekthez tartozik.",
     "locale_unsupported": "A(z) '{locale_code}' nyelv nem érhető el. Válasszon a Beállításokban kínált nyelvek közül.",
-    "timezone_unknown": "A(z) '{zone}' időzóna ismeretlen. Használjon IANA-nevet, például Europe/Berlin."
+    "timezone_unknown": "A(z) '{zone}' időzóna ismeretlen. Használjon IANA-nevet, például Europe/Berlin.",
+    "duplicate_record": "Ez a rekord már létezik. Módosítsa az egyedinek szánt értéket, vagy szerkessze a meglévő rekordot.",
+    "validation_rules_not_loaded": "A(z) '{rule_set}' ellenőrzési szabályok nincsenek betöltve ezen a telepítésen."
   },
   "product_specs": {
     "errors": {

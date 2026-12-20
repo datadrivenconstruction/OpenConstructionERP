@@ -3208,7 +3208,9 @@
     "bid_has_no_price": "この入札には価格がないため、落札できません。",
     "change_order_link_other_project": "リンクされた発注書またはRFIが別のプロジェクトに属しています。",
     "locale_unsupported": "言語「{locale_code}」は利用できません。設定で提供されている言語から選択してください。",
-    "timezone_unknown": "タイムゾーン「{zone}」は不明です。Europe/Berlin のような IANA 名を使用してください。"
+    "timezone_unknown": "タイムゾーン「{zone}」は不明です。Europe/Berlin のような IANA 名を使用してください。",
+    "duplicate_record": "このレコードは既に存在します。一意である必要がある値を変更するか、既存のレコードを編集してください。",
+    "validation_rules_not_loaded": "検証ルール「{rule_set}」はこの環境に読み込まれていません。"
   },
   "product_specs": {
     "errors": {

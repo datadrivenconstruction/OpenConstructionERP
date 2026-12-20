@@ -3189,7 +3189,9 @@
     "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée.",
     "change_order_link_other_project": "Un bon de commande ou une RFI lié appartient à un autre projet.",
     "locale_unsupported": "La langue '{locale_code}' n'est pas disponible. Choisissez l'une des langues proposées dans les paramètres.",
-    "timezone_unknown": "Le fuseau horaire '{zone}' est inconnu. Utilisez un nom IANA tel que Europe/Berlin."
+    "timezone_unknown": "Le fuseau horaire '{zone}' est inconnu. Utilisez un nom IANA tel que Europe/Berlin.",
+    "duplicate_record": "Cet enregistrement existe déjà. Modifiez la valeur qui doit être unique, ou modifiez l'enregistrement existant.",
+    "validation_rules_not_loaded": "Les règles de validation « {rule_set} » ne sont pas chargées sur cette installation."
   },
   "product_specs": {
     "errors": {

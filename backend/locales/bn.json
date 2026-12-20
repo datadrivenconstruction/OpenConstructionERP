@@ -2637,7 +2637,9 @@
     "bid_has_no_price": "এই দরে কোনো মূল্য নেই এবং এটি প্রদান করা যাবে না।",
     "change_order_link_other_project": "একটি সংযুক্ত ক্রয় আদেশ বা RFI অন্য প্রকল্পের অন্তর্গত।",
     "locale_unsupported": "ভাষা '{locale_code}' উপলব্ধ নয়। সেটিংসে দেওয়া ভাষাগুলির একটি বেছে নিন।",
-    "timezone_unknown": "সময় অঞ্চল '{zone}' অজানা। Europe/Berlin এর মতো একটি IANA নাম ব্যবহার করুন।"
+    "timezone_unknown": "সময় অঞ্চল '{zone}' অজানা। Europe/Berlin এর মতো একটি IANA নাম ব্যবহার করুন।",
+    "duplicate_record": "এই রেকর্ডটি আগে থেকেই আছে। যে মানটি অনন্য হতে হবে সেটি বদলান, অথবা বিদ্যমান রেকর্ডটি সম্পাদনা করুন।",
+    "validation_rules_not_loaded": "'{rule_set}' যাচাইয়ের নিয়মগুলো এই ইনস্টলেশনে লোড করা নেই।"
   },
   "product_specs": {
     "errors": {

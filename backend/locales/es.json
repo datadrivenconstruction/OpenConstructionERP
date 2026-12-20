@@ -3194,7 +3194,9 @@
     "bid_has_no_price": "Esta oferta no incluye ningún precio y no puede adjudicarse.",
     "change_order_link_other_project": "Una orden de compra o RFI vinculada pertenece a otro proyecto.",
     "locale_unsupported": "El idioma '{locale_code}' no está disponible. Elija uno de los idiomas ofrecidos en Configuración.",
-    "timezone_unknown": "La zona horaria '{zone}' es desconocida. Use un nombre IANA como Europe/Berlin."
+    "timezone_unknown": "La zona horaria '{zone}' es desconocida. Use un nombre IANA como Europe/Berlin.",
+    "duplicate_record": "Este registro ya existe. Cambie el valor que debe ser único o edite el registro existente.",
+    "validation_rules_not_loaded": "Las reglas de validación '{rule_set}' no están cargadas en esta instalación."
   },
   "product_specs": {
     "errors": {

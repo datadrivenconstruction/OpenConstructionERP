@@ -3224,7 +3224,9 @@
     "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad.",
     "change_order_link_other_project": "Ang naka-link na purchase order o RFI ay kabilang sa ibang proyekto.",
     "locale_unsupported": "Hindi available ang wikang '{locale_code}'. Pumili ng isa sa mga wikang nasa Settings.",
-    "timezone_unknown": "Hindi kilala ang time zone na '{zone}'. Gumamit ng pangalang IANA tulad ng Europe/Berlin."
+    "timezone_unknown": "Hindi kilala ang time zone na '{zone}'. Gumamit ng pangalang IANA tulad ng Europe/Berlin.",
+    "duplicate_record": "Umiiral na ang record na ito. Palitan ang value na dapat ay natatangi, o i-edit ang kasalukuyang record.",
+    "validation_rules_not_loaded": "Hindi naka-load sa installation na ito ang mga validation rule na '{rule_set}'."
   },
   "product_specs": {
     "errors": {
