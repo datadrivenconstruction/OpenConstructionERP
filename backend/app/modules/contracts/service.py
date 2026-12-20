@@ -8,7 +8,7 @@ The service centralises:
     * Per-type progress-claim generators (generate_*_claim)
     * GMP gainshare math (compute_gmp_gainshare)
     * Liquidated damages calculation (compute_ld_amount)
-    * Change-order propagation to contract value (apply_change_order_to_contract)
+    * Change-order propagation to contract value (apply_change_order_to_contract_pure)
     * State machines (Contract, ProgressClaim, FinalAccount)
 """
 
@@ -5183,75 +5183,6 @@ class ContractsService:
         }
 
     # ── Change orders & close-out ────────────────────────────────────────
-
-    async def apply_change_order_to_contract(
-        self,
-        contract_id: uuid.UUID,
-        co_amount: Decimal,
-        co_schedule_days: int = 0,
-        co_reference: str | None = None,
-    ) -> Contract:
-        """Increment the contract value by a change-order delta.
-
-        Emits ``contracts.contract.amended``.
-
-        Change orders are only valid on commercially-live contracts (``active``
-        or ``suspended``). Applying a change order to a ``terminated`` or
-        ``completed`` contract would silently rewrite the final agreed value,
-        corrupt the audit trail, and - for ``terminated`` contracts - partially
-        resurrect a dead instrument. Value adjustments after close-out must
-        go through a final-account amendment instead.
-        """
-        contract = await self.get_contract(contract_id)
-        if contract.status in ("terminated", "completed"):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={
-                    "error": "contract_not_amendable",
-                    "message": (
-                        f"Change orders cannot be applied to a contract in "
-                        f"status {contract.status!r}. Use the final-account "
-                        "amendment workflow for post-close adjustments."
-                    ),
-                    "contract_status": contract.status,
-                },
-            )
-        delta = Decimal(str(co_amount or 0))
-        new_value = Decimal(str(contract.total_value or 0)) + delta
-        # Mirror the metadata stamps written by the ``changeorder.approved``
-        # subscriber (notifications wave-5) so both application paths feed
-        # the same rollup: append the CO reference to ``change_order_ids``
-        # and accumulate ``change_order_total``. Keeping the key present
-        # also lets AIA G702 trust the tracked rollup even when it nets to
-        # zero (audit m7).
-        md = dict(contract.metadata_ or {})
-        applied = list(md.get("change_order_ids") or [])
-        if co_reference and str(co_reference) not in {str(v) for v in applied}:
-            applied.append(str(co_reference))
-        md["change_order_ids"] = applied
-        try:
-            running = Decimal(str(md.get("change_order_total") or 0))
-        except (InvalidOperation, ValueError, TypeError):
-            running = Decimal("0")
-        md["change_order_total"] = str(running + delta)
-        await self.contract_repo.update_fields(
-            contract_id,
-            total_value=new_value,
-            metadata_=md,
-        )
-        await self.session.refresh(contract)
-        event_bus.publish_detached(
-            "contracts.contract.amended",
-            data={
-                "contract_id": str(contract_id),
-                "delta_amount": str(delta),
-                "new_total_value": str(new_value),
-                "schedule_delta_days": int(co_schedule_days or 0),
-                "co_reference": co_reference,
-            },
-            source_module="contracts",
-        )
-        return contract
 
     async def final_account_figures(
         self,
