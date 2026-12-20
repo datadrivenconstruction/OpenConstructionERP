@@ -31,7 +31,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cde_states import CDEState, CDEStateMachine
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
 from app.core.upload_streaming import stream_upload_to_temp
 from app.core.validation.messages import translate
@@ -970,6 +970,13 @@ class DocumentService:
             ``GET /file-versions/?file_id={id}&kind=document``.
         """
         document = await self.get_document(document_id)
+        # An archived document is a closed record; its bytes are never replaced.
+        prior_state = document.cde_state or CDEState.WIP.value
+        if prior_state == CDEState.ARCHIVED.value:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=t("api_errors.document_revision_archived"),
+            )
         safe_name = _sanitize_filename(file.filename or document.name)
 
         bad_ext = _blocked_extension_segment(safe_name)
@@ -1033,13 +1040,26 @@ class DocumentService:
         from app.modules.documents.repository import DocumentRepository
 
         repo = DocumentRepository(self.session)
+        # New bytes carry no approval: a shared or published document goes back to WIP
+        # and loses its suitability code, so nobody reads unreviewed content as issued.
+        reset_state = prior_state != CDEState.WIP.value
+        state_fields = {"cde_state": CDEState.WIP.value, "suitability_code": None} if reset_state else {}
         await repo.update_fields(
             document_id,
             file_path=str(file_path),
             file_size=len(content),
             mime_type=stored_mime,
+            **state_fields,
         )
         await self.session.refresh(document)
+        if reset_state:
+            await record_activity(
+                self.session,
+                document.id,
+                user_id or None,
+                "cde_state_changed",
+                {"old": prior_state, "new": CDEState.WIP.value, "reason": "revision_uploaded"},
+            )
 
         # Register the new chain row. ``canonical_name`` is derived from
         # the EXISTING document row so re-uploads land in the same chain.

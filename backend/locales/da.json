@@ -3210,7 +3210,8 @@
     "diary_already_exists": "Dagbogen for projekt {project_id} den {diary_date} findes allerede.",
     "punch_reopen_reason_required": "Angiv hvorfor dette punkt genåbnes.",
     "bid_status_fixed_after_award": "Denne udbudspakke har status {status}, så status for det vindende tilbud kan ikke længere ændres.",
-    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles."
+    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles.",
+    "document_revision_archived": "Dette dokument er arkiveret. Arkiverede dokumenter kan ikke få en ny revision."
   },
   "product_specs": {
     "errors": {
