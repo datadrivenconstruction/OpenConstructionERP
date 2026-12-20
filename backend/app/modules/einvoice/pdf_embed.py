@@ -4,8 +4,8 @@
 
 A hybrid e-invoice is a human-readable PDF that carries the machine-readable
 EN 16931 CII XML embedded inside it as an associated file, with the Factur-X
-XMP metadata that lets a receiver find and trust the XML. ZUGFeRD 2.1 (Germany)
-and Factur-X 1.0 (France) are the same thing under two names, and the hybrid
+XMP metadata that lets a receiver find and trust the XML. ZUGFeRD 2.4 (Germany)
+and Factur-X 1.08 (France) are the same thing under two names, and the hybrid
 concept is used internationally.
 
 This module renders the readable page with reportlab (already a dependency)
@@ -531,7 +531,7 @@ def _embed_cii(pdf_bytes: bytes, xml_bytes: bytes, profile_name: str) -> bytes:
     filespec[NameObject("/Type")] = NameObject("/Filespec")
     filespec[NameObject("/F")] = create_string_object(name)
     filespec[NameObject("/UF")] = create_string_object(name)
-    # /Alternative, not /Data: Factur-X 1.0 and ZUGFeRD 2.1 both require it,
+    # /Alternative, not /Data: Factur-X 1.08 and ZUGFeRD 2.4 both require it,
     # because the XML is another rendering of the same invoice rather than a
     # supplement to it. A receiver that selects associated files by
     # relationship finds nothing under /Data, and the failure is silent: the

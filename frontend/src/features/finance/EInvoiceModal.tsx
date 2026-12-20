@@ -3,7 +3,7 @@
 /**
  * EInvoiceModal — issue one invoice as an EN 16931 electronic invoice.
  *
- * The exporter has been able to write CII (ZUGFeRD 2.1, Factur-X 1.0,
+ * The exporter has been able to write CII (ZUGFeRD 2.4, Factur-X 1.08,
  * XRechnung 3.0) and UBL (Peppol BIS Billing 3.0 and the national CIUS
  * flavours) for some time, but no screen reached it, so the capability was
  * only usable by hand against the API.

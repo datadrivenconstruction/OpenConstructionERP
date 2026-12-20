@@ -985,7 +985,7 @@ async def list_einvoice_profiles(
         "profiles": [
             {
                 "key": key,
-                # Standard names (XRechnung 3.0, ZUGFeRD 2.1) are proper nouns
+                # Standard names (XRechnung 3.0, ZUGFeRD 2.4) are proper nouns
                 # and stay untranslated, so the label ships from the registry.
                 "label": profile.label,
                 "syntax": profile.syntax,
@@ -1222,8 +1222,8 @@ async def write_invoice_tr_einvoice_fields(
     description=(
         "Render the invoice as an EN 16931 electronic invoice. EN 16931 is the "
         "international semantic standard, so the same invoice can be issued in "
-        "any supported country flavour and either syntax: CII for ZUGFeRD 2.1, "
-        "Factur-X 1.0 and XRechnung 3.0 (DACH/EU), or UBL for Peppol BIS "
+        "any supported country flavour and either syntax: CII for ZUGFeRD 2.4, "
+        "Factur-X 1.08 and XRechnung 3.0 (DACH/EU), or UBL for Peppol BIS "
         "Billing 3.0 and plain EN 16931 UBL (worldwide - EU, UK, Australia, New "
         "Zealand, Singapore and more). Choose with "
         "?format=peppol|ubl|xrechnung|zugferd|facturx|en16931. Seller and buyer "
