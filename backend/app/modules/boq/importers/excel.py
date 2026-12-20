@@ -30,6 +30,7 @@ import math
 import re
 import unicodedata
 from collections.abc import Iterable, Iterator
+from decimal import Decimal
 from typing import Any, ClassVar, Literal
 
 from app.core.file_signature import detect as detect_signature
@@ -1069,7 +1070,8 @@ def _combine_split_columns(
         halves = [key for key, feeds in _SPLIT_COLUMNS.items() if feeds == target and key in row]
         if not halves or not _is_blank_value(row.get(target)):
             continue
-        amount = 0.0
+        # Added as Decimal: 12.10 + 7.20 in float is 19.299999999999997.
+        amount = Decimal("0")
         filled = False
         for key in halves:
             value = row[key]
@@ -1079,7 +1081,7 @@ def _combine_split_columns(
             if error is not None or parsed is None:
                 row[target] = value
                 break
-            amount += parsed
+            amount += Decimal(repr(parsed))
             filled = True
         else:
             if filled:

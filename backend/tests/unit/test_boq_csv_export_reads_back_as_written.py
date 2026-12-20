@@ -102,3 +102,10 @@ def test_a_heading_without_ordinal_before_the_direct_cost_line_stays_a_section()
     raw = b"Pos.,Description,Unit,Quantity,Unit Rate\n,Earthworks,,,\n1,Excavation,m3,10,7.25\n"
     imported = asyncio.run(ExcelImporter.parse(raw))
     assert [(p.description, p.is_section) for p in imported.positions] == [("Earthworks", True), ("Excavation", False)]
+
+def test_split_material_and_labour_rates_add_up_without_float_noise() -> None:
+    raw = b"Pos.,Description,Unit,Quantity,Material rate,Labour rate\n1,Plaster,m2,100,12.10,7.20\n"
+    line = asyncio.run(ExcelImporter.parse(raw)).positions[0]
+    # 12.10 + 7.20 in float is 19.299999999999997, which a CSV export then wrote out as such.
+    assert repr(line.unit_rate) == "19.3"
+

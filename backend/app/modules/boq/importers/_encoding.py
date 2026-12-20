@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from decimal import Decimal
 from typing import Any
 
 # Encoding probe order matters: BOM-tagged UTF-8 first (Excel exports),
@@ -326,6 +327,9 @@ def parse_numeric_cell(
     Full-width digits and separators ("１２．５") read as their ASCII twins,
     see :func:`fold_width`.
     """
+    if isinstance(value, Decimal):
+        # An amount the importer already added up exactly (split rate halves).
+        return (float(value), None) if value.is_finite() else (None, f"expected a finite number, got {value}")
     if isinstance(value, str):
         value = fold_width(value)
     if dot_thousands and dot_groups_thousands(value):

@@ -124,7 +124,7 @@ def test_the_returned_bid_imports_with_the_priced_rate() -> None:
     xml = build_gaeb_xml(bill, project_name="P", project_currency="EUR", gaeb_format="x84").encode()
     imported = asyncio.run(GAEBXMLImporter.parse(xml))
     line = next(p for p in imported.positions if not p.is_section)
-    assert (line.ordinal, line.quantity, Decimal(str(line.unit_rate))) == ("01.0010", 1.235, Decimal("1850.5"))
+    assert (line.ordinal, line.quantity, line.unit_rate) == ("01.0010", Decimal("1.235"), Decimal("1850.500"))
 
 
 def _bid_without_qty(up: str, it: str) -> Any:
@@ -140,13 +140,13 @@ def _bid_without_qty(up: str, it: str) -> Any:
 def test_a_bid_line_without_quantity_gets_a_three_decimal_quantity() -> None:
     # 100.00 / 33.333 = 3.00003...; 3.000 x 33.333 = 99.999 -> 100.00, so the quantity is 3.
     _, line = _bid_without_qty("33.333", "100.00")
-    assert (line.quantity, line.unit_rate) == (3.0, 33.333)
+    assert (line.quantity, line.unit_rate) == (Decimal("3.000"), Decimal("33.333"))
 
 
 def test_a_bid_line_whose_total_no_three_decimal_quantity_reaches_stays_a_lump_sum() -> None:
     # 0.05 / 100.000 = 0.0005 -> 0.001 at 3 dp, and 0.001 x 100.000 = 0.10, not 0.05: kept as 1 x 0.05.
     imported, line = _bid_without_qty("100.000", "0.05")
-    assert (line.quantity, line.unit_rate) == (1.0, 0.05)
+    assert (line.quantity, line.unit_rate) == (Decimal("1"), Decimal("0.05"))
     assert imported.warnings
 
 
@@ -179,3 +179,9 @@ def test_an_indexed_bill_validates_against_the_profile(dp: str) -> None:
     schema = etree.XMLSchema(etree.parse(str(profile / f"oce-gaeb-3.3-x{dp}.xsd")))
     xml = build_gaeb_xml(_indexed_bill(), project_name="P", project_currency="EUR", gaeb_format=f"x{dp}")
     assert schema.validate(etree.fromstring(xml.encode())), "; ".join(e.message for e in schema.error_log[:5])
+
+
+def test_a_bid_line_keeps_digits_a_float_would_lose() -> None:
+    # float(Decimal("12345678.123456789")) is 12345678.12345679: the importer hands on the Decimal instead.
+    _, line = _bid_without_qty("12345678.123456789", "12345678.12")
+    assert (line.quantity, line.unit_rate) == (Decimal("1.000"), Decimal("12345678.123456789"))
