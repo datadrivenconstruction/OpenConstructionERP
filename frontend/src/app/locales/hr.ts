@@ -47642,6 +47642,7 @@ const resource = {
   "validation.rs_label_norm_base": "Šifre normi",
   "validation.rs_label_public_funding": "Gornje granice javnog financiranja",
   "validation.rs_label_vat_rate": "Stopa PDV-a",
+  "validation.engine_errors_notice": "Pravila koja se nisu mogla izvršiti: {{count}}. Ne ulaze u ocjenu.",
     "modules.tab_profiles": "Profili tvrtke",
     "modules.tab_packs": "Paketi",
     "modules.tab_data_packages": "Paketi podataka",

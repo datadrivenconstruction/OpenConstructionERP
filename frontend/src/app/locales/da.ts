@@ -47447,6 +47447,7 @@ const resource = {
   "validation.rs_label_norm_base": "Normkoder",
   "validation.rs_label_public_funding": "Lofter for offentlig finansiering",
   "validation.rs_label_vat_rate": "Momssats",
+  "validation.engine_errors_notice": "Regler, der ikke kunne køres: {{count}}. De tæller ikke med i scoren.",
     "modules.tab_profiles": "Virksomhedsprofiler",
     "modules.tab_packs": "Pakker",
     "modules.tab_data_packages": "Datapakker",

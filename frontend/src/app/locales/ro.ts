@@ -47726,6 +47726,7 @@ const resource = {
   "validation.rs_label_norm_base": "Coduri de normă",
   "validation.rs_label_public_funding": "Plafoane pentru finanțare publică",
   "validation.rs_label_vat_rate": "Cota TVA",
+  "validation.engine_errors_notice": "Reguli care nu au putut rula: {{count}}. Nu sunt incluse în scor.",
     "modules.tab_profiles": "Profiluri companie",
     "modules.tab_packs": "Pachete",
     "modules.tab_data_packages": "Pachete de date",

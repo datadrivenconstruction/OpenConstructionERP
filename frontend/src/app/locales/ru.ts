@@ -47955,6 +47955,7 @@ const resource = {
   "validation.rs_label_norm_base": "Шифры норм",
   "validation.rs_label_public_funding": "Ограничения для публичных средств",
   "validation.rs_label_vat_rate": "Ставка НДС",
+  "validation.engine_errors_notice": "Правила, которые не удалось выполнить: {{count}}. Они не учитываются в оценке.",
     "modules.tab_profiles": "Профили компании",
     "modules.tab_packs": "Пакеты",
     "modules.tab_data_packages": "Пакеты данных",

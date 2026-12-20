@@ -47103,6 +47103,7 @@ const resource = {
   "validation.rs_label_norm_base": "Kode norma",
   "validation.rs_label_public_funding": "Batas pendanaan publik",
   "validation.rs_label_vat_rate": "Tarif PPN",
+  "validation.engine_errors_notice": "Aturan yang tidak dapat dijalankan: {{count}}. Tidak dihitung dalam skor.",
     "modules.tab_profiles": "Profil Perusahaan",
     "modules.tab_packs": "Paket",
     "modules.tab_data_packages": "Paket Data",

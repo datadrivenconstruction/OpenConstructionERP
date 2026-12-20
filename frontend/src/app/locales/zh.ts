@@ -47393,6 +47393,7 @@ const resource = {
   "validation.rs_label_vat_rate": "增值税税率",
   "validation.audit_findings_count_one": "{{count}} 项待审查",
   "validation.score_has_warnings_one": "{{count}} 条警告",
+  "validation.engine_errors_notice": "无法运行的规则：{{count}} 条。不计入评分。",
     "modules.tab_profiles": "公司档案",
     "modules.tab_packs": "包",
     "modules.tab_data_packages": "数据包",

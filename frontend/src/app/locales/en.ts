@@ -41542,6 +41542,7 @@ const resource = {
   "validation.rs_label_norm_base": "Norm codes",
   "validation.rs_label_public_funding": "Public funding caps",
   "validation.rs_label_vat_rate": "VAT rate",
+  "validation.engine_errors_notice": "Rules that could not run: {{count}}. They are not counted in the score.",
     "modules.tab_profiles": "Company Profiles",
     "modules.tab_packs": "Packs",
     "modules.tab_data_packages": "Data Packages",

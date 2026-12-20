@@ -47255,6 +47255,7 @@ const resource = {
   "validation.rs_label_norm_base": "Mã định mức",
   "validation.rs_label_public_funding": "Mức trần vốn công",
   "validation.rs_label_vat_rate": "Thuế suất VAT",
+  "validation.engine_errors_notice": "Quy tắc không thể chạy: {{count}}. Không được tính vào điểm.",
     "modules.tab_profiles": "Hồ sơ công ty",
     "modules.tab_packs": "Gói",
     "modules.tab_data_packages": "Gói dữ liệu",

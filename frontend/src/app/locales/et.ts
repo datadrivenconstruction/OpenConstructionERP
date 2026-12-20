@@ -48847,6 +48847,7 @@ const resource = {
     "validation.rs_label_norm_base": "Normikoodid",
     "validation.rs_label_public_funding": "Avaliku rahastuse ülemmäärad",
     "validation.rs_label_vat_rate": "Käibemaksumäär",
+    "validation.engine_errors_notice": "Reeglid, mida ei õnnestunud käivitada: {{count}}. Neid skoori ei arvestata.",
     "boq.price_analysis_currency": "Valuuta",
     "boq.price_analysis_col_resource": "Ressurss",
     "boq.price_analysis_col_unit_cost": "Ühikuhind",
