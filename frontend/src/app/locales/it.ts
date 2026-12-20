@@ -27558,6 +27558,8 @@ const resource = {
     "admin.permissions.no_results": "Nessun permesso corrisponde a \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} su {{total}} permessi concessi",
     "admin.permissions.toggle_all_search_hint": "I gruppi si espandono automaticamente durante la ricerca",
+    "admin.permissions.not_persisted_title": "Modifica non conservata al riavvio",
+    "admin.permissions.not_persisted_message": "La modifica è attiva, ma il server non è riuscito a salvarla. Andrà persa al riavvio del server. Verifica che la cartella dei dati sia scrivibile.",
     "agents.apply.combined_total": "Totale combinato",
     "agents.apply.copy_json": "Copia come JSON",
     "agents.apply.detected": "{{count}} posizione/i rilevata/e. Scegli un computo metrico e applicali, o rivedi prima - niente viene aggiunto finché non fai clic su Applica.",

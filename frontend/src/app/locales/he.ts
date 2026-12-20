@@ -26478,6 +26478,8 @@ const resource = {
     "admin.permissions.no_results": "אין הרשאות תואמות ל-\"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} מתוך {{total}} הרשאות הוענקו",
     "admin.permissions.toggle_all_search_hint": "קבוצות מתרחבות אוטומטית בזמן חיפוש",
+    "admin.permissions.not_persisted_title": "השינוי לא יישמר לאחר הפעלה מחדש",
+    "admin.permissions.not_persisted_message": "השינוי פעיל כעת, אך השרת לא הצליח לשמור אותו. הוא יאבד כשהשרת יופעל מחדש. ודא שתיקיית הנתונים ניתנת לכתיבה.",
     "agents.apply.combined_total": "סה\"כ משולב",
     "agents.apply.copy_json": "העתקה כ-JSON",
     "agents.apply.detected": "{{count}} פוזיציה(ות) זוהו. בחרו כתב כמויות והחילו אותן, או סקרו תחילה - שום דבר לא נוסף עד שתלחצו החלה.",

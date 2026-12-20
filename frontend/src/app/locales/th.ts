@@ -27102,6 +27102,8 @@ const resource = {
     "admin.permissions.no_results": "ไม่มีสิทธิ์ตรงกับ \"{{query}}\"",
     "admin.permissions.summary_granted": "{{granted}} จาก {{total}} สิทธิ์ที่ให้แล้ว",
     "admin.permissions.toggle_all_search_hint": "กลุ่มขยายอัตโนมัติขณะค้นหา",
+    "admin.permissions.not_persisted_title": "การเปลี่ยนแปลงจะไม่ถูกเก็บไว้หลังรีสตาร์ต",
+    "admin.permissions.not_persisted_message": "การเปลี่ยนแปลงมีผลแล้ว แต่เซิร์ฟเวอร์บันทึกไม่ได้ และจะหายไปเมื่อรีสตาร์ตเซิร์ฟเวอร์ โปรดตรวจสอบว่าโฟลเดอร์ข้อมูลเขียนได้",
     "agents.apply.combined_total": "รวมทั้งหมด",
     "agents.apply.copy_json": "คัดลอกเป็น JSON",
     "agents.apply.detected": "{{count}} ตำแหน่งตรวจพบ เลือก BOQ และนำไปใช้ หรือตรวจสอบก่อน - ไม่มีการเพิ่มเติมจนกว่าคุณจะคลิก Apply",

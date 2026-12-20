@@ -27147,6 +27147,8 @@ const resource = {
     "admin.permissions.no_results": "Nincs a(z) „{{query}}” kifejezésnek megfelelő jogosultság.",
     "admin.permissions.summary_granted": "{{total}} jogosultságból {{granted}} megadva",
     "admin.permissions.toggle_all_search_hint": "A csoportok automatikusan kibomlanak keresés közben",
+    "admin.permissions.not_persisted_title": "A módosítás újraindításkor elvész",
+    "admin.permissions.not_persisted_message": "A módosítás most érvényes, de a kiszolgáló nem tudta elmenteni. A kiszolgáló újraindításakor elvész. Ellenőrizze, hogy az adatmappa írható-e.",
     "agents.apply.combined_total": "Összesített összeg",
     "agents.apply.copy_json": "Másolás JSON-ként",
     "agents.apply.detected": "{{count}} pozíció felismerve. Válasszon tételes költségvetést, és alkalmazza őket, vagy tekintse át előbb - semmi sem kerül hozzáadásra, amíg meg nem nyomja az Alkalmazást.",

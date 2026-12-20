@@ -27660,6 +27660,8 @@ const resource = {
     "admin.permissions.no_results": "Žádná oprávnění neodpovídají \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} z {{total}} oprávnění uděleno",
     "admin.permissions.toggle_all_search_hint": "Skupiny se automaticky rozbalují během hledání",
+    "admin.permissions.not_persisted_title": "Změna se po restartu nezachová",
+    "admin.permissions.not_persisted_message": "Změna už platí, ale server ji nedokázal uložit. Po restartu serveru se ztratí. Zkontrolujte, zda je složka dat zapisovatelná.",
     "agents.apply.combined_total": "Celkový součet",
     "agents.apply.copy_json": "Kopírovat jako JSON",
     "agents.apply.detected": "{{count}} pozic detekováno. Vyberte BOQ a aplikujte je, nebo nejdříve zkontrolujte - nic se nepřidá, dokud nekliknete na Aplikovat.",

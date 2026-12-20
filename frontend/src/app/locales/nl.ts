@@ -27290,6 +27290,8 @@ const resource = {
     "admin.permissions.no_results": "Geen toestemmingen komen overeen met \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} van {{total}} toestemmingen verleend",
     "admin.permissions.toggle_all_search_hint": "Groepen vouwen zich automatisch uit tijdens zoeken",
+    "admin.permissions.not_persisted_title": "Wijziging niet bewaard voor herstart",
+    "admin.permissions.not_persisted_message": "De wijziging is nu actief, maar de server kon haar niet opslaan. Ze gaat verloren bij een herstart van de server. Controleer of de gegevensmap beschrijfbaar is.",
     "agents.apply.combined_total": "Gecombineerd totaal",
     "agents.apply.copy_json": "Kopieer als JSON",
     "agents.apply.detected": "{{count}} positie(s) gedetecteerd. Kies een BOQ en pas ze toe, of bekijk ze eerst - er wordt niets toegevoegd totdat je op Toepassen klikt.",

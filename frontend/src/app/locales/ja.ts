@@ -27056,6 +27056,8 @@ const resource = {
     "admin.permissions.no_results": "\"{{query}}\"に一致するパーミッションはありません。",
     "admin.permissions.summary_granted": "{{granted}} / {{total}}パーミッションが付与されました",
     "admin.permissions.toggle_all_search_hint": "検索中にグループが自動展開されます",
+    "admin.permissions.not_persisted_title": "変更は再起動後に保持されません",
+    "admin.permissions.not_persisted_message": "変更は現在有効ですが、サーバーが保存できませんでした。サーバーを再起動すると失われます。データフォルダーに書き込みできるか確認してください。",
     "agents.apply.combined_total": "合計",
     "agents.apply.copy_json": "JSONとしてコピー",
     "agents.apply.detected": "{{count}}個のポジション(複数)が検出されました。内訳書を選択して適用するか、最初にレビューしてください - 適用をクリックするまで何も追加されません。",

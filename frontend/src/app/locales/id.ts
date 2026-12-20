@@ -27046,6 +27046,8 @@ const resource = {
     "admin.permissions.no_results": "Tidak ada izin yang cocok dengan \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} dari {{total}} izin diberikan",
     "admin.permissions.toggle_all_search_hint": "Grup auto-diperluas saat mencari",
+    "admin.permissions.not_persisted_title": "Perubahan tidak tersimpan setelah mulai ulang",
+    "admin.permissions.not_persisted_message": "Perubahan sudah berlaku, tetapi server tidak dapat menyimpannya. Perubahan akan hilang saat server dimulai ulang. Pastikan folder data dapat ditulisi.",
     "agents.apply.combined_total": "Total gabungan",
     "agents.apply.copy_json": "Salin sebagai JSON",
     "agents.apply.detected": "{{count}} posisi terdeteksi. Pilih BOQ dan terapkan, atau tinjau terlebih dahulu - tidak ada yang ditambahkan sampai Anda mengklik Terapkan.",

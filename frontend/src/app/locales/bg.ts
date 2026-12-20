@@ -27346,6 +27346,8 @@ const resource = {
     "admin.permissions.no_results": "Няма разрешения, които да отговарят на \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} от {{total}} разрешения дадени",
     "admin.permissions.toggle_all_search_hint": "Групите се разширяват автоматично при търсене",
+    "admin.permissions.not_persisted_title": "Промяната не е запазена след рестарт",
+    "admin.permissions.not_persisted_message": "Промяната вече важи, но сървърът не успя да я запази. Тя ще се загуби при рестарт на сървъра. Проверете дали папката с данни позволява запис.",
     "agents.apply.combined_total": "Комбинирана сума",
     "agents.apply.copy_json": "Копиране като JSON",
     "agents.apply.detected": "{{count}} позиция(и) открити. Изберете BOQ и приложите, или преглед първо - нищо не се добавя докато не кликнете Приложи.",

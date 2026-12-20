@@ -27504,6 +27504,8 @@ const resource = {
     "admin.permissions.no_results": "Nenhuma permissão corresponde a \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} de {{total}} permissões concedidas",
     "admin.permissions.toggle_all_search_hint": "Grupos se expandem automaticamente durante a pesquisa",
+    "admin.permissions.not_persisted_title": "Alteração não guardada para o reinício",
+    "admin.permissions.not_persisted_message": "A alteração já está ativa, mas o servidor não a conseguiu guardar. Será perdida quando o servidor reiniciar. Verifique se a pasta de dados permite escrita.",
     "agents.apply.combined_total": "Total combinado",
     "agents.apply.copy_json": "Copiar como JSON",
     "agents.apply.detected": "{{count}} posição(ões) detectada(s). Escolha um BOQ e aplique, ou revise primeiro - nada é adicionado até si clicar em Aplicar.",

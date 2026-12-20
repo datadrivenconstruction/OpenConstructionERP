@@ -27056,6 +27056,8 @@ const resource = {
     "admin.permissions.no_results": "\"{{query}}\"와 일치하는 권한이 없습니다.",
     "admin.permissions.summary_granted": "{{granted}}/{{total}} 권한 부여됨",
     "admin.permissions.toggle_all_search_hint": "검색 중 그룹이 자동으로 확장됩니다",
+    "admin.permissions.not_persisted_title": "변경 사항이 재시작 후 유지되지 않습니다",
+    "admin.permissions.not_persisted_message": "변경 사항은 지금 적용되었지만 서버가 저장하지 못했습니다. 서버를 다시 시작하면 사라집니다. 데이터 폴더에 쓰기 권한이 있는지 확인하세요.",
     "agents.apply.combined_total": "합계",
     "agents.apply.copy_json": "JSON으로 복사",
     "agents.apply.detected": "{{count}}개 위치가 감지되었습니다. 내역서를 선택하여 적용하거나 먼저 검토하세요 - 적용을 클릭할 때까지 아무것도 추가되지 않습니다.",

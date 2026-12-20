@@ -26336,6 +26336,8 @@ const resource = {
     "admin.permissions.no_results": "\"{{query}}\" سے کوئی اجازت میل نہیں کھاتی۔",
     "admin.permissions.summary_granted": "{{total}} میں سے {{granted}} اجازتیں دی گئیں",
     "admin.permissions.toggle_all_search_hint": "تلاش کرتے وقت گروپس خودکار کھلتے ہیں",
+    "admin.permissions.not_persisted_title": "تبدیلی دوبارہ شروع ہونے پر محفوظ نہیں رہے گی",
+    "admin.permissions.not_persisted_message": "تبدیلی ابھی نافذ ہے، لیکن سرور اسے محفوظ نہیں کر سکا۔ سرور دوبارہ شروع ہونے پر یہ ختم ہو جائے گی۔ یقینی بنائیں کہ ڈیٹا فولڈر میں لکھا جا سکتا ہے۔",
     "agents.apply.combined_total": "مشترکہ کل",
     "agents.apply.copy_json": "JSON کے طور پر کاپی کریں",
     "agents.apply.detected": "{{count}} پوزیشن/پوزیشنز شناخت ہوئیں۔ ایک BOQ چنیں اور انہیں لاگو کریں، یا پہلے جائزہ لیں - Apply پر کلک کرنے تک کچھ شامل نہیں ہوتا۔",

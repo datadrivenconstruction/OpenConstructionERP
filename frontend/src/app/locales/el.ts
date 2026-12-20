@@ -26323,6 +26323,8 @@ const resource = {
     "admin.permissions.no_results": "Κανένα δικαίωμα δεν ταιριάζει με \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} από {{total}} δικαιώματα χορηγήθηκαν",
     "admin.permissions.toggle_all_search_hint": "Οι ομάδες αναπτύσσονται αυτόματα κατά την αναζήτηση",
+    "admin.permissions.not_persisted_title": "Η αλλαγή δεν αποθηκεύτηκε για επανεκκίνηση",
+    "admin.permissions.not_persisted_message": "Η αλλαγή ισχύει τώρα, αλλά ο διακομιστής δεν μπόρεσε να την αποθηκεύσει. Θα χαθεί όταν γίνει επανεκκίνηση του διακομιστή. Ελέγξτε ότι ο φάκελος δεδομένων είναι εγγράψιμος.",
     "agents.apply.combined_total": "Συνδυασμένο σύνολο",
     "agents.apply.copy_json": "Αντιγραφή ως JSON",
     "agents.apply.detected": "{{count}} θέση(-εις) εντοπίστηκαν. Επιλέξτε ένα BOQ και εφαρμόστε τις, ή επανεξετάστε πρώτα - τίποτα δεν προστίθεται μέχρι να πατήσετε Εφαρμογή.",

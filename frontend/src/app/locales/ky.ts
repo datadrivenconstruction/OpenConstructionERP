@@ -25621,6 +25621,8 @@ const resource = {
     "admin.permissions.expand_all": "Баарын кеңейтүү",
     "admin.permissions.summary_granted": "{{granted}} {{total}} уруксаттын ичинен берилди",
     "admin.permissions.no_results": "Эч кандай уруксаттар \"{{query}}\" менен дал келбейт.",
+    "admin.permissions.not_persisted_title": "Өзгөртүү кайра иштетүүдөн кийин сакталбайт",
+    "admin.permissions.not_persisted_message": "Өзгөртүү азыр күчүндө, бирок сервер аны сактай алган жок. Сервер кайра иштетилгенде ал жоголот. Маалымат папкасына жазууга болорун текшериңиз.",
     "webhook_targets.created": "Webhook түзүлдү",
     "webhook_targets.create_failed": "Түзүү ишке ашкан жок",
     "about.ddc_gh_skills": "LLM агенттери үчүн курал аныктамалары жана сунуштары",

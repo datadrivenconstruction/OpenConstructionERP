@@ -27428,6 +27428,8 @@ const resource = {
     "admin.permissions.no_results": "Nema dozvola koje se poklapaju s \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} od {{total}} dozvola dodijeljeno",
     "admin.permissions.toggle_all_search_hint": "Grupe se automatski proširu tijekom pretrage",
+    "admin.permissions.not_persisted_title": "Promjena se neće sačuvati nakon ponovnog pokretanja",
+    "admin.permissions.not_persisted_message": "Promjena sada vrijedi, ali je poslužitelj nije mogao spremiti. Izgubit će se pri ponovnom pokretanju poslužitelja. Provjerite može li se pisati u mapu podataka.",
     "agents.apply.combined_total": "Kombinirana suma",
     "agents.apply.copy_json": "Kopiraj kao JSON",
     "agents.apply.detected": "{{count}} pozicija(a) detektovano. Odaberite BOQ i primijenite ih, ili prvo pregledajte - ništa se ne dodaje dok ne kliknete Primijeni.",

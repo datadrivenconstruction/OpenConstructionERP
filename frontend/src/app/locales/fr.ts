@@ -27572,6 +27572,8 @@ const resource = {
     "admin.permissions.no_results": "Aucune permission ne correspond à \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} sur {{total}} permissions accordées",
     "admin.permissions.toggle_all_search_hint": "Les groupes se développent automatiquement lors de la recherche",
+    "admin.permissions.not_persisted_title": "Modification non conservée au redémarrage",
+    "admin.permissions.not_persisted_message": "La modification est active, mais le serveur n’a pas pu l’enregistrer. Elle sera perdue au redémarrage du serveur. Vérifiez que le dossier de données est accessible en écriture.",
     "agents.apply.combined_total": "Total combiné",
     "agents.apply.copy_json": "Copier en tant que JSON",
     "agents.apply.detected": "{{count}} position(s) détectée(s). Choisissez un DQE et appliquez-les, ou examinez d'abord - rien n'est ajouté jusqu'à ce que vous cliquiez sur Appliquer.",

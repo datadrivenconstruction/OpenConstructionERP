@@ -26274,6 +26274,8 @@ const resource = {
     "admin.permissions.no_results": "\"{{query}}\"-ге сай рұқсат жоқ.",
     "admin.permissions.summary_granted": "{{total}} рұқсаттың {{granted}}-і берілді",
     "admin.permissions.toggle_all_search_hint": "Топтар іздеу кезінде автоматты жайылады",
+    "admin.permissions.not_persisted_title": "Өзгеріс қайта іске қосқаннан кейін сақталмайды",
+    "admin.permissions.not_persisted_message": "Өзгеріс қазір күшінде, бірақ сервер оны сақтай алмады. Сервер қайта іске қосылғанда ол жоғалады. Деректер қалтасына жазуға болатынын тексеріңіз.",
     "agents.apply.combined_total": "Біріктірілген жиын",
     "agents.apply.copy_json": "JSON ретінде көшіру",
     "agents.apply.detected": "{{count}} позиция анықталды. ЖКТ таңдап оларды қолданыңыз, немесе алдымен қараңыз - Қолдануды баспайынша ештеңе қосылмайды.",

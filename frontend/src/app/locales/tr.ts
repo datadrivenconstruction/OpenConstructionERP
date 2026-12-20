@@ -27872,6 +27872,8 @@ const resource = {
     "admin.permissions.no_results": "\"{{query}}\" ile eşleşen izin yok.",
     "admin.permissions.summary_granted": "{{granted}} / {{total}} izin verildi",
     "admin.permissions.toggle_all_search_hint": "Gruplar arama sırasında otomatik olarak genişler",
+    "admin.permissions.not_persisted_title": "Değişiklik yeniden başlatmada korunmayacak",
+    "admin.permissions.not_persisted_message": "Değişiklik şu anda geçerli, ancak sunucu bunu kaydedemedi. Sunucu yeniden başlatıldığında kaybolacak. Veri klasörünün yazılabilir olduğunu kontrol edin.",
     "agents.apply.combined_total": "Birleştirilmiş toplam",
     "agents.apply.copy_json": "JSON olarak kopyala",
     "agents.apply.detected": "{{count}} konum (lar) algılandı. Bir BOQ seçin ve uygulayın ya da önce gözden geçirin - Uygula'yı tıklayana kadar hiçbir şey eklenmez.",

@@ -26167,6 +26167,8 @@ const resource = {
     "admin.permissions.no_results": "No hay permisos que coincidan con \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} de {{total}} permisos otorgado",
     "admin.permissions.toggle_all_search_hint": "Los grupos se expanden automáticamente durante la búsqueda",
+    "admin.permissions.not_persisted_title": "El cambio no se conservará al reiniciar",
+    "admin.permissions.not_persisted_message": "El cambio ya está activo, pero el servidor no pudo guardarlo. Se perderá cuando el servidor se reinicie. Comprueba que la carpeta de datos admite escritura.",
     "agents.apply.combined_total": "Total combinado",
     "agents.apply.copy_json": "Copiar como JSON",
     "agents.apply.detected": "{{count}} posición(es) detectada(s). Elige un BOQ y aplícalas, o revisa primero - nada se añade hasta que hagas clic en Aplicar.",

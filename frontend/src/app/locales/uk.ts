@@ -49599,6 +49599,8 @@ const resource = {
     "integrations.test_email_failed": "Тестовий лист не надіслано",
     "admin.permissions.module_count_few": "прав доступу: {{count}}",
     "admin.permissions.module_count_many": "прав доступу: {{count}}",
+    "admin.permissions.not_persisted_title": "Зміну не збережено після перезапуску",
+    "admin.permissions.not_persisted_message": "Зміна вже діє, але сервер не зміг її зберегти. Після перезапуску сервера її буде втрачено. Перевірте, що папка даних доступна для запису.",
     "assemblies.bulk_delete_title_few": "Видалити {{count}} збірки?",
     "assemblies.bulk_delete_title_many": "Видалити {{count}} збірок?",
     "assemblies.bulk_deleted_few": "Видалено: {{count}}",

@@ -28118,6 +28118,8 @@ const resource = {
     "admin.permissions.no_results": "Żadne uprawnienia nie pasują do \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} z {{total}} uprawnień przyznane",
     "admin.permissions.toggle_all_search_hint": "Grupy automatycznie rozwijają się podczas wyszukiwania",
+    "admin.permissions.not_persisted_title": "Zmiana nie zostanie zachowana po restarcie",
+    "admin.permissions.not_persisted_message": "Zmiana już działa, ale serwer nie mógł jej zapisać. Zostanie utracona po ponownym uruchomieniu serwera. Sprawdź, czy folder danych jest zapisywalny.",
     "agents.apply.combined_total": "Suma łączna",
     "agents.apply.copy_json": "Skopiuj jako JSON",
     "agents.apply.detected": "{{count}} pozycja(e) wykryta(e). Wybierz BOQ i zastosuj je, albo najpierw przejrzyj - nic nie zostanie dodane, dopóki nie klikniesz Zastosuj.",

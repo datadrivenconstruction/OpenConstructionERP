@@ -27571,6 +27571,8 @@ const resource = {
     "admin.permissions.no_results": "沒有權限與 \"{{query}}\" 匹配。",
     "admin.permissions.summary_granted": "{{granted}} / {{total}} 權限已授予",
     "admin.permissions.toggle_all_search_hint": "搜尋時組自動展開",
+    "admin.permissions.not_persisted_title": "更改在重新啟動後不會保留",
+    "admin.permissions.not_persisted_message": "更改現已生效，但伺服器無法儲存。伺服器重新啟動後該更改將會遺失。請檢查資料資料夾是否可寫入。",
     "agents.apply.combined_total": "合計",
     "agents.apply.copy_json": "複製為 JSON",
     "agents.apply.detected": "檢測到 {{count}} 個位置。選擇一個工料清單並應用它們，或先查看 - 在您點擊應用之前不會添加任何內容。",
