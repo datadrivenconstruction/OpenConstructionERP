@@ -60,8 +60,8 @@
   </xs:simpleType>
 
   <xs:simpleType name="UnitOfMeasure">
-    <xs:restriction base="xs:string">
-      <xs:maxLength value="10"/>
+    <xs:restriction base="xs:normalizedString">
+      <xs:maxLength value="4"/>
     </xs:restriction>
   </xs:simpleType>
 
@@ -263,7 +263,7 @@
           <xs:element name="QtySplit" type="QuantitySplit" minOccurs="0" maxOccurs="unbounded"/>
         </xs:sequence>
       </xs:choice>
-      <xs:element name="QU" type="UnitOfMeasure" minOccurs="0"/>
+      <xs:element name="QU" type="UnitOfMeasure"/>
       <xs:element name="Description" type="DescriptionBlock" minOccurs="0"/>
       <xs:element name="QtyDeterm" type="QuantityDetermination" minOccurs="0"/>
     </xs:sequence>
