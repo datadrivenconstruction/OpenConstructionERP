@@ -27,7 +27,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.job_run import JobRun
-from app.dependencies import get_current_user_id, get_session
+from app.dependencies import get_current_user_id, get_current_user_payload, get_session
 from app.modules.onboarding import router as onboarding_router
 from app.modules.onboarding.handlers import KIND_INSTALL_DEMO, KIND_LOAD_CWICR
 from tests._pg import isolated_engine
@@ -42,7 +42,7 @@ async def maker():
         yield async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
-def _client(maker: async_sessionmaker, user_id: str) -> AsyncClient:
+def _client(maker: async_sessionmaker, user_id: str, role: str = "admin") -> AsyncClient:
     app = FastAPI()
     app.include_router(onboarding_router.router, prefix="/api/v1/onboarding")
 
@@ -52,6 +52,7 @@ def _client(maker: async_sessionmaker, user_id: str) -> AsyncClient:
 
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[get_current_user_id] = lambda: user_id
+    app.dependency_overrides[get_current_user_payload] = lambda: {"sub": user_id, "role": role}
     return AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
 
 
@@ -209,6 +210,43 @@ async def test_a_sample_project_that_was_deleted_is_installed_again(maker, submi
         status="success",
         key=base,
         result={"project_id": str(uuid.uuid4())},
+        arg="residential",
+    )
+
+    async with _client(maker, ALICE) as client:
+        resp = await client.post("/api/v1/onboarding/provision", json={"demo_ids": ["residential"]})
+    assert resp.status_code == 200, resp.text
+    assert submitted == [f"{base}:after:{first}"]
+
+
+@pytest.mark.parametrize("role", ["viewer", "editor"])
+async def test_only_an_admin_may_provision(maker, submitted: list[str], role: str) -> None:
+    async with _client(maker, ALICE, role=role) as client:
+        resp = await client.post("/api/v1/onboarding/provision", json={"region": "ENG_TORONTO"})
+    assert resp.status_code == 403, resp.text
+    assert submitted == []
+
+
+async def test_an_archived_sample_project_is_provisioned_again(maker, submitted: list[str]) -> None:
+    """The install job then restores the archived project (see install_demo_project)."""
+    from app.modules.projects.models import Project
+    from app.modules.users.models import User
+
+    async with maker() as session:
+        owner = User(email=f"o-{uuid.uuid4().hex[:8]}@example.com", hashed_password="x")
+        session.add(owner)
+        await session.flush()
+        project = Project(name="Sample", owner_id=owner.id, currency="EUR", status="archived")
+        session.add(project)
+        await session.commit()
+    base = f"onboarding:{ALICE}:install_demo:residential"
+    first = await _job(
+        maker,
+        owner=ALICE,
+        kind=KIND_INSTALL_DEMO,
+        status="success",
+        key=base,
+        result={"project_id": str(project.id)},
         arg="residential",
     )
 
