@@ -52551,6 +52551,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Rânduri în meniul dvs.: {{n}}",
     "onboarding.quick_summary_costs": "Baze de costuri în curs de încărcare: {{list}}",
     "onboarding.quick_summary_no_costs": "Încă nu există o bază de costuri. Încărcați una oricând în Costuri.",
+    "onboarding.data_setup_admin_only": "Cereți administratorului să instaleze datele regionale: baze de costuri și proiecte exemplu.",
     "modules.pp_name_aus": "Pachet de construcții Australia",
     "modules.pp_name_austria_at": "Pachet de construcții Austria",
     "modules.pp_name_brazil_sinapi": "Pachet de construcții Brazilia",

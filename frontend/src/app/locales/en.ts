@@ -43758,6 +43758,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Rows in your menu: {{n}}",
     "onboarding.quick_summary_costs": "Cost databases loading: {{list}}",
     "onboarding.quick_summary_no_costs": "No cost database yet. Load one any time in Costs.",
+    "onboarding.data_setup_admin_only": "Ask your administrator to install regional data: cost databases and sample projects.",
     "settings.semantic_title": "Semantic search",
     "settings.semantic_desc": "Finds cost items, positions and documents by meaning, not only by exact words. Off by default to keep the app fast and light.",
     "settings.semantic_memory": "Needs about {{required}} MB of free memory when on. Available now: {{available}} MB.",

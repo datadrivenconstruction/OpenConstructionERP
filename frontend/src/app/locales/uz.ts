@@ -54258,6 +54258,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Menyuingizdagi qatorlar: {{n}}",
     "onboarding.quick_summary_costs": "Yuklanayotgan xarajat bazalari: {{list}}",
     "onboarding.quick_summary_no_costs": "Xarajat bazasi hali yoʻq. Uni istalgan vaqtda Xarajatlarda yuklang.",
+    "onboarding.data_setup_admin_only": "Administratoringizdan mintaqaviy maʼlumotlarni oʻrnatishni soʻrang: xarajatlar bazalari va namunaviy loyihalar.",
     "modules.pp_name_aus": "Avstraliya qurilish paketi",
     "modules.pp_name_austria_at": "Avstriya qurilish paketi",
     "modules.pp_name_brazil_sinapi": "Braziliya qurilish paketi",

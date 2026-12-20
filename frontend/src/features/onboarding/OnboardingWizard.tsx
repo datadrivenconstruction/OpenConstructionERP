@@ -4278,6 +4278,31 @@ export function StepDataSetup({
   // own search, so no local region filter is needed here.
   const { data: baseCatalog, error: baseCatalogError, refetch: refetchBaseCatalog } = useBaseCatalog();
 
+  // Cost bases and samples are installed by POST /onboarding/provision, which
+  // the server keeps for admins; anyone else would only meet a 403 here.
+  if (!canInstallPartnerPacks) {
+    return (
+      <div className="flex flex-col items-center">
+        <StepHeader
+          title={t('onboarding.data_setup_title', { defaultValue: 'Data setup' })}
+          subtitle={t('onboarding.data_setup_admin_only', {
+            defaultValue: 'Ask your administrator to install regional data: cost databases and sample projects.',
+          })}
+        />
+        <StepNav onBack={onBack}>
+          <Button
+            variant="primary"
+            onClick={onNext}
+            icon={<ArrowRight size={16} className="rtl:rotate-180" />}
+            iconPosition="right"
+          >
+            {t('common.continue', { defaultValue: 'Continue' })}
+          </Button>
+        </StepNav>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col items-center">
       <StepHeader

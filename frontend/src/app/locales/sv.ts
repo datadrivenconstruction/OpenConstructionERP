@@ -52884,6 +52884,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Rader i din meny: {{n}}",
     "onboarding.quick_summary_costs": "Kostnadsbaser som laddas: {{list}}",
     "onboarding.quick_summary_no_costs": "Ingen kostnadsbas ännu. Ladda en när som helst under Kostnader.",
+    "onboarding.data_setup_admin_only": "Be din administratör att installera regionala data: kostnadsdatabaser och exempelprojekt.",
     "modules.pp_name_aus": "Byggpaket Australien",
     "modules.pp_name_austria_at": "Byggpaket Österrike",
     "modules.pp_name_brazil_sinapi": "Byggpaket Brasilien",

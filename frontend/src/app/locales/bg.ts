@@ -52267,6 +52267,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Редове в менюто ви: {{n}}",
     "onboarding.quick_summary_costs": "Зареждат се ценови бази: {{list}}",
     "onboarding.quick_summary_no_costs": "Още няма ценова база. Заредете я по всяко време от Разходи.",
+    "onboarding.data_setup_admin_only": "Помолете администратора да инсталира регионалните данни: бази с разходи и примерни проекти.",
     "modules.pp_name_aus": "Строителен пакет Австралия",
     "modules.pp_name_austria_at": "Строителен пакет Австрия",
     "modules.pp_name_brazil_sinapi": "Строителен пакет Бразилия",

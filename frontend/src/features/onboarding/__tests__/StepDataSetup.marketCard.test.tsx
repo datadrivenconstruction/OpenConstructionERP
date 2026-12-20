@@ -9,7 +9,7 @@
 // card. When that second step fails the base is already in, so the wizard must
 // keep the failure and a retry on screen rather than show the base as ready.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const { followCostDbLoad, loadBaseMarket, embeddingModelStatus } = vi.hoisted(() => ({
@@ -96,6 +96,7 @@ vi.mock('../costDbLoad', async (importOriginal) => {
 });
 
 import { StepDataSetup } from '../OnboardingWizard';
+import { useAuthStore } from '@/stores/useAuthStore';
 
 function renderStep() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -113,6 +114,8 @@ async function clickParisCard() {
 
 describe('StepDataSetup, a national market card', () => {
   beforeEach(() => {
+    // Cost bases and samples are offered to admins only.
+    useAuthStore.setState({ userRole: 'admin' } as never);
     followCostDbLoad.mockReset();
     loadBaseMarket.mockReset();
     embeddingModelStatus.mockResolvedValue({ state: 'not_requested', enabled: false });
@@ -144,7 +147,8 @@ describe('StepDataSetup, a national market card', () => {
 
     const failed = await screen.findByTestId('onboarding-market-failed');
     expect(failed.textContent).toMatch(/could not be loaded/);
-    fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+    // Scoped: the admin-only pack installer has a Retry of its own.
+    fireEvent.click(within(failed).getByRole('button', { name: /Retry/i }));
 
     await waitFor(() => expect(loadBaseMarket).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByTestId('onboarding-market-failed')).toBeNull());

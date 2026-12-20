@@ -54049,6 +54049,7 @@ const resource = {
     "onboarding.quick_summary_menu": "選單中的行數：{{n}}",
     "onboarding.quick_summary_costs": "正在載入的成本庫：{{list}}",
     "onboarding.quick_summary_no_costs": "尚無成本庫。可隨時在成本中載入。",
+    "onboarding.data_setup_admin_only": "請讓管理員安裝區域資料：成本資料庫和示例項目。",
     "modules.pp_name_aus": "澳大利亞建築數據包",
     "modules.pp_name_austria_at": "奧地利建築數據包",
     "modules.pp_name_brazil_sinapi": "巴西建築數據包",

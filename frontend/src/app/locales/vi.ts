@@ -52004,6 +52004,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Số dòng trong menu của bạn: {{n}}",
     "onboarding.quick_summary_costs": "Đang tải cơ sở chi phí: {{list}}",
     "onboarding.quick_summary_no_costs": "Chưa có cơ sở chi phí. Hãy tải một cơ sở bất cứ lúc nào trong Chi phí.",
+    "onboarding.data_setup_admin_only": "Hãy nhờ quản trị viên cài đặt dữ liệu khu vực: cơ sở dữ liệu chi phí và dự án mẫu.",
     "modules.pp_name_aus": "Gói Xây dựng Úc",
     "modules.pp_name_austria_at": "Gói Xây dựng Áo",
     "modules.pp_name_brazil_sinapi": "Gói Xây dựng Brazil",

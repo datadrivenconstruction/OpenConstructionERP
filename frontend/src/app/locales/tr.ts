@@ -53144,6 +53144,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Menünüzdeki satırlar: {{n}}",
     "onboarding.quick_summary_costs": "Yüklenen maliyet tabanları: {{list}}",
     "onboarding.quick_summary_no_costs": "Henüz maliyet tabanı yok. Maliyetler'den istediğiniz zaman yükleyin.",
+    "onboarding.data_setup_admin_only": "Yöneticinizden bölgesel verileri yüklemesini isteyin: maliyet veritabanları ve örnek projeler.",
     "modules.pp_name_aus": "Avustralya İnşaat Paketi",
     "modules.pp_name_austria_at": "Avusturya İnşaat Paketi",
     "modules.pp_name_brazil_sinapi": "Brezilya İnşaat Paketi",

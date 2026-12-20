@@ -53419,6 +53419,7 @@ const resource = {
     "onboarding.quick_summary_menu": "メニューの行数：{{n}}",
     "onboarding.quick_summary_costs": "読み込み中のコストベース：{{list}}",
     "onboarding.quick_summary_no_costs": "コストベースはまだありません。コストからいつでも読み込めます。",
+    "onboarding.data_setup_admin_only": "管理者に地域データ（コストデータベースとサンプルプロジェクト）のインストールを依頼してください。",
     "modules.pp_name_aus": "オーストラリア建設パック",
     "modules.pp_name_austria_at": "オーストリア建設パック",
     "modules.pp_name_brazil_sinapi": "ブラジル建設パック",

@@ -52197,6 +52197,7 @@ const resource = {
     "onboarding.quick_summary_menu": "आपके मेनू में पंक्तियाँ: {{n}}",
     "onboarding.quick_summary_costs": "लागत आधार लोड हो रहे हैं: {{list}}",
     "onboarding.quick_summary_no_costs": "अभी कोई लागत आधार नहीं। कभी भी लागत में एक लोड करें।",
+    "onboarding.data_setup_admin_only": "अपने व्यवस्थापक से क्षेत्रीय डेटा इंस्टॉल करने को कहें: लागत डेटाबेस और नमूना परियोजनाएँ।",
     "modules.pp_name_aus": "ऑस्ट्रेलिया निर्माण पैक",
     "modules.pp_name_austria_at": "ऑस्ट्रिया निर्माण पैक",
     "modules.pp_name_brazil_sinapi": "ब्राज़ील निर्माण पैक",

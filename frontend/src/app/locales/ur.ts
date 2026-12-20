@@ -52236,6 +52236,7 @@ const resource = {
     "onboarding.quick_summary_menu": "آپ کے مینو میں قطاریں: {{n}}",
     "onboarding.quick_summary_costs": "لاگت کی بنیادیں لوڈ ہو رہی ہیں: {{list}}",
     "onboarding.quick_summary_no_costs": "ابھی کوئی لاگت کی بنیاد نہیں۔ کبھی بھی لاگت میں ایک لوڈ کریں۔",
+    "onboarding.data_setup_admin_only": "اپنے ایڈمنسٹریٹر سے علاقائی ڈیٹا انسٹال کرنے کو کہیں: لاگت کے ڈیٹا بیس اور نمونہ منصوبے۔",
     "modules.pp_name_aus": "آسٹریلیا تعمیراتی پیکج",
     "modules.pp_name_austria_at": "آسٹریا تعمیراتی پیکج",
     "modules.pp_name_brazil_sinapi": "برازیل تعمیراتی پیکج",

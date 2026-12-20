@@ -55149,6 +55149,7 @@ const resource = {
     "onboarding.quick_summary_menu": "الصفوف في قائمتك: {{n}}",
     "onboarding.quick_summary_costs": "قواعد التكلفة قيد التحميل: {{list}}",
     "onboarding.quick_summary_no_costs": "لا توجد قاعدة تكلفة بعد. حمّل واحدة في أي وقت من التكاليف.",
+    "onboarding.data_setup_admin_only": "اطلب من المسؤول تثبيت البيانات الإقليمية: قواعد بيانات التكاليف والمشاريع النموذجية.",
     "modules.pp_name_aus": "حزمة إنشاءات أستراليا",
     "modules.pp_name_austria_at": "حزمة إنشاءات النمسا",
     "modules.pp_name_brazil_sinapi": "حزمة إنشاءات البرازيل",

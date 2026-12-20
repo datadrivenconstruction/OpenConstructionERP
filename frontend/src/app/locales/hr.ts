@@ -52478,6 +52478,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Redaka u vašem izborniku: {{n}}",
     "onboarding.quick_summary_costs": "Učitavaju se baze troškova: {{list}}",
     "onboarding.quick_summary_no_costs": "Još nema baze troškova. Učitajte je kad god u Troškovima.",
+    "onboarding.data_setup_admin_only": "Zamolite administratora da instalira regionalne podatke: baze troškova i primjere projekata.",
     "modules.pp_name_aus": "Građevinski paket Australija",
     "modules.pp_name_austria_at": "Građevinski paket Austrija",
     "modules.pp_name_brazil_sinapi": "Građevinski paket Brazil",

@@ -53447,6 +53447,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Řádků ve vaší nabídce: {{n}}",
     "onboarding.quick_summary_costs": "Načítají se cenové databáze: {{list}}",
     "onboarding.quick_summary_no_costs": "Zatím žádná cenová databáze. Kdykoli ji načtěte v Nákladech.",
+    "onboarding.data_setup_admin_only": "Požádejte správce o instalaci regionálních dat: databází nákladů a ukázkových projektů.",
     "modules.pp_name_aus": "Stavební balíček Austrálie",
     "modules.pp_name_austria_at": "Stavební balíček Rakousko",
     "modules.pp_name_brazil_sinapi": "Stavební balíček Brazílie",

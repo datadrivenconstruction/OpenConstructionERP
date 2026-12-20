@@ -54788,6 +54788,7 @@ const resource = {
     "onboarding.mod_setting_out_desc": "Implantez le projet sur le terrain et contrôlez le récolement par rapport à la tolérance",
     "onboarding.mod_land_parcels_desc": "Parcelles, surfaces juridiques et calculées, propriétaires des terrains où vous travaillez",
     "onboarding.mod_monitoring_desc": "Suivi des tassements et des déplacements avec seuils d'alerte et d'action",
+    "onboarding.data_setup_admin_only": "Demandez à votre administrateur d'installer les données régionales : bases de coûts et projets d'exemple.",
     "modules.pp_name_aus": "Pack Construction Australie",
     "modules.pp_name_austria_at": "Pack Construction Autriche",
     "modules.pp_name_brazil_sinapi": "Pack Construction Brésil",

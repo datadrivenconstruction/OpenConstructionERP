@@ -52057,6 +52057,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Mga hilera sa menu mo: {{n}}",
     "onboarding.quick_summary_costs": "Nilo-load ang mga batayan ng gastos: {{list}}",
     "onboarding.quick_summary_no_costs": "Wala pang batayan ng gastos. Mag-load ng isa anumang oras sa Mga Gastos.",
+    "onboarding.data_setup_admin_only": "Hilingin sa iyong administrator na i-install ang regional data: mga cost database at sample na proyekto.",
     "modules.pp_name_aus": "Construction Pack ng Australia",
     "modules.pp_name_austria_at": "Construction Pack ng Austria",
     "modules.pp_name_brazil_sinapi": "Construction Pack ng Brazil",
