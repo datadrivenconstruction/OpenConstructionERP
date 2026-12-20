@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The dashboard budget card converts budget lines in another currency with the project's exchange rates before summing, and every dashboard money figure keeps the minor units of its currency.
+- The dashboard top risks card ranks and colours risks with the risk register's own score instead of a stale stored value on a different scale.
+- The risk register summary counts legacy major and catastrophic risks as high or critical, and computes exposure exactly, rounded to each currency.
+- The BI actual cost no longer counts an order twice once an invoice against it is paid.
 - Finance EVM snapshots compute the estimate at completion from the exact cost index, not the four-place one shown beside it.
 - Earned value forecasts divide by the exact cost and schedule indices instead of the four-place rounded ones, round to the project currency, no longer forecast a zero cost at completion when value is earned before any cost is booked, and the S-curve keeps every forecast instead of the newest 50.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.

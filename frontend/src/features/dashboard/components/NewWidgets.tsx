@@ -44,6 +44,7 @@ import {
 import { Card, CardContent, Button, Skeleton, Badge } from '@/shared/ui';
 import { useDashboardRollupContext } from '../context/DashboardRollupContext';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
+import { fmtFixed } from '@/shared/lib/formatters';
 
 /* ── Types ────────────────────────────────────────────────────────────── */
 
@@ -297,8 +298,9 @@ export function TopRisksWidget(_props: { projects?: ProjectRef[] } = {}) {
               <p className="truncate text-sm font-medium text-content-primary">{r.title}</p>
               {r.status && <p className="text-xs text-content-tertiary">{r.status}</p>}
             </div>
-            <Badge variant={r.score > 12 ? 'error' : r.score > 6 ? 'warning' : 'neutral'} size="sm">
-              {t('dashboard.risk_score', { defaultValue: 'Score {{n}}', n: Math.round(r.score) })}
+            {/* Score is probability x severity (1-5), as in the risk register; 3.2 and 2.0 are its critical and high tier bands. */}
+            <Badge variant={r.score >= 3.2 ? 'error' : r.score >= 2 ? 'warning' : 'neutral'} size="sm">
+              {t('dashboard.risk_score', { defaultValue: 'Score {{n}}', n: fmtFixed(r.score, 1) })}
             </Badge>
           </li>
         ))}
