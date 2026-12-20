@@ -4737,11 +4737,19 @@ class PropertyDevService:
         ins_id: uuid.UUID,
         data: InstalmentMarkPaidRequest,
     ) -> Instalment:
-        ins = await self.get_instalment(ins_id)
+        ins = await self.instalments.get_for_update(ins_id) or await self.get_instalment(ins_id)
         if ins.status in {"paid", "waived", "cancelled"}:
             raise HTTPException(
                 status_code=409,
                 detail=f"Instalment in status '{ins.status}' is read-only",
+            )
+        # A cancelled contract cancels its schedule but leaves the rows open;
+        # money taken against it would be booked as sale income.
+        schedule = await self.get_payment_schedule(ins.schedule_id)
+        if schedule.status == "cancelled":
+            raise HTTPException(
+                status_code=409,
+                detail=f"Payment schedule in status '{schedule.status}' - no payment can be recorded",
             )
         amount = Decimal(str(data.amount))
         if amount <= 0:
