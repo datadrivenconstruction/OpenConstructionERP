@@ -3189,6 +3189,10 @@
     "urgent_no_due": "A(z) '{title}' sürgős problémának nincs határideje"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Ezt az érdeklődőt már átalakították.",
+    "portal_document_no_access": "Nincs hozzáférése ehhez a dokumentumhoz.",
+    "portal_document_file_missing": "Ez a fájl már nem létezik.",
+    "portal_document_file_gone": "Ez a fájl már nincs a kiszolgálón tárolva.",
     "crm_stage_not_found": "A folyamatszakasz nem található",
     "crm_deal_created_closed": "Az üzlet nyitottként jön létre. Lezárásához használja a Megnyert vagy Elvesztett lehetőséget.",
     "crm_closing_stage": "Nyitott üzlet nem lehet megnyert vagy elvesztett szakaszban. Használja a Megnyert vagy Elvesztett lehetőséget.",

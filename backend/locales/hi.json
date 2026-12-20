@@ -3195,6 +3195,10 @@
     "urgent_no_due": "अत्यावश्यक समस्या '{title}' की कोई नियत तिथि नहीं है"
   },
   "api_errors": {
+    "crm_lead_already_converted": "यह लीड पहले ही रूपांतरित हो चुकी है।",
+    "portal_document_no_access": "आपको इस दस्तावेज़ तक पहुँच नहीं है।",
+    "portal_document_file_missing": "यह फ़ाइल अब मौजूद नहीं है।",
+    "portal_document_file_gone": "यह फ़ाइल अब सर्वर पर संग्रहीत नहीं है।",
     "crm_stage_not_found": "पाइपलाइन चरण नहीं मिला",
     "crm_deal_created_closed": "सौदा खुला बनाया जाता है। इसे बंद करने के लिए जीता या हारा का उपयोग करें।",
     "crm_closing_stage": "खुला सौदा जीते या हारे चरण में नहीं रह सकता। जीता या हारा का उपयोग करें।",

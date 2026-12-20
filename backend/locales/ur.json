@@ -3194,6 +3194,10 @@
     "urgent_no_due": "فوری مسئلہ '{title}' کی کوئی آخری تاریخ نہیں"
   },
   "api_errors": {
+    "crm_lead_already_converted": "یہ لیڈ پہلے ہی تبدیل ہو چکی ہے۔",
+    "portal_document_no_access": "آپ کو اس دستاویز تک رسائی نہیں ہے۔",
+    "portal_document_file_missing": "یہ فائل اب موجود نہیں ہے۔",
+    "portal_document_file_gone": "یہ فائل اب سرور پر محفوظ نہیں ہے۔",
     "crm_stage_not_found": "پائپ لائن کا مرحلہ نہیں ملا",
     "crm_deal_created_closed": "سودا کھلا بنایا جاتا ہے۔ اسے بند کرنے کے لیے جیتا یا ہارا استعمال کریں۔",
     "crm_closing_stage": "کھلا سودا جیتے یا ہارے مرحلے میں نہیں رہ سکتا۔ جیتا یا ہارا استعمال کریں۔",

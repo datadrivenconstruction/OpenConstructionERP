@@ -3190,6 +3190,10 @@
     "urgent_no_due": "Problema urgentă '{title}' nu are termen"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Acest lead a fost deja convertit.",
+    "portal_document_no_access": "Nu aveți acces la acest document.",
+    "portal_document_file_missing": "Acest fișier nu mai există.",
+    "portal_document_file_gone": "Acest fișier nu mai este stocat pe server.",
     "crm_stage_not_found": "Etapa din pipeline nu a fost găsită",
     "crm_deal_created_closed": "O oportunitate se creează deschisă. Folosiți Câștigată sau Pierdută pentru a o închide.",
     "crm_closing_stage": "O oportunitate deschisă nu poate fi într-o etapă câștigată sau pierdută. Folosiți Câștigată sau Pierdută.",

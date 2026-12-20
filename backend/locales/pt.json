@@ -3169,6 +3169,10 @@
     "urgent_no_due": "A ocorrência urgente '{title}' não tem prazo"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Este lead já foi convertido.",
+    "portal_document_no_access": "Não tem acesso a este documento.",
+    "portal_document_file_missing": "Este ficheiro já não existe.",
+    "portal_document_file_gone": "Este ficheiro já não está guardado no servidor.",
     "crm_stage_not_found": "Fase do pipeline não encontrada",
     "crm_deal_created_closed": "Uma oportunidade é criada aberta. Use Ganha ou Perdida para a fechar.",
     "crm_closing_stage": "Uma oportunidade aberta não pode estar numa fase ganha ou perdida. Use Ganha ou Perdida.",

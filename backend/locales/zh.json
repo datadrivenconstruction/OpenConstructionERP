@@ -3184,6 +3184,10 @@
     "urgent_no_due": "紧急问题“{title}”未设置截止日期"
   },
   "api_errors": {
+    "crm_lead_already_converted": "该线索已被转换。",
+    "portal_document_no_access": "您无权访问此文档。",
+    "portal_document_file_missing": "此文件已不存在。",
+    "portal_document_file_gone": "此文件已不再存储在服务器上。",
     "crm_stage_not_found": "未找到销售管道阶段",
     "crm_deal_created_closed": "商机创建时为进行中状态。请使用赢单或输单来关闭。",
     "crm_closing_stage": "进行中的商机不能处于赢单或输单阶段。请使用赢单或输单。",

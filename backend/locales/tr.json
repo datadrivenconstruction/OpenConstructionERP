@@ -3151,6 +3151,10 @@
     "urgent_no_due": "Acil '{title}' sorununun son tarihi yok"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Bu potansiyel müşteri zaten dönüştürüldü.",
+    "portal_document_no_access": "Bu belgeye erişiminiz yok.",
+    "portal_document_file_missing": "Bu dosya artık mevcut değil.",
+    "portal_document_file_gone": "Bu dosya artık sunucuda saklanmıyor.",
     "crm_stage_not_found": "Satış hunisi aşaması bulunamadı",
     "crm_deal_created_closed": "Fırsat açık olarak oluşturulur. Kapatmak için Kazanıldı veya Kaybedildi'yi kullanın.",
     "crm_closing_stage": "Açık bir fırsat kazanıldı veya kaybedildi aşamasında olamaz. Kazanıldı veya Kaybedildi'yi kullanın.",

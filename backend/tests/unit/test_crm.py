@@ -110,6 +110,13 @@ class _StubAccountRepo(_StubRepo):
 
 
 class _StubLeadRepo(_StubRepo):
+    async def claim_status(self, pk: uuid.UUID, *, from_status: str, to_status: str) -> bool:
+        row = self.rows.get(pk)
+        if row is None or row.status != from_status:
+            return False
+        row.status = to_status
+        return True
+
     async def find_by_email(self, email: str) -> Any:
         if not email:
             return None
@@ -780,6 +787,55 @@ async def test_a_deal_cannot_be_created_already_won_or_lost(closed) -> None:
         )
     assert exc_info.value.status_code == 400
     assert len(svc.opportunity_repo.rows) == 0
+
+
+@pytest.mark.asyncio
+async def test_a_second_conversion_of_the_same_lead_gets_409_and_no_deal() -> None:
+    """Double click: both requests read the lead as qualified, only the first may create a deal."""
+    svc = _make_service()
+    stage = await svc.create_stage(PipelineStageCreate(code="q", name="Qualified"))
+    account = await svc.create_account(AccountCreate(name="Acme"))
+    lead = await svc.create_lead(LeadCreate(contact_name="Jane"))
+    await svc.qualify_lead(lead.id, "step 1")
+    await svc.qualify_lead(lead.id, "step 2")
+    request = LeadConvertRequest(title="Big build", account_id=account.id, stage_id=stage.id)
+
+    # The other request claimed the lead between this one's read and its write.
+    async def lost_race(*_a: Any, **_k: Any) -> bool:
+        return False
+
+    real_claim = svc.lead_repo.claim_status
+    svc.lead_repo.claim_status = lost_race  # type: ignore[method-assign]
+    with pytest.raises(HTTPException) as exc_info:
+        await svc.convert_lead(lead.id, request)
+    assert exc_info.value.status_code == 409
+    assert len(svc.opportunity_repo.rows) == 0
+
+    svc.lead_repo.claim_status = real_claim  # type: ignore[method-assign]
+    with patch("app.modules.crm.service.event_bus.publish_detached"):
+        await svc.convert_lead(lead.id, request)
+    assert len(svc.opportunity_repo.rows) == 1
+    assert await svc.lead_repo.claim_status(lead.id, from_status="qualified", to_status="converted") is False
+
+
+@pytest.mark.asyncio
+async def test_a_stage_change_by_edit_is_recorded_like_a_move() -> None:
+    svc = _make_service()
+    stage_a = await svc.create_stage(PipelineStageCreate(code="lead", name="Lead"))
+    stage_b = await svc.create_stage(PipelineStageCreate(code="proposal", name="Proposal"))
+    account = await svc.create_account(AccountCreate(name="Acme"))
+    opp = await svc.create_opportunity(OpportunityCreate(account_id=account.id, title="X", stage_id=stage_a.id))
+    user_id = str(uuid.uuid4())
+
+    with patch("app.modules.crm.service.event_bus.publish_detached") as publish:
+        await svc.update_opportunity(opp.id, OpportunityUpdate(stage_id=stage_b.id), user_id=user_id)
+        await svc.update_opportunity(opp.id, OpportunityUpdate(title="Renamed"), user_id=user_id)
+
+    history = await svc.history_repo.list_for_opportunity(opp.id)
+    assert [(h.from_stage_id, h.to_stage_id) for h in history] == [(None, stage_a.id), (stage_a.id, stage_b.id)]
+    assert str(history[-1].changed_by) == user_id
+    assert history[-1].duration_in_previous_seconds is not None
+    assert [c.args[0] for c in publish.call_args_list] == ["crm.opportunity.stage_changed"]
 
 
 @pytest.mark.asyncio

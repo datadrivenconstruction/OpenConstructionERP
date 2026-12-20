@@ -3194,6 +3194,10 @@
     "urgent_no_due": "Naléhavý problém '{title}' nemá termín"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Tento lead již byl převeden.",
+    "portal_document_no_access": "K tomuto dokumentu nemáte přístup.",
+    "portal_document_file_missing": "Tento soubor již neexistuje.",
+    "portal_document_file_gone": "Tento soubor již není uložen na serveru.",
     "crm_stage_not_found": "Fáze obchodního procesu nenalezena",
     "crm_deal_created_closed": "Obchod se zakládá jako otevřený. K uzavření použijte Vyhráno nebo Prohráno.",
     "crm_closing_stage": "Otevřený obchod nemůže být ve fázi vyhráno ani prohráno. Použijte Vyhráno nebo Prohráno.",

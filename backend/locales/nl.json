@@ -3164,6 +3164,10 @@
     "urgent_no_due": "Spoedpunt '{title}' heeft geen deadline"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Deze lead is al geconverteerd.",
+    "portal_document_no_access": "U hebt geen toegang tot dit document.",
+    "portal_document_file_missing": "Dit bestand bestaat niet meer.",
+    "portal_document_file_gone": "Dit bestand is niet meer op de server opgeslagen.",
     "crm_stage_not_found": "Pijplijnfase niet gevonden",
     "crm_deal_created_closed": "Een deal wordt open aangemaakt. Gebruik Gewonnen of Verloren om hem af te sluiten.",
     "crm_closing_stage": "Een open deal kan niet in een gewonnen of verloren fase staan. Gebruik Gewonnen of Verloren.",

@@ -3185,6 +3185,10 @@
     "urgent_no_due": "緊急課題「{title}」には期限が設定されていません"
   },
   "api_errors": {
+    "crm_lead_already_converted": "このリードは既に変換されています。",
+    "portal_document_no_access": "このドキュメントへのアクセス権がありません。",
+    "portal_document_file_missing": "このファイルは存在しません。",
+    "portal_document_file_gone": "このファイルはサーバーに保存されていません。",
     "crm_stage_not_found": "パイプラインのステージが見つかりません",
     "crm_deal_created_closed": "案件はオープン状態で作成されます。クローズするには受注または失注を使用してください。",
     "crm_closing_stage": "オープンの案件を受注・失注ステージに置くことはできません。受注または失注を使用してください。",

@@ -3190,6 +3190,10 @@
     "urgent_no_due": "Hitan problem '{title}' nema rok"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Ovaj potencijalni klijent već je pretvoren.",
+    "portal_document_no_access": "Nemate pristup ovom dokumentu.",
+    "portal_document_file_missing": "Ova datoteka više ne postoji.",
+    "portal_document_file_gone": "Ova datoteka više nije pohranjena na poslužitelju.",
     "crm_stage_not_found": "Faza prodajnog lijevka nije pronađena",
     "crm_deal_created_closed": "Posao se stvara kao otvoren. Zatvorite ga opcijom Dobiveno ili Izgubljeno.",
     "crm_closing_stage": "Otvoreni posao ne može biti u fazi dobiveno ili izgubljeno. Koristite Dobiveno ili Izgubljeno.",

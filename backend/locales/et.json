@@ -3191,6 +3191,10 @@
     "urgent_no_due": "Kiireloomulisel probleemil '{title}' puudub tähtaeg"
   },
   "api_errors": {
+    "crm_lead_already_converted": "See müügivihje on juba teisendatud.",
+    "portal_document_no_access": "Teil puudub juurdepääs sellele dokumendile.",
+    "portal_document_file_missing": "Seda faili enam ei ole.",
+    "portal_document_file_gone": "Seda faili ei hoita enam serveris.",
     "crm_stage_not_found": "Müügitoru etappi ei leitud",
     "crm_deal_created_closed": "Tehing luuakse avatuna. Sulgege see valikuga Võidetud või Kaotatud.",
     "crm_closing_stage": "Avatud tehing ei saa olla võidetud ega kaotatud etapis. Kasutage valikut Võidetud või Kaotatud.",

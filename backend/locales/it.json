@@ -3161,6 +3161,10 @@
     "urgent_no_due": "La segnalazione urgente '{title}' non ha una scadenza"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Questo lead è già stato convertito.",
+    "portal_document_no_access": "Non hai accesso a questo documento.",
+    "portal_document_file_missing": "Questo file non esiste più.",
+    "portal_document_file_gone": "Questo file non è più memorizzato sul server.",
     "crm_stage_not_found": "Fase della pipeline non trovata",
     "crm_deal_created_closed": "Un'opportunità viene creata aperta. Usa Vinta o Persa per chiuderla.",
     "crm_closing_stage": "Un'opportunità aperta non può stare in una fase vinta o persa. Usa Vinta o Persa.",

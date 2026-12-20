@@ -3193,6 +3193,10 @@
     "urgent_no_due": "Kiireellisellä ongelmalla '{title}' ei ole määräaikaa"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Tämä liidi on jo muunnettu.",
+    "portal_document_no_access": "Sinulla ei ole pääsyä tähän asiakirjaan.",
+    "portal_document_file_missing": "Tätä tiedostoa ei enää ole.",
+    "portal_document_file_gone": "Tätä tiedostoa ei enää säilytetä palvelimella.",
     "crm_stage_not_found": "Myyntiputken vaihetta ei löytynyt",
     "crm_deal_created_closed": "Kauppa luodaan avoimena. Sulje se valinnalla Voitettu tai Hävitty.",
     "crm_closing_stage": "Avoin kauppa ei voi olla voitetussa tai hävityssä vaiheessa. Käytä valintaa Voitettu tai Hävitty.",

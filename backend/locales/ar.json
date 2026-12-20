@@ -3193,6 +3193,10 @@
     "urgent_no_due": "المشكلة العاجلة '{title}' بدون تاريخ استحقاق"
   },
   "api_errors": {
+    "crm_lead_already_converted": "تم تحويل هذا العميل المحتمل بالفعل.",
+    "portal_document_no_access": "ليس لديك صلاحية الوصول إلى هذا المستند.",
+    "portal_document_file_missing": "هذا الملف لم يعد موجوداً.",
+    "portal_document_file_gone": "هذا الملف لم يعد مخزناً على الخادم.",
     "crm_stage_not_found": "مرحلة مسار المبيعات غير موجودة",
     "crm_deal_created_closed": "تُنشأ الصفقة مفتوحة. استخدم فوز أو خسارة لإغلاقها.",
     "crm_closing_stage": "لا يمكن أن تكون صفقة مفتوحة في مرحلة فوز أو خسارة. استخدم فوز أو خسارة.",
