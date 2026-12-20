@@ -1775,6 +1775,30 @@ async def test_import_timecards_reports_invalid_rows() -> None:
     assert error_indexes == {1, 2, 3}
 
 
+@pytest.mark.asyncio
+async def test_import_timecards_reports_a_bad_rate_or_row_without_failing_the_batch() -> None:
+    svc = _make_service()
+    _make_resource(svc, "T-003")
+    day = {"start_at": "2026-05-20T08:00:00+00:00", "end_at": "2026-05-20T17:00:00+00:00"}
+    rows = [
+        {"resource_code": "T-003", "cost_rate": "4O", **day},  # letter O typed for a zero
+        {"resource_code": "T-003", "cost_rate": "-45", **day},
+        {"resource_code": "T-003", "cost_rate": "Infinity", **day},
+        "T-003;2026-05-20;8",  # a CSV line pasted where an object belongs
+        {"resource_code": "T-003", "cost_rate": "45.50", **day},
+    ]
+    result = await svc.import_timecards(rows)
+    assert result["created_count"] == 1
+    assert [(e["row"], e["error"]) for e in result["errors"]] == [
+        (0, "invalid_cost_rate"),
+        (1, "invalid_cost_rate"),
+        (2, "invalid_cost_rate"),
+        (3, "row_not_an_object"),
+    ]
+    created = svc.assignment_repo.rows[uuid.UUID(result["created"][0])]
+    assert created.cost_rate == Decimal("45.50")
+
+
 # ── Regression: dashboard surfaces a *running proposed* assignment ───────
 
 

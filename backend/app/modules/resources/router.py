@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from app.dependencies import (
     CurrentTenantId,
     CurrentUserId,
+    CurrentUserPayload,
     RequirePermission,
     SessionDep,
     accessible_project_ids,
@@ -460,11 +461,16 @@ async def list_assignments_for_activity(
     return [AssignmentResponse.model_validate(i) for i in items]
 
 
+# Statuses that commit a resource ahead, reached only by someone allowed to confirm.
+_CONFIRMED_STATUSES = frozenset({"confirmed", "in_progress"})
+
+
 @router.post("/assignments/", response_model=AssignmentResponse, status_code=201)
 async def create_assignment(
     data: AssignmentCreate,
     user_id: CurrentUserId,
     session: SessionDep,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("resources.assign")),
     service: ResourcesService = Depends(_get_service),
 ) -> AssignmentResponse:
@@ -473,6 +479,8 @@ async def create_assignment(
     # raw and let one tenant assign a resource to another tenant's project.
     if data.project_id is not None:
         await verify_project_access(data.project_id, user_id, session)
+    if data.status in _CONFIRMED_STATUSES:
+        await RequirePermission("resources.confirm_assignment")(payload)
     assignment = await service.create_assignment(data, user_id=user_id)
     return AssignmentResponse.model_validate(assignment)
 
@@ -547,6 +555,7 @@ async def update_assignment(
     data: AssignmentUpdate,
     user_id: CurrentUserId,
     session: SessionDep,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("resources.assign")),
     service: ResourcesService = Depends(_get_service),
 ) -> AssignmentResponse:
@@ -558,6 +567,10 @@ async def update_assignment(
     # access (data.project_id is caller-supplied - must not become a back door).
     if data.project_id is not None:
         await verify_project_access(data.project_id, user_id, session)
+    # Confirming is a manager's act on its own endpoint; the edit form must not
+    # let an editor reach the same status by PATCH.
+    if assignment.status == "proposed" and data.status in _CONFIRMED_STATUSES:
+        await RequirePermission("resources.confirm_assignment")(payload)
     try:
         assignment = await service.update_assignment(assignment_id, data)
     except ResourceConflictError as exc:
@@ -1140,6 +1153,7 @@ async def import_timecards(
     payload: dict,
     user_id: CurrentUserId,
     session: SessionDep,
+    user_payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("resources.assign")),
     service: ResourcesService = Depends(_get_service),
 ) -> dict:
@@ -1163,6 +1177,8 @@ async def import_timecards(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="default_status must be one of completed|confirmed|proposed",
         )
+    if default_status in _CONFIRMED_STATUSES:
+        await RequirePermission("resources.confirm_assignment")(user_payload)
 
     # IDOR guard - rows may carry a body-supplied project_id; verify the caller
     # can access each distinct project before importing assignments into it.

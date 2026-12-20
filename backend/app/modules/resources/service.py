@@ -8,7 +8,7 @@ import logging
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
 from fastapi import HTTPException, status
@@ -2359,6 +2359,9 @@ class ResourcesService:
         created: list[uuid.UUID] = []
         errors: list[dict[str, Any]] = []
         for i, row in enumerate(rows):
+            if not isinstance(row, dict):
+                errors.append({"row": i, "error": "row_not_an_object"})
+                continue
             try:
                 resource = await self._resolve_resource_from_row(row)
             except ValueError as exc:
@@ -2391,7 +2394,14 @@ class ResourcesService:
                     errors.append({"row": i, "error": "invalid_project_id"})
                     continue
 
-            cost_rate = Decimal(str(row.get("cost_rate") or resource.default_cost_rate or 0))
+            try:
+                cost_rate = Decimal(str(row.get("cost_rate") or resource.default_cost_rate or 0))
+            except InvalidOperation:
+                cost_rate = Decimal("NaN")
+            # Numeric(18, 4) column: a typo like "4O" or "1e30" is the row's error, not the batch's 500.
+            if not cost_rate.is_finite() or cost_rate < 0 or cost_rate >= Decimal("1e14"):
+                errors.append({"row": i, "error": "invalid_cost_rate"})
+                continue
             currency = str(row.get("currency") or resource.currency or "")
             assignment = Assignment(
                 resource_id=resource.id,
