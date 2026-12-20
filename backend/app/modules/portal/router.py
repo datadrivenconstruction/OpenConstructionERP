@@ -55,7 +55,13 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 
 from app.core.i18n import t
 from app.core.rate_limiter import client_identifier, registration_limiter, upload_limiter
-from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.dependencies import (
+    CurrentUserId,
+    RequirePermission,
+    SessionDep,
+    accessible_project_ids,
+    verify_project_access,
+)
 from app.modules.bim_hub import file_storage as bim_file_storage
 from app.modules.bim_hub.models import NON_3D_MODEL_FORMATS, BIMModel
 from app.modules.bim_hub.schemas import BIMElementListResponse, BIMElementResponse
@@ -158,6 +164,32 @@ async def _verify_resource_access(session: Any, resource_type: str, resource_id:
     project_id = getattr(row, "project_id", None) if row is not None else None
     if project_id is not None:
         await verify_project_access(uuid.UUID(str(project_id)), user_id, session)
+
+
+async def _rule_projects(session: Any, rules: list[Any]) -> dict[uuid.UUID, uuid.UUID | None]:
+    """Project of each rule's resource, ``None`` where the type or row cannot be resolved."""
+    import importlib
+
+    from sqlalchemy import select
+
+    out: dict[uuid.UUID, uuid.UUID | None] = {}
+    by_type: dict[str, list[Any]] = {}
+    for rule in rules:
+        if rule.resource_type == "project":
+            out[rule.id] = rule.resource_id
+        else:
+            by_type.setdefault(rule.resource_type, []).append(rule)
+    for kind, group in by_type.items():
+        spec = _RESOURCE_MODELS.get(kind)
+        found: dict[str, Any] = {}
+        if spec is not None:
+            model = getattr(importlib.import_module(spec[0]), spec[1])
+            stmt = select(model.id, model.project_id).where(model.id.in_([r.resource_id for r in group]))
+            found = {str(rid): pid for rid, pid in (await session.execute(stmt)).all()}
+        for rule in group:
+            pid = found.get(str(rule.resource_id))
+            out[rule.id] = uuid.UUID(str(pid)) if pid is not None else None
+    return out
 
 
 def _get_service(session: SessionDep) -> PortalService:
@@ -348,6 +380,7 @@ async def admin_grant_access(
 
 @router.get("/admin/access-rules", response_model=AccessRuleList)
 async def admin_list_access_rules(
+    user_id: CurrentUserId,
     _perm: None = Depends(
         RequirePermission("portal.admin.access_rules.manage"),
     ),
@@ -362,7 +395,21 @@ async def admin_list_access_rules(
     Without this, the admin UI could only display grants made in the
     current browser session - every rule vanished from the table on reload
     and seeded/previously-granted rules were never visible at all.
+
+    A non-admin sees only rules on resources of projects they can open; a rule
+    whose project cannot be resolved is shown to admins only.
     """
+    allowed = await accessible_project_ids(service.session, str(user_id))
+    if allowed is not None:
+        rules, _ = await service.list_access_rules(
+            portal_user_id=portal_user_id, resource_type=resource_type, offset=0, limit=1_000_000
+        )
+        projects = await _rule_projects(service.session, rules)
+        visible = [r for r in rules if projects.get(r.id) in allowed]
+        return AccessRuleList(
+            items=[AccessRuleResponse.model_validate(r) for r in visible[offset : offset + limit]],
+            total=len(visible),
+        )
     items, total = await service.list_access_rules(
         portal_user_id=portal_user_id,
         resource_type=resource_type,
