@@ -92,6 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A validation report in which nothing could be checked shows no score instead of 0 %, and a rule that failed to run is reported as such instead of being listed as an Info finding.
 - Saving a record that would duplicate one that must be unique (a number, a month of an index, a code) now answers with a clear, translated conflict message instead of an internal server error. The notice that a deployment lacks a set of validation rules is translated too.
 - Plant rate and delay analysis checks, the DATEV and booking export checks, the single approved programme baseline and the tender excerpt scope check now run through the validation engine, so they answer in the user's language and include rules added by a country pack.
+- AI agent triggers keep only a bounded sample of each event in memory: a bulk BOQ import no longer holds every position id until the batch runs, and the per-agent run counters forget agents idle for an hour.
+- The list of saved levelling scenarios no longer loads each scenario's full preview, which could reach megabytes per scenario on a portfolio.
 
 ### Removed
 
