@@ -46271,6 +46271,7 @@ const resource = {
     "daily_diary.field_report.linked": "Полевият отчет е изпратен",
     "daily_diary.view_field_report": "Преглед на полевия отчет",
     "daily_diary.publish_open_hint": "Затворете дневника, преди да го публикувате като запис.",
+    "daily_diary.entry_type": "Вид запис",
     "temporary_works.insights.k_overdue_load": "Забавени за зареждане",
     "temporary_works.insights.k_avg_age": "Средно дни в регистъра",
     "temporary_works.insights.c_by_type": "Елементи по тип",

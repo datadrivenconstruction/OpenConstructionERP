@@ -45773,6 +45773,7 @@ const resource = {
     "daily_diary.field_report.linked": "Laporan lapangan dikirim",
     "daily_diary.view_field_report": "Lihat laporan lapangan",
     "daily_diary.publish_open_hint": "Tutup buku harian sebelum menerbitkannya sebagai catatan.",
+    "daily_diary.entry_type": "Jenis entri",
     "rfi.insights.f_age": "Hari terbuka",
     "rfi.insights.f_open": "Terbuka",
     "rfi.insights.f_overdue": "Terlambat",

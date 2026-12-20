@@ -40890,6 +40890,7 @@ const resource = {
     "daily_diary.field_report.linked": "Талаа отчёту жөнөтүлдү",
     "daily_diary.view_field_report": "Талаа отчётун ачуу",
     "daily_diary.publish_open_hint": "Жазуу катары жарыялоодон мурун күндөлүктү жабыңыз.",
+    "daily_diary.entry_type": "Жазуунун түрү",
     "preliminaries.insights.k_total": "Жалпы алдын ала төлөмдөр",
     "preliminaries.insights.k_time": "Убакытка байланыштуу нерселер",
     "preliminaries.insights.k_fixed": "Туруктуу нерселер",

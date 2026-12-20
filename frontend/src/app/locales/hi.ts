@@ -46296,6 +46296,7 @@ const resource = {
     "daily_diary.field_report.linked": "साइट रिपोर्ट जमा की गई",
     "daily_diary.view_field_report": "साइट रिपोर्ट देखें",
     "daily_diary.publish_open_hint": "रिकॉर्ड के रूप में प्रकाशित करने से पहले डायरी बंद करें।",
+    "daily_diary.entry_type": "प्रविष्टि का प्रकार",
     "preliminaries.insights.k_total": "Preliminary का कुल",
     "preliminaries.insights.k_time": "समय-संबंधित मदें",
     "preliminaries.insights.k_fixed": "स्थिर मदें",

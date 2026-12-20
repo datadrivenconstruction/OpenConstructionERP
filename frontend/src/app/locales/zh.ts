@@ -46201,6 +46201,7 @@ const resource = {
     "daily_diary.field_report.linked": "现场报告已提交",
     "daily_diary.view_field_report": "查看现场报告",
     "daily_diary.publish_open_hint": "发布为记录之前，请先关闭日志。",
+    "daily_diary.entry_type": "条目类型",
     "defects_liability.insights.title": "缺陷洞察",
     "defects_liability.insights.ds_defects": "缺陷登记册",
     "defects_liability.insights.f_reference": "参考",

@@ -44399,6 +44399,7 @@ const resource = {
     "daily_diary.insights.weather_fog": "Niebla",
     "daily_diary.insights.weather_snow": "Nieve",
     "daily_diary.insights.weather_none": "No registrado",
+    "daily_diary.entry_type": "Tipo de entrada",
     "changeorders.insights.f_reason": "Motivo",
     "changeorders.insights.f_month": "Mes de alta",
     "changeorders.insights.f_value": "Impacto en costo",

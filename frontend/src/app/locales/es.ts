@@ -46453,6 +46453,7 @@ const resource = {
     "daily_diary.field_report.linked": "Parte de obra enviado",
     "daily_diary.view_field_report": "Ver parte de obra",
     "daily_diary.publish_open_hint": "Cierre el diario antes de publicarlo como registro.",
+    "daily_diary.entry_type": "Tipo de entrada",
     "changeorders.insights.f_reason": "Motivo",
     "changeorders.insights.f_month": "Mes de alta",
     "changeorders.insights.f_value": "Impacto en coste",

@@ -46209,6 +46209,7 @@ const resource = {
     "daily_diary.field_report.linked": "Fältrapport inskickad",
     "daily_diary.view_field_report": "Visa fältrapport",
     "daily_diary.publish_open_hint": "Stäng dagboken innan den publiceras som handling.",
+    "daily_diary.entry_type": "Posttyp",
     "defects_liability.insights.title": "Probleminsikter",
     "defects_liability.insights.ds_defects": "Problemregister",
     "defects_liability.insights.f_reference": "Referens",

@@ -46001,6 +46001,7 @@ const resource = {
     "daily_diary.field_report.linked": "Helyszíni jelentés beküldve",
     "daily_diary.view_field_report": "Helyszíni jelentés megtekintése",
     "daily_diary.publish_open_hint": "Zárja le a naplót, mielőtt rögzítettként közzéteszi.",
+    "daily_diary.entry_type": "Bejegyzés típusa",
     "changeorders.insights.f_reason": "Indok",
     "changeorders.insights.f_month": "Felvetés hónapja",
     "changeorders.insights.f_value": "Költséghatás",

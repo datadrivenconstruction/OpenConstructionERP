@@ -46023,6 +46023,7 @@ const resource = {
     "daily_diary.lps.commitment_missed": "{{crew}} 未完成一項承諾，原因 {{category}}：{{description}}",
     "daily_diary.lps.commitment_completed": "{{crew}} 完成了一項周承諾",
     "daily_diary.view_survey": "查看測量",
+    "daily_diary.entry_type": "項目類型",
     "defects_liability.insights.title": "缺陷洞察",
     "defects_liability.insights.ds_defects": "缺陷登記冊",
     "defects_liability.insights.f_reference": "參考",

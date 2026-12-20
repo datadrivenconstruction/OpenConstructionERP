@@ -46591,6 +46591,7 @@ const resource = {
     "daily_diary.field_report.linked": "Feltrapport indsendt",
     "daily_diary.view_field_report": "Vis feltrapport",
     "daily_diary.publish_open_hint": "Luk dagbogen, før den udgives som registrering.",
+    "daily_diary.entry_type": "Posttype",
     "units.h": "Time",
     "units.ft": "Fod",
     "units.sqft": "Kvadratfod",

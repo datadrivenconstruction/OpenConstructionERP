@@ -46385,6 +46385,7 @@ const resource = {
     "daily_diary.field_report.linked": "Terensko izvješće predano",
     "daily_diary.view_field_report": "Prikaži terensko izvješće",
     "daily_diary.publish_open_hint": "Zatvorite dnevnik prije objave kao zapisa.",
+    "daily_diary.entry_type": "Vrsta unosa",
     "procurement.insights.k_value": "Ukupna vrijednost PO",
     "procurement.insights.k_open": "Otvoreno",
     "procurement.insights.k_received": "Primljeno",

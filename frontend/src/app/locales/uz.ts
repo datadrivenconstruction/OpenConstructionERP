@@ -52449,6 +52449,7 @@ const resource = {
     "daily_diary.field_report.linked": "Dala hisoboti yuborildi",
     "daily_diary.view_field_report": "Dala hisobotini ko‘rish",
     "daily_diary.publish_open_hint": "Yozuv sifatida eʼlon qilishdan oldin kundalikni yoping.",
+    "daily_diary.entry_type": "Yozuv turi",
     "bim.review_all_assignees": "Har kim",
     "bim.review_all_disciplines": "Barcha yoʻnalishlar",
     "bim.review_all_priorities": "Barcha ustuvorliklar",

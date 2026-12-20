@@ -46920,6 +46920,7 @@ const resource = {
     "daily_diary.field_report.linked": "Stavební hlášení odesláno",
     "daily_diary.view_field_report": "Zobrazit stavební hlášení",
     "daily_diary.publish_open_hint": "Před zveřejněním jako záznamu deník uzavřete.",
+    "daily_diary.entry_type": "Typ záznamu",
     "markups.insights.f_assignment": "Přiřazení",
     "markups.insights.f_month": "Měsíc vytvoření",
     "markups.insights.f_open": "Aktivní",

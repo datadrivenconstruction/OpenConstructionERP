@@ -47149,6 +47149,7 @@ const resource = {
     "daily_diary.field_report.linked": "تم تقديم تقرير الموقع",
     "daily_diary.view_field_report": "عرض تقرير الموقع",
     "daily_diary.publish_open_hint": "أغلق اليومية قبل نشرها كسجل.",
+    "daily_diary.entry_type": "نوع الإدخال",
     "defects_liability.insights.title": "رؤى العيوب",
     "defects_liability.insights.ds_defects": "سجل العيوب",
     "defects_liability.insights.f_reference": "مرجع",

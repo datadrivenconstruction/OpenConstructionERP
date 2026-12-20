@@ -46718,6 +46718,7 @@ const resource = {
     "daily_diary.field_report.linked": "Raport de șantier trimis",
     "daily_diary.view_field_report": "Vezi raportul de șantier",
     "daily_diary.publish_open_hint": "Închideți jurnalul înainte de a-l publica ca înregistrare.",
+    "daily_diary.entry_type": "Tip de înregistrare",
     "markups.insights.f_assignment": "Atribuire",
     "markups.insights.f_month": "Luna înregistrării",
     "markups.insights.f_open": "Activ",

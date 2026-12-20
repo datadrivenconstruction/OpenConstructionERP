@@ -46299,6 +46299,7 @@ const resource = {
     "daily_diary.field_report.linked": "Veldrapport ingediend",
     "daily_diary.view_field_report": "Veldrapport bekijken",
     "daily_diary.publish_open_hint": "Sluit het dagboek af voordat u het als registratie publiceert.",
+    "daily_diary.entry_type": "Soort invoer",
     "preliminaries.insights.k_total": "Voorbereidende posten totaal",
     "preliminaries.insights.k_time": "Tijdgerelateerde posten",
     "preliminaries.insights.k_fixed": "Vaste posten",

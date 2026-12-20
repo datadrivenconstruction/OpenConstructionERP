@@ -45027,6 +45027,7 @@ const resource = {
     "daily_diary.field_report.linked": "Η αναφορά εργοταξίου υποβλήθηκε",
     "daily_diary.view_field_report": "Προβολή αναφοράς εργοταξίου",
     "daily_diary.publish_open_hint": "Κλείστε το ημερολόγιο πριν το δημοσιεύσετε ως εγγραφή.",
+    "daily_diary.entry_type": "Τύπος καταχώρισης",
     "defects_liability.insights.title": "Στατιστικά ελαττωμάτων",
     "defects_liability.insights.ds_defects": "Μητρώο ελαττωμάτων",
     "defects_liability.insights.f_reference": "Αναφορά",

@@ -46015,6 +46015,7 @@ const resource = {
     "daily_diary.field_report.linked": "現場報告を提出しました",
     "daily_diary.view_field_report": "現場報告を表示",
     "daily_diary.publish_open_hint": "記録として公開する前に日誌を締めてください。",
+    "daily_diary.entry_type": "記録の種類",
     "defects_liability.insights.title": "不具合に関するインサイト",
     "defects_liability.insights.ds_defects": "不具合登録簿",
     "defects_liability.insights.f_reference": "参照",

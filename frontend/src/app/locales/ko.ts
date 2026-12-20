@@ -45932,6 +45932,7 @@ const resource = {
     "daily_diary.field_report.linked": "현장 보고서 제출됨",
     "daily_diary.view_field_report": "현장 보고서 보기",
     "daily_diary.publish_open_hint": "기록으로 게시하기 전에 일지를 마감하세요.",
+    "daily_diary.entry_type": "항목 유형",
     "changeorders.insights.f_reason": "사유",
     "changeorders.insights.f_month": "발생 월",
     "changeorders.insights.f_value": "비용 영향",
