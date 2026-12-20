@@ -156,7 +156,9 @@ def _ensure_daywork_open(ds: Any) -> None:
     if ds.status in _DAYWORK_LOCKED_STATUSES:
         raise HTTPException(
             status_code=http_status.HTTP_409_CONFLICT,
-            detail=f"Daywork sheet is {ds.status} and is no longer editable",
+            detail=translate(
+                "variations.api_errors.daywork_sheet_is_status_and_is", locale=get_locale(), status=ds.status
+            ),
         )
 
 
@@ -164,7 +166,7 @@ def _ensure_measurement_open(sm: Any) -> None:
     if sm.agreed_with_owner_at:
         raise HTTPException(
             status_code=http_status.HTTP_409_CONFLICT,
-            detail="Site measurement is agreed with the owner and is no longer editable",
+            detail=translate("variations.api_errors.site_measurement_is_agreed_with_the", locale=get_locale()),
         )
 
 
@@ -172,7 +174,7 @@ def _ensure_disruption_open(claim: Any) -> None:
     if claim.status == "agreed":
         raise HTTPException(
             status_code=http_status.HTTP_409_CONFLICT,
-            detail="Disruption claim is agreed and is no longer editable",
+            detail=translate("variations.api_errors.disruption_claim_is_agreed_and_is", locale=get_locale()),
         )
 
 
@@ -189,7 +191,7 @@ def _ensure_eot_open(claim: Any) -> None:
     if claim.status == "granted":
         raise HTTPException(
             status_code=http_status.HTTP_409_CONFLICT,
-            detail="Extension of time claim is granted and is no longer editable",
+            detail=translate("variations.api_errors.extension_of_time_claim_is_granted", locale=get_locale()),
         )
 
 
@@ -269,7 +271,12 @@ def _pop_edited_status(fields: dict[str, Any], current: str, transitions: dict[s
         return
     raise HTTPException(
         status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-        detail=f"Status cannot be changed from {current} to {requested} by editing; use the record's action.",
+        detail=translate(
+            "variations.api_errors.status_cannot_be_changed_from_current",
+            locale=get_locale(),
+            current=current,
+            requested=requested,
+        ),
     )
 
 
@@ -1339,10 +1346,7 @@ def ensure_high_value_authorised(
         return
     raise HTTPException(
         status_code=http_status.HTTP_403_FORBIDDEN,
-        detail=(
-            "Variation amount exceeds the high-value approval threshold; "
-            "the 'variations.approve_high_value' permission is required."
-        ),
+        detail=(translate("variations.api_errors.variation_amount_exceeds_the_high_value", locale=get_locale())),
     )
 
 
@@ -1445,7 +1449,10 @@ class VariationsService:
         if source_type == "site_instruction" and source_id is None:
             return "", "", ""
         if source_id is None:
-            raise HTTPException(status_code=422, detail="source_id is required for this source type")
+            raise HTTPException(
+                status_code=422,
+                detail=translate("variations.api_errors.source_id_is_required_for_this", locale=get_locale()),
+            )
         from sqlalchemy import select  # noqa: PLC0415
 
         row: Any = None
@@ -1487,7 +1494,10 @@ class VariationsService:
                     row_project, ref = diary_row[0], str(diary_row[1])
                 title, description = row.title or "", row.description or ""
         if row is None or (source_type != "site_instruction" and row_project != project_id):
-            raise HTTPException(status_code=404, detail="Field event not found in this project")
+            raise HTTPException(
+                status_code=404,
+                detail=translate("variations.api_errors.field_event_not_found_in_this", locale=get_locale()),
+            )
         return title, description, ref
 
     async def raise_notice_from_field_event(self, data: NoticeFromFieldEvent, user_id: str | None = None) -> Notice:
@@ -1527,7 +1537,10 @@ class VariationsService:
     async def get_notice(self, notice_id: uuid.UUID) -> Notice:
         row = await self.notice_repo.get_by_id(notice_id)
         if row is None:
-            raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Notice not found")
+            raise HTTPException(
+                status_code=http_status.HTTP_404_NOT_FOUND,
+                detail=translate("variations.api_errors.notice_not_found", locale=get_locale()),
+            )
         return row
 
     async def update_notice(self, notice_id: uuid.UUID, data: NoticeUpdate, user_id: str | None = None) -> Notice:
@@ -1566,7 +1579,12 @@ class VariationsService:
         if to_status not in allowed_notice_transitions(notice.status):
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=f"Cannot transition notice from {notice.status} to {to_status}",
+                detail=translate(
+                    "variations.api_errors.cannot_transition_notice_from_status_to",
+                    locale=get_locale(),
+                    status=notice.status,
+                    to_status=to_status,
+                ),
             )
         fields: dict[str, Any] = {"status": to_status}
         if to_status == "responded":
@@ -1645,7 +1663,7 @@ class VariationsService:
         if row is None:
             raise HTTPException(
                 status_code=http_status.HTTP_404_NOT_FOUND,
-                detail="Variation request not found",
+                detail=translate("variations.api_errors.variation_request_not_found", locale=get_locale()),
             )
         return row
 
@@ -1663,7 +1681,13 @@ class VariationsService:
         if vr.status in _VR_FROZEN_STATUSES:
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=(f"Variation request is {vr.status} and can no longer be edited; create a new request instead"),
+                detail=(
+                    translate(
+                        "variations.api_errors.variation_request_is_status_and_can",
+                        locale=get_locale(),
+                        status=vr.status,
+                    )
+                ),
             )
         fields = data.model_dump(exclude_unset=True)
         _pop_edited_status(fields, vr.status, VR_TRANSITIONS)
@@ -1795,9 +1819,7 @@ class VariationsService:
                 raise HTTPException(
                     status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=(
-                        "The amount being approved differs from the pricing state that was "
-                        "submitted, so the approval needs a reason. Send agreed_variance_note "
-                        "saying what was negotiated."
+                        translate("variations.api_errors.the_amount_being_approved_differs_from", locale=get_locale())
                     ),
                 )
             return {
@@ -1848,7 +1870,12 @@ class VariationsService:
         if to_status not in allowed_vr_transitions(vr.status):
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=f"Cannot transition VR from {vr.status} to {to_status}",
+                detail=translate(
+                    "variations.api_errors.cannot_transition_vr_from_status_to",
+                    locale=get_locale(),
+                    status=vr.status,
+                    to_status=to_status,
+                ),
             )
         # Snapshot immutable fields before update_fields() may expire ORM state.
         from_status_snapshot = vr.status
@@ -1947,7 +1974,13 @@ class VariationsService:
         if vr.status in _VR_FROZEN_STATUSES:
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=(f"Variation request is {vr.status} and is kept as the record of that decision"),
+                detail=(
+                    translate(
+                        "variations.api_errors.variation_request_is_status_and_is",
+                        locale=get_locale(),
+                        status=vr.status,
+                    )
+                ),
             )
         await self.vr_repo.delete(vr_id)
 
@@ -2021,7 +2054,7 @@ class VariationsService:
                 status_code=http_status.HTTP_404_NOT_FOUND,
                 detail={
                     "error": "no_variation_boq",
-                    "message": "This variation request has no bill of quantities yet.",
+                    "message": translate("variations.api_errors.no_variation_boq", locale=get_locale()),
                 },
             )
         from app.core.boq_target import BOQ_TARGET_REFUSALS
@@ -2092,11 +2125,7 @@ class VariationsService:
                 status_code=http_status.HTTP_400_BAD_REQUEST,
                 detail={
                     "error": "source_position_not_in_project",
-                    "message": (
-                        "These positions are not on any estimating bill of this project, so a "
-                        "variation on this project cannot take scope from them. Another "
-                        "variation's own bill is not estimating scope."
-                    ),
+                    "message": translate("variations.api_errors.source_position_not_in_project", locale=get_locale()),
                     "position_ids": missing,
                 },
             )
@@ -2124,7 +2153,7 @@ class VariationsService:
                 status_code=http_status.HTTP_409_CONFLICT,
                 detail={
                     "error": "contracts_module_unavailable",
-                    "message": "Contract schedule-of-values lines cannot be read - the contracts module is not installed.",
+                    "message": translate("variations.api_errors.contracts_module_unavailable", locale=get_locale()),
                 },
             ) from exc
 
@@ -2146,10 +2175,7 @@ class VariationsService:
                 status_code=http_status.HTTP_400_BAD_REQUEST,
                 detail={
                     "error": "contract_line_not_in_project",
-                    "message": (
-                        "These schedule-of-values lines belong to no contract on this project, so a "
-                        "variation on this project cannot be raised against them."
-                    ),
+                    "message": translate("variations.api_errors.contract_line_not_in_project", locale=get_locale()),
                     "contract_line_ids": missing,
                 },
             )
@@ -2185,10 +2211,7 @@ class VariationsService:
                 status_code=http_status.HTTP_409_CONFLICT,
                 detail={
                     "error": "variation_boq_exists",
-                    "message": (
-                        "This variation request already has a bill of quantities. Revise that bill "
-                        "instead of opening a second one."
-                    ),
+                    "message": translate("variations.api_errors.variation_boq_exists", locale=get_locale()),
                     "boq_id": str(existing.id) if existing is not None else None,
                 },
             )
@@ -2377,10 +2400,7 @@ class VariationsService:
                 status_code=http_status.HTTP_404_NOT_FOUND,
                 detail={
                     "error": "line_not_in_variation_boq",
-                    "message": (
-                        "This line is not part of this variation request's bill of quantities, so "
-                        "its provenance cannot be recorded here."
-                    ),
+                    "message": translate("variations.api_errors.line_not_in_variation_boq", locale=get_locale()),
                 },
             )
         return position
@@ -2779,10 +2799,7 @@ class VariationsService:
                 status_code=http_status.HTTP_409_CONFLICT,
                 detail={
                     "error": "variation_request_decided",
-                    "message": (
-                        "This variation request has already been decided, so the figure it was "
-                        "decided on cannot be replaced."
-                    ),
+                    "message": translate("variations.api_errors.variation_request_decided", locale=get_locale()),
                 },
             )
         boq = await self._require_request_boq(vr_id)
@@ -2795,10 +2812,7 @@ class VariationsService:
                 status_code=http_status.HTTP_409_CONFLICT,
                 detail={
                     "error": "mixed_currency_boq",
-                    "message": (
-                        "This bill blends currencies, so its total is not a figure the request can "
-                        "carry. Settle the lines on one currency first."
-                    ),
+                    "message": translate("variations.api_errors.mixed_currency_boq", locale=get_locale()),
                 },
             )
         priced = _money(breakdown.get("grand_total"))
@@ -2841,7 +2855,9 @@ class VariationsService:
                 if vr.project_id != data.project_id:
                     raise HTTPException(
                         status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-                        detail="The variation request belongs to another project.",
+                        detail=translate(
+                            "variations.api_errors.the_variation_request_belongs_to_another", locale=get_locale()
+                        ),
                     )
                 standard = standard or (vr.contract_standard or "")
                 clause_ref = clause_ref or (vr.contract_clause_ref or "")
@@ -2884,7 +2900,7 @@ class VariationsService:
         if row is None:
             raise HTTPException(
                 status_code=http_status.HTTP_404_NOT_FOUND,
-                detail="Variation order not found",
+                detail=translate("variations.api_errors.variation_order_not_found", locale=get_locale()),
             )
         return row
 
@@ -2930,7 +2946,9 @@ class VariationsService:
             if owner is None or owner != project_id:
                 raise HTTPException(
                     status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-                    detail=f"{key} does not belong to this project.",
+                    detail=translate(
+                        "variations.api_errors.key_does_not_belong_to_this", locale=get_locale(), field=key
+                    ),
                 )
 
     async def update_order(
@@ -2948,7 +2966,11 @@ class VariationsService:
         if vo.status in _VO_CLOSED_STATUSES:
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=(f"Variation order is {vo.status} and is no longer editable"),
+                detail=(
+                    translate(
+                        "variations.api_errors.variation_order_is_status_and_is", locale=get_locale(), status=vo.status
+                    )
+                ),
             )
         fields = data.model_dump(exclude_unset=True)
         # Status moves only through ``transition_variation_order``, which owns
@@ -2959,7 +2981,7 @@ class VariationsService:
             if requested is not None and requested != vo.status:
                 raise HTTPException(
                     status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-                    detail="Status cannot be changed by editing; use the start, complete or void action.",
+                    detail=translate("variations.api_errors.status_cannot_be_changed_by_editing", locale=get_locale()),
                 )
         if "metadata" in fields:
             fields["metadata_"] = fields.pop("metadata")
@@ -2997,7 +3019,12 @@ class VariationsService:
         if to_status not in allowed_vo_transitions(vo.status):
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=f"Cannot transition VO from {vo.status} to {to_status}",
+                detail=translate(
+                    "variations.api_errors.cannot_transition_vo_from_status_to",
+                    locale=get_locale(),
+                    status=vo.status,
+                    to_status=to_status,
+                ),
             )
         fields: dict[str, Any] = {"status": to_status}
         now = _now_iso()
@@ -3007,7 +3034,7 @@ class VariationsService:
             if len(clean_reason) < 3:
                 raise HTTPException(
                     status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
-                    detail="A reason is required to void a variation order.",
+                    detail=translate("variations.api_errors.a_reason_is_required_to_void", locale=get_locale()),
                 )
             fields["metadata_"] = {
                 **(vo.metadata_ or {}),
@@ -3091,7 +3118,13 @@ class VariationsService:
         if vo.status in _VO_CLOSED_STATUSES:
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=(f"Variation order is {vo.status} and is kept as a closed record"),
+                detail=(
+                    translate(
+                        "variations.api_errors.variation_order_is_status_and_is_2",
+                        locale=get_locale(),
+                        status=vo.status,
+                    )
+                ),
             )
         await self.vo_repo.delete(vo_id)
 
@@ -3124,7 +3157,9 @@ class VariationsService:
         if vr.status != "approved":
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=f"Only approved VRs can be converted (current: {vr.status})",
+                detail=translate(
+                    "variations.api_errors.only_approved_vrs_can_be_converted", locale=get_locale(), status=vr.status
+                ),
             )
 
         # R8 race-safety: flip the VR status to ``converted_to_vo`` BEFORE
@@ -3154,8 +3189,11 @@ class VariationsService:
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
                 detail=(
-                    f"Variation request was concurrently converted (current: {current_status}). "
-                    "Only one VO may be created per approved VR."
+                    translate(
+                        "variations.api_errors.variation_request_was_concurrently_converted_current",
+                        locale=get_locale(),
+                        current_status=current_status,
+                    )
                 ),
             )
         # Keep the in-memory VR instance in sync so subsequent code and the
@@ -3263,7 +3301,7 @@ class VariationsService:
             await self.session.rollback()
             raise HTTPException(
                 status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=("Failed to mirror variation order into change orders module; promotion rolled back."),
+                detail=(translate("variations.api_errors.failed_to_mirror_variation_order_into", locale=get_locale())),
             )
 
         # VR.status was already flipped to converted_to_vo by the guard above.
@@ -3305,7 +3343,7 @@ class VariationsService:
         if vo.status == "voided":
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail="Cannot create a change order for a voided variation order.",
+                detail=translate("variations.api_errors.cannot_create_a_change_order_for", locale=get_locale()),
             )
 
         # A linked change order that was rejected, cancelled or withdrawn is
@@ -3320,7 +3358,7 @@ class VariationsService:
             if old_co is not None and old_co.status not in REPLACEABLE_CO_STATUSES:
                 raise HTTPException(
                     status_code=http_status.HTTP_409_CONFLICT,
-                    detail="This variation order already has a linked change order.",
+                    detail=translate("variations.api_errors.this_variation_order_already_has_a", locale=get_locale()),
                 )
 
         co_id: uuid.UUID | None = None
@@ -3371,7 +3409,7 @@ class VariationsService:
             await self.session.rollback()
             raise HTTPException(
                 status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Failed to create linked change order; operation rolled back.",
+                detail=translate("variations.api_errors.failed_to_create_linked_change_order", locale=get_locale()),
             )
 
         await self.session.refresh(vo)
@@ -3427,7 +3465,10 @@ class VariationsService:
     ) -> VariationCostImpact:
         row = await self.cost_impact_repo.get_by_id(line_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Cost-impact line not found")
+            raise HTTPException(
+                status_code=404,
+                detail=translate("variations.api_errors.cost_impact_line_not_found", locale=get_locale()),
+            )
         fields = data.model_dump(exclude_unset=True)
         if "quantity" in fields and fields["quantity"] is not None:
             fields["quantity"] = _to_decimal(fields["quantity"])
@@ -3445,7 +3486,10 @@ class VariationsService:
     async def delete_cost_impact(self, line_id: uuid.UUID) -> None:
         row = await self.cost_impact_repo.get_by_id(line_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Cost-impact line not found")
+            raise HTTPException(
+                status_code=404,
+                detail=translate("variations.api_errors.cost_impact_line_not_found", locale=get_locale()),
+            )
         await self.cost_impact_repo.delete(line_id)
 
     async def bulk_cost_impacts(
@@ -3459,7 +3503,11 @@ class VariationsService:
         if len(lines) > BULK_LINES_MAX:
             raise HTTPException(
                 status_code=http_status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail=f"Bulk payload exceeds {BULK_LINES_MAX} lines",
+                detail=translate(
+                    "variations.api_errors.bulk_payload_exceeds_bulk_lines_max",
+                    locale=get_locale(),
+                    bulk_lines_max=BULK_LINES_MAX,
+                ),
             )
         out: list[VariationCostImpact] = []
         for line in lines:
@@ -3492,7 +3540,10 @@ class VariationsService:
     ) -> VariationScheduleImpact:
         row = await self.schedule_impact_repo.get_by_id(line_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Schedule-impact line not found")
+            raise HTTPException(
+                status_code=404,
+                detail=translate("variations.api_errors.schedule_impact_line_not_found", locale=get_locale()),
+            )
         fields = data.model_dump(exclude_unset=True)
         if not fields:
             return row
@@ -3503,7 +3554,10 @@ class VariationsService:
     async def delete_schedule_impact(self, line_id: uuid.UUID) -> None:
         row = await self.schedule_impact_repo.get_by_id(line_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Schedule-impact line not found")
+            raise HTTPException(
+                status_code=404,
+                detail=translate("variations.api_errors.schedule_impact_line_not_found", locale=get_locale()),
+            )
         await self.schedule_impact_repo.delete(line_id)
 
     # ── Site measurement ─────────────────────────────────────────────────
@@ -3632,7 +3686,9 @@ class VariationsService:
     async def get_daywork_sheet(self, sheet_id: uuid.UUID) -> DayworkSheet:
         row = await self.daywork_repo.get_by_id(sheet_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Daywork sheet not found")
+            raise HTTPException(
+                status_code=404, detail=translate("variations.api_errors.daywork_sheet_not_found", locale=get_locale())
+            )
         return row
 
     async def update_daywork_sheet(
@@ -3659,7 +3715,9 @@ class VariationsService:
         if "signed" not in allowed_daywork_transitions(ds.status):
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=f"Cannot sign daywork in status {ds.status}",
+                detail=translate(
+                    "variations.api_errors.cannot_sign_daywork_in_status_status", locale=get_locale(), status=ds.status
+                ),
             )
         # Recompute subtotal + apply BS 6079 markup before signing.
         lines = await self.daywork_line_repo.list_for_sheet(sheet_id)
@@ -3698,7 +3756,12 @@ class VariationsService:
         if to_status not in allowed_daywork_transitions(ds.status):
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=f"Cannot transition daywork from {ds.status} to {to_status}",
+                detail=translate(
+                    "variations.api_errors.cannot_transition_daywork_from_status_to",
+                    locale=get_locale(),
+                    status=ds.status,
+                    to_status=to_status,
+                ),
             )
         await self.daywork_repo.update_fields(sheet_id, status=to_status)
         await self.session.refresh(ds)
@@ -3756,7 +3819,9 @@ class VariationsService:
     ) -> DayworkSheetLine:
         row = await self.daywork_line_repo.get_by_id(line_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Daywork line not found")
+            raise HTTPException(
+                status_code=404, detail=translate("variations.api_errors.daywork_line_not_found", locale=get_locale())
+            )
         _ensure_daywork_open(await self.get_daywork_sheet(row.sheet_id))
         fields = data.model_dump(exclude_unset=True)
         if "quantity" in fields and fields["quantity"] is not None:
@@ -3789,7 +3854,9 @@ class VariationsService:
     async def delete_daywork_line(self, line_id: uuid.UUID) -> None:
         row = await self.daywork_line_repo.get_by_id(line_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Daywork line not found")
+            raise HTTPException(
+                status_code=404, detail=translate("variations.api_errors.daywork_line_not_found", locale=get_locale())
+            )
         sheet_id = row.sheet_id
         _ensure_daywork_open(await self.get_daywork_sheet(sheet_id))
         await self.daywork_line_repo.delete(line_id)
@@ -3812,7 +3879,11 @@ class VariationsService:
         if len(lines) > BULK_LINES_MAX:
             raise HTTPException(
                 status_code=http_status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail=f"Bulk payload exceeds {BULK_LINES_MAX} lines",
+                detail=translate(
+                    "variations.api_errors.bulk_payload_exceeds_bulk_lines_max",
+                    locale=get_locale(),
+                    bulk_lines_max=BULK_LINES_MAX,
+                ),
             )
         _ensure_daywork_open(await self.get_daywork_sheet(sheet_id))
         out: list[DayworkSheetLine] = []
@@ -3876,7 +3947,10 @@ class VariationsService:
     async def get_disruption_claim(self, claim_id: uuid.UUID) -> DisruptionClaim:
         row = await self.disruption_repo.get_by_id(claim_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Disruption claim not found")
+            raise HTTPException(
+                status_code=404,
+                detail=translate("variations.api_errors.disruption_claim_not_found", locale=get_locale()),
+            )
         return row
 
     async def update_disruption_claim(
@@ -3907,7 +3981,12 @@ class VariationsService:
         if to_status not in allowed_disruption_transitions(claim.status):
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=f"Cannot transition disruption claim from {claim.status} to {to_status}",
+                detail=translate(
+                    "variations.api_errors.cannot_transition_disruption_claim_from_status",
+                    locale=get_locale(),
+                    status=claim.status,
+                    to_status=to_status,
+                ),
             )
         fields: dict[str, Any] = {"status": to_status}
         if to_status in {"agreed", "rejected"}:
@@ -3967,7 +4046,9 @@ class VariationsService:
     async def get_eot_claim(self, claim_id: uuid.UUID) -> ExtensionOfTimeClaim:
         row = await self.eot_repo.get_by_id(claim_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="EOT claim not found")
+            raise HTTPException(
+                status_code=404, detail=translate("variations.api_errors.eot_claim_not_found", locale=get_locale())
+            )
         return row
 
     async def update_eot_claim(
@@ -4003,7 +4084,12 @@ class VariationsService:
         if to_status not in allowed_eot_transitions(claim.status):
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=f"Cannot transition EOT claim from {claim.status} to {to_status}",
+                detail=translate(
+                    "variations.api_errors.cannot_transition_eot_claim_from_status",
+                    locale=get_locale(),
+                    status=claim.status,
+                    to_status=to_status,
+                ),
             )
         fields: dict[str, Any] = {"status": to_status}
         if to_status in {"granted", "rejected"}:
@@ -4074,7 +4160,7 @@ class VariationsService:
         if existing is not None:
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail="Final account already exists for this project",
+                detail=translate("variations.api_errors.final_account_already_exists_for_this", locale=get_locale()),
             )
         fa = FinalAccount(
             project_id=data.project_id,
@@ -4096,7 +4182,9 @@ class VariationsService:
             if isinstance(exc, IntegrityError):
                 raise HTTPException(
                     status_code=http_status.HTTP_409_CONFLICT,
-                    detail="Final account already exists for this project",
+                    detail=translate(
+                        "variations.api_errors.final_account_already_exists_for_this", locale=get_locale()
+                    ),
                 ) from exc
             raise
         await self.recompute_final_account(data.project_id)
@@ -4127,7 +4215,7 @@ class VariationsService:
         if fa.status == "closed":
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail="The final account is closed and is kept at the value it was closed at.",
+                detail=translate("variations.api_errors.the_final_account_is_closed_and", locale=get_locale()),
             )
         fields = data.model_dump(exclude_unset=True)
         target = fields.get("status")
@@ -4135,15 +4223,20 @@ class VariationsService:
             if target == "closed":
                 raise HTTPException(
                     status_code=http_status.HTTP_409_CONFLICT,
-                    detail="A final account is closed through its close action, not by editing its status.",
+                    detail=translate("variations.api_errors.a_final_account_is_closed_through", locale=get_locale()),
                 )
             allowed = allowed_final_account_transitions(fa.status)
             if target not in allowed:
                 raise HTTPException(
                     status_code=http_status.HTTP_409_CONFLICT,
                     detail=(
-                        f"Cannot move a final account from {fa.status} to {target}. "
-                        f"Allowed: {', '.join(allowed) or 'none'}."
+                        translate(
+                            "variations.api_errors.cannot_move_a_final_account_from",
+                            locale=get_locale(),
+                            status=fa.status,
+                            target=target,
+                            detail=", ".join(allowed) or "none",
+                        )
                     ),
                 )
         for money_key in (
@@ -4174,7 +4267,11 @@ class VariationsService:
         if "closed" not in allowed_final_account_transitions(fa.status):
             raise HTTPException(
                 status_code=http_status.HTTP_409_CONFLICT,
-                detail=f"Cannot close final account from status {fa.status}",
+                detail=translate(
+                    "variations.api_errors.cannot_close_final_account_from_status",
+                    locale=get_locale(),
+                    status=fa.status,
+                ),
             )
         now = _now_iso()
         await self.final_account_repo.update_fields(
@@ -4294,7 +4391,10 @@ class VariationsService:
         """Resolve the owning project for a cost-impact line (IDOR guard)."""
         row = await self.cost_impact_repo.get_by_id(line_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Cost-impact line not found")
+            raise HTTPException(
+                status_code=404,
+                detail=translate("variations.api_errors.cost_impact_line_not_found", locale=get_locale()),
+            )
         vo = await self.get_order(row.variation_order_id)
         return vo.project_id
 
@@ -4304,7 +4404,7 @@ class VariationsService:
         if row is None:
             raise HTTPException(
                 status_code=404,
-                detail="Schedule-impact line not found",
+                detail=translate("variations.api_errors.schedule_impact_line_not_found", locale=get_locale()),
             )
         vo = await self.get_order(row.variation_order_id)
         return vo.project_id
@@ -4313,7 +4413,9 @@ class VariationsService:
         """Resolve the owning project for a daywork line (IDOR guard)."""
         row = await self.daywork_line_repo.get_by_id(line_id)
         if row is None:
-            raise HTTPException(status_code=404, detail="Daywork line not found")
+            raise HTTPException(
+                status_code=404, detail=translate("variations.api_errors.daywork_line_not_found", locale=get_locale())
+            )
         sheet = await self.get_daywork_sheet(row.sheet_id)
         return sheet.project_id
 

@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Contracts and variations error messages (locked claims, retention releases, final accounts, variation orders and others) now follow the interface language instead of always answering in English.
+- Completing a variation order raises the contract sum only once the completion is saved; a failed save no longer leaves the sum raised.
 - A payment application number typed by hand that another claim on the same contract already uses is refused with a clear message.
 - Change order lines and totals are rounded to the order's currency, so an order in won, dong or yen no longer carries half units into the contract sum.
 - A decided or withdrawn extension of time claim on a contract can no longer be edited, and only a draft can be deleted.
