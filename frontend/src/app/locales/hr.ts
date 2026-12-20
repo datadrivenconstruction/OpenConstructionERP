@@ -43099,6 +43099,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Uključi/isključi detalje za {{num}}",
     "transmittals.updated": "Transmital je ažuriran",
+    "transmittals.recipient_fallback": "Primatelj",
     "update.apply_now": "Primijeni ažuriranje",
     "update.runtime_blocked_disabled": "Ažuriranje iz preglednika isključeno je na ovom poslužitelju. Da biste ga uključili, postavite ALLOW_RUNTIME_UPGRADE=true u okruženju poslužitelja i ponovno ga pokrenite ili pokrenite naredbu ispod na poslužitelju.",
     "update.runtime_blocked_demo": "Demo računi ne mogu ažurirati instalaciju. Prijavite se vlastitim administratorskim računom ili pokrenite naredbu ispod na poslužitelju.",

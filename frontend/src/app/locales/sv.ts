@@ -42924,6 +42924,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Växla detaljer för {{num}}",
     "transmittals.updated": "Försändelse uppdaterad",
+    "transmittals.recipient_fallback": "Mottagare",
     "update.apply_now": "Använd uppdatering",
     "update.runtime_blocked_disabled": "Uppdatering från webbläsaren är avstängd på den här servern. Slå på den genom att ange ALLOW_RUNTIME_UPGRADE=true i servermiljön och starta om servern, eller kör kommandot nedan på servern.",
     "update.runtime_blocked_demo": "Demokonton kan inte uppdatera installationen. Logga in med ditt eget administratörskonto eller kör kommandot nedan på servern.",

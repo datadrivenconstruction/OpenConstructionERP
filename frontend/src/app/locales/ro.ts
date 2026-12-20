@@ -43159,6 +43159,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Comutați detaliile pentru {{num}}",
     "transmittals.updated": "Transmital actualizat",
+    "transmittals.recipient_fallback": "Destinatar",
     "update.apply_now": "Aplicați actualizarea",
     "update.runtime_blocked_disabled": "Actualizarea din browser este dezactivată pe acest server. Pentru a o activa, setați ALLOW_RUNTIME_UPGRADE=true în mediul serverului și reporniți-l sau rulați comanda de mai jos pe server.",
     "update.runtime_blocked_demo": "Conturile demo nu pot actualiza instalarea. Autentificați-vă cu propriul cont de administrator sau rulați comanda de mai jos pe server.",

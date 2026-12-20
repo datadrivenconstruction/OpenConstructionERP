@@ -43327,6 +43327,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Attiva/disattiva dettagli per {{num}}",
     "transmittals.updated": "Trasmettitore aggiornato",
+    "transmittals.recipient_fallback": "Destinatario",
     "update.apply_now": "Applica aggiornamento",
     "update.runtime_blocked_disabled": "L'aggiornamento dal browser è disattivato su questo server. Per attivarlo, imposta ALLOW_RUNTIME_UPGRADE=true nell'ambiente del server e riavvialo, oppure esegui il comando qui sotto sul server.",
     "update.runtime_blocked_demo": "Gli account demo non possono aggiornare l'installazione. Accedi con il tuo account amministratore oppure esegui il comando qui sotto sul server.",

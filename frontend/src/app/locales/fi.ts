@@ -42920,6 +42920,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Vaihda {{num}} tietoja",
     "transmittals.updated": "Lähettävyys päivitetty",
+    "transmittals.recipient_fallback": "Vastaanottaja",
     "update.apply_now": "Ota päivitys käyttöön",
     "update.runtime_blocked_disabled": "Päivitys selaimesta on poistettu käytöstä tällä palvelimella. Ota se käyttöön asettamalla ALLOW_RUNTIME_UPGRADE=true palvelimen ympäristöön ja käynnistämällä palvelin uudelleen, tai suorita alla oleva komento palvelimella.",
     "update.runtime_blocked_demo": "Demotilit eivät voi päivittää asennusta. Kirjaudu omalla ylläpitäjätililläsi tai suorita alla oleva komento palvelimella.",

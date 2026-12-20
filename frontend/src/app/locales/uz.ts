@@ -43038,6 +43038,7 @@ const resource = {
     "transmittals.revision_prefix": "Tahrir {{rev}}",
     "transmittals.toggle_row": "{{num}} tafsilotlarini ochish/yopish",
     "transmittals.updated": "Uzatma yangilandi",
+    "transmittals.recipient_fallback": "Qabul qiluvchi",
     "update.apply_now": "Yangilanishni qoʻllash",
     "update.runtime_blocked_disabled": "Bu serverda brauzerdan yangilash oʻchirilgan. Uni yoqish uchun server muhitida ALLOW_RUNTIME_UPGRADE=true ni oʻrnating va serverni qayta ishga tushiring yoki quyidagi buyruqni serverda bajaring.",
     "update.runtime_blocked_demo": "Demo hisoblar oʻrnatmani yangilay olmaydi. Oʻzingizning administrator hisobingiz bilan kiring yoki quyidagi buyruqni serverda bajaring.",

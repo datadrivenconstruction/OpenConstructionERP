@@ -38725,6 +38725,7 @@ const resource = {
     "transmittals.confirm_delete_msg": "Бул долбоордун \"{{subject}}\" чиймесин биротоло жок кылат. Чыгарылган өткөрүп жиберүүлөрдү өчүрүү мүмкүн эмес.",
     "transmittals.load_failed": "Трансмиссияларды жүктөө мүмкүн болгон жок",
     "transmittals.load_failed_hint": "Трансмиссиялар журналын алууда бир нерсе туура эмес болуп калды. Сураныч, кайра аракет кылыңыз.",
+    "transmittals.recipient_fallback": "Алуучу",
     "users.access_saved": "Жөндөөлөргө кирүү сакталды",
     "users.module_access": "Модулга кирүү",
     "users.custom_role": "Колдонуучунун ролунун аталышы",

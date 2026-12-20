@@ -43120,6 +43120,7 @@ const resource = {
     "transmittals.revision_prefix": "Rév {{rev}}",
     "transmittals.toggle_row": "Basculer les détails pour {{num}}",
     "transmittals.updated": "Transmission mise à jour",
+    "transmittals.recipient_fallback": "Destinataire",
     "update.apply_now": "Appliquer la mise à jour",
     "update.runtime_blocked_disabled": "La mise à jour depuis le navigateur est désactivée sur ce serveur. Pour l'activer, définissez ALLOW_RUNTIME_UPGRADE=true dans l'environnement du serveur et redémarrez-le, ou exécutez la commande ci-dessous sur le serveur.",
     "update.runtime_blocked_demo": "Les comptes de démonstration ne peuvent pas mettre à jour l'installation. Connectez-vous avec votre propre compte administrateur ou exécutez la commande ci-dessous sur le serveur.",

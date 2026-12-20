@@ -43611,6 +43611,7 @@ const resource = {
     "transmittals.revision_prefix": "Ред. {{rev}}",
     "transmittals.toggle_row": "Перемкнути деталі для {{num}}",
     "transmittals.updated": "Супровідний лист оновлено",
+    "transmittals.recipient_fallback": "Одержувач",
     "update.apply_now": "Застосувати оновлення",
     "update.runtime_blocked_disabled": "Оновлення з браузера на цьому сервері вимкнено. Щоб увімкнути його, задайте ALLOW_RUNTIME_UPGRADE=true у середовищі сервера та перезапустіть його, або виконайте команду нижче на сервері.",
     "update.runtime_blocked_demo": "Демо-облікові записи не можуть оновлювати інсталяцію. Увійдіть під власним обліковим записом адміністратора або виконайте команду нижче на сервері.",

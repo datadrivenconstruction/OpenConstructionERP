@@ -44972,6 +44972,7 @@ const resource = {
     "tendering.how_subtitle": "Үнэ тогтоосон BOQ-оос гэрээ байгуулсан хүртэл, таван алхмаар",
     "translation.iate.url_title": "Толины URL хаягаас татаж авахыг идэвхжүүлнэ",
     "transmittals.flow_title": "Трансмисс байгууллагууд хэрхэн ажилладаг ба холбогддог",
+    "transmittals.recipient_fallback": "Хүлээн авагч",
     "benchmarks.q1_short": "У1",
     "benchmarks.q3_short": "У3",
     "takeoff_viewer.legend_drag_hint": "Зөөхийн тулд чирнэ үү, буцааж тавихаар давхар товшино уу",
