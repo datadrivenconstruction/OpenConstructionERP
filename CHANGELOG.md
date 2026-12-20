@@ -105,6 +105,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Completing a variation order raises the contract sum only once the completion is saved; a failed save no longer leaves the sum raised.
 - Purchase orders: tax and line amounts are rounded to the order currency's minor unit (whole yen, three decimals for the Gulf dinars), and the subtotal is the sum of the rounded lines, so the header always agrees with its lines.
 - Goods receipts refuse a line that rejects more units than it received, instead of storing it.
+- Creating an invoice from a purchase order twice no longer writes a second payable for the whole order under the same number.
 
 ### Removed
 

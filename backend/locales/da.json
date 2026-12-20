@@ -3192,6 +3192,7 @@
   "api_errors": {
     "po_number_locked": "Indkøbsordre {number} har status {status}; nummeret kan kun ændres, mens den er en kladde.",
     "po_number_taken": "Indkøbsordrenummer '{number}' findes allerede i dette projekt.",
+    "po_invoice_already_created": "Faktura {number} er allerede oprettet ud fra indkøbsordre {po_number}. Åbn den i Økonomi i stedet for at oprette den igen.",
     "position_not_found": "Position blev ikke fundet",
     "trade_template_unknown": "Ukendt fagskabelon",
     "layout_not_found": "Layout blev ikke fundet",

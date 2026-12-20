@@ -3169,6 +3169,7 @@
   "api_errors": {
     "po_number_locked": "Zamówienie {number} ma status {status}; jego numer można zmienić tylko w wersji roboczej.",
     "po_number_taken": "Numer zamówienia '{number}' już istnieje w tym projekcie.",
+    "po_invoice_already_created": "Faktura {number} została już utworzona z zamówienia {po_number}. Otwórz ją w module Finanse zamiast tworzyć ponownie.",
     "position_not_found": "Nie znaleziono pozycji",
     "trade_template_unknown": "Nieznany szablon branży",
     "layout_not_found": "Nie znaleziono układu",

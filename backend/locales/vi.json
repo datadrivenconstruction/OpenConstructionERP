@@ -3189,6 +3189,7 @@
   "api_errors": {
     "po_number_locked": "Đơn đặt hàng {number} đang ở trạng thái {status}; chỉ đổi được số khi còn là bản nháp.",
     "po_number_taken": "Số đơn đặt hàng '{number}' đã tồn tại trong dự án này.",
+    "po_invoice_already_created": "Hóa đơn {number} đã được tạo từ đơn đặt hàng {po_number}. Hãy mở nó trong mục Tài chính thay vì tạo lại.",
     "position_not_found": "Không tìm thấy hạng mục",
     "trade_template_unknown": "Mẫu công việc không xác định",
     "layout_not_found": "Không tìm thấy bố cục",

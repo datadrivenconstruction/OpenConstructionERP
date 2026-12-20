@@ -3166,6 +3166,7 @@
   "api_errors": {
     "po_number_locked": "Bestelling {number} heeft status {status}; het nummer kan alleen worden gewijzigd zolang het een concept is.",
     "po_number_taken": "Bestelnummer '{number}' bestaat al in dit project.",
+    "po_invoice_already_created": "Factuur {number} is al aangemaakt op basis van inkooporder {po_number}. Open deze in Financiën in plaats van hem opnieuw aan te maken.",
     "position_not_found": "Post niet gevonden",
     "trade_template_unknown": "Onbekende bouwdeelsjabloon",
     "layout_not_found": "Indeling niet gevonden",

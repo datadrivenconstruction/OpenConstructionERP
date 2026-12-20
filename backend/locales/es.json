@@ -3173,6 +3173,7 @@
   "api_errors": {
     "po_number_locked": "El pedido {number} está en estado {status}; su número solo se puede cambiar mientras sea un borrador.",
     "po_number_taken": "El número de pedido '{number}' ya existe en este proyecto.",
+    "po_invoice_already_created": "La factura {number} ya se creó a partir de la orden de compra {po_number}. Ábrala en Finanzas en lugar de crearla de nuevo.",
     "position_not_found": "Partida no encontrada",
     "trade_template_unknown": "Plantilla de oficio desconocida",
     "layout_not_found": "Diseño no encontrado",

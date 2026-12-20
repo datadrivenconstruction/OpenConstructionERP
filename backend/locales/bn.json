@@ -2616,6 +2616,7 @@
   "api_errors": {
     "po_number_locked": "ক্রয় অর্ডার {number} এখন {status} অবস্থায় আছে; খসড়া থাকা অবস্থায় ছাড়া এর নম্বর বদলানো যায় না।",
     "po_number_taken": "ক্রয় অর্ডার নম্বর '{number}' এই প্রকল্পে আগে থেকেই আছে।",
+    "po_invoice_already_created": "চালান {number} ইতিমধ্যে ক্রয় আদেশ {po_number} থেকে তৈরি করা হয়েছে। আবার তৈরি না করে এটি ফাইন্যান্সে খুলুন।",
     "position_not_found": "আইটেম পাওয়া যায়নি",
     "trade_template_unknown": "অজানা ট্রেড টেমপ্লেট",
     "layout_not_found": "লেআউট পাওয়া যায়নি",

@@ -3195,6 +3195,7 @@
   "api_errors": {
     "po_number_locked": "Pesanan pembelian {number} berstatus {status}; nomornya hanya dapat diubah selama masih draf.",
     "po_number_taken": "Nomor pesanan pembelian '{number}' sudah ada di proyek ini.",
+    "po_invoice_already_created": "Faktur {number} sudah dibuat dari pesanan pembelian {po_number}. Buka di Keuangan alih-alih membuatnya lagi.",
     "position_not_found": "Posisi tidak ditemukan",
     "trade_template_unknown": "Templat pekerjaan tidak dikenal",
     "layout_not_found": "Tata letak tidak ditemukan",

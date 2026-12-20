@@ -3192,6 +3192,7 @@
   "api_errors": {
     "po_number_locked": "Bestilling {number} har status {status}; nummeret kan bare endres mens den er et utkast.",
     "po_number_taken": "Bestillingsnummer '{number}' finnes allerede i dette prosjektet.",
+    "po_invoice_already_created": "Faktura {number} er allerede opprettet fra innkjøpsordre {po_number}. Åpne den i Økonomi i stedet for å opprette den på nytt.",
     "position_not_found": "Posten ble ikke funnet",
     "trade_template_unknown": "Ukjent fagmal",
     "layout_not_found": "Oppsettet ble ikke funnet",

@@ -3196,6 +3196,7 @@
   "api_errors": {
     "po_number_locked": "Objednávka {number} je ve stavu {status}; její číslo lze měnit, jen dokud je koncept.",
     "po_number_taken": "Číslo objednávky '{number}' v tomto projektu již existuje.",
+    "po_invoice_already_created": "Faktura {number} již byla vytvořena z objednávky {po_number}. Otevřete ji ve Financích místo opětovného vytvoření.",
     "position_not_found": "Položka nebyla nalezena",
     "trade_template_unknown": "Neznámá šablona profese",
     "layout_not_found": "Rozvržení nebylo nalezeno",

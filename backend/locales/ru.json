@@ -3163,6 +3163,7 @@
   "api_errors": {
     "po_number_locked": "Заказ {number} в статусе {status}; его номер можно менять только пока он черновик.",
     "po_number_taken": "Номер заказа '{number}' уже существует в этом проекте.",
+    "po_invoice_already_created": "Счёт {number} уже создан по заказу на закупку {po_number}. Откройте его в разделе «Финансы», а не создавайте повторно.",
     "position_not_found": "Позиция не найдена",
     "trade_template_unknown": "Неизвестный шаблон вида работ",
     "layout_not_found": "Макет не найден",

@@ -3193,6 +3193,7 @@
   "api_errors": {
     "po_number_locked": "Tellimus {number} on olekus {status}; selle numbrit saab muuta ainult mustandina.",
     "po_number_taken": "Tellimuse number '{number}' on selles projektis juba olemas.",
+    "po_invoice_already_created": "Arve {number} on ostutellimusest {po_number} juba loodud. Avage see jaotises Rahandus, selle asemel et seda uuesti luua.",
     "position_not_found": "Positsiooni ei leitud",
     "trade_template_unknown": "Tundmatu töövaldkonna mall",
     "layout_not_found": "Paigutust ei leitud",

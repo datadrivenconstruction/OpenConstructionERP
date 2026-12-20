@@ -3168,6 +3168,7 @@
   "api_errors": {
     "po_number_locked": "Bestellung {number} hat den Status {status}; ihre Nummer lässt sich nur ändern, solange sie ein Entwurf ist.",
     "po_number_taken": "Die Bestellnummer '{number}' existiert in diesem Projekt bereits.",
+    "po_invoice_already_created": "Die Rechnung {number} wurde bereits aus der Bestellung {po_number} erstellt. Öffnen Sie sie unter Finanzen, statt sie erneut zu erstellen.",
     "position_not_found": "Position nicht gefunden",
     "trade_template_unknown": "Unbekannte Gewerkvorlage",
     "layout_not_found": "Layout nicht gefunden",

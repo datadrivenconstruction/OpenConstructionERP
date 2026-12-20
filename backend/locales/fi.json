@@ -3195,6 +3195,7 @@
   "api_errors": {
     "po_number_locked": "Tilaus {number} on tilassa {status}; sen numeroa voi muuttaa vain luonnoksena.",
     "po_number_taken": "Tilausnumero '{number}' on jo olemassa tässä projektissa.",
+    "po_invoice_already_created": "Lasku {number} on jo luotu ostotilauksesta {po_number}. Avaa se Talous-osiossa sen sijaan, että luot sen uudelleen.",
     "position_not_found": "Kohdetta ei löytynyt",
     "trade_template_unknown": "Tuntematon työlajipohja",
     "layout_not_found": "Asettelua ei löytynyt",
