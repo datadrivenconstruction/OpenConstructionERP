@@ -22,6 +22,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, PackageCheck, Truck } from 'lucide-react';
 import { WideModal, Button } from '@/shared/ui';
 import { apiGet, apiPost, getErrorMessage, type Page } from '@/shared/lib/api';
+import { todayLocalISO } from '@/shared/lib/dates';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
 import { invalidateFinanceFigures } from '@/features/finance/financeQueryKeys';
@@ -112,9 +113,8 @@ export function RecordDeliveryModal({
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
 
-  // `split('T')[0]` is `string | undefined` under noUncheckedIndexedAccess;
-  // the ?? '' keeps todayStr a plain string for the string-typed setters.
-  const todayStr = new Date().toISOString().split('T')[0] ?? '';
+  // The receipt is dated by the site's calendar day, not the UTC one.
+  const todayStr = todayLocalISO();
   const [selectedPoId, setSelectedPoId] = useState<string>(initialPoId ?? '');
   const [receiptDate, setReceiptDate] = useState<string>(todayStr);
   const [deliveryNote, setDeliveryNote] = useState<string>('');

@@ -43,6 +43,7 @@ import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { PoInvoiceDialog, type PoInvoiceDetails } from './PoInvoiceDialog';
 import { apiGet, apiPost, apiPatch, type Page } from '@/shared/lib/api';
 import { fetchAllPages } from '@/shared/lib/apiHelpers';
+import { todayLocalISO } from '@/shared/lib/dates';
 import { useRoleReason, usePermissionReason } from '@/shared/lib/permissionReason';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
@@ -802,7 +803,7 @@ function PurchaseOrdersTab({
   // Resource Summary buy-list (F4 interop), so we can surface a one-line hint
   // telling the buyer to add a supplier + rates. Reset whenever the modal closes.
   const [prefilledFromBuyList, setPrefilledFromBuyList] = useState(false);
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = todayLocalISO();
   const emptyLine: POLineItemForm = {
     description: '', quantity: '1', unit: '', unit_rate: '', amount: '', boq_position_id: null,
   };

@@ -107,6 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Goods receipts refuse a line that rejects more units than it received, instead of storing it.
 - Creating an invoice from a purchase order twice no longer writes a second payable for the whole order under the same number.
 - The purchase order and goods receipt lists show every record of the project, not only the first 50, and the procurement insights count them all.
+- Procurement dates follow the viewer's calendar day: a new order's issue date, a delivery's receipt date and the delivery countdown no longer read the UTC day, which was a day off for users far from UTC.
 
 ### Removed
 
