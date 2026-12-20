@@ -170,6 +170,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - UBL and Peppol e-invoices now carry the seller tax number when there is no VAT id, and declare the VAT accounting currency when VAT is also stated in a second currency, as the CII formats already did.
 - The readable page of a ZUGFeRD / Factur-X invoice now continues onto further pages instead of silently dropping every line past the first page, and the totals no longer run into the footer.
 - The readable page of a hybrid e-invoice now says CREDIT NOTE when the embedded document is a credit note, lists each VAT rate group when there is more than one, and prints the VAT exemption reason (for example reverse charge) that the XML already carried.
+- The readable page of a hybrid e-invoice prints the unit price with the same decimals as the embedded XML instead of rounding it to cents.
 
 ### Removed
 

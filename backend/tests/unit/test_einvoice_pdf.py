@@ -183,3 +183,14 @@ def test_the_page_states_each_vat_group_and_the_exemption_reason():
     assert "VAT AE 0% on 200.00 EUR" in page
     assert "152.00 EUR" in page
     assert "VAT exemption reason: Reverse charge" in page
+
+
+def test_the_page_prints_the_unit_price_the_xml_carries():
+    lines = _lines()
+    lines[0]["unit_rate"] = Decimal("12.3456")
+    ei = build_einvoice(invoice=_invoice(), line_items=lines, profile="zugferd")
+    assert b"<ram:ChargeAmount>12.3456</ram:ChargeAmount>" in build_cii_xml(ei)
+    page = PdfReader(io.BytesIO(build_facturx_pdf(ei))).pages[0].extract_text()
+    assert "12.3456" in page
+    # A price at the currency's own precision still prints as money.
+    assert "2.00" in page
