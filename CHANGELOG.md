@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- BCF issues: an issue due today is no longer shown or counted as overdue until the day has passed.
 - DWG takeoff: the rectangle tool now measures the area it encloses, shows it on the drawing and counts it in the totals, so a rectangle linked to a BOQ position carries a quantity.
 - BCF issues: an over-long type, status, priority, stage or assignee, or a patch that empties the title, status or labels, is refused with a clear message instead of failing with a server error.
 - BIM: the model coverage summary now checks that the caller can open the project, and a vector reindex across every project (optionally purging it) is limited to administrators.
