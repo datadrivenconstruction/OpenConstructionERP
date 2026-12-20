@@ -391,13 +391,14 @@ def test_published_schema_accepts_every_phase_exported_from_every_fixture(fixtur
 
 
 def test_published_schema_accepts_our_x31_export() -> None:
-    from app.modules.boq.gaeb_x31 import build_x31_xml
+    from app.modules.boq.gaeb_x31 import X31Attachment, build_x31_xml
 
     schema = _load_official_schema("31")
     exported = build_x31_xml(
         [("01.0010", Decimal("125.5")), ("01.0020", Decimal("42")), ("02.0010", Decimal("-3.5"))],
         boq_name="LV Rohbau",
         project_name="Neubau",
+        attachments=[X31Attachment(name="Skizze1", type="png", data=b"\x89PNG synthetic", text="Fundament")],
     )
     doc = etree.fromstring(exported.xml.encode("utf-8"))
     assert schema.validate(doc), "; ".join(f"{e.line}:{e.message}" for e in schema.error_log[:8])
