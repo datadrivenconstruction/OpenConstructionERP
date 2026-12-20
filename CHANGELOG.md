@@ -146,6 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clash review: clearing a clash's assignee or due date now sticks instead of coming back after a refresh, a due date that is not a calendar day is refused, and resolved, approved or ignored clashes are no longer marked overdue.
 - BIM: the model coverage summary now checks that the caller can open the project, and a vector reindex across every project (optionally purging it) is limited to administrators.
 - BCF issues: an over-long type, status, priority, stage or assignee, or a patch that empties the title, status or labels, is refused with a clear message instead of failing with a server error.
+- DWG takeoff: the rectangle tool now measures the area it encloses, shows it on the drawing and counts it in the totals, so a rectangle linked to a BOQ position carries a quantity.
 
 ### Removed
 
