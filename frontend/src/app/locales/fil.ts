@@ -6442,6 +6442,7 @@ const resource = {
     "howto.finance.how.4": "Gamitin ang connectors tab para i-link ang isang panlabas na finance source, at i-link ang mga linya ng invoice sa mga row ng gastos para dumapo ang mga aktwal sa tamang badyet.",
     "howto.finance.summary": "Subaybayan ang badyet ng proyekto, magtaas at magbayad ng mga invoice, at panoorin ang posisyon ng cash.",
     "howto.finance.tip.1": "Laging may dalang currency code ang mga halaga - hindi kailanman hinahalo ng platform ang mga currency, kaya suriin ang code bago ikumpara ang mga kabuuan.",
+    "howto.finance.tip.2": "E-invoice: ang aksyong e-invoice sa isang hanay ng invoice ay naglalabas ng XRechnung o ZUGFeRD 2.4 at sinusuri muna ito; maaaring isama ang GAEB X31 na sukat. Sa Germany, ang mga kumpanyang may benta na higit sa 800,000 EUR ay dapat maglabas nito mula 1 Enero 2027 - tingnan ang gabay na docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Pananalapi",
     "howto.finance.what": "Ang Finance ang kung saan sinusubaybayan ang pera sa isang proyekto: ang badyet kada linya, ang mga payable at receivable na invoice, ang mga bayad laban sa mga ito, at ang resultang cash flow. Itinatali nito ang mga invoice pabalik sa cost spine para dumapo ang mga aktwal kung saan sila dapat, at pinapayagan ng mga connector na kunin ang mga figure mula sa mga panlabas na sistema.",
     "howto.finance.when": "Gamitin ito para pamahalaan ang invoicing at pagkonsumo ng badyet kapag live na ang proyekto at gumagalaw na ang pera.",
