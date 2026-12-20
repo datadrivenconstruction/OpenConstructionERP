@@ -7488,6 +7488,7 @@ const resource = {
     "howto.finance.how.4": "Bruk kontaktfanen for å koble en ekstern finanskilde, og koble fakturalinjer til kostnadsrader slik at faktiske kostnader posteres til riktig budsjett.",
     "howto.finance.summary": "Følg prosjektbudsjettet, opprett og gjør opp fakturaer, og følg med på kontantposisjonen.",
     "howto.finance.tip.1": "Beløp bærer alltid valutakoden sin - plattformen blander aldri valutaer, så sjekk koden før du sammenligner summer.",
+    "howto.finance.tip.2": "E-fakturaer: e-fakturahandlingen på en fakturalinje utsteder XRechnung eller ZUGFeRD 2.4 og kontrollerer den først; en GAEB X31-mengdeberegning kan følge med. Tyske bedrifter med over 800 000 EUR i omsetning må utstede dem fra 1. januar 2027 - se veiledningen docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finans",
     "howto.finance.what": "Finans er der pengene på et prosjekt følges: budsjettet per linje, leverandør- og kundefakturaene, betalingene mot dem, og kontantstrømmen som følger. Det knytter fakturaer tilbake til kostnadsryggraden slik at faktiske kostnader lander der de hører hjemme, og kontakter lar deg hente inn tall fra eksterne systemer.",
     "howto.finance.when": "Bruk det for å styre fakturering og budsjettforbruk når et prosjekt er i gang og penger er i bevegelse.",
