@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A field photo sent again after a lost response is attached to the punch item once, not twice. Field photos and photos attached to a diary entry are stored without their GPS block, like every other site photo.
 - Site captures queued offline are no longer deleted when the field session has expired, the server asks to slow down, or eight sync attempts fail in poor signal; they stay queued until they reach the server or are discarded by hand. Portrait photos keep their rotation, and opening the field app offline after an upgrade no longer loads a blank page.
+- The punch list register and its pin board show every item instead of the first 50 or 100, so search and the drawing pins cover the whole register near handover.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
 - RFIs can no longer be closed or marked answered by editing the status alone, and an RFI due today is no longer shown as overdue until the next day.
