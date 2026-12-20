@@ -44,6 +44,7 @@ import { PoInvoiceDialog, type PoInvoiceDetails } from './PoInvoiceDialog';
 import { apiGet, apiPost, apiPatch, type Page } from '@/shared/lib/api';
 import { fetchAllPages } from '@/shared/lib/apiHelpers';
 import { todayLocalISO } from '@/shared/lib/dates';
+import { currencyFractionDigits } from '@/shared/lib/money';
 import { useRoleReason, usePermissionReason } from '@/shared/lib/permissionReason';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
@@ -155,6 +156,12 @@ function poRowId(poId: string): string {
  * thing two call sites can disagree about, and the total survives.
  */
 type POPage = Page<PurchaseOrder & { vendor_contact_id?: string | null }>;
+
+/** ``value`` half-up to ``digits`` decimals, the preview of the server's rounding. */
+export function roundToCurrency(value: number, digits: number): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor + Number.EPSILON * factor) / factor;
+}
 
 export async function fetchPOPage(projectId: string): Promise<POPage> {
   // Every page, not the first: the list and the insights totals cover the
@@ -915,7 +922,8 @@ function PurchaseOrdersTab({
       if (updated && (field === 'quantity' || field === 'unit_rate')) {
         const qty = parseFloat(updated.quantity || '0');
         const rate = parseFloat(updated.unit_rate || '0');
-        updated.amount = (qty * rate).toFixed(2);
+        const digits = currencyFractionDigits(prev.currency || projectCurrency);
+        updated.amount = roundToCurrency(qty * rate, digits).toFixed(digits);
       }
       return { ...prev, items };
     });
@@ -952,13 +960,14 @@ function PurchaseOrdersTab({
   // Computed totals
   const poSubtotal = poForm.items.reduce((s, li) => s + parseFloat(li.amount || '0'), 0);
   // A rate the server applies the same way: subtotal x rate, half-up to the
-  // cent. The server re-derives it, so this is a preview of its answer.
+  // currency's minor unit. The server re-derives it, so this is a preview of its answer.
+  const poDigits = currencyFractionDigits(poForm.currency || projectCurrency);
   const poRateText = poTaxRateInput.trim().replace(',', '.');
   const poRate = poRateText === '' ? null : Number(poRateText);
   const poRateInvalid = poRate !== null && (!Number.isFinite(poRate) || poRate < 0 || poRate > 100);
   const poRateApplies = poRate !== null && !poRateInvalid;
   const poTax = poRate !== null && poRateApplies
-    ? Math.round(poSubtotal * poRate + Number.EPSILON * 100) / 100
+    ? roundToCurrency((poSubtotal * poRate) / 100, poDigits)
     : parseFloat(poTaxInput || '0');
   const poTotal = poSubtotal + poTax;
   // What to show as the amount prefix in the modal - the chosen currency,
@@ -1018,11 +1027,11 @@ function PurchaseOrdersTab({
         issue_date: todayStr,
         delivery_date: data.delivery_date || undefined,
         currency_code: data.currency,
-        amount_subtotal: String(poSubtotal.toFixed(2)),
+        amount_subtotal: String(poSubtotal.toFixed(poDigits)),
         // A rate drives the tax on the server; without one the typed amount
         // is the tax, as before the rate existed.
         ...(poRate !== null ? { tax_rate_pct: poRateText } : { tax_amount: poTaxInput || '0' }),
-        amount_total: String(poTotal.toFixed(2)),
+        amount_total: String(poTotal.toFixed(poDigits)),
         payment_terms: paymentTermsToWire(data.payment_terms),
         delivery_address: data.delivery_address.trim() || undefined,
         notes: data.notes || undefined,
@@ -1126,13 +1135,13 @@ function PurchaseOrdersTab({
             requires_inspection: Boolean(li.requires_inspection),
             sort_order: idx,
           }));
-        body.amount_subtotal = String(poSubtotal.toFixed(2));
+        body.amount_subtotal = String(poSubtotal.toFixed(poDigits));
       }
       // An emptied rate is sent as '' so the server drops it.
       if (rateChanged) body.tax_rate_pct = poRateText;
       if (amountChanged) body.tax_amount = poTaxInput || '0';
       // The total is the sum of the two, so it moves whenever either does.
-      if (itemsChanged || taxChanged) body.amount_total = String(poTotal.toFixed(2));
+      if (itemsChanged || taxChanged) body.amount_total = String(poTotal.toFixed(poDigits));
       const res = await apiPatch<{ vendor_warnings?: string[] }>(`/v1/procurement/${id}`, body);
       for (const change of requirementChanges) {
         await apiPatch(`/v1/procurement/${id}/items/${change.id}/requirements/`, {
