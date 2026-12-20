@@ -313,17 +313,23 @@ def test_at_least_one_shipped_code_is_served_by_another_countrys_function() -> N
 
 
 @pytest.mark.unit
-def test_a_country_served_by_another_countrys_table_reports_a_fallback() -> None:
-    """Austria is not Germany, and a caller is entitled to know which answered.
-
-    The table's own comment calls Austrian holidays a close mirror of Germany's.
-    A close mirror is an approximation, so it is a fallback and says so.
-    """
-    prov = resolve_holidays("AT", 2026)[AXIS_JURISDICTION]
+def test_a_country_served_by_another_countrys_table_reports_a_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A code served by another country's table is a fallback and says which answered."""
+    monkeypatch.setitem(cal._HOLIDAY_FUNCS, "LI", cal._holidays_at)
+    cal._holiday_cache.clear()
+    prov = resolve_holidays("LI", 2026)[AXIS_JURISDICTION]
     assert prov.source is Source.FALLBACK
-    assert prov.requested == "AT"
-    assert prov.used == "DE"
+    assert prov.requested == "LI"
+    assert prov.used == "AT"
     assert prov.answered is False
+
+
+@pytest.mark.unit
+def test_austria_answers_with_its_own_table() -> None:
+    """Austria used to be served by Germany's table, which gave it 3 October and lost 26 October."""
+    prov = resolve_holidays("AT", 2026)[AXIS_JURISDICTION]
+    assert prov.source is Source.DECLARED
+    assert prov.used == "AT"
 
 
 @pytest.mark.unit
@@ -408,7 +414,7 @@ def test_every_country_served_by_the_shared_eid_spans_is_registered() -> None:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("country", ["AE", "QA", "KW", "BH", "OM"])
+@pytest.mark.parametrize("country", ["QA", "KW", "BH", "OM"])
 def test_a_placeholder_span_is_reported_without_downgrading_coverage(country: str) -> None:
     """The rows are present, so coverage is complete, and that is a true sentence.
 
@@ -428,7 +434,6 @@ def test_a_placeholder_span_is_reported_without_downgrading_coverage(country: st
 @pytest.mark.parametrize(
     ("country", "token"),
     [
-        ("AE", cal.SHARED_GCC_EID_SPAN),
         ("QA", cal.SHARED_GCC_EID_SPAN),
         ("KW", cal.SHARED_GCC_EID_SPAN),
         ("BH", cal.SHARED_GCC_EID_SPAN),
