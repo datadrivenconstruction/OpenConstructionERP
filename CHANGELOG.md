@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- HSE: the company-wide PPE issue and worker certification registers are now visible in full only to admins, managers and holders of the new `hse_advanced.personnel_read` permission (editors by default); other users see only their own records, and only those roles can create or edit them.
+
 - The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.
 - Exports follow your language: the closeout cover sheet and its generated reports, the design option appraisal workbook, the transmittal cover sheet and the dashboard report files are now written in English, German, Russian, French or Spanish, picked by `?locale=` or the browser language, English otherwise.
 - AI agents: an automated run that cannot start because no AI provider is configured, or because the hourly limit was reached, is recorded as skipped with the reason instead of failed. Triggers that do not fire yet are no longer shown in the agent builder.

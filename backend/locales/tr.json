@@ -3171,7 +3171,8 @@
     "diary_already_exists": "{project_id} projesinin {diary_date} tarihli günlüğü zaten var.",
     "punch_reopen_reason_required": "Bu öğenin neden yeniden açıldığını belirtin.",
     "bid_status_fixed_after_award": "Bu ihale paketinin durumu {status}; kazanan teklifin durumu artık değiştirilemez.",
-    "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez."
+    "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez.",
+    "hse_personnel_write_denied": "KKD teslimlerini ve sertifikaları yalnızca İSG personeli kaydedebilir veya değiştirebilir."
   },
   "product_specs": {
     "errors": {

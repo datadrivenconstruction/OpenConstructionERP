@@ -13,12 +13,15 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy import select
 
+from app.core.i18n import t
 from app.dependencies import (
     CurrentUserId,
+    CurrentUserPayload,
     RequirePermission,
     SessionDep,
     verify_project_access,
 )
+from app.modules.hse_advanced.permissions import sees_all_personnel_records
 from app.modules.hse_advanced.schemas import (
     AuditCreate,
     AuditFindingCreate,
@@ -104,6 +107,45 @@ async def _guard_project(
     if project_id is None:
         return
     await verify_project_access(project_id, user_id, session)
+
+
+# ── Personnel registers (PPE issues, certifications) ─────────────────────
+#
+# Both registers are company-wide personal data. Admins, managers and holders of
+# hse_advanced.personnel_read see and edit all of it; anyone else sees only the
+# records whose linked user is themselves, and edits nothing.
+
+
+def _personnel_subject(payload: dict) -> tuple[bool, uuid.UUID | None]:
+    """``(restricted, own_user_id)``; an unrestricted caller gets ``(False, None)``."""
+    if sees_all_personnel_records(payload):
+        return False, None
+    try:
+        return True, uuid.UUID(str(payload.get("sub")))
+    except (TypeError, ValueError):
+        return True, None
+
+
+def _require_personnel_manager(payload: dict) -> None:
+    if not sees_all_personnel_records(payload):
+        raise HTTPException(status_code=403, detail=t("api_errors.hse_personnel_write_denied"))
+
+
+def _ensure_visible(payload: dict, linked_user_id: uuid.UUID | None, not_found: str) -> None:
+    restricted, own = _personnel_subject(payload)
+    if restricted and (own is None or linked_user_id != own):
+        # 404 rather than 403, so the id of someone else's record says nothing.
+        raise HTTPException(status_code=404, detail=not_found)
+
+
+@router.get("/personnel-access")
+async def personnel_access(
+    payload: CurrentUserPayload,
+    _perm: None = Depends(RequirePermission("hse_advanced.read")),
+) -> dict[str, str]:
+    """Whether the caller sees the whole PPE and certification registers or only their own records."""
+    restricted, _ = _personnel_subject(payload)
+    return {"scope": "own" if restricted else "all"}
 
 
 # ── Investigations ─────────────────────────────────────────────────────────
@@ -685,9 +727,16 @@ async def list_ppe(
     limit: int = Query(default=50, ge=1, le=100),
     recipient_user_id: uuid.UUID | None = Query(default=None),
     status_filter: str | None = Query(default=None, alias="status"),
+    *,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.read")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> list[PPEIssueResponse]:
+    restricted, own = _personnel_subject(payload)
+    if restricted:
+        if own is None or (recipient_user_id is not None and recipient_user_id != own):
+            return []
+        recipient_user_id = own
     rows, _ = await service.ppe_repo.list_issues(
         offset=offset,
         limit=limit,
@@ -700,9 +749,11 @@ async def list_ppe(
 @router.post("/ppe-issues/", response_model=PPEIssueResponse, status_code=201)
 async def issue_ppe(
     data: PPEIssueCreate,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.issue_ppe")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> PPEIssueResponse:
+    _require_personnel_manager(payload)
     obj = await service.issue_ppe(data)
     return PPEIssueResponse.model_validate(obj)
 
@@ -710,10 +761,12 @@ async def issue_ppe(
 @router.get("/ppe-issues/{item_id}", response_model=PPEIssueResponse)
 async def get_ppe(
     item_id: uuid.UUID,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.read")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> PPEIssueResponse:
     obj = await service.get_ppe_issue(item_id)
+    _ensure_visible(payload, obj.recipient_user_id, "PPE issue not found")
     return PPEIssueResponse.model_validate(obj)
 
 
@@ -721,9 +774,11 @@ async def get_ppe(
 async def update_ppe(
     item_id: uuid.UUID,
     data: PPEIssueUpdate,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.update")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> PPEIssueResponse:
+    _require_personnel_manager(payload)
     obj = await service.update_ppe_issue(item_id, data)
     return PPEIssueResponse.model_validate(obj)
 
@@ -731,9 +786,11 @@ async def update_ppe(
 @router.delete("/ppe-issues/{item_id}", status_code=204)
 async def delete_ppe(
     item_id: uuid.UUID,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.delete")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> None:
+    _require_personnel_manager(payload)
     await service.get_ppe_issue(item_id)
     await service.ppe_repo.delete(item_id)
 
@@ -741,9 +798,11 @@ async def delete_ppe(
 @router.post("/ppe-issues/{item_id}/return", response_model=PPEIssueResponse)
 async def return_ppe(
     item_id: uuid.UUID,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.update")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> PPEIssueResponse:
+    _require_personnel_manager(payload)
     obj = await service.return_ppe(item_id)
     return PPEIssueResponse.model_validate(obj)
 
@@ -1011,9 +1070,16 @@ async def list_certifications(
     limit: int = Query(default=50, ge=1, le=100),
     owner_user_id: uuid.UUID | None = Query(default=None),
     status_filter: str | None = Query(default=None, alias="status"),
+    *,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.read")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> list[CertificationResponse]:
+    restricted, own = _personnel_subject(payload)
+    if restricted:
+        if own is None or (owner_user_id is not None and owner_user_id != own):
+            return []
+        owner_user_id = own
     rows, _ = await service.cert_repo.list_certs(
         offset=offset,
         limit=limit,
@@ -1026,9 +1092,11 @@ async def list_certifications(
 @router.post("/certifications/", response_model=CertificationResponse, status_code=201)
 async def create_certification(
     data: CertificationCreate,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.create")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> CertificationResponse:
+    _require_personnel_manager(payload)
     obj = await service.create_certification(data)
     return CertificationResponse.model_validate(obj)
 
@@ -1036,20 +1104,27 @@ async def create_certification(
 @router.get("/certifications/expiring", response_model=list[CertificationResponse])
 async def list_expiring_certifications(
     days: int = Query(default=30, ge=1, le=365),
+    *,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.read")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> list[CertificationResponse]:
     rows = await service.expiring_certifications(days=days)
+    restricted, own = _personnel_subject(payload)
+    if restricted:
+        rows = [r for r in rows if own is not None and r.owner_user_id == own]
     return [CertificationResponse.model_validate(r) for r in rows]
 
 
 @router.get("/certifications/{item_id}", response_model=CertificationResponse)
 async def get_certification(
     item_id: uuid.UUID,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.read")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> CertificationResponse:
     obj = await service.get_certification(item_id)
+    _ensure_visible(payload, obj.owner_user_id, "Certification not found")
     return CertificationResponse.model_validate(obj)
 
 
@@ -1057,9 +1132,11 @@ async def get_certification(
 async def update_certification(
     item_id: uuid.UUID,
     data: CertificationUpdate,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.update")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> CertificationResponse:
+    _require_personnel_manager(payload)
     obj = await service.update_certification(item_id, data)
     return CertificationResponse.model_validate(obj)
 
@@ -1067,9 +1144,11 @@ async def update_certification(
 @router.delete("/certifications/{item_id}", status_code=204)
 async def delete_certification(
     item_id: uuid.UUID,
+    payload: CurrentUserPayload,
     _perm: None = Depends(RequirePermission("hse_advanced.delete")),
     service: HSEAdvancedService = Depends(_get_service),
 ) -> None:
+    _require_personnel_manager(payload)
     await service.get_certification(item_id)
     await service.cert_repo.delete(item_id)
 

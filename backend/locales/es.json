@@ -3191,7 +3191,8 @@
     "diary_already_exists": "El diario de obra del proyecto {project_id} del {diary_date} ya existe.",
     "punch_reopen_reason_required": "Indique por qué se reabre este elemento.",
     "bid_status_fixed_after_award": "Este paquete de licitación está en estado {status}; el estado de la oferta ganadora ya no puede cambiarse.",
-    "bid_has_no_price": "Esta oferta no incluye ningún precio y no puede adjudicarse."
+    "bid_has_no_price": "Esta oferta no incluye ningún precio y no puede adjudicarse.",
+    "hse_personnel_write_denied": "Solo el personal de SST puede registrar o modificar entregas de EPI y certificaciones."
   },
   "product_specs": {
     "errors": {
