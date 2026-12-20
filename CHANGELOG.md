@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The schedule grid reads who is booked on its activities in one request per 500 bookings instead of one request per activity, so large programmes open without hundreds of parallel calls.
 - The purchase order form now takes keyboard focus when it opens, keeps Tab inside it, and gives focus back to the button that opened it when closed with Escape.
 - Form fields in the wide create and edit dialogs (tendering, procurement and many other modules) are now announced by their label to screen readers, and their error or hint text is read with them.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
