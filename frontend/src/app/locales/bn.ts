@@ -52307,6 +52307,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "খোলা সেন্সর",
     "dashboard.sensor_alerts.open_alerts": "খোলা সতর্কতা",
     "dashboard.sensor_alerts.subtitle": "সাইটে সীমা, প্রাপ্যতা ও কংক্রিটের শক্তি",
+    "dashboard.service_online": "অনলাইন",
+    "dashboard.service_offline": "অফলাইন",
     "cases.regional_pack_for_market": "আঞ্চলিক প্যাক: {{names}}",
     "onboarding.ready_pack_other_markets": "অথবা একটি মার্কেট প্রিসেট থেকে শুরু করুন",
     "onboarding.ready_pack_set_up_here": "এটি আমার জন্য সেট আপ করুন",

@@ -52077,6 +52077,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Åpne sensorer",
     "dashboard.sensor_alerts.open_alerts": "Åpne alarmer",
     "dashboard.sensor_alerts.subtitle": "Grenser, oppetid og betongfasthet på byggeplassen",
+    "dashboard.service_online": "Tilkoblet",
+    "dashboard.service_offline": "Frakoblet",
     "cases.regional_pack_for_market": "Regionpakke: {{names}}",
     "onboarding.ready_pack_other_markets": "Eller start fra en markedsmal",
     "onboarding.ready_pack_set_up_here": "Sett dette opp for meg",

@@ -47466,6 +47466,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Open sensors",
     "dashboard.sensor_alerts.open_alerts": "Open alerts",
     "dashboard.sensor_alerts.subtitle": "Limits, uptime and concrete strength on site",
+    "dashboard.service_online": "Online",
+    "dashboard.service_offline": "Offline",
     "cases.regional_pack_for_market": "Regional pack: {{names}}",
     "modules.pack_chip_none": "No regional pack",
     "modules.pack_chip_none_hint": "No regional pack is applied. A pack sets the currency, tax template and validation standards for this workspace.",

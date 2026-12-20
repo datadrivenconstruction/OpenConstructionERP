@@ -52044,6 +52044,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "کھلے سینسر",
     "dashboard.sensor_alerts.open_alerts": "کھلے الرٹس",
     "dashboard.sensor_alerts.subtitle": "سائٹ پر حدیں، دستیابی اور کنکریٹ کی مضبوطی",
+    "dashboard.service_online": "آن لائن",
+    "dashboard.service_offline": "آف لائن",
     "cases.regional_pack_for_market": "علاقائی پیکج: {{names}}",
     "onboarding.ready_pack_other_markets": "یا مارکیٹ پری سیٹ سے شروع کریں",
     "onboarding.ready_pack_set_up_here": "یہ میرے لیے سیٹ اپ کریں",

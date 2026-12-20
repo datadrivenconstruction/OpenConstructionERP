@@ -54593,6 +54593,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Capteurs ouverts",
     "dashboard.sensor_alerts.open_alerts": "Alertes ouvertes",
     "dashboard.sensor_alerts.subtitle": "Seuils, disponibilité et résistance du béton sur le chantier",
+    "dashboard.service_online": "En ligne",
+    "dashboard.service_offline": "Hors ligne",
     "cases.regional_pack_for_market": "Pack régional : {{names}}",
     "onboarding.ready_pack_other_markets": "Ou partir d'un préréglage de marché",
     "onboarding.ready_pack_set_up_here": "Configurer cela pour moi",

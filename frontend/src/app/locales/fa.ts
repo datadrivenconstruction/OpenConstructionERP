@@ -51909,6 +51909,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "حسگرهای باز",
     "dashboard.sensor_alerts.open_alerts": "هشدارهای باز",
     "dashboard.sensor_alerts.subtitle": "حدها، دسترس‌پذیری و مقاومت بتن در کارگاه",
+    "dashboard.service_online": "آنلاین",
+    "dashboard.service_offline": "آفلاین",
     "cases.regional_pack_for_market": "بسته منطقه‌ای: {{names}}",
     "onboarding.ready_pack_other_markets": "یا از یک پیش‌تنظیم بازار شروع کنید",
     "onboarding.ready_pack_set_up_here": "این را برایم تنظیم کن",

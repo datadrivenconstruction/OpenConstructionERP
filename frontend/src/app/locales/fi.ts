@@ -51902,6 +51902,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Avoimet anturit",
     "dashboard.sensor_alerts.open_alerts": "Avoimet hälytykset",
     "dashboard.sensor_alerts.subtitle": "Rajat, toimintavarmuus ja betonin lujuus työmaalla",
+    "dashboard.service_online": "Verkossa",
+    "dashboard.service_offline": "Ei verkossa",
     "cases.regional_pack_for_market": "Alueellinen paketti: {{names}}",
     "onboarding.ready_pack_other_markets": "Tai aloita markkinamallista",
     "onboarding.ready_pack_set_up_here": "Määritä tämä puolestani",

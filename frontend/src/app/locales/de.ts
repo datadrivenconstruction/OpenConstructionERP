@@ -54532,6 +54532,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Offene Sensoren",
     "dashboard.sensor_alerts.open_alerts": "Offene Alarme",
     "dashboard.sensor_alerts.subtitle": "Grenzwerte, Verfügbarkeit und Betonfestigkeit auf der Baustelle",
+    "dashboard.service_online": "Online",
+    "dashboard.service_offline": "Offline",
     "cases.regional_pack_for_market": "Regionales Paket: {{names}}",
     "onboarding.ready_pack_other_markets": "Oder mit einer Marktvorlage starten",
     "onboarding.ready_pack_set_up_here": "Das für mich einrichten",

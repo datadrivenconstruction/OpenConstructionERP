@@ -51943,6 +51943,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Ашық датчиктер",
     "dashboard.sensor_alerts.open_alerts": "Ашық ескертулер",
     "dashboard.sensor_alerts.subtitle": "Алаңдағы шектер, қолжетімділік және бетон беріктігі",
+    "dashboard.service_online": "Желіде",
+    "dashboard.service_offline": "Желіден тыс",
     "cases.regional_pack_for_market": "Аймақтық пакет: {{names}}",
     "onboarding.ready_pack_other_markets": "Немесе дайын нарық үлгісінен бастаңыз",
     "onboarding.ready_pack_set_up_here": "Мұны мен үшін баптап беріңіз",

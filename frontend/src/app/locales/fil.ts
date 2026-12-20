@@ -51865,6 +51865,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Mga bukas na sensor",
     "dashboard.sensor_alerts.open_alerts": "Mga bukas na alerto",
     "dashboard.sensor_alerts.subtitle": "Mga limitasyon, uptime at lakas ng kongkreto sa site",
+    "dashboard.service_online": "Online",
+    "dashboard.service_offline": "Offline",
     "cases.regional_pack_for_market": "Regional pack: {{names}}",
     "onboarding.ready_pack_other_markets": "O magsimula mula sa isang market preset",
     "onboarding.ready_pack_set_up_here": "Isaayos ito para sa akin",

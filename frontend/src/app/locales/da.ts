@@ -52077,6 +52077,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Åbne sensorer",
     "dashboard.sensor_alerts.open_alerts": "Åbne alarmer",
     "dashboard.sensor_alerts.subtitle": "Grænser, oppetid og betonstyrke på pladsen",
+    "dashboard.service_online": "Online",
+    "dashboard.service_offline": "Offline",
     "cases.regional_pack_for_market": "Regional pakke: {{names}}",
     "onboarding.ready_pack_other_markets": "Eller start fra en markedsskabelon",
     "onboarding.ready_pack_set_up_here": "Sæt dette op for mig",

@@ -52075,6 +52075,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Отворени сензори",
     "dashboard.sensor_alerts.open_alerts": "Отворени сигнали",
     "dashboard.sensor_alerts.subtitle": "Граници, достъпност и якост на бетона на обекта",
+    "dashboard.service_online": "На линия",
+    "dashboard.service_offline": "Извън линия",
     "cases.regional_pack_for_market": "Регионален пакет: {{names}}",
     "onboarding.ready_pack_other_markets": "Или започнете от готов пазарен шаблон",
     "onboarding.ready_pack_set_up_here": "Настрой това вместо мен",

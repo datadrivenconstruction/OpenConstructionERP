@@ -52099,6 +52099,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Ачык сенсорлор",
     "dashboard.sensor_alerts.open_alerts": "Ачык эскертүүлөр",
     "dashboard.sensor_alerts.subtitle": "Объекттеги чектер, жеткиликтүүлүк жана бетондун бышыктыгы",
+    "dashboard.service_online": "Тармакта",
+    "dashboard.service_offline": "Тармактан тышкары",
     "cases.regional_pack_for_market": "Аймактык пакет: {{names}}",
     "onboarding.ready_pack_other_markets": "Же даяр рынок үлгүсүнөн баштаңыз",
     "onboarding.ready_pack_set_up_here": "Муну мен үчүн жөндөп бериңиз",

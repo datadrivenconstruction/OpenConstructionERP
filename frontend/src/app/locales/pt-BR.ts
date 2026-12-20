@@ -49936,6 +49936,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Sensores em aberto",
     "dashboard.sensor_alerts.open_alerts": "Alertas em aberto",
     "dashboard.sensor_alerts.subtitle": "Limites, disponibilidade e resistência do concreto no canteiro",
+    "dashboard.service_online": "Online",
+    "dashboard.service_offline": "Offline",
     "cases.regional_pack_for_market": "Pacote regional: {{names}}",
     "cases.regional_pack_none_for_market": "Não há nenhum pacote regional para {{market}} instalado aqui",
     "onboarding.ready_pack_other_markets": "Ou comece a partir de um modelo de mercado",

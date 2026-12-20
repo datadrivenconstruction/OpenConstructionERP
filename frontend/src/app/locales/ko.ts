@@ -52333,6 +52333,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "미처리 센서",
     "dashboard.sensor_alerts.open_alerts": "미처리 경보",
     "dashboard.sensor_alerts.subtitle": "현장의 한계값, 가동 상태, 콘크리트 강도",
+    "dashboard.service_online": "온라인",
+    "dashboard.service_offline": "오프라인",
     "cases.regional_pack_for_market": "지역 팩: {{names}}",
     "onboarding.ready_pack_other_markets": "또는 시장 프리셋으로 시작하기",
     "onboarding.ready_pack_set_up_here": "대신 설정해 주세요",

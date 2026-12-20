@@ -54066,6 +54066,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Ochiq datchiklar",
     "dashboard.sensor_alerts.open_alerts": "Ochiq ogohlantirishlar",
     "dashboard.sensor_alerts.subtitle": "Obyektdagi chegaralar, mavjudlik va beton mustahkamligi",
+    "dashboard.service_online": "Onlayn",
+    "dashboard.service_offline": "Oflayn",
     "cases.regional_pack_for_market": "Mintaqaviy paket: {{names}}",
     "onboarding.ready_pack_other_markets": "Yoki tayyor bozor namunasidan boshlang",
     "onboarding.ready_pack_set_up_here": "Buni men uchun sozlab bering",

@@ -52001,6 +52001,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Avatud andurid",
     "dashboard.sensor_alerts.open_alerts": "Avatud hoiatused",
     "dashboard.sensor_alerts.subtitle": "Piirid, käideldavus ja betooni tugevus ehitusplatsil",
+    "dashboard.service_online": "Võrgus",
+    "dashboard.service_offline": "Võrguühenduseta",
     "cases.regional_pack_for_market": "Regionaalpakett: {{names}}",
     "onboarding.ready_pack_other_markets": "Või alustage turu eelseadistusest",
     "onboarding.ready_pack_set_up_here": "Seadista see minu eest",

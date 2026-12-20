@@ -53516,6 +53516,8 @@ const resource = {
     "dashboard.sensor_alerts.open": "Otwarte czujniki",
     "dashboard.sensor_alerts.open_alerts": "Otwarte alarmy",
     "dashboard.sensor_alerts.subtitle": "Limity, dostępność i wytrzymałość betonu na budowie",
+    "dashboard.service_online": "Online",
+    "dashboard.service_offline": "Offline",
     "cases.regional_pack_for_market": "Pakiet regionalny: {{names}}",
     "onboarding.ready_pack_other_markets": "Albo zacznij od gotowego zestawu dla rynku",
     "onboarding.ready_pack_set_up_here": "Skonfiguruj to za mnie",
