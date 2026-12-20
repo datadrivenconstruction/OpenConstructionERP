@@ -34,6 +34,7 @@ import { useToastStore } from '@/stores/useToastStore';
 import { copyToClipboard } from '@/shared/lib/browser';
 import { aiAgentsApi, type ApplyProposalsResult } from '../api';
 import { fmtFixed } from '@/shared/lib/formatters';
+import { getErrorMessage } from '@/shared/lib/api';
 
 // ── Legacy client-side proposal parser ────────────────────────────────────────
 // Kept as an exported pure helper: the live panel now reads proposals from the
@@ -164,10 +165,11 @@ export function ApplyActionButton({ runId }: ApplyActionButtonProps): JSX.Elemen
         });
       }
     },
-    onError: () => {
+    onError: (err: unknown) => {
       addToast({
         type: 'error',
         title: t('agents.apply.apply_error', { defaultValue: 'Could not apply the positions' }),
+        message: getErrorMessage(err),
       });
     },
   });
@@ -311,7 +313,8 @@ export function ApplyActionButton({ runId }: ApplyActionButtonProps): JSX.Elemen
               </select>
               <button
                 type="button"
-                disabled={!effectiveBoqId || applyMutation.isPending}
+                // A second apply into the same BOQ would duplicate every line (the server refuses it too).
+                disabled={!effectiveBoqId || applyMutation.isPending || result?.boq_id === effectiveBoqId}
                 onClick={() => effectiveBoqId && applyMutation.mutate(effectiveBoqId)}
                 className={clsx(
                   'inline-flex items-center gap-1.5 rounded-lg bg-oe-blue px-3 py-1.5 text-xs font-semibold text-content-inverse transition-all',

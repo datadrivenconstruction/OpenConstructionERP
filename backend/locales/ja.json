@@ -3237,7 +3237,9 @@
     "permit_self_approval": "作業許可は申請者本人が承認することはできません。",
     "permit_jsa_other_project": "リンクされた作業安全分析は別のプロジェクトに属しています。",
     "gaeb_file_type_unsupported": "サポートされていないファイル形式です。GAEB XML ファイルをアップロードしてください (.x81, .x83, .x84, .x86, .xml)。",
-    "upload_empty": "アップロードされたファイルは空です。"
+    "upload_empty": "アップロードされたファイルは空です。",
+    "ai_agents_project_halted": "このプロジェクトではすべてのエージェントが停止されています。実行を開始できません。",
+    "ai_agents_run_already_applied": "これらの提案はすでにこの数量明細書に適用されています。再度適用するとすべての行が重複します。"
   },
   "product_specs": {
     "errors": {

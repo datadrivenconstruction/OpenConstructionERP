@@ -65,6 +65,10 @@ class ToolPermissionError(Exception):
         super().__init__(f"Missing permission '{permission}' for tool '{tool_name}'")
 
 
+class ProposalsAlreadyAppliedError(Exception):
+    """The run's proposals already landed in the target BOQ; a second apply would duplicate every line."""
+
+
 # Conservative caps for user-authored agents. They are prompt-only (no tools),
 # so a single LLM turn is the normal path; the small loop cap is just a guard.
 CUSTOM_AGENT_MAX_ITERATIONS = 3
@@ -633,6 +637,19 @@ class AgentService:
         run = await self.run_repo.create(run)
         run_id = run.id
 
+        from app.modules.ai_agents.catalogue_service import project_agents_halted
+
+        if await project_agents_halted(self.session, project_id):
+            await self.run_repo.update_fields(
+                run_id,
+                status="failed" if trigger_source == "manual" else "skipped",
+                failure_reason="halted",
+                finished_at=_iso_now(),
+            )
+            refreshed = await self.run_repo.get_by_id(run_id)
+            assert refreshed is not None  # noqa: S101
+            return refreshed
+
         # Resolve LLM bridge (caller may inject one for tests).
         bridge = llm
         if bridge is None:
@@ -924,7 +941,9 @@ class AgentService:
         from app.modules.ai_agents.proposals import (
             apply_proposals_to_boq,
             extract_proposals,
+            run_already_applied,
         )
+        from app.modules.ai_agents.trust import clamp_confidence
         from app.modules.boq.service import BOQService
 
         run = await self.run_repo.get_by_id(run_id)
@@ -948,8 +967,11 @@ class AgentService:
         if not proposals:
             msg = "This run produced no BOQ position proposals to apply."
             raise ValueError(msg)
+        if await run_already_applied(self.session, boq_id, run_id):
+            raise ProposalsAlreadyAppliedError(str(run_id))
 
         project_currency = (await boq_service._resolve_project_currency(boq_id)) or ""  # noqa: SLF001
+        trust = run.trust if isinstance(run.trust, dict) else {}
 
         outcome = await apply_proposals_to_boq(
             session=self.session,
@@ -957,6 +979,7 @@ class AgentService:
             boq_id=boq_id,
             run_id=run_id,
             project_currency=project_currency,
+            confidence=clamp_confidence(trust.get("confidence")),
         )
         return {
             "run_id": str(run_id),

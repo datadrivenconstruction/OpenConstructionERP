@@ -3241,7 +3241,9 @@
     "permit_self_approval": "Az engedélyt nem hagyhatja jóvá az, aki kérelmezte.",
     "permit_jsa_other_project": "A kapcsolt munkabiztonsági elemzés egy másik projekthez tartozik.",
     "gaeb_file_type_unsupported": "Nem támogatott fájltípus. Töltsön fel egy GAEB XML-fájlt (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "A feltöltött fájl üres."
+    "upload_empty": "A feltöltött fájl üres.",
+    "ai_agents_project_halted": "Ebben a projektben minden ügynök le van állítva. Nem indítható futás.",
+    "ai_agents_run_already_applied": "Ezeket a javaslatokat már alkalmazták erre a költségvetésre. Újbóli alkalmazásuk minden tételt megkettőzne."
   },
   "product_specs": {
     "errors": {

@@ -3242,7 +3242,9 @@
     "permit_self_approval": "En tillatelse kan ikke godkjennes av den som har søkt om den.",
     "permit_jsa_other_project": "Den koblede sikker jobb-analysen hører til et annet prosjekt.",
     "gaeb_file_type_unsupported": "Filtypen støttes ikke. Last opp en GAEB XML-fil (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "Den opplastede filen er tom."
+    "upload_empty": "Den opplastede filen er tom.",
+    "ai_agents_project_halted": "Alle agenter er stoppet i dette prosjektet. Ingen kjøring kan starte.",
+    "ai_agents_run_already_applied": "Disse forslagene er allerede brukt på denne mengdebeskrivelsen. Å bruke dem igjen ville duplisert hver linje."
   },
   "product_specs": {
     "errors": {

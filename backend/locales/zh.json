@@ -3236,7 +3236,9 @@
     "permit_self_approval": "作业许可不能由申请人本人批准。",
     "permit_jsa_other_project": "关联的作业安全分析属于其他项目。",
     "gaeb_file_type_unsupported": "不支持的文件类型。请上传 GAEB XML 文件 (.x81, .x83, .x84, .x86, .xml)。",
-    "upload_empty": "上传的文件为空。"
+    "upload_empty": "上传的文件为空。",
+    "ai_agents_project_halted": "此项目中的所有智能体均已停止，无法开始运行。",
+    "ai_agents_run_already_applied": "这些建议已应用到此工程量清单。再次应用会使每一行重复。"
   },
   "product_specs": {
     "errors": {

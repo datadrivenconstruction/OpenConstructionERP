@@ -3223,7 +3223,9 @@
     "permit_self_approval": "Un permiso no puede ser aprobado por la persona que lo solicitó.",
     "permit_jsa_other_project": "El análisis de seguridad del trabajo vinculado pertenece a otro proyecto.",
     "gaeb_file_type_unsupported": "Tipo de archivo no admitido. Suba un archivo GAEB XML (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "El archivo subido está vacío."
+    "upload_empty": "El archivo subido está vacío.",
+    "ai_agents_project_halted": "Todos los agentes están detenidos en este proyecto. No se puede iniciar ninguna ejecución.",
+    "ai_agents_run_already_applied": "Estas propuestas ya se aplicaron a este presupuesto. Aplicarlas de nuevo duplicaría cada partida."
   },
   "product_specs": {
     "errors": {

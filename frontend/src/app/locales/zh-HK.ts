@@ -27598,6 +27598,7 @@ const resource = {
     "agents.failure.unknown_tool": "代理嘗試使用不可用的工具。",
     "agents.failure.wall_timeout": "代理在完成前用盡時間。",
     "agents.failure.rate_limited": "已略過：此智能體已達到事件觸發執行的每小時上限。",
+    "agents.failure.halted": "未運行：此項目中的所有智能體均已停止。",
     "agents.no_llm_body": "在設定 → AI 中添加 API 密鑰（Anthropic、OpenAI、Gemini、OpenRouter 等）以運行代理。沒有配置的運行立即失敗。",
     "agents.no_llm_title": "AI 提供商未配置",
     "agents.no_runs_body": "選擇一個代理並運行它 - 您的運行將顯示在這裏。",

@@ -3244,7 +3244,9 @@
     "permit_self_approval": "לא ניתן לאשר היתר על ידי מי שביקש אותו.",
     "permit_jsa_other_project": "ניתוח בטיחות העבודה המקושר שייך לפרויקט אחר.",
     "gaeb_file_type_unsupported": "סוג הקובץ אינו נתמך. העלו קובץ GAEB XML (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "הקובץ שהועלה ריק."
+    "upload_empty": "הקובץ שהועלה ריק.",
+    "ai_agents_project_halted": "כל הסוכנים עצורים בפרויקט זה. לא ניתן להתחיל הרצה.",
+    "ai_agents_run_already_applied": "ההצעות האלה כבר הוחלו על כתב הכמויות הזה. החלה חוזרת תשכפל כל שורה."
   },
   "product_specs": {
     "errors": {

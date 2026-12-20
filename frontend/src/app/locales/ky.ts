@@ -26223,6 +26223,7 @@ const resource = {
     "agents.failure.unknown_tool": "Агент жеткиликтүү эмес куралды колдонууга аракет кылды.",
     "agents.failure.unknown": "Агент иштөөсү ишке ашкан жок.",
     "agents.failure.rate_limited": "Өткөрүлдү: агент окуядан иштетүүлөрдүн сааттык чегине жетти.",
+    "agents.failure.halted": "Иштетилген жок: бул долбоордо бардык агенттер токтотулган.",
     "agents.copy_answer": "Жоопты көчүрүү",
     "agents.schedule.summary_daily": "Күн сайын {{time}} UTCде иштейт",
     "agents.schedule.summary_weekly": "Ар {{day}} күнү {{time}} UTCде иштейт",

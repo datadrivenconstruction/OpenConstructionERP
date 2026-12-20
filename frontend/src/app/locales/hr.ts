@@ -27455,6 +27455,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agent je pokušao koristiti alat koji nije dostupan.",
     "agents.failure.wall_timeout": "Agent je ostao bez vremena prije završetka.",
     "agents.failure.rate_limited": "Preskočeno: agent je dosegnuo satno ograničenje pokretanja iz događaja.",
+    "agents.failure.halted": "Nije pokrenuto: svi su agenti zaustavljeni na ovom projektu.",
     "agents.no_llm_body": "Dodajte API ključ (Anthropic, OpenAI, Gemini, OpenRouter, …) u Postavke → AI za pokretanje agenata. Pokretanja započeta bez njega odmah neuspješno.",
     "agents.no_llm_title": "Pružatelj AI-ja nije konfiguriran",
     "agents.no_runs_body": "Odaberite agenta i pokrenite ga - vaša pokretanja će se pojaviti ovdje.",

@@ -3242,7 +3242,9 @@
     "permit_self_approval": "작업 허가는 신청한 사람이 승인할 수 없습니다.",
     "permit_jsa_other_project": "연결된 작업 안전 분석이 다른 프로젝트에 속해 있습니다.",
     "gaeb_file_type_unsupported": "지원되지 않는 파일 형식입니다. GAEB XML 파일을 업로드하세요 (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "업로드한 파일이 비어 있습니다."
+    "upload_empty": "업로드한 파일이 비어 있습니다.",
+    "ai_agents_project_halted": "이 프로젝트에서 모든 에이전트가 중지되었습니다. 실행을 시작할 수 없습니다.",
+    "ai_agents_run_already_applied": "이 제안은 이미 이 내역서에 적용되었습니다. 다시 적용하면 모든 행이 중복됩니다."
   },
   "product_specs": {
     "errors": {

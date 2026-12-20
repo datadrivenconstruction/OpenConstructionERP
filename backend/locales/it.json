@@ -3213,7 +3213,9 @@
     "permit_self_approval": "Un permesso non può essere approvato dalla persona che lo ha richiesto.",
     "permit_jsa_other_project": "L'analisi di sicurezza del lavoro collegata appartiene a un altro progetto.",
     "gaeb_file_type_unsupported": "Tipo di file non supportato. Carica un file GAEB XML (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "Il file caricato è vuoto."
+    "upload_empty": "Il file caricato è vuoto.",
+    "ai_agents_project_halted": "Tutti gli agenti sono fermati su questo progetto. Nessuna esecuzione può partire.",
+    "ai_agents_run_already_applied": "Queste proposte sono già state applicate a questo computo. Applicarle di nuovo duplicherebbe ogni voce."
   },
   "product_specs": {
     "errors": {

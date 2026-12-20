@@ -3246,7 +3246,9 @@
     "permit_self_approval": "Povolení nemůže schválit osoba, která o ně požádala.",
     "permit_jsa_other_project": "Propojená analýza bezpečnosti práce patří k jinému projektu.",
     "gaeb_file_type_unsupported": "Nepodporovaný typ souboru. Nahrajte soubor GAEB XML (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "Nahraný soubor je prázdný."
+    "upload_empty": "Nahraný soubor je prázdný.",
+    "ai_agents_project_halted": "Všichni agenti jsou v tomto projektu zastaveni. Žádné spuštění nelze zahájit.",
+    "ai_agents_run_already_applied": "Tyto návrhy již byly použity v tomto rozpočtu. Opětovné použití by zdvojilo každou položku."
   },
   "product_specs": {
     "errors": {

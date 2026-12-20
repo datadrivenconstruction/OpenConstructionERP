@@ -3218,7 +3218,9 @@
     "permit_self_approval": "Un permis ne peut pas être approuvé par la personne qui l'a demandé.",
     "permit_jsa_other_project": "L'analyse de sécurité des tâches liée appartient à un autre projet.",
     "gaeb_file_type_unsupported": "Type de fichier non pris en charge. Importez un fichier GAEB XML (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "Le fichier importé est vide."
+    "upload_empty": "Le fichier importé est vide.",
+    "ai_agents_project_halted": "Tous les agents sont arrêtés sur ce projet. Aucune exécution ne peut démarrer.",
+    "ai_agents_run_already_applied": "Ces propositions ont déjà été appliquées à ce DQE. Les appliquer à nouveau dupliquerait chaque ligne."
   },
   "product_specs": {
     "errors": {

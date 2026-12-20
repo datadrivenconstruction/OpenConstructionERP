@@ -3218,7 +3218,9 @@
     "permit_self_approval": "Eine Genehmigung kann nicht von der Person freigegeben werden, die sie beantragt hat.",
     "permit_jsa_other_project": "Die verknüpfte Gefährdungsbeurteilung gehört zu einem anderen Projekt.",
     "gaeb_file_type_unsupported": "Dateityp nicht unterstützt. Laden Sie eine GAEB-XML-Datei hoch (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "Die hochgeladene Datei ist leer."
+    "upload_empty": "Die hochgeladene Datei ist leer.",
+    "ai_agents_project_halted": "Alle Agenten sind in diesem Projekt gestoppt. Es kann kein Lauf starten.",
+    "ai_agents_run_already_applied": "Diese Vorschläge wurden bereits in dieses LV übernommen. Eine erneute Übernahme würde jede Position verdoppeln."
   },
   "product_specs": {
     "errors": {

@@ -27791,6 +27791,7 @@ const resource = {
     "agents.failure.unknown_tool": "Der Agent versuchte, ein Tool zu verwenden, das nicht verfügbar ist.",
     "agents.failure.wall_timeout": "Agent hat die Zeit aufgebraucht, bevor er fertig wurde.",
     "agents.failure.rate_limited": "Übersprungen: Der Agent hat sein Stundenlimit für ereignisgesteuerte Läufe erreicht.",
+    "agents.failure.halted": "Nicht ausgeführt: Alle Agenten sind in diesem Projekt gestoppt.",
     "agents.no_llm_body": "Fügen Sie einen API-Schlüssel (Anthropic, OpenAI, Gemini, OpenRouter, ...) in Einstellungen → KI ein, um Agenten auszuführen. Läufe, die ohne einen begonnen werden, schlagen sofort fehl.",
     "agents.no_llm_title": "KI-Anbieter nicht konfiguriert",
     "agents.no_runs_body": "Wählen Sie einen Agenten und führen Sie ihn aus - Ihre Läufe werden hier angezeigt.",

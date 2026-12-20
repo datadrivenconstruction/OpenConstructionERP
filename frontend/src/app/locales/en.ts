@@ -25672,6 +25672,7 @@ const resource = {
     "agents.failure.unknown_tool": "The agent tried to use a tool that is not available.",
     "agents.failure.unknown": "The agent run failed.",
     "agents.failure.rate_limited": "Skipped: this agent reached its hourly limit for event-triggered runs.",
+    "agents.failure.halted": "Not run: all agents are stopped on this project.",
     "agents.copy_answer": "Copy answer",
     "agents.schedule.summary_daily": "Runs every day at {{time}} UTC",
     "agents.schedule.summary_weekly": "Runs every {{day}} at {{time}} UTC",

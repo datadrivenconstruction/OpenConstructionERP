@@ -27649,6 +27649,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agent mavjud boʻlmagan vositadan foydalanishga urindi.",
     "agents.failure.wall_timeout": "Agent yakunlamasdan vaqti tugadi.",
     "agents.failure.rate_limited": "Oʻtkazib yuborildi: agent hodisalar orqali ishga tushirishlarning soatlik limitiga yetdi.",
+    "agents.failure.halted": "Ishga tushirilmadi: ushbu loyihada barcha agentlar to‘xtatilgan.",
     "agents.no_llm_body": "Agentlarni ishga tushirish uchun Sozlamalar → AI da API kaliti (Anthropic, OpenAI, Gemini, OpenRouter va h.k.) qoʻshing. Kalitsiz boshlangan ishga tushirishlar darhol muvaffaqiyatsiz tugaydi.",
     "agents.no_llm_title": "AI taʼminlovchisi sozlanmagan",
     "agents.no_runs_body": "Agentni tanlang va ishga tushiring - ishga tushirishlaringiz shu yerda paydo boʻladi.",

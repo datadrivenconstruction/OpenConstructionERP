@@ -3216,7 +3216,9 @@
     "permit_self_approval": "Een vergunning kan niet worden goedgekeurd door degene die haar heeft aangevraagd.",
     "permit_jsa_other_project": "De gekoppelde taakrisicoanalyse hoort bij een ander project.",
     "gaeb_file_type_unsupported": "Bestandstype wordt niet ondersteund. Upload een GAEB XML-bestand (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "Het geüploade bestand is leeg."
+    "upload_empty": "Het geüploade bestand is leeg.",
+    "ai_agents_project_halted": "Alle agents zijn gestopt in dit project. Er kan geen run starten.",
+    "ai_agents_run_already_applied": "Deze voorstellen zijn al op deze begroting toegepast. Opnieuw toepassen zou elke regel dupliceren."
   },
   "product_specs": {
     "errors": {

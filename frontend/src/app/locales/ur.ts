@@ -26363,6 +26363,7 @@ const resource = {
     "agents.failure.unknown_tool": "ایجنٹ نے ایک ایسا tool استعمال کرنے کی کوشش کی جو دستیاب نہیں۔",
     "agents.failure.wall_timeout": "ایجنٹ مکمل ہونے سے پہلے وقت ختم ہو گیا۔",
     "agents.failure.rate_limited": "چھوڑ دیا گیا: یہ ایجنٹ ایونٹ سے چلنے والے رنز کی فی گھنٹہ حد تک پہنچ گیا ہے۔",
+    "agents.failure.halted": "نہیں چلایا گیا: اس پروجیکٹ میں تمام ایجنٹ روک دیے گئے ہیں۔",
     "agents.no_llm_body": "ایجنٹس چلانے کے لیے Settings → AI میں ایک API key (Anthropic، OpenAI، Gemini، OpenRouter، …) شامل کریں۔ بغیر اس کے شروع ہونے والے runs فوراً ناکام ہوتے ہیں۔",
     "agents.no_llm_title": "AI provider مقرر نہیں",
     "agents.no_runs_body": "ایک ایجنٹ چنیں اور اسے چلائیں - آپ کے runs یہاں نظر آئیں گے۔",

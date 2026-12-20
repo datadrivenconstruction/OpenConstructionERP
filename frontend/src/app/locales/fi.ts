@@ -27250,6 +27250,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agentti yritti käyttää työkalua, joka ei ole saatavilla.",
     "agents.failure.wall_timeout": "Agentti joutui ajan lopussa ennen loppuun saattamista.",
     "agents.failure.rate_limited": "Ohitettu: agentti saavutti tapahtumien käynnistämien ajojen tuntirajan.",
+    "agents.failure.halted": "Ei suoritettu: kaikki agentit on pysäytetty tässä projektissa.",
     "agents.no_llm_body": "Lisää API-avain (Anthropic, OpenAI, Gemini, OpenRouter, ...) kohtaan Asetukset → Tekoäly agenttien suorittamiseksi. Suoritukset ilman sitä epäonnistuvat välittömästi.",
     "agents.no_llm_title": "Tekoälyn tarjoaja ei ole määritetty",
     "agents.no_runs_body": "Valitse agentti ja suorita se - suorituksesi näkyvät täällä.",

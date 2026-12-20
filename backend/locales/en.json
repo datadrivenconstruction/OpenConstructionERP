@@ -3260,7 +3260,9 @@
     "permit_self_approval": "A permit cannot be approved by the person who applied for it.",
     "permit_jsa_other_project": "The linked job safety analysis belongs to another project.",
     "gaeb_file_type_unsupported": "Unsupported file type. Upload a GAEB XML file (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "The uploaded file is empty."
+    "upload_empty": "The uploaded file is empty.",
+    "ai_agents_project_halted": "All agents are stopped on this project. No run can start.",
+    "ai_agents_run_already_applied": "These proposals were already applied to this BOQ. Applying them again would duplicate every line."
   },
   "product_specs": {
     "errors": {

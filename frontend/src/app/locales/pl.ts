@@ -28157,6 +28157,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agent próbował użyć narzędzia, które nie jest dostępne.",
     "agents.failure.wall_timeout": "Agent wyczerpał czas przed ukończeniem.",
     "agents.failure.rate_limited": "Pominięto: agent osiągnął godzinny limit uruchomień wywołanych zdarzeniami.",
+    "agents.failure.halted": "Nie uruchomiono: wszyscy agenci są zatrzymani w tym projekcie.",
     "agents.no_llm_body": "Dodaj klucz API (Anthropic, OpenAI, Gemini, OpenRouter, ...) w Ustawienia → AI, aby uruchamiać agentów. Uruchomienia bez niego natychmiast zawodzą.",
     "agents.no_llm_title": "Dostawca AI nie skonfigurowany",
     "agents.no_runs_body": "Wybierz agenta i uruchom go - twoje uruchomienia pojawią się tutaj.",

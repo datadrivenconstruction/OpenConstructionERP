@@ -3243,7 +3243,9 @@
     "permit_self_approval": "Luba ei saa kinnitada isik, kes seda taotles.",
     "permit_jsa_other_project": "Seotud tööohutuse analüüs kuulub teise projekti.",
     "gaeb_file_type_unsupported": "Failitüüpi ei toetata. Laadige üles GAEB XML-fail (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "Üles laaditud fail on tühi."
+    "upload_empty": "Üles laaditud fail on tühi.",
+    "ai_agents_project_halted": "Kõik agendid on selles projektis peatatud. Ühtegi käivitust ei saa alustada.",
+    "ai_agents_run_already_applied": "Need ettepanekud on sellele mahuloendile juba rakendatud. Uuesti rakendamine dubleeriks iga rea."
   },
   "product_specs": {
     "errors": {

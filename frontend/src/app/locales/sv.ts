@@ -27361,6 +27361,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agenten försökte använda ett verktyg som inte är tillgängligt.",
     "agents.failure.wall_timeout": "Agenten tog slut på tid före slutförande.",
     "agents.failure.rate_limited": "Överhoppad: agenten har nått sin timgräns för händelsestyrda körningar.",
+    "agents.failure.halted": "Inte körd: alla agenter är stoppade i det här projektet.",
     "agents.no_llm_body": "Lägg till en API-nyckel (Anthropic, OpenAI, Gemini, OpenRouter, ...) i Inställningar → AI för att köra agenter. Körningar som startas utan en misslyckas omedelbar.",
     "agents.no_llm_title": "AI-leverantör inte konfigurerad",
     "agents.no_runs_body": "Välj en agent och kör den - dina körningar visas här.",

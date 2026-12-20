@@ -3242,7 +3242,9 @@
     "permit_self_approval": "Dozvolu ne može odobriti osoba koja ju je zatražila.",
     "permit_jsa_other_project": "Povezana analiza sigurnosti rada pripada drugom projektu.",
     "gaeb_file_type_unsupported": "Nepodržana vrsta datoteke. Učitajte GAEB XML datoteku (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "Učitana datoteka je prazna."
+    "upload_empty": "Učitana datoteka je prazna.",
+    "ai_agents_project_halted": "Svi su agenti zaustavljeni na ovom projektu. Nijedno pokretanje ne može započeti.",
+    "ai_agents_run_already_applied": "Ovi su prijedlozi već primijenjeni na ovaj troškovnik. Ponovna primjena udvostručila bi svaku stavku."
   },
   "product_specs": {
     "errors": {

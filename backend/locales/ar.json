@@ -3245,7 +3245,9 @@
     "permit_self_approval": "لا يمكن اعتماد التصريح من قبل الشخص الذي طلبه.",
     "permit_jsa_other_project": "تحليل سلامة العمل المرتبط يتبع مشروعًا آخر.",
     "gaeb_file_type_unsupported": "نوع الملف غير مدعوم. ارفع ملف GAEB XML (.x81, .x83, .x84, .x86, .xml).",
-    "upload_empty": "الملف المرفوع فارغ."
+    "upload_empty": "الملف المرفوع فارغ.",
+    "ai_agents_project_halted": "جميع الوكلاء متوقفون في هذا المشروع. لا يمكن بدء أي تشغيل.",
+    "ai_agents_run_already_applied": "تم تطبيق هذه المقترحات بالفعل على جدول الكميات هذا. سيؤدي تطبيقها مرة أخرى إلى تكرار كل بند."
   },
   "product_specs": {
     "errors": {
