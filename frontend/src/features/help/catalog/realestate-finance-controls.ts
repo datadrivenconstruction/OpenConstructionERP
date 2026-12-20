@@ -83,6 +83,7 @@ export const realestateFinanceControlsModules: ModuleExplanation[] = [
     ],
     tips: [
       { key: 'howto.finance.tip.1', default: 'Amounts always carry their currency code - the platform never blends currencies, so check the code before comparing totals.' },
+      { key: 'howto.finance.tip.2', default: 'E-invoices: the e-invoice action on an invoice row issues XRechnung or ZUGFeRD 2.4 and checks it first; a GAEB X31 take-off can travel with it. German businesses above 800,000 EUR turnover must issue them from 1 January 2027 - see the guide docs/e-invoicing-germany-2027.md.' },
     ],
     whenKey: 'howto.finance.when',
     whenDefault: 'Use it to manage invoicing and budget consumption once a project is live and money is moving.',

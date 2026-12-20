@@ -7484,6 +7484,7 @@ const resource = {
     "howto.finance.how.4": "Upotrijebite karticu konektora da povežete vanjski financijski izvor i povežite retke računa s troškovnim recima tako da se stvarni troškovi knjiže na pravi proračun.",
     "howto.finance.summary": "Pratite proračun projekta, podižite i podmirujte račune te pratite stanje novca.",
     "howto.finance.tip.1": "Iznosi uvijek nose oznaku valute - platforma nikad ne miješa valute, pa provjerite oznaku prije usporedbe zbrojeva.",
+    "howto.finance.tip.2": "E-računi: radnja e-računa u retku računa izdaje XRechnung ili ZUGFeRD 2.4 i prvo ga provjerava; može se priložiti obračun količina GAEB X31. Njemačke tvrtke s prometom većim od 800.000 EUR moraju ih izdavati od 1. siječnja 2027. - pogledajte vodič docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Financije",
     "howto.finance.what": "Financije su mjesto gdje se prati novac na projektu: proračun po stavkama, ulazni i izlazni računi, plaćanja uz njih i novčani tok koji iz toga proizlazi. Povezuje račune natrag s kralježnicom troškova tako da stvarni troškovi padaju gdje pripadaju, a konektori vam omogućuju da brojke unesete iz vanjskih sustava.",
     "howto.finance.when": "Upotrijebite ih za upravljanje fakturiranjem i potrošnjom proračuna kada je projekt živ i novac se kreće.",

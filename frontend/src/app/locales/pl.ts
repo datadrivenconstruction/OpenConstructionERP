@@ -7649,6 +7649,7 @@ const resource = {
     "howto.finance.how.4": "Skorzystaj z karty łączników, aby powiązać zewnętrzne źródło finansowe, i powiąż pozycje faktur z wierszami kosztów, aby wartości rzeczywiste trafiały do właściwego budżetu.",
     "howto.finance.summary": "Śledź budżet projektu, wystawiaj i rozliczaj faktury oraz monitoruj stan gotówki.",
     "howto.finance.tip.1": "Kwoty zawsze niosą ze sobą kod waluty - platforma nigdy nie miesza walut, więc sprawdź kod przed porównaniem sum.",
+    "howto.finance.tip.2": "E-faktury: akcja e-faktury w wierszu faktury tworzy XRechnung lub ZUGFeRD 2.4 i najpierw ją sprawdza; można dołączyć obmiar GAEB X31. W Niemczech firmy z obrotem powyżej 800 000 EUR muszą je wystawiać od 1 stycznia 2027 - zobacz przewodnik docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finanse",
     "howto.finance.what": "Finanse to miejsce, w którym śledzone są pieniądze w projekcie: budżet w podziale na pozycje, faktury zakupowe i sprzedażowe, płatności względem nich oraz wynikający z tego przepływ gotówki. Wiąże faktury z kręgosłupem kosztowym, aby wartości rzeczywiste trafiały tam, gdzie należą, a łączniki pozwalają pobierać dane z zewnętrznych systemów.",
     "howto.finance.when": "Korzystaj z nich, aby zarządzać fakturowaniem i wykorzystaniem budżetu, gdy projekt jest już uruchomiony i pieniądze są w obiegu.",

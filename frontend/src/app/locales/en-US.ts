@@ -1650,6 +1650,7 @@ const resource = {
     "howto.photos.how.2": "Categorize as site, progress, defect, delivery, safety or other, and accept the suggested category when a likely defect is spotted.",
     "howto.project-intelligence.what": "Project Intelligence analyzes your estimate and surfaces what a reviewer would look for: missing quantities, suspicious rates, thin sections and overall completeness. It is the pre-submission health check for the numbers.",
     "howto.resources.how.3": "Fulfill the request by matching an available resource, which proposes an assignment.",
+    "howto.finance.tip.2": "E-invoices: the e-invoice action on an invoice row issues XRechnung or ZUGFeRD 2.4 and checks it first; a GAEB X31 take-off can travel with it. German businesses above 800,000 EUR turnover must issue them from January 1, 2027 - see the guide docs/e-invoicing-germany-2027.md.",
     "hse_advanced.audit_status_cancelled": "Canceled",
     "hse_advanced.capa_status_cancelled": "Canceled",
     "hse_advanced.permit_status_cancelled": "Canceled",
