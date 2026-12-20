@@ -3218,7 +3218,8 @@
     "duplicate_record": "Posten finnes allerede. Endre verdien som må være unik, eller rediger den eksisterende posten.",
     "validation_rules_not_loaded": "Valideringsreglene '{rule_set}' er ikke lastet i denne installasjonen.",
     "propdev_payment_on_cancelled_schedule": "Betalingsplanen er kansellert, så det kan ikke registreres betalinger på avdragene.",
-    "timesheet_changed_concurrently": "Denne timelisten ble nettopp endret av noen andre. Last den inn på nytt for å se gjeldende status."
+    "timesheet_changed_concurrently": "Denne timelisten ble nettopp endret av noen andre. Last den inn på nytt for å se gjeldende status.",
+    "document_revision_archived": "Dette dokumentet er arkivert. Arkiverte dokumenter kan ikke få en ny revisjon."
   },
   "product_specs": {
     "errors": {

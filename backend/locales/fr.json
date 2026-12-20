@@ -3194,7 +3194,8 @@
     "duplicate_record": "Cet enregistrement existe déjà. Modifiez la valeur qui doit être unique, ou modifiez l'enregistrement existant.",
     "validation_rules_not_loaded": "Les règles de validation « {rule_set} » ne sont pas chargées sur cette installation.",
     "propdev_payment_on_cancelled_schedule": "L'échéancier de paiement est annulé : aucun paiement ne peut être enregistré sur ses échéances.",
-    "timesheet_changed_concurrently": "Cette feuille de temps vient d'être modifiée par quelqu'un d'autre. Rechargez-la pour voir son statut actuel."
+    "timesheet_changed_concurrently": "Cette feuille de temps vient d'être modifiée par quelqu'un d'autre. Rechargez-la pour voir son statut actuel.",
+    "document_revision_archived": "Ce document est archivé. Un document archivé ne peut pas recevoir de nouvelle révision."
   },
   "product_specs": {
     "errors": {

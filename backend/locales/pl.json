@@ -3195,7 +3195,8 @@
     "duplicate_record": "Ten rekord już istnieje. Zmień wartość, która musi być unikalna, lub edytuj istniejący rekord.",
     "validation_rules_not_loaded": "Reguły walidacji '{rule_set}' nie są załadowane w tej instalacji.",
     "propdev_payment_on_cancelled_schedule": "Harmonogram płatności został anulowany, więc nie można zarejestrować płatności dla jego rat.",
-    "timesheet_changed_concurrently": "Ta karta czasu pracy została właśnie zmieniona przez kogoś innego. Odśwież ją, aby zobaczyć bieżący status."
+    "timesheet_changed_concurrently": "Ta karta czasu pracy została właśnie zmieniona przez kogoś innego. Odśwież ją, aby zobaczyć bieżący status.",
+    "document_revision_archived": "Ten dokument jest zarchiwizowany. Do zarchiwizowanych dokumentów nie można dodać nowej rewizji."
   },
   "product_specs": {
     "errors": {

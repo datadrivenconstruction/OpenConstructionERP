@@ -3217,7 +3217,8 @@
     "duplicate_record": "Bu yozuv allaqachon mavjud. Noyob bo'lishi kerak bo'lgan qiymatni o'zgartiring yoki mavjud yozuvni tahrirlang.",
     "validation_rules_not_loaded": "'{rule_set}' tekshiruv qoidalari ushbu o'rnatishda yuklanmagan.",
     "propdev_payment_on_cancelled_schedule": "To'lov jadvali bekor qilingan, shuning uchun uning bo'laklari bo'yicha to'lovni qayd etib bo'lmaydi.",
-    "timesheet_changed_concurrently": "Bu tabelni hozirgina boshqa foydalanuvchi oʻzgartirdi. Joriy holatini koʻrish uchun uni qayta yuklang."
+    "timesheet_changed_concurrently": "Bu tabelni hozirgina boshqa foydalanuvchi oʻzgartirdi. Joriy holatini koʻrish uchun uni qayta yuklang.",
+    "document_revision_archived": "Bu hujjat arxivlangan. Arxivlangan hujjatlarga yangi reviziya qo‘shib bo‘lmaydi."
   },
   "product_specs": {
     "errors": {

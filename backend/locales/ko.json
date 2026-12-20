@@ -3218,7 +3218,8 @@
     "duplicate_record": "이 레코드는 이미 있습니다. 고유해야 하는 값을 변경하거나 기존 레코드를 수정하십시오.",
     "validation_rules_not_loaded": "'{rule_set}' 검증 규칙이 이 설치에 로드되지 않았습니다.",
     "propdev_payment_on_cancelled_schedule": "지불 일정이 취소되어 해당 분할금에 대한 지불을 기록할 수 없습니다.",
-    "timesheet_changed_concurrently": "이 근무표는 방금 다른 사용자가 변경했습니다. 현재 상태를 보려면 다시 불러오세요."
+    "timesheet_changed_concurrently": "이 근무표는 방금 다른 사용자가 변경했습니다. 현재 상태를 보려면 다시 불러오세요.",
+    "document_revision_archived": "이 문서는 보관되었습니다. 보관된 문서에는 새 개정판을 추가할 수 없습니다."
   },
   "product_specs": {
     "errors": {

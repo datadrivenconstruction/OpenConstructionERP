@@ -3218,7 +3218,8 @@
     "duplicate_record": "Ovaj zapis već postoji. Promijenite vrijednost koja mora biti jedinstvena ili uredite postojeći zapis.",
     "validation_rules_not_loaded": "Pravila provjere '{rule_set}' nisu učitana u ovoj instalaciji.",
     "propdev_payment_on_cancelled_schedule": "Plan plaćanja je otkazan pa se za njegove rate ne može evidentirati uplata.",
-    "timesheet_changed_concurrently": "Ovu evidenciju radnog vremena upravo je promijenio netko drugi. Ponovno je učitajte da biste vidjeli trenutačni status."
+    "timesheet_changed_concurrently": "Ovu evidenciju radnog vremena upravo je promijenio netko drugi. Ponovno je učitajte da biste vidjeli trenutačni status.",
+    "document_revision_archived": "Ovaj je dokument arhiviran. Arhiviranim dokumentima ne može se dodati nova revizija."
   },
   "product_specs": {
     "errors": {
