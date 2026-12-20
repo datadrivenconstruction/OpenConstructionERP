@@ -121,7 +121,14 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         try {
-          return await fetch(req);
+          const fresh = await fetch(req);
+          // Keep the offline shell on the current build: the copy taken at install
+          // names hashed bundles a later deploy removed, so an offline open would be blank.
+          if (fresh && fresh.status === 200 && (fresh.headers.get('content-type') || '').includes('text/html')) {
+            const copy = fresh.clone();
+            event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.put('/index.html', copy)));
+          }
+          return fresh;
         } catch {
           const cache = await caches.open(SHELL_CACHE);
           const cached = (await cache.match('/index.html')) || (await cache.match('/'));

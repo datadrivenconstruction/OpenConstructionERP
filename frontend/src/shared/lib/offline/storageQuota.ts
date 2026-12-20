@@ -143,7 +143,9 @@ export async function requestPersistentStorage(): Promise<boolean> {
 export async function downscalePhoto(blob: Blob): Promise<Blob> {
   try {
     if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return blob;
-    const bitmap = await createImageBitmap(blob);
+    // A phone stores portrait shots as landscape pixels plus an EXIF flag, and the
+    // re-encoded JPEG drops EXIF, so the rotation has to be applied while decoding.
+    const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
     const { width, height } = downscaleDimensions(bitmap.width, bitmap.height);
     if (width === bitmap.width && height === bitmap.height && blob.type === 'image/jpeg') {
       bitmap.close?.();
