@@ -453,12 +453,7 @@ async def delete_project(
     payload: CurrentUserPayload,
     service: ProjectService = Depends(_get_service),
 ) -> None:
-    """Archive a project (soft delete) and cascade-archive child records.
-
-    Verifies ownership. Marks the project and all its child tasks, RFIs,
-    and other linked entities as archived/inactive so they no longer appear
-    in default queries.
-    """
+    """Archive a project (soft delete). Verifies ownership; child records are kept for restore."""
     import logging as _log
 
     try:
