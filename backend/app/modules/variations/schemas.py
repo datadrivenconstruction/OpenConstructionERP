@@ -1040,7 +1040,10 @@ class FinalAccountResponse(BaseModel):
     claims_total: Decimal = Decimal("0")
     retention_held: Decimal = Decimal("0")
     retention_released: Decimal = Decimal("0")
+    #: Final contract value, gross of retention.
     final_value: Decimal = Decimal("0")
+    #: ``final_value`` less the retention still held (held minus released).
+    amount_due: Decimal = Decimal("0")
     currency: str = ""
     status: str = "draft"
     agreed_at: str | None = None
@@ -1056,6 +1059,7 @@ class FinalAccountResponse(BaseModel):
         "retention_held",
         "retention_released",
         "final_value",
+        "amount_due",
         when_used="json",
     )
     @classmethod
@@ -1137,6 +1141,7 @@ class FinalAccountSummary(BaseModel):
     retention_held: Decimal = Decimal("0")
     retention_released: Decimal = Decimal("0")
     final_value: Decimal = Decimal("0")
+    amount_due: Decimal = Decimal("0")
     currency: str = ""
     status: str = "draft"
     variation_order_count: int = 0

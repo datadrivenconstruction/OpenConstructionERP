@@ -12,7 +12,8 @@ value from whatever had changed on the project since the close.
 
 The numbers come from ``test_recompute_final_account_aggregates_vos_and_daywork``:
 1,000,000 original, 35,000 of variation orders, 3,000 of signed daywork and
-2,000 of agreed claims, less 50,000 retention held, closes at 990,000.
+2,000 of agreed claims close at a final contract value of 1,040,000; less
+50,000 retention held, 990,000 is due.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ from app.modules.variations.schemas import (
 from tests.unit.test_variations import _make_service
 
 PROJECT_ID = uuid.UUID("00000000-0000-0000-0000-00000000fa01")
-CLOSED_AT = Decimal("990000")
+CLOSED_AT = Decimal("1040000")
 
 
 async def _vo(svc: Any, amount: str) -> None:
@@ -152,4 +153,6 @@ async def test_an_open_account_still_takes_its_figures_and_recomputes() -> None:
     svc, fa = await _project_with_an_account("draft")
     updated = await svc.update_final_account(fa.id, FinalAccountUpdate(status="draft", retention_held=Decimal("0")))
     assert updated.retention_held == Decimal("0")
-    assert updated.final_value == CLOSED_AT + Decimal("50000")
+    # Retention changes what is due, not what the work is worth.
+    assert updated.final_value == CLOSED_AT
+    assert updated.amount_due == CLOSED_AT
