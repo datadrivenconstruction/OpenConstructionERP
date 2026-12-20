@@ -54560,6 +54560,7 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "未处理的告警",
     "dashboard.sensor_alerts.subtitle": "工地的限值、在线率和混凝土强度",
     "dashboard.regional_pack_rule_sets_one": "{{count}} 套规则",
+    "dashboard.budget_fx_missing": "缺少 {{codes}} 的汇率：这些预算行未经换算直接相加。",
     "cases.regional_pack_for_market": "区域数据包：{{names}}",
     "onboarding.ready_pack_other_markets": "或从市场预设开始",
     "onboarding.ready_pack_set_up_here": "帮我设置好",

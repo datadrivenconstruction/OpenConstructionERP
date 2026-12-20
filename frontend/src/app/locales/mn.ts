@@ -51954,6 +51954,7 @@ const resource = {
     "dashboard.sensor_alerts.open": "Нээлттэй мэдрэгчүүд",
     "dashboard.sensor_alerts.open_alerts": "Нээлттэй сэрэмжлүүлэг",
     "dashboard.sensor_alerts.subtitle": "Талбай дахь хязгаар, бэлэн байдал, бетоны бат бэх",
+    "dashboard.budget_fx_missing": "{{codes}}-д ханш алга: эдгээр төсвийн мөрийг хөрвүүлэхгүйгээр нэмнэ.",
     "cases.regional_pack_for_market": "Бүсийн багц: {{names}}",
     "onboarding.ready_pack_other_markets": "Эсвэл зах зээлийн бэлэн загвараас эхлээрэй",
     "onboarding.ready_pack_set_up_here": "Үүнийг миний өмнөөс тохируулаад өгөөч",

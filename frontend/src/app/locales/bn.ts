@@ -52299,6 +52299,7 @@ const resource = {
     "dashboard.sensor_alerts.open": "খোলা সেন্সর",
     "dashboard.sensor_alerts.open_alerts": "খোলা সতর্কতা",
     "dashboard.sensor_alerts.subtitle": "সাইটে সীমা, প্রাপ্যতা ও কংক্রিটের শক্তি",
+    "dashboard.budget_fx_missing": "{{codes}}-এর জন্য কোনো বিনিময় হার নেই: এই বাজেট লাইনগুলো রূপান্তর ছাড়াই যোগ করা হয়।",
     "cases.regional_pack_for_market": "আঞ্চলিক প্যাক: {{names}}",
     "onboarding.ready_pack_other_markets": "অথবা একটি মার্কেট প্রিসেট থেকে শুরু করুন",
     "onboarding.ready_pack_set_up_here": "এটি আমার জন্য সেট আপ করুন",

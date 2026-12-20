@@ -53849,6 +53849,7 @@ const resource = {
     "dashboard.sensor_alerts.open": "未處理的傳感器",
     "dashboard.sensor_alerts.open_alerts": "未處理的告警",
     "dashboard.sensor_alerts.subtitle": "地盤的限值、線上率和混凝土強度",
+    "dashboard.budget_fx_missing": "缺少 {{codes}} 的匯率：這些預算項目未經換算直接相加。",
     "cases.regional_pack_for_market": "區域數據包：{{names}}",
     "onboarding.ready_pack_other_markets": "或從市場預設開始",
     "onboarding.ready_pack_set_up_here": "幫我設定好",

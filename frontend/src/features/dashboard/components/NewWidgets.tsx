@@ -44,7 +44,7 @@ import {
 import { Card, CardContent, Button, Skeleton, Badge } from '@/shared/ui';
 import { useDashboardRollupContext } from '../context/DashboardRollupContext';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
-import { fmtFixed } from '@/shared/lib/formatters';
+import { fmtFixed, fmtList } from '@/shared/lib/formatters';
 
 /* ── Types ────────────────────────────────────────────────────────────── */
 
@@ -478,6 +478,14 @@ export function BudgetVarianceWidget({ projects }: { projects?: ProjectRef[] }) 
                   {t('finance.forecast')} {fmtMoney(b.outturn ?? b.actual, currency)} /{' '}
                   {fmtMoney(b.planned, currency)}
                 </p>
+                {b.fx_missing && b.fx_missing.length > 0 && (
+                  <p className="text-xs text-semantic-warning">
+                    {t('dashboard.budget_fx_missing', {
+                      defaultValue: 'No exchange rate for {{codes}}: those budget lines are added unconverted.',
+                      codes: fmtList(b.fx_missing),
+                    })}
+                  </p>
+                )}
               </div>
               <Badge variant={b.pct > 20 ? 'error' : 'warning'} size="sm">
                 <TrendingUp size={12} className="mr-1" />

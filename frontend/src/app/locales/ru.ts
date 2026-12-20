@@ -54693,6 +54693,7 @@ const resource = {
     "dashboard.sensor_alerts.open": "Открытые датчики",
     "dashboard.sensor_alerts.open_alerts": "Открытые оповещения",
     "dashboard.sensor_alerts.subtitle": "Пределы, работа на связи и прочность бетона на площадке",
+    "dashboard.budget_fx_missing": "Нет курса для {{codes}}: эти строки бюджета суммируются без пересчёта.",
     "cases.regional_pack_for_market": "Региональный пакет: {{names}}",
     "onboarding.ready_pack_other_markets": "Или начните с готового набора для рынка",
     "onboarding.ready_pack_set_up_here": "Настроить это за меня",

@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Portfolio CPI, SPI and TCPI in BI convert every project into one reporting currency with the projects' exchange rates and list the currencies left out, instead of dividing sums of different currencies.
+- Finance EVM snapshots report TCPI by the same rule as the EVM forecast: negative once the budget is overspent and unbounded when it is used up with work left, no longer a healthy-looking zero; the finance card no longer marks either as on track.
+- The WIP schedule uses one UTC cut-off date for every row, its header and its export file name.
+- Closed risks no longer appear among the top risks on the dashboard or in the risk register summary.
+- The dashboard budget card names the currencies it could not convert for lack of an exchange rate.
 - The dashboard budget card converts budget lines in another currency with the project's exchange rates before summing, and every dashboard money figure keeps the minor units of its currency.
 - The dashboard top risks card ranks and colours risks with the risk register's own score instead of a stale stored value on a different scale.
 - The risk register summary counts legacy major and catastrophic risks as high or critical, and computes exposure exactly, rounded to each currency.

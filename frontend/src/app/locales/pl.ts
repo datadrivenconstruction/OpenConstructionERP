@@ -53508,6 +53508,7 @@ const resource = {
     "dashboard.sensor_alerts.open": "Otwarte czujniki",
     "dashboard.sensor_alerts.open_alerts": "Otwarte alarmy",
     "dashboard.sensor_alerts.subtitle": "Limity, dostępność i wytrzymałość betonu na budowie",
+    "dashboard.budget_fx_missing": "Brak kursu wymiany dla {{codes}}: te pozycje budżetu są sumowane bez przeliczenia.",
     "cases.regional_pack_for_market": "Pakiet regionalny: {{names}}",
     "onboarding.ready_pack_other_markets": "Albo zacznij od gotowego zestawu dla rynku",
     "onboarding.ready_pack_set_up_here": "Skonfiguruj to za mnie",
