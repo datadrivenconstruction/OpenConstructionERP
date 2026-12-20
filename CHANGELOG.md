@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Project settings accept only 3-letter codes for the base currency and exchange rates, the only shape the server stores; a longer custom code used to enable Save and then fail.
 - Global search (`/api/v1/global-search`) returns tasks, RFIs, documents, BOQ positions, meetings, inspections and NCRs only from live projects you can open; a project filter on someone else's project answers 404.
 - A missing or unreadable date no longer shows "Invalid Date", and with a date format chosen in Settings it no longer crashes the page it sits on.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
