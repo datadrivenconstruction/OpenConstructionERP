@@ -3208,6 +3208,7 @@
     "urgent_no_due": "Urgent issue '{title}' has no due date"
   },
   "api_errors": {
+    "project_timezone_unknown": "Unknown time zone. Choose a name from the list, such as Europe/Berlin.",
     "po_number_locked": "Purchase order {number} is {status}; its number can only be changed while it is a draft.",
     "po_number_taken": "Purchase order number '{number}' already exists for this project.",
     "position_not_found": "Position not found",

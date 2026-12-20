@@ -49,6 +49,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus, publish_after_commit
+from app.core.project_time import project_today
 from app.modules.bcf.bcf_xml import BCFParseError, parse_bcfzip
 from app.modules.bcf.schemas import PerspectiveCamera, TopicCreate, Vec3, ViewpointCreate
 from app.modules.bcf.service import BCFService
@@ -4531,13 +4532,13 @@ class ClashService:
         from app.modules.projects.models import Project
         from app.modules.schedule.models import Activity, Schedule
 
-        if today is None:
-            today = datetime.now(UTC).date()
         horizon = max(1, int(imminent_within_days))
 
         project = await self.session.get(Project, project_id)
         if project is None:
             return None
+        if today is None:
+            today = project_today(project)
 
         cost_service = ClashCostImpactService(self.session)
         # Open clashes only (new / active / reviewed) - reuses the exact

@@ -823,6 +823,7 @@ class ProjectService:
             # ── v2.6.0 multi-currency / VAT (RFC 37) ────────────────────
             fx_rates=list(data.fx_rates or []),
             default_vat_rate=data.default_vat_rate,
+            timezone=data.timezone,
             custom_units=list(data.custom_units or []),
         )
 
@@ -1373,6 +1374,7 @@ class ProjectService:
             # v2.6.0 multi-currency / VAT
             fx_rates=list(source.fx_rates or []),
             default_vat_rate=source.default_vat_rate,
+            timezone=source.timezone,
             custom_units=list(source.custom_units or []),
             # Drop seed/workspace tags from the copy: a user who duplicates a
             # showcase project to start real work must not inherit demo_id
@@ -1976,6 +1978,7 @@ class ProjectService:
             work_calendar_id=project.work_calendar_id,
             fx_rates=list(project.fx_rates or []),
             default_vat_rate=project.default_vat_rate,
+            timezone=project.timezone,
             custom_units=list(project.custom_units or []),
             metadata=dict(project.metadata_ or {}),
         )
@@ -2228,6 +2231,7 @@ class ProjectService:
             work_calendar_id=meta.work_calendar_id,
             fx_rates=list(meta.fx_rates or []),
             default_vat_rate=meta.default_vat_rate,
+            timezone=meta.timezone,
             custom_units=list(meta.custom_units or []),
             # A restore makes a new project, so like a copy it must not carry
             # the demo tag: the purge and the demo cleanup would take it for

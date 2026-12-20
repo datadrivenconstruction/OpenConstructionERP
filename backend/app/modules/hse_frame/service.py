@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.events import publish_after_commit
+from app.core.project_time import project_today, project_today_for
 from app.modules.hse_frame import links, rules
 from app.modules.hse_frame.catalogue import (
     DEFAULT_CATALOGUE_ID,
@@ -57,7 +58,7 @@ def _now() -> datetime:
 
 
 def _today() -> date:
-    return datetime.now(UTC).date()
+    return project_today(None)
 
 
 def _label(entry: Any, locale: str) -> str:
@@ -204,6 +205,9 @@ class HseFrameService:
         await self._flush()
         return frame
 
+    async def _today_for(self, project_id: uuid.UUID) -> date:
+        return await project_today_for(self.session, project_id)
+
     async def _flush(self) -> None:
         try:
             await self.session.flush()
@@ -226,7 +230,7 @@ class HseFrameService:
                 continue
             setattr(frame, key, value)
         if fields.get("plan_status") in ("issued", "in_force") and frame.plan_issued_on is None:
-            frame.plan_issued_on = _today()
+            frame.plan_issued_on = await self._today_for(project_id)
         await self._flush()
         return frame
 
@@ -236,7 +240,7 @@ class HseFrameService:
         frame = await self.require_frame(project_id)
         if frame.state not in FRAME_EDITABLE:
             raise conflict("invalid_transition", detail=f"{frame.state}->submit")
-        payload = await self.validation_payload(project_id, today or _today())
+        payload = await self.validation_payload(project_id, today or await self._today_for(project_id))
         blockers = [f for f in payload["findings"] if f["severity"] == "error"]
         if blockers:
             raise HseFrameError("frame_incomplete", 422, violations=blockers)
@@ -360,7 +364,7 @@ class HseFrameService:
     async def list_items(
         self, project_id: uuid.UUID, today: date | None = None, **filters: Any
     ) -> list[dict[str, Any]]:
-        today = today or _today()
+        today = today or await self._today_for(project_id)
         rows = await self.repo.list(HseItem, project_id, HseItem.topic, HseItem.created_at, **filters)
         by_item: dict[uuid.UUID, list[HseLink]] = {r.id: [] for r in rows}
         for link in await self.repo.links_for(project_id, [r.id for r in rows]):
@@ -391,7 +395,9 @@ class HseFrameService:
 
     async def item_view(self, project_id: uuid.UUID, item_id: uuid.UUID) -> dict[str, Any]:
         row = await self.item(project_id, item_id)
-        return await self._item_out(row, await self.repo.links_for(project_id, [row.id]), _today())
+        return await self._item_out(
+            row, await self.repo.links_for(project_id, [row.id]), await self._today_for(project_id)
+        )
 
     async def _check_topic(self, frame: HseFrame, topic: str) -> None:
         if topic not in (await self.catalogue_for(frame)).codes("topics"):
@@ -434,8 +440,9 @@ class HseFrameService:
         row = await self.item(project_id, item_id)
         if row.status in ("waived", "not_applicable"):
             raise conflict("item_closed", detail=row.status)
-        met_on = data.met_on or _today()
-        if met_on > _today():
+        local_today = await self._today_for(project_id)
+        met_on = data.met_on or local_today
+        if met_on > local_today:
             raise HseFrameError("date_in_future", 422)
         row.status, row.met_on = "met", met_on
         if data.evidence_note:
@@ -474,7 +481,7 @@ class HseFrameService:
     # ── roles ──────────────────────────────────────────────────────────────
 
     async def list_roles(self, project_id: uuid.UUID, today: date | None = None) -> list[dict[str, Any]]:
-        today = today or _today()
+        today = today or await self._today_for(project_id)
         rows = await self.repo.list(HseRole, project_id, HseRole.role_code, HseRole.created_at)
         return [
             {
@@ -607,6 +614,7 @@ class HseFrameService:
         missing, _present = await self._unconsolidated(project_id)
         from app.modules.permits import conditions as cnd
 
+        today = await self._today_for(project_id)
         created = 0
         for c in missing:
             item = await self.repo.add(
@@ -619,7 +627,7 @@ class HseFrameService:
                     obligation="mandatory",
                     legal_basis="",
                     status="met" if c.status in cnd.DONE_STATES else "open",
-                    met_on=_today() if c.status in cnd.DONE_STATES else None,
+                    met_on=today if c.status in cnd.DONE_STATES else None,
                     due_date=c.due_date,
                     responsible_user_id=c.owner_user_id,
                     responsible_party=c.responsible_party or "",
@@ -643,7 +651,7 @@ class HseFrameService:
 
     async def linked_summary(self, project_id: uuid.UUID, today: date | None = None) -> dict[str, Any]:
         """Counts read from the owning modules now; a module that is not installed answers ``None``."""
-        today = today or _today()
+        today = today or await self._today_for(project_id)
 
         async def count(kind: str, *where: Any) -> int | None:
             model = links._model(kind)
@@ -698,7 +706,7 @@ class HseFrameService:
 
     async def readiness(self, project_id: uuid.UUID, today: date | None = None) -> dict[str, Any]:
         """One item per catalogue topic with a criterion, plus the permit-condition topic; never met by silence."""
-        today = today or _today()
+        today = today or await self._today_for(project_id)
         frame = await self.require_frame(project_id)
         catalogue = await self.catalogue_for(frame)
         duties = self.duties_of(frame, catalogue)
@@ -752,7 +760,7 @@ class HseFrameService:
 
     async def validation_payload(self, project_id: uuid.UUID, today: date | None = None) -> dict[str, Any]:
         """Every finding of the frame as ``{code, ref, severity, params}``; rules only pick by code."""
-        today = today or _today()
+        today = today or await self._today_for(project_id)
         frame = await self.require_frame(project_id)
         catalogue = await self.catalogue_for(frame)
         duties = self.duties_of(frame, catalogue)

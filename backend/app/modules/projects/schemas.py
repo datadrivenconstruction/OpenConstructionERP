@@ -146,6 +146,23 @@ def _validate_vat_rate(value: str | None) -> str | None:
     return cleaned
 
 
+def _validate_timezone(value: str | None) -> str | None:
+    """Validate ``timezone``: an IANA zone name, or empty/None to keep the UTC day."""
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    if cleaned == "":
+        return None
+    from pydantic_core import PydanticCustomError
+
+    from app.core.i18n import t
+    from app.core.project_time import is_valid_timezone
+
+    if not is_valid_timezone(cleaned):
+        raise PydanticCustomError("project_timezone_unknown", t("api_errors.project_timezone_unknown"))
+    return cleaned
+
+
 UNIT_SYSTEMS = ("metric", "imperial")
 
 
@@ -547,6 +564,17 @@ class ProjectCreate(BaseModel):
     def _check_vat_rate(cls, v: str | None) -> str | None:
         return _validate_vat_rate(v)
 
+    timezone: str | None = Field(
+        default=None,
+        max_length=64,
+        description="IANA time zone of the site (e.g. 'Pacific/Auckland'). Empty keeps 'today' on the UTC day.",
+    )
+
+    @field_validator("timezone", mode="after")
+    @classmethod
+    def _check_timezone(cls, v: str | None) -> str | None:
+        return _validate_timezone(v)
+
     @field_validator("custom_units", mode="after")
     @classmethod
     def _check_custom_units(cls, v: list[str] | None) -> list[str] | None:
@@ -728,6 +756,17 @@ class ProjectUpdate(BaseModel):
     def _check_vat_rate(cls, v: str | None) -> str | None:
         return _validate_vat_rate(v)
 
+    timezone: str | None = Field(
+        default=None,
+        max_length=64,
+        description="IANA time zone of the site (e.g. 'Pacific/Auckland'). Empty keeps 'today' on the UTC day.",
+    )
+
+    @field_validator("timezone", mode="after")
+    @classmethod
+    def _check_timezone(cls, v: str | None) -> str | None:
+        return _validate_timezone(v)
+
     @field_validator("custom_units", mode="after")
     @classmethod
     def _check_custom_units(cls, v: list[str] | None) -> list[str] | None:
@@ -861,6 +900,7 @@ class ProjectResponse(BaseModel):
     # ── v2.6.0 - multi-currency + per-project VAT (RFC 37) ───────────────
     fx_rates: list[dict[str, Any]] = Field(default_factory=list)
     default_vat_rate: str | None = None
+    timezone: str | None = None
     custom_units: list[str] = Field(default_factory=list)
 
     # BUG-MATH04: defence-in-depth response strip - see BOQResponse for the
@@ -1654,6 +1694,7 @@ class BackupProjectMetadata(BaseModel):
     work_calendar_id: str | None = None
     fx_rates: list[dict[str, Any]] = Field(default_factory=list)
     default_vat_rate: str | None = None
+    timezone: str | None = None
     custom_units: list[str] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
 

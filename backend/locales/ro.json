@@ -3190,6 +3190,7 @@
     "urgent_no_due": "Problema urgentă '{title}' nu are termen"
   },
   "api_errors": {
+    "project_timezone_unknown": "Fus orar necunoscut. Alegeți un nume din listă, de exemplu Europe/Berlin.",
     "po_number_locked": "Comanda {number} are starea {status}; numărul ei poate fi schimbat doar cât timp este ciornă.",
     "po_number_taken": "Numărul de comandă '{number}' există deja în acest proiect.",
     "position_not_found": "Poziția nu a fost găsită",

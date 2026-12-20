@@ -3194,6 +3194,7 @@
     "urgent_no_due": "Naléhavý problém '{title}' nemá termín"
   },
   "api_errors": {
+    "project_timezone_unknown": "Neznámé časové pásmo. Vyberte název ze seznamu, například Europe/Berlin.",
     "po_number_locked": "Objednávka {number} je ve stavu {status}; její číslo lze měnit, jen dokud je koncept.",
     "po_number_taken": "Číslo objednávky '{number}' v tomto projektu již existuje.",
     "position_not_found": "Položka nebyla nalezena",

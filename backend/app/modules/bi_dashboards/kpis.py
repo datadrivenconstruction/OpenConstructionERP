@@ -42,6 +42,8 @@ from typing import Any, Awaitable, Callable
 from sqlalchemy import false, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.project_time import project_today, project_today_for
+
 logger = logging.getLogger(__name__)
 
 # Reads that span the one tender model include the copies of old tendering and RFQ packages.
@@ -1206,7 +1208,7 @@ async def cash_in_30d_kpi(
     """
     total = Decimal("0")
     count = 0
-    today = datetime.now(UTC).date()
+    today = await project_today_for(session, project_id)
     horizon = today + timedelta(days=30)
     base_currency, fx_map = await _project_currency_and_fx(session, project_id)
     is_portfolio = project_id is None
@@ -1293,7 +1295,7 @@ async def cash_out_30d_kpi(
     """
     total = Decimal("0")
     count = 0
-    today = datetime.now(UTC).date()
+    today = await project_today_for(session, project_id)
     horizon = today + timedelta(days=30)
     base_currency, fx_map = await _project_currency_and_fx(session, project_id)
     is_portfolio = project_id is None
@@ -2856,7 +2858,7 @@ async def _project_cost_facts(
         getattr(proj, "planned_start_date", None),
     )
     if start is not None:
-        facts.elapsed_days = (datetime.now(UTC).date() - start).days
+        facts.elapsed_days = (project_today(proj) - start).days
     facts.gross_floor_area = _to_decimal(getattr(proj, "gross_floor_area", None))
     return facts
 

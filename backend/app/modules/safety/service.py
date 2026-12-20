@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
 from app.core.json_merge import merge_metadata
+from app.core.project_time import project_today_for
 from app.modules.safety._dateutil import canonicalize_incident_date, parse_incident_date
 from app.modules.safety.models import SafetyIncident, SafetyObservation
 from app.modules.safety.repository import IncidentRepository, ObservationRepository
@@ -628,7 +629,6 @@ class SafetyService:
         LTIFR, TRIR, and breakdowns by type/status/risk tier.
         """
         from collections import defaultdict
-        from datetime import UTC, datetime
 
         from sqlalchemy import select
 
@@ -713,7 +713,7 @@ class SafetyService:
         if total_incidents == 0:
             days_without_incident_status = "none"
         elif latest_incident_dt is not None:
-            now_date = datetime.now(UTC).date()
+            now_date = await project_today_for(self.session, project_id)
             # Inclusive of "today": an incident dated today → 0 days since.
             days_without_incident = max(0, (now_date - latest_incident_dt).days)
             days_without_incident_status = "ok"

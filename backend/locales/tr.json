@@ -3151,6 +3151,7 @@
     "urgent_no_due": "Acil '{title}' sorununun son tarihi yok"
   },
   "api_errors": {
+    "project_timezone_unknown": "Bilinmeyen saat dilimi. Listeden bir ad seçin, örneğin Europe/Berlin.",
     "po_number_locked": "{number} numaralı sipariş {status} durumunda; numarası yalnızca taslakken değiştirilebilir.",
     "po_number_taken": "'{number}' sipariş numarası bu projede zaten var.",
     "position_not_found": "Kalem bulunamadı",

@@ -3169,6 +3169,7 @@
     "urgent_no_due": "A ocorrência urgente '{title}' não tem prazo"
   },
   "api_errors": {
+    "project_timezone_unknown": "Fuso horário desconhecido. Escolha um nome da lista, por exemplo Europe/Berlin.",
     "po_number_locked": "A encomenda {number} está no estado {status}; o seu número só pode ser alterado enquanto for um rascunho.",
     "po_number_taken": "O número de encomenda '{number}' já existe neste projeto.",
     "position_not_found": "Posição não encontrada",

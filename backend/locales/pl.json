@@ -3167,6 +3167,7 @@
     "urgent_no_due": "Pilne zgłoszenie '{title}' nie ma terminu"
   },
   "api_errors": {
+    "project_timezone_unknown": "Nieznana strefa czasowa. Wybierz nazwę z listy, na przykład Europe/Berlin.",
     "po_number_locked": "Zamówienie {number} ma status {status}; jego numer można zmienić tylko w wersji roboczej.",
     "po_number_taken": "Numer zamówienia '{number}' już istnieje w tym projekcie.",
     "position_not_found": "Nie znaleziono pozycji",

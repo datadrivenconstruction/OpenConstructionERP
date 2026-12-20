@@ -66,7 +66,7 @@ async def export_portfolio(
         data = await WipReportService(session).portfolio({project_id}, as_of)
     else:
         data = await _portfolio(session, user_id, as_of)
-    stamp = (as_of or date.today()).isoformat()
+    stamp = (as_of or data["as_of"]).isoformat()
     if fmt == "pdf":
         body, media = to_pdf(data), "application/pdf"
     else:

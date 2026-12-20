@@ -40,6 +40,7 @@ from app.core.file_signature import (
     require as require_signature,
 )
 from app.core.i18n import get_locale
+from app.core.project_time import project_today_for
 from app.core.rate_limiter import approval_limiter
 from app.core.storage import module_uploads_dir
 from app.core.validation.messages import translate
@@ -199,11 +200,15 @@ def _iso(value: object) -> str | None:
     return value.isoformat() if value is not None else None  # type: ignore[attr-defined]
 
 
-def _to_response(item: object, name_map: dict[str, str] | None = None) -> SubmittalResponse:
+async def _site_today(session: Any, project_id: Any) -> str:
+    return (await project_today_for(session, project_id)).isoformat()
+
+
+def _to_response(item: object, name_map: dict[str, str] | None = None, today: str | None = None) -> SubmittalResponse:
     names = name_map or {}
     ball = str(item.ball_in_court) if item.ball_in_court else None  # type: ignore[attr-defined]
     meta = getattr(item, "metadata_", {}) or {}
-    figures = track(item, SubmittalService._today())
+    figures = track(item, today or SubmittalService._today())
     supplier = getattr(item, "supplier", None)
     history = getattr(item, "review_history", None)
     drawings = getattr(item, "linked_drawing_ids", None)
@@ -307,7 +312,8 @@ async def list_submittals(
         descending=order == "desc",
     )
     name_map = await _name_map(session, submittals)
-    return [_to_response(s, name_map) for s in submittals]
+    today = await _site_today(session, project_id)
+    return [_to_response(s, name_map, today) for s in submittals]
 
 
 @router.post("/", response_model=SubmittalResponse, status_code=201)
@@ -321,7 +327,7 @@ async def create_submittal(
     await verify_project_access(data.project_id, user_id, session)
     submittal = await service.create_submittal(data, user_id=user_id)
     name_map = await _name_map(session, [submittal])
-    return _to_response(submittal, name_map)
+    return _to_response(submittal, name_map, await _site_today(session, submittal.project_id))
 
 
 @router.get(
@@ -338,7 +344,7 @@ async def get_submittal(
     submittal = await service.get_submittal(submittal_id)
     await verify_project_access(submittal.project_id, str(user_id), session)
     name_map = await _name_map(session, [submittal])
-    return _to_response(submittal, name_map)
+    return _to_response(submittal, name_map, await _site_today(session, submittal.project_id))
 
 
 @router.patch("/{submittal_id}", response_model=SubmittalResponse)
@@ -354,7 +360,7 @@ async def update_submittal(
     await verify_project_access(existing.project_id, str(user_id), session)
     submittal = await service.update_submittal(submittal_id, data)
     name_map = await _name_map(session, [submittal])
-    return _to_response(submittal, name_map)
+    return _to_response(submittal, name_map, await _site_today(session, submittal.project_id))
 
 
 @router.delete("/{submittal_id}", status_code=204)
@@ -402,7 +408,7 @@ async def submit_submittal(
     await verify_project_access(existing.project_id, str(user_id), session)
     submittal = await service.submit_submittal(submittal_id)
     name_map = await _name_map(session, [submittal])
-    return _to_response(submittal, name_map)
+    return _to_response(submittal, name_map, await _site_today(session, submittal.project_id))
 
 
 @router.post(
@@ -438,7 +444,7 @@ async def review_submittal(
         resubmit_for_record=body.resubmit_for_record,
     )
     name_map = await _name_map(session, [submittal])
-    return _to_response(submittal, name_map)
+    return _to_response(submittal, name_map, await _site_today(session, submittal.project_id))
 
 
 @router.post(
@@ -476,7 +482,7 @@ async def approve_submittal(
         code=body.code if body else None,
     )
     name_map = await _name_map(session, [submittal])
-    return _to_response(submittal, name_map)
+    return _to_response(submittal, name_map, await _site_today(session, submittal.project_id))
 
 
 @router.post(
@@ -496,7 +502,7 @@ async def close_submittal(
     await verify_project_access(existing.project_id, str(user_id), session)
     submittal = await service.close_submittal(submittal_id, closed_by=user_id)
     name_map = await _name_map(session, [submittal])
-    return _to_response(submittal, name_map)
+    return _to_response(submittal, name_map, await _site_today(session, submittal.project_id))
 
 
 # ── Approval workflow (feature 06) ─────────────────────────────────────────

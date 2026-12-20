@@ -6,13 +6,14 @@ from __future__ import annotations
 
 import re
 import uuid
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from sqlalchemy import select
 
+from app.core.project_time import local_day, project_timezone_for, project_today, project_today_for
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -1135,7 +1136,7 @@ async def project_dashboard(
     open_capas = await service.capa_repo.count_status(project_id, "open")
     audits_completed = await service.audit_repo.list_for_project(project_id, status="completed", limit=100)
 
-    talks_this_month = await service.talk_repo.count_in_month(project_id, date.today())
+    talks_this_month = await service.talk_repo.count_in_month(project_id, await project_today_for(session, project_id))
 
     # JSA count
     jsa_rows, jsa_total = await service.jsa_repo.list_for_project(project_id, limit=1)
@@ -1181,16 +1182,13 @@ async def permit_dashboard(
     active = await service.permit_repo.active_today(project_id)
     pending_rows, _ = await service.permit_repo.list_for_project(project_id, status="requested", limit=100)
 
-    today = datetime.now(UTC).date()
+    zone_name = await project_timezone_for(session, project_id)
+    today = project_today(zone_name)
     closed_rows, _ = await service.permit_repo.list_for_project(project_id, status="closed", limit=100)
 
     def _utc_date(dt: datetime | None) -> date | None:
-        """Normalise a possibly-naive stored timestamp to a UTC date."""
-        if dt is None:
-            return None
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=UTC)
-        return dt.astimezone(UTC).date()
+        """The site's calendar day of a possibly-naive stored timestamp (UTC when no zone)."""
+        return None if dt is None else local_day(dt, zone_name)
 
     closed_today = [p for p in closed_rows if _utc_date(p.updated_at) == today]
 

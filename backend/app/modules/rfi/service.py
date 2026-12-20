@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import t
 from app.core.json_merge import merge_metadata
+from app.core.project_time import project_timezone_for, project_zone
 from app.modules.issues.linkage import resolve_file_version_id
 from app.modules.rfi.models import RFI
 from app.modules.rfi.repository import RFIRepository
@@ -972,7 +973,8 @@ class RFIService:
         """
         from sqlalchemy import select
 
-        now = datetime.now(UTC)
+        zone = project_zone(await project_timezone_for(self.session, project_id))
+        now = datetime.now(UTC).astimezone(zone or UTC)
 
         # Fetch RFIs for the project, capped at ``_RFI_STATS_SCAN_CAP``
         # so a runaway project history can't lock up the dashboard.

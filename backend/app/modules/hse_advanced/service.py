@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
+from app.core.project_time import project_today_for
 from app.modules.hse_advanced.models import (
     CorrectiveAction,
     HSEIncidentInvestigation,
@@ -757,7 +758,7 @@ class HSEAdvancedService:
             hours = await self.labour_hours_from_field_time(project_id, period_start, period_end)
             source = "field_time" if hours > 0 else "none"
 
-        dwlti = days_without_lti(lti_dates)
+        dwlti = days_without_lti(lti_dates, today=await project_today_for(self.session, project_id))
         return KPIResponse(
             project_id=project_id,
             period_start=period_start,
@@ -1571,7 +1572,8 @@ class HSEAdvancedService:
             finding = await self.finding_repo.create(finding)
             if not fp.is_passed:
                 # Create a CAPA tied to this failure (14d default closure target)
-                target_date = date.fromordinal(date.today().toordinal() + 14)
+                local_today = await project_today_for(self.session, audit.project_id)
+                target_date = date.fromordinal(local_today.toordinal() + 14)
                 capa = CorrectiveAction(
                     project_id=audit.project_id,
                     source_type="audit",

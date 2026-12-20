@@ -19,13 +19,14 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Awaitable
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm.exc import StaleDataError
 
 from app.core.i18n import get_locale
+from app.core.project_time import project_today_for
 from app.core.tenant_scope import resolve_tenant_id
 from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
 from app.modules.hse_frame import links as link_resolvers
@@ -77,8 +78,8 @@ def _uid(user_id: str) -> uuid.UUID:
     return uuid.UUID(str(user_id))
 
 
-def _today(value: date | None) -> date:
-    return value or datetime.now(UTC).date()
+async def _today(session: Any, project_id: uuid.UUID, value: date | None) -> date:
+    return value or await project_today_for(session, project_id)
 
 
 def _page(items: list[Any], offset: int = 0, limit: int | None = None) -> dict[str, Any]:
@@ -200,7 +201,7 @@ async def submit_frame(
     project_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId, today: date | None = None
 ) -> dict[str, Any]:
     svc = await _svc(project_id, user_id, session)
-    return _frame_out(await _run(svc.submit(project_id, _uid(user_id), _today(today))))
+    return _frame_out(await _run(svc.submit(project_id, _uid(user_id), await _today(session, project_id, today))))
 
 
 @router.post(P + "/frame/approve", dependencies=[APPROVE])
@@ -233,7 +234,7 @@ async def list_items(
 ) -> dict[str, Any]:
     svc = await _svc(project_id, user_id, session)
     filters = {k: v for k, v in (("topic", topic), ("status", status)) if v}
-    items = await _run(svc.list_items(project_id, _today(today), **filters))
+    items = await _run(svc.list_items(project_id, await _today(session, project_id, today), **filters))
     return _page(items, offset, limit)
 
 
@@ -334,7 +335,7 @@ async def list_roles(
     project_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId, today: date | None = None
 ) -> dict[str, Any]:
     svc = await _svc(project_id, user_id, session)
-    return _page(await _run(svc.list_roles(project_id, _today(today))))
+    return _page(await _run(svc.list_roles(project_id, await _today(session, project_id, today))))
 
 
 @router.post(P + "/roles", dependencies=[EDIT], status_code=201)
@@ -369,7 +370,7 @@ async def readiness(
     project_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId, today: date | None = None
 ) -> dict[str, Any]:
     svc = await _svc(project_id, user_id, session)
-    return await _run(svc.readiness(project_id, _today(today)))
+    return await _run(svc.readiness(project_id, await _today(session, project_id, today)))
 
 
 @router.get(P + "/summary", dependencies=[READ])
@@ -378,7 +379,7 @@ async def summary(
 ) -> dict[str, Any]:
     """Counts read from safety, hse_advanced, construction_control and permits now."""
     svc = await _svc(project_id, user_id, session)
-    return await _run(svc.linked_summary(project_id, _today(today)))
+    return await _run(svc.linked_summary(project_id, await _today(session, project_id, today)))
 
 
 @router.get(P + "/validation", dependencies=[READ])
@@ -389,7 +390,7 @@ async def validation(
     from app.modules.hse_frame.validators import HSE_FRAME_RULE_SET
 
     svc = await _svc(project_id, user_id, session)
-    data = await _run(svc.validation_payload(project_id, _today(today)))
+    data = await _run(svc.validation_payload(project_id, await _today(session, project_id, today)))
     context = ValidationContext(data=data, metadata={"locale": get_locale() or "en"})
     items = []
     for rule in rule_registry.get_rules_for_sets([HSE_FRAME_RULE_SET]):

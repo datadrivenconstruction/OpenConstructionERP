@@ -3192,6 +3192,7 @@
     "urgent_no_due": "Спешният проблем '{title}' няма срок"
   },
   "api_errors": {
+    "project_timezone_unknown": "Неизвестна часова зона. Изберете име от списъка, например Europe/Berlin.",
     "po_number_locked": "Поръчка {number} е в статус {status}; номерът ѝ може да се променя само докато е чернова.",
     "po_number_taken": "Номер на поръчка „{number}“ вече съществува в този проект.",
     "position_not_found": "Позицията не е намерена",

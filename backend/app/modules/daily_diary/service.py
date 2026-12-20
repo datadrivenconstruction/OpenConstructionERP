@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
 from app.core.i18n import get_locale, t
+from app.core.project_time import project_today_for
 from app.core.validation.messages import translate
 from app.modules.daily_diary.models import (
     DailyDiary,
@@ -544,7 +545,7 @@ class DailyDiaryService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Invalid diary_date: {exc}",
             ) from exc
-        max_allowed = datetime.now(UTC).date() + timedelta(days=1)
+        max_allowed = await project_today_for(self.session, data.project_id) + timedelta(days=1)
         if entry_day > max_allowed:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

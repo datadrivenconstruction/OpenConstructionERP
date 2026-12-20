@@ -3161,6 +3161,7 @@
     "urgent_no_due": "La segnalazione urgente '{title}' non ha una scadenza"
   },
   "api_errors": {
+    "project_timezone_unknown": "Fuso orario sconosciuto. Scegli un nome dall'elenco, ad esempio Europe/Berlin.",
     "po_number_locked": "L'ordine {number} è in stato {status}; il suo numero si può cambiare solo finché è in bozza.",
     "po_number_taken": "Il numero d'ordine '{number}' esiste già in questo progetto.",
     "position_not_found": "Voce non trovata",

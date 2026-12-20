@@ -37,6 +37,7 @@ from fastapi import (
 )
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core.project_time import project_today_for
 from app.core.storage import module_uploads_dir
 from app.dependencies import (
     CurrentUserId,
@@ -553,14 +554,12 @@ async def field_today(
     client caches this as its offline seed; ``server_time`` lets it reconcile
     clock skew against the device's local capture time.
     """
-    import datetime as _dt
-
     from app.modules.field_diary.service import FieldDiaryService as _FDS
     from app.modules.inspections.repository import InspectionRepository
     from app.modules.punchlist.repository import PunchListRepository
 
     project_id = field_session.project_id
-    today_iso = _dt.datetime.now(_dt.UTC).strftime("%Y-%m-%d")
+    today_iso = (await project_today_for(session, project_id)).isoformat()
 
     fds = _FDS(session)
     entries = await fds.list_diary_entries(

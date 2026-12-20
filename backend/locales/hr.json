@@ -3190,6 +3190,7 @@
     "urgent_no_due": "Hitan problem '{title}' nema rok"
   },
   "api_errors": {
+    "project_timezone_unknown": "Nepoznata vremenska zona. Odaberite naziv s popisa, na primjer Europe/Berlin.",
     "po_number_locked": "Narudžba {number} je u stanju {status}; njezin se broj može mijenjati samo dok je nacrt.",
     "po_number_taken": "Broj narudžbe '{number}' već postoji u ovom projektu.",
     "position_not_found": "Stavka nije pronađena",

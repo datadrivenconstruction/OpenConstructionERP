@@ -3161,6 +3161,7 @@
     "urgent_no_due": "У срочного замечания '{title}' нет срока"
   },
   "api_errors": {
+    "project_timezone_unknown": "Неизвестный часовой пояс. Выберите название из списка, например Europe/Berlin.",
     "po_number_locked": "Заказ {number} в статусе {status}; его номер можно менять только пока он черновик.",
     "po_number_taken": "Номер заказа '{number}' уже существует в этом проекте.",
     "position_not_found": "Позиция не найдена",

@@ -227,6 +227,8 @@ class Project(Base):
         String(10),
         nullable=True,
     )
+    # IANA zone of the site. NULL keeps "today" on the UTC day (app.core.project_time).
+    timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # ``custom_units`` lets a project carry unit codes not in the canonical
     # frontend list (Issue #93 item 3). Plain list of strings - order matters
     # because the UI shows custom units after the canonical set in the order

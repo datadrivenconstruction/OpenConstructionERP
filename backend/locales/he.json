@@ -3192,6 +3192,7 @@
     "urgent_no_due": "לבעיה הדחופה '{title}' אין מועד יעד"
   },
   "api_errors": {
+    "project_timezone_unknown": "אזור זמן לא ידוע. בחרו שם מהרשימה, למשל Europe/Berlin.",
     "po_number_locked": "הזמנת רכש {number} במצב {status}; ניתן לשנות את מספרה רק כל עוד היא טיוטה.",
     "po_number_taken": "מספר הזמנת הרכש '{number}' כבר קיים בפרויקט זה.",
     "position_not_found": "הסעיף לא נמצא",

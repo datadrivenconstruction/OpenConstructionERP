@@ -3190,6 +3190,7 @@
     "urgent_no_due": "Hastesaken '{title}' har ingen frist"
   },
   "api_errors": {
+    "project_timezone_unknown": "Ukjent tidssone. Velg et navn fra listen, for eksempel Europe/Berlin.",
     "po_number_locked": "Bestilling {number} har status {status}; nummeret kan bare endres mens den er et utkast.",
     "po_number_taken": "Bestillingsnummer '{number}' finnes allerede i dette prosjektet.",
     "position_not_found": "Posten ble ikke funnet",

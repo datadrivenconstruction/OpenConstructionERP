@@ -10,11 +10,13 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-# event_bus stays importable here: tests/unit/test_ncr.py patches
-# app.modules.ncr.service.event_bus.publish.
 from app.core.events import event_bus, publish_after_commit  # noqa: F401
 from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
+
+# event_bus stays importable here: tests/unit/test_ncr.py patches
+# app.modules.ncr.service.event_bus.publish.
+from app.core.project_time import project_today_for
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.core.validation.failure import introduced_errors
 from app.core.validation.quality_rules import rule_errors_detail, warning_findings
@@ -138,7 +140,11 @@ class NCRService:
             target_type="ncr",
             target_id=ncr_id,
             project_id=str(project_id),
-            metadata={"locale": get_locale(), "operation": operation},
+            metadata={
+                "locale": get_locale(),
+                "operation": operation,
+                "today": (await project_today_for(self.session, project_id)).isoformat(),
+            },
         )
 
     async def _check_rules(

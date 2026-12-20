@@ -3201,6 +3201,7 @@
     "urgent_no_due": "Ang agarang isyung '{title}' ay walang takdang petsa"
   },
   "api_errors": {
+    "project_timezone_unknown": "Hindi kilalang time zone. Pumili ng pangalan mula sa listahan, halimbawa Europe/Berlin.",
     "po_number_locked": "Ang purchase order {number} ay nasa estadong {status}; mababago lang ang numero nito habang draft.",
     "po_number_taken": "Ang numero ng purchase order na '{number}' ay mayroon na sa proyektong ito.",
     "position_not_found": "Hindi nahanap ang posisyon",

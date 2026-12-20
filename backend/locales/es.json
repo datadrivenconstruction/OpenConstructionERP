@@ -3171,6 +3171,7 @@
     "urgent_no_due": "La incidencia urgente '{title}' no tiene fecha de vencimiento"
   },
   "api_errors": {
+    "project_timezone_unknown": "Zona horaria desconocida. Elija un nombre de la lista, por ejemplo Europe/Berlin.",
     "po_number_locked": "El pedido {number} está en estado {status}; su número solo se puede cambiar mientras sea un borrador.",
     "po_number_taken": "El número de pedido '{number}' ya existe en este proyecto.",
     "position_not_found": "Partida no encontrada",

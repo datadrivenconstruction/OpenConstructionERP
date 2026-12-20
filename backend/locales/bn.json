@@ -2614,6 +2614,7 @@
     "urgent_no_due": "জরুরি সমস্যা '{title}'-এর কোনো শেষ তারিখ নেই"
   },
   "api_errors": {
+    "project_timezone_unknown": "অজানা সময় অঞ্চল। তালিকা থেকে একটি নাম বেছে নিন, যেমন Europe/Berlin।",
     "po_number_locked": "ক্রয় অর্ডার {number} এখন {status} অবস্থায় আছে; খসড়া থাকা অবস্থায় ছাড়া এর নম্বর বদলানো যায় না।",
     "po_number_taken": "ক্রয় অর্ডার নম্বর '{number}' এই প্রকল্পে আগে থেকেই আছে।",
     "position_not_found": "আইটেম পাওয়া যায়নি",

@@ -3164,6 +3164,7 @@
     "urgent_no_due": "Spoedpunt '{title}' heeft geen deadline"
   },
   "api_errors": {
+    "project_timezone_unknown": "Onbekende tijdzone. Kies een naam uit de lijst, bijvoorbeeld Europe/Berlin.",
     "po_number_locked": "Bestelling {number} heeft status {status}; het nummer kan alleen worden gewijzigd zolang het een concept is.",
     "po_number_taken": "Bestelnummer '{number}' bestaat al in dit project.",
     "position_not_found": "Post niet gevonden",

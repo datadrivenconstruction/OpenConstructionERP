@@ -3189,6 +3189,7 @@
     "urgent_no_due": "'{title}' shoshilinch muammosining muddati yo'q"
   },
   "api_errors": {
+    "project_timezone_unknown": "Noma'lum vaqt mintaqasi. Ro'yxatdan nom tanlang, masalan Europe/Berlin.",
     "po_number_locked": "{number} buyurtma {status} holatida; uning raqamini faqat qoralama paytida o'zgartirish mumkin.",
     "po_number_taken": "'{number}' buyurtma raqami bu loyihada allaqachon mavjud.",
     "position_not_found": "Pozitsiya topilmadi",

@@ -3190,6 +3190,7 @@
     "urgent_no_due": "Hastesagen '{title}' har ingen frist"
   },
   "api_errors": {
+    "project_timezone_unknown": "Ukendt tidszone. Vælg et navn fra listen, for eksempel Europe/Berlin.",
     "po_number_locked": "Indkøbsordre {number} har status {status}; nummeret kan kun ændres, mens den er en kladde.",
     "po_number_taken": "Indkøbsordrenummer '{number}' findes allerede i dette projekt.",
     "position_not_found": "Position blev ikke fundet",

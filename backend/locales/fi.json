@@ -3193,6 +3193,7 @@
     "urgent_no_due": "Kiireellisellä ongelmalla '{title}' ei ole määräaikaa"
   },
   "api_errors": {
+    "project_timezone_unknown": "Tuntematon aikavyöhyke. Valitse nimi luettelosta, esimerkiksi Europe/Berlin.",
     "po_number_locked": "Tilaus {number} on tilassa {status}; sen numeroa voi muuttaa vain luonnoksena.",
     "po_number_taken": "Tilausnumero '{number}' on jo olemassa tässä projektissa.",
     "position_not_found": "Kohdetta ei löytynyt",

@@ -3187,6 +3187,7 @@
     "urgent_no_due": "Vấn đề khẩn '{title}' không có hạn xử lý"
   },
   "api_errors": {
+    "project_timezone_unknown": "Múi giờ không xác định. Hãy chọn một tên trong danh sách, ví dụ Europe/Berlin.",
     "po_number_locked": "Đơn đặt hàng {number} đang ở trạng thái {status}; chỉ đổi được số khi còn là bản nháp.",
     "po_number_taken": "Số đơn đặt hàng '{number}' đã tồn tại trong dự án này.",
     "position_not_found": "Không tìm thấy hạng mục",

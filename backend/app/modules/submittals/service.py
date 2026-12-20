@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
+from app.core.project_time import project_today_for
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.modules.submittals.models import Submittal
 from app.modules.submittals.repository import SubmittalRepository
@@ -268,7 +269,7 @@ class SubmittalService:
             return await self.repo.list_for_project(
                 project_id, offset=offset, limit=limit, sort=sort, descending=descending, **stored
             )
-        today = as_of or self._today()
+        today = as_of or await self._site_today(project_id)
         rows = await self.repo.register_rows(project_id, sort=sort, descending=descending, **stored)
         kept = []
         for row in rows:
@@ -287,9 +288,13 @@ class SubmittalService:
 
         return datetime.now(UTC).date().isoformat()
 
+    async def _site_today(self, project_id: uuid.UUID) -> str:
+        """Today at the project's site (the UTC day when the project has no time zone)."""
+        return (await project_today_for(self.session, project_id)).isoformat()
+
     async def register_summary(self, project_id: uuid.UUID, *, as_of: str | None = None) -> dict[str, Any]:
         """The counts shown above a project's register, as of today."""
-        today = as_of or self._today()
+        today = as_of or await self._site_today(project_id)
         rows = await self.repo.register_rows(project_id)
         return {"project_id": project_id, "as_of": today, **summarise(rows, today)}
 
@@ -657,6 +662,7 @@ class SubmittalService:
     ) -> ValidationReport:
         """Run the ``submittal`` rule set against one submittal."""
         payload = self._validation_payload(submittal)
+        payload["as_of"] = await self._site_today(submittal.project_id)
         payload["people_without_access"] = await self._people_without_access(submittal, payload)
         return await validation_engine.validate(
             data=payload,

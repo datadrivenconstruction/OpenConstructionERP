@@ -3191,6 +3191,7 @@
     "urgent_no_due": "مشکل فوری '{title}' تاریخ سررسید ندارد"
   },
   "api_errors": {
+    "project_timezone_unknown": "منطقه زمانی ناشناخته است. نامی را از فهرست انتخاب کنید، مانند Europe/Berlin.",
     "po_number_locked": "سفارش خرید {number} در وضعیت {status} است؛ شماره آن فقط تا زمانی که پیش‌نویس است قابل تغییر است.",
     "po_number_taken": "شماره سفارش خرید '{number}' از قبل در این پروژه وجود دارد.",
     "position_not_found": "ردیف یافت نشد",

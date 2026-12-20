@@ -3192,6 +3192,7 @@
     "urgent_no_due": "'{title}' шұғыл мәселесінің мерзімі жоқ"
   },
   "api_errors": {
+    "project_timezone_unknown": "Белгісіз уақыт белдеуі. Тізімнен атауды таңдаңыз, мысалы Europe/Berlin.",
     "po_number_locked": "{number} тапсырысы {status} күйінде; оның нөмірін тек жоба күйінде өзгертуге болады.",
     "po_number_taken": "'{number}' тапсырыс нөмірі бұл жобада бұрыннан бар.",
     "position_not_found": "Позиция табылмады",

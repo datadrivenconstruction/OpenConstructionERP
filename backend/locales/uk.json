@@ -3189,6 +3189,7 @@
     "urgent_no_due": "Термінове зауваження '{title}' не має терміну"
   },
   "api_errors": {
+    "project_timezone_unknown": "Невідомий часовий пояс. Виберіть назву зі списку, наприклад Europe/Berlin.",
     "po_number_locked": "Замовлення {number} має статус {status}; його номер можна змінювати лише доки це чернетка.",
     "po_number_taken": "Номер замовлення '{number}' уже існує в цьому проєкті.",
     "position_not_found": "Позицію не знайдено",

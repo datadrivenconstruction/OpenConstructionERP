@@ -14,7 +14,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
 from sqlalchemy.sql.elements import ClauseElement
 
-from app.core.calendar_day import start_of_today_utc
+from app.core.project_time import project_start_of_today, project_timezone_for
 from app.modules.punchlist.models import PunchItem
 
 #: Statuses that count as still-to-action work in the summary aggregates.
@@ -194,7 +194,7 @@ class PunchListRepository:
         A due date is a calendar day, so an item is overdue from the day after
         it, the same rule the punch list screen applies.
         """
-        today = start_of_today_utc()
+        today = project_start_of_today(await project_timezone_for(self.session, project_id))
         stmt = select(func.count()).select_from(
             select(PunchItem)
             .where(

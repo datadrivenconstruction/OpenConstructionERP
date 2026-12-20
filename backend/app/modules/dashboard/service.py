@@ -26,6 +26,7 @@ from sqlalchemy import Numeric, and_, case, cast, func, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.partner_pack.scope import scope_project_query
+from app.core.project_time import project_today
 from app.modules.finance.variance import expected_outturn
 from app.modules.projects.models import Project
 from app.modules.users.models import User
@@ -1517,16 +1518,19 @@ async def compute_project_compliance_summary(
         ComplianceDoc.effective_date,
         ComplianceDoc.expires_at,
         ComplianceDoc.doc_type,
+        ComplianceDoc.project_id,
     ).where(ComplianceDoc.project_id.in_(project_ids))
     rows = (await session.execute(stmt)).all()
 
-    now = datetime.now(UTC).date()
-    in30 = now + timedelta(days=30)
+    today_of = {p.id: project_today(p) for p in projects}
+    utc_day = project_today(None)
 
     counts = {"active": 0, "not_yet_effective": 0, "expiring": 0, "expired": 0}
     items: list[dict[str, Any]] = []
-    for doc_id, status_, effective_date, expires_at, doc_type in rows:
+    for doc_id, status_, effective_date, expires_at, doc_type, doc_project_id in rows:
         bucket: str
+        now = today_of.get(doc_project_id, utc_day)
+        in30 = now + timedelta(days=30)
         try:
             if expires_at and expires_at < now:
                 bucket = "expired"

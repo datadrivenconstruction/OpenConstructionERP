@@ -47,6 +47,7 @@ from app.core.file_signature import (
 from app.core.file_signature import (
     require as require_signature,
 )
+from app.core.project_time import project_timezone_for, project_zone
 from app.core.storage import contained_upload_candidates, module_uploads_dir
 from app.dependencies import (
     CurrentUserId,
@@ -119,9 +120,9 @@ def _get_service(session: SessionDep) -> RFIService:
     return RFIService(session)
 
 
-def _compute_rfi_fields(item: object) -> tuple[bool, int]:
-    """Compute is_overdue and days_open for an RFI item."""
-    now = datetime.now(UTC)
+def _compute_rfi_fields(item: object, zone: str | None = None) -> tuple[bool, int]:
+    """Compute is_overdue and days_open for an RFI item; ``zone`` is the project's time zone."""
+    now = datetime.now(UTC).astimezone(project_zone(zone) or UTC)
 
     # days_open: from created_at to now (or responded_at if answered/closed)
     days_open = 0
@@ -157,8 +158,8 @@ def _compute_rfi_fields(item: object) -> tuple[bool, int]:
     return is_overdue, days_open
 
 
-def _to_response(item: object) -> RFIResponse:
-    is_overdue, days_open = _compute_rfi_fields(item)
+def _to_response(item: object, zone: str | None = None) -> RFIResponse:
+    is_overdue, days_open = _compute_rfi_fields(item, zone)
     return RFIResponse(
         id=item.id,  # type: ignore[attr-defined]
         project_id=item.project_id,  # type: ignore[attr-defined]
@@ -247,8 +248,9 @@ async def list_rfis(
         request_type=request_type.upper() if request_type else None,
         location_id=location_id,
     )
+    zone = await project_timezone_for(session, project_id)
     return RFIListResponse(
-        items=[_to_response(r) for r in rfis],
+        items=[_to_response(r, zone) for r in rfis],
         total=total,
         offset=offset,
         limit=limit,
@@ -266,7 +268,7 @@ async def create_rfi(
     """Create a new RFI."""
     await verify_project_access(data.project_id, user_id, session)
     rfi = await service.create_rfi(data, user_id=user_id)
-    return _to_response(rfi)
+    return _to_response(rfi, await project_timezone_for(session, rfi.project_id))
 
 
 @router.get(
@@ -576,7 +578,7 @@ async def get_rfi(
     """Get a single RFI."""
     rfi = await service.get_rfi(rfi_id)
     await verify_project_access(rfi.project_id, str(user_id), session)
-    return _to_response(rfi)
+    return _to_response(rfi, await project_timezone_for(session, rfi.project_id))
 
 
 @router.get(
@@ -646,7 +648,7 @@ async def update_rfi(
         actor_id=str(user_id) if user_id else None,
         actor_role=(payload.get("role") or "").lower(),
     )
-    return _to_response(rfi)
+    return _to_response(rfi, await project_timezone_for(session, rfi.project_id))
 
 
 @router.delete("/{rfi_id}", status_code=204)
@@ -688,7 +690,7 @@ async def respond_to_rfi(
         responded_by=user_id,
         actor_role=(payload.get("role") or "").lower(),
     )
-    return _to_response(rfi)
+    return _to_response(rfi, await project_timezone_for(session, rfi.project_id))
 
 
 @router.post(
@@ -857,7 +859,7 @@ async def close_rfi(
     existing = await service.get_rfi(rfi_id)
     await verify_project_access(existing.project_id, str(user_id), session)
     rfi = await service.close_rfi(rfi_id, closed_by=user_id)
-    return _to_response(rfi)
+    return _to_response(rfi, await project_timezone_for(session, rfi.project_id))
 
 
 # ── Approval workflow (feature 06) ─────────────────────────────────────────
@@ -1076,7 +1078,7 @@ async def upload_rfi_attachment(
 
     relative_path = f"rfi/attachments/{safe_name}"
     updated = await service.add_attachment(rfi_id, relative_path)
-    return _to_response(updated)
+    return _to_response(updated, await project_timezone_for(session, updated.project_id))
 
 
 # Base directory under which every RFI reply attachment lives. The stored
