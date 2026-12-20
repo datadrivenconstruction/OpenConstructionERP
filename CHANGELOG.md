@@ -123,6 +123,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The WIP schedule uses one UTC cut-off date for every row, its header and its export file name.
 - Closed risks no longer appear among the top risks on the dashboard or in the risk register summary.
 - The dashboard budget card names the currencies it could not convert for lack of an exchange rate.
+- Field time: approving or reversing a timesheet twice at the same moment no longer mints the daywork or posts the labour cost twice; the second request is told the sheet already changed. Project overtime now counts a worker whose day is split across two crew sheets.
+- Resources: an editor can no longer confirm an assignment through the edit form, by creating it as confirmed or by importing timecards as confirmed; confirming stays with managers. A timecard row with a mistyped rate is reported instead of failing the whole import.
+- Equipment: a maintenance schedule whose work order is in progress no longer gets a second order, and a rental return date in a local format is refused instead of closing the hire with a zero bill.
 
 ### Removed
 

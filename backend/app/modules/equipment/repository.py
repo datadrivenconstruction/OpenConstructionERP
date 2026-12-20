@@ -199,6 +199,15 @@ class WorkOrderRepository(_BaseRepository):
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
+    async def open_schedule_ids(self, equipment_id: uuid.UUID) -> set[uuid.UUID]:
+        """Schedules of one machine that already have a scheduled or in-progress work order."""
+        stmt = select(MaintenanceWorkOrder.schedule_id).where(
+            MaintenanceWorkOrder.equipment_id == equipment_id,
+            MaintenanceWorkOrder.schedule_id.is_not(None),
+            MaintenanceWorkOrder.status.in_(("scheduled", "in_progress")),
+        )
+        return set((await self.session.execute(stmt)).scalars().all())
+
     async def count_open_for_equipment(self, equipment_id: uuid.UUID) -> int:
         stmt = (
             select(func.count())

@@ -115,6 +115,7 @@ def _make_repo() -> MagicMock:
     repo.list_since = AsyncMock(return_value=[])
     repo.latest_telemetry = AsyncMock(return_value=None)
     repo.count_open_for_equipment = AsyncMock(return_value=0)
+    repo.open_schedule_ids = AsyncMock(return_value=set())
     repo.count_active = AsyncMock(return_value=0)
     repo.cost_in_range = AsyncMock(return_value=Decimal("0"))
     repo.expiring_within = AsyncMock(return_value=[])
@@ -1006,15 +1007,15 @@ async def test_generate_due_work_orders_dedupes_open_wo() -> None:
         next_due_date=None,
         description="x",
     )
-    existing_wo = SimpleNamespace(id=uuid.uuid4(), schedule_id=sid)
     svc.schedule_repo.list_active = AsyncMock(return_value=[schedule])
     svc.equipment_repo.get_by_id = AsyncMock(return_value=equipment)
-    svc.workorder_repo.list_ = AsyncMock(return_value=([existing_wo], 1))
+    svc.workorder_repo.open_schedule_ids = AsyncMock(return_value={sid})
     svc.workorder_repo.create = AsyncMock()
 
     wos = await svc.generate_due_work_orders(equipment_id=eid)
     assert wos == []
     svc.workorder_repo.create.assert_not_called()
+    svc.workorder_repo.open_schedule_ids.assert_awaited_once_with(eid)
 
 
 @pytest.mark.asyncio
