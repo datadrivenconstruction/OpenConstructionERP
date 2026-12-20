@@ -855,12 +855,19 @@ class InstalmentRepository(_BaseRepo):
         )
         return (await self.session.execute(stmt)).scalar_one_or_none()
 
-    async def list_overdue(self, *, today_iso: str) -> list[Instalment]:
+    async def list_overdue(self, *, today_iso: str, development_ids: list[uuid.UUID] | None = None) -> list[Instalment]:
         stmt = select(Instalment).where(
             Instalment.status.in_(("due", "overdue")),
             Instalment.due_date.is_not(None),
             Instalment.due_date < today_iso,
         )
+        if development_ids is not None:
+            stmt = (
+                stmt.join(PaymentSchedule, PaymentSchedule.id == Instalment.schedule_id)
+                .join(SalesContract, SalesContract.id == PaymentSchedule.sales_contract_id)
+                .join(Plot, Plot.id == SalesContract.plot_id)
+                .where(Plot.development_id.in_(development_ids))
+            )
         return list((await self.session.execute(stmt)).scalars().all())
 
     async def compute_outstanding_for_schedule(self, schedule_id: uuid.UUID) -> dict[str, Any]:

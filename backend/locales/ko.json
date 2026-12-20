@@ -3210,7 +3210,8 @@
     "diary_already_exists": "프로젝트 {project_id}의 {diary_date} 작업 일지가 이미 있습니다.",
     "punch_reopen_reason_required": "이 항목을 다시 여는 이유를 입력하세요.",
     "bid_status_fixed_after_award": "이 입찰 패키지의 상태가 {status}이므로 낙찰된 입찰의 상태를 더 이상 변경할 수 없습니다.",
-    "bid_has_no_price": "이 입찰에는 가격이 없어 낙찰할 수 없습니다."
+    "bid_has_no_price": "이 입찰에는 가격이 없어 낙찰할 수 없습니다.",
+    "propdev_payment_on_cancelled_schedule": "지불 일정이 취소되어 해당 분할금에 대한 지불을 기록할 수 없습니다."
   },
   "product_specs": {
     "errors": {

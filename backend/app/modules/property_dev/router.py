@@ -3285,13 +3285,21 @@ async def waive_instalment(
     response_model=dict,
 )
 async def accrue_late_fees(
+    session: SessionDep,
+    payload: CurrentUserPayload,
     service: PropertyDevService = Depends(_svc),
     _perm: None = Depends(RequirePermission("property_dev.instalment.waive")),
 ) -> dict:
-    """Admin/cron endpoint - bring late fees on all overdue instalments up to
-    today. Idempotent per day and catches up missed days; safe to schedule daily.
+    """Bring late fees on overdue instalments up to today.
+
+    An admin (the scheduled job) sweeps the whole estate; anyone else only the
+    developments they can reach. Idempotent per day and catches up missed days.
     """
-    result = await service.accrue_late_fees_daily()
+    is_admin = payload.get("role") == "admin"
+    dev_ids = None if is_admin else await _list_accessible_dev_ids(session, payload)
+    if dev_ids == []:
+        return {"touched_count": 0, "total_accrued": "0"}
+    result = await service.accrue_late_fees_daily(development_ids=dev_ids)
     return {
         "touched_count": result["touched_count"],
         "total_accrued": str(result["total_accrued"]),

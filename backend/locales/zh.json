@@ -3204,7 +3204,8 @@
     "diary_already_exists": "项目 {project_id} 在 {diary_date} 的施工日志已存在。",
     "punch_reopen_reason_required": "请说明重新打开此项的原因。",
     "bid_status_fixed_after_award": "此招标包的状态为 {status}，因此中标报价的状态不能再更改。",
-    "bid_has_no_price": "此报价没有价格，无法授标。"
+    "bid_has_no_price": "此报价没有价格，无法授标。",
+    "propdev_payment_on_cancelled_schedule": "付款计划已取消，因此无法为其分期款项登记付款。"
   },
   "product_specs": {
     "errors": {

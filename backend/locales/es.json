@@ -3191,7 +3191,8 @@
     "diary_already_exists": "El diario de obra del proyecto {project_id} del {diary_date} ya existe.",
     "punch_reopen_reason_required": "Indique por qué se reabre este elemento.",
     "bid_status_fixed_after_award": "Este paquete de licitación está en estado {status}; el estado de la oferta ganadora ya no puede cambiarse.",
-    "bid_has_no_price": "Esta oferta no incluye ningún precio y no puede adjudicarse."
+    "bid_has_no_price": "Esta oferta no incluye ningún precio y no puede adjudicarse.",
+    "propdev_payment_on_cancelled_schedule": "El calendario de pagos está cancelado, por lo que no se pueden registrar pagos en sus cuotas."
   },
   "product_specs": {
     "errors": {
