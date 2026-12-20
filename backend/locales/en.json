@@ -3228,7 +3228,9 @@
     "diary_already_exists": "Daily diary for project {project_id} on {diary_date} already exists.",
     "punch_reopen_reason_required": "Say why this item is being reopened.",
     "bid_status_fixed_after_award": "This tender package is {status}, so the status of its winning bid can no longer be changed.",
-    "bid_has_no_price": "This bid carries no price and cannot be awarded."
+    "bid_has_no_price": "This bid carries no price and cannot be awarded.",
+    "locale_unsupported": "Language '{locale_code}' is not available. Choose one of the languages offered in Settings.",
+    "timezone_unknown": "Time zone '{zone}' is unknown. Use an IANA name such as Europe/Berlin."
   },
   "product_specs": {
     "errors": {

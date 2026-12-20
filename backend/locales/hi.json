@@ -3215,7 +3215,9 @@
     "diary_already_exists": "परियोजना {project_id} की {diary_date} की दैनिक डायरी पहले से मौजूद है।",
     "punch_reopen_reason_required": "बताएं कि यह मद दोबारा क्यों खोली जा रही है।",
     "bid_status_fixed_after_award": "इस निविदा पैकेज की स्थिति {status} है, इसलिए विजेता बोली की स्थिति अब बदली नहीं जा सकती।",
-    "bid_has_no_price": "इस बोली में कोई कीमत नहीं है और इसे स्वीकृत नहीं किया जा सकता।"
+    "bid_has_no_price": "इस बोली में कोई कीमत नहीं है और इसे स्वीकृत नहीं किया जा सकता।",
+    "locale_unsupported": "भाषा '{locale_code}' उपलब्ध नहीं है। सेटिंग्स में दी गई भाषाओं में से एक चुनें।",
+    "timezone_unknown": "समय क्षेत्र '{zone}' अज्ञात है। Europe/Berlin जैसे IANA नाम का उपयोग करें।"
   },
   "product_specs": {
     "errors": {

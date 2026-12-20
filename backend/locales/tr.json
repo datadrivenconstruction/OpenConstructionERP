@@ -3171,7 +3171,9 @@
     "diary_already_exists": "{project_id} projesinin {diary_date} tarihli günlüğü zaten var.",
     "punch_reopen_reason_required": "Bu öğenin neden yeniden açıldığını belirtin.",
     "bid_status_fixed_after_award": "Bu ihale paketinin durumu {status}; kazanan teklifin durumu artık değiştirilemez.",
-    "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez."
+    "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez.",
+    "locale_unsupported": "'{locale_code}' dili kullanılamıyor. Ayarlar'da sunulan dillerden birini seçin.",
+    "timezone_unknown": "'{zone}' saat dilimi bilinmiyor. Europe/Berlin gibi bir IANA adı kullanın."
   },
   "product_specs": {
     "errors": {

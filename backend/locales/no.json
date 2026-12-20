@@ -3210,7 +3210,9 @@
     "diary_already_exists": "Dagboken for prosjekt {project_id} den {diary_date} finnes allerede.",
     "punch_reopen_reason_required": "Oppgi hvorfor dette punktet åpnes på nytt.",
     "bid_status_fixed_after_award": "Denne anbudspakken har status {status}, så statusen til det vinnende tilbudet kan ikke lenger endres.",
-    "bid_has_no_price": "Dette tilbudet inneholder ingen pris og kan ikke tildeles."
+    "bid_has_no_price": "Dette tilbudet inneholder ingen pris og kan ikke tildeles.",
+    "locale_unsupported": "Språket '{locale_code}' er ikke tilgjengelig. Velg et av språkene i Innstillinger.",
+    "timezone_unknown": "Tidssonen '{zone}' er ukjent. Bruk et IANA-navn som Europe/Berlin."
   },
   "product_specs": {
     "errors": {

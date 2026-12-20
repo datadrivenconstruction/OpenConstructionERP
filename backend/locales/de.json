@@ -3186,7 +3186,9 @@
     "diary_already_exists": "Das Bautagebuch für Projekt {project_id} am {diary_date} existiert bereits.",
     "punch_reopen_reason_required": "Geben Sie an, warum dieser Punkt wieder geöffnet wird.",
     "bid_status_fixed_after_award": "Dieses Ausschreibungspaket hat den Status {status}; der Status des Zuschlagsangebots kann nicht mehr geändert werden.",
-    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden."
+    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden.",
+    "locale_unsupported": "Die Sprache '{locale_code}' ist nicht verfügbar. Wählen Sie eine der in den Einstellungen angebotenen Sprachen.",
+    "timezone_unknown": "Die Zeitzone '{zone}' ist unbekannt. Verwenden Sie einen IANA-Namen wie Europe/Berlin."
   },
   "product_specs": {
     "errors": {
