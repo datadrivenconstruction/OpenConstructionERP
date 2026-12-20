@@ -45044,6 +45044,7 @@ const resource = {
     "daily_diary.field_report.linked": "সাইট রিপোর্ট জমা দেওয়া হয়েছে",
     "daily_diary.view_field_report": "সাইট রিপোর্ট দেখুন",
     "daily_diary.publish_open_hint": "রেকর্ড হিসেবে প্রকাশের আগে দিনপঞ্জি বন্ধ করুন।",
+    "daily_diary.entry_type": "এন্ট্রির ধরন",
     "defects_liability.insights.title": "ডিফেক্ট ইনসাইট",
     "defects_liability.insights.ds_defects": "ডিফেক্ট রেজিস্টার",
     "defects_liability.insights.f_reference": "রেফারেন্স",

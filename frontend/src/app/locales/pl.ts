@@ -47220,6 +47220,7 @@ const resource = {
     "daily_diary.field_report.linked": "Raport z budowy przesłany",
     "daily_diary.view_field_report": "Pokaż raport z budowy",
     "daily_diary.publish_open_hint": "Zamknij dziennik przed opublikowaniem go jako zapis.",
+    "daily_diary.entry_type": "Typ wpisu",
     "preliminaries.insights.k_total": "Suma kosztów wstępnych",
     "preliminaries.insights.k_time": "Pozycje czasowe",
     "preliminaries.insights.k_fixed": "Pozycje stałe",

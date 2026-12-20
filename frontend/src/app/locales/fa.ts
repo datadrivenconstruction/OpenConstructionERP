@@ -45093,6 +45093,7 @@ const resource = {
     "daily_diary.field_report.linked": "گزارش کارگاه ارسال شد",
     "daily_diary.view_field_report": "مشاهده گزارش کارگاه",
     "daily_diary.publish_open_hint": "پیش از انتشار به‌عنوان سابقه، دفتر روزانه را ببندید.",
+    "daily_diary.entry_type": "نوع ورودی",
     "defects_liability.insights.title": "بینش‌های نقص",
     "defects_liability.insights.ds_defects": "دفتر نقص",
     "defects_liability.insights.f_reference": "مرجع",

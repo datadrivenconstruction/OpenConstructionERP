@@ -46586,6 +46586,7 @@ const resource = {
     "daily_diary.field_report.linked": "Rapporto di cantiere inviato",
     "daily_diary.view_field_report": "Vedi rapporto di cantiere",
     "daily_diary.publish_open_hint": "Chiudi il diario prima di pubblicarlo come registrazione.",
+    "daily_diary.entry_type": "Tipo di voce",
     "defects_liability.insights.title": "Statistiche difetti",
     "defects_liability.insights.ds_defects": "Registro difetti",
     "defects_liability.insights.f_reference": "Riferimento",

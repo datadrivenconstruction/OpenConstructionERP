@@ -46068,6 +46068,7 @@ const resource = {
     "daily_diary.field_report.linked": "ส่งรายงานหน้างานแล้ว",
     "daily_diary.view_field_report": "ดูรายงานหน้างาน",
     "daily_diary.publish_open_hint": "ปิดสมุดบันทึกก่อนเผยแพร่เป็นบันทึกทางการ",
+    "daily_diary.entry_type": "ประเภทรายการ",
     "defects_liability.insights.title": "ข้อมูลเชิงลึกเกี่ยวกับข้อบกพร่อง",
     "defects_liability.insights.ds_defects": "ทะเบียนข้อบกพร่อง",
     "defects_liability.insights.f_reference": "การอ้างอิง",

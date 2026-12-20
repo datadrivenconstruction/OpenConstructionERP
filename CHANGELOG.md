@@ -214,6 +214,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The schedule create dialogs, the demo project picker and the budget import dialog keep keyboard focus inside while open and give it back to the opening button when closed.
 - The permanent project delete confirmation is announced by its question, keeps keyboard focus inside, and Escape cancels it like the Cancel button.
 - The dashboard system status dots say Online, Offline or Error to screen readers and on hover instead of relying on colour alone.
+- The site diary entry form names its type, title, description and linked-record fields for screen readers.
 
 ### Removed
 

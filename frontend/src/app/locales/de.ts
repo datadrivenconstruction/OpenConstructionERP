@@ -46334,6 +46334,7 @@ const resource = {
     "daily_diary.field_report.linked": "Bautagesbericht eingereicht",
     "daily_diary.view_field_report": "Bautagesbericht anzeigen",
     "daily_diary.publish_open_hint": "Das Bautagebuch abschließen, bevor es als Nachweis veröffentlicht wird.",
+    "daily_diary.entry_type": "Eintragsart",
     "preliminaries.insights.k_total": "Gesamtkosten Vorbemerkungen",
     "preliminaries.insights.k_time": "Zeitabhängige Kosten",
     "preliminaries.insights.k_fixed": "Feste Kosten",

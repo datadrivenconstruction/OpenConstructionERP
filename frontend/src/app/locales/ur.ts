@@ -45153,6 +45153,7 @@ const resource = {
     "daily_diary.field_report.linked": "سائٹ رپورٹ جمع ہو گئی",
     "daily_diary.view_field_report": "سائٹ رپورٹ دیکھیں",
     "daily_diary.publish_open_hint": "ریکارڈ کے طور پر شائع کرنے سے پہلے روزنامچہ بند کریں۔",
+    "daily_diary.entry_type": "اندراج کی قسم",
     "defects_liability.insights.title": "خرابی بصیرت",
     "defects_liability.insights.ds_defects": "خرابی رجسٹر",
     "defects_liability.insights.f_reference": "حوالہ",

@@ -46225,6 +46225,7 @@ const resource = {
     "daily_diary.field_report.linked": "Työmaaraportti lähetetty",
     "daily_diary.view_field_report": "Näytä työmaaraportti",
     "daily_diary.publish_open_hint": "Sulje päiväkirja ennen sen julkaisemista tietueena.",
+    "daily_diary.entry_type": "Merkinnän tyyppi",
     "fieldreports.insights.f_month": "Kuukausi",
     "fieldreports.insights.f_workers": "Työntekijät",
     "fieldreports.insights.f_labour": "Työtunnit",

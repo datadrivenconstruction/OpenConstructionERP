@@ -46532,6 +46532,7 @@ const resource = {
     "daily_diary.field_report.linked": "Relatório de obra enviado",
     "daily_diary.view_field_report": "Ver relatório de obra",
     "daily_diary.publish_open_hint": "Feche o diário antes de o publicar como registo.",
+    "daily_diary.entry_type": "Tipo de registo",
     "defects_liability.insights.title": "Insights de defeitos",
     "defects_liability.insights.ds_defects": "Registo de defeitos",
     "defects_liability.insights.f_reference": "Referência",

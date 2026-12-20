@@ -46728,6 +46728,7 @@ const resource = {
     "daily_diary.field_report.linked": "Saha raporu gönderildi",
     "daily_diary.view_field_report": "Saha raporunu görüntüle",
     "daily_diary.publish_open_hint": "Günlüğü kayıt olarak yayımlamadan önce kapatın.",
+    "daily_diary.entry_type": "Kayıt türü",
     "preliminaries.insights.k_total": "Ön hazırlıklar toplamı",
     "preliminaries.insights.k_time": "Zamana bağlı kalemler",
     "preliminaries.insights.k_fixed": "Sabit kalemler",

@@ -45168,6 +45168,7 @@ const resource = {
     "daily_diary.insights.weather_fog": "Neblina",
     "daily_diary.insights.weather_snow": "Neve",
     "daily_diary.insights.weather_none": "Não registado",
+    "daily_diary.entry_type": "Tipo de registro",
     "defects_liability.insights.title": "Insights de defeitos",
     "defects_liability.insights.ds_defects": "Registro de defeitos",
     "defects_liability.insights.f_reference": "Referência",

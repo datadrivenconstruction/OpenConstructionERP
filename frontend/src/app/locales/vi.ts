@@ -46076,6 +46076,7 @@ const resource = {
     "daily_diary.field_report.linked": "Đã gửi báo cáo hiện trường",
     "daily_diary.view_field_report": "Xem báo cáo hiện trường",
     "daily_diary.publish_open_hint": "Hãy đóng nhật ký trước khi công bố thành hồ sơ.",
+    "daily_diary.entry_type": "Loại mục",
     "preliminaries.insights.k_total": "Tổng chi phí ban đầu",
     "preliminaries.insights.k_time": "Các hạng mục liên quan đến thời gian",
     "preliminaries.insights.k_fixed": "Các hạng mục cố định",

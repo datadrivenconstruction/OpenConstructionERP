@@ -45356,6 +45356,7 @@ const resource = {
     "daily_diary.field_report.linked": "דוח השטח הוגש",
     "daily_diary.view_field_report": "הצג דוח שטח",
     "daily_diary.publish_open_hint": "סגרו את היומן לפני פרסומו כרשומה.",
+    "daily_diary.entry_type": "סוג רשומה",
     "defects_liability.insights.title": "תובנות ליקויים",
     "defects_liability.insights.ds_defects": "מרשם ליקויים",
     "defects_liability.insights.f_reference": "אסמכתא",

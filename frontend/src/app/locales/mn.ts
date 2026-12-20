@@ -46138,6 +46138,7 @@ const resource = {
     "daily_diary.field_report.linked": "Талбайн тайлан илгээгдсэн",
     "daily_diary.view_field_report": "Талбайн тайлан харах",
     "daily_diary.publish_open_hint": "Бүртгэл болгон нийтлэхийн өмнө өдрийн тэмдэглэлийг хаа.",
+    "daily_diary.entry_type": "Бичлэгийн төрөл",
     "defects_liability.insights.title": "Гэмтлийн мэдээлэл",
     "defects_liability.insights.ds_defects": "Гэмтлийн бүртгэл",
     "defects_liability.insights.f_reference": "Лавлах",

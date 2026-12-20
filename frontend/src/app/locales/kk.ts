@@ -45003,6 +45003,7 @@ const resource = {
     "daily_diary.field_report.linked": "Алаң есебі жіберілді",
     "daily_diary.view_field_report": "Алаң есебін ашу",
     "daily_diary.publish_open_hint": "Жазба ретінде жариялау алдында күнделікті жабыңыз.",
+    "daily_diary.entry_type": "Жазба түрі",
     "defects_liability.insights.title": "Ақаулар талдауы",
     "defects_liability.insights.ds_defects": "Ақаулар тізілімі",
     "defects_liability.insights.f_reference": "Сілтеме",

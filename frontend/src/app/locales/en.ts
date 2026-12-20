@@ -28958,6 +28958,7 @@ const resource = {
     "daily_diary.field_report.linked": "Field report submitted",
     "daily_diary.view_field_report": "View field report",
     "daily_diary.publish_open_hint": "Close the diary before publishing it as a record.",
+    "daily_diary.entry_type": "Entry type",
     "dashboard.snapshot_risk_v": "{{n}} risks · top {{s}}",
     "cases.dashboard_card.resume_hint": "Pick up where you left off",
     "cases.dashboard_card.popular": "Popular starting points",

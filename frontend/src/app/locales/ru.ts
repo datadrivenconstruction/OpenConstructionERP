@@ -46669,6 +46669,7 @@ const resource = {
     "daily_diary.field_report.linked": "Полевой отчёт отправлен",
     "daily_diary.view_field_report": "Открыть полевой отчёт",
     "daily_diary.publish_open_hint": "Закройте дневник, прежде чем публиковать его как запись.",
+    "daily_diary.entry_type": "Тип записи",
     "defects_liability.insights.title": "Сведения о дефектах",
     "defects_liability.insights.ds_defects": "Реестр дефектов",
     "defects_liability.insights.f_reference": "Ссылка",

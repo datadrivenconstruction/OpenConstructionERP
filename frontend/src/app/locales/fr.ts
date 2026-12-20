@@ -46700,6 +46700,7 @@ const resource = {
     "daily_diary.field_report.linked": "Rapport de chantier soumis",
     "daily_diary.view_field_report": "Voir le rapport de chantier",
     "daily_diary.publish_open_hint": "Clôturez le journal avant de le publier comme enregistrement.",
+    "daily_diary.entry_type": "Type d'entrée",
     "defects_liability.insights.title": "Aperçu des malfaçons",
     "defects_liability.insights.ds_defects": "Registre des malfaçons",
     "defects_liability.insights.f_reference": "Référence",

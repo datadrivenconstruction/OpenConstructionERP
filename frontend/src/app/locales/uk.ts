@@ -46873,6 +46873,7 @@ const resource = {
     "daily_diary.field_report.linked": "Польовий звіт надіслано",
     "daily_diary.view_field_report": "Відкрити польовий звіт",
     "daily_diary.publish_open_hint": "Закрийте щоденник, перш ніж публікувати його як запис.",
+    "daily_diary.entry_type": "Тип запису",
     "preliminaries.insights.k_total": "Загальновиробничі витрати всього",
     "preliminaries.insights.k_time": "Часозалежні позиції",
     "preliminaries.insights.k_fixed": "Фіксовані позиції",

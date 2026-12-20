@@ -46217,6 +46217,7 @@ const resource = {
     "daily_diary.field_report.linked": "Feltrapport sendt inn",
     "daily_diary.view_field_report": "Vis feltrapport",
     "daily_diary.publish_open_hint": "Lukk dagboken før den publiseres som registrering.",
+    "daily_diary.entry_type": "Oppføringstype",
     "changeorders.insights.f_reason": "Årsak",
     "changeorders.insights.f_month": "Måned registrert",
     "changeorders.insights.f_value": "Kostnadspåvirkning",

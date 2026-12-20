@@ -45043,6 +45043,7 @@ const resource = {
     "daily_diary.field_report.linked": "Naisumite ang ulat sa site",
     "daily_diary.view_field_report": "Tingnan ang ulat sa site",
     "daily_diary.publish_open_hint": "Isara ang talaarawan bago ito ilathala bilang tala.",
+    "daily_diary.entry_type": "Uri ng entry",
     "defects_liability.insights.title": "Insight ng Depekto",
     "defects_liability.insights.ds_defects": "Rehistro ng depekto",
     "defects_liability.insights.f_reference": "Reperensya",

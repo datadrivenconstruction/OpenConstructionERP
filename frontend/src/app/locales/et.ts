@@ -46062,6 +46062,7 @@ const resource = {
     "daily_diary.field_report.linked": "Objektiaruanne esitatud",
     "daily_diary.view_field_report": "Vaata objektiaruannet",
     "daily_diary.publish_open_hint": "Sulge päevik enne selle avaldamist kirjena.",
+    "daily_diary.entry_type": "Kande tüüp",
     "defects_liability.insights.title": "Defektide analüütika",
     "defects_liability.insights.ds_defects": "Defektide register",
     "defects_liability.insights.f_reference": "Viide",
