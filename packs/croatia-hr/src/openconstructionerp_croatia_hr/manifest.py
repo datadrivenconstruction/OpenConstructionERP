@@ -68,6 +68,7 @@ MANIFEST = PartnerPackManifest(
     onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "HR",
+        "measurement_system": "metric",
         "country_name_en": "Croatia",
         "country_name_hr": "Hrvatska",
         "classification_standard": "din276",

@@ -72,6 +72,7 @@ MANIFEST = PartnerPackManifest(
     onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "CA",
+        "measurement_system": "metric",
         "country_name_en": "Canada",
         "country_name_fr": "Canada",
         "regulator_refs": [

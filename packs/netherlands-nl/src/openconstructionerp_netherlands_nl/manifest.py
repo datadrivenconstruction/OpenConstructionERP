@@ -50,6 +50,7 @@ MANIFEST = PartnerPackManifest(
     onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "NL",
+        "measurement_system": "metric",
         "country_name_en": "Netherlands",
         "country_name_nl": "Nederland",
         "classification_standard": "nlsfb",

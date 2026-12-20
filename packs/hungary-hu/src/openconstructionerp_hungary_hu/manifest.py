@@ -72,6 +72,7 @@ MANIFEST = PartnerPackManifest(
     onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "HU",
+        "measurement_system": "metric",
         "country_name_en": "Hungary",
         "country_name_hu": "Magyarország",
         "classification_standard": "tetelrend",

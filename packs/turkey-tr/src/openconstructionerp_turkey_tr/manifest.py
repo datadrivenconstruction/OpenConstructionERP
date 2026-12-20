@@ -75,6 +75,7 @@ MANIFEST = PartnerPackManifest(
     onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "TR",
+        "measurement_system": "metric",
         "country_name_en": "Türkiye",
         "country_name_tr": "Türkiye",
         "classification_standard": "birimfiyat",
