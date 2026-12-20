@@ -2634,7 +2634,8 @@
     "diary_already_exists": "প্রকল্প {project_id}-এর {diary_date} তারিখের দৈনিক ডায়েরি ইতিমধ্যে আছে।",
     "punch_reopen_reason_required": "এই আইটেমটি কেন আবার খোলা হচ্ছে তা লিখুন।",
     "bid_status_fixed_after_award": "এই দরপত্র প্যাকেজের অবস্থা {status}, তাই বিজয়ী দরের অবস্থা আর পরিবর্তন করা যাবে না।",
-    "bid_has_no_price": "এই দরে কোনো মূল্য নেই এবং এটি প্রদান করা যাবে না।"
+    "bid_has_no_price": "এই দরে কোনো মূল্য নেই এবং এটি প্রদান করা যাবে না।",
+    "change_order_link_other_project": "একটি সংযুক্ত ক্রয় আদেশ বা RFI অন্য প্রকল্পের অন্তর্গত।"
   },
   "product_specs": {
     "errors": {

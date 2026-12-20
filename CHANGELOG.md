@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Accounting sync: the document preview, findings, file exports and sync log of a connection show only documents of projects the user can open, and a failed entry of another project can no longer be retried by them.
 - Client portal: granting or revoking a portal user's access to a project, document, model, invoice, contract, agreement or purchase order now needs access to the project it belongs to. The list of portal access rules shows only rules on such projects.
+- Change orders: linked purchase orders and RFIs must belong to the change order's project; a link to another project's record is refused with a clear message.
 - Bill of quantities: re-checking model quantity links marks links as stale, so it now needs edit rights on the bill instead of read rights.
 - Resource levelling: a preview or saved scenario no longer lists activities of projects the user cannot open, a scenario pinned to such a project answers 404, and a scenario can only be deleted by someone who can edit every project it moves.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.

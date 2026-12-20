@@ -1302,6 +1302,25 @@ class ChangeOrderService:
 
     # ── Update ────────────────────────────────────────────────────────────
 
+    async def _require_links_in_project(self, project_id: uuid.UUID, fields: dict[str, Any]) -> None:
+        """422 when a linked purchase order or RFI is not one of this project's own."""
+        from sqlalchemy import func, select
+
+        from app.core.i18n import t
+        from app.modules.procurement.models import PurchaseOrder
+        from app.modules.rfi.models import RFI
+
+        for key, model in (("linked_po_ids", PurchaseOrder), ("linked_rfi_ids", RFI)):
+            ids = {uuid.UUID(str(x)) for x in fields.get(key) or []}
+            if not ids:
+                continue
+            stmt = select(func.count()).select_from(model).where(model.id.in_(ids), model.project_id == project_id)
+            if (await self.session.execute(stmt)).scalar_one() != len(ids):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=t("api_errors.change_order_link_other_project"),
+                )
+
     async def update_order(
         self,
         order_id: uuid.UUID,
@@ -1334,6 +1353,7 @@ class ChangeOrderService:
                 if isinstance(_incoming, dict)
                 else _incoming
             )
+        await self._require_links_in_project(order.project_id, fields)
         # T3: coerce UUID lists to plain str lists so the JSON column
         # stores stable hex strings on both Postgres and SQLite (which
         # serializes JSON via stdlib ``json.dumps`` that refuses UUID).

@@ -3213,7 +3213,8 @@
     "diary_already_exists": "Projektin {project_id} työmaapäiväkirja päivälle {diary_date} on jo olemassa.",
     "punch_reopen_reason_required": "Kerro, miksi tämä kohde avataan uudelleen.",
     "bid_status_fixed_after_award": "Tämän tarjouspyyntöpaketin tila on {status}, joten voittaneen tarjouksen tilaa ei voi enää muuttaa.",
-    "bid_has_no_price": "Tässä tarjouksessa ei ole hintaa, eikä sitä voi valita voittajaksi."
+    "bid_has_no_price": "Tässä tarjouksessa ei ole hintaa, eikä sitä voi valita voittajaksi.",
+    "change_order_link_other_project": "Linkitetty ostotilaus tai RFI kuuluu toiseen projektiin."
   },
   "product_specs": {
     "errors": {

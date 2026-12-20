@@ -3210,7 +3210,8 @@
     "diary_already_exists": "Dnevnik projekta {project_id} za {diary_date} već postoji.",
     "punch_reopen_reason_required": "Navedite zašto se ova stavka ponovno otvara.",
     "bid_status_fixed_after_award": "Ovaj paket natječaja ima status {status}, pa se status pobjedničke ponude više ne može mijenjati.",
-    "bid_has_no_price": "Ova ponuda ne sadrži cijenu i ne može se dodijeliti."
+    "bid_has_no_price": "Ova ponuda ne sadrži cijenu i ne može se dodijeliti.",
+    "change_order_link_other_project": "Povezana narudžbenica ili RFI pripada drugom projektu."
   },
   "product_specs": {
     "errors": {
