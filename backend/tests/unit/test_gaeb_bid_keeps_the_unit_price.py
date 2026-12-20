@@ -11,8 +11,11 @@ from __future__ import annotations
 import asyncio
 import xml.etree.ElementTree as ET
 from decimal import Decimal
+from pathlib import Path
 from types import SimpleNamespace as NS
 from typing import Any
+
+import pytest
 
 from app.modules.boq.importers.gaeb_xml import GAEBXMLImporter
 from app.modules.boq.router import build_gaeb_xml
@@ -145,3 +148,34 @@ def test_a_bid_line_whose_total_no_three_decimal_quantity_reaches_stays_a_lump_s
     imported, line = _bid_without_qty("100.000", "0.05")
     assert (line.quantity, line.unit_rate) == (1.0, 0.05)
     assert imported.warnings
+
+
+def _indexed_bill() -> NS:
+    lines = [
+        _pos("01.0010.A", "125.5", "4.20", gaeb_rno_index="A", gaeb_rno_parts=["01", "0010"]),
+        _pos("01.0010.B", "1", "850", gaeb_rno_index="B", gaeb_rno_parts=["01", "0010"]),
+        _pos("01.0020", "3", "10"),
+    ]
+    return _bill([NS(ordinal="01", description="Erdarbeiten", positions=lines, metadata={})], [])
+
+
+@pytest.mark.parametrize("gaeb_format", ["x83", "x84", "x86"])
+def test_an_indexposition_goes_out_with_its_rnoindex_and_comes_back_with_its_oz(gaeb_format: str) -> None:
+    xml = build_gaeb_xml(_indexed_bill(), project_name="P", project_currency="EUR", gaeb_format=gaeb_format)
+    root = ET.fromstring(xml)
+    items = [(i.get("RNoPart"), i.get("RNoIndex")) for i in root.iter() if i.tag.endswith("}Item")]
+    assert items == [("0010", "A"), ("0010", "B"), ("0020", None)]
+    masks = [b.findtext(f"{b.tag[: b.tag.index('}') + 1]}Type") for b in root.iter() if b.tag.endswith("}BoQBkdn")]
+    assert masks == ["BoQLevel", "Item", "Index"]
+
+    imported = asyncio.run(GAEBXMLImporter.parse(xml.encode()))
+    assert [p.ordinal for p in imported.positions if not p.is_section] == ["01.0010.A", "01.0010.B", "01.0020"]
+
+
+@pytest.mark.parametrize("dp", ["83", "84"])
+def test_an_indexed_bill_validates_against_the_profile(dp: str) -> None:
+    etree = pytest.importorskip("lxml.etree")
+    profile = Path(__file__).resolve().parents[2] / "app" / "modules" / "boq" / "gaeb_profile"
+    schema = etree.XMLSchema(etree.parse(str(profile / f"oce-gaeb-3.3-x{dp}.xsd")))
+    xml = build_gaeb_xml(_indexed_bill(), project_name="P", project_currency="EUR", gaeb_format=f"x{dp}")
+    assert schema.validate(etree.fromstring(xml.encode())), "; ".join(e.message for e in schema.error_log[:5])
