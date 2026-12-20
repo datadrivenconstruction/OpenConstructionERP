@@ -3,7 +3,8 @@
 Late fees used to accrue on instalments whose milestone had not fired yet, flip
 them to overdue past the state machine, stop after the first day (overdue rows
 were no longer selected), add a second day when the sweep ran twice, and round
-each day to the cent. Milestone splits rounded a yen contract to sen.
+each day to the cent. Milestone splits rounded a yen contract to sen, and a
+price matrix rounded its combined multiplier before pricing the unit.
 """
 
 from __future__ import annotations
@@ -136,3 +137,22 @@ def test_a_yen_contract_splits_into_whole_yen_that_sum_to_the_price() -> None:
 def test_a_euro_contract_still_splits_to_the_cent() -> None:
     lines = split_schedule_amounts(Decimal("100000.01"), [Decimal("10"), Decimal("40"), Decimal("50")], "EUR")
     assert lines == [Decimal("10000.00"), Decimal("40000.00"), Decimal("50000.01")]
+
+
+def test_a_matrix_price_uses_the_exact_product_of_its_multipliers() -> None:
+    from app.modules.property_dev.service import compute_plot_price_breakdown
+
+    plot = SimpleNamespace(area_m2=Decimal("250"), level_in_block=12, orientation="S", metadata_={"view": "sea"})
+    matrix = SimpleNamespace(
+        base_price_per_m2=Decimal("20000"),
+        rules=[
+            {"factor_type": "floor", "condition": {"min": 10}, "multiplier": "1.0333"},
+            {"factor_type": "view", "condition": {"value": "sea"}, "multiplier": "1.0777"},
+            {"factor_type": "orientation", "condition": {"value": "S"}, "multiplier": "0.9777"},
+        ],
+    )
+    out = compute_plot_price_breakdown(plot, matrix, on_date="2026-12-20")
+    exact = Decimal("5000000") * Decimal("1.0333") * Decimal("1.0777") * Decimal("0.9777")
+    # Rounding the multiplier to 4 dp first priced this unit 227.95 too high.
+    assert out["final_price"] == exact.quantize(Decimal("0.01"))
+    assert out["combined_multiplier"] == Decimal("1.0888")
