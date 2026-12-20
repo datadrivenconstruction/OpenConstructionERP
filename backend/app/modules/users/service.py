@@ -1449,6 +1449,7 @@ class UserService:
         # Capture old role before overwriting so the audit row has before/after.
         old_role: str | None = None
         new_role: str | None = None
+        old_active: bool | None = None
         if "role" in fields or "is_active" in fields:
             prior = await self.user_repo.get_by_id(user_id)
             if prior is None or prior.deleted_at is not None:
@@ -1467,6 +1468,8 @@ class UserService:
             if "role" in fields:
                 old_role = prior.role
                 new_role = str(fields["role"])
+            if "is_active" in fields and fields["is_active"] is not None:
+                old_active = bool(prior.is_active)
 
         await self.user_repo.update_fields(user_id, **fields)
         user = await self.user_repo.get_by_id(user_id)
@@ -1491,6 +1494,23 @@ class UserService:
                 )
             except Exception:  # noqa: BLE001
                 logger.debug("audit log skipped for role_changed (non-fatal)")
+
+        if old_active is not None and old_active != bool(user.is_active):
+            try:
+                from app.core.audit_log import log_activity as _log_activity
+
+                await _log_activity(
+                    self.session,
+                    actor_id=None,
+                    entity_type="user",
+                    entity_id=str(user_id),
+                    action="activated" if user.is_active else "deactivated",
+                    module="users",
+                    before_state={"is_active": old_active},
+                    after_state={"is_active": bool(user.is_active), "email": user.email},
+                )
+            except Exception:  # noqa: BLE001
+                logger.debug("audit log skipped for activation change (non-fatal)")
 
         return user
 
