@@ -333,7 +333,7 @@ async def admin_resend_invite(
     """
     user = await service.get_portal_user(portal_user_id)
     if user.status == "suspended":
-        raise HTTPException(status.HTTP_409_CONFLICT, "This portal user is suspended. Reactivate them first.")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("api_errors.portal_user_suspended"))
     user, plain, expires_at = await service.invite_portal_user(
         email=user.email,
         role=user.portal_role,
@@ -562,7 +562,7 @@ async def admin_publish_handover(
         )
     except LookupError:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=t("portal.errors.document_not_found")
+            status_code=status.HTTP_404_NOT_FOUND, detail=t("api_errors.portal_document_not_found")
         ) from None
     return HandoverPublishResult(**result)
 
@@ -577,7 +577,9 @@ async def admin_unpublish_handover(
 ) -> None:
     await verify_project_access(project_id, str(user_id), session)
     if not await handover_svc.unpublish_item(session, project_id, document_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("portal.errors.handover_item_not_found"))
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=t("api_errors.portal_handover_item_not_found")
+        )
 
 
 @router.get("/me/projects/{project_id}/handover", response_model=HandoverList)
@@ -1071,7 +1073,7 @@ async def portal_list_invoices(
     base = (
         _select(_Invoice)
         .where(_Invoice.invoice_direction == "receivable")
-        .where(_Invoice.status != "draft")
+        .where(_Invoice.status.notin_(_UNISSUED_INVOICE_STATUSES))
         .where(scope_predicate)
     )
     if project_id is not None:
@@ -1101,6 +1103,10 @@ async def portal_list_invoices(
     ]
     return PortalInvoiceList(items=items, total=total)
 
+
+#: Invoice states still being prepared in-house: a ``pending`` invoice waits for
+#: internal approval and can still be edited or sent back to draft.
+_UNISSUED_INVOICE_STATUSES = ("draft", "pending")
 
 #: Invoice states that owe nothing, so a past due date is not overdue.
 #: Statuses in which the client still owes the invoice. ``pending`` has not

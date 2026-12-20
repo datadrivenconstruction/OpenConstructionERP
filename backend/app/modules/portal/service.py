@@ -28,6 +28,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
+from app.core.i18n import t
 from app.modules.portal.models import (
     PortalAccessRule,
     PortalDocumentAccessLog,
@@ -208,6 +209,12 @@ class PortalService:
             created = True
         else:
             user = existing
+            # A suspended account cannot sign in; mailing it a link only
+            # confuses. Reactivation is an explicit admin step.
+            if user.status == "suspended":
+                raise HTTPException(status.HTTP_409_CONFLICT, t("api_errors.portal_user_suspended"))
+            # The new invitation replaces any link still open, as a sign-in request does.
+            await self.magic_repo.expire_open(user.id, purpose="login", now=now)
             # Refresh the invitation window. Don't downgrade a confirmed
             # account back to "invited" - that would break access checks.
             if user.status == "expired":

@@ -15,6 +15,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
+from fastapi import HTTPException
 
 from app.modules.portal.schemas import PORTAL_ROLES
 from app.modules.portal.service import (
@@ -382,6 +383,30 @@ async def test_invite_idempotent_on_existing_email() -> None:
     assert u1.id == u2.id
     assert t1 != t2  # fresh magic link issued
     assert len(svc.magic_repo.rows) == 2
+
+
+@pytest.mark.asyncio
+async def test_reinvite_retires_the_previous_link() -> None:
+    svc = _make_service()
+    with _patch_bus():
+        _, first, _ = await svc.invite_portal_user(email="carl@example.com", role="client")
+        await svc.invite_portal_user(email="carl@example.com", role="client")
+        with pytest.raises(HTTPException) as exc:
+            await svc.consume_magic_link(first)
+    assert exc.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_invite_refuses_a_suspended_account() -> None:
+    svc = _make_service()
+    with _patch_bus():
+        user, _, _ = await svc.invite_portal_user(email="dora@example.com", role="client")
+        user.status = "suspended"
+        links_before = len(svc.magic_repo.rows)
+        with pytest.raises(HTTPException) as exc:
+            await svc.invite_portal_user(email="dora@example.com", role="client")
+    assert exc.value.status_code == 409
+    assert len(svc.magic_repo.rows) == links_before
 
 
 @pytest.mark.asyncio
