@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Schedule import and export: XER lags are read and written on the lag calendar the project names (predecessor, successor, project default or 24-hour), and MS Project elapsed lags (such as `edays`) are kept as calendar days instead of being converted as working time.
 - Accounting sync: the document preview, findings, file exports and sync log of a connection show only documents of projects the user can open, and a failed entry of another project can no longer be retried by them.
 - Resource levelling: a preview or saved scenario no longer lists activities of projects the user cannot open, a scenario pinned to such a project answers 404, and a scenario can only be deleted by someone who can edit every project it moves.
+- Schedule cards, the schedule project picker, tender package cards and the dashboard project cards can now be reached with Tab and opened with Enter or Space.
 - The schedule grid reads who is booked on its activities in one request per 500 bookings instead of one request per activity, so large programmes open without hundreds of parallel calls.
 - The purchase order form now takes keyboard focus when it opens, keeps Tab inside it, and gives focus back to the button that opened it when closed with Escape.
 - Form fields in the wide create and edit dialogs (tendering, procurement and many other modules) are now announced by their label to screen readers, and their error or hint text is read with them.

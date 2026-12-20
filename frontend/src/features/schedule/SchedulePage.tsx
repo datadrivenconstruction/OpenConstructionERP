@@ -3173,8 +3173,7 @@ export function ProjectSchedules({
               key={schedule.id}
               hoverable
               padding="none"
-              className="cursor-pointer"
-              onClick={() => setSelectedSchedule(schedule)}
+              onActivate={() => setSelectedSchedule(schedule)}
             >
               <div className="flex items-center gap-3 px-5 py-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-oe-blue-subtle text-oe-blue-text">
@@ -3657,8 +3656,7 @@ export function SchedulePage() {
               key={project.id}
               hoverable
               padding="none"
-              className="cursor-pointer"
-              onClick={() => setActiveProject(project.id, project.name)}
+              onActivate={() => setActiveProject(project.id, project.name)}
             >
               <div className="flex items-center gap-3 px-5 py-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-oe-blue-subtle text-oe-blue-text font-semibold">
