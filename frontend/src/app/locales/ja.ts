@@ -53248,6 +53248,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "未対応のアラート",
     "dashboard.sensor_alerts.subtitle": "現場の限界値、稼働状況、コンクリート強度",
     "dashboard.budget_fx_missing": "{{codes}} の為替レートがありません: これらの予算行は換算せずに合算されます。",
+    "dashboard.service_online": "オンライン",
+    "dashboard.service_offline": "オフライン",
     "cases.regional_pack_for_market": "地域パック: {{names}}",
     "onboarding.ready_pack_other_markets": "または市場プリセットから開始",
     "onboarding.ready_pack_set_up_here": "これを設定してもらう",

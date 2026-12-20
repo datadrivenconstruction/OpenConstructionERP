@@ -52974,6 +52974,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Açık alarmlar",
     "dashboard.sensor_alerts.subtitle": "Şantiyede sınırlar, çalışma süresi ve beton dayanımı",
     "dashboard.budget_fx_missing": "{{codes}} için döviz kuru yok: bu bütçe satırları çevrilmeden toplanır.",
+    "dashboard.service_online": "Çevrimiçi",
+    "dashboard.service_offline": "Çevrimdışı",
     "cases.regional_pack_for_market": "Bölgesel paket: {{names}}",
     "onboarding.ready_pack_other_markets": "Ya da bir pazar ön ayarından başlayın",
     "onboarding.ready_pack_set_up_here": "Bunu benim için ayarla",

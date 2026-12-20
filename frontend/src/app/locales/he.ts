@@ -52300,6 +52300,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "התראות פתוחות",
     "dashboard.sensor_alerts.subtitle": "מגבלות, זמינות וחוזק בטון באתר",
     "dashboard.budget_fx_missing": "אין שער חליפין עבור {{codes}}: שורות תקציב אלה מסוכמות ללא המרה.",
+    "dashboard.service_online": "מחובר",
+    "dashboard.service_offline": "לא מחובר",
     "cases.regional_pack_for_market": "חבילת אזור: {{names}}",
     "onboarding.ready_pack_other_markets": "או התחל מהגדרה מוכנה של שוק",
     "onboarding.ready_pack_set_up_here": "הגדר לי את זה",

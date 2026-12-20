@@ -54979,6 +54979,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "التنبيهات المفتوحة",
     "dashboard.sensor_alerts.subtitle": "الحدود ووقت التشغيل ومقاومة الخرسانة في الموقع",
     "dashboard.budget_fx_missing": "لا يوجد سعر صرف لـ {{codes}}: تُجمع بنود الميزانية هذه دون تحويل.",
+    "dashboard.service_online": "متصل",
+    "dashboard.service_offline": "غير متصل",
     "cases.regional_pack_for_market": "الحزمة الإقليمية: {{names}}",
     "onboarding.ready_pack_other_markets": "أو ابدأ من إعداد سوق جاهز",
     "onboarding.ready_pack_set_up_here": "أعِدّ هذا نيابةً عني",

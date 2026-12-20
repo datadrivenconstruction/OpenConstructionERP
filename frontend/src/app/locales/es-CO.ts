@@ -50433,6 +50433,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Alertas abiertas",
     "dashboard.sensor_alerts.subtitle": "Límites, disponibilidad y resistencia del hormigón en obra",
     "dashboard.budget_fx_missing": "Sin tasa de cambio para {{codes}}: esas líneas de presupuesto se suman sin convertir.",
+    "dashboard.service_online": "En línea",
+    "dashboard.service_offline": "Sin conexión",
     "cases.regional_pack_for_market": "Paquete regional: {{names}}",
     "cases.regional_pack_none_for_market": "Aquí no hay ningún paquete regional instalado para {{market}}",
     "onboarding.ready_pack_other_markets": "O empieza desde una plantilla de mercado",

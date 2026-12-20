@@ -52308,6 +52308,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Otvorena upozorenja",
     "dashboard.sensor_alerts.subtitle": "Granice, dostupnost i čvrstoća betona na gradilištu",
     "dashboard.budget_fx_missing": "Nema tečaja za {{codes}}: te stavke proračuna zbrajaju se bez preračunavanja.",
+    "dashboard.service_online": "Na mreži",
+    "dashboard.service_offline": "Izvan mreže",
     "cases.regional_pack_for_market": "Regionalni paket: {{names}}",
     "onboarding.ready_pack_other_markets": "Ili počnite od unaprijed postavljenog tržišta",
     "onboarding.ready_pack_set_up_here": "Postavi to umjesto mene",

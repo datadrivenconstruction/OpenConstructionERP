@@ -52023,6 +52023,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Avatud hoiatused",
     "dashboard.sensor_alerts.subtitle": "Piirid, käideldavus ja betooni tugevus ehitusplatsil",
     "dashboard.budget_fx_missing": "Vahetuskurss puudub: {{codes}}. Need eelarveread liidetakse ümber arvestamata.",
+    "dashboard.service_online": "Võrgus",
+    "dashboard.service_offline": "Võrguühenduseta",
     "cases.regional_pack_for_market": "Regionaalpakett: {{names}}",
     "onboarding.ready_pack_other_markets": "Või alustage turu eelseadistusest",
     "onboarding.ready_pack_set_up_here": "Seadista see minu eest",

@@ -52354,6 +52354,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "미처리 경보",
     "dashboard.sensor_alerts.subtitle": "현장의 한계값, 가동 상태, 콘크리트 강도",
     "dashboard.budget_fx_missing": "{{codes}}의 환율이 없습니다: 해당 예산 항목은 환산 없이 합산됩니다.",
+    "dashboard.service_online": "온라인",
+    "dashboard.service_offline": "오프라인",
     "cases.regional_pack_for_market": "지역 팩: {{names}}",
     "onboarding.ready_pack_other_markets": "또는 시장 프리셋으로 시작하기",
     "onboarding.ready_pack_set_up_here": "대신 설정해 주세요",

@@ -51730,6 +51730,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Peringatan terbuka",
     "dashboard.sensor_alerts.subtitle": "Batas, uptime, dan kuat tekan beton di lokasi proyek",
     "dashboard.budget_fx_missing": "Tidak ada kurs untuk {{codes}}: baris anggaran tersebut dijumlahkan tanpa dikonversi.",
+    "dashboard.service_online": "Daring",
+    "dashboard.service_offline": "Luring",
     "cases.regional_pack_for_market": "Paket regional: {{names}}",
     "onboarding.ready_pack_other_markets": "Atau mulai dari preset pasar",
     "onboarding.ready_pack_set_up_here": "Aturkan ini untuk saya",

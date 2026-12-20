@@ -52027,6 +52027,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "खुले अलर्ट",
     "dashboard.sensor_alerts.subtitle": "साइट पर सीमाएँ, उपलब्धता और कंक्रीट की मज़बूती",
     "dashboard.budget_fx_missing": "{{codes}} के लिए कोई विनिमय दर नहीं: ये बजट पंक्तियाँ बिना रूपांतरण के जोड़ी जाती हैं।",
+    "dashboard.service_online": "ऑनलाइन",
+    "dashboard.service_offline": "ऑफ़लाइन",
     "cases.regional_pack_for_market": "क्षेत्रीय पैक: {{names}}",
     "onboarding.ready_pack_other_markets": "या किसी मार्केट प्रीसेट से शुरू करें",
     "onboarding.ready_pack_set_up_here": "यह मेरे लिए सेट करें",

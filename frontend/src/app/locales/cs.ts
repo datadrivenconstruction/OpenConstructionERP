@@ -53277,6 +53277,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Otevřené výstrahy",
     "dashboard.sensor_alerts.subtitle": "Limity, dostupnost a pevnost betonu na stavbě",
     "dashboard.budget_fx_missing": "Chybí směnný kurz pro {{codes}}: tyto položky rozpočtu se sčítají bez přepočtu.",
+    "dashboard.service_online": "Online",
+    "dashboard.service_offline": "Offline",
     "cases.regional_pack_for_market": "Regionální balíček: {{names}}",
     "onboarding.ready_pack_other_markets": "Nebo začněte s předvolbou trhu",
     "onboarding.ready_pack_set_up_here": "Nastavit to za mě",

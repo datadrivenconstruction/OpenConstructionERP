@@ -51825,6 +51825,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "การแจ้งเตือนที่ยังเปิดอยู่",
     "dashboard.sensor_alerts.subtitle": "ขีดจำกัด เวลาทำงาน และกำลังอัดคอนกรีตหน้างาน",
     "dashboard.budget_fx_missing": "ไม่มีอัตราแลกเปลี่ยนสำหรับ {{codes}}: รายการงบประมาณเหล่านั้นถูกรวมโดยไม่แปลงค่า",
+    "dashboard.service_online": "ออนไลน์",
+    "dashboard.service_offline": "ออฟไลน์",
     "cases.regional_pack_for_market": "แพ็กภูมิภาค: {{names}}",
     "onboarding.ready_pack_other_markets": "หรือเริ่มจากค่าตั้งต้นของตลาด",
     "onboarding.ready_pack_set_up_here": "ตั้งค่านี้ให้ฉันหน่อย",

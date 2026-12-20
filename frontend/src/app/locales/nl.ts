@@ -52892,6 +52892,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Openstaande meldingen",
     "dashboard.sensor_alerts.subtitle": "Grenswaarden, beschikbaarheid en betonsterkte op de bouwplaats",
     "dashboard.budget_fx_missing": "Geen wisselkoers voor {{codes}}: die budgetregels worden onomgerekend opgeteld.",
+    "dashboard.service_online": "Online",
+    "dashboard.service_offline": "Offline",
     "cases.regional_pack_for_market": "Regiopakket: {{names}}",
     "onboarding.ready_pack_other_markets": "Of begin met een marktvoorinstelling",
     "onboarding.ready_pack_set_up_here": "Dit voor mij instellen",

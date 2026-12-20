@@ -3443,7 +3443,9 @@ function AnalyticsSection({ projects }: { projects: ProjectSummary[] }) {
 
 /* ── System Status ────────────────────────────────────────────────────── */
 
-function StatusDot({ status }: { status: 'connected' | 'healthy' | 'offline' | 'error' | string }) {
+/** A coloured health dot that also says its state, so colour is not the only cue. */
+export function StatusDot({ status }: { status: 'connected' | 'healthy' | 'offline' | 'error' | string }) {
+  const { t } = useTranslation();
   const color =
     status === 'connected' || status === 'healthy'
       ? 'bg-semantic-success'
@@ -3451,8 +3453,13 @@ function StatusDot({ status }: { status: 'connected' | 'healthy' | 'offline' | '
         ? 'bg-content-quaternary'
         : 'bg-semantic-error';
   const pulse = status === 'connected' || status === 'healthy';
+  const label = pulse
+    ? t('dashboard.service_online', { defaultValue: 'Online' })
+    : status === 'offline'
+      ? t('dashboard.service_offline', { defaultValue: 'Offline' })
+      : t('common.error', { defaultValue: 'Error' });
   return (
-    <span className="relative flex h-2 w-2">
+    <span className="relative flex h-2 w-2" role="img" aria-label={label} title={label}>
       {pulse && <span className={`absolute inset-0 rounded-full ${color} opacity-50 animate-ping`} />}
       <span className={`relative inline-flex h-2 w-2 rounded-full ${color}`} />
     </span>

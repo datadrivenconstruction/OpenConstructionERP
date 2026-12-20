@@ -52053,6 +52053,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Ανοιχτές ειδοποιήσεις",
     "dashboard.sensor_alerts.subtitle": "Όρια, διαθεσιμότητα και αντοχή σκυροδέματος στο εργοτάξιο",
     "dashboard.budget_fx_missing": "Δεν υπάρχει συναλλαγματική ισοτιμία για {{codes}}: αυτές οι γραμμές προϋπολογισμού αθροίζονται χωρίς μετατροπή.",
+    "dashboard.service_online": "Σε σύνδεση",
+    "dashboard.service_offline": "Εκτός σύνδεσης",
     "cases.regional_pack_for_market": "Περιφερειακό πακέτο: {{names}}",
     "onboarding.ready_pack_other_markets": "Ή ξεκινήστε από μια προεπιλογή αγοράς",
     "onboarding.ready_pack_set_up_here": "Ρύθμισέ το εσύ για μένα",

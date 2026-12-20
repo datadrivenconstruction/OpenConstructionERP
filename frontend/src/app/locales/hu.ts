@@ -56807,6 +56807,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Nyitott riasztások",
     "dashboard.sensor_alerts.subtitle": "Határértékek, rendelkezésre állás és betonszilárdság az építkezésen",
     "dashboard.budget_fx_missing": "Nincs árfolyam ehhez: {{codes}}. Ezek a költségvetési sorok átváltás nélkül adódnak össze.",
+    "dashboard.service_online": "Online",
+    "dashboard.service_offline": "Offline",
     "cases.regional_pack_none_for_market": "Ehhez nincs telepítve regionális csomag: {{market}}",
     "cases.attest_the_boletim_de_medicao_and_invoice_the_period.step.atestar.in.boletim": "Boletim de medicao az időszakra",
     "cases.attest_the_boletim_de_medicao_and_invoice_the_period.step.atestar.in.fiscal": "Igazolásra kijelölt fiscal do contrato",

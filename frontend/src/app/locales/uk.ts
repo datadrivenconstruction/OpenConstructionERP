@@ -54079,6 +54079,8 @@ const resource = {
     "dashboard.sensor_alerts.open_alerts": "Відкриті сповіщення",
     "dashboard.sensor_alerts.subtitle": "Межі, робота на зв’язку та міцність бетону на майданчику",
     "dashboard.budget_fx_missing": "Немає курсу для {{codes}}: ці рядки бюджету додаються без перерахунку.",
+    "dashboard.service_online": "У мережі",
+    "dashboard.service_offline": "Не в мережі",
     "cases.regional_pack_for_market": "Регіональний пакет: {{names}}",
     "onboarding.ready_pack_other_markets": "Або почніть із готового набору для ринку",
     "onboarding.ready_pack_set_up_here": "Налаштувати це за мене",
