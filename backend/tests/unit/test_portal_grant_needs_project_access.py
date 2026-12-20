@@ -89,3 +89,28 @@ async def test_owner_shares_and_outsider_cannot_revoke(session: AsyncSession) ->
     async with _client(session, w["outsider"].id) as c:
         assert (await c.delete(f"/v1/portal/admin/access-rules/{rule_id}")).status_code == 404
     assert len(await _rules(session, w["client"].id)) == 1
+
+
+@pytest.mark.asyncio
+async def test_rule_list_hides_rules_of_projects_outside_reach(session: AsyncSession) -> None:
+    w = await _world(session)
+    session.add_all(
+        [
+            PortalAccessRule(
+                portal_user_id=w["client"].id, resource_type="project", resource_id=w["project"].id, permission="view"
+            ),
+            PortalAccessRule(
+                portal_user_id=w["client"].id, resource_type="document", resource_id=w["doc"].id, permission="view"
+            ),
+        ]
+    )
+    await session.flush()
+    query = {"portal_user_id": str(w["client"].id)}
+    async with _client(session, w["outsider"].id) as c:
+        listed = await c.get("/v1/portal/admin/access-rules", params=query)
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["items"] == [] and listed.json()["total"] == 0
+    async with _client(session, w["owner"].id) as c:
+        listed = await c.get("/v1/portal/admin/access-rules", params=query)
+    assert {r["resource_type"] for r in listed.json()["items"]} == {"project", "document"}
+    assert listed.json()["total"] == 2
