@@ -139,9 +139,11 @@ async def seeded(http_client):
         second = invoice(mine, "INV-2")
         third = invoice(mine, "INV-3")
         draft = invoice(mine, "INV-DRAFT", status="draft")
+        # Submitted for internal approval: still editable, not yet issued to the client.
+        pending = invoice(mine, "INV-PENDING", status="pending")
         payable = invoice(mine, "BILL-1", direction="payable")
         theirs = invoice(other, "INV-OTHER")
-        s.add_all([first, second, third, draft, payable, theirs])
+        s.add_all([first, second, third, draft, pending, payable, theirs])
         await s.flush()
 
         headers: dict[str, dict[str, str]] = {}
