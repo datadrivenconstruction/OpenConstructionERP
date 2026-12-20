@@ -3284,5 +3284,43 @@
       "fail": "Item {ordinal}: walang tala ng dahilan ang quantity factor na {factor}",
       "suggestion": "Magdagdag ng tala ng dahilan, halimbawa sayang, pag-alsa ng lupa, laps o sobrang hukay"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Ang nakuha na {drawn} ay mas malaki kaysa sa nakalaang halaga na {held}.",
+      "suggestion": "Taasan ang nakalaang halaga kung talagang lumaki ang saklaw, o ilipat ang sobra sa ibang allowance o sa variation."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Mas marami ang naibalik kaysa sa nakuha: ang kabuuang nakuha ay {drawn}.",
+      "suggestion": "Alisin ang pagbabalik, o itala muna ang pagkuhang ibinabalik nito."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Ang time-related na linyang {label} ay may presyong zero: kailangan nito ng rate bawat panahon at bilang ng mga panahon.",
+      "suggestion": "Ilagay ang rate at bilang ng mga panahon, o burahin ang linya kung hindi kailangan."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Ang linyang {label} ay fixed charge, kaya hindi binibilang ang rate at mga panahon nito.",
+      "suggestion": "Gawin itong time-related na linya, o alisin ang rate at mga panahon."
+    },
+    "time_ignores_fixed": {
+      "fail": "Ang linyang {label} ay time-related, kaya hindi binibilang ang fixed amount nitong {amount}.",
+      "suggestion": "Gawin itong fixed charge, o alisin ang fixed amount."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "May halaga na ang serye para sa {period}.",
+      "suggestion": "Baguhin ang kasalukuyang halaga ng buwang iyon sa halip na magdagdag ng pangalawa."
+    },
+    "period_gap": {
+      "fail": "Walang halaga ang serye para sa {periods}; hindi makakalkula ang escalation papunta o mula sa mga buwang ito.",
+      "suggestion": "Idagdag ang nailathalang halaga ng index para sa bawat nawawalang buwan."
+    },
+    "factor_jump": {
+      "fail": "Ang index ay mula {previous} noong {previous_period} papuntang {factor} noong {period}, pagbabagong {change} %.",
+      "suggestion": "Suriin ang numero sa nailathalang index; karaniwang sanhi ang nalipat na decimal point."
+    }
   }
 }

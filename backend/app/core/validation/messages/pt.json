@@ -3284,5 +3284,43 @@
       "fail": "Item {ordinal}: o fator de quantidade {factor} não tem justificativa",
       "suggestion": "Adicione uma nota com o motivo: perdas, empolamento, transpasses ou sobrescavação"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "O valor utilizado {drawn} excede o valor reservado {held}.",
+      "suggestion": "Aumente o valor reservado se o âmbito realmente cresceu, ou lance o excesso noutra reserva ou numa variação."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Foi devolvido mais do que foi utilizado: o total utilizado é {drawn}.",
+      "suggestion": "Remova a devolução, ou registe primeiro a utilização que ela devolve."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "A linha por tempo {label} está avaliada em zero: precisa de uma taxa por período e de um número de períodos.",
+      "suggestion": "Introduza a taxa e o número de períodos, ou elimine a linha se não for necessária."
+    },
+    "fixed_ignores_rate": {
+      "fail": "A linha {label} é um valor fixo, por isso a taxa e os períodos não são contabilizados.",
+      "suggestion": "Converta-a em linha por tempo, ou limpe a taxa e os períodos."
+    },
+    "time_ignores_fixed": {
+      "fail": "A linha {label} é por tempo, por isso o valor fixo {amount} não é contabilizado.",
+      "suggestion": "Converta-a em valor fixo, ou limpe o valor fixo."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "A série já tem um valor para {period}.",
+      "suggestion": "Edite o valor existente desse mês em vez de acrescentar um segundo."
+    },
+    "period_gap": {
+      "fail": "A série não tem valor para {periods}; não é possível calcular a revisão de preços de ou para esses meses.",
+      "suggestion": "Acrescente o valor publicado do índice para cada mês em falta."
+    },
+    "factor_jump": {
+      "fail": "O índice passa de {previous} em {previous_period} para {factor} em {period}, uma variação de {change} %.",
+      "suggestion": "Confira o valor com o índice publicado; a causa habitual é uma vírgula decimal deslocada."
+    }
   }
 }

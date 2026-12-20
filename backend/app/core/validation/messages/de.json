@@ -3284,5 +3284,43 @@
       "fail": "Position {ordinal}: Mengenfaktor {factor} ohne Begründung",
       "suggestion": "Begründung ergänzen, z. B. Verschnitt, Auflockerung, Überlappung oder Mehrausbruch"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Abgerufen wurden {drawn}, mehr als der vorgehaltene Betrag {held}.",
+      "suggestion": "Den vorgehaltenen Betrag erhöhen, falls der Leistungsumfang wirklich gewachsen ist, oder den Mehrbetrag über einen anderen Vorbehaltsbetrag oder einen Nachtrag abdecken."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Es wurde mehr zurückgegeben als abgerufen: die abgerufene Summe beträgt {drawn}.",
+      "suggestion": "Die Rückgabe entfernen oder zuerst den Abruf erfassen, den sie zurückgibt."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Die zeitabhängige Position {label} ist mit null bewertet: Sie braucht einen Satz je Zeitraum und eine Anzahl von Zeiträumen.",
+      "suggestion": "Satz und Anzahl der Zeiträume eintragen oder die Position löschen, wenn sie nicht gebraucht wird."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Die Position {label} ist eine Pauschale, daher werden Satz und Zeiträume nicht berücksichtigt.",
+      "suggestion": "Die Position auf zeitabhängig umstellen oder Satz und Zeiträume leeren."
+    },
+    "time_ignores_fixed": {
+      "fail": "Die Position {label} ist zeitabhängig, daher wird der Pauschalbetrag {amount} nicht berücksichtigt.",
+      "suggestion": "Die Position auf Pauschale umstellen oder den Pauschalbetrag leeren."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Die Reihe enthält bereits einen Wert für {period}.",
+      "suggestion": "Den vorhandenen Wert für diesen Monat bearbeiten, statt einen zweiten anzulegen."
+    },
+    "period_gap": {
+      "fail": "Der Reihe fehlt der Wert für {periods}; eine Preisgleitung von oder zu diesen Monaten lässt sich nicht berechnen.",
+      "suggestion": "Den veröffentlichten Indexwert für jeden fehlenden Monat ergänzen."
+    },
+    "factor_jump": {
+      "fail": "Der Index springt von {previous} im {previous_period} auf {factor} im {period}, eine Änderung von {change} %.",
+      "suggestion": "Den Wert mit dem veröffentlichten Index abgleichen; meist ist ein verrutschtes Komma die Ursache."
+    }
   }
 }

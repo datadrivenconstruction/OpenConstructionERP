@@ -3284,5 +3284,43 @@
       "fail": "Položka {ordinal}: koeficient množství {factor} nemá zdůvodnění",
       "suggestion": "Doplňte poznámku s důvodem: prořez, nakypření, přesahy nebo nadvýlom"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Čerpáno {drawn}, což je více než rezervovaná částka {held}.",
+      "suggestion": "Zvyšte rezervovanou částku, pokud rozsah skutečně narostl, nebo přeneste převis do jiné rezervy či na vícepráce."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Vráceno bylo více, než bylo čerpáno: celkem čerpáno {drawn}.",
+      "suggestion": "Odeberte vrácení, nebo nejprve zadejte čerpání, které vrací."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Časová položka {label} je oceněna nulou: potřebuje sazbu za období i počet období.",
+      "suggestion": "Zadejte sazbu a počet období, nebo položku smažte, pokud není potřeba."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Položka {label} je paušální částka, proto se její sazba a období nepočítají.",
+      "suggestion": "Změňte ji na časovou položku, nebo vymažte sazbu a období."
+    },
+    "time_ignores_fixed": {
+      "fail": "Položka {label} je časová, proto se její paušální částka {amount} nepočítá.",
+      "suggestion": "Změňte ji na paušální částku, nebo vymažte paušální částku."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Řada již má hodnotu pro {period}.",
+      "suggestion": "Upravte stávající hodnotu pro tento měsíc místo přidání druhé."
+    },
+    "period_gap": {
+      "fail": "V řadě chybí hodnota pro {periods}; valorizaci k těmto měsícům nebo od nich nelze vypočítat.",
+      "suggestion": "Doplňte zveřejněnou hodnotu indexu pro každý chybějící měsíc."
+    },
+    "factor_jump": {
+      "fail": "Index se mění z {previous} v {previous_period} na {factor} v {period}, tedy o {change} %.",
+      "suggestion": "Ověřte hodnotu podle zveřejněného indexu; obvyklou příčinou je posunutá desetinná čárka."
+    }
   }
 }

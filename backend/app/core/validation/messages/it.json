@@ -3284,5 +3284,43 @@
       "fail": "Voce {ordinal}: il fattore di quantità {factor} non ha una motivazione",
       "suggestion": "Aggiungere una nota con il motivo: sfrido, rigonfiamento, sovrapposizioni o sovrascavo"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "L'importo prelevato {drawn} supera l'importo accantonato {held}.",
+      "suggestion": "Aumenti l'importo accantonato se il perimetro è davvero cresciuto, oppure imputi l'eccedenza a un altro accantonamento o a una variante."
+    },
+    "release_exceeds_drawn": {
+      "fail": "È stato restituito più di quanto prelevato: il totale prelevato è {drawn}.",
+      "suggestion": "Elimini la restituzione, oppure registri prima il prelievo che restituisce."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "La voce a tempo {label} è valorizzata a zero: servono sia una tariffa per periodo sia un numero di periodi.",
+      "suggestion": "Inserisca la tariffa e il numero di periodi, oppure elimini la voce se non serve."
+    },
+    "fixed_ignores_rate": {
+      "fail": "La voce {label} è a corpo, quindi tariffa e periodi non vengono conteggiati.",
+      "suggestion": "La renda una voce a tempo, oppure svuoti tariffa e periodi."
+    },
+    "time_ignores_fixed": {
+      "fail": "La voce {label} è a tempo, quindi l'importo a corpo {amount} non viene conteggiato.",
+      "suggestion": "La renda una voce a corpo, oppure svuoti l'importo a corpo."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "La serie ha già un valore per {period}.",
+      "suggestion": "Modifichi il valore esistente di quel mese invece di aggiungerne un secondo."
+    },
+    "period_gap": {
+      "fail": "Alla serie manca il valore per {periods}; la revisione prezzi da o verso questi mesi non può essere calcolata.",
+      "suggestion": "Aggiunga il valore dell'indice pubblicato per ogni mese mancante."
+    },
+    "factor_jump": {
+      "fail": "L'indice passa da {previous} in {previous_period} a {factor} in {period}, una variazione del {change} %.",
+      "suggestion": "Verifichi il valore sull'indice pubblicato; la causa abituale è una virgola decimale spostata."
+    }
   }
 }

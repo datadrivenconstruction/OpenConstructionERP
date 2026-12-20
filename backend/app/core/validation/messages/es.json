@@ -3284,5 +3284,43 @@
       "fail": "Partida {ordinal}: el factor de cantidad {factor} no tiene nota justificativa",
       "suggestion": "Añada una nota con el motivo: desperdicio, esponjamiento, solapes o sobreexcavación"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "El importe dispuesto {drawn} supera el importe reservado {held}.",
+      "suggestion": "Aumente el importe reservado si el alcance realmente creció, o impute el exceso a otra partida de reserva o a un modificado."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Se ha devuelto más de lo dispuesto: el total dispuesto es {drawn}.",
+      "suggestion": "Elimine la devolución, o registre primero la disposición que devuelve."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "La partida por tiempo {label} está valorada en cero: necesita tanto una tarifa por periodo como un número de periodos.",
+      "suggestion": "Introduzca la tarifa y el número de periodos, o elimine la partida si no hace falta."
+    },
+    "fixed_ignores_rate": {
+      "fail": "La partida {label} es un importe fijo, por lo que su tarifa y sus periodos no se cuentan.",
+      "suggestion": "Conviértala en partida por tiempo, o borre la tarifa y los periodos."
+    },
+    "time_ignores_fixed": {
+      "fail": "La partida {label} es por tiempo, por lo que su importe fijo {amount} no se cuenta.",
+      "suggestion": "Conviértala en importe fijo, o borre el importe fijo."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "La serie ya tiene un valor para {period}.",
+      "suggestion": "Edite el valor existente de ese mes en lugar de añadir un segundo."
+    },
+    "period_gap": {
+      "fail": "A la serie le falta el valor de {periods}; no se puede calcular la revisión de precios hacia o desde esos meses.",
+      "suggestion": "Añada el valor publicado del índice para cada mes que falta."
+    },
+    "factor_jump": {
+      "fail": "El índice pasa de {previous} en {previous_period} a {factor} en {period}, una variación del {change} %.",
+      "suggestion": "Compruebe la cifra con el índice publicado; lo habitual es un punto decimal desplazado."
+    }
   }
 }

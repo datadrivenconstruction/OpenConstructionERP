@@ -3284,5 +3284,43 @@
       "fail": "项目 {ordinal}：数量系数 {factor} 没有说明理由",
       "suggestion": "请添加理由说明，例如损耗、松散系数、搭接或超挖"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "已提取金额 {drawn} 超过预留金额 {held}。",
+      "suggestion": "如果工程范围确实扩大，请提高预留金额；否则把超出部分计入其他暂列金额或变更。"
+    },
+    "release_exceeds_drawn": {
+      "fail": "退回金额超过已提取金额：已提取合计为 {drawn}。",
+      "suggestion": "请删除该退回，或先录入它所退回的提取。"
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "按时间计价的行 {label} 单价为零：需要同时有每期费率和期数。",
+      "suggestion": "请填写费率和期数；如果不需要，请删除该行。"
+    },
+    "fixed_ignores_rate": {
+      "fail": "行 {label} 是固定费用，因此其费率和期数不计入。",
+      "suggestion": "请改为按时间计价的行，或清空费率和期数。"
+    },
+    "time_ignores_fixed": {
+      "fail": "行 {label} 按时间计价，因此其固定金额 {amount} 不计入。",
+      "suggestion": "请改为固定费用，或清空固定金额。"
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "该序列已有 {period} 的值。",
+      "suggestion": "请修改该月已有的值，不要再添加第二个。"
+    },
+    "period_gap": {
+      "fail": "该序列缺少 {periods} 的值；无法计算涉及这些月份的价格调整。",
+      "suggestion": "请为每个缺失的月份补充已公布的指数值。"
+    },
+    "factor_jump": {
+      "fail": "指数从 {previous_period} 的 {previous} 变为 {period} 的 {factor}，变动 {change} %。",
+      "suggestion": "请对照已公布的指数核对该数值；常见原因是小数点错位。"
+    }
   }
 }

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
@@ -76,6 +76,8 @@ class PrelimItemResponse(BaseModel):
     line_total: DecimalMoney = Decimal("0")
     created_at: datetime
     updated_at: datetime
+    #: Non-blocking findings of the ``preliminaries`` rule set on the write that returned this item.
+    validation_warnings: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class PrelimCategorySummary(BaseModel):

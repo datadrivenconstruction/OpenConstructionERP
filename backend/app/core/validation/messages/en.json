@@ -3284,5 +3284,43 @@
       "fail": "Position {ordinal}: quantity factor {factor} has no reason note",
       "suggestion": "Add a note saying why, for example waste, bulking, laps or overbreak"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Drawn {drawn} is more than the held amount {held}.",
+      "suggestion": "Raise the held amount if the scope really grew, or carry the excess in another allowance or a variation."
+    },
+    "release_exceeds_drawn": {
+      "fail": "More has been released than was drawn: the drawn total stands at {drawn}.",
+      "suggestion": "Remove the release, or record the drawdown it hands back first."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "The time-related line {label} is priced at zero: it needs both a rate per period and a number of periods.",
+      "suggestion": "Enter the rate and the number of periods, or delete the line if it is not needed."
+    },
+    "fixed_ignores_rate": {
+      "fail": "The line {label} is a fixed charge, so its rate and periods are not counted.",
+      "suggestion": "Make it a time-related line, or clear the rate and periods."
+    },
+    "time_ignores_fixed": {
+      "fail": "The line {label} is time-related, so its fixed amount {amount} is not counted.",
+      "suggestion": "Make it a fixed charge, or clear the fixed amount."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "The series already has a value for {period}.",
+      "suggestion": "Edit the existing value for that month instead of adding a second one."
+    },
+    "period_gap": {
+      "fail": "The series has no value for {periods}; escalation to or from these months cannot be calculated.",
+      "suggestion": "Add the published index value for each missing month."
+    },
+    "factor_jump": {
+      "fail": "The index moves from {previous} in {previous_period} to {factor} in {period}, a change of {change} %.",
+      "suggestion": "Check the figure against the published index; a slipped decimal point is the usual cause."
+    }
   }
 }

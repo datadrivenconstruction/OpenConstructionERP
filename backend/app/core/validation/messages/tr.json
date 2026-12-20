@@ -3284,5 +3284,43 @@
       "fail": "Poz {ordinal}: {factor} miktar katsayısının gerekçesi yok",
       "suggestion": "Nedenini belirten bir not ekleyin: fire, kabarma, bindirme veya fazla kazı"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Çekilen {drawn}, ayrılan {held} tutarından fazla.",
+      "suggestion": "Kapsam gerçekten büyüdüyse ayrılan tutarı artırın; aksi halde fazlayı başka bir ödeneğe veya ek işe aktarın."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Çekilenden fazlası iade edildi: çekilen toplam {drawn}.",
+      "suggestion": "İadeyi kaldırın veya önce iade ettiği çekimi kaydedin."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Süreye bağlı kalem {label} sıfır fiyatlı: hem dönem başına birim fiyat hem de dönem sayısı gerekir.",
+      "suggestion": "Birim fiyatı ve dönem sayısını girin veya gerekmiyorsa kalemi silin."
+    },
+    "fixed_ignores_rate": {
+      "fail": "{label} kalemi sabit bir bedeldir, bu yüzden birim fiyatı ve dönemleri hesaba katılmaz.",
+      "suggestion": "Süreye bağlı kalem yapın veya birim fiyatı ve dönemleri temizleyin."
+    },
+    "time_ignores_fixed": {
+      "fail": "{label} kalemi süreye bağlıdır, bu yüzden sabit tutarı {amount} hesaba katılmaz.",
+      "suggestion": "Sabit bedel yapın veya sabit tutarı temizleyin."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Seride {period} için zaten bir değer var.",
+      "suggestion": "İkincisini eklemek yerine o ayın mevcut değerini düzenleyin."
+    },
+    "period_gap": {
+      "fail": "Seride {periods} için değer yok; bu aylara veya bu aylardan fiyat farkı hesaplanamaz.",
+      "suggestion": "Eksik her ay için yayımlanan endeks değerini ekleyin."
+    },
+    "factor_jump": {
+      "fail": "Endeks {previous_period} döneminde {previous} değerinden {period} döneminde {factor} değerine çıkıyor, değişim {change} %.",
+      "suggestion": "Değeri yayımlanan endeksle karşılaştırın; genellikle kayan bir ondalık ayracı nedendir."
+    }
   }
 }
