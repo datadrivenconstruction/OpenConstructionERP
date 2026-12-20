@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Webhook lead settings: the copy, delete and refresh icon buttons and the selects are announced by name, and a webhook source can be selected from the keyboard.
 - The invoice inbox review form names each captured field by its label for screen readers.
 - Schedule cards, the schedule project picker, tender package cards and the dashboard project cards can now be reached with Tab and opened with Enter or Space.
 - The schedule grid reads who is booked on its activities in one request per 500 bookings instead of one request per activity, so large programmes open without hundreds of parallel calls.
