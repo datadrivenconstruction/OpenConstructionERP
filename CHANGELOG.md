@@ -98,6 +98,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deleting a variation request, variation order or notice no longer makes every later one in the project fail to save, and payment applications and extension of time claims no longer reuse the number of a deleted draft.
 - A new contract and a new payment application start on your own calendar day; in the evening west of Greenwich they used to start tomorrow.
 - The days granted on an extension of time claim can only be set by granting it; editing the claim no longer writes the decision, which let a user without the decide permission record granted days.
+- Change order lines and totals are rounded to the order's currency, so an order in won, dong or yen no longer carries half units into the contract sum.
+- A decided or withdrawn extension of time claim on a contract can no longer be edited, and only a draft can be deleted.
 
 ### Removed
 
