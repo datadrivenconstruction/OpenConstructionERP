@@ -27188,6 +27188,8 @@ const resource = {
     "admin.permissions.no_results": "没有权限与 \"{{query}}\" 匹配。",
     "admin.permissions.summary_granted": "{{granted}} / {{total}} 权限已授予",
     "admin.permissions.toggle_all_search_hint": "搜索时组自动展开",
+    "admin.permissions.not_persisted_title": "更改在重启后不会保留",
+    "admin.permissions.not_persisted_message": "更改现已生效，但服务器无法保存。服务器重启后该更改将丢失。请检查数据文件夹是否可写。",
     "agents.apply.combined_total": "合计",
     "agents.apply.copy_json": "复制为 JSON",
     "agents.apply.detected": "检测到 {{count}} 个位置。选择一个工程量清单并应用它们，或先查看 - 在您点击应用之前不会添加任何内容。",

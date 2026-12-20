@@ -27223,6 +27223,8 @@ const resource = {
     "admin.permissions.no_results": "Mikään käyttöoikeus ei vastaa \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} {{total}}:stä käyttöoikeudesta myönnetty",
     "admin.permissions.toggle_all_search_hint": "Ryhmät laajenevat automaattisesti haun aikana",
+    "admin.permissions.not_persisted_title": "Muutosta ei säilytetä uudelleenkäynnistyksessä",
+    "admin.permissions.not_persisted_message": "Muutos on nyt voimassa, mutta palvelin ei voinut tallentaa sitä. Se katoaa, kun palvelin käynnistetään uudelleen. Tarkista, että datakansioon voi kirjoittaa.",
     "agents.apply.combined_total": "Yhdistetty kokonaissumma",
     "agents.apply.copy_json": "Kopioi JSON:ksi",
     "agents.apply.detected": "{{count}} asema(a) havaittu. Valitse BOQ ja käytä niitä tai tarkista ensin - mitään ei lisätä ennen kuin napsautat Käytä.",

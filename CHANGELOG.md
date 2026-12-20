@@ -203,6 +203,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Exporting a full backup and restoring one are written to the audit log with record counts.
 - Changing which modules a user may see or edit is written to the audit log with the access before and after.
 - SSO group role sync never demotes the last active administrator: the role is kept and the refusal is logged and audited. Every role change made by the sync is written to the audit log.
+- The permission matrix warns when a change could not be stored and would be lost on restart, and every server worker picks up a stored matrix change within a second instead of only the worker that saved it.
 
 ### Removed
 

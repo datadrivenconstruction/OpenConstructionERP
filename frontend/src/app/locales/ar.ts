@@ -28104,6 +28104,8 @@ const resource = {
     "admin.permissions.no_results": "لا توجد صلاحيات تطابق \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} من {{total}} صلاحيات ممنوحة",
     "admin.permissions.toggle_all_search_hint": "المجموعات توسع تلقائياً أثناء البحث",
+    "admin.permissions.not_persisted_title": "لن يُحفَظ التغيير بعد إعادة التشغيل",
+    "admin.permissions.not_persisted_message": "التغيير نافذ الآن، لكن الخادم لم يتمكن من حفظه. سيُفقَد عند إعادة تشغيل الخادم. تحقّق من أن مجلد البيانات قابل للكتابة.",
     "agents.apply.combined_total": "الإجمالي المجمع",
     "agents.apply.copy_json": "نسخ كـ JSON",
     "agents.apply.detected": "{{count}} موضع (مواضع) مكتشفة. اختر BOQ وطبق، أو راجع أولاً - لا يتم إضافة شيء حتى تنقر على تطبيق.",

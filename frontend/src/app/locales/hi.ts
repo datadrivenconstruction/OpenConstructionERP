@@ -27266,6 +27266,8 @@ const resource = {
     "admin.permissions.no_results": "कोई अनुमतियाँ \"{{query}}\" से मेल नहीं खाती हैं।",
     "admin.permissions.summary_granted": "{{granted}} में से {{total}} अनुमतियाँ दी गई",
     "admin.permissions.toggle_all_search_hint": "खोज करते समय समूह स्वचालित रूप से विस्तारित होते हैं",
+    "admin.permissions.not_persisted_title": "परिवर्तन पुनः आरंभ के बाद सहेजा नहीं जाएगा",
+    "admin.permissions.not_persisted_message": "परिवर्तन अभी लागू है, लेकिन सर्वर इसे सहेज नहीं सका। सर्वर पुनः आरंभ होने पर यह खो जाएगा। जाँचें कि डेटा फ़ोल्डर में लिखा जा सकता है।",
     "agents.apply.combined_total": "संयुक्त कुल",
     "agents.apply.copy_json": "JSON के रूप में कॉपी करें",
     "agents.apply.detected": "{{count}} पद(ों) का पता चलाया गया। एक BOQ चुनें और लागू करें, या पहले समीक्षा करें - जब तक आप लागू न करें तब तक कुछ नहीं जोड़ा जाता।",

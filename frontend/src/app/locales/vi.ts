@@ -27110,6 +27110,8 @@ const resource = {
     "admin.permissions.no_results": "Không có quyền nào khớp với \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} trong số {{total}} quyền được cấp",
     "admin.permissions.toggle_all_search_hint": "Các nhóm tự động mở rộng trong quá trình tìm kiếm",
+    "admin.permissions.not_persisted_title": "Thay đổi sẽ không được giữ sau khi khởi động lại",
+    "admin.permissions.not_persisted_message": "Thay đổi đã có hiệu lực, nhưng máy chủ không lưu được. Thay đổi sẽ mất khi máy chủ khởi động lại. Hãy kiểm tra thư mục dữ liệu có quyền ghi.",
     "agents.apply.combined_total": "Tổng cộng",
     "agents.apply.copy_json": "Sao chép dưới dạng JSON",
     "agents.apply.detected": "{{count}} vị trí đã phát hiện. Chọn một BOQ và áp dụng, hoặc xem lại trước - không có gì được thêm cho đến khi bạn nhấp Áp dụng.",

@@ -25577,6 +25577,8 @@ const resource = {
     "admin.permissions.expand_all": "Expand all",
     "admin.permissions.summary_granted": "{{granted}} of {{total}} permissions granted",
     "admin.permissions.no_results": "No permissions match \"{{query}}\".",
+    "admin.permissions.not_persisted_title": "Change not saved for restart",
+    "admin.permissions.not_persisted_message": "The change is active now, but the server could not store it. It will be lost when the server restarts. Check that the data folder is writable.",
     "webhook_targets.created": "Webhook created",
     "webhook_targets.create_failed": "Create failed",
     "webhook_targets.deleted": "Webhook deleted",

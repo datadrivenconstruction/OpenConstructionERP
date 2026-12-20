@@ -26156,6 +26156,8 @@ const resource = {
     "admin.permissions.no_results": "কোনো পারমিশন \"{{query}}\"-এর সাথে মেলে না।",
     "admin.permissions.summary_granted": "{{total}}-এর মধ্যে {{granted}}টি পারমিশন প্রদান করা হয়েছে",
     "admin.permissions.toggle_all_search_hint": "খোঁজার সময় গ্রুপ স্বয়ংক্রিয়ভাবে প্রসারিত হয়",
+    "admin.permissions.not_persisted_title": "পরিবর্তনটি পুনরায় চালুর পর সংরক্ষিত থাকবে না",
+    "admin.permissions.not_persisted_message": "পরিবর্তনটি এখন কার্যকর, কিন্তু সার্ভার এটি সংরক্ষণ করতে পারেনি। সার্ভার পুনরায় চালু হলে এটি হারিয়ে যাবে। ডেটা ফোল্ডারে লেখা যায় কি না দেখে নিন।",
     "agents.apply.combined_total": "সম্মিলিত মোট",
     "agents.apply.copy_json": "JSON হিসেবে কপি করুন",
     "agents.apply.detected": "{{count}}টি পজিশন শনাক্ত হয়েছে। একটি BOQ বেছে নিয়ে প্রয়োগ করুন, অথবা প্রথমে পর্যালোচনা করুন - Apply-তে ক্লিক না করা পর্যন্ত কিছুই যোগ হয় না।",

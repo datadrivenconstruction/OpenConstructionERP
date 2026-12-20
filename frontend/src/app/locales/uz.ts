@@ -27622,6 +27622,8 @@ const resource = {
     "admin.permissions.no_results": "\"{{query}}\" ga mos ruxsat yoʻq.",
     "admin.permissions.summary_granted": "{{total}} tadan {{granted}} ta ruxsat berilgan",
     "admin.permissions.toggle_all_search_hint": "Qidirish paytida guruhlar avtomatik yoyiladi",
+    "admin.permissions.not_persisted_title": "O‘zgarish qayta ishga tushirilgandan keyin saqlanmaydi",
+    "admin.permissions.not_persisted_message": "O‘zgarish hozir amalda, lekin server uni saqlay olmadi. Server qayta ishga tushganda u yo‘qoladi. Ma’lumotlar papkasiga yozish mumkinligini tekshiring.",
     "agents.apply.combined_total": "Umumiy jami",
     "agents.apply.copy_json": "JSON sifatida nusxalash",
     "agents.apply.detected": "{{count}} ta pozitsiya aniqlandi. BOQ tanlang va ularni qoʻllang, yoki avval koʻrib chiqing - Qoʻllash tugmasini bosmaguningizcha hech narsa qoʻshilmaydi.",

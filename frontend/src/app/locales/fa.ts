@@ -26294,6 +26294,8 @@ const resource = {
     "admin.permissions.no_results": "مجوزی با \"{{query}}\" مطابقت ندارد.",
     "admin.permissions.summary_granted": "{{granted}} از {{total}} مجوز اعطاشده",
     "admin.permissions.toggle_all_search_hint": "گروه‌ها هنگام جستجو به‌طور خودکار گسترش می‌یابند",
+    "admin.permissions.not_persisted_title": "تغییر پس از راه‌اندازی مجدد حفظ نمی‌شود",
+    "admin.permissions.not_persisted_message": "این تغییر اکنون فعال است، اما سرور نتوانست آن را ذخیره کند. با راه‌اندازی مجدد سرور از بین می‌رود. بررسی کنید که پوشهٔ داده قابل نوشتن باشد.",
     "agents.apply.combined_total": "مجموع ترکیبی",
     "agents.apply.copy_json": "کپی به‌عنوان JSON",
     "agents.apply.detected": "{{count}} موقعیت شناسایی شد. یک صورت مقادیر انتخاب کنید و آن‌ها را اعمال کنید، یا ابتدا بررسی کنید - تا کلیک روی اعمال چیزی اضافه نمی‌شود.",

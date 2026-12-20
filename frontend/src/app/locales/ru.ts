@@ -28047,6 +28047,8 @@ const resource = {
     "admin.permissions.no_results": "Нет разрешений, соответствующих \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} из {{total}} разрешений предоставлено",
     "admin.permissions.toggle_all_search_hint": "Группы автоматически расширяются при поиске",
+    "admin.permissions.not_persisted_title": "Изменение не сохранено после перезапуска",
+    "admin.permissions.not_persisted_message": "Изменение уже действует, но сервер не смог его сохранить. После перезапуска сервера оно будет потеряно. Проверьте, что папка данных доступна для записи.",
     "agents.apply.combined_total": "Комбинированный итог",
     "agents.apply.copy_json": "Скопировать как JSON",
     "agents.apply.detected": "{{count}} позиций обнаружено. Выберите BOQ и примените, или рассмотрите сначала - ничего не добавляется до нажатия Применить.",

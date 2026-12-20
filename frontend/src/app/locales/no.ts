@@ -27334,6 +27334,8 @@ const resource = {
     "admin.permissions.no_results": "Ingen tillatelser samsvarer med \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} av {{total}} tillatelser gitt",
     "admin.permissions.toggle_all_search_hint": "Grupper utvides automatisk ved søk",
+    "admin.permissions.not_persisted_title": "Endringen lagres ikke ved omstart",
+    "admin.permissions.not_persisted_message": "Endringen gjelder nå, men serveren kunne ikke lagre den. Den går tapt når serveren startes på nytt. Kontroller at datamappen er skrivbar.",
     "agents.apply.combined_total": "Kombinert total",
     "agents.apply.copy_json": "Kopier som JSON",
     "agents.apply.detected": "{{count}} posisjon(er) oppdaget. Velg en BOQ og bruk dem, eller gjennomgå først - ingenting blir lagt til før du klikker Bruk.",

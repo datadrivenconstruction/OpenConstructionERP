@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -80,6 +81,7 @@ def record_permission_overrides(changes: dict[str, Role]) -> None:
     payload = {key: role.value for key, role in sorted(stored.items())}
     tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     tmp.replace(path)
+    mark_written()
 
 
 def apply_permission_overrides(registry: PermissionRegistry) -> int:
@@ -99,3 +101,50 @@ def apply_permission_overrides(registry: PermissionRegistry) -> int:
             registry.set_min_role(key, role)
         applied += 1
     return applied
+
+
+#: Seconds between two checks of the file's mtime on the request path.
+REFRESH_INTERVAL_SECONDS = 1.0
+_last_check = 0.0
+_seen_mtime_ns: int | None = None
+
+
+def _current_mtime_ns() -> int | None:
+    try:
+        return _overrides_path().stat().st_mtime_ns
+    except OSError:
+        return None
+
+
+def refresh_if_changed(registry: PermissionRegistry, *, force: bool = False) -> bool:
+    """Re-apply overrides when the file changed since this worker last applied it.
+
+    One ``stat`` at most every :data:`REFRESH_INTERVAL_SECONDS`, so other
+    workers converge on a matrix edit without a restart. Returns True when
+    overrides were re-applied.
+    """
+    global _last_check, _seen_mtime_ns
+    now = time.monotonic()
+    if not force and now - _last_check < REFRESH_INTERVAL_SECONDS:
+        return False
+    _last_check = now
+    mtime = _current_mtime_ns()
+    if mtime is None or mtime == _seen_mtime_ns:
+        return False
+    _seen_mtime_ns = mtime
+    apply_permission_overrides(registry)
+    return True
+
+
+def install_refresh(registry: PermissionRegistry) -> None:
+    """Apply stored overrides now and keep them in sync on every matrix read."""
+    global _seen_mtime_ns
+    apply_permission_overrides(registry)
+    _seen_mtime_ns = _current_mtime_ns()
+    registry.refresh_hook = refresh_if_changed
+
+
+def mark_written() -> None:
+    """Remember this worker's own write so it does not re-apply what it just set."""
+    global _seen_mtime_ns
+    _seen_mtime_ns = _current_mtime_ns()

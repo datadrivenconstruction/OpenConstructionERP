@@ -27505,6 +27505,8 @@ const resource = {
     "admin.permissions.no_results": "Nicio permisiune nu se potrivește cu \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} din {{total}} permisiuni acordate",
     "admin.permissions.toggle_all_search_hint": "Grupurile se extind automat în timp ce cauți",
+    "admin.permissions.not_persisted_title": "Modificarea nu se păstrează la repornire",
+    "admin.permissions.not_persisted_message": "Modificarea este activă, dar serverul nu a putut-o salva. Se va pierde la repornirea serverului. Verificați dacă folderul de date permite scrierea.",
     "agents.apply.combined_total": "Total combinat",
     "agents.apply.copy_json": "Copiere ca JSON",
     "agents.apply.detected": "{{count}} poziție(i) detectate. Alegeți un BOQ și aplicați-le, sau verificați mai întâi - nimic nu se adaugă până când nu faceți clic pe Aplicare.",

@@ -26156,6 +26156,8 @@ const resource = {
     "admin.permissions.no_results": "Walang permission na tumutugma sa \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} sa {{total}} permission ang nabigay",
     "admin.permissions.toggle_all_search_hint": "Awtomatikong nag-e-expand ang mga grupo habang naghahanap",
+    "admin.permissions.not_persisted_title": "Hindi mase-save ang pagbabago pagkatapos mag-restart",
+    "admin.permissions.not_persisted_message": "Aktibo na ang pagbabago, pero hindi ito na-save ng server. Mawawala ito kapag nag-restart ang server. Tiyaking puwedeng sulatan ang data folder.",
     "agents.apply.combined_total": "Pinagsamang kabuuan",
     "agents.apply.copy_json": "Kopyahin bilang JSON",
     "agents.apply.detected": "{{count}} posisyon ang natukoy. Pumili ng BOQ at ilapat ang mga ito, o suriin muna - walang idaragdag hangga't hindi mo pinipindot ang Apply.",

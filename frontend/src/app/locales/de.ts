@@ -27764,6 +27764,8 @@ const resource = {
     "admin.permissions.no_results": "Keine Berechtigungen passen zu \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} von {{total}} Berechtigungen gewährt",
     "admin.permissions.toggle_all_search_hint": "Gruppen erweitern sich automatisch bei der Suche",
+    "admin.permissions.not_persisted_title": "Änderung nicht dauerhaft gespeichert",
+    "admin.permissions.not_persisted_message": "Die Änderung gilt jetzt, konnte aber vom Server nicht gespeichert werden. Nach einem Neustart des Servers geht sie verloren. Prüfen Sie, ob der Datenordner beschreibbar ist.",
     "agents.apply.combined_total": "Kombinierter Gesamtwert",
     "agents.apply.copy_json": "Als JSON kopieren",
     "agents.apply.detected": "{{count}} Position(en) erkannt. Wählen Sie ein LV aus und wenden Sie sie an, oder überprüfen Sie zunächst - nichts wird hinzugefügt, bis Sie auf Anwenden klicken.",

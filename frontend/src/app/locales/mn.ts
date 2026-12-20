@@ -27209,6 +27209,8 @@ const resource = {
     "admin.permissions.no_results": "\"{{query}}\"-д эрхтэй юу ч байхгүй.",
     "admin.permissions.summary_granted": "{{total}} дээрх {{granted}} эрх эрхэлсэн",
     "admin.permissions.toggle_all_search_hint": "Ангиллууд хүндэлж үлдэж байхдаа өргөжүүлдэг",
+    "admin.permissions.not_persisted_title": "Өөрчлөлт дахин эхлүүлсний дараа хадгалагдахгүй",
+    "admin.permissions.not_persisted_message": "Өөрчлөлт одоо хүчинтэй байгаа ч сервер үүнийг хадгалж чадсангүй. Сервер дахин эхлэхэд алга болно. Өгөгдлийн хавтсанд бичих боломжтой эсэхийг шалгана уу.",
     "agents.apply.combined_total": "Нөлөөлсөн нийт",
     "agents.apply.copy_json": "JSON болгон хуулах",
     "agents.apply.detected": "{{count}} байр суурь(үүд) ойлгосон. BOQ сонгож түүнийг барьж, эсвэл эхлээд авч үз - юу нэмэгдсэн хүл Хэрэглэх товч дарах хүртэл.",

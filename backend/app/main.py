@@ -5190,10 +5190,10 @@ def create_app() -> FastAPI:
             logger.exception("Built module code refresh failed; installed modules keep their code")
         await module_loader.load_all(app)
         try:
-            from app.core.permission_overrides import apply_permission_overrides
+            from app.core.permission_overrides import install_refresh
             from app.core.permissions import permission_registry
 
-            apply_permission_overrides(permission_registry)
+            install_refresh(permission_registry)
         except Exception:
             logger.exception("Stored permission matrix overrides could not be applied")
 

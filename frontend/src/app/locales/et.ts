@@ -27243,6 +27243,8 @@ const resource = {
     "admin.permissions.no_results": "Ükski õigus ei vasta päringule \"{{query}}\".",
     "admin.permissions.summary_granted": "{{granted}} õigust {{total}}-st antud",
     "admin.permissions.toggle_all_search_hint": "Rühmad laienevad automaatselt otsingu ajal",
+    "admin.permissions.not_persisted_title": "Muudatust ei säilitata taaskäivitusel",
+    "admin.permissions.not_persisted_message": "Muudatus kehtib nüüd, kuid server ei saanud seda salvestada. See läheb serveri taaskäivitamisel kaotsi. Kontrolli, et andmekaust oleks kirjutatav.",
     "agents.apply.combined_total": "Kombineeritud kogusumma",
     "agents.apply.copy_json": "Kopeeri JSON-ina",
     "agents.apply.detected": "{{count}} positsiooni tuvastatud. Valige mahutabel ja rakendage need või vaadake enne üle - midagi ei lisata enne, kui vajutate Rakenda.",
