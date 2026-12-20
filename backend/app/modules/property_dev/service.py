@@ -5439,7 +5439,14 @@ class PropertyDevService:
                 SalesContract.id == PaymentSchedule.sales_contract_id,
             )
             .join(Plot, Plot.id == SalesContract.plot_id)
-            .where(Plot.development_id == dev_id)
+            .where(
+                Plot.development_id == dev_id,
+                # Money no longer expected: a cancelled contract or schedule
+                # leaves its instalment rows as they were.
+                SalesContract.status != "cancelled",
+                PaymentSchedule.status != "cancelled",
+                Instalment.status.notin_(("cancelled", "waived")),
+            )
         )
         ins_rows = (await self.session.execute(ins_stmt)).all()
 
