@@ -138,3 +138,31 @@ async def test_explicit_null_is_refused_not_written(field):
 
     with pytest.raises(ValidationError):
         UserAdminUpdate.model_validate({field: None})
+
+
+@pytest.mark.asyncio
+async def test_module_access_change_is_audited(monkeypatch):
+    from app.modules.users.router import ModuleAccessLevel, UserModuleAccessPayload, set_user_module_access
+
+    logged = []
+
+    async def _log_activity(_session, **kw):
+        logged.append(kw)
+
+    monkeypatch.setattr("app.core.audit_log.log_activity", _log_activity)
+    target = SimpleNamespace(id=uuid.uuid4(), role="editor", metadata_={"module_access": {}})
+    svc = _svc(target, others=1)
+
+    async def _get_user(_id):
+        return target
+
+    async def _update_profile(_id, **_fields):
+        return target
+
+    svc.get_user = _get_user
+    svc.update_profile = _update_profile
+    body = UserModuleAccessPayload(modules={"finance": ModuleAccessLevel(visible=False, access="none")})
+    await set_user_module_access(target.id, body, {"role": "admin"}, svc)
+    await set_user_module_access(target.id, UserModuleAccessPayload(modules={}), {"role": "admin"}, svc)
+    assert [e["action"] for e in logged] == ["module_access_changed"]
+    assert logged[0]["after_state"]["module_access"]["finance"]["access"] == "none"
