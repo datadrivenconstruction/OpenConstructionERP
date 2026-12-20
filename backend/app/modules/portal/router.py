@@ -606,7 +606,7 @@ async def portal_me_document_access(
 
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="No access to this document",
+            detail=t("api_errors.portal_document_no_access"),
         )
     entry = await service.record_document_access(
         portal_user_id=user.id,
@@ -660,15 +660,15 @@ async def portal_me_document_content(
     if not await service.enforce_rls(user.id, "document", document_id, required="view"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="No access to this document",
+            detail=t("api_errors.portal_document_no_access"),
         )
 
     row = (await service.session.execute(select(Document).where(Document.id == document_id))).scalar_one_or_none()
     if row is None:
-        raise HTTPException(status_code=404, detail="File no longer exists")
+        raise HTTPException(status_code=404, detail=t("api_errors.portal_document_file_missing"))
     path = row.file_path
     if not path or not os.path.exists(path):
-        raise HTTPException(status_code=410, detail="File is no longer on disk")
+        raise HTTPException(status_code=410, detail=t("api_errors.portal_document_file_gone"))
 
     await service.record_document_access(
         portal_user_id=user.id,
@@ -706,7 +706,7 @@ async def portal_me_document_link(
     from app.modules.file_links.service import signed_url
 
     if not await service.enforce_rls(user.id, "document", document_id, required="view"):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No access to this document")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("api_errors.portal_document_no_access"))
     await service.record_document_access(
         portal_user_id=user.id,
         document_type="document",

@@ -291,6 +291,12 @@ def _make_service() -> PortalService:
     svc.magic_repo = _StubMagicRepo()
     svc.notif_repo = _StubNotifRepo()
     svc.audit_repo = _StubAuditRepo()
+    svc.archived = set()  # type: ignore[attr-defined]
+
+    async def _archived(ids: list[uuid.UUID]) -> set[uuid.UUID]:
+        return {i for i in ids if i in svc.archived}  # type: ignore[attr-defined]
+
+    svc._archived_project_ids = _archived  # type: ignore[method-assign]
     return svc
 
 
@@ -407,6 +413,27 @@ async def test_invite_refuses_a_suspended_account() -> None:
             await svc.invite_portal_user(email="dora@example.com", role="client")
     assert exc.value.status_code == 409
     assert len(svc.magic_repo.rows) == links_before
+
+
+@pytest.mark.asyncio
+async def test_a_project_grant_closes_when_the_project_is_archived() -> None:
+    svc = _make_service()
+    with _patch_bus():
+        user, _, _ = await svc.invite_portal_user(email="erin@example.com", role="client")
+        live, archived = uuid.uuid4(), uuid.uuid4()
+        await svc.grant_access(user.id, "project", live, "view")
+        await svc.grant_access(user.id, "project", archived, "view")
+        svc.archived.add(archived)
+
+        assert await svc.list_accessible_resources(user.id, "project") == [live]
+        assert await svc._granted_resource_ids(user.id, "project") == [live]
+        assert await svc.enforce_rls(user.id, "project", archived) is False
+        assert await svc.enforce_rls(user.id, "project", live) is True
+
+        # Kept open on purpose, e.g. for a handover after close-out.
+        await svc.grant_access(user.id, "archived_project", archived, "view")
+        assert await svc.enforce_rls(user.id, "project", archived) is True
+        assert sorted(await svc.list_accessible_resources(user.id, "project")) == sorted([live, archived])
 
 
 @pytest.mark.asyncio
