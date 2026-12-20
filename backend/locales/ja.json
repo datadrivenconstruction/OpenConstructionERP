@@ -534,7 +534,18 @@
       "type_subcontractor": "下請業者",
       "type_kickoff": "着工",
       "type_closeout": "竣工",
-      "type_commercial": "契約・商務"
+      "type_commercial": "契約・商務",
+      "meeting_status": "状態:",
+      "col_name": "氏名",
+      "col_company": "会社",
+      "attendee_present": "出席",
+      "attendee_absent": "欠席",
+      "attendee_excused": "欠席(届出あり)",
+      "meeting_status_draft": "下書き",
+      "meeting_status_scheduled": "予定",
+      "meeting_status_in_progress": "進行中",
+      "meeting_status_completed": "完了",
+      "meeting_status_cancelled": "中止"
     }
   },
   "inspections": {

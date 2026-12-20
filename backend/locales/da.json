@@ -534,7 +534,18 @@
       "type_subcontractor": "Underentreprenør",
       "type_kickoff": "Opstart",
       "type_closeout": "Afslutning",
-      "type_commercial": "Økonomi"
+      "type_commercial": "Økonomi",
+      "meeting_status": "Status:",
+      "col_name": "Navn",
+      "col_company": "Firma",
+      "attendee_present": "Til stede",
+      "attendee_absent": "Fraværende",
+      "attendee_excused": "Afbud",
+      "meeting_status_draft": "Kladde",
+      "meeting_status_scheduled": "Planlagt",
+      "meeting_status_in_progress": "I gang",
+      "meeting_status_completed": "Afsluttet",
+      "meeting_status_cancelled": "Aflyst"
     }
   },
   "inspections": {

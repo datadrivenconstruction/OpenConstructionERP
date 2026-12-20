@@ -534,7 +534,18 @@
       "type_subcontractor": "分包商",
       "type_kickoff": "启动",
       "type_closeout": "竣工",
-      "type_commercial": "商务"
+      "type_commercial": "商务",
+      "meeting_status": "状态:",
+      "col_name": "姓名",
+      "col_company": "公司",
+      "attendee_present": "出席",
+      "attendee_absent": "缺席",
+      "attendee_excused": "请假",
+      "meeting_status_draft": "草稿",
+      "meeting_status_scheduled": "已安排",
+      "meeting_status_in_progress": "进行中",
+      "meeting_status_completed": "已完成",
+      "meeting_status_cancelled": "已取消"
     }
   },
   "inspections": {

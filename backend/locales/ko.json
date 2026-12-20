@@ -534,7 +534,18 @@
       "type_subcontractor": "하도급업체",
       "type_kickoff": "착수",
       "type_closeout": "준공",
-      "type_commercial": "상무"
+      "type_commercial": "상무",
+      "meeting_status": "상태:",
+      "col_name": "이름",
+      "col_company": "회사",
+      "attendee_present": "참석",
+      "attendee_absent": "불참",
+      "attendee_excused": "사유 불참",
+      "meeting_status_draft": "초안",
+      "meeting_status_scheduled": "예정",
+      "meeting_status_in_progress": "진행 중",
+      "meeting_status_completed": "완료",
+      "meeting_status_cancelled": "취소"
     }
   },
   "inspections": {

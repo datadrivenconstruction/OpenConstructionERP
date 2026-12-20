@@ -534,7 +534,18 @@
       "type_subcontractor": "Subkontraktor",
       "type_kickoff": "Simula",
       "type_closeout": "Pagsasara",
-      "type_commercial": "Komersyal"
+      "type_commercial": "Komersyal",
+      "meeting_status": "Katayuan:",
+      "col_name": "Pangalan",
+      "col_company": "Kumpanya",
+      "attendee_present": "Dumalo",
+      "attendee_absent": "Lumiban",
+      "attendee_excused": "May paalam",
+      "meeting_status_draft": "Draft",
+      "meeting_status_scheduled": "Nakaiskedyul",
+      "meeting_status_in_progress": "Isinasagawa",
+      "meeting_status_completed": "Nakumpleto",
+      "meeting_status_cancelled": "Kinansela"
     }
   },
   "inspections": {

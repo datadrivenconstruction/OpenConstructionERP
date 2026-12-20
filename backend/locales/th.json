@@ -534,7 +534,18 @@
       "type_subcontractor": "ผู้รับเหมาช่วง",
       "type_kickoff": "เริ่มต้นโครงการ",
       "type_closeout": "ส่งมอบงาน",
-      "type_commercial": "การค้า"
+      "type_commercial": "การค้า",
+      "meeting_status": "สถานะ:",
+      "col_name": "ชื่อ",
+      "col_company": "บริษัท",
+      "attendee_present": "เข้าร่วม",
+      "attendee_absent": "ขาด",
+      "attendee_excused": "ลา",
+      "meeting_status_draft": "ฉบับร่าง",
+      "meeting_status_scheduled": "กำหนดการแล้ว",
+      "meeting_status_in_progress": "กำลังดำเนินการ",
+      "meeting_status_completed": "เสร็จสิ้น",
+      "meeting_status_cancelled": "ยกเลิก"
     }
   },
   "inspections": {

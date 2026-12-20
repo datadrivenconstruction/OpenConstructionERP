@@ -534,7 +534,18 @@
       "type_subcontractor": "Podwykonawcy",
       "type_kickoff": "Rozpoczęcie",
       "type_closeout": "Odbiór",
-      "type_commercial": "Handlowe"
+      "type_commercial": "Handlowe",
+      "meeting_status": "Status:",
+      "col_name": "Imię i nazwisko",
+      "col_company": "Firma",
+      "attendee_present": "Obecny",
+      "attendee_absent": "Nieobecny",
+      "attendee_excused": "Usprawiedliwiony",
+      "meeting_status_draft": "Szkic",
+      "meeting_status_scheduled": "Zaplanowane",
+      "meeting_status_in_progress": "W toku",
+      "meeting_status_completed": "Zakończone",
+      "meeting_status_cancelled": "Odwołane"
     }
   },
   "inspections": {

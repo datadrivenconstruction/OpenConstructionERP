@@ -550,7 +550,18 @@
       "type_subcontractor": "Мердігер",
       "type_kickoff": "Бастапқы",
       "type_closeout": "Аяқтау",
-      "type_commercial": "Коммерциялық"
+      "type_commercial": "Коммерциялық",
+      "meeting_status": "Күйі:",
+      "col_name": "Аты",
+      "col_company": "Компания",
+      "attendee_present": "Қатысты",
+      "attendee_absent": "Қатыспады",
+      "attendee_excused": "Себепті",
+      "meeting_status_draft": "Жоба",
+      "meeting_status_scheduled": "Жоспарланған",
+      "meeting_status_in_progress": "Жүруде",
+      "meeting_status_completed": "Аяқталды",
+      "meeting_status_cancelled": "Болдырылмады"
     }
   },
   "inspections": {

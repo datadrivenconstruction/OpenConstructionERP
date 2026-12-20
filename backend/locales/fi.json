@@ -534,7 +534,18 @@
       "type_subcontractor": "Aliurakoitsija",
       "type_kickoff": "Aloitus",
       "type_closeout": "Luovutus",
-      "type_commercial": "Kaupallinen"
+      "type_commercial": "Kaupallinen",
+      "meeting_status": "Tila:",
+      "col_name": "Nimi",
+      "col_company": "Yritys",
+      "attendee_present": "Läsnä",
+      "attendee_absent": "Poissa",
+      "attendee_excused": "Estynyt",
+      "meeting_status_draft": "Luonnos",
+      "meeting_status_scheduled": "Ajoitettu",
+      "meeting_status_in_progress": "Käynnissä",
+      "meeting_status_completed": "Valmis",
+      "meeting_status_cancelled": "Peruttu"
     }
   },
   "inspections": {

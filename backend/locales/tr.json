@@ -534,7 +534,18 @@
       "type_subcontractor": "Taşeron",
       "type_kickoff": "Başlangıç",
       "type_closeout": "Kesin kabul",
-      "type_commercial": "Ticari"
+      "type_commercial": "Ticari",
+      "meeting_status": "Durum:",
+      "col_name": "Ad",
+      "col_company": "Şirket",
+      "attendee_present": "Katıldı",
+      "attendee_absent": "Katılmadı",
+      "attendee_excused": "Mazeretli",
+      "meeting_status_draft": "Taslak",
+      "meeting_status_scheduled": "Planlandı",
+      "meeting_status_in_progress": "Devam ediyor",
+      "meeting_status_completed": "Tamamlandı",
+      "meeting_status_cancelled": "İptal edildi"
     }
   },
   "inspections": {

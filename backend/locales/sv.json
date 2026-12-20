@@ -534,7 +534,18 @@
       "type_subcontractor": "Underentreprenör",
       "type_kickoff": "Startmöte",
       "type_closeout": "Slutbesiktning",
-      "type_commercial": "Kommersiellt"
+      "type_commercial": "Kommersiellt",
+      "meeting_status": "Status:",
+      "col_name": "Namn",
+      "col_company": "Företag",
+      "attendee_present": "Närvarande",
+      "attendee_absent": "Frånvarande",
+      "attendee_excused": "Anmält förhinder",
+      "meeting_status_draft": "Utkast",
+      "meeting_status_scheduled": "Planerat",
+      "meeting_status_in_progress": "Pågår",
+      "meeting_status_completed": "Avslutat",
+      "meeting_status_cancelled": "Inställt"
     }
   },
   "inspections": {

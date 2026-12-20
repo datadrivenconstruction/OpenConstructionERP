@@ -534,7 +534,18 @@
       "type_subcontractor": "پیمانکار جزء",
       "type_kickoff": "آغاز",
       "type_closeout": "تحویل و اختتام",
-      "type_commercial": "مالی و قراردادی"
+      "type_commercial": "مالی و قراردادی",
+      "meeting_status": "وضعیت:",
+      "col_name": "نام",
+      "col_company": "شرکت",
+      "attendee_present": "حاضر",
+      "attendee_absent": "غایب",
+      "attendee_excused": "معذور",
+      "meeting_status_draft": "پیش‌نویس",
+      "meeting_status_scheduled": "زمان‌بندی‌شده",
+      "meeting_status_in_progress": "در حال انجام",
+      "meeting_status_completed": "تکمیل‌شده",
+      "meeting_status_cancelled": "لغوشده"
     }
   },
   "inspections": {

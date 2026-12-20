@@ -534,7 +534,18 @@
       "type_subcontractor": "Subcontractor",
       "type_kickoff": "Kickoff",
       "type_closeout": "Closeout",
-      "type_commercial": "Commercial"
+      "type_commercial": "Commercial",
+      "meeting_status": "Status:",
+      "col_name": "Name",
+      "col_company": "Company",
+      "attendee_present": "Present",
+      "attendee_absent": "Absent",
+      "attendee_excused": "Excused",
+      "meeting_status_draft": "Draft",
+      "meeting_status_scheduled": "Scheduled",
+      "meeting_status_in_progress": "In progress",
+      "meeting_status_completed": "Completed",
+      "meeting_status_cancelled": "Cancelled"
     }
   },
   "inspections": {
