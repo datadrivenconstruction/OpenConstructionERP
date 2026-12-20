@@ -636,6 +636,7 @@ async def compute_risk_top(
     projects: list[Project],
 ) -> dict[str, Any]:
     """Top-5 risks across projects by probability × impact severity."""
+    from app.modules.risk.contingency import CLOSED_STATUS  # noqa: PLC0415
     from app.modules.risk.models import RiskItem as Risk  # noqa: PLC0415
 
     project_ids = [p.id for p in projects]
@@ -652,7 +653,11 @@ async def compute_risk_top(
         Risk.impact_severity,
         Risk.risk_score,
         Risk.status,
-    ).where(Risk.project_id.in_(project_ids))
+    ).where(
+        Risk.project_id.in_(project_ids),
+        # Same rule as the register's top risks: a closed risk is not a top risk.
+        func.lower(func.trim(Risk.status)) != CLOSED_STATUS,
+    )
     rows = (await session.execute(stmt)).all()
 
     from app.modules.risk.service import _compute_risk_score  # noqa: PLC0415

@@ -611,6 +611,14 @@ async def test_risk_top_ranks_like_the_risk_register(session: AsyncSession) -> N
                 impact_severity="high",
                 risk_score="0",
             ),
+            RiskItem(
+                project_id=project.id,
+                code="R-3",
+                title="Closed but severe",
+                probability="1.0",
+                impact_severity="critical",
+                status="Closed",
+            ),
         ]
     )
     await session.flush()

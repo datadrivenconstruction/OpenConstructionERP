@@ -279,6 +279,18 @@ async def test_summary_counts_legacy_severity_spellings_and_rounds_to_the_curren
 
 
 @pytest.mark.asyncio
+async def test_summary_top_risks_leave_out_closed_ones(session):
+    """A closed risk carries no exposure and is not a top risk, however it scored."""
+    svc = RiskService(session)
+    await svc.create_risk(_create(title="Closed", probability=1.0, impact_severity="critical", status="closed"))
+    await svc.create_risk(_create(title="Open", probability=0.2, impact_severity="low"))
+
+    summary = await svc.get_summary(PROJECT_ID)
+
+    assert [r["title"] for r in summary["top_risks"]] == ["Open"]
+
+
+@pytest.mark.asyncio
 async def test_summary_empty_project(session):
     svc = RiskService(session)
     summary = await svc.get_summary(OTHER_PROJECT_ID)
