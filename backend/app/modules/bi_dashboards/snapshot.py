@@ -255,6 +255,7 @@ async def _offer_in_digest(
                         "action_url": f"/projects/{project_id}/cde",
                         "entity_type": "document",
                         "entity_id": payload["document_id"],
+                        "project_id": str(project_id),
                     },
                     channel="email",
                     deferred=outbox,

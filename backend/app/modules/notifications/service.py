@@ -479,7 +479,11 @@ class NotificationService:
             by_user.setdefault(r.user_id, []).append(r)
 
         sent_total = 0
-        for uid, group in by_user.items():
+        for uid, claimed_group in by_user.items():
+            # Queued an hour or a day ago: leave out projects the reader has lost since.
+            group = await _rows_in_reach(self.session, uid, claimed_group)
+            if not group:
+                continue
             events_summary = [
                 {
                     "event_type": r.event_type,
@@ -525,6 +529,21 @@ class NotificationService:
             sent_total,
         )
         return sent_total
+
+
+async def _rows_in_reach(
+    session: AsyncSession, user_id: uuid.UUID, rows: list[NotificationDigestQueue]
+) -> list[NotificationDigestQueue]:
+    """Rows whose ``project_id`` (if any) the user can still open; the rest are dropped, already claimed."""
+    if not any((r.payload or {}).get("project_id") for r in rows):
+        return rows
+    from app.dependencies import accessible_project_ids
+
+    allowed = await accessible_project_ids(session, str(user_id))
+    if allowed is None:
+        return rows
+    reachable = {str(p) for p in allowed}
+    return [r for r in rows if not (r.payload or {}).get("project_id") or str(r.payload["project_id"]) in reachable]
 
 
 # ── Background flusher stub (manual trigger via router) ────────────────────

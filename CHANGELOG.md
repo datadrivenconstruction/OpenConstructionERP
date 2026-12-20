@@ -186,6 +186,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Client portal: invoices still waiting for internal approval (pending) no longer show to the client; only issued invoices do.
 - Client portal: inviting an existing user again retires the previous sign-in link, a suspended user is no longer re-invited, and the handover and suspension errors read in the user's language.
 - Notification digests: news of a project the reader cannot open is left out, following a project needs access to it, and the unsubscribe page reads in the reader's language.
+- CRM: converting the same lead twice at once (a double click) creates one deal; the second request gets a conflict. Moving a deal to another stage by editing it is now recorded in the stage history like a move on the board.
+- Client portal: a project grant no longer serves invoices, change orders, documents or milestones of an archived project, unless an `archived_project` grant keeps it open; document access errors read in the user's language.
+- Hourly and daily notification e-mails leave out entries of projects the reader can no longer open.
 
 ### Removed
 
