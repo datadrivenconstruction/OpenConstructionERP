@@ -47760,6 +47760,7 @@ const resource = {
   "validation.rs_label_norm_base": "Codes de norme",
   "validation.rs_label_public_funding": "Plafonds du financement public",
   "validation.rs_label_vat_rate": "Taux de TVA",
+  "validation.engine_errors_notice": "Règles qui n'ont pas pu s'exécuter : {{count}}. Elles ne comptent pas dans le score.",
     "modules.tab_profiles": "Profils d'entreprise",
     "modules.tab_packs": "Packs",
     "modules.tab_data_packages": "Packs de données",

@@ -47928,6 +47928,7 @@ const resource = {
     "validation.rs_label_norm_base": "معیاری کوڈز",
     "validation.rs_label_public_funding": "سرکاری فنڈنگ کی حدیں",
     "validation.rs_label_vat_rate": "VAT کی شرح",
+    "validation.engine_errors_notice": "وہ قواعد جو نہیں چل سکے: {{count}}۔ انہیں اسکور میں شمار نہیں کیا جاتا۔",
     "cost_match.tier_exact": "بالکل درست",
     "cost_match.tier_high_confidence": "پراعتماد",
     "cost_match.tier_needs_review": "نظرثانی درکار",

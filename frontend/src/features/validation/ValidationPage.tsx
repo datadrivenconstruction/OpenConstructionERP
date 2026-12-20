@@ -62,8 +62,10 @@ interface ValidationResultItem {
 
 interface ValidationReportData {
   id: string;
-  status: 'passed' | 'warnings' | 'errors' | 'skipped';
-  score: number;
+  status: 'passed' | 'warnings' | 'errors' | 'info' | 'skipped' | 'unsupported';
+  // Null when nothing was checked (every requested rule set unimplemented or
+  // empty): such a report has no quality signal and must not read as 0 %.
+  score: number | null;
   counts: {
     total: number;
     passed: number;
@@ -84,6 +86,9 @@ interface ValidationReportData {
   // that stepped about every 15.6ms on Windows, so a run shorter than a step
   // was recorded as zero and stays zero when the report is reopened.
   duration_ms: number | null;
+  // Rules that crashed instead of checking anything. Kept out of `results`:
+  // they are not findings and the server leaves them out of every count.
+  engine_errors: number;
   results: ValidationResultItem[];
 }
 
@@ -97,10 +102,11 @@ interface RunValidationResultItem {
   element_ref: string | null;
   details: Record<string, unknown> | null;
   suggestion: string | null;
+  is_engine_error?: boolean;
 }
 
 /** Response body of POST /v1/validation/run/. */
-interface RunValidationResponse {
+export interface RunValidationResponse {
   report_id: string;
   status: string;
   score: number | null;
@@ -131,6 +137,7 @@ interface StoredResultItem {
   element_ref?: string | null;
   details?: Record<string, unknown> | null;
   suggestion?: string | null;
+  is_engine_error?: boolean;
 }
 
 /** Response body of GET /v1/validation/reports/{id} and the list endpoint. */
@@ -163,11 +170,12 @@ function toSeverity(value: string | undefined): 'error' | 'warning' | 'info' {
 }
 
 /** Map a POST /v1/validation/run/ response into the page's report shape. */
-function mapRunResponse(data: RunValidationResponse): ValidationReportData {
+export function mapRunResponse(data: RunValidationResponse): ValidationReportData {
+  const checked = data.results.filter((r) => !r.is_engine_error);
   return {
     id: data.report_id,
     status: data.status as ValidationReportData['status'],
-    score: data.score ?? 0,
+    score: data.score ?? null,
     counts: {
       total: data.total_rules,
       passed: data.passed_count,
@@ -178,7 +186,8 @@ function mapRunResponse(data: RunValidationResponse): ValidationReportData {
     rule_sets: data.rule_sets,
     unsupported_rule_sets: data.unsupported_rule_sets,
     duration_ms: data.duration_ms,
-    results: data.results.map((r) => {
+    engine_errors: data.results.length - checked.length,
+    results: checked.map((r) => {
       const passed = r.status === 'pass';
       return {
         rule_id: r.rule_id,
@@ -195,7 +204,8 @@ function mapRunResponse(data: RunValidationResponse): ValidationReportData {
 
 /** Map a persisted ValidationReport into the page's report shape. */
 export function mapStoredReport(report: ValidationReportResponse): ValidationReportData {
-  const results: ValidationResultItem[] = report.results.map((r) => {
+  const checked = report.results.filter((r) => !r.is_engine_error);
+  const results: ValidationResultItem[] = checked.map((r) => {
     const passed = r.passed ?? r.status === 'pass';
     return {
       rule_id: r.rule_id,
@@ -211,7 +221,7 @@ export function mapStoredReport(report: ValidationReportResponse): ValidationRep
   return {
     id: report.id,
     status: report.status as ValidationReportData['status'],
-    score: report.score !== null && report.score !== '' ? Number(report.score) : 0,
+    score: report.score !== null && report.score !== '' ? Number(report.score) : null,
     counts: {
       total: report.total_rules,
       passed: report.passed_count,
@@ -222,6 +232,7 @@ export function mapStoredReport(report: ValidationReportResponse): ValidationRep
     rule_sets: report.metadata?.rule_sets ?? (report.rule_set ? report.rule_set.split('+') : []),
     unsupported_rule_sets: report.metadata?.unsupported_rule_sets,
     duration_ms: report.metadata?.duration_ms ?? null,
+    engine_errors: report.results.length - checked.length,
     results,
   };
 }

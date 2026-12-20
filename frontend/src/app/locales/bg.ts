@@ -47456,6 +47456,7 @@ const resource = {
   "validation.rs_label_norm_base": "Кодове на норми",
   "validation.rs_label_public_funding": "Тавани при публично финансиране",
   "validation.rs_label_vat_rate": "Ставка на ДДС",
+  "validation.engine_errors_notice": "Правила, които не можаха да се изпълнят: {{count}}. Те не се отчитат в оценката.",
     "modules.tab_profiles": "Фирмени профили",
     "modules.tab_packs": "Пакети",
     "modules.tab_data_packages": "Пакети с данни",

@@ -47201,6 +47201,7 @@ const resource = {
   "validation.rs_label_norm_base": "품셈 코드",
   "validation.rs_label_public_funding": "공공 재원 상한",
   "validation.rs_label_vat_rate": "부가가치세율",
+  "validation.engine_errors_notice": "실행할 수 없었던 규칙: {{count}}개. 점수에 포함되지 않습니다.",
     "modules.tab_profiles": "회사 프로필",
     "modules.tab_packs": "팩",
     "modules.tab_data_packages": "데이터 패키지",

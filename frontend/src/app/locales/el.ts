@@ -47804,6 +47804,7 @@ const resource = {
     "validation.rs_label_norm_base": "Κωδικοί προτύπων",
     "validation.rs_label_public_funding": "Όρια δημόσιας χρηματοδότησης",
     "validation.rs_label_vat_rate": "Συντελεστής ΦΠΑ",
+    "validation.engine_errors_notice": "Κανόνες που δεν μπόρεσαν να εκτελεστούν: {{count}}. Δεν υπολογίζονται στη βαθμολογία.",
     "cost_match.tier_exact": "Ακριβές",
     "cost_match.tier_high_confidence": "Με εμπιστοσύνη",
     "cost_match.tier_needs_review": "Χρειάζεται έλεγχο",
