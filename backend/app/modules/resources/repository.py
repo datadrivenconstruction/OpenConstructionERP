@@ -453,23 +453,15 @@ class AssignmentRepository:
         offset: int = 0,
         limit: int = 500,
         status: str | None = None,
-        linked_to_activity: bool = False,
     ) -> tuple[list[Assignment], int]:
-        """Every assignment booked in one project, optionally only those on an activity.
-
-        ``id`` breaks ties in the order so a caller paging through the set never
-        sees a row twice or misses one when start times coincide.
-        """
         base = select(Assignment).where(Assignment.project_id == project_id)
         if status is not None:
             base = base.where(Assignment.status == status)
-        if linked_to_activity:
-            base = base.where(Assignment.activity_id.is_not(None))
 
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(Assignment.start_at.desc(), Assignment.id).offset(offset).limit(limit)
+        stmt = base.order_by(Assignment.start_at.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 

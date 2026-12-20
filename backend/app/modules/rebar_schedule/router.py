@@ -21,6 +21,7 @@ Mounted at ``/api/v1/rebar-schedule``.
     DELETE /bbs/{entry_id}                   - delete a bar mark
     GET    /bbs/validation?project_id=X      - bar_bending_schedule rule set
     GET    /bbs/export.csv?project_id=X      - the schedule as CSV
+    GET    /bbs/from-drawing?drawing_id=X    - bar-mark callouts read from a drawing, as suggestions
 
 Reads need ``rebar_schedule.read``, importing needs ``rebar_schedule.import``,
 deleting needs ``rebar_schedule.delete``. Every project-scoped route also
@@ -43,12 +44,15 @@ from app.dependencies import (
     verify_project_access,
 )
 from app.modules.rebar_schedule.abs_format import MAX_RECORD_LENGTH, SUPER_GROUP_KINDS, SUPER_GROUPS
+from app.modules.rebar_schedule.bar_marks import suggest_from_entities
 from app.modules.rebar_schedule.bbs import shape_codes
 from app.modules.rebar_schedule.bbs_service import BarBendingService
 from app.modules.rebar_schedule.bbs_validators import DEFAULT_LAP_MULTIPLE, DEFAULT_TOLERANCE_PCT
 from app.modules.rebar_schedule.schemas import (
     AbsPreviewRequest,
     AbsPreviewResponse,
+    BarMarkSuggestionResponse,
+    BarMarkSuggestionsResponse,
     BbsEntryCreate,
     BbsEntryResponse,
     BbsEntryUpdate,
@@ -383,6 +387,32 @@ async def validate_bbs(
         project_id, lap_multiple=lap_multiple, tolerance_pct=tolerance_pct
     )
     return BbsValidationResponse(**result)
+
+
+@router.get(
+    "/bbs/from-drawing", response_model=BarMarkSuggestionsResponse, include_in_schema=False, dependencies=[_READ]
+)
+@router.get("/bbs/from-drawing/", response_model=BarMarkSuggestionsResponse, dependencies=[_READ])
+async def bar_marks_from_drawing(
+    session: SessionDep, user_id: CurrentUserId, drawing_id: uuid.UUID = Query(...)
+) -> BarMarkSuggestionsResponse:
+    """Bar-mark callouts in the text of a converted drawing, as schedule suggestions.
+
+    Nothing is stored: each suggestion carries a confidence score and is added to
+    the schedule only when the estimator confirms it.
+    """
+    from app.modules.dwg_takeoff.service import DwgTakeoffService  # noqa: PLC0415
+
+    dwg = DwgTakeoffService(session)
+    drawing = await dwg.get_drawing(drawing_id)
+    await verify_project_access(drawing.project_id, user_id, session)
+    entities = await dwg.get_entities(drawing_id)
+    texts = sum(1 for e in entities if e.get("type") == "TEXT")
+    return BarMarkSuggestionsResponse(
+        drawing_id=drawing_id,
+        texts_read=texts,
+        items=[BarMarkSuggestionResponse(**s.as_dict()) for s in suggest_from_entities(entities)],
+    )
 
 
 @router.get("/bbs/export.csv", dependencies=[_READ])

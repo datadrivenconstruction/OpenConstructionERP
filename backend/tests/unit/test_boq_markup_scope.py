@@ -445,3 +445,80 @@ def test_an_override_numbers_match_the_client_mirror() -> None:
     amounts = _amounts(_calculate_markup_amounts_scoped(Decimal("1000"), [overhead, special], [section, leaf, other]))
 
     assert amounts == {"Overhead": Decimal("60"), "Special": Decimal("80")}
+
+
+# ── Banded lines: the rate card applies once, to the line's own base ────────
+
+_BOND_CARD = {"bands": [{"up_to": "1000000", "percentage": "2.5"}, {"up_to": None, "percentage": "1"}]}
+_INSURANCE_CARD = {"bands": [{"up_to": "1000000", "percentage": "1"}, {"up_to": None, "percentage": "0.5"}]}
+
+
+def _banded(name: str, card: dict, **kwargs: object) -> BOQMarkup:
+    markup = _mk(name, markup_type="banded", **kwargs)  # type: ignore[arg-type]
+    markup.metadata_ = card
+    return markup
+
+
+def test_a_bill_wide_banded_line_charges_its_lower_bands_once_in_a_scoped_bill() -> None:
+    """2,000,000 against "first 1,000,000 at 2.5 %, rest at 1 %" is 25,000 + 10,000.
+
+    Per bucket it would be 20,000 on the 800,000 section plus 27,000 on the
+    1,200,000 rest: 47,000, the first band charged twice. Same figures as
+    ``scopedMarkups.test.ts``.
+    """
+    section = _pos("0", is_section=True)
+    leaf = _pos("800000", parent_id=section.id)
+    other = _pos("1200000")
+    bond = _banded("Bond", _BOND_CARD, sort_order=1)
+    levy = _mk("Levy", percentage="5", sort_order=2, scope_position_id=section.id, category="other")
+
+    amounts = _amounts(_calculate_markup_amounts_scoped(Decimal("2000000"), [bond, levy], [section, leaf, other]))
+
+    assert amounts == {"Bond": Decimal("35000"), "Levy": Decimal("40000")}
+
+
+def test_a_section_scoped_banded_line_charges_its_bands_once_on_the_section_total() -> None:
+    """Section 1,300,000 split by a nested scope still pays 25,000 + 3,000, not 17,500 + 15,000."""
+    section = _pos("0", is_section=True)
+    sub = _pos("0", parent_id=section.id, is_section=True)
+    deep = _pos("700000", parent_id=sub.id)
+    shallow = _pos("600000", parent_id=section.id)
+    other = _pos("500000")
+    bond = _banded("Bond", _BOND_CARD, sort_order=1, scope_position_id=section.id)
+    levy = _mk("Levy", percentage="5", sort_order=2, scope_position_id=sub.id, category="other")
+
+    amounts = _amounts(
+        _calculate_markup_amounts_scoped(Decimal("1800000"), [bond, levy], [section, sub, deep, shallow, other])
+    )
+
+    assert amounts == {"Bond": Decimal("28000"), "Levy": Decimal("35000")}
+
+
+def test_a_cumulative_banded_line_after_another_banded_line_settles_on_the_whole_base() -> None:
+    """The bond is 35,000 (14,000 in the section, 21,000 outside), the levy 40,000.
+
+    The insurance base is 2,000,000 + 35,000 + 40,000 = 2,075,000, so it pays
+    10,000 on the first million and 5,375 on the rest.
+    """
+    section = _pos("0", is_section=True)
+    leaf = _pos("800000", parent_id=section.id)
+    other = _pos("1200000")
+    bond = _banded("Bond", _BOND_CARD, sort_order=1)
+    levy = _mk("Levy", percentage="5", sort_order=2, scope_position_id=section.id, category="other")
+    insurance = _banded("Insurance", _INSURANCE_CARD, sort_order=3, apply_to="cumulative", category="insurance")
+
+    amounts = _amounts(
+        _calculate_markup_amounts_scoped(Decimal("2000000"), [bond, levy, insurance], [section, leaf, other])
+    )
+
+    assert amounts["Bond"] == Decimal("35000")
+    assert amounts["Insurance"].quantize(Decimal("0.01")) == Decimal("15375.00")
+
+
+def test_a_banded_line_in_an_unscoped_bill_is_unchanged() -> None:
+    bond = _banded("Bond", _BOND_CARD, sort_order=1)
+    leaf = _pos("2000000")
+
+    amounts = _amounts(_calculate_markup_amounts_scoped(Decimal("2000000"), [bond], [leaf]))
+
+    assert amounts == {"Bond": Decimal("35000")}

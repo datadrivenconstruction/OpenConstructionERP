@@ -274025,6 +274025,7 @@
       "files": [
         "__init__.py",
         "abs_format.py",
+        "bar_marks.py",
         "bbs.py",
         "bbs_service.py",
         "bbs_validators.py",
@@ -274516,6 +274517,12 @@
           "handler": "validate_bbs",
           "response_model": "BbsValidationResponse",
           "request_schema": "Decimal"
+        },
+        {
+          "method": "GET",
+          "path": "/bbs/from-drawing",
+          "handler": "bar_marks_from_drawing",
+          "response_model": "BarMarkSuggestionsResponse"
         },
         {
           "method": "GET",
@@ -275354,10 +275361,101 @@
               "type": "list[dict]"
             }
           ]
+        },
+        {
+          "class_name": "BarMarkSuggestionResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A bar-mark callout read from a drawing; the estimator confirms it before it enters the schedule.",
+          "fields": [
+            {
+              "name": "text",
+              "type": "str"
+            },
+            {
+              "name": "bar_mark",
+              "type": "str | None"
+            },
+            {
+              "name": "bar_type",
+              "type": "str"
+            },
+            {
+              "name": "diameter_mm",
+              "type": "Decimal"
+            },
+            {
+              "name": "count",
+              "type": "int | None"
+            },
+            {
+              "name": "spacing_mm",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "length_mm",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "unit_weight_kg_m",
+              "type": "Decimal"
+            },
+            {
+              "name": "total_length_m",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "weight_kg",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "confidence",
+              "type": "float"
+            },
+            {
+              "name": "assumptions",
+              "type": "list[str]"
+            },
+            {
+              "name": "occurrences",
+              "type": "int"
+            },
+            {
+              "name": "layer",
+              "type": "str | None"
+            },
+            {
+              "name": "position",
+              "type": "list[float] | None"
+            }
+          ]
+        },
+        {
+          "class_name": "BarMarkSuggestionsResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "drawing_id",
+              "type": "UUID"
+            },
+            {
+              "name": "texts_read",
+              "type": "int"
+            },
+            {
+              "name": "items",
+              "type": "list[BarMarkSuggestionResponse]"
+            }
+          ]
         }
       ],
       "import_dependencies": [
         "boq",
+        "dwg_takeoff",
         "measurement"
       ]
     },
@@ -276822,7 +276920,8 @@
         "rules.py",
         "schemas.py",
         "service.py",
-        "validators.py"
+        "validators.py",
+        "xlsx_source.py"
       ],
       "manifest": {
         "name": "oe_requirement_spec",
@@ -277261,6 +277360,12 @@
         },
         {
           "method": "POST",
+          "path": "/projects/{project_id}/sources/parse-xlsx",
+          "handler": "parse_xlsx_source",
+          "request_schema": "UploadFile"
+        },
+        {
+          "method": "POST",
           "path": "/projects/{project_id}/sources/check",
           "handler": "check_source",
           "request_schema": "SourceCheck"
@@ -277317,6 +277422,17 @@
           "method": "POST",
           "path": "/projects/{project_id}/resolve",
           "handler": "resolve_element"
+        },
+        {
+          "method": "GET",
+          "path": "/projects/{project_id}/resolution",
+          "handler": "resolution_queue"
+        },
+        {
+          "method": "POST",
+          "path": "/projects/{project_id}/requirements/{requirement_id}/resolution",
+          "handler": "resolve_requirement",
+          "request_schema": "ResolutionAction"
         },
         {
           "method": "POST",
@@ -277419,6 +277535,16 @@
               "name": "requirement_set_id",
               "type": "uuid.UUID | None",
               "default": "None"
+            },
+            {
+              "name": "columns",
+              "type": "dict[str, str] | None",
+              "default": "None"
+            },
+            {
+              "name": "dry_run",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -277601,6 +277727,27 @@
               "name": "note",
               "type": "str",
               "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "ResolutionAction",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "How a person settles a requirement: confirm targets, set it aside as not applicable, or reopen it.",
+          "fields": [
+            {
+              "name": "action",
+              "type": "str"
+            },
+            {
+              "name": "target_ids",
+              "type": "list[uuid.UUID]"
+            },
+            {
+              "name": "note",
+              "type": "str"
             }
           ]
         },
@@ -368732,10 +368879,10 @@
     },
     {
       "name": "rebar-schedule",
-      "ts_files": 6,
+      "ts_files": 8,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "test_files": 2,
+      "total_files": 8
     },
     {
       "name": "reconciliation",
@@ -368767,10 +368914,10 @@
     },
     {
       "name": "requirement_spec",
-      "ts_files": 8,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 8
+      "test_files": 2,
+      "total_files": 11
     },
     {
       "name": "requirements",
@@ -371042,6 +371189,7 @@
     ],
     "rebar_schedule": [
       "boq",
+      "dwg_takeoff",
       "measurement",
       "projects",
       "users"
@@ -371537,11 +371685,11 @@
     "total_models": 1050,
     "total_columns": 12309,
     "total_relationships": 274,
-    "total_routes": 5942,
-    "total_schemas": 5607,
-    "total_python_files": 4479,
+    "total_routes": 5946,
+    "total_schemas": 5610,
+    "total_python_files": 4481,
     "frontend_features": 267,
-    "frontend_ts_files": 5201,
+    "frontend_ts_files": 5206,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {

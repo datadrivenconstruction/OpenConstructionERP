@@ -36,6 +36,10 @@ ARTICLE_KINDS = ("material", "component", "assembly", "service")
 LINK_SOURCES = ("manual", "extracted", "ai")
 OUTCOMES = ("pass", "fail", "waived", "pending")
 PRIORITIES = ("must", "should", "could", "wont")
+MAX_REJECTED = 500
+RESOLUTION_ACTIONS = ("confirm", "not_applicable", "reopen")
+RESOLUTION_KEY = "reqspec_resolution"
+_QUEUE_ORDER = {"ambiguous": 0, "suggested": 1, "missing": 2, "not_applicable": 3}
 
 
 def _now() -> datetime:
@@ -254,18 +258,24 @@ class RequirementSpecService:
         source_hash: str,
         rows: list[dict[str, Any]],
         requirement_set_id: uuid.UUID | None = None,
+        columns: dict[str, str] | None = None,
+        dry_run: bool = False,
     ) -> dict[str, Any]:
         """Read the parsed rows of one source into requirements through its profile.
 
         The same hash again changes nothing. A new hash adds the requirements that are new, skips those that
         already exist and reports the ones this source created earlier and no longer contains, which a person
-        decides about: nothing is deleted behind the register's back.
+        decides about: nothing is deleted behind the register's back. ``columns`` replaces the profile's
+        column map for this read (a header mapped in the import dialog). ``dry_run`` counts and lists the
+        rejected rows without writing anything: the preview before a person commits.
         """
         profile = await self.repo.profile_by_code(project_id, profile_code)
         if profile is None:
             raise not_found("profile_not_found")
         if not profile.is_active:
             raise conflict("profile_inactive")
+        if columns is not None and any(k not in resolver.SOURCE_FIELDS for k in columns):
+            raise RequirementSpecError("mapping_invalid")
         state = await self.repo.source(profile.id, source_ref)
         if state is not None and state.source_hash == source_hash and state.status in ("extracted", "reviewed"):
             return {
@@ -273,32 +283,42 @@ class RequirementSpecService:
                 "created": 0,
                 "duplicates": 0,
                 "skipped": 0,
+                "rejected": [],
                 "orphaned": [],
                 "unchanged": True,
+                "dry_run": dry_run,
             }
-        target_set = await self._target_set(project_id, requirement_set_id, actor_id)
-        if state is None:
-            state = SourceState(project_id=project_id, profile_id=profile.id, source_ref=source_ref)
-            await self._insert(state, "source_exists")
-        columns = (profile.mapping or {}).get("columns") or {}
+        if dry_run:
+            target_set = (
+                await self._target_set(project_id, requirement_set_id, actor_id)
+                if requirement_set_id is not None
+                else await self.repo.default_set(project_id, DEFAULT_SET_NAME)
+            )
+        else:
+            target_set = await self._target_set(project_id, requirement_set_id, actor_id)
+            if state is None:
+                state = SourceState(project_id=project_id, profile_id=profile.id, source_ref=source_ref)
+                await self._insert(state, "source_exists")
+        if columns is None:
+            columns = (profile.mapping or {}).get("columns") or {}
         defaults = (profile.mapping or {}).get("defaults") or {}
-        existing = await self.repo.set_requirements(target_set.id)
+        existing = await self.repo.set_requirements(target_set.id) if target_set is not None else []
         known = {resolver.draft_key(_req(r)) for r in existing}
+        state_ref = str(state.id) if state is not None else None
         mine = {
             r.id: resolver.draft_key(_req(r))
             for r in existing
-            if (r.metadata_ or {}).get("reqspec_source") == str(state.id)
+            if state_ref is not None and (r.metadata_ or {}).get("reqspec_source") == state_ref
         }
         seen: set[tuple[str, ...]] = set()
+        rejected: list[dict[str, Any]] = []
         created = duplicates = skipped = 0
-        for row in rows:
+        for index, row in enumerate(rows, start=1):
             draft = resolver.draft_from_row(columns, defaults, row)
-            if (
-                draft is None
-                or len(draft["constraint_value"]) > 500
-                or max(len(draft["entity"]), len(draft["attribute"])) > 255
-            ):
+            if draft is None:
                 skipped += 1
+                if len(rejected) < MAX_REJECTED:
+                    rejected.append({"row": index, "problems": resolver.row_problems(columns, defaults, row)})
                 continue
             key = resolver.draft_key(draft)
             seen.add(key)
@@ -306,6 +326,9 @@ class RequirementSpecService:
                 duplicates += 1
                 continue
             known.add(key)
+            created += 1
+            if dry_run or target_set is None or state is None:
+                continue
             method = draft["verification_method"]
             self.session.add(
                 Requirement(
@@ -326,10 +349,20 @@ class RequirementSpecService:
                     metadata_={"reqspec_source": str(state.id)},
                 )
             )
-            created += 1
-        await self.session.flush()
         orphaned = sorted(str(rid) for rid, key in mine.items() if key not in seen)
         usable = created + duplicates
+        if dry_run or target_set is None or state is None:
+            return {
+                "state": source_dict(state) if state is not None else None,
+                "created": created,
+                "duplicates": duplicates,
+                "skipped": skipped,
+                "rejected": rejected,
+                "orphaned": orphaned,
+                "unchanged": False,
+                "dry_run": True,
+            }
+        await self.session.flush()
         state.source_hash = source_hash
         state.requirement_set_id = target_set.id
         state.requirement_count = usable
@@ -348,8 +381,10 @@ class RequirementSpecService:
             "created": created,
             "duplicates": duplicates,
             "skipped": skipped,
+            "rejected": rejected,
             "orphaned": orphaned,
             "unchanged": False,
+            "dry_run": False,
         }
 
     async def check_source(
@@ -644,6 +679,136 @@ class RequirementSpecService:
             "element": {k: v for k, v in element.items() if k in ("element_key", "ifc_class", "ifc_guid")},
             "articles": articles,
             "conflicts": [c.__dict__ for c in resolver.conflicts(all_lines)],
+        }
+
+    # ── resolution of requirements to elements ─────────────────────────────
+
+    @staticmethod
+    def _resolution_state(mark: dict[str, Any] | None, targets: list[Target]) -> str:
+        if any(t.confirmed_by is not None for t in targets):
+            return "resolved"
+        if mark and mark.get("state") == "not_applicable":
+            return "not_applicable"
+        pending = [t for t in targets if t.confirmed_by is None]
+        if len(pending) > 1:
+            return "ambiguous"
+        return "suggested" if pending else "missing"
+
+    async def resolution_queue(self, project_id: uuid.UUID) -> dict[str, Any]:
+        """The requirements whose elements nobody has settled: several suggestions, one, none, or set aside.
+
+        In scope are the requirements read from this project's sources and every requirement a target names.
+        A requirement with a confirmed target is resolved and leaves the queue.
+        """
+        targets = await self.repo.project_targets(project_id)
+        by_req: dict[uuid.UUID, list[Target]] = {}
+        for t in targets:
+            by_req.setdefault(t.requirement_id, []).append(t)
+        reqs = {r.id: r for r in await self.repo.source_requirements(project_id)}
+        missing_ids = [rid for rid in by_req if rid not in reqs]
+        reqs.update(await self.repo.requirements(project_id, missing_ids))
+        articles = {a.id: a for a in await self.articles(project_id)}
+        counts = dict.fromkeys(("ambiguous", "suggested", "missing", "not_applicable", "resolved"), 0)
+        items: list[dict[str, Any]] = []
+        for rid, req in reqs.items():
+            mark = (req.metadata_ or {}).get(RESOLUTION_KEY)
+            mine = by_req.get(rid, [])
+            state = self._resolution_state(mark, mine)
+            counts[state] += 1
+            if state == "resolved":
+                continue
+            candidates = [
+                {
+                    "target_id": str(t.id),
+                    "article_id": str(t.article_id),
+                    "article_code": articles[t.article_id].code if t.article_id in articles else "",
+                    "article_title": articles[t.article_id].title if t.article_id in articles else "",
+                    "selector_kind": t.selector_kind,
+                    "selector_ref": t.selector_ref,
+                    "link_source": t.link_source,
+                    "confidence": float(t.confidence) if t.confidence is not None else None,
+                }
+                for t in mine
+                if t.confirmed_by is None
+            ]
+            candidates.sort(key=lambda c: (-(c["confidence"] or 0), c["article_code"], c["selector_ref"]))
+            items.append(
+                {
+                    "requirement": _jsonable(_req(req)),
+                    "state": state,
+                    "candidates": candidates,
+                    "note": str((mark or {}).get("note", "")) if state == "not_applicable" else "",
+                }
+            )
+        items.sort(
+            key=lambda i: (
+                _QUEUE_ORDER[i["state"]],
+                i["requirement"]["entity"].casefold(),
+                i["requirement"]["attribute"].casefold(),
+                i["requirement"]["id"],
+            )
+        )
+        return {"items": items, "counts": counts}
+
+    async def resolve_requirement(
+        self,
+        project_id: uuid.UUID,
+        requirement_id: uuid.UUID,
+        actor_id: Any,
+        *,
+        action: str,
+        target_ids: list[uuid.UUID] | None = None,
+        note: str = "",
+    ) -> dict[str, Any]:
+        """Settle one requirement: confirm the chosen targets, set it aside as not applicable, or reopen it.
+
+        ``confirm`` keeps the chosen targets and drops the other unconfirmed suggestions of the requirement;
+        ``not_applicable`` drops all suggestions and is refused once a target is confirmed.
+        """
+        if action not in RESOLUTION_ACTIONS:
+            raise RequirementSpecError("resolution_action_unknown")
+        req = (await self.repo.requirements(project_id, [requirement_id])).get(requirement_id)
+        if req is None:
+            raise not_found("requirement_not_found")
+        targets = await self.repo.requirement_targets(project_id, requirement_id)
+        meta = dict(req.metadata_ or {})
+        if action == "confirm":
+            chosen = set(target_ids or [])
+            if not chosen:
+                raise RequirementSpecError("resolution_needs_targets")
+            if not chosen <= {t.id for t in targets}:
+                raise not_found("target_not_found")
+            for t in targets:
+                if t.id in chosen and t.confirmed_by is None:
+                    t.confirmed_by = actor_id
+                    t.confirmed_at = _now()
+                elif t.id not in chosen and t.confirmed_by is None:
+                    await self.session.delete(t)
+            meta.pop(RESOLUTION_KEY, None)
+        elif action == "not_applicable":
+            if any(t.confirmed_by is not None for t in targets):
+                raise conflict("requirement_already_resolved")
+            for t in targets:
+                await self.session.delete(t)
+            meta[RESOLUTION_KEY] = {
+                "state": "not_applicable",
+                "note": note[:500],
+                "by": _s(actor_id),
+                "at": _now().isoformat(),
+            }
+        else:
+            meta.pop(RESOLUTION_KEY, None)
+        req.metadata_ = meta
+        await self.session.flush()
+        await self._audit(actor_id, "requirement_spec_resolution", requirement_id, action)
+        self._publish(
+            "requirement.resolved",
+            {"project_id": str(project_id), "requirement_id": str(requirement_id), "action": action},
+        )
+        remaining = await self.repo.requirement_targets(project_id, requirement_id)
+        return {
+            "requirement_id": str(requirement_id),
+            "state": self._resolution_state(meta.get(RESOLUTION_KEY), remaining),
         }
 
     # ── verification ───────────────────────────────────────────────────────

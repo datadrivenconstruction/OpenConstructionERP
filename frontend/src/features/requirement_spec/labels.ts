@@ -7,7 +7,7 @@
 
 import type { BadgeVariant } from '@/shared/ui/Badge';
 
-import type { Finding, Outcome, ReleaseState, SourceStatus, SpecLine } from './api';
+import type { Finding, Outcome, ReleaseState, ResolutionState, SourceStatus, SpecLine } from './api';
 
 export type TFn = (key: string, options?: Record<string, unknown>) => string;
 
@@ -31,6 +31,13 @@ export const OUTCOME_TONE: Record<Outcome | 'unverified', BadgeVariant> = {
   waived: 'neutral',
   pending: 'blue',
   unverified: 'neutral',
+};
+
+export const RESOLUTION_STATE_TONE: Record<ResolutionState, BadgeVariant> = {
+  ambiguous: 'warning',
+  suggested: 'blue',
+  missing: 'error',
+  not_applicable: 'neutral',
 };
 
 const human = (code: string) => code.replace(/_/g, ' ');
@@ -71,4 +78,13 @@ export function selectorText(t: TFn, kind: string, ref: string): string {
 /** A finding as a sentence; `ref` is the finding's reference already put into words by the caller. */
 export function findingText(t: TFn, finding: Finding, ref: string = finding.ref): string {
   return t(`requirementSpec.finding.${finding.code}`, { defaultValue: human(finding.code), ref });
+}
+
+export function resolutionStateLabel(t: TFn, state: string): string {
+  return t(`requirementSpec.resolution.state.${state}`, { defaultValue: human(state) });
+}
+
+/** Why a source row was not read, e.g. "value missing". */
+export function rowProblemLabel(t: TFn, code: string): string {
+  return t(`requirementSpec.row_problem.${code}`, { defaultValue: human(code) });
 }

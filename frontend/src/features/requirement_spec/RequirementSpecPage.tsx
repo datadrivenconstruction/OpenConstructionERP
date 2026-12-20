@@ -4,14 +4,15 @@
 // The requirement specification workspace of a project, mounted at
 // /requirement-spec and /projects/:projectId/requirement-spec.
 //
-// Sources tab: profiles, the sources read so far and the review of what they
-// produced. Articles tab: the engineering articles, each with its linked
+// Sources tab: profiles, the sources read so far (CSV, JSON or Excel) and the review of what they
+// produced. Element matching tab: requirements whose elements are still open.
+// Articles tab: the engineering articles, each with its linked
 // requirements, releases and verification in a drawer.
 
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ClipboardCheck, FileStack, FileText, Package, Send } from 'lucide-react';
+import { ClipboardCheck, Crosshair, FileStack, FileText, Package, Send } from 'lucide-react';
 
 import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
 import { Breadcrumb, EmptyState, ErrorState, KpiBand, TabBar } from '@/shared/ui';
@@ -20,15 +21,17 @@ import { SkeletonTable } from '@/shared/ui/SkeletonLoader';
 
 import { listArticles, listProfiles, listSources, refusalText, reqSpecKeys } from './api';
 import { ArticlesTab } from './ArticlesTab';
+import { ResolverTab } from './ResolverTab';
 import { SourcesTab } from './SourcesTab';
 
-type Tab = 'sources' | 'articles';
+type Tab = 'sources' | 'resolve' | 'articles';
 
 export function RequirementSpecPage() {
   const { t } = useTranslation();
   const projectId = useActiveProjectId();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'articles' ? 'articles' : 'sources';
+  const raw = params.get('tab');
+  const tab: Tab = raw === 'articles' || raw === 'resolve' ? raw : 'sources';
   const enabled = !!projectId;
   const profilesQ = useQuery({ queryKey: reqSpecKeys.profiles(projectId), queryFn: () => listProfiles(projectId), enabled });
   const sourcesQ = useQuery({ queryKey: reqSpecKeys.sources(projectId), queryFn: () => listSources(projectId), enabled });
@@ -113,11 +116,14 @@ export function RequirementSpecPage() {
         }}
         tabs={[
           { id: 'sources', label: t('requirementSpec.tab.sources', { defaultValue: 'Sources and review' }), icon: <FileStack size={14} /> },
+          { id: 'resolve', label: t('requirementSpec.tab.resolve', { defaultValue: 'Element matching' }), icon: <Crosshair size={14} /> },
           { id: 'articles', label: t('requirementSpec.tab.articles', { defaultValue: 'Articles and releases' }), icon: <Package size={14} /> },
         ]}
       />
       {loading ? (
         <SkeletonTable rows={5} columns={5} />
+      ) : tab === 'resolve' ? (
+        <ResolverTab projectId={projectId} articles={articles} />
       ) : tab === 'articles' ? (
         <ArticlesTab projectId={projectId} articles={articles} setIds={setIds} />
       ) : (

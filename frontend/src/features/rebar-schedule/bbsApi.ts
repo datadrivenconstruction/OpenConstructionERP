@@ -95,3 +95,27 @@ export const fetchBbsValidation = (projectId: string, lapMultiple = 50, toleranc
   );
 export const downloadBbsCsv = (projectId: string) =>
   downloadWithAuth(`${API_BASE}/v1/rebar-schedule/bbs/export.csv?project_id=${projectId}`, 'bar-bending-schedule.csv');
+
+/** A bar-mark callout read from a drawing's text; the estimator confirms it before it is added. */
+export interface BarMarkSuggestion {
+  text: string;
+  bar_mark: string | null;
+  bar_type: string;
+  diameter_mm: string;
+  count: number | null;
+  spacing_mm: string | null;
+  length_mm: string | null;
+  unit_weight_kg_m: string;
+  total_length_m: string | null;
+  weight_kg: string | null;
+  confidence: number;
+  assumptions: string[];
+  occurrences: number;
+  layer: string | null;
+  position: number[] | null;
+}
+
+export const fetchBarMarksFromDrawing = (drawingId: string) =>
+  apiGet<{ drawing_id: string; texts_read: number; items: BarMarkSuggestion[] }>(
+    `/v1/rebar-schedule/bbs/from-drawing/?drawing_id=${drawingId}`,
+  );

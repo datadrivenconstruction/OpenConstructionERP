@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Undo2 } from 'lucide-react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Undo2 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { Badge, Button, ConfirmDialog, EmptyState, Skeleton, WideModal } from '@/shared/ui';
@@ -14,6 +14,7 @@ import {
   levelingErrorCode,
   levelingRunApi,
   type LevelingPreview,
+  type LevelingProject,
   type LevelingRunRequest,
   type LevelingScenarioSummary,
 } from './levelingRunApi';
@@ -41,13 +42,20 @@ export function LevelResourcesDialog({ open, onClose, start, end }: LevelResourc
   const [name, setName] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [resourceId, setResourceId] = useState<string | null>(null);
+  const [order, setOrder] = useState<string[]>([]);
 
-  const request: LevelingRunRequest = { start, end, max_delay_days: maxDelay };
+  const request: LevelingRunRequest = {
+    start,
+    end,
+    max_delay_days: maxDelay,
+    ...(order.length > 0 ? { project_priority: order } : {}),
+  };
   const preview = useQuery({
-    queryKey: ['portfolio', 'leveling-run', start, end, maxDelay],
+    queryKey: ['portfolio', 'leveling-run', start, end, maxDelay, order],
     queryFn: () => levelingRunApi.preview(request),
     enabled: open,
     retry: false,
+    placeholderData: keepPreviousData,
   });
   const scenarios = useQuery({
     queryKey: ['portfolio', 'leveling-scenarios'],
@@ -174,6 +182,10 @@ export function LevelResourcesDialog({ open, onClose, start, end }: LevelResourc
             className="h-8 w-20 rounded-lg border border-border bg-surface-primary px-2 text-sm tabular-nums"
           />
         </label>
+
+        {data && (data.projects?.length ?? 0) > 1 && (
+          <ProjectOrder projects={data.projects ?? []} disabled={busy || preview.isFetching} onChange={setOrder} />
+        )}
 
         {preview.isLoading && (
           <div className="space-y-2" aria-busy="true">
@@ -442,6 +454,72 @@ function PreviewBody({
           </div>
         ))}
     </div>
+  );
+}
+
+function ProjectOrder({
+  projects,
+  disabled,
+  onChange,
+}: {
+  projects: LevelingProject[];
+  disabled: boolean;
+  onChange: (ids: string[]) => void;
+}) {
+  const { t } = useTranslation();
+  const ranked = projects.some((p) => p.rank !== null);
+  const move = (from: number, to: number) => {
+    const ids = projects.map((p) => p.id);
+    const [id] = ids.splice(from, 1);
+    ids.splice(to, 0, id as string);
+    onChange(ids);
+  };
+  const arrow = 'rounded p-1 text-content-tertiary hover:bg-surface-secondary disabled:opacity-30';
+  return (
+    <section className="rounded-lg border border-border px-3 py-2" data-testid="leveling-project-order">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h3 className="text-sm font-medium text-content-primary">
+          {t('leveling_run.project_order', { defaultValue: 'Which project goes first' })}
+        </h3>
+        <p className="flex-1 text-xs text-content-tertiary">
+          {t('leveling_run.project_order_hint', {
+            defaultValue:
+              'When projects need the same resource, the top project keeps its dates and the ones below wait.',
+          })}
+        </p>
+        {ranked && (
+          <Button variant="ghost" size="sm" disabled={disabled} onClick={() => onChange([])}>
+            {t('leveling_run.reset_order', { defaultValue: 'Make all equal' })}
+          </Button>
+        )}
+      </div>
+      <ol className="mt-1.5 space-y-0.5">
+        {projects.map((p, i) => (
+          <li key={p.id} className="flex items-center gap-2 text-sm">
+            <span className="w-5 text-right tabular-nums text-content-tertiary">{ranked ? i + 1 : ''}</span>
+            <span className="flex-1 text-content-primary">{p.name}</span>
+            <button
+              type="button"
+              className={arrow}
+              disabled={disabled || i === 0}
+              onClick={() => move(i, i - 1)}
+              aria-label={t('leveling_run.move_up', { name: p.name, defaultValue: 'Move {{name}} up' })}
+            >
+              <ArrowUp size={14} />
+            </button>
+            <button
+              type="button"
+              className={arrow}
+              disabled={disabled || i === projects.length - 1}
+              onClick={() => move(i, i + 1)}
+              aria-label={t('leveling_run.move_down', { name: p.name, defaultValue: 'Move {{name}} down' })}
+            >
+              <ArrowDown size={14} />
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

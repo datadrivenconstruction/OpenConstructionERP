@@ -18,7 +18,7 @@ vi.mock('./api', async () => {
   return { ...actual, scheduleApi: { updateActivity: vi.fn(), reschedule: vi.fn() } };
 });
 vi.mock('@/features/resources/api', () => ({
-  listAssignmentsForProject: vi.fn(),
+  listAssignmentsForActivity: vi.fn(),
   listResources: vi.fn(),
 }));
 vi.mock('@/features/schedule-advanced/api', () => ({ listCalendars: vi.fn() }));
@@ -28,7 +28,7 @@ vi.mock('@/shared/lib/api', async () => {
 });
 
 import { scheduleApi } from './api';
-import { listAssignmentsForProject, listResources } from '@/features/resources/api';
+import { listAssignmentsForActivity, listResources } from '@/features/resources/api';
 import { listCalendars } from '@/features/schedule-advanced/api';
 import { apiGet } from '@/shared/lib/api';
 import { ActivityGrid } from './ActivityGrid';
@@ -99,7 +99,7 @@ describe('ActivityGrid sections and assignee', () => {
     (scheduleApi.updateActivity as any).mockResolvedValue({ id: 'o1' });
     (listCalendars as any).mockResolvedValue([]);
     (listResources as any).mockResolvedValue({ items: [], total: 0, offset: 0, limit: 500 });
-    (listAssignmentsForProject as any).mockResolvedValue([]);
+    (listAssignmentsForActivity as any).mockResolvedValue([]);
     (apiGet as any).mockResolvedValue({
       team: [],
       company: [{ id: 'k1', first_name: 'Ana', last_name: 'Lopez', company_name: null, primary_email: null }],

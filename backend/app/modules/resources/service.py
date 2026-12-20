@@ -951,35 +951,6 @@ class ResourcesService:
             status=assignment_status,
         )
 
-    async def list_assignments_for_project(
-        self,
-        project_id: uuid.UUID,
-        *,
-        offset: int = 0,
-        limit: int = 500,
-        linked_to_activity: bool = False,
-    ) -> tuple[list[Assignment], int]:
-        """List one project's bookings in a single query.
-
-        The schedule grid reads this once instead of asking per activity, which
-        cost one request per row on a large programme.
-
-        Args:
-            project_id: Project the caller has already been granted access to.
-            offset: Rows to skip.
-            limit: Maximum rows to return.
-            linked_to_activity: Only bookings that name a schedule activity.
-
-        Returns:
-            The page of assignments and the total row count before paging.
-        """
-        return await self.assignment_repo.list_for_project(
-            project_id,
-            offset=offset,
-            limit=limit,
-            linked_to_activity=linked_to_activity,
-        )
-
     async def _resolve_activity(self, activity_id: uuid.UUID | None) -> tuple[Any | None, bool]:
         """Load the schedule activity an assignment names.
 

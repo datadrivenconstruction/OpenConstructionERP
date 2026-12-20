@@ -11,10 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Rebar schedule: read bar marks from a converted DWG or DXF drawing. Callouts such as `12 T16-200`, `12H16-01-200 B1`, `5 Ø12 L=3400`, `Ø12/20`, `#5 @ 12"` or `10-15M@300` become suggestions with count, diameter, spacing, length, weight and a confidence score; Use fills the bar bending schedule form and nothing is added until the estimator confirms.
 - Product specifications: price a bill line on a neutral spec, compare candidate products parameter by parameter, and approve an equivalent product later with a reason, evidence, client sign-off and a full swap history; exposure is shown per currency and checked by validation rules.
 - AI agents: an agent can now run when a BOQ position is added, edited or deleted, next to the existing RFI and document triggers. Events that arrive together are grouped into one run, each agent runs at most 12 times an hour from events, and a run only happens in projects the agent's owner can open. Triggered runs are listed with manual runs and only suggest; nothing is applied without a person confirming it.
 - Requirement specification workspace (Model Coordination menu, `/requirement-spec`): source profiles, reading a CSV or JSON specification table, a review step a person confirms, articles with linked requirements, releases with their effective date, and verification of the current release (#603).
+- Requirement specification: an "Element matching" tab lists requirements whose elements are ambiguous, only suggested (with confidence) or missing, and lets a coordinator confirm a suggestion, pick the elements, or mark the requirement not applicable with a reason. Requirements can be imported from Excel (.xlsx) with header mapping and a preview that names the problem of each bad row before anything is saved.
 - Capacity Planning has a "Level resources" action: a finite-capacity scheduler previews a levelled plan (old and new dates, delay per activity, load per resource before and after, what could not be resolved and why) and changes nothing until a planner applies it. A preview can be saved as a named scenario and applied later only if the plan has not changed since; an applied plan can be undone (#594).
+- Level resources can rank projects: when projects compete for the same resource, the planner moves one project to the top of the list, it keeps its dates and the projects below it wait. The order is saved with the scenario; without an order the result is the same as before (#594).
 - The purchase order form has a PO number field. Empty keeps automatic numbering and shows the next number; a draft can be renumbered, a duplicate in the project is refused.
 
 ### Changed
@@ -25,16 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The site diary entry form names its type, title, description and linked-record fields for screen readers.
-- The dashboard system status dots say Online, Offline or Error to screen readers and on hover instead of relying on colour alone.
-- The permanent project delete confirmation is announced by its question, keeps keyboard focus inside, and Escape cancels it like the Cancel button.
-- The schedule create dialogs, the demo project picker and the budget import dialog keep keyboard focus inside while open and give it back to the opening button when closed.
-- Webhook lead settings: the copy, delete and refresh icon buttons and the selects are announced by name, and a webhook source can be selected from the keyboard.
-- The invoice inbox review form names each captured field by its label for screen readers.
-- Schedule cards, the schedule project picker, tender package cards and the dashboard project cards can now be reached with Tab and opened with Enter or Space.
-- The schedule grid reads who is booked on its activities in one request per 500 bookings instead of one request per activity, so large programmes open without hundreds of parallel calls.
-- The purchase order form now takes keyboard focus when it opens, keeps Tab inside it, and gives focus back to the button that opened it when closed with Escape.
-- Form fields in the wide create and edit dialogs (tendering, procurement and many other modules) are now announced by their label to screen readers, and their error or hint text is read with them.
+- BOQ markups: a banded (tiered) line in a bill with section-scoped markups now applies its rate card once to its own base, the whole bill or its section, instead of charging the lower bands again in every section; the editor and the server agree.
+- Schedule import and export: XER lags are read and written on the lag calendar the project names (predecessor, successor, project default or 24-hour), and MS Project elapsed lags (such as `edays`) are kept as calendar days instead of being converted as working time.
+- Accounting sync: the document preview, findings, file exports and sync log of a connection show only documents of projects the user can open, and a failed entry of another project can no longer be retried by them.
+- Resource levelling: a preview or saved scenario no longer lists activities of projects the user cannot open, a scenario pinned to such a project answers 404, and a scenario can only be deleted by someone who can edit every project it moves.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
 - RFIs can no longer be closed or marked answered by editing the status alone, and an RFI due today is no longer shown as overdue until the next day.

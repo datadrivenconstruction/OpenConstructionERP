@@ -189,7 +189,7 @@ vi.mock('@/shared/lib/api', async () => {
 });
 vi.mock('@/features/bim/api', () => ({ fetchBIMModels: vi.fn(async () => ({ items: [] })) }));
 vi.mock('@/features/resources/api', () => ({
-  listAssignmentsForProject: vi.fn(async () => []),
+  listAssignmentsForActivity: vi.fn(async () => []),
   listResources: vi.fn(async () => ({ items: [], total: 0, offset: 0, limit: 500 })),
 }));
 vi.mock('@/features/schedule-advanced/api', () => ({ listCalendars: vi.fn(async () => []) }));

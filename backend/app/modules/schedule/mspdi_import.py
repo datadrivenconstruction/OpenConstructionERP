@@ -42,6 +42,9 @@ CONSTRAINT_TYPES: dict[str, str] = {
     "7": "as_late_as_possible",
 }
 DEFAULT_MINUTES_PER_DAY = 480
+# MSPDI duration formats of elapsed units (em, eh, ed, ew, emo, e%), plain and estimated.
+ELAPSED_LAG_FORMATS = frozenset({4, 6, 8, 10, 12, 20, 36, 38, 40, 42, 44, 52})
+ELAPSED_TENTHS_PER_DAY = 24 * 60 * 10
 #: MSP ``DayType`` 1..7 is Sunday..Saturday; ours is Python's Monday=0..Sunday=6.
 _MSP_DAY_TO_WEEKDAY: dict[str, int] = {"1": 6, "2": 0, "3": 1, "4": 2, "5": 3, "6": 4, "7": 5}
 #: Exception ranges longer than this are not expanded into single dates.
@@ -131,6 +134,7 @@ class MspdiLink:
     successor_uid: str
     relationship_type: str = "FS"
     lag_days: int = 0
+    lag_elapsed: bool = False
 
 
 @dataclass
@@ -423,14 +427,19 @@ def parse_mspdi(raw: bytes) -> MspdiDocument:
         type_code = r.text(link_el, "Type") or "1"
         if type_code not in LINK_TYPES:
             doc.issues.append(MspdiIssue("unknown_link_type", WARNING, succ, {"type": type_code}))
-        # LinkLag is in tenths of a minute whatever LagFormat displays.
+        # LinkLag is in tenths of a minute: working minutes, or elapsed (24 h) minutes
+        # when LagFormat is an elapsed unit.
         lag_tenths = _int(r.text(link_el, "LinkLag"), 0)
+        elapsed = _int(r.text(link_el, "LagFormat"), 7) in ELAPSED_LAG_FORMATS
+        per_day = ELAPSED_TENTHS_PER_DAY if elapsed else 10 * minutes_per_day
+        lag_days = _round_half_away(lag_tenths / per_day)
         doc.links.append(
             MspdiLink(
                 predecessor_uid=pred,
                 successor_uid=succ,
                 relationship_type=LINK_TYPES.get(type_code, "FS"),
-                lag_days=_round_half_away(lag_tenths / (10 * minutes_per_day)),
+                lag_days=lag_days,
+                lag_elapsed=elapsed and lag_days != 0,
             )
         )
     _read_resources(r, root, doc, seen)

@@ -2,10 +2,9 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { ProjectColorDot } from './ProjectColorField';
 import { projectColor } from '@/shared/lib/projectColor';
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { useDialogFocus } from '@/shared/hooks/useDialogFocus';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useOpenProject } from './useOpenProject';
@@ -1221,8 +1220,6 @@ export function ProjectCard({
   const addToast = useToastStore((s) => s.addToast);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const purgeDialogRef = useRef<HTMLDivElement>(null);
-  const isPurgeDialogTopmost = useDialogFocus(purgeDialogRef, confirmDelete);
   const [typedName, setTypedName] = useState('');
   const menuRef = React.useRef<HTMLDivElement>(null);
 
@@ -1237,18 +1234,6 @@ export function ProjectCard({
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [menuOpen]);
-
-  // Escape cancels the permanent-delete confirmation like its Cancel button.
-  useEffect(() => {
-    if (!confirmDelete) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !isPurgeDialogTopmost()) return;
-      setConfirmDelete(false);
-      setTypedName('');
-    };
-    document.addEventListener('keydown', handler);
-    return () => document.removeEventListener('keydown', handler);
-  }, [confirmDelete, isPurgeDialogTopmost]);
 
   // Close dropdown on Escape key
   useEffect(() => {
@@ -1579,17 +1564,15 @@ export function ProjectCard({
               onClick={(e) => e.stopPropagation()}
             >
               <div
-                ref={purgeDialogRef}
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby={`purge-title-${project.id}`}
                 className="w-full max-w-md rounded-xl bg-surface-elevated p-5 shadow-xl"
               >
                 <div className="mb-3 flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-semantic-error-bg">
                     <Trash2 size={20} className="text-semantic-error" />
                   </div>
-                  <p id={`purge-title-${project.id}`} className="text-base font-semibold text-content-primary">
+                  <p className="text-base font-semibold text-content-primary">
                     {t('projects.purge_title', { defaultValue: 'Delete this project permanently?' })}
                   </p>
                 </div>

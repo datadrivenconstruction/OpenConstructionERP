@@ -8,7 +8,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FileSearch, FileUp, Plus, Settings2 } from 'lucide-react';
+import { CheckCircle2, FileSearch, FileSpreadsheet, FileUp, Plus, Settings2 } from 'lucide-react';
 
 import { fetchRequirementSetDetail } from '@/features/requirements/api';
 import { Badge, Button, Card, ConfidenceBadge, DateDisplay, EmptyState, WideModal } from '@/shared/ui';
@@ -33,7 +33,8 @@ import {
   type SourceKind,
 } from './api';
 import { SOURCE_STATUS_TONE, constraintLabel, fieldLabel, sourceStatusLabel, type TFn } from './labels';
-import { contentHash, parseSourceText, readFileText, type ParsedSource } from './sourceFile';
+import { contentHash, fileBytesHash, isXlsx, parseSourceText, readFileText, type ParsedSource } from './sourceFile';
+import { XlsxImportDialog } from './XlsxImportDialog';
 
 interface Props {
   projectId: string;
@@ -47,6 +48,7 @@ export function SourcesTab({ projectId, profiles, sources }: Props) {
   const addToast = useToastStore((s) => s.addToast);
   const [profileOpen, setProfileOpen] = useState(false);
   const [ingestOpen, setIngestOpen] = useState(false);
+  const [xlsxOpen, setXlsxOpen] = useState(false);
   const [reviewing, setReviewing] = useState<Source | null>(null);
   const [checking, setChecking] = useState<Source | null>(null);
   const checkInput = useRef<HTMLInputElement>(null);
@@ -62,7 +64,7 @@ export function SourcesTab({ projectId, profiles, sources }: Props) {
   const check = useMutation({
     mutationFn: async ({ source, file }: { source: Source; file: File }) => {
       const profile = profileById.get(source.profile_id);
-      const hash = await contentHash(await readFileText(file));
+      const hash = isXlsx(file.name) ? await fileBytesHash(file) : await contentHash(await readFileText(file));
       return checkSource(projectId, { profile_code: profile?.code ?? '', source_ref: source.source_ref, source_hash: hash });
     },
     onSuccess: (state) => {
@@ -99,9 +101,14 @@ export function SourcesTab({ projectId, profiles, sources }: Props) {
       <Card padding="none">
         <div className="flex items-center justify-between gap-2 p-3">
           <h3 className="oe-card-title">{t('requirementSpec.sources.title', { defaultValue: 'Sources' })}</h3>
-          <Button variant="primary" size="sm" icon={<FileUp size={14} />} onClick={() => setIngestOpen(true)} data-testid="reqspec-add-source">
-            {t('requirementSpec.action.read_source', { defaultValue: 'Read a source' })}
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" icon={<FileSpreadsheet size={14} />} onClick={() => setXlsxOpen(true)} data-testid="reqspec-add-xlsx">
+              {t('requirementSpec.action.import_xlsx', { defaultValue: 'Import from Excel' })}
+            </Button>
+            <Button variant="primary" size="sm" icon={<FileUp size={14} />} onClick={() => setIngestOpen(true)} data-testid="reqspec-add-source">
+              {t('requirementSpec.action.read_source', { defaultValue: 'Read a source' })}
+            </Button>
+          </div>
         </div>
         {sources.length === 0 ? (
           <EmptyState
@@ -165,7 +172,7 @@ export function SourcesTab({ projectId, profiles, sources }: Props) {
           ref={checkInput}
           type="file"
           className="hidden"
-          accept=".csv,.tsv,.txt,.json"
+          accept=".csv,.tsv,.txt,.json,.xlsx"
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
@@ -201,6 +208,7 @@ export function SourcesTab({ projectId, profiles, sources }: Props) {
       </Card>
 
       <ProfileDialog projectId={projectId} open={profileOpen} onClose={() => setProfileOpen(false)} onDone={refresh} />
+      <XlsxImportDialog projectId={projectId} profiles={profiles.filter((p) => p.is_active)} open={xlsxOpen} onClose={() => setXlsxOpen(false)} onDone={refresh} />
       <IngestDialog projectId={projectId} profiles={profiles.filter((p) => p.is_active)} open={ingestOpen} onClose={() => setIngestOpen(false)} onDone={refresh} />
       {reviewing ? <ReviewDialog projectId={projectId} source={reviewing} onClose={() => setReviewing(null)} onDone={refresh} /> : null}
     </div>
@@ -397,7 +405,7 @@ function IngestDialog({
               })}
             </p>
           ) : null}
-          {result.state.status === 'extracted' ? (
+          {result.state?.status === 'extracted' ? (
             <p className="text-content-secondary">{t('requirementSpec.ingest.next', { defaultValue: 'Next: review the extracted requirements and confirm them.' })}</p>
           ) : null}
         </div>

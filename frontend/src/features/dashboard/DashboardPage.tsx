@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDialogFocus } from '@/shared/hooks/useDialogFocus';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { apiGet, apiPost, apiDelete, type Page } from '@/shared/lib/api';
@@ -426,17 +425,15 @@ function ImportDemoModal({
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const [installingId, setInstallingId] = useState<string | null>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const isTopmost = useDialogFocus(dialogRef, open);
 
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isTopmost()) onClose();
+      if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [open, onClose, isTopmost]);
+  }, [open, onClose]);
 
   const { data: catalog } = useQuery({
     queryKey: ['demo-catalog'],
@@ -481,7 +478,7 @@ function ImportDemoModal({
       />
 
       {/* Modal */}
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="demo-modal-title" className="relative z-10 w-full max-w-2xl mx-4 rounded-xl bg-surface-primary shadow-2xl border border-border-light animate-card-in">
+      <div role="dialog" aria-modal="true" aria-labelledby="demo-modal-title" className="relative z-10 w-full max-w-2xl mx-4 rounded-xl bg-surface-primary shadow-2xl border border-border-light animate-card-in">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border-light">
           <div className="flex items-center gap-3">
@@ -3443,9 +3440,7 @@ function AnalyticsSection({ projects }: { projects: ProjectSummary[] }) {
 
 /* ── System Status ────────────────────────────────────────────────────── */
 
-/** A coloured health dot that also says its state, so colour is not the only cue. */
-export function StatusDot({ status }: { status: 'connected' | 'healthy' | 'offline' | 'error' | string }) {
-  const { t } = useTranslation();
+function StatusDot({ status }: { status: 'connected' | 'healthy' | 'offline' | 'error' | string }) {
   const color =
     status === 'connected' || status === 'healthy'
       ? 'bg-semantic-success'
@@ -3453,13 +3448,8 @@ export function StatusDot({ status }: { status: 'connected' | 'healthy' | 'offli
         ? 'bg-content-quaternary'
         : 'bg-semantic-error';
   const pulse = status === 'connected' || status === 'healthy';
-  const label = pulse
-    ? t('dashboard.service_online', { defaultValue: 'Online' })
-    : status === 'offline'
-      ? t('dashboard.service_offline', { defaultValue: 'Offline' })
-      : t('common.error', { defaultValue: 'Error' });
   return (
-    <span className="relative flex h-2 w-2" role="img" aria-label={label} title={label}>
+    <span className="relative flex h-2 w-2">
       {pulse && <span className={`absolute inset-0 rounded-full ${color} opacity-50 animate-ping`} />}
       <span className={`relative inline-flex h-2 w-2 rounded-full ${color}`} />
     </span>

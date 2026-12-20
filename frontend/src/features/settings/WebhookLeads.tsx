@@ -275,7 +275,6 @@ export function WebhookLeads() {
                     size="sm"
                     variant="secondary"
                     onClick={() => copy(revealedSecret.secret)}
-                    aria-label={t('webhook_leads.copy_secret', { defaultValue: 'Copy secret' })}
                   >
                     <Copy className="w-4 h-4" />
                   </Button>
@@ -288,9 +287,6 @@ export function WebhookLeads() {
                     size="sm"
                     variant="secondary"
                     onClick={() => copy(revealedSecret.url)}
-                    aria-label={t('webhook_leads.copy_url', {
-                      defaultValue: 'Copy ingestion URL',
-                    })}
                   >
                     <Copy className="w-4 h-4" />
                   </Button>
@@ -317,13 +313,11 @@ export function WebhookLeads() {
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           <Input
-            aria-label={t('webhook_leads.name', { defaultValue: 'Name' })}
             placeholder={t('webhook_leads.name', { defaultValue: 'Name' })}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
           />
           <Input
-            aria-label={t('webhook_leads.slug', { defaultValue: 'Slug (a-z0-9-_)' })}
             placeholder={t('webhook_leads.slug', {
               defaultValue: 'Slug (a-z0-9-_)',
             })}
@@ -332,9 +326,6 @@ export function WebhookLeads() {
           />
           <select
             className="oe-select"
-            aria-label={t('webhook_leads.auth_method', {
-              defaultValue: 'Authentication method',
-            })}
             value={newAuth}
             onChange={(e) =>
               setNewAuth(e.target.value as 'api_key' | 'hmac' | 'jwt')
@@ -348,9 +339,6 @@ export function WebhookLeads() {
             <option value="jwt">JWT</option>
           </select>
           <Input
-            aria-label={t('webhook_leads.ips', {
-              defaultValue: 'IP allowlist (comma-sep, optional)',
-            })}
             placeholder={t('webhook_leads.ips', {
               defaultValue: 'IP allowlist (comma-sep, optional)',
             })}
@@ -359,7 +347,6 @@ export function WebhookLeads() {
           />
           <Input
             type="number"
-            aria-label={t('webhook_leads.rate', { defaultValue: 'Rate / min' })}
             placeholder={t('webhook_leads.rate', {
               defaultValue: 'Rate / min',
             })}
@@ -401,18 +388,7 @@ export function WebhookLeads() {
                 onClick={() => setSelectedId(s.id)}
               >
                 <div className="flex-1 min-w-0">
-                  {/* The row is clickable for the mouse; this button makes it reachable by keyboard. */}
-                  <button
-                    type="button"
-                    className="font-medium text-start hover:underline focus-visible:underline"
-                    aria-pressed={selectedId === s.id}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedId(s.id);
-                    }}
-                  >
-                    {s.name}
-                  </button>
+                  <div className="font-medium">{s.name}</div>
                   <div className="text-xs text-content-tertiary truncate">
                     /api/v1/webhook-leads/incoming/{s.slug}/ · {s.auth_method} ·{' '}
                     {s.rate_limit_per_min}/min
@@ -451,7 +427,6 @@ export function WebhookLeads() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  aria-label={t('webhook_leads.delete_source', { defaultValue: 'Delete source' })}
                   onClick={async (e) => {
                     e.stopPropagation();
                     const ok = await confirm({
@@ -490,7 +465,6 @@ export function WebhookLeads() {
             <div className="grid grid-cols-1 md:grid-cols-5 gap-2 mb-3">
               <select
                 className="oe-select"
-                aria-label={t('webhook_leads.target_field', { defaultValue: 'Target field' })}
                 value={mapField}
                 onChange={(e) => setMapField(e.target.value)}
               >
@@ -501,9 +475,6 @@ export function WebhookLeads() {
                 ))}
               </select>
               <Input
-                aria-label={t('webhook_leads.json_path', {
-                  defaultValue: 'JSON path e.g. data.email',
-                })}
                 placeholder={t('webhook_leads.json_path', {
                   defaultValue: 'JSON path e.g. data.email',
                 })}
@@ -512,7 +483,6 @@ export function WebhookLeads() {
               />
               <select
                 className="oe-select"
-                aria-label={t('webhook_leads.transform', { defaultValue: 'Transform' })}
                 value={mapTransform}
                 onChange={(e) => setMapTransform(e.target.value)}
               >
@@ -567,9 +537,6 @@ export function WebhookLeads() {
                     variant="ghost"
                     className="ml-auto"
                     onClick={() => deleteMapping.mutate(m.id)}
-                    aria-label={t('webhook_leads.delete_mapping', {
-                      defaultValue: 'Delete mapping',
-                    })}
                   >
                     <Trash2 className="w-3.5 h-3.5 text-semantic-error" />
                   </Button>
@@ -597,7 +564,6 @@ export function WebhookLeads() {
                 size="sm"
                 variant="ghost"
                 onClick={() => logsQ.refetch()}
-                aria-label={t('webhook_leads.refresh_logs', { defaultValue: 'Refresh log' })}
               >
                 <RefreshCw className="w-4 h-4" />
               </Button>
