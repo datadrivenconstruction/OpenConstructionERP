@@ -27417,6 +27417,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "पहचान प्रदाता तक पहुँचा नहीं जा सका।",
   "auth.oidc_errors.provider_invalid": "पहचान प्रदाता की कॉन्फ़िगरेशन अमान्य है।",
   "auth.oidc_errors.missing_claims": "पहचान प्रदाता ने उपयोगकर्ता ID या ईमेल नहीं लौटाया।",
+  "auth.oidc_errors.email_not_verified": "आपका साइन-इन प्रदाता इस ईमेल पते को असत्यापित बताता है, इसलिए इसे आपके मौजूदा खाते से नहीं जोड़ा जा सकता। प्रदाता के पास पते का सत्यापन करें और फिर से साइन इन करें।",
   "auth.oidc_back_to_login": "लॉगिन पर वापस जाएँ",
   "auth.oidc_completing": "SSO लॉगिन पूरा किया जा रहा है...",
   "auth.verify_working": "आपका खाता पुष्टि किया जा रहा है...",

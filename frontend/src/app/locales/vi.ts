@@ -54581,6 +54581,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "Không thể kết nối tới nhà cung cấp danh tính.",
     "auth.oidc_errors.provider_invalid": "Cấu hình nhà cung cấp danh tính không hợp lệ.",
     "auth.oidc_errors.missing_claims": "Nhà cung cấp danh tính không trả về ID người dùng hoặc email.",
+    "auth.oidc_errors.email_not_verified": "Nhà cung cấp đăng nhập báo địa chỉ email này chưa được xác minh, nên không thể liên kết với tài khoản hiện có của bạn. Hãy xác minh địa chỉ với nhà cung cấp rồi đăng nhập lại.",
     "auth.oidc_back_to_login": "Quay lại đăng nhập",
     "auth.oidc_completing": "Đang hoàn tất đăng nhập SSO...",
     "auth.verify_working": "Đang xác nhận tài khoản của bạn...",

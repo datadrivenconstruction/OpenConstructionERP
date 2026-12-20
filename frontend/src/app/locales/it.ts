@@ -28227,6 +28227,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Impossibile raggiungere il provider di identità.",
   "auth.oidc_errors.provider_invalid": "La configurazione del provider di identità non è valida.",
   "auth.oidc_errors.missing_claims": "Il provider di identità non ha restituito un ID utente né un'email.",
+  "auth.oidc_errors.email_not_verified": "Il tuo provider di accesso segnala questo indirizzo e-mail come non verificato, quindi non può essere collegato al tuo account esistente. Verifica l’indirizzo presso il provider e accedi di nuovo.",
   "auth.oidc_back_to_login": "Torna al login",
   "auth.oidc_completing": "Completamento dell'accesso SSO...",
   "auth.verify_working": "Conferma dell'account in corso...",

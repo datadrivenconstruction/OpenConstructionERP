@@ -27005,6 +27005,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "شناختی فراہم کنندہ تک رسائی نہیں ہو سکی۔",
     "auth.oidc_errors.provider_invalid": "شناختی فراہم کنندہ کی ترتیب درست نہیں ہے۔",
     "auth.oidc_errors.missing_claims": "شناختی فراہم کنندہ نے صارف ID یا ای میل واپس نہیں کیا۔",
+    "auth.oidc_errors.email_not_verified": "آپ کا سائن اِن فراہم کنندہ اس ای میل پتے کو غیر تصدیق شدہ بتاتا ہے، اس لیے اسے آپ کے موجودہ اکاؤنٹ سے منسلک نہیں کیا جا سکتا۔ فراہم کنندہ کے پاس پتے کی تصدیق کریں اور دوبارہ سائن اِن کریں۔",
     "auth.oidc_back_to_login": "لاگ ان پر واپس جائیں",
     "auth.oidc_completing": "SSO لاگ ان مکمل ہو رہا ہے...",
     "auth.verify_working": "آپ کے اکاؤنٹ کی تصدیق ہو رہی ہے...",

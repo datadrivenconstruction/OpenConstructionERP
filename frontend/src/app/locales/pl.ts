@@ -28799,6 +28799,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Nie można połączyć się z dostawcą tożsamości.",
   "auth.oidc_errors.provider_invalid": "Konfiguracja dostawcy tożsamości jest nieprawidłowa.",
   "auth.oidc_errors.missing_claims": "Dostawca tożsamości nie zwrócił identyfikatora użytkownika ani adresu e-mail.",
+  "auth.oidc_errors.email_not_verified": "Dostawca logowania zgłasza ten adres e-mail jako niezweryfikowany, więc nie można go powiązać z istniejącym kontem. Zweryfikuj adres u dostawcy i zaloguj się ponownie.",
   "auth.oidc_back_to_login": "Powrót do logowania",
   "auth.oidc_completing": "Finalizowanie logowania SSO...",
   "auth.verify_working": "Potwierdzanie konta...",

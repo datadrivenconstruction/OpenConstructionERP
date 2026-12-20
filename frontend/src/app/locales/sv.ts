@@ -28003,6 +28003,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Identitetsleverantören kunde inte nås.",
   "auth.oidc_errors.provider_invalid": "Konfigurationen för identitetsleverantören är ogiltig.",
   "auth.oidc_errors.missing_claims": "Identitetsleverantören returnerade varken ett användar-ID eller en e-postadress.",
+  "auth.oidc_errors.email_not_verified": "Din inloggningsleverantör anger att den här e-postadressen inte är verifierad, så den kan inte kopplas till ditt befintliga konto. Verifiera adressen hos leverantören och logga in igen.",
   "auth.oidc_back_to_login": "Tillbaka till inloggningen",
   "auth.oidc_completing": "Slutför SSO-inloggningen...",
   "auth.verify_working": "Bekräftar ditt konto...",

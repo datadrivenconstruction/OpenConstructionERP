@@ -51490,6 +51490,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "No se pudo contactar con el proveedor de identidad.",
     "auth.oidc_errors.provider_invalid": "La configuración del proveedor de identidad no es válida.",
     "auth.oidc_errors.missing_claims": "El proveedor de identidad no devolvió un ID de usuario ni un correo electrónico.",
+    "auth.oidc_errors.email_not_verified": "Tu proveedor de inicio de sesión indica que esta dirección de correo no está verificada, por lo que no se puede vincular a tu cuenta existente. Verifica la dirección con el proveedor y vuelve a iniciar sesión.",
     "auth.oidc_back_to_login": "Volver al inicio de sesión",
     "auth.oidc_completing": "Completando el inicio de sesión con SSO...",
     "auth.verify_working": "Confirmando su cuenta...",

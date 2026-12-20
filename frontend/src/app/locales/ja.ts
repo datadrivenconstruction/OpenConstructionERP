@@ -56105,6 +56105,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "IDプロバイダーに接続できませんでした。",
     "auth.oidc_errors.provider_invalid": "IDプロバイダーの設定が正しくありません。",
     "auth.oidc_errors.missing_claims": "IDプロバイダーからユーザーIDもメールアドレスも返されませんでした。",
+    "auth.oidc_errors.email_not_verified": "サインインプロバイダーはこのメールアドレスを未確認と報告しているため、既存のアカウントにリンクできません。プロバイダーでアドレスを確認してから、もう一度サインインしてください。",
     "auth.oidc_back_to_login": "ログインに戻る",
     "auth.oidc_completing": "SSOログインを完了しています...",
     "auth.verify_working": "アカウントを確認しています...",

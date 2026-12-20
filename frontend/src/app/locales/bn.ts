@@ -55078,6 +55078,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "পরিচয় প্রদানকারীর সাথে যোগাযোগ করা যায়নি।",
     "auth.oidc_errors.provider_invalid": "পরিচয় প্রদানকারীর কনফিগারেশন সঠিক নয়।",
     "auth.oidc_errors.missing_claims": "পরিচয় প্রদানকারী ব্যবহারকারী আইডি বা ইমেল ফেরত দেয়নি।",
+    "auth.oidc_errors.email_not_verified": "আপনার সাইন-ইন প্রদানকারী এই ইমেল ঠিকানাটিকে অযাচাইকৃত হিসেবে জানাচ্ছে, তাই এটি আপনার বিদ্যমান অ্যাকাউন্টের সাথে যুক্ত করা যাবে না। প্রদানকারীর কাছে ঠিকানাটি যাচাই করে আবার সাইন ইন করুন।",
     "auth.oidc_back_to_login": "লগইনে ফিরে যান",
     "auth.oidc_completing": "SSO লগইন সম্পন্ন করা হচ্ছে...",
     "auth.verify_working": "আপনার অ্যাকাউন্ট নিশ্চিত করা হচ্ছে...",

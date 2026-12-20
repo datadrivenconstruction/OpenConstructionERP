@@ -132,6 +132,15 @@ async def verify_id_token(
     return claims
 
 
+def claim_flag(value: Any) -> bool | None:
+    """Read a boolean claim; some providers send ``"true"``/``"false"`` strings. None when absent or unclear."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str) and value.strip().lower() in ("true", "false"):
+        return value.strip().lower() == "true"
+    return None
+
+
 def _claim(source: dict[str, Any], path: str) -> Any:
     value: Any = source
     for part in path.split("."):

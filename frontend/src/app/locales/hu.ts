@@ -27816,6 +27816,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "Az azonosítószolgáltató nem érhető el.",
     "auth.oidc_errors.provider_invalid": "Az azonosítószolgáltató beállítása érvénytelen.",
     "auth.oidc_errors.missing_claims": "Az azonosítószolgáltató nem adott vissza felhasználói azonosítót vagy e-mail-címet.",
+    "auth.oidc_errors.email_not_verified": "A bejelentkezési szolgáltató szerint ez az e-mail-cím nincs megerősítve, ezért nem kapcsolható a meglévő fiókjához. Erősítse meg a címet a szolgáltatónál, majd jelentkezzen be újra.",
     "auth.oidc_back_to_login": "Vissza a bejelentkezéshez",
     "auth.oidc_completing": "SSO-bejelentkezés befejezése...",
     "auth.verify_working": "Fiók megerősítése folyamatban...",

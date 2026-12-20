@@ -28174,6 +28174,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Furnizorul de identitate nu poate fi contactat.",
   "auth.oidc_errors.provider_invalid": "Configurația furnizorului de identitate nu este validă.",
   "auth.oidc_errors.missing_claims": "Furnizorul de identitate nu a returnat un ID de utilizator sau un e-mail.",
+  "auth.oidc_errors.email_not_verified": "Furnizorul de autentificare raportează această adresă de e-mail ca neverificată, deci nu poate fi asociată contului existent. Verificați adresa la furnizor și autentificați-vă din nou.",
   "auth.oidc_back_to_login": "Înapoi la autentificare",
   "auth.oidc_completing": "Se finalizează autentificarea SSO...",
   "auth.verify_working": "Se confirmă contul dvs....",

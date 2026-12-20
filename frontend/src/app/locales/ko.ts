@@ -55190,6 +55190,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "ID 제공자에 연결할 수 없습니다.",
     "auth.oidc_errors.provider_invalid": "ID 제공자 설정이 올바르지 않습니다.",
     "auth.oidc_errors.missing_claims": "ID 제공자가 사용자 ID 또는 이메일을 반환하지 않았습니다.",
+    "auth.oidc_errors.email_not_verified": "로그인 공급자가 이 이메일 주소를 미인증으로 보고하므로 기존 계정에 연결할 수 없습니다. 공급자에서 주소를 인증한 후 다시 로그인하세요.",
     "auth.oidc_back_to_login": "로그인으로 돌아가기",
     "auth.oidc_completing": "SSO 로그인을 완료하는 중...",
     "auth.verify_working": "계정을 확인하는 중...",

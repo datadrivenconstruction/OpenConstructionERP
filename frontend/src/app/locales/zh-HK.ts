@@ -28025,6 +28025,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "無法連接身份提供方。",
     "auth.oidc_errors.provider_invalid": "身份提供方配置無效。",
     "auth.oidc_errors.missing_claims": "身份提供方未返回用戶 ID 或郵箱。",
+    "auth.oidc_errors.email_not_verified": "您的登入提供者報告此電郵地址未經驗證，因此無法連結到您現有的帳戶。請在提供者處驗證該地址後重新登入。",
     "auth.oidc_back_to_login": "返回登入",
     "auth.oidc_completing": "正在完成 SSO 登入...",
     "auth.verify_working": "正在確認您的帳戶...",
