@@ -186,6 +186,10 @@ async def _statement(_session: Any, project_id: uuid.UUID | None) -> Select[Any]
     return stmt
 
 
+async def _admin_may_reindex(*_args: Any) -> None:
+    """Walk tests run as an admin; access is pinned in test_vector_reindex_access.py."""
+
+
 async def _reindex(
     monkeypatch: pytest.MonkeyPatch,
     *,
@@ -208,6 +212,7 @@ async def _reindex(
         monkeypatch.setattr(vector_routes, "_REINDEX_MAX_ROWS", cap, raising=False)
     indexer = _Indexer()
     monkeypatch.setattr(vector_routes, "reindex_collection", indexer)
+    monkeypatch.setattr(vector_routes, "_authorize_reindex", _admin_may_reindex)
     handler = _handler(statement_factory=_statement) if custom_scope else _handler(model=_VecRow)
     session = _RecordingSession(rows, release=release)
     result = await handler(session, None, None, purge_first)
