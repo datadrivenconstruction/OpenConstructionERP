@@ -847,7 +847,7 @@ class InstalmentRepository(_BaseRepo):
 
     async def list_overdue(self, *, today_iso: str) -> list[Instalment]:
         stmt = select(Instalment).where(
-            Instalment.status.in_(("pending", "due")),
+            Instalment.status.in_(("due", "overdue")),
             Instalment.due_date.is_not(None),
             Instalment.due_date < today_iso,
         )
