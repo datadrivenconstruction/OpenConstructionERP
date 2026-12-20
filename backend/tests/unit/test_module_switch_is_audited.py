@@ -63,4 +63,6 @@ async def test_audit_helper_survives_a_database_failure(monkeypatch):
         raise RuntimeError("db down")
 
     monkeypatch.setattr("app.database.async_session_factory", _broken_factory)
-    await mr._audit_module_switch({"sub": None}, _request(), "oe_demo", "enable")
+    from app.core.audit import audit_log_detached
+
+    await audit_log_detached(action="enable", entity_type="module", entity_id="oe_demo")
