@@ -529,7 +529,7 @@ async def test_unsubscribe_endpoint_needs_a_valid_token(ctx):
 
     s, user = ctx["s"], ctx["user"]
     setting = await DigestService(s).upsert_setting(user.id, enabled=True)
-    page = await digest_router.unsubscribe_page(token=setting.unsubscribe_token)
+    page = await digest_router.unsubscribe_page(s, token=setting.unsubscribe_token)
     assert b"<form" in page.body and setting.enabled is True  # a GET changes nothing
     with pytest.raises(HTTPException) as err:
         await digest_router.unsubscribe(s, token="does-not-exist")
