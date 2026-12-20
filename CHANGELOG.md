@@ -207,6 +207,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The permission matrix warns when a change could not be stored and would be lost on restart, and every server worker picks up a stored matrix change within a second instead of only the worker that saved it.
 - Form fields in the wide create and edit dialogs (tendering, procurement and many other modules) are now announced by their label to screen readers, and their error or hint text is read with them.
 - The purchase order form now takes keyboard focus when it opens, keeps Tab inside it, and gives focus back to the button that opened it when closed with Escape.
+- The schedule grid reads who is booked on its activities in one request per 500 bookings instead of one request per activity, so large programmes open without hundreds of parallel calls.
 
 ### Removed
 
