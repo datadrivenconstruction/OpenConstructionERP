@@ -166,6 +166,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Classification: a curtain wall of aluminium or glass now maps to DIN 276 cost group 337 (element facades), the same as one without a material.
 - GAEB export: an OZ mask that breaks the GAEB DA XML 3.3 rules (more than 14 characters in all, an index longer than 1) is no longer written; the bill goes out in flat categories and the export report names the rule.
 - BOQ sheet: a bill under Uniformat now shows Uniformat level names and a Code column header instead of the generic ones.
+- E-invoices: a line marked with a zero-rate VAT category such as reverse charge (AE) and no rate of its own is now at 0 % and gets its own VAT group, instead of borrowing the invoice rate and blocking the export with five false errors.
 
 ### Removed
 
