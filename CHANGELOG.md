@@ -181,6 +181,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI agents and the document assistant: starting an agent run, a catalogue agent run, or asking a question of the project documents now counts against the same per-user AI request limit as the chat, so a loop or script can no longer spend model calls without a cap.
 - AI agents: a run started from the Agents page now reads the project's rules, as scheduled and event-triggered runs already did.
 - AI agents: when proposed BOQ lines are skipped on apply, the reason (no currency, other currency, could not be added) is shown in the user's language, and the proposals' combined total is an exact sum of the lines in that currency only.
+- AI chat: a failed answer shows the server's message in the user's language instead of a raw status and body, a stream that stays silent for 90 seconds ends with a clear message instead of spinning forever, and the full-page chat offers "Try again" with the same question.
 
 ### Removed
 
