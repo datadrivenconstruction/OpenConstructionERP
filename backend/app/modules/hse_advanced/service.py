@@ -529,6 +529,11 @@ def _as_utc(value: datetime) -> datetime:
     return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
+def attended_count(entries: list[Any]) -> int:
+    """Pure: attendees who were at the talk (present or late); absentees are listed, not counted."""
+    return sum(1 for e in entries if getattr(e, "attendance_status", "present") != "absent")
+
+
 def allowed_audit_transitions(current: str) -> list[str]:
     """Pure SafetyAudit state machine."""
     mapping = {
@@ -1390,7 +1395,7 @@ class HSEAdvancedService:
             conducted_at=data.conducted_at,
             conducted_by=data.conducted_by,
             language=data.language,
-            attendance_count=len(data.attendance),
+            attendance_count=attended_count(data.attendance),
             notes=data.notes,
             library_topic_ref=data.library_topic_ref,
             created_by=user_id,
@@ -1429,7 +1434,7 @@ class HSEAdvancedService:
                 attendance_status=att.attendance_status,
             )
             added.append(await self.attendance_repo.create(row))
-        await self.talk_repo.update_fields(talk_id, attendance_count=talk.attendance_count + len(added))
+        await self.talk_repo.update_fields(talk_id, attendance_count=talk.attendance_count + attended_count(added))
         return added
 
     async def get_toolbox_talk(self, item_id: uuid.UUID) -> ToolboxTalk:
