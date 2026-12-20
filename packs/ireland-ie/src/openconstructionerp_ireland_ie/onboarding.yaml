@@ -1,0 +1,37 @@
+# Ireland Construction Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: en-IE
+title: "Welcome to OpenConstructionERP - Ireland"
+title_ga: "Fáilte go OpenConstructionERP - Éire"
+subtitle: "Three steps to align the workspace with Irish quantity surveying practice: ARM, VAT, RCT, public works contracts."
+
+steps:
+  - id: company_profile
+    title: "Company details"
+    body: "Used on tenders, bills of quantities and reports."
+    fields:
+      - { key: company_name, label: "Company name", type: text, required: true }
+      - { key: cro_number, label: "Company registration number (CRO)", type: text, required: false }
+      - { key: vat_number, label: "VAT number", type: text, required: false, placeholder: "IE1234567X" }
+      - { key: rct_registered, label: "Principal contractor under Relevant Contracts Tax (RCT)", type: checkbox, default: false, help: "Principal contractors operate RCT on payments to subcontractors." }
+      - { key: province, label: "Province of head office", type: select, options: ["Leinster", "Munster", "Connacht", "Ulster (Republic of Ireland)"], required: true, default: "Leinster" }
+
+  - id: standards_tax
+    title: "Measurement, contracts and VAT"
+    body: "Choose how bills are measured and which VAT rate new projects start with."
+    fields:
+      - { key: measurement_rules, label: "Measurement rules", type: radio, options: ["ARM (Agreed Rules of Measurement)", "NRM", "Own rules"], required: true, default: "ARM (Agreed Rules of Measurement)" }
+      - { key: contract_forms, label: "Predominant contract form", type: select, options: ["RIAI contract", "Public Works Contract (PWC)", "Engineers Ireland form", "Owner's own form", "Mixed"], required: true, default: "Public Works Contract (PWC)" }
+      - { key: default_vat_rate, label: "Default VAT rate", type: radio, options: ["13.5% (construction services)", "23% (standard rate)", "0% (zero-rated or reverse charge)"], required: true, default: "13.5% (construction services)", help: "The rate depends on the supply and changes with the budget; confirm with your accountant." }
+      - { key: building_control, label: "Track Building Control (BCAR) documents", type: checkbox, default: true }
+
+  - id: review
+    title: "Review and finish"
+    body: "We will create the workspace in euro with the settings you chose. Everything can be changed later in Settings."
+    action:
+      label: "Create my workspace"
+      apply:
+        - set_default_currency: EUR

@@ -39,6 +39,7 @@ MANIFEST = PartnerPackManifest(
         "mv_cable_specs",
         "renewables_grid_compliance",
     ],
+    validation_rule_sets=["boq_quality"],
     default_modules=[],  # empty = show all
     hidden_modules=[],
     # Cross-region pack: pin two EUR energy / heavy-civil EPC projects. The

@@ -36,7 +36,7 @@ MANIFEST = PartnerPackManifest(
         "raw_systematiek",
         "stabu",
     ],
-    validation_rule_sets=[],
+    validation_rule_sets=["boq_quality"],
     default_modules=[],  # empty = show all
     hidden_modules=[],
     demo_template_ids=["office-amsterdam"],

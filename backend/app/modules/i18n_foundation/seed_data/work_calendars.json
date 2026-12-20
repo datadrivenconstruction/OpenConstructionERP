@@ -981,5 +981,231 @@
       {"date": "2026-08-27", "name": {"en": "Prophet's Birthday (observed)", "ar": "المولد النبوي الشريف"}, "type": "public_holiday"},
       {"date": "2026-10-08", "name": {"en": "Armed Forces Day (6 October, observed)", "ar": "عيد القوات المسلحة"}, "type": "public_holiday"}
     ]
+  },
+  {
+    "country_code": "BE",
+    "name": "Belgium Standard 2026",
+    "name_translations": {
+      "en": "Belgium Standard 2026"
+    },
+    "year": "2026",
+    "work_hours_per_day": "8",
+    "work_days": [1, 2, 3, 4, 5],
+    "exceptions": [
+      {"date": "2026-01-01", "name": {"en": "New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-04-06", "name": {"en": "Easter Monday"}, "type": "public_holiday"},
+      {"date": "2026-05-01", "name": {"en": "Labour Day"}, "type": "public_holiday"},
+      {"date": "2026-05-14", "name": {"en": "Ascension Day"}, "type": "public_holiday"},
+      {"date": "2026-05-25", "name": {"en": "Whit Monday"}, "type": "public_holiday"},
+      {"date": "2026-07-21", "name": {"en": "National Day"}, "type": "public_holiday"},
+      {"date": "2026-08-15", "name": {"en": "Assumption Day"}, "type": "public_holiday"},
+      {"date": "2026-11-01", "name": {"en": "All Saints' Day"}, "type": "public_holiday"},
+      {"date": "2026-11-11", "name": {"en": "Armistice Day"}, "type": "public_holiday"},
+      {"date": "2026-12-25", "name": {"en": "Christmas Day"}, "type": "public_holiday"}
+    ]
+  },
+  {
+    "country_code": "HR",
+    "name": "Croatia Standard 2026",
+    "name_translations": {
+      "en": "Croatia Standard 2026"
+    },
+    "year": "2026",
+    "work_hours_per_day": "8",
+    "work_days": [1, 2, 3, 4, 5],
+    "exceptions": [
+      {"date": "2026-01-01", "name": {"en": "New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-01-06", "name": {"en": "Epiphany"}, "type": "public_holiday"},
+      {"date": "2026-04-05", "name": {"en": "Easter Sunday"}, "type": "public_holiday"},
+      {"date": "2026-04-06", "name": {"en": "Easter Monday"}, "type": "public_holiday"},
+      {"date": "2026-05-01", "name": {"en": "Labour Day"}, "type": "public_holiday"},
+      {"date": "2026-05-30", "name": {"en": "Statehood Day"}, "type": "public_holiday"},
+      {"date": "2026-06-04", "name": {"en": "Corpus Christi"}, "type": "public_holiday"},
+      {"date": "2026-06-22", "name": {"en": "Anti-Fascist Struggle Day"}, "type": "public_holiday"},
+      {"date": "2026-08-05", "name": {"en": "Victory and Homeland Thanksgiving Day"}, "type": "public_holiday"},
+      {"date": "2026-08-15", "name": {"en": "Assumption Day"}, "type": "public_holiday"},
+      {"date": "2026-11-01", "name": {"en": "All Saints' Day"}, "type": "public_holiday"},
+      {"date": "2026-11-18", "name": {"en": "Remembrance Day"}, "type": "public_holiday"},
+      {"date": "2026-12-25", "name": {"en": "Christmas Day"}, "type": "public_holiday"},
+      {"date": "2026-12-26", "name": {"en": "St Stephen's Day"}, "type": "public_holiday"}
+    ]
+  },
+  {
+    "country_code": "GR",
+    "name": "Greece Standard 2026",
+    "name_translations": {
+      "en": "Greece Standard 2026"
+    },
+    "year": "2026",
+    "work_hours_per_day": "8",
+    "work_days": [1, 2, 3, 4, 5],
+    "exceptions": [
+      {"date": "2026-01-01", "name": {"en": "New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-01-06", "name": {"en": "Epiphany"}, "type": "public_holiday"},
+      {"date": "2026-02-23", "name": {"en": "Clean Monday"}, "type": "public_holiday"},
+      {"date": "2026-03-25", "name": {"en": "Independence Day"}, "type": "public_holiday"},
+      {"date": "2026-04-10", "name": {"en": "Orthodox Good Friday"}, "type": "public_holiday"},
+      {"date": "2026-04-12", "name": {"en": "Orthodox Easter Sunday"}, "type": "public_holiday"},
+      {"date": "2026-04-13", "name": {"en": "Orthodox Easter Monday"}, "type": "public_holiday"},
+      {"date": "2026-05-01", "name": {"en": "Labour Day"}, "type": "public_holiday"},
+      {"date": "2026-06-01", "name": {"en": "Whit Monday (Holy Spirit)"}, "type": "public_holiday"},
+      {"date": "2026-08-15", "name": {"en": "Assumption Day"}, "type": "public_holiday"},
+      {"date": "2026-10-28", "name": {"en": "Ochi Day"}, "type": "public_holiday"},
+      {"date": "2026-12-25", "name": {"en": "Christmas Day"}, "type": "public_holiday"},
+      {"date": "2026-12-26", "name": {"en": "Synaxis of the Mother of God"}, "type": "public_holiday"}
+    ]
+  },
+  {
+    "country_code": "HK",
+    "name": "Hong Kong Standard 2026",
+    "name_translations": {
+      "en": "Hong Kong Standard 2026"
+    },
+    "year": "2026",
+    "work_hours_per_day": "8",
+    "work_days": [1, 2, 3, 4, 5],
+    "exceptions": [
+      {"date": "2026-01-01", "name": {"en": "New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-02-17", "name": {"en": "Lunar New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-02-18", "name": {"en": "Second day of Lunar New Year"}, "type": "public_holiday"},
+      {"date": "2026-02-19", "name": {"en": "Third day of Lunar New Year"}, "type": "public_holiday"},
+      {"date": "2026-04-03", "name": {"en": "Good Friday"}, "type": "public_holiday"},
+      {"date": "2026-04-04", "name": {"en": "Day following Good Friday"}, "type": "public_holiday"},
+      {"date": "2026-04-05", "name": {"en": "Ching Ming Festival"}, "type": "public_holiday"},
+      {"date": "2026-04-06", "name": {"en": "Easter Monday"}, "type": "public_holiday"},
+      {"date": "2026-04-07", "name": {"en": "Day following Ching Ming Festival"}, "type": "public_holiday"},
+      {"date": "2026-05-01", "name": {"en": "Labour Day"}, "type": "public_holiday"},
+      {"date": "2026-06-19", "name": {"en": "Tuen Ng Festival"}, "type": "public_holiday"},
+      {"date": "2026-07-01", "name": {"en": "HKSAR Establishment Day"}, "type": "public_holiday"},
+      {"date": "2026-09-26", "name": {"en": "Day following Mid-Autumn Festival"}, "type": "public_holiday"},
+      {"date": "2026-10-01", "name": {"en": "National Day"}, "type": "public_holiday"},
+      {"date": "2026-12-25", "name": {"en": "Christmas Day"}, "type": "public_holiday"},
+      {"date": "2026-12-26", "name": {"en": "First weekday after Christmas Day"}, "type": "public_holiday"}
+    ]
+  },
+  {
+    "country_code": "ID",
+    "name": "Indonesia Standard 2026",
+    "name_translations": {
+      "en": "Indonesia Standard 2026"
+    },
+    "year": "2026",
+    "work_hours_per_day": "8",
+    "work_days": [1, 2, 3, 4, 5],
+    "exceptions": [
+      {"date": "2026-01-01", "name": {"en": "New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-01-16", "name": {"en": "Isra Mi'raj"}, "type": "public_holiday"},
+      {"date": "2026-03-20", "name": {"en": "Eid al-Fitr"}, "type": "public_holiday"},
+      {"date": "2026-03-21", "name": {"en": "Eid al-Fitr (2nd day)"}, "type": "public_holiday"},
+      {"date": "2026-04-03", "name": {"en": "Good Friday"}, "type": "public_holiday"},
+      {"date": "2026-05-01", "name": {"en": "Labour Day"}, "type": "public_holiday"},
+      {"date": "2026-05-14", "name": {"en": "Ascension Day"}, "type": "public_holiday"},
+      {"date": "2026-05-27", "name": {"en": "Eid al-Adha"}, "type": "public_holiday"},
+      {"date": "2026-06-01", "name": {"en": "Pancasila Day"}, "type": "public_holiday"},
+      {"date": "2026-06-16", "name": {"en": "Islamic New Year"}, "type": "public_holiday"},
+      {"date": "2026-08-17", "name": {"en": "Independence Day"}, "type": "public_holiday"},
+      {"date": "2026-08-25", "name": {"en": "Prophet's Birthday"}, "type": "public_holiday"},
+      {"date": "2026-12-25", "name": {"en": "Christmas Day"}, "type": "public_holiday"}
+    ]
+  },
+  {
+    "country_code": "IE",
+    "name": "Ireland Standard 2026",
+    "name_translations": {
+      "en": "Ireland Standard 2026"
+    },
+    "year": "2026",
+    "work_hours_per_day": "8",
+    "work_days": [1, 2, 3, 4, 5],
+    "exceptions": [
+      {"date": "2026-01-01", "name": {"en": "New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-02-02", "name": {"en": "St Brigid's Day"}, "type": "public_holiday"},
+      {"date": "2026-03-17", "name": {"en": "St Patrick's Day"}, "type": "public_holiday"},
+      {"date": "2026-04-06", "name": {"en": "Easter Monday"}, "type": "public_holiday"},
+      {"date": "2026-05-04", "name": {"en": "May Bank Holiday"}, "type": "public_holiday"},
+      {"date": "2026-06-01", "name": {"en": "June Bank Holiday"}, "type": "public_holiday"},
+      {"date": "2026-08-03", "name": {"en": "August Bank Holiday"}, "type": "public_holiday"},
+      {"date": "2026-10-26", "name": {"en": "October Bank Holiday"}, "type": "public_holiday"},
+      {"date": "2026-12-25", "name": {"en": "Christmas Day"}, "type": "public_holiday"},
+      {"date": "2026-12-26", "name": {"en": "St Stephen's Day"}, "type": "public_holiday"}
+    ]
+  },
+  {
+    "country_code": "RO",
+    "name": "Romania Standard 2026",
+    "name_translations": {
+      "en": "Romania Standard 2026"
+    },
+    "year": "2026",
+    "work_hours_per_day": "8",
+    "work_days": [1, 2, 3, 4, 5],
+    "exceptions": [
+      {"date": "2026-01-01", "name": {"en": "New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-01-02", "name": {"en": "Day after New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-01-06", "name": {"en": "Epiphany"}, "type": "public_holiday"},
+      {"date": "2026-01-07", "name": {"en": "St John the Baptist"}, "type": "public_holiday"},
+      {"date": "2026-01-24", "name": {"en": "Union of the Principalities Day"}, "type": "public_holiday"},
+      {"date": "2026-04-10", "name": {"en": "Orthodox Good Friday"}, "type": "public_holiday"},
+      {"date": "2026-04-12", "name": {"en": "Orthodox Easter Sunday"}, "type": "public_holiday"},
+      {"date": "2026-04-13", "name": {"en": "Orthodox Easter Monday"}, "type": "public_holiday"},
+      {"date": "2026-05-01", "name": {"en": "Labour Day"}, "type": "public_holiday"},
+      {"date": "2026-05-31", "name": {"en": "Orthodox Pentecost"}, "type": "public_holiday"},
+      {"date": "2026-06-01", "name": {"en": "Children's Day and Orthodox Whit Monday"}, "type": "public_holiday"},
+      {"date": "2026-08-15", "name": {"en": "Assumption Day"}, "type": "public_holiday"},
+      {"date": "2026-11-30", "name": {"en": "St Andrew's Day"}, "type": "public_holiday"},
+      {"date": "2026-12-01", "name": {"en": "National Day"}, "type": "public_holiday"},
+      {"date": "2026-12-25", "name": {"en": "Christmas Day"}, "type": "public_holiday"},
+      {"date": "2026-12-26", "name": {"en": "Second day of Christmas"}, "type": "public_holiday"}
+    ]
+  },
+  {
+    "country_code": "SN",
+    "name": "Senegal Standard 2026",
+    "name_translations": {
+      "en": "Senegal Standard 2026"
+    },
+    "year": "2026",
+    "work_hours_per_day": "8",
+    "work_days": [1, 2, 3, 4, 5],
+    "exceptions": [
+      {"date": "2026-01-01", "name": {"en": "New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-03-20", "name": {"en": "Korite (Eid al-Fitr)"}, "type": "public_holiday"},
+      {"date": "2026-04-04", "name": {"en": "Independence Day"}, "type": "public_holiday"},
+      {"date": "2026-04-06", "name": {"en": "Easter Monday"}, "type": "public_holiday"},
+      {"date": "2026-05-01", "name": {"en": "Labour Day"}, "type": "public_holiday"},
+      {"date": "2026-05-14", "name": {"en": "Ascension Day"}, "type": "public_holiday"},
+      {"date": "2026-05-25", "name": {"en": "Whit Monday"}, "type": "public_holiday"},
+      {"date": "2026-05-27", "name": {"en": "Tabaski (Eid al-Adha)"}, "type": "public_holiday"},
+      {"date": "2026-06-25", "name": {"en": "Tamkharit (Ashura)"}, "type": "public_holiday"},
+      {"date": "2026-08-01", "name": {"en": "Grand Magal of Touba"}, "type": "public_holiday"},
+      {"date": "2026-08-15", "name": {"en": "Assumption Day"}, "type": "public_holiday"},
+      {"date": "2026-08-25", "name": {"en": "Gamou (Prophet's Birthday)"}, "type": "public_holiday"},
+      {"date": "2026-11-01", "name": {"en": "All Saints' Day"}, "type": "public_holiday"},
+      {"date": "2026-12-25", "name": {"en": "Christmas Day"}, "type": "public_holiday"}
+    ]
+  },
+  {
+    "country_code": "SG",
+    "name": "Singapore Standard 2026",
+    "name_translations": {
+      "en": "Singapore Standard 2026"
+    },
+    "year": "2026",
+    "work_hours_per_day": "8",
+    "work_days": [1, 2, 3, 4, 5],
+    "exceptions": [
+      {"date": "2026-01-01", "name": {"en": "New Year's Day"}, "type": "public_holiday"},
+      {"date": "2026-02-17", "name": {"en": "Chinese New Year"}, "type": "public_holiday"},
+      {"date": "2026-02-18", "name": {"en": "Chinese New Year (2nd day)"}, "type": "public_holiday"},
+      {"date": "2026-03-20", "name": {"en": "Hari Raya Puasa"}, "type": "public_holiday"},
+      {"date": "2026-04-03", "name": {"en": "Good Friday"}, "type": "public_holiday"},
+      {"date": "2026-05-01", "name": {"en": "Labour Day"}, "type": "public_holiday"},
+      {"date": "2026-05-27", "name": {"en": "Hari Raya Haji"}, "type": "public_holiday"},
+      {"date": "2026-08-09", "name": {"en": "National Day"}, "type": "public_holiday"},
+      {"date": "2026-08-10", "name": {"en": "National Day (observed)"}, "type": "public_holiday"},
+      {"date": "2026-11-08", "name": {"en": "Deepavali"}, "type": "public_holiday"},
+      {"date": "2026-11-09", "name": {"en": "Deepavali (observed)"}, "type": "public_holiday"},
+      {"date": "2026-12-25", "name": {"en": "Christmas Day"}, "type": "public_holiday"}
+    ]
   }
 ]

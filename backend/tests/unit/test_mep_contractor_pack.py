@@ -222,7 +222,8 @@ def test_the_reference_documents_stay_the_country_packs() -> None:
 
 def test_the_pack_promises_no_file_it_does_not_carry() -> None:
     pack = _pack()
-    assert pack.onboarding_script_path is None
+    assert pack.onboarding_script_path == "onboarding.yaml"
+    assert (PACK_MANIFEST.parent / "onboarding.yaml").is_file()
     assert pack.branding.logo_path is None
     assert pack.branding.favicon_path is None
     assert pack.additional_locales == {}

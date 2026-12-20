@@ -39,6 +39,7 @@ MANIFEST = PartnerPackManifest(
         "transport_logistics",
         "module_handover_protocol",
     ],
+    validation_rule_sets=["boq_quality"],
     default_modules=[],  # empty = show all
     hidden_modules=[],
     # Cross-region pack: no second demo shares the flagship's country, so pin

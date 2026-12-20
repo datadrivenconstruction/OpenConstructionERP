@@ -84,6 +84,17 @@ def _resolved(country: str | None, currency: str) -> dict[str, bool]:
     return res
 
 
+def _flagship_demos() -> dict[str, str]:
+    # The installer gives a pack its flagship demo even when the manifest pins none.
+    import ast
+
+    tree = ast.parse((REPO / "backend/app/core/demo_projects.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "PACK_DEMO_PROJECT":
+            return ast.literal_eval(node.value)
+    return {}
+
+
 def _units_from_core(country: str | None) -> str | None:
     from app.core.regional_packs import resolve_measurement_system
 
@@ -104,9 +115,9 @@ def check(m) -> dict:
         missing += [] if res["number_style"] else ["COUNTRY_DEFAULTS row (date/number format)"]
         missing += [] if (res["vat"] or country in VAT_PENDING) else ["VAT rows in tax seed"]
     gaps = [k for k in ("vat", "number_style", "currency_decimals", "working_week") if res.get(k) is False]
-    gaps += [
-        f for f in ("validation_rule_sets", "demo_template_ids", "onboarding_script_path") if not getattr(m, f, None)
-    ]
+    gaps += [f for f in ("validation_rule_sets", "onboarding_script_path") if not getattr(m, f, None)]
+    if not m.demo_template_ids and m.slug not in _flagship_demos():
+        gaps.append("demo_template_ids")
     return {
         "slug": m.slug,
         "type": str(getattr(m.pack_type, "value", m.pack_type)),

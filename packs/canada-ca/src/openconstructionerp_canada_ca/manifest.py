@@ -73,7 +73,7 @@ MANIFEST = PartnerPackManifest(
     # existed, which is worse than it looks: the manifest reports
     # has_onboarding_script to the API, so a Canadian install was told a script
     # was there and the route then read a file that is not.
-    onboarding_script_path=None,
+    onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "CA",
         "country_name_en": "Canada",

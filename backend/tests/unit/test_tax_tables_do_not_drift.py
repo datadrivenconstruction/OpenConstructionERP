@@ -133,6 +133,7 @@ _CLASS_OF: dict[str, str] = {
     "NDS": "standard",
     "PDV": "standard",
     "TVA": "standard",
+    "PPN": "standard",
     "VAT": "standard",
     # India has four GST bands and no single headline rate. ``core/tax.py``
     # declares the standard one to be 18 %, so that is the band compared;
@@ -159,6 +160,7 @@ _CLASS_OF: dict[str, str] = {
 # Codes with no counterpart in a country-keyed table, and why. Listed rather
 # than skipped by a wildcard so that a new code has to be thought about.
 _NOT_COMPARABLE: dict[str, str] = {
+    "PPN_LUX": "Indonesia's full-DPP luxury-goods rate; the core table holds only the 11/12-base standard",
     "GST_5": "one of India's four GST bands; no single-rate counterpart",
     "GST_12": "one of India's four GST bands; no single-rate counterpart",
     "GST_28": "one of India's four GST bands; no single-rate counterpart",

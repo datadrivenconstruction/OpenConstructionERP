@@ -1,0 +1,38 @@
+# Indonesia Construction Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: id
+title: "Selamat datang di OpenConstructionERP - Indonesia"
+title_en: "Welcome to OpenConstructionERP - Indonesia"
+subtitle: "Tiga langkah menyesuaikan ruang kerja dengan praktik RAB dan AHSP Indonesia. Three steps to align the workspace with Indonesian RAB and AHSP practice."
+
+steps:
+  - id: company_profile
+    title: "Profil perusahaan / Company profile"
+    body: "Data ini tampil pada penawaran, RAB, dan laporan. These details appear on tenders, budgets and reports."
+    fields:
+      - { key: company_name, label: "Nama perusahaan / Company name", type: text, required: true }
+      - { key: npwp, label: "NPWP / Tax ID", type: text, required: false }
+      - { key: sbu_konstruksi, label: "Nomor SBU Konstruksi / Construction business licence number", type: text, required: false, help: "Issued under the construction services regime; leave blank if not yet held." }
+      - { key: province, label: "Provinsi kantor pusat / Head-office province", type: select, options: ["DKI Jakarta", "Jawa Barat", "Jawa Tengah", "Jawa Timur", "Banten", "DI Yogyakarta", "Bali", "Sumatera Utara", "Sumatera Selatan", "Kalimantan Timur", "Sulawesi Selatan", "Other / Lainnya"], required: true, default: "DKI Jakarta" }
+
+  - id: standards_tax
+    title: "Analisis harga dan PPN / Unit rate analysis and VAT"
+    body: "Pilih dasar harga satuan dan tarif PPN bawaan. Choose the unit-rate basis and the default VAT rate."
+    fields:
+      - { key: rate_basis, label: "Dasar harga satuan / Unit-rate basis", type: radio, options: ["AHSP (analisis harga satuan pekerjaan)", "Own analysis / Analisis sendiri"], required: true, default: "AHSP (analisis harga satuan pekerjaan)" }
+      - { key: default_ppn_rate, label: "Tarif PPN bawaan / Default VAT rate", type: radio, options: ["12% atas DPP 11/12, efektif 11% (PPN, PMK 131/2024)", "0% (dibebaskan / exempt or zero-rated)"], required: true, default: "12% atas DPP 11/12, efektif 11% (PPN, PMK 131/2024)", help: "The VAT rate and its tax base have changed in recent years; confirm the current rule with your tax adviser (needs expert review)." }
+      - { key: government_projects, label: "Proyek pemerintah / Government projects", type: checkbox, default: false, help: "Government procurement follows Presidential Regulation 16/2018 and its amendments." }
+
+  - id: review
+    title: "Tinjau dan selesai / Review and finish"
+    body: "Ruang kerja dibuat dalam rupiah dengan pengaturan pilihan Anda. Semua dapat diubah nanti di Pengaturan. Everything can be changed later in Settings."
+    action:
+      label: "Buat ruang kerja saya / Create my workspace"
+      apply:
+        - set_default_currency: IDR
+        - preload_cwicr_regions:
+            - cwicr-id-jakarta
+            - cwicr-id-national
