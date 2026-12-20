@@ -420,6 +420,16 @@ def analyze_gaeb_export(
     is_bid = variant == "x84"
     written_items = {rec.get("id"): rec for rec in trace if rec.get("type") == "item"}
     boq_rec = next((rec for rec in trace if rec.get("type") == "boq"), {})
+    for mask in (rec for rec in trace if rec.get("type") == "oz_mask"):
+        # The OZ mask the bill needs breaks a GAEB rule, so it was not written.
+        report.add(
+            "error",
+            "value_out_of_range",
+            "oz_mask",
+            original=str(mask.get("written") or ""),
+            written="",
+            params={"rule": str(mask.get("rule") or ""), "limit": str(mask.get("limit") or "")},
+        )
 
     name = str(getattr(structured, "name", "") or "")
     if boq_rec and boq_rec.get("name") != name:
