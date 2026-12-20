@@ -9,6 +9,7 @@ No business logic - pure data access.
 import json
 import uuid
 from collections.abc import Iterable, Sequence
+from decimal import Decimal
 
 from sqlalchemy import Row, RowMapping, Text, and_, any_, cast, delete, func, select, update
 from sqlalchemy.dialects.postgresql import array as pg_array
@@ -281,32 +282,30 @@ class BOQRepository:
     async def grand_totals_for_boqs(
         self,
         boq_ids: list[uuid.UUID],
-    ) -> dict[uuid.UUID, float]:
-        """Compute grand total (direct cost + markups) for each BOQ by ID.
-
-        Convenience wrapper around :meth:`totals_for_boqs` for the
-        majority of callers that only need the grand total - keeps the
-        existing `dict[uuid.UUID, float]` shape.
-        """
+    ) -> dict[uuid.UUID, Decimal]:
+        """Grand total (direct cost + markups) per BOQ, from :meth:`totals_for_boqs`."""
         breakdown = await self.totals_for_boqs(boq_ids)
         return {bid: t["grand_total"] for bid, t in breakdown.items()}
 
     async def totals_for_boqs(
         self,
         boq_ids: list[uuid.UUID],
-    ) -> dict[uuid.UUID, dict[str, float]]:
+    ) -> dict[uuid.UUID, dict[str, Decimal]]:
         """Compute the full money breakdown per BOQ.
 
-        Returns ``{boq_id: {direct_cost, markups_total, grand_total}}``.
+        Returns ``{boq_id: {direct_cost, markups_total, grand_total}}`` as
+        Decimals rounded half up to the project currency's minor unit.
 
         First aggregates position totals per BOQ, then applies active markups
         (percentage or fixed) in sort_order to arrive at the final grand total.
-        Single source of truth for BUG-008 (list and detail must match).
         """
         if not boq_ids:
             return {}
 
-        from decimal import Decimal
+        from decimal import ROUND_HALF_UP
+
+        from app.core.currency_registry import money_quantum
+        from app.modules.projects.models import Project
 
         # Step 1: sum direct cost (position totals) per BOQ
         pos_stmt = (
@@ -318,7 +317,13 @@ class BOQRepository:
             .group_by(Position.boq_id)
         )
         pos_result = await self.session.execute(pos_stmt)
-        direct_costs: dict[uuid.UUID, float] = {row.boq_id: float(row.direct_cost or 0) for row in pos_result}
+        direct_costs: dict[uuid.UUID, Decimal] = {row.boq_id: Decimal(str(row.direct_cost or 0)) for row in pos_result}
+        currencies: dict[uuid.UUID, str] = {
+            row.id: row.currency or ""
+            for row in await self.session.execute(
+                select(BOQ.id, Project.currency).join(Project, Project.id == BOQ.project_id).where(BOQ.id.in_(boq_ids))
+            )
+        }
 
         # Step 2: fetch active markups for all requested BOQs
         markup_stmt = (
@@ -332,37 +337,23 @@ class BOQRepository:
             markups_by_boq.setdefault(markup.boq_id, []).append(markup)
 
         # Step 3: apply markups to compute grand total per BOQ
-        breakdown: dict[uuid.UUID, dict[str, float]] = {}
+        breakdown: dict[uuid.UUID, dict[str, Decimal]] = {}
         for boq_id in boq_ids:
-            dc = Decimal(str(direct_costs.get(boq_id, 0)))
+            dc = direct_costs.get(boq_id, Decimal("0"))
             running = dc
             for m in markups_by_boq.get(boq_id, []):
                 if m.markup_type == "percentage":
-                    pct = Decimal(m.percentage or "0")
-                    # BUG-B-005: ``subtotal`` bases on direct_cost +
-                    # Σ(preceding markups), identical to ``cumulative`` -
-                    # keep list/detail rollup consistent with
-                    # ``_calculate_markup_amounts``.
+                    pct = Decimal(str(m.percentage or "0"))
+                    # ``subtotal`` bases on direct cost + preceding markups, as ``cumulative`` does.
                     base = running if m.apply_to in ("cumulative", "subtotal") else dc
                     running += base * pct / Decimal("100")
                 elif m.markup_type == "fixed":
-                    running += Decimal(m.fixed_amount or "0")
-            # BUG-B-001 / BUG-B-012: commercial ROUND_HALF_UP to cents,
-            # matching service-layer ``_round_currency`` so list and detail
-            # report one canonical figure (banker's ``round()`` on float
-            # diverged on .xx5 boundaries).
-            from decimal import ROUND_HALF_UP
-
-            cent = Decimal("0.01")
-            grand_total = float(running.quantize(cent, rounding=ROUND_HALF_UP))
-            direct_cost_value = float(dc.quantize(cent, rounding=ROUND_HALF_UP))
-            markups_total = float(
-                (running - dc).quantize(cent, rounding=ROUND_HALF_UP),
-            )
+                    running += Decimal(str(m.fixed_amount or "0"))
+            quantum = money_quantum(currencies.get(boq_id)) if currencies.get(boq_id) else Decimal("0.01")
             breakdown[boq_id] = {
-                "direct_cost": direct_cost_value,
-                "markups_total": markups_total,
-                "grand_total": grand_total,
+                "direct_cost": dc.quantize(quantum, rounding=ROUND_HALF_UP),
+                "markups_total": (running - dc).quantize(quantum, rounding=ROUND_HALF_UP),
+                "grand_total": running.quantize(quantum, rounding=ROUND_HALF_UP),
             }
 
         return breakdown
