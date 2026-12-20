@@ -3209,6 +3209,12 @@
     "urgent_no_due": "Isu mendesak '{title}' tidak memiliki tanggal jatuh tempo"
   },
   "api_errors": {
+    "crm_stage_not_found": "Tahap pipeline tidak ditemukan",
+    "crm_deal_created_closed": "Peluang dibuat dalam keadaan terbuka. Gunakan Menang atau Kalah untuk menutupnya.",
+    "crm_closing_stage": "Peluang terbuka tidak boleh berada di tahap menang atau kalah. Gunakan Menang atau Kalah.",
+    "portal_user_suspended": "Pengguna portal ini ditangguhkan. Aktifkan kembali terlebih dahulu.",
+    "portal_document_not_found": "Dokumen tidak ditemukan",
+    "portal_handover_item_not_found": "Item serah terima tidak ditemukan",
     "po_number_locked": "Pesanan pembelian {number} berstatus {status}; nomornya hanya dapat diubah selama masih draf.",
     "po_number_taken": "Nomor pesanan pembelian '{number}' sudah ada di proyek ini.",
     "po_invoice_already_created": "Faktur {number} sudah dibuat dari pesanan pembelian {po_number}. Buka di Keuangan alih-alih membuatnya lagi.",

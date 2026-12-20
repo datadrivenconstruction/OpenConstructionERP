@@ -3205,6 +3205,12 @@
     "urgent_no_due": "A(z) '{title}' sürgős problémának nincs határideje"
   },
   "api_errors": {
+    "crm_stage_not_found": "A folyamatszakasz nem található",
+    "crm_deal_created_closed": "Az üzlet nyitottként jön létre. Lezárásához használja a Megnyert vagy Elvesztett lehetőséget.",
+    "crm_closing_stage": "Nyitott üzlet nem lehet megnyert vagy elvesztett szakaszban. Használja a Megnyert vagy Elvesztett lehetőséget.",
+    "portal_user_suspended": "Ez a portálfelhasználó fel van függesztve. Előbb aktiválja újra.",
+    "portal_document_not_found": "A dokumentum nem található",
+    "portal_handover_item_not_found": "Az átadási tétel nem található",
     "po_number_locked": "A(z) {number} megrendelés állapota {status}; a száma csak vázlat állapotban módosítható.",
     "po_number_taken": "A(z) '{number}' megrendelésszám már létezik ebben a projektben.",
     "po_invoice_already_created": "A(z) {number} számla már létrejött a(z) {po_number} beszerzési rendelésből. Nyissa meg a Pénzügyek alatt ahelyett, hogy újra létrehozná.",

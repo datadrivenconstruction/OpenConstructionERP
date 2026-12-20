@@ -3205,6 +3205,12 @@
     "urgent_no_due": "Det brådskande ärendet '{title}' saknar förfallodatum"
   },
   "api_errors": {
+    "crm_stage_not_found": "Pipelinesteget hittades inte",
+    "crm_deal_created_closed": "En affär skapas öppen. Använd Vunnen eller Förlorad för att stänga den.",
+    "crm_closing_stage": "En öppen affär kan inte ligga i ett vunnet eller förlorat steg. Använd Vunnen eller Förlorad.",
+    "portal_user_suspended": "Den här portalanvändaren är avstängd. Återaktivera användaren först.",
+    "portal_document_not_found": "Dokumentet hittades inte",
+    "portal_handover_item_not_found": "Överlämningsposten hittades inte",
     "po_number_locked": "Beställning {number} har status {status}; numret kan bara ändras medan den är ett utkast.",
     "po_number_taken": "Beställningsnummer '{number}' finns redan i det här projektet.",
     "po_invoice_already_created": "Faktura {number} har redan skapats från inköpsorder {po_number}. Öppna den i Ekonomi i stället för att skapa den igen.",

@@ -3206,6 +3206,12 @@
     "urgent_no_due": "Hastesaken '{title}' har ingen frist"
   },
   "api_errors": {
+    "crm_stage_not_found": "Fant ikke pipelinefasen",
+    "crm_deal_created_closed": "En avtale opprettes åpen. Bruk Vunnet eller Tapt for å lukke den.",
+    "crm_closing_stage": "En åpen avtale kan ikke stå i en vunnet eller tapt fase. Bruk Vunnet eller Tapt.",
+    "portal_user_suspended": "Denne portalbrukeren er suspendert. Aktiver brukeren på nytt først.",
+    "portal_document_not_found": "Fant ikke dokumentet",
+    "portal_handover_item_not_found": "Fant ikke overleveringselementet",
     "po_number_locked": "Bestilling {number} har status {status}; nummeret kan bare endres mens den er et utkast.",
     "po_number_taken": "Bestillingsnummer '{number}' finnes allerede i dette prosjektet.",
     "po_invoice_already_created": "Faktura {number} er allerede opprettet fra innkjøpsordre {po_number}. Åpne den i Økonomi i stedet for å opprette den på nytt.",

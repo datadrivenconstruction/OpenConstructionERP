@@ -3206,6 +3206,12 @@
     "urgent_no_due": "Hastesagen '{title}' har ingen frist"
   },
   "api_errors": {
+    "crm_stage_not_found": "Pipelinefasen blev ikke fundet",
+    "crm_deal_created_closed": "En aftale oprettes åben. Brug Vundet eller Tabt for at lukke den.",
+    "crm_closing_stage": "En åben aftale kan ikke stå i en vundet eller tabt fase. Brug Vundet eller Tabt.",
+    "portal_user_suspended": "Denne portalbruger er suspenderet. Genaktiver brugeren først.",
+    "portal_document_not_found": "Dokumentet blev ikke fundet",
+    "portal_handover_item_not_found": "Overdragelseselementet blev ikke fundet",
     "po_number_locked": "Indkøbsordre {number} har status {status}; nummeret kan kun ændres, mens den er en kladde.",
     "po_number_taken": "Indkøbsordrenummer '{number}' findes allerede i dette projekt.",
     "po_invoice_already_created": "Faktura {number} er allerede oprettet ud fra indkøbsordre {po_number}. Åbn den i Økonomi i stedet for at oprette den igen.",

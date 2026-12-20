@@ -3209,6 +3209,12 @@
     "urgent_no_due": "المشكلة العاجلة '{title}' بدون تاريخ استحقاق"
   },
   "api_errors": {
+    "crm_stage_not_found": "مرحلة مسار المبيعات غير موجودة",
+    "crm_deal_created_closed": "تُنشأ الصفقة مفتوحة. استخدم فوز أو خسارة لإغلاقها.",
+    "crm_closing_stage": "لا يمكن أن تكون صفقة مفتوحة في مرحلة فوز أو خسارة. استخدم فوز أو خسارة.",
+    "portal_user_suspended": "مستخدم البوابة هذا موقوف. أعد تفعيله أولاً.",
+    "portal_document_not_found": "المستند غير موجود",
+    "portal_handover_item_not_found": "عنصر التسليم غير موجود",
     "po_number_locked": "أمر الشراء {number} في حالة {status}؛ لا يمكن تغيير رقمه إلا أثناء كونه مسودة.",
     "po_number_taken": "رقم أمر الشراء '{number}' موجود بالفعل في هذا المشروع.",
     "po_invoice_already_created": "تم إنشاء الفاتورة {number} بالفعل من أمر الشراء {po_number}. افتحها في قسم المالية بدلاً من إنشائها مرة أخرى.",

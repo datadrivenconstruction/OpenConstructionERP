@@ -3224,6 +3224,12 @@
     "urgent_no_due": "Urgent issue '{title}' has no due date"
   },
   "api_errors": {
+    "crm_stage_not_found": "Pipeline stage not found",
+    "crm_deal_created_closed": "A deal is created open. Use Win or Lose to close it.",
+    "crm_closing_stage": "An open deal cannot sit in a won or lost stage. Use Win or Lose instead.",
+    "portal_user_suspended": "This portal user is suspended. Reactivate them first.",
+    "portal_document_not_found": "Document not found",
+    "portal_handover_item_not_found": "Handover item not found",
     "po_number_locked": "Purchase order {number} is {status}; its number can only be changed while it is a draft.",
     "po_number_taken": "Purchase order number '{number}' already exists for this project.",
     "po_invoice_already_created": "Invoice {number} was already created from purchase order {po_number}. Open it in Finance instead of creating it again.",

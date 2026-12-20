@@ -3201,6 +3201,12 @@
     "urgent_no_due": "緊急課題「{title}」には期限が設定されていません"
   },
   "api_errors": {
+    "crm_stage_not_found": "パイプラインのステージが見つかりません",
+    "crm_deal_created_closed": "案件はオープン状態で作成されます。クローズするには受注または失注を使用してください。",
+    "crm_closing_stage": "オープンの案件を受注・失注ステージに置くことはできません。受注または失注を使用してください。",
+    "portal_user_suspended": "このポータルユーザーは停止されています。先に再有効化してください。",
+    "portal_document_not_found": "ドキュメントが見つかりません",
+    "portal_handover_item_not_found": "引き渡し項目が見つかりません",
     "po_number_locked": "発注 {number} は {status} です。番号は下書きの間のみ変更できます。",
     "po_number_taken": "発注番号 '{number}' はこのプロジェクトに既に存在します。",
     "po_invoice_already_created": "請求書 {number} は発注書 {po_number} から既に作成されています。再作成せずに財務で開いてください。",

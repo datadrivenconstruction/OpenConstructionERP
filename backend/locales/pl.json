@@ -3183,6 +3183,12 @@
     "urgent_no_due": "Pilne zgłoszenie '{title}' nie ma terminu"
   },
   "api_errors": {
+    "crm_stage_not_found": "Nie znaleziono etapu lejka",
+    "crm_deal_created_closed": "Szansa sprzedaży jest tworzona jako otwarta. Zamknij ją przez Wygrana lub Przegrana.",
+    "crm_closing_stage": "Otwarta szansa nie może być na etapie wygranej ani przegranej. Użyj Wygrana lub Przegrana.",
+    "portal_user_suspended": "Ten użytkownik portalu jest zawieszony. Najpierw go ponownie aktywuj.",
+    "portal_document_not_found": "Nie znaleziono dokumentu",
+    "portal_handover_item_not_found": "Nie znaleziono elementu przekazania",
     "po_number_locked": "Zamówienie {number} ma status {status}; jego numer można zmienić tylko w wersji roboczej.",
     "po_number_taken": "Numer zamówienia '{number}' już istnieje w tym projekcie.",
     "po_invoice_already_created": "Faktura {number} została już utworzona z zamówienia {po_number}. Otwórz ją w module Finanse zamiast tworzyć ponownie.",

@@ -3206,6 +3206,12 @@
     "urgent_no_due": "긴급 이슈 '{title}'에 기한이 없습니다"
   },
   "api_errors": {
+    "crm_stage_not_found": "파이프라인 단계를 찾을 수 없습니다",
+    "crm_deal_created_closed": "영업 기회는 진행 중 상태로 생성됩니다. 종료하려면 수주 또는 실주를 사용하세요.",
+    "crm_closing_stage": "진행 중인 영업 기회는 수주 또는 실주 단계에 둘 수 없습니다. 수주 또는 실주를 사용하세요.",
+    "portal_user_suspended": "이 포털 사용자는 정지되었습니다. 먼저 다시 활성화하세요.",
+    "portal_document_not_found": "문서를 찾을 수 없습니다",
+    "portal_handover_item_not_found": "인계 항목을 찾을 수 없습니다",
     "po_number_locked": "발주 {number}은(는) {status} 상태이며, 번호는 초안인 동안에만 변경할 수 있습니다.",
     "po_number_taken": "발주 번호 '{number}'은(는) 이 프로젝트에 이미 있습니다.",
     "po_invoice_already_created": "송장 {number}은(는) 구매 주문 {po_number}에서 이미 생성되었습니다. 다시 만들지 말고 재무에서 여십시오.",

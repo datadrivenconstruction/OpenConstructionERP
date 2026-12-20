@@ -3206,6 +3206,12 @@
     "urgent_no_due": "Hitan problem '{title}' nema rok"
   },
   "api_errors": {
+    "crm_stage_not_found": "Faza prodajnog lijevka nije pronađena",
+    "crm_deal_created_closed": "Posao se stvara kao otvoren. Zatvorite ga opcijom Dobiveno ili Izgubljeno.",
+    "crm_closing_stage": "Otvoreni posao ne može biti u fazi dobiveno ili izgubljeno. Koristite Dobiveno ili Izgubljeno.",
+    "portal_user_suspended": "Ovaj korisnik portala je suspendiran. Najprije ga ponovno aktivirajte.",
+    "portal_document_not_found": "Dokument nije pronađen",
+    "portal_handover_item_not_found": "Stavka primopredaje nije pronađena",
     "po_number_locked": "Narudžba {number} je u stanju {status}; njezin se broj može mijenjati samo dok je nacrt.",
     "po_number_taken": "Broj narudžbe '{number}' već postoji u ovom projektu.",
     "po_invoice_already_created": "Račun {number} već je izrađen iz narudžbenice {po_number}. Otvorite ga u Financijama umjesto ponovne izrade.",
