@@ -376,9 +376,9 @@ class EVMSnapshot:
     All Decimal values default to 0 so consumer KPIs can derive without
     re-querying. Returned by :func:`_evm_snapshot`.
 
-    Portfolio mode (``project_id is None``): the scalar primitives still
-    carry the cross-project sums for ratio KPIs (CPI/SPI/TCPI are
-    currency-neutral so an aggregate ratio is meaningful), but the
+    Portfolio mode (``project_id is None``): the scalar primitives carry the
+    raw cross-project sums; ratio KPIs convert ``per_project`` into one
+    currency instead (see :func:`_ratio_primitives`), and the
     ``*_by_currency`` maps carry the per-currency subtotals so the
     currency-denominated KPIs (CV/SV/EAC/ETC/VAC) can group by ISO code
     instead of blending. In single-project mode the maps are empty and
@@ -399,6 +399,9 @@ class EVMSnapshot:
     ev_by_currency: dict[str, Decimal] = field(default_factory=dict)
     ac_by_currency: dict[str, Decimal] = field(default_factory=dict)
     is_portfolio: bool = False
+    # Portfolio-mode only: (base currency, FX map, snapshot) per project, so
+    # the ratio KPIs can convert into one reporting currency.
+    per_project: list[tuple[str, dict[str, str], EVMSnapshot]] = field(default_factory=list)
 
 
 async def _evm_snapshot_for_project(
@@ -638,6 +641,8 @@ async def _evm_snapshot_portfolio(
         if per.record_count == 0 and per.bac == 0:
             continue
         code = (per.currency or "").strip().upper() or "UNKNOWN"
+        _base, per_fx = await _project_currency_and_fx(session, pid)
+        snap.per_project.append((code, per_fx, per))
         snap.bac += per.bac
         snap.pv += per.pv
         snap.ev += per.ev
@@ -723,6 +728,51 @@ def _evm_currency_result(
     )
 
 
+def _to_reporting_currency(amount: Decimal, base: str, fx_map: dict[str, str], reporting: str) -> Decimal | None:
+    """Convert a project-base amount into ``reporting`` with the project's own FX table.
+
+    A rate is "units of base per 1 unit of the foreign currency", so a base
+    amount divides by the reporting currency's rate. ``None`` when the
+    project has no rate for it.
+    """
+    if base == reporting:
+        return amount
+    rate = _to_decimal(fx_map.get(reporting)) if fx_map else Decimal("0")
+    if rate <= 0:
+        return None
+    return amount / rate
+
+
+def _ratio_primitives(snap: EVMSnapshot) -> tuple[Decimal, Decimal, Decimal, Decimal, dict[str, Any]]:
+    """BAC, PV, EV, AC for a ratio KPI, in one currency.
+
+    Single project: the snapshot's own (already base-converted) scalars.
+    Portfolio: every project converted into one reporting currency (the
+    dominant one by BAC, as the money tiles pick theirs), because summing
+    yen and euro before dividing weights the index by the yen's face value.
+    Projects with no rate to it are left out and listed in
+    ``unconverted_currencies``.
+    """
+    if not snap.is_portfolio:
+        return snap.bac, snap.pv, snap.ev, snap.ac, {}
+    codes = {code for code, _fx, _per in snap.per_project}
+    if len(codes) <= 1:
+        return snap.bac, snap.pv, snap.ev, snap.ac, {"currency": next(iter(codes), "")}
+    reporting = max(sorted(snap.bac_by_currency), key=lambda c: abs(snap.bac_by_currency[c]))
+    totals = [Decimal("0")] * 4
+    unconverted: set[str] = set()
+    for code, fx_map, per in snap.per_project:
+        converted = [_to_reporting_currency(v, code, fx_map, reporting) for v in (per.bac, per.pv, per.ev, per.ac)]
+        if any(v is None for v in converted):
+            unconverted.add(code)
+            continue
+        totals = [t + v for t, v in zip(totals, converted, strict=True)]  # type: ignore[operator]
+    extra: dict[str, Any] = {"currency": reporting, "reporting_currency": reporting}
+    if unconverted:
+        extra["unconverted_currencies"] = sorted(unconverted)
+    return totals[0], totals[1], totals[2], totals[3], extra
+
+
 @register_kpi(
     "cpi",
     name="Cost Performance Index",
@@ -740,12 +790,13 @@ async def cpi_kpi(
 ) -> KPIComputation:
     """Cost Performance Index = EV / AC."""
     snap = await _evm_snapshot(session, project_id, allowed_project_ids)
-    value = _safe_div(snap.ev, snap.ac) if snap.ac > 0 else Decimal("0")
+    _bac, _pv, ev, ac, extra = _ratio_primitives(snap)
+    value = _safe_div(ev, ac) if ac > 0 else Decimal("0")
     return KPIComputation(
         value=value,
         unit="ratio",
         source_record_count=snap.record_count,
-        breakdown=snap.breakdown,
+        breakdown={**snap.breakdown, **extra},
     )
 
 
@@ -766,12 +817,13 @@ async def spi_kpi(
 ) -> KPIComputation:
     """Schedule Performance Index = EV / PV."""
     snap = await _evm_snapshot(session, project_id, allowed_project_ids)
-    value = _safe_div(snap.ev, snap.pv) if snap.pv > 0 else Decimal("0")
+    _bac, pv, ev, _ac, extra = _ratio_primitives(snap)
+    value = _safe_div(ev, pv) if pv > 0 else Decimal("0")
     return KPIComputation(
         value=value,
         unit="ratio",
         source_record_count=snap.record_count,
-        breakdown=snap.breakdown,
+        breakdown={**snap.breakdown, **extra},
     )
 
 
@@ -978,20 +1030,22 @@ async def tcpi_kpi(
     **_: Any,
 ) -> KPIComputation:
     snap = await _evm_snapshot(session, project_id, allowed_project_ids)
-    denom = snap.bac - snap.ac
+    bac, _pv, ev, ac, extra = _ratio_primitives(snap)
+    breakdown = {**snap.breakdown, **extra}
+    denom = bac - ac
     if denom <= 0:
         return KPIComputation(
             value=Decimal("0"),
             unit="ratio",
             source_record_count=snap.record_count,
-            breakdown=snap.breakdown,
+            breakdown=breakdown,
         )
-    value = _safe_div(snap.bac - snap.ev, denom)
+    value = _safe_div(bac - ev, denom)
     return KPIComputation(
         value=value,
         unit="ratio",
         source_record_count=snap.record_count,
-        breakdown=snap.breakdown,
+        breakdown=breakdown,
     )
 
 
