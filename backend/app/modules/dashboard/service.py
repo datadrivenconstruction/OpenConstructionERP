@@ -655,33 +655,19 @@ async def compute_risk_top(
     ).where(Risk.project_id.in_(project_ids))
     rows = (await session.execute(stmt)).all()
 
-    # severity → numeric weight for ranking; matches the frontend's
-    # rough "score = prob × impact" ordering.
-    severity_weight = {
-        "low": 1.0,
-        "medium": 2.0,
-        "high": 3.0,
-        "critical": 4.0,
-        "catastrophic": 5.0,
-    }
+    from app.modules.risk.service import _compute_risk_score  # noqa: PLC0415
 
     enriched: list[tuple[float, dict[str, Any]]] = []
     for r in rows:
-        rid, project_id, title, prob_s, sev, score_s, status_ = r
+        rid, project_id, title, prob_s, sev, _score_s, status_ = r
         try:
             prob = float(prob_s) if prob_s is not None else 0.0
         except (ValueError, TypeError):
             prob = 0.0
-        try:
-            persisted_score = float(score_s) if score_s is not None else 0.0
-        except (ValueError, TypeError):
-            persisted_score = 0.0
-        impact_weight = severity_weight.get(sev or "medium", 2.0)
-        # Prefer the persisted ``risk_score`` (computed by the risk
-        # module's own scoring service) when it's > 0; otherwise fall
-        # back to a uniform prob × impact heuristic so risks without
-        # a computed score still surface.
-        rank = persisted_score if persisted_score > 0 else prob * impact_weight
+        # The register's own score on its own 1-5 severity scale, recomputed:
+        # the stored risk_score is cost-scaled on seeded rows, so trusting it
+        # ranked this card differently from the risk register's top list.
+        rank = _compute_risk_score(prob, sev or "medium")
         enriched.append(
             (
                 rank,

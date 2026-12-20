@@ -578,3 +578,45 @@ class TestWidgetConfigValidation:
                     {"widget_id": "boq_summary", "config": {"evil": True}},
                 ],
             )
+
+
+@pytest.mark.asyncio
+async def test_risk_top_ranks_like_the_risk_register(session: AsyncSession) -> None:
+    """The card trusted the stored score (cost-scaled on seeded rows) and its own severity scale.
+
+    The register recomputes probability x severity on a 1-5 scale where high = 4;
+    the card used high = 3 and let a stale stored score outrank a real one.
+    """
+    from app.modules.dashboard.service import compute_risk_top
+    from app.modules.risk.models import RiskItem
+
+    uid = await _make_user(session)
+    project = await _make_project(session, uid)
+    session.add_all(
+        [
+            # Seeded row: stored score is cost-scaled, real score 0.1 x 1 = 0.1.
+            RiskItem(
+                project_id=project.id,
+                code="R-1",
+                title="Stale stored score",
+                probability="0.1",
+                impact_severity="very_low",
+                risk_score="250",
+            ),
+            RiskItem(
+                project_id=project.id,
+                code="R-2",
+                title="Likely and high",
+                probability="0.9",
+                impact_severity="high",
+                risk_score="0",
+            ),
+        ]
+    )
+    await session.flush()
+
+    result = await compute_risk_top(session, [project])
+
+    assert [r["title"] for r in result["top"]] == ["Likely and high", "Stale stored score"]
+    assert result["top"][0]["score"] == 3.6
+    assert result["top"][1]["score"] == 0.1

@@ -114,6 +114,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The purchase order form previews line amounts, tax and totals at the order currency's decimals, matching what the server stores.
 - Earned value forecasts divide by the exact cost and schedule indices instead of the four-place rounded ones, round to the project currency, no longer forecast a zero cost at completion when value is earned before any cost is booked, and the S-curve keeps every forecast instead of the newest 50.
 - Finance EVM snapshots compute the estimate at completion from the exact cost index, not the four-place one shown beside it.
+- The dashboard budget card converts budget lines in another currency with the project's exchange rates before summing, and every dashboard money figure keeps the minor units of its currency.
+- The dashboard top risks card ranks and colours risks with the risk register's own score instead of a stale stored value on a different scale.
+- The risk register summary counts legacy major and catastrophic risks as high or critical, and computes exposure exactly, rounded to each currency.
+- The BI actual cost no longer counts an order twice once an invoice against it is paid.
 
 ### Removed
 
