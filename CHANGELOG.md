@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Earned value forecasts divide by the exact cost and schedule indices instead of the four-place rounded ones, round to the project currency, no longer forecast a zero cost at completion when value is earned before any cost is booked, and the S-curve keeps every forecast instead of the newest 50.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
 - RFIs can no longer be closed or marked answered by editing the status alone, and an RFI due today is no longer shown as overdue until the next day.
