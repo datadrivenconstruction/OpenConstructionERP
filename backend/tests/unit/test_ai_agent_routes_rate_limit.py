@@ -22,7 +22,7 @@ def _route_dependencies(router, path: str, method: str) -> list:  # type: ignore
     ("module", "suffix", "method"),
     [
         ("app.modules.ai_agents.router", "/runs/", "POST"),
-        ("app.modules.ai_agents.router", "/catalogue/projects/{project_id}/agents/{agent_name}/run", "POST"),
+        ("app.modules.ai_agents.catalogue_router", "/catalogue/projects/{project_id}/agents/{agent_name}/run", "POST"),
         ("app.modules.doc_assistant.router", "/ask", "POST"),
         ("app.modules.doc_assistant.router", "/document-agent/ask", "POST"),
     ],

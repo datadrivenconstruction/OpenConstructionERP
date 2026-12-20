@@ -80,7 +80,10 @@ async def settle_payable(
             ),
             actor_id=actor_id,
         )
-        invoice = await finance.pay_invoice(invoice_id, actor_id=actor_id, reason="Subcontract payment")
+        # A payment that settles the invoice marks it paid itself.
+        invoice = await finance.get_invoice(invoice_id)
+        if invoice.status != "paid":
+            invoice = await finance.pay_invoice(invoice_id, actor_id=actor_id, reason="Subcontract payment")
     return invoice
 
 

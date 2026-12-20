@@ -22,7 +22,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response, StreamingResponse
@@ -2240,7 +2240,7 @@ async def export_meeting_pdf(
     meeting_id: uuid.UUID,
     session: SessionDep = None,  # type: ignore[assignment]
     _user: CurrentUserId = None,  # type: ignore[assignment]
-    locale: str | None = Query(default=None, max_length=10, description="Document language; default the meeting's"),
+    locale: Annotated[str | None, Query(max_length=10, description="Document language; default the meeting's")] = None,
 ) -> StreamingResponse:
     """Export the meeting record as a PDF; the fixed labels print in ``locale``, else the meeting language."""
     from sqlalchemy import select
@@ -2274,7 +2274,9 @@ async def export_meeting_pdf(
         agenda_items=meeting.agenda_items,
         action_items=meeting.action_items,
     )
-    doc_locale = resolve_minutes_locale(locale, {"language": (meeting.metadata_ or {}).get("language")})
+    doc_locale = resolve_minutes_locale(
+        locale, {"language": (getattr(meeting, "metadata_", None) or {}).get("language")}
+    )
     pdf_bytes = await asyncio.to_thread(_render_meeting_pdf, snapshot, project_name, country, doc_locale)
 
     safe_title = meeting.title.replace(" ", "_")[:50]
@@ -2300,7 +2302,7 @@ async def export_minutes_pdf(
     session: SessionDep = None,  # type: ignore[assignment]
     _user: CurrentUserId = None,  # type: ignore[assignment]
     service: MeetingService = Depends(_get_service),
-    locale: str | None = Query(default=None, max_length=10, description="Document language; default the meeting's"),
+    locale: Annotated[str | None, Query(max_length=10, description="Document language; default the meeting's")] = None,
 ) -> StreamingResponse:
     """Export the confirmed meeting minutes as a structured PDF.
 
@@ -2337,7 +2339,7 @@ async def export_minutes_pdf(
         issued_at=minutes.issued_at,
     )
     # Minutes drafted before the meeting had a language still print in it.
-    meeting_language = content.get("language") or (meeting.metadata_ or {}).get("language")
+    meeting_language = content.get("language") or (getattr(meeting, "metadata_", None) or {}).get("language")
     doc_locale = resolve_minutes_locale(locale, {"language": meeting_language})
     pdf_bytes = await asyncio.to_thread(
         build_minutes_pdf, meeting_snapshot, minutes_snapshot, project_name, doc_locale, country
