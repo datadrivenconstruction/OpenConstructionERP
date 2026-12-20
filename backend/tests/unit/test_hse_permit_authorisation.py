@@ -1,4 +1,4 @@
-"""Permit-to-work authorisation rules: validity window, four eyes, re-approval, JSA scope."""
+"""Permit-to-work authorisation rules (window, four eyes, re-approval, JSA scope) and toolbox attendance."""
 
 from __future__ import annotations
 
@@ -97,3 +97,30 @@ async def test_permit_cannot_link_a_jsa_of_another_project() -> None:
     with pytest.raises(HTTPException) as exc:
         await svc.update_permit(permit.id, PermitUpdate(jsa_id=foreign.id))
     assert exc.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_toolbox_attendance_count_leaves_out_absentees() -> None:
+    from app.modules.hse_advanced.models import ToolboxTalk
+    from app.modules.hse_advanced.schemas import ToolboxAttendanceEntry
+
+    svc = _make_service()
+    talk = ToolboxTalk(
+        id=uuid.uuid4(),
+        project_id=PROJECT_ID,
+        topic_code="TBT-01",
+        topic_title="Working at height",
+        conducted_at=datetime.now(UTC),
+        attendance_count=0,
+    )
+    await svc.talk_repo.create(talk)
+
+    await svc.add_attendance(
+        talk.id,
+        [
+            ToolboxAttendanceEntry(attendee_name="Crew A", attendance_status="present"),
+            ToolboxAttendanceEntry(attendee_name="Crew B", attendance_status="late"),
+            ToolboxAttendanceEntry(attendee_name="Crew C", attendance_status="absent"),
+        ],
+    )
+    assert talk.attendance_count == 2
