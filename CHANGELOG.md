@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- BOQ sheet: a bill under Uniformat now shows Uniformat level names and a Code column header instead of the generic ones.
 - GAEB export: an OZ mask that breaks the GAEB DA XML 3.3 rules (more than 14 characters in all, an index longer than 1) is no longer written; the bill goes out in flat categories and the export report names the rule.
 - Classification: a curtain wall of aluminium or glass now maps to DIN 276 cost group 337 (element facades), the same as one without a material.
 - A failed GAEB export shows the reason the server gave instead of a fixed English message.
