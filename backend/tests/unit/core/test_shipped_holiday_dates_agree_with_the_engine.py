@@ -104,32 +104,16 @@ _DIVERGENCES: dict[str, Divergence] = {
     "AE": Divergence(
         side=UNADJUDICATED,
         why=(
-            "four separate causes in one country. (a) Eid al-Fitr 2026: Ramadan lasted 30 days, "
+            "separate causes in one country. (a) Eid al-Fitr 2026: Ramadan lasted 30 days, "
             "so 19 March was the last day of Ramadan and, under Cabinet Resolution 27 of 2024, an "
             "Eid holiday as well; the break ran 19 to 22 March. The seed holds all four days, the "
-            "engine only 20 to 22 March. (b) Eid al-Adha: the engine runs a four-day span 27-30 May "
-            "and no Arafat Day; the seed runs Arafat on the 26th and three Eid days. Both yield "
-            "four non-working days, shifted by one. _GCC_EID_SPANS documents Eid length as "
-            "annually announced policy. (c) Islamic New Year and (d) the Prophet's Birthday: the "
+            "engine only 20 to 22 March. (b) closed: Arafat Day and Eid al-Adha now run 26-29 May in both. (c) Islamic New Year and (d) the Prophet's Birthday: the "
             "seed is one day later than the tabular converter, which is the ordinary direction for "
             "a sighted calendar. (e) The engine has a Commemoration Day on 1 December that is not on "
             "the government's list of public holidays; the seed no longer carries one."
         ),
-        seed_only=frozenset({"2026-03-19", "2026-05-26", "2026-06-17", "2026-08-26"}),
-        engine_only=frozenset({"2026-05-30", "2026-06-16", "2026-08-25", "2026-12-01"}),
-    ),
-    "AT": Divergence(
-        side=SEED_IS_RIGHT,
-        why=(
-            "_HOLIDAY_FUNCS maps AT to _holidays_de under the comment that Austrian federal "
-            "holidays closely mirror Germany's. They do not mirror it closely enough: the engine "
-            "hands Austria two German holidays it does not observe, Good Friday and German Unity "
-            "Day on 3 October, and drops six that it does, including the Austrian National Day on "
-            "26 October. The seed is the better source for Austria and the engine is wrong here by "
-            "an approximation it declares in a comment."
-        ),
-        seed_only=frozenset({"2026-01-06", "2026-06-04", "2026-08-15", "2026-10-26", "2026-11-01", "2026-12-08"}),
-        engine_only=frozenset({"2026-04-03", "2026-10-03"}),
+        seed_only=frozenset({"2026-03-19", "2026-06-17", "2026-08-26"}),
+        engine_only=frozenset({"2026-06-16", "2026-08-25", "2026-12-01"}),
     ),
     "BH": Divergence(
         side=UNADJUDICATED,
@@ -190,17 +174,6 @@ _DIVERGENCES: dict[str, Divergence] = {
             "follow the two national days that fall on a Sunday in 2026 and are also per community."
         ),
         seed_only=frozenset({"2026-01-06", "2026-04-02"}),
-    ),
-    "GB": Divergence(
-        side=UNADJUDICATED,
-        why=(
-            "Boxing Day 2026 falls on a Saturday. The engine reports the 26th itself and the seed "
-            "reports the substitute Monday on the 28th. Deliberately not adjudicated here: a "
-            "sibling finding about UK weekend substitution was refuted by its own probe, so this "
-            "records the observation without reopening that question."
-        ),
-        seed_only=frozenset({"2026-12-28"}),
-        engine_only=frozenset({"2026-12-26"}),
     ),
     "IN": Divergence(
         side=SEED_IS_RIGHT,
@@ -399,7 +372,7 @@ def test_the_countries_that_agree_are_named() -> None:
     """
     agreeing = sorted(c for c in BOUND if c not in _DIVERGENCES)
     print(f"seed equals engine exactly for {len(agreeing)} of {len(BOUND)} bound countries: {agreeing}")
-    assert agreeing == ["BG", "DE", "EG", "FR", "HU", "IT", "NG", "PL", "PT", "SA", "TR", "US"], (
+    assert agreeing == ["AT", "BG", "DE", "EG", "FR", "GB", "HU", "IT", "NG", "PL", "PT", "SA", "TR", "US"], (
         f"the set of countries whose two sources agree exactly has changed, now {agreeing}. "
         f"A country that LEFT this list started disagreeing with the engine, and belongs in "
         f"_DIVERGENCES only with a reason. A country that JOINED it either had its divergence "
