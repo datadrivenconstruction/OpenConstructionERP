@@ -3221,7 +3221,9 @@
     "diary_already_exists": "Mayroon nang talaarawan ng proyektong {project_id} para sa {diary_date}.",
     "punch_reopen_reason_required": "Sabihin kung bakit muling binubuksan ang aytem na ito.",
     "bid_status_fixed_after_award": "Ang status ng tender package na ito ay {status}, kaya hindi na mababago ang status ng nanalong bid.",
-    "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad."
+    "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad.",
+    "duplicate_record": "Umiiral na ang record na ito. Palitan ang value na dapat ay natatangi, o i-edit ang kasalukuyang record.",
+    "validation_rules_not_loaded": "Hindi naka-load sa installation na ito ang mga validation rule na '{rule_set}'."
   },
   "product_specs": {
     "errors": {

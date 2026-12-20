@@ -3186,7 +3186,9 @@
     "diary_already_exists": "Le journal de chantier du projet {project_id} pour le {diary_date} existe déjà.",
     "punch_reopen_reason_required": "Indiquez pourquoi cet élément est rouvert.",
     "bid_status_fixed_after_award": "Ce lot d'appel d'offres est au statut {status} ; le statut de l'offre retenue ne peut plus être modifié.",
-    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée."
+    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée.",
+    "duplicate_record": "Cet enregistrement existe déjà. Modifiez la valeur qui doit être unique, ou modifiez l'enregistrement existant.",
+    "validation_rules_not_loaded": "Les règles de validation « {rule_set} » ne sont pas chargées sur cette installation."
   },
   "product_specs": {
     "errors": {

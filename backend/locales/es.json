@@ -3191,7 +3191,9 @@
     "diary_already_exists": "El diario de obra del proyecto {project_id} del {diary_date} ya existe.",
     "punch_reopen_reason_required": "Indique por qué se reabre este elemento.",
     "bid_status_fixed_after_award": "Este paquete de licitación está en estado {status}; el estado de la oferta ganadora ya no puede cambiarse.",
-    "bid_has_no_price": "Esta oferta no incluye ningún precio y no puede adjudicarse."
+    "bid_has_no_price": "Esta oferta no incluye ningún precio y no puede adjudicarse.",
+    "duplicate_record": "Este registro ya existe. Cambie el valor que debe ser único o edite el registro existente.",
+    "validation_rules_not_loaded": "Las reglas de validación '{rule_set}' no están cargadas en esta instalación."
   },
   "product_specs": {
     "errors": {

@@ -3213,7 +3213,9 @@
     "diary_already_exists": "Projektin {project_id} työmaapäiväkirja päivälle {diary_date} on jo olemassa.",
     "punch_reopen_reason_required": "Kerro, miksi tämä kohde avataan uudelleen.",
     "bid_status_fixed_after_award": "Tämän tarjouspyyntöpaketin tila on {status}, joten voittaneen tarjouksen tilaa ei voi enää muuttaa.",
-    "bid_has_no_price": "Tässä tarjouksessa ei ole hintaa, eikä sitä voi valita voittajaksi."
+    "bid_has_no_price": "Tässä tarjouksessa ei ole hintaa, eikä sitä voi valita voittajaksi.",
+    "duplicate_record": "Tietue on jo olemassa. Muuta arvoa, jonka on oltava yksilöllinen, tai muokkaa olemassa olevaa tietuetta.",
+    "validation_rules_not_loaded": "Validointisääntöjä '{rule_set}' ei ole ladattu tähän asennukseen."
   },
   "product_specs": {
     "errors": {

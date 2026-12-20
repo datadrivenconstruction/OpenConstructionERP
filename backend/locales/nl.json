@@ -3184,7 +3184,9 @@
     "diary_already_exists": "Het dagboek voor project {project_id} op {diary_date} bestaat al.",
     "punch_reopen_reason_required": "Geef aan waarom dit item opnieuw wordt geopend.",
     "bid_status_fixed_after_award": "Dit aanbestedingspakket heeft de status {status}; de status van het winnende bod kan niet meer worden gewijzigd.",
-    "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund."
+    "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund.",
+    "duplicate_record": "Dit record bestaat al. Wijzig de waarde die uniek moet zijn, of bewerk het bestaande record.",
+    "validation_rules_not_loaded": "De validatieregels '{rule_set}' zijn op deze installatie niet geladen."
   },
   "product_specs": {
     "errors": {

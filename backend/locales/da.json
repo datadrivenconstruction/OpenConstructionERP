@@ -3210,7 +3210,9 @@
     "diary_already_exists": "Dagbogen for projekt {project_id} den {diary_date} findes allerede.",
     "punch_reopen_reason_required": "Angiv hvorfor dette punkt genåbnes.",
     "bid_status_fixed_after_award": "Denne udbudspakke har status {status}, så status for det vindende tilbud kan ikke længere ændres.",
-    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles."
+    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles.",
+    "duplicate_record": "Posten findes allerede. Ret den værdi, der skal være entydig, eller rediger den eksisterende post.",
+    "validation_rules_not_loaded": "Valideringsreglerne '{rule_set}' er ikke indlæst i denne installation."
   },
   "product_specs": {
     "errors": {

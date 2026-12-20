@@ -3213,7 +3213,9 @@
     "diary_already_exists": "سجل الموقع اليومي للمشروع {project_id} بتاريخ {diary_date} موجود بالفعل.",
     "punch_reopen_reason_required": "اذكر سبب إعادة فتح هذا البند.",
     "bid_status_fixed_after_award": "حالة حزمة المناقصة هذه هي {status}، لذا لا يمكن بعد الآن تغيير حالة العرض الفائز.",
-    "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته."
+    "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته.",
+    "duplicate_record": "هذا السجل موجود بالفعل. غيّر القيمة التي يجب أن تكون فريدة، أو عدّل السجل الموجود.",
+    "validation_rules_not_loaded": "قواعد التحقق '{rule_set}' غير محمّلة في هذا التثبيت."
   },
   "product_specs": {
     "errors": {

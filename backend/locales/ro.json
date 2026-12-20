@@ -3210,7 +3210,9 @@
     "diary_already_exists": "Jurnalul de șantier al proiectului {project_id} din {diary_date} există deja.",
     "punch_reopen_reason_required": "Indicați de ce acest element este redeschis.",
     "bid_status_fixed_after_award": "Acest pachet de licitație are starea {status}, deci starea ofertei câștigătoare nu mai poate fi modificată.",
-    "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită."
+    "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită.",
+    "duplicate_record": "Această înregistrare există deja. Modificați valoarea care trebuie să fie unică sau editați înregistrarea existentă.",
+    "validation_rules_not_loaded": "Regulile de validare '{rule_set}' nu sunt încărcate în această instalare."
   },
   "product_specs": {
     "errors": {

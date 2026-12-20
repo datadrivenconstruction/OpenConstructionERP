@@ -3212,7 +3212,9 @@
     "diary_already_exists": "יומן העבודה של פרויקט {project_id} לתאריך {diary_date} כבר קיים.",
     "punch_reopen_reason_required": "ציינו מדוע פריט זה נפתח מחדש.",
     "bid_status_fixed_after_award": "חבילת המכרז הזו במצב {status}, ולכן לא ניתן עוד לשנות את מצב ההצעה הזוכה.",
-    "bid_has_no_price": "הצעה זו אינה כוללת מחיר ולא ניתן לזכות בה."
+    "bid_has_no_price": "הצעה זו אינה כוללת מחיר ולא ניתן לזכות בה.",
+    "duplicate_record": "הרשומה כבר קיימת. שנו את הערך שחייב להיות ייחודי, או ערכו את הרשומה הקיימת.",
+    "validation_rules_not_loaded": "כללי האימות '{rule_set}' אינם טעונים בהתקנה זו."
   },
   "product_specs": {
     "errors": {
