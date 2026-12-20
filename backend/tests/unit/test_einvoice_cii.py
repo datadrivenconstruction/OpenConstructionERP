@@ -226,3 +226,12 @@ def test_buyer_tax_registration_is_only_ever_its_vat_id_under_scheme_va():
     party = _find(ET.fromstring(xml), ".//ram:BuyerTradeParty")
     ids = party.findall("ram:SpecifiedTaxRegistration/ram:ID", NS)
     assert [(el.text, el.attrib["schemeID"]) for el in ids] == [("DE987654321", "VA")]
+
+
+@pytest.mark.parametrize(("profile", "label"), [("zugferd", "ZUGFeRD 2.4"), ("facturx", "Factur-X 1.08")])
+def test_hybrid_profiles_are_labelled_zugferd_2_4_and_facturx_1_08(profile: str, label: str):
+    # ZUGFeRD 2.4 / Factur-X 1.08 (in force since 2026-01-15) is the target;
+    # the label must not promise the older 2.1 / 1.0.
+    from app.modules.einvoice.profiles import get_profile
+
+    assert get_profile(profile).label == label

@@ -5,7 +5,7 @@ this writes to the official XRechnung 3.0.x scenarios. The scenarios are the
 construction cases a German contractor issues: retention, advance, partial,
 final with deductions, reverse charge (§13b UStG), credit note.
 
-Usage: python scripts/einvoice_kosit_samples.py <out_dir>
+Usage: python scripts/einvoice_kosit_samples.py <xml_dir> [<pdf_dir>]
 """
 
 from __future__ import annotations
@@ -18,7 +18,8 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.modules.einvoice import render_einvoice  # noqa: E402
+from app.modules.einvoice import build_einvoice, render_einvoice  # noqa: E402
+from app.modules.einvoice.pdf_embed import build_facturx_pdf  # noqa: E402
 
 SELLER = {
     "name": "Bau GmbH",
@@ -114,20 +115,50 @@ def scenarios() -> dict[str, tuple[dict[str, Any], list[dict[str, Any]]]]:
     }
 
 
+# profile -> file suffix. ZUGFeRD, Factur-X and EN 16931 carry the plain EN 16931 guideline,
+# so the KoSIT "EN16931 (CII)" scenario judges it. Peppol BIS has no KoSIT
+# scenario (it needs the OpenPeppol rules), so it is not in this set.
+XML_PROFILES = {
+    "xrechnung": "cii",
+    "xrechnung_ubl": "ubl",
+    "zugferd": "zugferd",
+    "facturx": "facturx",
+    "en16931": "en16931",
+}
+PDF_PROFILES = ("zugferd", "xrechnung")
+
+
 def write_samples(out: Path) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     for name, (invoice, lines) in scenarios().items():
-        for profile in ("xrechnung", "xrechnung_ubl"):
+        for profile, suffix in XML_PROFILES.items():
             _, _, xml = render_einvoice(
                 invoice=copy.deepcopy(invoice), line_items=copy.deepcopy(lines), profile=profile
             )
-            path = out / f"{name}-{'cii' if profile == 'xrechnung' else 'ubl'}.xml"
+            path = out / f"{name}-{suffix}.xml"
             path.write_bytes(xml)
             written.append(path)
     return written
 
 
+def write_hybrid_pdfs(out: Path) -> list[Path]:
+    """Factur-X / ZUGFeRD hybrids; CI extracts and XSD-checks the embedded XML."""
+    out.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for name, (invoice, lines) in scenarios().items():
+        for profile in PDF_PROFILES:
+            ei = build_einvoice(invoice=copy.deepcopy(invoice), line_items=copy.deepcopy(lines), profile=profile)
+            path = out / f"{name}-{profile}.pdf"
+            path.write_bytes(build_facturx_pdf(ei))
+            written.append(path)
+    return written
+
+
 if __name__ == "__main__":
-    for p in write_samples(Path(sys.argv[1] if len(sys.argv) > 1 else "kosit-samples")):
+    target = Path(sys.argv[1] if len(sys.argv) > 1 else "kosit-samples")
+    for p in write_samples(target):
         print(p)
+    if len(sys.argv) > 2:
+        for p in write_hybrid_pdfs(Path(sys.argv[2])):
+            print(p)

@@ -15,7 +15,7 @@ English | [Deutsch](#deutsch) | [Русский](#русский)
 ### Issue an invoice
 
 1. Open **Finance > Invoices**, pick a receivable invoice and click the e-invoice action on its row.
-2. Choose the format. **XRechnung 3.0** (CII) is the default. Other choices: XRechnung (UBL), ZUGFeRD 2.1 and Factur-X (XML, or a hybrid PDF with the XML inside), plain EN 16931 and Peppol.
+2. Choose the format. **XRechnung 3.0** (CII) is the default. Other choices: XRechnung (UBL), ZUGFeRD 2.4 and Factur-X (XML, or a hybrid PDF with the XML inside), plain EN 16931 and Peppol.
 3. The check runs at once and lists what is missing before you issue. Red items block the export, yellow ones are advice.
 4. Click **Download XML** (or **Download PDF** for the hybrid). Send the XML to your customer by email, upload it to the customer's portal (public bodies use ZRE or OZG-RE with a Leitweg-ID) or send it over Peppol.
 
@@ -56,7 +56,7 @@ Supplier invoices are captured in **Finance > Invoice inbox**. Upload an XRechnu
 ### Rechnung ausstellen
 
 1. Öffnen Sie **Finanzen > Rechnungen**, wählen Sie eine Ausgangsrechnung und klicken Sie in der Zeile auf die E-Rechnungs-Aktion.
-2. Wählen Sie das Format. **XRechnung 3.0** (CII) ist voreingestellt. Weitere: XRechnung (UBL), ZUGFeRD 2.1 und Factur-X (XML oder Hybrid-PDF mit eingebettetem XML), reines EN 16931 und Peppol.
+2. Wählen Sie das Format. **XRechnung 3.0** (CII) ist voreingestellt. Weitere: XRechnung (UBL), ZUGFeRD 2.4 und Factur-X (XML oder Hybrid-PDF mit eingebettetem XML), reines EN 16931 und Peppol.
 3. Die Prüfung läuft sofort und zeigt vor dem Ausstellen, was fehlt. Rote Punkte sperren den Export, gelbe sind Hinweise.
 4. Klicken Sie auf **XML herunterladen** (oder **PDF herunterladen** für das Hybrid-PDF). Senden Sie das XML per E-Mail, laden Sie es im Portal des Kunden hoch (öffentliche Auftraggeber: ZRE oder OZG-RE mit Leitweg-ID) oder übertragen Sie es über Peppol.
 
@@ -97,7 +97,7 @@ Eingangsrechnungen erfassen Sie unter **Finanzen > Rechnungseingang**. Laden Sie
 ### Как выставить счёт
 
 1. Откройте **Финансы > Счета**, выберите исходящий счёт и нажмите действие электронного счёта в его строке.
-2. Выберите формат. По умолчанию **XRechnung 3.0** (CII). Также: XRechnung (UBL), ZUGFeRD 2.1 и Factur-X (XML или гибридный PDF со встроенным XML), чистый EN 16931 и Peppol.
+2. Выберите формат. По умолчанию **XRechnung 3.0** (CII). Также: XRechnung (UBL), ZUGFeRD 2.4 и Factur-X (XML или гибридный PDF со встроенным XML), чистый EN 16931 и Peppol.
 3. Проверка запускается сразу и до выставления показывает, чего не хватает. Красные пункты блокируют экспорт, жёлтые это рекомендации.
 4. Нажмите **Скачать XML** (или **Скачать PDF** для гибридного PDF). Отправьте XML клиенту по почте, загрузите в его портал (госзаказчики: ZRE или OZG-RE с Leitweg-ID) или передайте через Peppol.
 

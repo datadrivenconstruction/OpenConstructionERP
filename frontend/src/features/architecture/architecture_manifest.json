@@ -1268,7 +1268,6 @@
         "postings.py",
         "providers/__init__.py",
         "providers/base.py",
-        "providers/intacct.py",
         "providers/qbo.py",
         "providers/xero.py",
         "repository.py",
@@ -1737,11 +1736,6 @@
           "handler": "export",
           "response_model": "None",
           "request_schema": "date | None"
-        },
-        {
-          "method": "GET",
-          "path": "/connections/{connection_id}/reconciliation",
-          "handler": "reconciliation"
         },
         {
           "method": "GET",
@@ -2393,13 +2387,11 @@
         }
       ],
       "import_dependencies": [
-        "changeorders",
         "contacts",
         "finance",
         "guarantees",
         "notifications",
         "payroll",
-        "procurement",
         "projects"
       ]
     },
@@ -5643,34 +5635,6 @@
           ]
         },
         {
-          "class_name": "SkippedProposalOut",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "One proposal that was not applied: ``code`` is ``no_currency``, ``currency_mismatch`` or ``add_failed``.",
-          "fields": [
-            {
-              "name": "code",
-              "type": "str"
-            },
-            {
-              "name": "description",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "currency",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "project_currency",
-              "type": "str | None",
-              "default": "None"
-            }
-          ]
-        },
-        {
           "class_name": "ApplyProposalsResponse",
           "bases": [
             "BaseModel"
@@ -5707,10 +5671,6 @@
             {
               "name": "skipped_reasons",
               "type": "list[str]"
-            },
-            {
-              "name": "skipped_items",
-              "type": "list[SkippedProposalOut]"
             }
           ]
         }
@@ -8423,8 +8383,7 @@
         "router.py",
         "schemas.py",
         "seed.py",
-        "service.py",
-        "validators.py"
+        "service.py"
       ],
       "manifest": {
         "name": "oe_allowances",
@@ -8739,10 +8698,6 @@
             {
               "name": "updated_at",
               "type": "datetime"
-            },
-            {
-              "name": "validation_warnings",
-              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -8800,10 +8755,6 @@
             {
               "name": "created_at",
               "type": "datetime"
-            },
-            {
-              "name": "validation_warnings",
-              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -14136,23 +14087,28 @@
             },
             {
               "name": "topic_type",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "topic_status",
-              "type": "str"
+              "type": "str",
+              "default": "'Open'"
             },
             {
               "name": "priority",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "stage",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "assigned_to",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "labels",
@@ -14164,7 +14120,8 @@
             },
             {
               "name": "bim_model_id",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "due_date",
@@ -14196,23 +14153,28 @@
             },
             {
               "name": "topic_type",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "topic_status",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "priority",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "stage",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "assigned_to",
-              "type": "str | None"
+              "type": "str | None",
+              "default": "None"
             },
             {
               "name": "labels",
@@ -53358,7 +53320,6 @@
         "doc_templates",
         "finance",
         "ncr",
-        "procurement",
         "projects",
         "rfi",
         "teams",
@@ -85882,36 +85843,36 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Full Earned Value Management calculation result.\n\nAll standard EVM metrics computed from budget lines and schedule progress.\nAmounts are Decimals rounded to the project currency (strings in JSON);\nthe indices stay floats.",
+          "docstring": "Full Earned Value Management calculation result.\n\nAll standard EVM metrics computed from budget lines and schedule progress.",
           "fields": [
             {
               "name": "bac",
-              "type": "Decimal",
+              "type": "float",
               "description": "Budget At Completion - total planned budget"
             },
             {
               "name": "pv",
-              "type": "Decimal",
+              "type": "float",
               "description": "Planned Value - budget x time_elapsed%"
             },
             {
               "name": "ev",
-              "type": "Decimal",
+              "type": "float",
               "description": "Earned Value - budget x schedule_progress%"
             },
             {
               "name": "ac",
-              "type": "Decimal | None",
-              "description": "Actual Cost - sum of the actual costs on the budget lines. ``null`` when the project has no budget lines, so no actual is recorded where EVM reads it (unavailable, not zero)."
+              "type": "float",
+              "description": "Actual Cost - sum of actual costs"
             },
             {
               "name": "sv",
-              "type": "Decimal",
+              "type": "float",
               "description": "Schedule Variance - EV - PV"
             },
             {
               "name": "cv",
-              "type": "Decimal",
+              "type": "float",
               "description": "Cost Variance - EV - AC"
             },
             {
@@ -85926,17 +85887,17 @@
             },
             {
               "name": "eac",
-              "type": "Decimal",
+              "type": "float",
               "description": "Estimate At Completion - BAC / CPI"
             },
             {
               "name": "etc",
-              "type": "Decimal",
+              "type": "float",
               "description": "Estimate To Complete - EAC - AC"
             },
             {
               "name": "vac",
-              "type": "Decimal",
+              "type": "float",
               "description": "Variance At Completion - BAC - EAC"
             },
             {
@@ -100582,10 +100543,6 @@
             {
               "name": "pct",
               "type": "int"
-            },
-            {
-              "name": "fx_missing",
-              "type": "list[str]"
             }
           ]
         },
@@ -126052,7 +126009,7 @@
         "name": "oe_einvoice",
         "version": "1.0.0",
         "display_name": "E-invoice",
-        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.1, Factur-X 1.0, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
+        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.4, Factur-X 1.08, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
         "author": "OpenConstructionERP Core Team",
         "category": "core",
         "depends": [],
@@ -131809,7 +131766,7 @@
           "path": "/rentals/{rental_id}/return",
           "handler": "return_rental",
           "response_model": "EquipmentRentalResponse",
-          "request_schema": "date | None"
+          "request_schema": "None"
         },
         {
           "method": "PATCH",
@@ -140431,7 +140388,7 @@
           "path": "/capture/photo/",
           "handler": "capture_photo",
           "response_model": "FieldCaptureResponse",
-          "request_schema": "Response"
+          "request_schema": "UploadFile"
         },
         {
           "method": "POST",
@@ -171555,7 +171512,7 @@
           "path": "/jsa/",
           "handler": "list_jsa",
           "response_model": "list[JSAResponse]",
-          "request_schema": "None"
+          "request_schema": "HSEAdvancedService"
         },
         {
           "method": "POST",
@@ -171617,7 +171574,7 @@
           "path": "/permits/",
           "handler": "list_permits",
           "response_model": "list[PermitResponse]",
-          "request_schema": "None"
+          "request_schema": "HSEAdvancedService"
         },
         {
           "method": "POST",
@@ -171686,7 +171643,7 @@
           "path": "/toolbox-talks/",
           "handler": "list_toolbox_talks",
           "response_model": "list[ToolboxTalkResponse]",
-          "request_schema": "None"
+          "request_schema": "HSEAdvancedService"
         },
         {
           "method": "POST",
@@ -171795,7 +171752,7 @@
           "path": "/audits/",
           "handler": "list_audits",
           "response_model": "list[AuditResponse]",
-          "request_schema": "None"
+          "request_schema": "HSEAdvancedService"
         },
         {
           "method": "POST",
@@ -171856,7 +171813,7 @@
           "path": "/capas/",
           "handler": "list_capas",
           "response_model": "list[CAPAResponse]",
-          "request_schema": "None"
+          "request_schema": "HSEAdvancedService"
         },
         {
           "method": "POST",
@@ -171952,21 +171909,21 @@
           "path": "/kpi/project/{project_id}",
           "handler": "project_kpi",
           "response_model": "KPIResponse",
-          "request_schema": "None"
+          "request_schema": "Decimal | None"
         },
         {
           "method": "GET",
           "path": "/dashboard/project/{project_id}",
           "handler": "project_dashboard",
           "response_model": "HSEDashboardResponse",
-          "request_schema": "None"
+          "request_schema": "HSEAdvancedService"
         },
         {
           "method": "GET",
           "path": "/permits/dashboard/{project_id}",
           "handler": "permit_dashboard",
           "response_model": "PermitDashboardResponse",
-          "request_schema": "None"
+          "request_schema": "HSEAdvancedService"
         },
         {
           "method": "GET",
@@ -231402,8 +231359,7 @@
         "router.py",
         "schemas.py",
         "seed.py",
-        "service.py",
-        "validators.py"
+        "service.py"
       ],
       "manifest": {
         "name": "oe_preliminaries",
@@ -231665,10 +231621,6 @@
             {
               "name": "updated_at",
               "type": "datetime"
-            },
-            {
-              "name": "validation_warnings",
-              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -231823,8 +231775,7 @@
         "schemas.py",
         "seed.py",
         "service.py",
-        "statssa_p0151.py",
-        "validators.py"
+        "statssa_p0151.py"
       ],
       "manifest": {
         "name": "oe_price_index",
@@ -232305,10 +232256,6 @@
             {
               "name": "updated_at",
               "type": "datetime"
-            },
-            {
-              "name": "validation_warnings",
-              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -239588,8 +239535,7 @@
           "oe_boq",
           "oe_supplier_catalogs",
           "oe_allowances",
-          "oe_estimate_basis",
-          "oe_submittals"
+          "oe_estimate_basis"
         ],
         "auto_install": true,
         "enabled": true
@@ -276962,7 +276908,6 @@
       "module_category": "core",
       "files": [
         "__init__.py",
-        "boq_source.py",
         "data_paths.py",
         "errors.py",
         "manifest.py",
@@ -277421,12 +277366,6 @@
         },
         {
           "method": "POST",
-          "path": "/projects/{project_id}/sources/parse-boq",
-          "handler": "parse_boq_source",
-          "request_schema": "BoqSource"
-        },
-        {
-          "method": "POST",
           "path": "/projects/{project_id}/sources/check",
           "handler": "check_source",
           "request_schema": "SourceCheck"
@@ -277606,19 +277545,6 @@
               "name": "dry_run",
               "type": "bool",
               "default": "False"
-            }
-          ]
-        },
-        {
-          "class_name": "BoqSource",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "boq_id",
-              "type": "uuid.UUID"
             }
           ]
         },
@@ -277840,7 +277766,6 @@
         }
       ],
       "import_dependencies": [
-        "boq",
         "engineering_brief",
         "requirements"
       ]
@@ -280124,7 +280049,6 @@
         "data_paths.py",
         "events.py",
         "intl.py",
-        "labour_budget.py",
         "levelling.py",
         "levelling_router.py",
         "levelling_schemas.py",
@@ -280985,13 +280909,6 @@
           "path": "/assignments/by-activity/{activity_id}",
           "handler": "list_assignments_for_activity",
           "response_model": "list[AssignmentResponse]",
-          "request_schema": "None"
-        },
-        {
-          "method": "GET",
-          "path": "/assignments/by-project/",
-          "handler": "list_assignments_for_project",
-          "response_model": "AssignmentListResponse",
           "request_schema": "None"
         },
         {
@@ -282201,33 +282118,6 @@
             {
               "name": "updated_at",
               "type": "datetime"
-            }
-          ]
-        },
-        {
-          "class_name": "AssignmentListResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A page of one project's assignments, and how many there are in all.",
-          "fields": [
-            {
-              "name": "items",
-              "type": "list[AssignmentResponse]"
-            },
-            {
-              "name": "total",
-              "type": "int"
-            },
-            {
-              "name": "offset",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "limit",
-              "type": "int",
-              "default": "500"
             }
           ]
         },
@@ -291648,12 +291538,12 @@
             {
               "name": "rolling_12_month_ltifr",
               "type": "float | None",
-              "description": "LTIFR over the trailing 12 months (52 weeks): lost-time incidents x 1e6 / hours"
+              "description": "Mean LTIFR across the trailing window of periods with a usable rate"
             },
             {
               "name": "rolling_12_month_trir",
               "type": "float | None",
-              "description": "TRIR over the trailing 12 months (52 weeks): recordables x 2e5 / hours"
+              "description": "Mean TRIR across the trailing window of periods with a usable rate"
             },
             {
               "name": "current_period_ltifr",
@@ -327286,13 +327176,6 @@
           "request_schema": "None"
         },
         {
-          "method": "GET",
-          "path": "/payment-applications/{payment_id}/lien-waiver-request",
-          "handler": "lien_waiver_request",
-          "response_model": "LienWaiverRequestResponse",
-          "request_schema": "None"
-        },
-        {
           "method": "POST",
           "path": "/payment-applications/{payment_id}/reject",
           "handler": "reject_payment_application",
@@ -329961,60 +329844,6 @@
           ]
         },
         {
-          "class_name": "LienWaiverRequestResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A waiver prepared for a pay application: the form the project's state prescribes, fields filled.",
-          "fields": [
-            {
-              "name": "waiver_type",
-              "type": "str"
-            },
-            {
-              "name": "conditional",
-              "type": "bool"
-            },
-            {
-              "name": "final",
-              "type": "bool"
-            },
-            {
-              "name": "state",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "mandate",
-              "type": "str",
-              "default": "'none'"
-            },
-            {
-              "name": "statute_reference",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "form_section",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "wording",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "fields",
-              "type": "dict[str, str | None]"
-            },
-            {
-              "name": "warnings",
-              "type": "list[str]"
-            }
-          ]
-        },
-        {
           "class_name": "LienWaiverResponse",
           "bases": [
             "BaseModel"
@@ -331735,7 +331564,6 @@
         "projects",
         "tax_withholding",
         "tendering",
-        "us_pack",
         "variations"
       ]
     },
@@ -335097,8 +334925,7 @@
             },
             {
               "name": "currency",
-              "type": "CurrencyOpt",
-              "default": "None"
+              "type": "str"
             },
             {
               "name": "payment_terms_days",
@@ -335159,8 +334986,7 @@
             },
             {
               "name": "currency",
-              "type": "CurrencyOpt",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "payment_terms_days",
@@ -335714,8 +335540,7 @@
             },
             {
               "name": "currency",
-              "type": "CurrencyOpt",
-              "default": "None"
+              "type": "str"
             },
             {
               "name": "entries",
@@ -336439,8 +336264,7 @@
             },
             {
               "name": "currency",
-              "type": "CurrencyOpt",
-              "default": "None"
+              "type": "str"
             },
             {
               "name": "approval_chain",
@@ -336636,8 +336460,7 @@
             },
             {
               "name": "currency",
-              "type": "CurrencyOpt",
-              "default": "None"
+              "type": "str"
             },
             {
               "name": "tax",
@@ -337010,8 +336833,7 @@
             },
             {
               "name": "currency",
-              "type": "CurrencyOpt",
-              "default": "None"
+              "type": "str"
             },
             {
               "name": "subtotal",
@@ -340942,11 +340764,6 @@
               "name": "point_count",
               "type": "int",
               "default": "0"
-            },
-            {
-              "name": "default_epsg",
-              "type": "int | None",
-              "default": "None"
             }
           ]
         },
@@ -357012,7 +356829,6 @@
       ],
       "import_dependencies": [
         "cde",
-        "documents",
         "project_governance",
         "projects"
       ]
@@ -357165,7 +356981,6 @@
         "billing_forms.py",
         "config.py",
         "data_paths.py",
-        "lien_waivers.py",
         "manifest.py",
         "router.py"
       ],
@@ -357186,11 +357001,6 @@
           "method": "GET",
           "path": "/config/",
           "handler": "get_config"
-        },
-        {
-          "method": "GET",
-          "path": "/lien-waiver-states/",
-          "handler": "lien_waiver_states"
         }
       ],
       "schemas": [],
@@ -357198,60 +357008,6 @@
         "assemblies",
         "contracts"
       ]
-    },
-    {
-      "module_id": "us_pr_pack",
-      "module_label": "Regional Pack - Puerto Rico",
-      "module_category": "regional",
-      "files": [
-        "__init__.py",
-        "config.py",
-        "data_paths.py",
-        "manifest.py",
-        "municipal.py",
-        "rates.py",
-        "router.py"
-      ],
-      "manifest": {
-        "name": "oe_us_pr_pack",
-        "version": "1.0.0",
-        "display_name": "Regional Pack - Puerto Rico",
-        "description": "Puerto Rico rules on top of the US pack: construction excise (arbitrios de construccion), municipal licence tax (patentes) and the sales and use tax (IVU) kept separate, with municipality rules, effective dates, exemptions and source ordinances; dated local labour, material, equipment, freight and subcontractor rates; and EPSG:32161 as the survey default.",
-        "author": "OpenConstructionERP Core Team",
-        "category": "regional",
-        "depends": [
-          "oe_us_pack"
-        ],
-        "auto_install": false,
-        "enabled": true
-      },
-      "models": [],
-      "routes": [
-        {
-          "method": "GET",
-          "path": "/config/",
-          "handler": "get_config"
-        },
-        {
-          "method": "GET",
-          "path": "/municipalities/",
-          "handler": "list_municipalities"
-        },
-        {
-          "method": "POST",
-          "path": "/municipal-charges/",
-          "handler": "municipal_charges",
-          "request_schema": "ChargeRequest"
-        },
-        {
-          "method": "POST",
-          "path": "/rates/validate/",
-          "handler": "validate_rates",
-          "request_schema": "RateRows"
-        }
-      ],
-      "schemas": [],
-      "import_dependencies": []
     },
     {
       "module_id": "us_tx_pack",
@@ -357307,7 +357063,6 @@
         "avatar.py",
         "data_paths.py",
         "manifest.py",
-        "mfa.py",
         "models.py",
         "oidc.py",
         "permissions.py",
@@ -357615,64 +357370,6 @@
             }
           ],
           "relationships": []
-        },
-        {
-          "class_name": "UserMfa",
-          "tablename": "oe_users_mfa",
-          "docstring": "Second factor of one user: TOTP secret, recovery codes and the lockout counter.\n\nKept off ``oe_users_user`` so no user serialiser can ever carry a secret by accident.",
-          "columns": [
-            {
-              "name": "user_id",
-              "annotation": "Mapped[uuid.UUID]",
-              "sql_type": "GUID",
-              "nullable": false,
-              "is_fk": true,
-              "fk_target": "oe_users_user.id"
-            },
-            {
-              "name": "totp_secret",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "Text",
-              "nullable": true
-            },
-            {
-              "name": "totp_pending_secret",
-              "annotation": "Mapped[str | None]",
-              "sql_type": "Text",
-              "nullable": true
-            },
-            {
-              "name": "totp_enabled",
-              "annotation": "Mapped[bool]",
-              "sql_type": "Boolean",
-              "nullable": false
-            },
-            {
-              "name": "totp_last_step",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "recovery_code_hashes",
-              "annotation": "Mapped[list]",
-              "sql_type": "JSON",
-              "nullable": false
-            },
-            {
-              "name": "failed_attempts",
-              "annotation": "Mapped[int]",
-              "sql_type": "Integer",
-              "nullable": false
-            },
-            {
-              "name": "locked_until",
-              "annotation": "Mapped[datetime | None]",
-              "sql_type": "DateTime",
-              "nullable": true
-            }
-          ],
-          "relationships": []
         }
       ],
       "routes": [
@@ -357707,7 +357404,7 @@
           "method": "POST",
           "path": "/auth/login/",
           "handler": "login",
-          "response_model": "TokenResponse | MfaChallengeResponse",
+          "response_model": "TokenResponse",
           "request_schema": "LoginRequest"
         },
         {
@@ -357716,79 +357413,6 @@
           "handler": "refresh",
           "response_model": "TokenResponse",
           "request_schema": "RefreshRequest"
-        },
-        {
-          "method": "POST",
-          "path": "/auth/mfa/verify/",
-          "handler": "mfa_verify",
-          "response_model": "TokenResponse",
-          "request_schema": "MfaVerifyRequest"
-        },
-        {
-          "method": "POST",
-          "path": "/auth/mfa/enrol/start/",
-          "handler": "mfa_enrol_start",
-          "response_model": "MfaSetupResponse",
-          "request_schema": "MfaEnrolStartRequest"
-        },
-        {
-          "method": "POST",
-          "path": "/auth/mfa/enrol/complete/",
-          "handler": "mfa_enrol_complete",
-          "response_model": "MfaEnrolCompleteResponse",
-          "request_schema": "MfaVerifyRequest"
-        },
-        {
-          "method": "GET",
-          "path": "/auth/mfa-policy/",
-          "handler": "get_mfa_policy",
-          "response_model": "MfaPolicy",
-          "request_schema": "SettingsDep"
-        },
-        {
-          "method": "PUT",
-          "path": "/auth/mfa-policy/",
-          "handler": "put_mfa_policy",
-          "response_model": "MfaPolicy",
-          "request_schema": "MfaPolicy"
-        },
-        {
-          "method": "GET",
-          "path": "/me/mfa/",
-          "handler": "my_mfa_status",
-          "response_model": "MfaStatusResponse",
-          "request_schema": "SettingsDep"
-        },
-        {
-          "method": "POST",
-          "path": "/me/mfa/totp/setup/",
-          "handler": "my_mfa_setup",
-          "response_model": "MfaSetupResponse"
-        },
-        {
-          "method": "POST",
-          "path": "/me/mfa/totp/enable/",
-          "handler": "my_mfa_enable",
-          "response_model": "MfaRecoveryCodesResponse",
-          "request_schema": "MfaCodeRequest"
-        },
-        {
-          "method": "POST",
-          "path": "/me/mfa/totp/disable/",
-          "handler": "my_mfa_disable",
-          "request_schema": "MfaDisableRequest"
-        },
-        {
-          "method": "POST",
-          "path": "/me/mfa/recovery-codes/",
-          "handler": "my_mfa_recovery_codes",
-          "response_model": "MfaRecoveryCodesResponse",
-          "request_schema": "MfaCodeRequest"
-        },
-        {
-          "method": "POST",
-          "path": "/{target_user_id}/mfa/reset/",
-          "handler": "admin_mfa_reset"
         },
         {
           "method": "GET",
@@ -358973,178 +358597,6 @@
               "name": "interface_mode",
               "type": "str | None",
               "default": "None"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaChallengeResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Password accepted; a second factor (or its enrolment) is required before tokens are issued.",
-          "fields": [
-            {
-              "name": "mfa_required",
-              "type": "bool",
-              "default": "True"
-            },
-            {
-              "name": "mfa_token",
-              "type": "str"
-            },
-            {
-              "name": "step",
-              "type": "Literal['verify', 'enrol']"
-            },
-            {
-              "name": "methods",
-              "type": "list[str]"
-            },
-            {
-              "name": "expires_in",
-              "type": "int"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaVerifyRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "mfa_token",
-              "type": "str"
-            },
-            {
-              "name": "code",
-              "type": "str"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaEnrolStartRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "mfa_token",
-              "type": "str"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaCodeRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "code",
-              "type": "str"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaDisableRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "password",
-              "type": "str"
-            },
-            {
-              "name": "code",
-              "type": "str"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaSetupResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "secret",
-              "type": "str"
-            },
-            {
-              "name": "otpauth_uri",
-              "type": "str"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaRecoveryCodesResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "recovery_codes",
-              "type": "list[str]"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaEnrolCompleteResponse",
-          "bases": [
-            "TokenResponse"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "recovery_codes",
-              "type": "list[str]"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaStatusResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "totp_enabled",
-              "type": "bool"
-            },
-            {
-              "name": "recovery_codes_left",
-              "type": "int"
-            },
-            {
-              "name": "required",
-              "type": "bool"
-            },
-            {
-              "name": "locked",
-              "type": "bool",
-              "default": "False"
-            }
-          ]
-        },
-        {
-          "class_name": "MfaPolicy",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "required_roles",
-              "type": "list[Literal['admin', 'manager', 'editor', 'viewer']]"
             }
           ]
         }
@@ -368062,10 +367514,10 @@
     },
     {
       "name": "ai-agents",
-      "ts_files": 30,
+      "ts_files": 29,
       "css_files": 0,
-      "test_files": 8,
-      "total_files": 30
+      "test_files": 7,
+      "total_files": 29
     },
     {
       "name": "ai-estimator",
@@ -368118,10 +367570,10 @@
     },
     {
       "name": "auth",
-      "ts_files": 27,
+      "ts_files": 26,
       "css_files": 0,
       "test_files": 9,
-      "total_files": 27
+      "total_files": 26
     },
     {
       "name": "authority-submission",
@@ -368132,10 +367584,10 @@
     },
     {
       "name": "bcf",
-      "ts_files": 15,
+      "ts_files": 14,
       "css_files": 0,
-      "test_files": 3,
-      "total_files": 15
+      "test_files": 2,
+      "total_files": 14
     },
     {
       "name": "benchmarks",
@@ -368202,10 +367654,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 365,
+      "ts_files": 362,
       "css_files": 0,
-      "test_files": 178,
-      "total_files": 365
+      "test_files": 176,
+      "total_files": 362
     },
     {
       "name": "buyer-portal",
@@ -368300,10 +367752,10 @@
     },
     {
       "name": "clash",
-      "ts_files": 28,
+      "ts_files": 27,
       "css_files": 0,
-      "test_files": 11,
-      "total_files": 28
+      "test_files": 10,
+      "total_files": 27
     },
     {
       "name": "closeout",
@@ -368391,10 +367843,10 @@
     },
     {
       "name": "correspondence",
-      "ts_files": 8,
+      "ts_files": 7,
       "css_files": 0,
-      "test_files": 3,
-      "total_files": 8
+      "test_files": 2,
+      "total_files": 7
     },
     {
       "name": "cost-benchmarks",
@@ -368440,10 +367892,10 @@
     },
     {
       "name": "costmodel",
-      "ts_files": 37,
+      "ts_files": 36,
       "css_files": 0,
-      "test_files": 12,
-      "total_files": 37
+      "test_files": 11,
+      "total_files": 36
     },
     {
       "name": "costs",
@@ -368482,17 +367934,17 @@
     },
     {
       "name": "daily-diary",
-      "ts_files": 7,
+      "ts_files": 6,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "test_files": 1,
+      "total_files": 6
     },
     {
       "name": "dashboard",
-      "ts_files": 54,
+      "ts_files": 53,
       "css_files": 0,
-      "test_files": 16,
-      "total_files": 54
+      "test_files": 15,
+      "total_files": 53
     },
     {
       "name": "dashboards",
@@ -368657,10 +368109,10 @@
     },
     {
       "name": "erp-chat",
-      "ts_files": 112,
+      "ts_files": 110,
       "css_files": 2,
-      "test_files": 29,
-      "total_files": 114
+      "test_files": 28,
+      "total_files": 112
     },
     {
       "name": "esg",
@@ -368804,10 +368256,10 @@
     },
     {
       "name": "finance",
-      "ts_files": 66,
+      "ts_files": 65,
       "css_files": 0,
-      "test_files": 29,
-      "total_files": 66
+      "test_files": 28,
+      "total_files": 65
     },
     {
       "name": "forms",
@@ -368874,10 +368326,10 @@
     },
     {
       "name": "guarantees",
-      "ts_files": 17,
+      "ts_files": 12,
       "css_files": 0,
-      "test_files": 5,
-      "total_files": 17
+      "test_files": 1,
+      "total_files": 12
     },
     {
       "name": "haul-tickets",
@@ -368895,10 +368347,10 @@
     },
     {
       "name": "hse-advanced",
-      "ts_files": 7,
+      "ts_files": 6,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "test_files": 1,
+      "total_files": 6
     },
     {
       "name": "hse_frame",
@@ -369301,10 +368753,10 @@
     },
     {
       "name": "procurement",
-      "ts_files": 50,
+      "ts_files": 48,
       "css_files": 0,
-      "test_files": 21,
-      "total_files": 50
+      "test_files": 19,
+      "total_files": 48
     },
     {
       "name": "procurement_concept",
@@ -369378,24 +368830,24 @@
     },
     {
       "name": "projects",
-      "ts_files": 63,
+      "ts_files": 62,
       "css_files": 0,
-      "test_files": 27,
-      "total_files": 63
+      "test_files": 26,
+      "total_files": 62
     },
     {
       "name": "property-dev",
-      "ts_files": 61,
+      "ts_files": 59,
       "css_files": 0,
-      "test_files": 18,
-      "total_files": 61
+      "test_files": 17,
+      "total_files": 59
     },
     {
       "name": "punchlist",
-      "ts_files": 27,
+      "ts_files": 26,
       "css_files": 0,
-      "test_files": 11,
-      "total_files": 27
+      "test_files": 10,
+      "total_files": 26
     },
     {
       "name": "qms",
@@ -369483,10 +368935,10 @@
     },
     {
       "name": "resources",
-      "ts_files": 12,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 5,
-      "total_files": 12
+      "test_files": 4,
+      "total_files": 11
     },
     {
       "name": "retrieval",
@@ -369588,10 +369040,10 @@
     },
     {
       "name": "settings",
-      "ts_files": 77,
+      "ts_files": 75,
       "css_files": 0,
-      "test_files": 27,
-      "total_files": 77
+      "test_files": 26,
+      "total_files": 75
     },
     {
       "name": "setup",
@@ -369707,10 +369159,10 @@
     },
     {
       "name": "supplier-catalogs",
-      "ts_files": 11,
+      "ts_files": 8,
       "css_files": 0,
-      "test_files": 5,
-      "total_files": 11
+      "test_files": 2,
+      "total_files": 8
     },
     {
       "name": "survey",
@@ -369826,10 +369278,10 @@
     },
     {
       "name": "validation",
-      "ts_files": 18,
+      "ts_files": 17,
       "css_files": 0,
-      "test_files": 7,
-      "total_files": 18
+      "test_files": 6,
+      "total_files": 17
     },
     {
       "name": "value",
@@ -369890,13 +369342,11 @@
       "users"
     ],
     "accounting_sync": [
-      "changeorders",
       "contacts",
       "finance",
       "guarantees",
       "notifications",
       "payroll",
-      "procurement",
       "projects"
     ],
     "admin": [
@@ -370205,7 +369655,6 @@
       "doc_templates",
       "finance",
       "ncr",
-      "procurement",
       "projects",
       "rfi",
       "teams",
@@ -371781,7 +371230,6 @@
       "users"
     ],
     "requirement_spec": [
-      "boq",
       "engineering_brief",
       "projects",
       "requirements",
@@ -372060,7 +371508,6 @@
       "projects",
       "tax_withholding",
       "tendering",
-      "us_pack",
       "users",
       "variations"
     ],
@@ -372160,7 +371607,6 @@
     "transmittals": [
       "cde",
       "contacts",
-      "documents",
       "project_governance",
       "projects",
       "users"
@@ -372173,9 +371619,6 @@
     "us_pack": [
       "assemblies",
       "contracts"
-    ],
-    "us_pr_pack": [
-      "us_pack"
     ],
     "us_tx_pack": [
       "us_pack"
@@ -372237,16 +371680,16 @@
     ]
   },
   "statistics": {
-    "backend_modules": 276,
-    "modules_with_manifests": 276,
-    "total_models": 1051,
-    "total_columns": 12317,
+    "backend_modules": 275,
+    "modules_with_manifests": 275,
+    "total_models": 1050,
+    "total_columns": 12309,
     "total_relationships": 274,
-    "total_routes": 5966,
-    "total_schemas": 5624,
-    "total_python_files": 4496,
+    "total_routes": 5946,
+    "total_schemas": 5610,
+    "total_python_files": 4481,
     "frontend_features": 267,
-    "frontend_ts_files": 5239,
+    "frontend_ts_files": 5206,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {

@@ -3,7 +3,7 @@
 """International electronic-invoicing module.
 
 Outbound EN 16931 invoice writer in both syntaxes:
-    * CII  - ZUGFeRD 2.1, Factur-X 1.0, XRechnung 3.0 (DACH/EU)
+    * CII  - ZUGFeRD 2.4, Factur-X 1.08, XRechnung 3.0 (DACH/EU)
     * UBL  - Peppol BIS Billing 3.0 and plain EN 16931 UBL (worldwide)
 
 One EN 16931 model, many country profiles (see ``profiles.py``); adding a
