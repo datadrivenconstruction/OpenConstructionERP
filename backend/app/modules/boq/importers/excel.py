@@ -2631,6 +2631,9 @@ def _rows_to_positions(
     # and duplicate ordinals fail validation.
     explicit_ordinals = {fold_width(str(row.get("ordinal", ""))).strip() for _, row in kept_rows} - {""}
 
+    # Our own export closes the bill with "Direct Cost", one line per markup, the
+    # grand total, the FX appendix and a provenance line: none of them is work.
+    export_tail_sheet: object = None
     for row_idx, row in _naming_the_sheet(kept_rows, result):
         try:
             description = str(row.get("description", "")).strip()
@@ -2640,6 +2643,18 @@ def _rows_to_positions(
 
             desc_lower = description.lower()
             if desc_lower in _TOTAL_ROW_DESCRIPTIONS:
+                if desc_lower == "direct cost":
+                    export_tail_sheet = row.get("_sheet") or ""
+                result.skipped += 1
+                continue
+            if (
+                export_tail_sheet is not None
+                and export_tail_sheet == (row.get("_sheet") or "")
+                and not str(row.get("ordinal", "") or "").strip()
+                and _is_blank_value(row.get("unit"))
+                and _is_blank_value(row.get("quantity"))
+                and _is_blank_value(row.get("unit_rate"))
+            ):
                 result.skipped += 1
                 continue
             if desc_lower.startswith("subtotal:") or desc_lower.startswith("zwischensumme:"):
