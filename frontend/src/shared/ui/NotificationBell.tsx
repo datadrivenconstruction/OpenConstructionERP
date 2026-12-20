@@ -621,7 +621,7 @@ export function NotificationBell() {
               className="flex w-full items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-medium text-content-secondary hover:text-oe-blue hover:bg-surface-elevated transition-colors"
             >
               {t('notifications.view_all', { defaultValue: 'View all notifications' })}
-              <ArrowRight size={12} />
+              <ArrowRight size={12} className="rtl:rotate-180" />
             </button>
           </div>
         </div>

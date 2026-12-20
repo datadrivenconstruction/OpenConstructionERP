@@ -854,7 +854,7 @@ export function ProjectSettingsPage() {
           <Button
             variant="ghost"
             size="sm"
-            icon={<ArrowLeft size={14} />}
+            icon={<ArrowLeft size={14} className="rtl:rotate-180" />}
             onClick={() => navigate(`/projects/${project.id}`)}
           >
             {t('common.back_to_project', { defaultValue: 'Back to project' })}

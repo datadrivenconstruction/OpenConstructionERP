@@ -29,6 +29,12 @@ describe('NotFoundPage', () => {
     expect(screen.getByText(/does not exist or has been moved/)).toBeInTheDocument();
   });
 
+  it('turns the Go back arrow around in right-to-left languages', () => {
+    renderWithRouter();
+    const arrow = screen.getByText(/^Go back/).closest('button')?.querySelector('svg');
+    expect(arrow?.getAttribute('class')).toContain('rtl:rotate-180');
+  });
+
   it('should have Go back button', () => {
     renderWithRouter();
     expect(screen.getByText(/^Go back/)).toBeInTheDocument();

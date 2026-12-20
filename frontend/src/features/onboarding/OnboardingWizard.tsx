@@ -1875,7 +1875,7 @@ export function ReadyPackPicker({
           <Button
             onClick={() => handleInstallCountry(countryOffer.preset)}
             disabled={installing}
-            icon={<ArrowRight size={16} />}
+            icon={<ArrowRight size={16} className="rtl:rotate-180" />}
             iconPosition="right"
           >
             {t('onboarding.ready_pack_set_up_here', { defaultValue: 'Set this up for me' })}
@@ -4880,7 +4880,7 @@ export function StepFinish({
             defaultValue: 'Explore all {{count}} modules',
             count: TOTAL_MODULE_COUNT,
           })}
-          <ArrowRight size={12} />
+          <ArrowRight size={12} className="rtl:rotate-180" />
         </Link>
       </div>
     </div>
