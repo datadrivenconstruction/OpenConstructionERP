@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- SSO group role sync never demotes the last active administrator: the role is kept and the refusal is logged and audited. Every role change made by the sync is written to the audit log.
 - Changing which modules a user may see or edit is written to the audit log with the access before and after.
 - Restoring a backup brings back rows with date, time and exact decimal columns (permits, contracts, schedules, payment clocks and about fifty other modules). Before, the dates came back as text, the database refused those rows and the restore reported them as skipped.
 - Exporting a full backup and restoring one are written to the audit log with record counts.
