@@ -780,10 +780,10 @@ def _gcc_eids(year: int, country: str) -> set[date]:
     """Both Eids for a Gulf country, as one set of dates.
 
     The conversion is shared and has no policy content; the first day and the
-    length of each Eid come from the country's row in :data:`_EID_SPANS`. Five
+    length of each Eid come from the country's row in :data:`_EID_SPANS`. Four
     of the six countries still carry the unsourced placeholder (three and four
     days from 1 Shawwal and 10 Dhu al-Hijjah) and report it on the extent axis;
-    Saudi Arabia has its own sourced row. Until October 2026 all six shared the
+    Saudi Arabia and the UAE have sourced rows. Until October 2026 all six shared the
     placeholder, which gave Saudi Arabia one day of Eid al-Fitr too few and
     started its Eid al-Adha a day late.
     """
@@ -794,26 +794,27 @@ def _gcc_eids(year: int, country: str) -> set[date]:
 
 
 def _holidays_ae(year: int) -> set[date]:
-    """United Arab Emirates federal public holidays.
+    """United Arab Emirates public holidays, Cabinet Resolution No. 27 of 2024.
 
     The working week is Monday-Friday and is not defined here: see ``_WORKING_WEEK``.
 
-    Commemoration Day on 1 December and National Day on 2 and 3 December run
-    together but are separate holidays. Commemoration Day moved to 1 December in
-    2019, from 30 November.
+    The list on u.ae has National Day on 2 and 3 December and no separate
+    Commemoration Day. Day 30 of a 30-day Ramadan and the Cabinet's moves of
+    non-Eid holidays to the start or end of a week are announced each year and
+    applied from ``country_data/holiday_observances.json``.
     """
-    days = _gcc_eids(year, "AE")
-    days.update(_hijri_dates_in_gregorian_year(*_HIJRI_NEW_YEAR, year))
-    days.update(_hijri_dates_in_gregorian_year(*_PROPHETS_BIRTHDAY, year))
-    days.update(
-        {
-            date(year, 1, 1),  # New Year's Day (Gregorian)
-            date(year, 12, 1),  # Commemoration Day
-            date(year, 12, 2),  # National Day
-            date(year, 12, 3),  # National Day (2nd day)
-        }
-    )
-    return days
+    return apply_observances("AE", year, _holidays_ae_statutory(year))
+
+
+def _holidays_ae_statutory(year: int) -> dict[str, set[date]]:
+    """The UAE holidays by key, before any announced observance is applied."""
+    return {
+        **_eid_days("AE", year),
+        "hijri_new_year": set(_hijri_dates_in_gregorian_year(*_HIJRI_NEW_YEAR, year)),
+        "prophets_birthday": set(_hijri_dates_in_gregorian_year(*_PROPHETS_BIRTHDAY, year)),
+        "new_year": {date(year, 1, 1)},
+        "national_day": {date(year, 12, 2), date(year, 12, 3)},
+    }
 
 
 def _holidays_sa(year: int) -> set[date]:
