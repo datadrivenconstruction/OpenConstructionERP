@@ -59,3 +59,20 @@ async def test_null_status_and_name_keep_the_stored_values(session):
     body = resp.json()
     assert (body["status"], body["name"], body["currency"]) == ("active", "Depot", "EUR")
     assert body["description"] == "Phase 2"
+
+
+@pytest.mark.parametrize("value", ["", "  ", "deleted", "in_review", "ACTIVE!"])
+def test_an_unknown_or_empty_status_is_refused(value):
+    from pydantic import ValidationError
+
+    from app.modules.projects.schemas import ProjectUpdate
+
+    with pytest.raises(ValidationError):
+        ProjectUpdate(status=value)
+
+
+@pytest.mark.parametrize("value", ["active", "on_hold", "finished", "cancelled", "archived", " finished "])
+def test_a_known_status_is_accepted(value):
+    from app.modules.projects.schemas import ProjectUpdate
+
+    assert ProjectUpdate(status=value).status == value.strip()
