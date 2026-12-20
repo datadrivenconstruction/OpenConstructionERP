@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Tätä maksuhakemusta ei voi lähettää, ennen kuin nämä on ratkaistu: {findings}",
       "rules_unavailable": "Maksuhakemussääntöjä ei ole ladattu tähän käyttöönottoon, joten tätä laskutuserää ei voi tarkistaa ennen lähettämistä.",
-      "later_claim_already_issued": "Laskutuserä {claims} tulee tämän jälkeen, ja se on jo lähetetty. Se laadittiin, kun tämä erä oli luonnoksena, joten se soveltuu jo tähän työhön. Poista tämä luonnos tai siirrä sen jakso viimeisen lähetetyn erän jälkeen"
+      "later_claim_already_issued": "Laskutuserä {claims} tulee tämän jälkeen, ja se on jo lähetetty. Se laadittiin, kun tämä erä oli luonnoksena, joten se soveltuu jo tähän työhön. Poista tämä luonnos tai siirrä sen jakso viimeisen lähetetyn erän jälkeen",
+      "claim_number_taken": "Numero {number} on jo käytössä tässä sopimuksessa. Valitse toinen numero tai jätä kenttä tyhjäksi automaattista numerointia varten."
     },
     "totals_match_lines": {
       "fail": "Laskutuserä {claim} vaatii {gross}, mutta sen taustalla olevat rivit ovat yhteensä {lines_total}: erää ei laskettu uudelleen rivien muuttumisen jälkeen",

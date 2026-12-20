@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Bu ödeme başvurusu şunlar çözülmeden gönderilemez: {findings}",
       "rules_unavailable": "Ödeme başvurusu kuralları bu kurulumda yüklü değil; bu nedenle hakediş gönderilmeden önce denetlenemiyor.",
-      "later_claim_already_issued": "{claims} numaralı hakediş bundan sonra geliyor ve çoktan gönderildi. Bu hakediş taslakken hazırlandığı için bu işi zaten talep ediyor. Bu taslağı silin veya dönemini gönderilen son hakedişten sonraya taşıyın"
+      "later_claim_already_issued": "{claims} numaralı hakediş bundan sonra geliyor ve çoktan gönderildi. Bu hakediş taslakken hazırlandığı için bu işi zaten talep ediyor. Bu taslağı silin veya dönemini gönderilen son hakedişten sonraya taşıyın",
+      "claim_number_taken": "{number} numarası bu sözleşmede zaten kullanılıyor. Başka bir numara seçin veya otomatik numaralandırma için alanı boş bırakın."
     },
     "totals_match_lines": {
       "fail": "{claim} numaralı hakediş {gross} talep ediyor, ancak arkasındaki kalemlerin toplamı {lines_total}: kalemler değiştikten sonra hakediş yeniden hesaplanmamış",

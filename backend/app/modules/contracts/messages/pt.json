@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Este pedido de pagamento não pode ser submetido enquanto estes pontos não forem resolvidos: {findings}",
       "rules_unavailable": "As regras dos pedidos de pagamento não estão carregadas nesta instalação, pelo que esta medição não pode ser verificada antes de ser submetida.",
-      "later_claim_already_issued": "A medição {claims} é posterior a esta e já foi emitida. Foi elaborada enquanto esta medição estava em rascunho, pelo que já aplica este trabalho. Elimine este rascunho ou mova o seu período para depois da última medição emitida"
+      "later_claim_already_issued": "A medição {claims} é posterior a esta e já foi emitida. Foi elaborada enquanto esta medição estava em rascunho, pelo que já aplica este trabalho. Elimine este rascunho ou mova o seu período para depois da última medição emitida",
+      "claim_number_taken": "O número {number} já é usado neste contrato. Escolha outro número ou deixe o campo vazio para numerar automaticamente."
     },
     "totals_match_lines": {
       "fail": "A medição {claim} pede {gross}, mas as linhas que a suportam somam {lines_total}: a medição não foi recalculada depois de as suas linhas terem sido alteradas",

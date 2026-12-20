@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Denne betalingssøknaden kan ikke sendes før dette er løst: {findings}",
       "rules_unavailable": "Reglene for betalingssøknader er ikke lastet i denne installasjonen, så dette kravet kan ikke kontrolleres før det sendes.",
-      "later_claim_already_issued": "Krav {claims} kommer etter dette og er allerede sendt. Det ble laget mens dette kravet var et utkast, og gjelder derfor allerede for dette arbeidet. Slett dette utkastet, eller flytt perioden til etter det siste sendte kravet"
+      "later_claim_already_issued": "Krav {claims} kommer etter dette og er allerede sendt. Det ble laget mens dette kravet var et utkast, og gjelder derfor allerede for dette arbeidet. Slett dette utkastet, eller flytt perioden til etter det siste sendte kravet",
+      "claim_number_taken": "Nummer {number} brukes allerede på denne kontrakten. Velg et annet nummer, eller la feltet stå tomt for automatisk nummerering."
     },
     "totals_match_lines": {
       "fail": "Krav {claim} ber om {gross}, men linjene bak det summerer til {lines_total}: kravet ble ikke beregnet på nytt etter at linjene endret seg",

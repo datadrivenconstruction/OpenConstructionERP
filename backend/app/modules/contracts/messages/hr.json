@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Ovaj zahtjev za plaćanje ne može se predati dok se ovo ne riješi: {findings}",
       "rules_unavailable": "Pravila zahtjeva za plaćanje nisu učitana na ovoj instalaciji, pa se ova situacija ne može provjeriti prije predaje.",
-      "later_claim_already_issued": "Situacija {claims} dolazi nakon ove i već je izdana. Sastavljena je dok je ova situacija bila nacrt, pa se već primjenjuje na ovaj rad. Obrišite ovaj nacrt ili pomaknite njegovo razdoblje nakon posljednje izdane situacije"
+      "later_claim_already_issued": "Situacija {claims} dolazi nakon ove i već je izdana. Sastavljena je dok je ova situacija bila nacrt, pa se već primjenjuje na ovaj rad. Obrišite ovaj nacrt ili pomaknite njegovo razdoblje nakon posljednje izdane situacije",
+      "claim_number_taken": "Broj {number} već se koristi u ovom ugovoru. Odaberite drugi broj ili ostavite polje prazno za automatsko numeriranje."
     },
     "totals_match_lines": {
       "fail": "Situacija {claim} traži {gross}, ali stavke iza nje zbrajaju se na {lines_total}: situacija nije ponovno izračunata nakon što su se njezine stavke promijenile",

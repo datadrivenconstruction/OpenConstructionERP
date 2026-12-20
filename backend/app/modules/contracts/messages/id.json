@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Aplikasi pembayaran ini tidak dapat diserahkan sebelum hal-hal berikut diselesaikan: {findings}",
       "rules_unavailable": "Aturan aplikasi pembayaran tidak dimuat pada instalasi ini, sehingga klaim ini tidak dapat diperiksa sebelum diserahkan.",
-      "later_claim_already_issued": "Klaim {claims} datang setelah klaim ini dan sudah diterbitkan. Klaim itu dibuat saat klaim ini masih draf, sehingga sudah berlaku untuk pekerjaan ini. Hapus draf ini, atau pindahkan periodenya setelah klaim terakhir yang diterbitkan"
+      "later_claim_already_issued": "Klaim {claims} datang setelah klaim ini dan sudah diterbitkan. Klaim itu dibuat saat klaim ini masih draf, sehingga sudah berlaku untuk pekerjaan ini. Hapus draf ini, atau pindahkan periodenya setelah klaim terakhir yang diterbitkan",
+      "claim_number_taken": "Nomor {number} sudah dipakai pada kontrak ini. Pilih nomor lain atau kosongkan untuk penomoran otomatis."
     },
     "totals_match_lines": {
       "fail": "Klaim {claim} meminta {gross}, tetapi baris-baris di baliknya berjumlah {lines_total}: klaim belum dihitung ulang setelah barisnya berubah",

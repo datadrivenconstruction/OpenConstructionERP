@@ -17,6 +17,7 @@ from decimal import Decimal
 
 import pytest
 import pytest_asyncio
+from fastapi import HTTPException
 
 from app.core.sequence_codes import next_sequence_code
 from app.modules.contracts.models import Contract
@@ -129,3 +130,25 @@ async def test_eot_number_is_not_reused(session) -> None:
     )
 
     assert fresh.eot_number == "EOT-0003"
+
+
+@pytest.mark.asyncio
+async def test_a_typed_claim_number_already_on_the_contract_is_refused(session) -> None:
+    contract = await _contract(session)
+    svc = ContractsService(session)
+    first = await svc.create_progress_claim(ProgressClaimCreate(contract_id=contract.id, claim_number="IPC 7"))
+    second = await svc.create_progress_claim(ProgressClaimCreate(contract_id=contract.id))
+
+    with pytest.raises(HTTPException) as exc:
+        await svc.create_progress_claim(ProgressClaimCreate(contract_id=contract.id, claim_number=" ipc 7 "))
+    assert exc.value.status_code == 409
+    assert exc.value.detail["error"] == "claim_number_taken"
+    with pytest.raises(HTTPException) as renamed:
+        await svc.update_progress_claim_fields(second, {"claim_number": "IPC 7"})
+    assert renamed.value.status_code == 409
+
+    # Saving a claim under its own number is not a clash.
+    await svc.update_progress_claim_fields(first, {"claim_number": "IPC 7"})
+    other = await _contract(session)
+    elsewhere = await svc.create_progress_claim(ProgressClaimCreate(contract_id=other.id, claim_number="IPC 7"))
+    assert elsewhere.claim_number == "IPC 7"

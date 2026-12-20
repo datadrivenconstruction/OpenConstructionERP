@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Denne akontoansøgning kan ikke indsendes, før disse punkter er løst: {findings}",
       "rules_unavailable": "Reglerne for akontoansøgninger er ikke indlæst på denne installation, så denne faktura kan ikke kontrolleres, før den indsendes.",
-      "later_claim_already_issued": "Faktura {claims} kommer efter denne og er allerede udsendt. Den blev oprettet, mens denne faktura var et udkast, så den dækker allerede det samme arbejde. Slet dette udkast, eller flyt dets periode til efter den sidste udsendte faktura"
+      "later_claim_already_issued": "Faktura {claims} kommer efter denne og er allerede udsendt. Den blev oprettet, mens denne faktura var et udkast, så den dækker allerede det samme arbejde. Slet dette udkast, eller flyt dets periode til efter den sidste udsendte faktura",
+      "claim_number_taken": "Nummer {number} bruges allerede på denne kontrakt. Vælg et andet nummer, eller lad feltet stå tomt for automatisk nummerering."
     },
     "totals_match_lines": {
       "fail": "Faktura {claim} kræver {gross}, men linjerne bag den summerer til {lines_total}: fakturaen er ikke genberegnet, efter dens linjer blev ændret",

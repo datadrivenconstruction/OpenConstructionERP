@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Cette demande de paiement ne peut pas être soumise tant que ces points ne sont pas résolus : {findings}",
       "rules_unavailable": "Les règles des demandes de paiement ne sont pas chargées sur cette installation, ce décompte ne peut donc pas être contrôlé avant d'être soumis.",
-      "later_claim_already_issued": "Le décompte {claims} vient après celui-ci et a déjà été émis. Il a été établi pendant que ce décompte était en brouillon, il s'applique donc déjà à ces travaux. Supprimez ce brouillon, ou déplacez sa période après le dernier décompte émis"
+      "later_claim_already_issued": "Le décompte {claims} vient après celui-ci et a déjà été émis. Il a été établi pendant que ce décompte était en brouillon, il s'applique donc déjà à ces travaux. Supprimez ce brouillon, ou déplacez sa période après le dernier décompte émis",
+      "claim_number_taken": "Le numéro {number} est déjà utilisé sur ce contrat. Choisissez un autre numéro ou laissez le champ vide pour une numérotation automatique."
     },
     "totals_match_lines": {
       "fail": "Le décompte {claim} réclame {gross}, mais les lignes qui le composent totalisent {lines_total} : le décompte n'a pas été recalculé après la modification de ses lignes",
