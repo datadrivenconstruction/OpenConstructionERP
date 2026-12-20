@@ -367,3 +367,42 @@ def test_every_disputed_code_is_decided_explicitly_and_none_is_left_to_fallback(
     """
     decided = {code for code, _ in _SETTLED_MINOR_UNIT_CASES}
     assert decided == set(_DOCUMENT_MINOR_UNITS)
+
+
+def _group_with_tax(tax: str, *, profile: str, rate: str = "19") -> EInvoice:
+    """One 1000.00 group whose BT-117 is ``tax``; the totals follow it so only BR-CO-17 is in play."""
+    vat = Decimal(tax)
+    return _invoice(
+        profile=profile,
+        lines=[EInvoiceLine("1", "Works", Decimal("1"), "m3", Decimal("1000"), Decimal("1000"), Decimal(rate), "S")],
+        tax_subtotals=[TaxSubtotal("S", Decimal(rate), Decimal("1000"), vat)],
+        tax_total=vat,
+        grand_total=Decimal("1000") + vat,
+        due_payable=Decimal("1000") + vat,
+    )
+
+
+@pytest.mark.parametrize(
+    ("profile", "tax", "accepted"),
+    [
+        # CII binding: |BT-117 - 190.00| <= 1.
+        ("zugferd", "191.00", True),
+        ("zugferd", "189.00", True),
+        ("zugferd", "191.01", False),
+        ("zugferd", "188.99", False),
+        # UBL binding: |BT-117 - 190.00| < 1.
+        ("peppol", "190.99", True),
+        ("peppol", "189.01", True),
+        ("peppol", "191.00", False),
+        ("peppol", "189.00", False),
+    ],
+)
+def test_br_co_17_tolerance_follows_the_cen_schematron_of_each_syntax(profile, tax, accepted):
+    found = violation_ids(check(_group_with_tax(tax, profile=profile)))
+    assert ("BR-CO-17" not in found) is accepted
+
+
+@pytest.mark.parametrize(("tax", "accepted"), [("0.49", True), ("0.50", False)])
+def test_br_co_17_a_rate_that_rounds_to_zero_needs_tax_that_rounds_to_zero(tax, accepted):
+    found = violation_ids(check(_group_with_tax(tax, profile="zugferd", rate="0.4")))
+    assert ("BR-CO-17" not in found) is accepted
