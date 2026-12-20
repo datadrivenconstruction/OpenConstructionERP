@@ -325,23 +325,6 @@ export function listAssignmentsForActivity(
   );
 }
 
-/**
- * Every booking in one project that names a schedule activity, all pages.
- *
- * One request per 500 bookings instead of one per activity, so a large
- * schedule grid no longer fires a request for every row.
- */
-export async function listAssignmentsForProject(projectId: string): Promise<Assignment[]> {
-  const out: Assignment[] = [];
-  for (let offset = 0; ; offset += 500) {
-    const page = await apiGet<Page<Assignment>>(
-      `/v1/resources/assignments/by-project/?project_id=${encodeURIComponent(projectId)}&linked_to_activity=true&offset=${offset}&limit=500`,
-    );
-    out.push(...page.items);
-    if (page.items.length === 0 || out.length >= page.total) return out;
-  }
-}
-
 export function proposeAssignment(
   data: ProposeAssignmentPayload,
 ): Promise<Assignment> {

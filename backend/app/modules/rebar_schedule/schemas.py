@@ -273,3 +273,29 @@ class BbsValidationResponse(BaseModel):
     status: str
     checked: int
     results: list[dict]
+
+
+class BarMarkSuggestionResponse(BaseModel):
+    """A bar-mark callout read from a drawing; the estimator confirms it before it enters the schedule."""
+
+    text: str
+    bar_mark: str | None
+    bar_type: str
+    diameter_mm: Decimal
+    count: int | None
+    spacing_mm: Decimal | None
+    length_mm: Decimal | None
+    unit_weight_kg_m: Decimal
+    total_length_m: Decimal | None
+    weight_kg: Decimal | None
+    confidence: float
+    assumptions: list[str]
+    occurrences: int
+    layer: str | None
+    position: list[float] | None
+
+
+class BarMarkSuggestionsResponse(BaseModel):
+    drawing_id: UUID
+    texts_read: int
+    items: list[BarMarkSuggestionResponse]

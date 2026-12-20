@@ -399,3 +399,67 @@ def test_calendar_working_times_and_finish_follow_the_calendar_day() -> None:
     task = xml[xml.index("<Task>") :]
     assert task.index("<Type>") < task.index("<OutlineLevel>") < task.index("<Cost>") < task.index("<Notes>")
     assert parse_mspdi(xml.encode()).calendars[0].hours_per_day == 10
+
+
+def _lag_file(links: str) -> bytes:
+    return (
+        b"""<?xml version="1.0" encoding="UTF-8"?>
+<Project xmlns="http://schemas.microsoft.com/project"><MinutesPerDay>480</MinutesPerDay><Tasks>
+<Task><UID>1</UID><Name>Pour</Name><OutlineLevel>1</OutlineLevel><Start>2026-05-04T08:00:00</Start>
+<Finish>2026-05-04T17:00:00</Finish><Duration>PT8H0M0S</Duration></Task>
+<Task><UID>2</UID><Name>Strip</Name><OutlineLevel>1</OutlineLevel><Start>2026-05-08T08:00:00</Start>
+<Finish>2026-05-08T17:00:00</Finish><Duration>PT8H0M0S</Duration>"""
+        + links.encode()
+        + b"</Task></Tasks></Project>"
+    )
+
+
+@pytest.mark.parametrize(
+    ("link_lag", "lag_format", "days", "elapsed"),
+    [
+        # Working days on an 8 h day: 3 d = 3 * 480 min * 10 = 14400 tenths.
+        (14400, 7, 3, False),
+        # Working hours (format 5): 24 h = 14400 tenths is still 3 working days.
+        (14400, 5, 3, False),
+        # Elapsed days (format 8): 3 ed = 3 * 1440 min * 10 = 43200 tenths, not 9 working days.
+        (43200, 8, 3, True),
+        # Elapsed hours (format 6): 48 eh = 28800 tenths = 2 calendar days.
+        (28800, 6, 2, True),
+        # Estimated elapsed days (format 40) and one elapsed week (format 10).
+        (43200, 40, 3, True),
+        (100800, 10, 7, True),
+        # No LagFormat: working units.
+        (9600, None, 2, False),
+    ],
+)
+def test_link_lag_reads_working_and_elapsed_formats(link_lag, lag_format, days, elapsed) -> None:
+    fmt = "" if lag_format is None else f"<LagFormat>{lag_format}</LagFormat>"
+    doc = parse_mspdi(
+        _lag_file(
+            f"<PredecessorLink><PredecessorUID>1</PredecessorUID><Type>1</Type><LinkLag>{link_lag}</LinkLag>{fmt}</PredecessorLink>"
+        )
+    )
+    assert (doc.links[0].lag_days, doc.links[0].lag_elapsed) == (days, elapsed)
+
+
+def test_elapsed_and_working_lags_round_trip_through_export() -> None:
+    project = MspdiProject(
+        name="Lags",
+        hours_per_day=8.0,
+        activities=[
+            MspdiActivity(uid=1, name="Pour", start_date="2026-05-04", end_date="2026-05-04", duration_days=1),
+            MspdiActivity(uid=2, name="Strip", start_date="2026-05-08", end_date="2026-05-08", duration_days=1),
+            MspdiActivity(uid=3, name="Paint", start_date="2026-05-12", end_date="2026-05-12", duration_days=1),
+        ],
+        predecessors_by_uid={
+            2: [MspdiPredecessor(predecessor_uid=1, lag_days=3, lag_elapsed=True)],
+            3: [MspdiPredecessor(predecessor_uid=2, lag_days=2)],
+        },
+    )
+    xml = build_mspdi_xml(project)
+    # 3 elapsed days -> 43200 tenths as "ed"; 2 working days of 8 h -> 9600 tenths as "d".
+    assert "<LinkLag>43200</LinkLag><LagFormat>8</LagFormat>" in xml
+    assert "<LinkLag>9600</LinkLag><LagFormat>7</LagFormat>" in xml
+    doc = parse_mspdi(xml.encode("utf-8"))
+    got = sorted((lk.predecessor_uid, lk.successor_uid, lk.lag_days, lk.lag_elapsed) for lk in doc.links)
+    assert got == [("1", "2", 3, True), ("2", "3", 2, False)]

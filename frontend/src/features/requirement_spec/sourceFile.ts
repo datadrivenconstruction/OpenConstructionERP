@@ -106,6 +106,23 @@ export async function contentHash(text: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** SHA-256 of a file's bytes: how the server hashes an .xlsx it parsed. */
+export async function fileBytesHash(file: Blob): Promise<string> {
+  const buffer =
+    typeof file.arrayBuffer === 'function'
+      ? await file.arrayBuffer()
+      : await new Promise<ArrayBuffer>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as ArrayBuffer);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsArrayBuffer(file);
+        });
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export const isXlsx = (name: string) => /\.xlsx$/i.test(name);
+
 /** Read a picked file as text; `File.text()` is missing in some test environments. */
 export function readFileText(file: File): Promise<string> {
   if (typeof file.text === 'function') return file.text();

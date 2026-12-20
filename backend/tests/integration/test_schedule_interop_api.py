@@ -770,3 +770,93 @@ async def test_xer_export_import_round_trip_keeps_wbs_tasks_links_calendars_and_
         )
 
     assert shape(back) == shape(src)
+
+
+def _xer_lag_source(rule: str, lag_hours: str) -> str:
+    from tests.unit.test_xer_plan import CLNDR
+
+    rows = [
+        "ERMHDR\t19.12",
+        "%T\tPROJECT",
+        "%F\tproj_id\tproj_short_name\texport_flag\tplan_start_date\tclndr_id\tsched_calendar_on_relationship_lag",
+        f"%R\t40\tLAGS\tY\t2026-05-04 08:00\t6\t{rule}",
+        "%T\tCALENDAR",
+        "%F\tclndr_id\tdefault_flag\tclndr_name\tday_hr_cnt\tclndr_data",
+        f"%R\t5\tN\tEight hour week\t8\t{CLNDR}",
+        f"%R\t6\tY\tTen hour week\t10\t{CLNDR}",
+        "%T\tTASK",
+        "%F\ttask_id\tproj_id\tclndr_id\ttask_code\ttask_name\ttask_type\ttarget_drtn_hr_cnt"
+        "\ttarget_start_date\ttarget_end_date",
+        "%R\t800\t40\t5\tL100\tPour\tTT_Task\t8\t2026-05-04 08:00\t2026-05-04 17:00",
+        "%R\t801\t40\t6\tL110\tStrip\tTT_Task\t10\t2026-05-11 08:00\t2026-05-11 18:00",
+        "%T\tTASKPRED",
+        "%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_proj_id\tpred_type\tlag_hr_cnt",
+        f"%R\t1\t801\t800\t40\t40\tPR_FS\t{lag_hours}",
+        "%E",
+    ]
+    return "\r\n".join(rows) + "\r\n"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("rule", "lag_hours", "lag_days"),
+    [
+        # Pour is on an 8 h calendar, Strip on 10 h, the project default is the 10 h one.
+        ("rcal_Predecessor", "40", 5),
+        ("rcal_Successor", "40", 4),
+        ("rcal_ProjDefault", "40", 4),
+        # 24-hour lag calendar: 72 h is 3 calendar days, kept as elapsed lag.
+        ("rcal_24Hour", "72", 3),
+    ],
+)
+async def test_xer_lag_is_read_and_written_on_the_projects_lag_calendar(
+    client, tenants, rule, lag_hours, lag_days
+) -> None:
+    from app.modules.schedule.router import _parse_xer_tables
+
+    a = tenants["a"]
+    own = await client.post(
+        "/api/v1/projects/", json={"name": f"XER lag {uuid.uuid4().hex[:6]}", "currency": "EUR"}, headers=a
+    )
+    assert own.status_code == 201, own.text
+    sid = await _schedule(client, {**tenants, "project_id": own.json()["id"]}, f"Lag {rule}")
+    res = await client.post(
+        f"/api/v1/schedule/schedule/import/xer/?schedule_id={sid}",
+        files={"file": ("lags.xer", _xer_lag_source(rule, lag_hours).encode("utf-8"), "text/plain")},
+        headers=a,
+    )
+    assert res.status_code == 201, res.text
+    rels = await client.get(f"/api/v1/schedule/schedules/{sid}/relationships/", headers=a)
+    assert rels.status_code == 200, rels.text
+    assert [r["lag_days"] for r in rels.json()] == [lag_days]
+
+    exported = await client.get(f"/api/v1/schedule/schedule/export/xer/?schedule_id={sid}", headers=a)
+    assert exported.status_code == 200, exported.text
+    back = _parse_xer_tables(exported.text)
+    assert back["PROJECT"][0]["sched_calendar_on_relationship_lag"] == rule
+    assert [float(p["lag_hr_cnt"]) for p in back["TASKPRED"]] == [float(lag_hours)]
+
+
+@pytest.mark.asyncio
+async def test_mspdi_elapsed_lag_survives_import_and_export(client, tenants) -> None:
+    from app.modules.schedule.mspdi_import import parse_mspdi
+    from tests.unit.test_mspdi_import import _lag_file
+
+    a = tenants["a"]
+    sid = await _schedule(client, tenants, "Elapsed lag")
+    # 3 elapsed days = 3 * 1440 min * 10 = 43200 tenths of a minute.
+    source = _lag_file(
+        "<PredecessorLink><PredecessorUID>1</PredecessorUID><Type>1</Type>"
+        "<LinkLag>43200</LinkLag><LagFormat>8</LagFormat></PredecessorLink>"
+    )
+    res = await client.post(
+        f"/api/v1/schedule/schedule/import/msp-xml/?schedule_id={sid}", files=_xml(source), headers=a
+    )
+    assert res.status_code == 201, res.text
+    rels = await client.get(f"/api/v1/schedule/schedules/{sid}/relationships/", headers=a)
+    assert [r["lag_days"] for r in rels.json()] == [3]
+    exported = await client.get(f"/api/v1/schedule/schedule/export/msp-xml/?schedule_id={sid}", headers=a)
+    assert exported.status_code == 200
+    doc = parse_mspdi(exported.content)
+    assert [(lk.lag_days, lk.lag_elapsed) for lk in doc.links] == [(3, True)]
+    assert b"<LinkLag>43200</LinkLag>" in exported.content

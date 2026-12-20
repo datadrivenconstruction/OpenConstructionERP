@@ -1,6 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { useId, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -43,7 +43,6 @@ import { InvoiceMailboxSettings } from './InvoiceMailboxSettings';
 import { InvoiceCategorySelect } from './InvoiceClassification';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { captureSourceOf, uploadBatch, type CaptureSource } from './invoiceCaptureIntake';
-import { withLabelTarget } from '@/shared/ui/labelTarget';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -1310,16 +1309,13 @@ function Field({
   conf?: number;
   children: React.ReactNode;
 }) {
-  const target = withLabelTarget(children, useId());
   return (
     <div>
       <div className="mb-1 flex items-center justify-between">
-        <label className="oe-label" htmlFor={target.htmlFor}>
-          {label}
-        </label>
+        <label className="oe-label">{label}</label>
         <ConfidencePill score={conf} />
       </div>
-      {target.children}
+      {children}
     </div>
   );
 }

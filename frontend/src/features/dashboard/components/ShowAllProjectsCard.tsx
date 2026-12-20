@@ -21,7 +21,7 @@ export function ShowAllProjectsCard({ totalCount, hiddenCount, style }: ShowAllP
       padding="none"
       className="group cursor-pointer relative animate-card-in overflow-hidden rounded-xl border-2 border-dashed border-border-light/80 bg-gradient-to-b from-surface-secondary/40 to-surface-primary hover:border-oe-blue/50 hover:shadow-lg focus-within:ring-2 focus-within:ring-oe-blue/30 motion-safe:transition-all"
       style={style}
-      onActivate={() => navigate('/projects')}
+      onClick={() => navigate('/projects')}
     >
       <div className="flex h-full min-h-[152px] flex-col items-center justify-center gap-2 p-3 text-center">
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-oe-blue/10 text-oe-blue ring-1 ring-inset ring-oe-blue/20 transition-transform duration-normal ease-oe group-hover:scale-110">

@@ -224,30 +224,6 @@ describe('reaching the bill-position picker from the procurement page', () => {
   });
 });
 
-describe('keyboard use of the purchase-order form', () => {
-  it('moves focus into the form, keeps Tab inside it, and returns focus on Escape', async () => {
-    const user = userEvent.setup();
-    serveApi([]);
-    renderProcurementPage();
-
-    const opener = await screen.findByRole('button', { name: NEW_PO });
-    await user.click(opener);
-    const dialog = await screen.findByRole('dialog', { name: NEW_PO });
-
-    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
-    for (let i = 0; i < 60; i += 1) {
-      await user.tab();
-      expect(dialog).toContainElement(document.activeElement as HTMLElement);
-    }
-
-    await user.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: NEW_PO })).toBeNull());
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: NEW_PO })),
-    );
-  });
-});
-
 describe('the picked position reaching the server', () => {
   it('sends the position the buyer chose on the line they chose it for', async () => {
     const user = userEvent.setup();

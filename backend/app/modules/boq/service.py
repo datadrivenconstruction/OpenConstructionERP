@@ -1857,6 +1857,7 @@ def _calculate_markup_amounts(
     threshold_bases: Mapping[int, Decimal] | None = None,
     bases_out: dict[int, Decimal] | None = None,
     fixed_shares: Mapping[int, Decimal] | None = None,
+    banded_totals: Mapping[int, tuple[Decimal, Decimal]] | None = None,
 ) -> list[tuple[BOQMarkup, Decimal]]:
     """Compute the dollar amount for each active markup line.
 
@@ -1960,7 +1961,14 @@ def _calculate_markup_amounts(
             share = (fixed_shares or {}).get(id(markup))
             amount = share if share is not None else Decimal(str(markup.fixed_amount or "0"))
         elif markup_type == "banded":
-            amount = _banded_amount(base, _markup_meta(markup))
+            # A scoped bill charges the rate card once on the line's whole base
+            # (``banded_totals``: premium, base) and gives this bucket its pro-rata part.
+            whole = (banded_totals or {}).get(id(markup))
+            if whole is None:
+                amount = _banded_amount(base, _markup_meta(markup))
+            else:
+                premium, whole_base = whole
+                amount = premium * base / whole_base if whole_base else Decimal("0")
         elif markup_type == "escalation":
             # ``factor - 1`` because the markup line IS the increase. The base
             # is already in the bill; multiplying by the factor outright would
@@ -2194,11 +2202,10 @@ def _calculate_markup_amounts_scoped(
             if markup.is_active and (markup.markup_type or "percentage").lower() == "fixed":
                 cost_under[id(markup)] = cost_under.get(id(markup), Decimal("0")) + buckets[key]
                 first_bucket.setdefault(id(markup), key)
+    shares_by_bucket: dict[tuple[uuid.UUID, ...], dict[int, Decimal]] = {}
     for key, bucket_cost in buckets.items():
-        stack = stacks[key]
-        inclusive = inclusive_by_bucket.get(key, Decimal("0"))
         shares: dict[int, Decimal] = {}
-        for markup in stack:
+        for markup in stacks[key]:
             if id(markup) not in cost_under:
                 continue
             lump = Decimal(str(markup.fixed_amount or "0"))
@@ -2207,10 +2214,41 @@ def _calculate_markup_amounts_scoped(
                 shares[id(markup)] = lump * bucket_cost / under
             else:
                 shares[id(markup)] = lump if first_bucket[id(markup)] == key else Decimal("0")
-        for markup, amount in _calculate_markup_amounts(
-            bucket_cost, stack, escalation_factors, inclusive, bill_bases, fixed_shares=shares
-        ):
-            earned[id(markup)] = earned.get(id(markup), Decimal("0")) + amount
+        shares_by_bucket[key] = shares
+
+    # A banded line applies its rate card once, to its whole base (the bill for a
+    # bill-wide line, the section for a scoped one), not once per bucket. Each pass
+    # fixes the base of the next banded line in the stack, so it settles in n + 1.
+    banded = {
+        id(m): m
+        for stack in stacks.values()
+        for m in stack
+        if m.is_active and (m.markup_type or "percentage").lower() == "banded"
+    }
+    banded_totals: dict[int, tuple[Decimal, Decimal]] = {}
+    for _ in range(len(banded) + 2):
+        earned = {id(m): Decimal("0") for m in markups}
+        base_sum: dict[int, Decimal] = {}
+        for key, bucket_cost in buckets.items():
+            bucket_bases: dict[int, Decimal] = {}
+            for markup, amount in _calculate_markup_amounts(
+                bucket_cost,
+                stacks[key],
+                escalation_factors,
+                inclusive_by_bucket.get(key, Decimal("0")),
+                bill_bases,
+                bases_out=bucket_bases,
+                fixed_shares=shares_by_bucket[key],
+                banded_totals=banded_totals,
+            ):
+                earned[id(markup)] = earned.get(id(markup), Decimal("0")) + amount
+            for ident in banded:
+                if ident in bucket_bases:
+                    base_sum[ident] = base_sum.get(ident, Decimal("0")) + bucket_bases[ident]
+        settled = {ident: (_banded_amount(base, _markup_meta(banded[ident])), base) for ident, base in base_sum.items()}
+        if settled == banded_totals:
+            break
+        banded_totals = settled
 
     return [(m, earned.get(id(m), Decimal("0"))) for m in markups]
 
