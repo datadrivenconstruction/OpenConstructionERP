@@ -3672,17 +3672,19 @@ class FinanceService:
         # doesn't render a misleading negative figure.
         etc = max(eac - ac, Decimal("0")).quantize(money_q)
 
-        # TCPI: performance needed on remaining work to stay within BAC.
-        # Clamp when over budget (bac - ac <= 0): the index is undefined
-        # because no remaining budget exists, and a negative denominator
-        # would flip the sign and report misleading positive performance.
+        # TCPI = (BAC - EV) / (BAC - AC), the same rule as the full_evm forecast:
+        # negative once the budget is overspent (no efficiency can recover it),
+        # "inf" when it is exactly used up with work left, 0 when nothing is left.
+        # It used to be clamped to 0 here, which the screen read as on track.
         remaining_budget = bac - ac
-        if remaining_budget > 0:
-            # No .normalize() - see spi/cpi note above; it would render
-            # integer-magnitude indices in scientific notation via str().
-            tcpi = ((bac - ev) / remaining_budget).quantize(Decimal("0.0001"))
+        remaining_work = bac - ev
+        if remaining_budget != 0:
+            # No .normalize() - see spi/cpi note above.
+            tcpi_text = str((remaining_work / remaining_budget).quantize(Decimal("0.0001")))
+        elif remaining_work > 0:
+            tcpi_text = "inf"
         else:
-            tcpi = Decimal("0")
+            tcpi_text = "0"
 
         # One figure per project per day. A snapshot a person records replaces
         # the automatic one the schedule progress subscriber wrote for the same
@@ -3705,7 +3707,7 @@ class FinanceService:
             eac=str(eac),
             vac=str(vac),
             etc=str(etc),
-            tcpi=str(tcpi),
+            tcpi=tcpi_text,
             metadata_=data.metadata,
         )
         snapshot = await self.evm.create(snapshot)

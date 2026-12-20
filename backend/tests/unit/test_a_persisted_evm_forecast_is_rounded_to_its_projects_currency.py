@@ -155,3 +155,26 @@ async def test_eac_divides_by_the_exact_cpi_not_the_four_place_one() -> None:
     assert snapshot.cpi == "0.8100"
     assert Decimal(snapshot.eac) == Decimal("12345670.00")
     assert Decimal(snapshot.etc) == Decimal("11111103.00")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("ac", "expected"),
+    [
+        # Overspent: (1000000 - 450000) / (1000000 - 1100000) = -5.5, never a healthy 0.
+        ("1100000", "-5.5000"),
+        # Budget used up with work left: unbounded, the full_evm "inf" sentinel.
+        ("1000000", "inf"),
+        # Within budget: the ordinary ratio.
+        ("480000", "1.0577"),
+    ],
+)
+async def test_tcpi_follows_the_full_evm_rule_when_the_budget_runs_out(ac: str, expected: str) -> None:
+    service = _service_for_currency("EUR")
+    snapshot = await service.create_evm_snapshot(
+        EVMSnapshotCreate(
+            project_id=uuid.uuid4(), snapshot_date="2026-04-01", bac="1000000", pv="500000", ev="450000", ac=ac
+        )
+    )
+
+    assert snapshot.tcpi == expected
