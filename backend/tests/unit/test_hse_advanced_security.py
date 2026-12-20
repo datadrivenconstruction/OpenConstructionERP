@@ -574,3 +574,46 @@ async def test_get_investigation_denies_foreign_project_via_incident() -> None:
 
     assert exc.value.status_code == 404
     assert guard.calls == [PROJECT_B]
+
+
+# ── Register and dashboard reads carry the module read permission ─────────
+
+_READ_GATED_HANDLERS = (
+    "list_jsa",
+    "list_permits",
+    "list_toolbox_talks",
+    "list_audits",
+    "list_capas",
+    "project_kpi",
+    "project_dashboard",
+    "permit_dashboard",
+)
+
+
+@pytest.mark.parametrize("handler", _READ_GATED_HANDLERS)
+def test_read_handlers_require_hse_read_permission(handler: str) -> None:
+    import inspect
+
+    from app.dependencies import RequirePermission
+    from app.modules.hse_advanced import router as hse_router
+
+    params = inspect.signature(getattr(hse_router, handler)).parameters
+    gates = [
+        p.default.dependency.permission
+        for p in params.values()
+        if isinstance(getattr(p.default, "dependency", None), RequirePermission)
+    ]
+    assert gates == ["hse_advanced.read"]
+
+
+@pytest.mark.asyncio
+async def test_hse_read_permission_admits_viewer_and_refuses_outsider() -> None:
+    from app.dependencies import RequirePermission
+
+    register_hse_advanced_permissions()
+    gate = RequirePermission("hse_advanced.read")
+
+    await gate({"sub": USER_ID, "role": Role.VIEWER.value, "permissions": []})
+    with pytest.raises(HTTPException) as exc:
+        await gate({"sub": USER_ID, "role": "outsider", "permissions": []})
+    assert exc.value.status_code == 403
