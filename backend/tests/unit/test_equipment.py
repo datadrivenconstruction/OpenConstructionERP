@@ -356,6 +356,20 @@ def test_depreciation_declining_balance_lands_on_residual_at_eol() -> None:
     assert nbv == Decimal("10000")
 
 
+@pytest.mark.parametrize("days", [730, 731, 900])
+def test_declining_balance_stays_on_residual_once_written_down(days: int) -> None:
+    """100k at 50 %/yr hits a 40k residual in year two and must stay there, not bounce back to 50k."""
+    today = date(2026, 1, 1)
+    ddb = _make_equipment(
+        purchase_value=Decimal("100000"),
+        purchase_date=(today - timedelta(days=days)).isoformat(),
+        depreciation_method="declining_balance",
+        useful_life_years=4,
+        residual_value=Decimal("40000"),
+    )
+    assert depreciation_value_at(ddb, as_of_date=today.isoformat()) == Decimal("40000")
+
+
 # ── is_blocked_from_assignment ───────────────────────────────────────────
 
 

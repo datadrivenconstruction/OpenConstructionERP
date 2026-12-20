@@ -83,19 +83,23 @@ def depreciation_days(
     return Decimal((end - start).days + 1)
 
 
+def held_days(f: MachineFacts, date_from: date, date_to: date) -> int:
+    """Days of the window the fleet had the machine: an owned unit only from its purchase date."""
+    start = date_from
+    if f.ownership == "owned" and f.purchase_date is not None:
+        start = max(date_from, f.purchase_date)
+    return max((date_to - start).days + 1, 0)
+
+
 def owning_cost(f: MachineFacts, date_from: date, date_to: date) -> Decimal:
     """Owning (or renting) cost of the machine over the window."""
-    window_days = Decimal((date_to - date_from).days + 1)
     total = _ZERO
     if f.ownership == "owned" and f.purchase_value is not None and f.useful_life_years:
         base = max(f.purchase_value - (f.residual_value or _ZERO), _ZERO)
         per_day = base / (Decimal(f.useful_life_years) * _DAYS_PER_YEAR)
         total += per_day * depreciation_days(date_from, date_to, f.purchase_date, f.useful_life_years)
     if f.holding_cost_per_month is not None:
-        held = window_days
-        if f.ownership == "owned" and f.purchase_date is not None:
-            held = Decimal(max((date_to - max(date_from, f.purchase_date)).days + 1, 0))
-        total += f.holding_cost_per_month * 12 / _DAYS_PER_YEAR * held
+        total += f.holding_cost_per_month * 12 / _DAYS_PER_YEAR * Decimal(held_days(f, date_from, date_to))
     return total
 
 
@@ -138,8 +142,8 @@ def build_row(
     min_utilisation_pct: Decimal = DEFAULT_MIN_UTILISATION_PCT,
 ) -> dict[str, object]:
     """One board row; money and hours as strings, ratios as strings or None."""
-    window_days = (date_to - date_from).days + 1
-    available = day_hours * window_days
+    # Days before the machine joined the fleet are not idle time.
+    available = day_hours * held_days(f, date_from, date_to)
     owning = _q(owning_cost(f, date_from, date_to))
     operating = _q(f.fuel_cost + f.maintenance_cost)
     total = owning + operating
