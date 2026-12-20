@@ -3217,7 +3217,8 @@
     "timezone_unknown": "Fusul orar '{zone}' este necunoscut. Folosiți un nume IANA, de exemplu Europe/Berlin.",
     "duplicate_record": "Această înregistrare există deja. Modificați valoarea care trebuie să fie unică sau editați înregistrarea existentă.",
     "validation_rules_not_loaded": "Regulile de validare '{rule_set}' nu sunt încărcate în această instalare.",
-    "propdev_payment_on_cancelled_schedule": "Graficul de plăți este anulat, deci nu se pot înregistra plăți pentru ratele sale."
+    "propdev_payment_on_cancelled_schedule": "Graficul de plăți este anulat, deci nu se pot înregistra plăți pentru ratele sale.",
+    "timesheet_changed_concurrently": "Această fișă de pontaj tocmai a fost modificată de altcineva. Reîncărcați-o pentru a vedea starea actuală."
   },
   "product_specs": {
     "errors": {
