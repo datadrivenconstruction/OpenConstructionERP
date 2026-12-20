@@ -9,15 +9,16 @@ Stateless service layer. Handles:
 """
 
 import logging
-import math
 import random
 import uuid
 from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Literal
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency_registry import money_quantum
 from app.core.events import event_bus
 from app.core.json_merge import merge_metadata
 from app.modules.risk.contingency import (
@@ -459,7 +460,7 @@ class RiskService:
         # currencies under one last-wins label is wrong (F-PFO-RISK-04);
         # we keep each currency separate. "" is the bucket for risks with
         # no resolvable currency.
-        exposure_by_currency: dict[str, float] = {}
+        exposure_by_currency: dict[str, Decimal] = {}
         risk_scores: list[float] = []
         scored_items: list[tuple[str, float]] = []
 
@@ -471,7 +472,8 @@ class RiskService:
             tier = item.risk_tier or item.impact_severity or "medium"
             by_tier[tier] = by_tier.get(tier, 0) + 1
 
-            if item.impact_severity in ("high", "critical"):
+            # By rank, so the legacy "major" / "catastrophic" spellings count too.
+            if SEVERITY_NUMERIC.get(item.impact_severity or "", 0) >= SEVERITY_NUMERIC["high"]:
                 high_critical_count += 1
 
             # A risk counts as "mitigated" once a mitigation is in flight or
@@ -496,15 +498,14 @@ class RiskService:
             # its probability.
             try:
                 weight = risk_weight(item.status, item.probability, drawn=str(item.id) in drawn_ids)
-                exposure = float(item.impact_cost) * float(weight)
-                # A legacy / raw-written non-finite or absurd impact_cost makes
-                # float() overflow to inf (no exception); inf would poison the
-                # whole rollup (round(inf) -> inf -> RiskSummary 500). Skip just
-                # this contribution. New rows are guarded by the schema validator.
-                if math.isfinite(exposure) and weight > 0:
+                exposure = Decimal(str(item.impact_cost)) * weight
+                # A legacy / raw-written non-finite or absurd impact_cost would
+                # poison the whole rollup (RiskSummary 500). Skip just this
+                # contribution. New rows are guarded by the schema validator.
+                if exposure.is_finite() and abs(exposure) < Decimal("1e18") and weight > 0:
                     cur = item.currency or ""
-                    exposure_by_currency[cur] = exposure_by_currency.get(cur, 0.0) + exposure
-            except (ValueError, TypeError):
+                    exposure_by_currency[cur] = exposure_by_currency.get(cur, Decimal("0")) + exposure
+            except (ValueError, TypeError, ArithmeticError):
                 pass
 
             # Risk score: ALWAYS recompute on the single canonical 0-5 scale
@@ -533,14 +534,20 @@ class RiskService:
         # exposure shares a single currency; otherwise it stays 0.0 and
         # callers must read exposure_by_currency.
         project_currency = await self._get_project_currency(project_id)
+        # Each bucket rounded to its own currency's minor unit, in Decimal: a
+        # yen exposure has no cents and a dinar one keeps its third place.
+        exposure_by_currency = {
+            c: v.quantize(money_quantum(c or project_currency), rounding=ROUND_HALF_UP)
+            for c, v in exposure_by_currency.items()
+        }
         non_empty = {c: v for c, v in exposure_by_currency.items() if c}
         if len(non_empty) == 1:
-            total_exposure = round(next(iter(non_empty.values())), 2)
+            total_exposure = next(iter(non_empty.values()))
         elif not non_empty and exposure_by_currency:
             # All exposure is currency-less - a single (unknown) bucket.
-            total_exposure = round(sum(exposure_by_currency.values()), 2)
+            total_exposure = sum(exposure_by_currency.values(), Decimal("0"))
         else:
-            total_exposure = 0.0
+            total_exposure = Decimal("0")
 
         return {
             "total": len(items),
@@ -550,8 +557,8 @@ class RiskService:
             "by_category": by_category,
             "high_critical_count": high_critical_count,
             "avg_risk_score": avg_risk_score,
-            "total_exposure": total_exposure,
-            "exposure_by_currency": {c: round(v, 2) for c, v in exposure_by_currency.items()},
+            "total_exposure": str(total_exposure),
+            "exposure_by_currency": {c: float(v) for c, v in exposure_by_currency.items()},
             "with_mitigation": with_mitigation,
             "without_mitigation": without_mitigation,
             "mitigated_count": mitigated_count,

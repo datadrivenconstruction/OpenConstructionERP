@@ -253,13 +253,29 @@ async def test_summary_aggregates_correctly(session):
     assert summary["without_mitigation"] == 1
     assert summary["mitigated_count"] == 1  # r2 -> mitigating
     # Exposure = sum(impact_cost * probability) = 200000*0.9 + 10000*0.1
-    assert summary["total_exposure"] == pytest.approx(180_000.0 + 1_000.0)
+    assert summary["total_exposure"] == "181000.00"
     assert summary["by_status"]["mitigating"] == 1
     assert summary["by_category"]["technical"] == 2
     assert summary["by_tier"]["critical"] == 1
     # Top risks sorted by score descending.
     assert summary["top_risks"][0]["title"] == "High one"
     assert summary["currency"] == "EUR"
+
+
+@pytest.mark.asyncio
+async def test_summary_counts_legacy_severity_spellings_and_rounds_to_the_currency(session):
+    """Legacy "major" ranks with "high"; a yen exposure carries no decimals."""
+    svc = RiskService(session)
+    await svc.create_risk(
+        _create(title="Legacy major", probability=0.5, impact_severity="major", impact_cost=1001.0, currency="JPY")
+    )
+    await svc.create_risk(_create(title="Legacy catastrophic", probability=0.1, impact_severity="catastrophic"))
+
+    summary = await svc.get_summary(PROJECT_ID)
+
+    assert summary["high_critical_count"] == 2
+    # 1001 x 0.5 = 500.5 JPY, rounded half up to a whole yen.
+    assert summary["exposure_by_currency"]["JPY"] == 501.0
 
 
 @pytest.mark.asyncio
