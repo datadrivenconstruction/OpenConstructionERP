@@ -1568,7 +1568,10 @@
         "footer": "Бұл PDF құжатына EN 16931 стандартына сәйкес е-шот-фактура (Factur-X / ZUGFeRD) енгізілген. Енгізілген XML құжаты ресми болып табылады.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "КРЕДИТ-НОТА",
+        "vat_group": "ҚҚС {category} {rate}% ({basis} сомасынан)",
+        "vat_exemption": "ҚҚС-тан босату негізі: {value}"
       }
     },
     "report": {

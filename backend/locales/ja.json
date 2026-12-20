@@ -1552,7 +1552,10 @@
         "footer": "本PDFには EN 16931 準拠の電子インボイス（Factur-X / ZUGFeRD）が埋め込まれています。正本は埋め込まれたXMLです。",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "貸方票",
+        "vat_group": "消費税 {category} {rate}%（課税標準 {basis}）",
+        "vat_exemption": "非課税の理由: {value}"
       }
     },
     "report": {

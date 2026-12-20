@@ -1568,7 +1568,10 @@
         "footer": "Ushbu PDF tarkibida EN 16931 elektron hisob-fakturasi (Factur-X / ZUGFeRD) mavjud. Ichki XML hujjatning asosiy shaklidir.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "KREDIT-NOTA",
+        "vat_group": "QQS {category} {rate}% ({basis} dan)",
+        "vat_exemption": "QQSdan ozod qilish asosi: {value}"
       }
     },
     "report": {

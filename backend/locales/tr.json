@@ -1528,7 +1528,10 @@
         "footer": "Bu PDF, gömülü bir EN 16931 e-faturası (Factur-X / ZUGFeRD) içermektedir. Geçerli belge gömülü XML dosyasıdır.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "ALACAK DEKONTU",
+        "vat_group": "KDV {category} %{rate}, matrah {basis}",
+        "vat_exemption": "KDV istisna nedeni: {value}"
       }
     },
     "report": {

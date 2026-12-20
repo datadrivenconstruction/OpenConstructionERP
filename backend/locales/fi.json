@@ -1552,7 +1552,10 @@
         "footer": "Tähän PDF-tiedostoon on upotettu EN 16931 -sähköinen lasku (Factur-X / ZUGFeRD). Upotettu XML on virallinen asiakirja.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "HYVITYSLASKU",
+        "vat_group": "ALV {category} {rate} % summasta {basis}",
+        "vat_exemption": "ALV-vapautuksen peruste: {value}"
       }
     },
     "report": {

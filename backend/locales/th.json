@@ -1552,7 +1552,10 @@
         "footer": "PDF นี้มีใบแจ้งหนี้อิเล็กทรอนิกส์ EN 16931 (Factur-X / ZUGFeRD) ฝังอยู่ ไฟล์ XML ที่ฝังไว้คือเอกสารที่มีผลตามกฎหมาย",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "ใบลดหนี้",
+        "vat_group": "VAT {category} {rate}% จาก {basis}",
+        "vat_exemption": "เหตุผลการยกเว้น VAT: {value}"
       }
     },
     "report": {

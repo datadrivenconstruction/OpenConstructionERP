@@ -1552,7 +1552,10 @@
         "footer": "Ten plik PDF zawiera osadzoną fakturę elektroniczną zgodną z EN 16931 (Factur-X / ZUGFeRD). Miarodajny dokument stanowi osadzony plik XML.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "FAKTURA KORYGUJĄCA",
+        "vat_group": "VAT {category} {rate}% od {basis}",
+        "vat_exemption": "Podstawa zwolnienia z VAT: {value}"
       }
     },
     "report": {

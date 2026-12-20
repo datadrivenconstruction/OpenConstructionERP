@@ -1552,7 +1552,10 @@
         "footer": "See PDF sisaldab manustatud EN 16931 e-arvet (Factur-X / ZUGFeRD). Kehtiv dokument on manustatud XML.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "KREEDITARVE",
+        "vat_group": "Käibemaks {category} {rate}% summalt {basis}",
+        "vat_exemption": "Käibemaksust vabastamise alus: {value}"
       }
     },
     "report": {

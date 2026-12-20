@@ -1552,7 +1552,10 @@
         "footer": "Ang PDF na ito ay may naka-embed na EN 16931 e-invoice (Factur-X / ZUGFeRD). Ang naka-embed na XML ang opisyal na dokumento.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "CREDIT NOTE",
+        "vat_group": "VAT {category} {rate}% sa {basis}",
+        "vat_exemption": "Dahilan ng VAT exemption: {value}"
       }
     },
     "report": {

@@ -1552,7 +1552,10 @@
         "footer": "本 PDF 内嵌符合 EN 16931 标准的电子发票（Factur-X / ZUGFeRD）。以内嵌 XML 为准。",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "贷项通知单",
+        "vat_group": "增值税 {category} {rate}%，计税基础 {basis}",
+        "vat_exemption": "增值税免税原因：{value}"
       }
     },
     "report": {

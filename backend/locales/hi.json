@@ -1568,7 +1568,10 @@
         "footer": "इस PDF में एम्बेडेड EN 16931 ई-चालान (Factur-X / ZUGFeRD) है। एम्बेडेड XML ही प्रभावी दस्तावेज़ है।",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "क्रेडिट नोट",
+        "vat_group": "VAT {category} {rate}% ({basis} पर)",
+        "vat_exemption": "VAT छूट का कारण: {value}"
       }
     },
     "report": {

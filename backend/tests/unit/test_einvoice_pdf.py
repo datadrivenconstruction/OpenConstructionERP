@@ -155,3 +155,31 @@ def test_a_long_invoice_prints_every_line_and_the_totals_on_later_pages():
     last = reader.pages[-1].extract_text()
     assert "Amount due" in last
     assert "952.00 EUR" in last
+
+
+def test_a_credit_note_page_is_titled_as_one():
+    inv = _invoice()
+    inv["metadata"]["einvoice"]["credit_note"] = True
+    ei = build_einvoice(invoice=inv, line_items=_lines(), profile="zugferd")
+    assert ei.type_code == "381"
+    page = PdfReader(io.BytesIO(build_facturx_pdf(ei))).pages[0].extract_text()
+    assert "CREDIT NOTE" in page
+    assert "INVOICE" not in page.replace("e-invoice", "")
+
+
+def test_the_page_states_each_vat_group_and_the_exemption_reason():
+    """Reverse charge beside standard-rated works: the XML's BG-23 and BT-120 reach the reader."""
+    lines = _lines()
+    lines[0]["vat_rate"] = Decimal("19")
+    lines[0]["vat_category"] = "S"
+    lines[1]["vat_rate"] = Decimal("0")
+    lines[1]["vat_category"] = "AE"
+    inv = _invoice()
+    inv["tax_amount"] = Decimal("152.00")
+    inv["metadata"]["einvoice"]["vat_exemption_reason"] = "Reverse charge"
+    ei = build_einvoice(invoice=inv, line_items=lines, profile="zugferd")
+    page = PdfReader(io.BytesIO(build_facturx_pdf(ei))).pages[0].extract_text()
+    assert "VAT S 19% on 800.00 EUR" in page
+    assert "VAT AE 0% on 200.00 EUR" in page
+    assert "152.00 EUR" in page
+    assert "VAT exemption reason: Reverse charge" in page

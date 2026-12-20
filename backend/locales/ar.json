@@ -1559,7 +1559,10 @@
         "footer": "يتضمن ملف PDF هذا فاتورة إلكترونية وفق المعيار EN 16931 (Factur-X / ZUGFeRD). ملف XML المضمّن هو المستند المعتمد.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "إشعار دائن",
+        "vat_group": "ضريبة القيمة المضافة {category} {rate}% على {basis}",
+        "vat_exemption": "سبب الإعفاء من الضريبة: {value}"
       }
     },
     "report": {

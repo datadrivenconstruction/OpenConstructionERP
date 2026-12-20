@@ -1552,7 +1552,10 @@
         "footer": "이 PDF에는 EN 16931 전자송장(Factur-X / ZUGFeRD)이 포함되어 있습니다. 포함된 XML이 정식 문서입니다.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "대변표",
+        "vat_group": "부가세 {category} {rate}% (과세표준 {basis})",
+        "vat_exemption": "부가세 면제 사유: {value}"
       }
     },
     "report": {

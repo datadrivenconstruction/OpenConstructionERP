@@ -1552,7 +1552,10 @@
         "footer": "PDF ini memuat e-faktur EN 16931 (Factur-X / ZUGFeRD). XML yang disematkan merupakan dokumen yang berlaku.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "NOTA KREDIT",
+        "vat_group": "PPN {category} {rate}% atas {basis}",
+        "vat_exemption": "Alasan pembebasan PPN: {value}"
       }
     },
     "report": {

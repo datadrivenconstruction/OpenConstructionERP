@@ -1622,7 +1622,10 @@
         "footer": "Diese PDF-Datei enthält eine eingebettete E-Rechnung nach EN 16931 (Factur-X / ZUGFeRD). Maßgeblich ist das eingebettete XML.",
         "date_format": "%d.%m.%Y",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "RECHNUNGSKORREKTUR",
+        "vat_group": "USt. {category} {rate} % auf {basis}",
+        "vat_exemption": "Grund der Steuerbefreiung: {value}"
       }
     },
     "furniture": {

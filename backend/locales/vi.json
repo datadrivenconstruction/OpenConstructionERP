@@ -1552,7 +1552,10 @@
         "footer": "Tệp PDF này có kèm hóa đơn điện tử EN 16931 (Factur-X / ZUGFeRD). Tệp XML nhúng là chứng từ có hiệu lực.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "GIẤY BÁO CÓ",
+        "vat_group": "Thuế GTGT {category} {rate}% trên {basis}",
+        "vat_exemption": "Lý do miễn thuế GTGT: {value}"
       }
     },
     "report": {

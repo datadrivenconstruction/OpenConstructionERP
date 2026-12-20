@@ -1552,7 +1552,10 @@
         "footer": "Το παρόν PDF φέρει ενσωματωμένο ηλεκτρονικό τιμολόγιο EN 16931 (Factur-X / ZUGFeRD). Το ενσωματωμένο XML είναι το ισχύον έγγραφο.",
         "date_format": "%d-%m-%Y",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "ΠΙΣΤΩΤΙΚΟ ΤΙΜΟΛΟΓΙΟ",
+        "vat_group": "ΦΠΑ {category} {rate}% επί {basis}",
+        "vat_exemption": "Αιτία απαλλαγής ΦΠΑ: {value}"
       }
     },
     "report": {

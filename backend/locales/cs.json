@@ -1552,7 +1552,10 @@
         "footer": "Tento PDF soubor obsahuje vloženou elektronickou fakturu podle EN 16931 (Factur-X / ZUGFeRD). Rozhodující dokument je vložené XML.",
         "date_format": "%d.%m.%Y",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "DOBROPIS",
+        "vat_group": "DPH {category} {rate} % ze základu {basis}",
+        "vat_exemption": "Důvod osvobození od DPH: {value}"
       }
     },
     "report": {

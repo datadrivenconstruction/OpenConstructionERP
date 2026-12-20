@@ -1552,7 +1552,10 @@
         "footer": "Ez a PDF beágyazott EN 16931 szerinti e-számlát tartalmaz (Factur-X / ZUGFeRD). A beágyazott XML a mérvadó dokumentum.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "JÓVÁÍRÓ SZÁMLA",
+        "vat_group": "ÁFA {category} {rate}%, alap: {basis}",
+        "vat_exemption": "ÁFA-mentesség oka: {value}"
       }
     },
     "report": {
