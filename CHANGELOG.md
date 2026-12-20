@@ -216,6 +216,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The dashboard system status dots say Online, Offline or Error to screen readers and on hover instead of relying on colour alone.
 - The site diary entry form names its type, title, description and linked-record fields for screen readers.
 - Working-day calendars: UK bank holidays now move to the substitute weekday (Boxing Day 2026 on 28 December, Christmas 2027 on 27 and 28 December); a US New Year's Day on a Saturday is observed on 31 December of the year before; Holi 2027 is 23 March as in the central government list; the UAE counts Arafah Day and three days of Eid al-Adha (26 to 29 May 2026) as Cabinet Resolution 27 of 2024 sets them; Austria uses its own statutory holidays instead of Germany's.
+- Country packs: applying a pack again, or switching to another pack, no longer loses the record of the modules the first apply hid, so removing the pack restores them; switching packs releases the first pack's projects; a module already switched off before the apply stays off after removing the pack.
 
 ### Removed
 
