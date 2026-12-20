@@ -50,6 +50,7 @@ import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
+import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { invalidateFinanceFigures } from '@/features/finance/financeQueryKeys';
 import { useAuthStore } from '@/stores/useAuthStore';
 import {
@@ -877,11 +878,23 @@ function PurchaseOrdersTab({
     setPoErrors({});
   };
 
+  // The order form is an inline overlay: keep Tab inside it, start focus in it,
+  // and give focus back to the button that opened it.
+  const poDialogRef = useRef<HTMLDivElement>(null);
+  const isPoDialogTopmost = useFocusTrap(poDialogRef, showCreate);
+  useEffect(() => {
+    if (!showCreate) return;
+    const first = poDialogRef.current?.querySelector<HTMLElement>(
+      'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+    );
+    (first ?? poDialogRef.current)?.focus();
+  }, [showCreate]);
+
   // Escape key handler
   useEffect(() => {
     if (!showCreate) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeModal();
+      if (e.key === 'Escape' && isPoDialogTopmost()) closeModal();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
@@ -1372,7 +1385,7 @@ function PurchaseOrdersTab({
       : t('procurement.new_po', { defaultValue: 'New Purchase Order' });
     return (
       <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/70 backdrop-blur-lg animate-fade-in">
-        <div className="w-full max-w-5xl bg-surface-elevated rounded-xl shadow-xl border border-border animate-card-in mx-4 max-h-[88vh] flex flex-col" role="dialog" aria-modal="true" aria-label={modalTitle}>
+        <div ref={poDialogRef} tabIndex={-1} className="w-full max-w-5xl bg-surface-elevated rounded-xl shadow-xl border border-border animate-card-in mx-4 max-h-[88vh] flex flex-col" role="dialog" aria-modal="true" aria-label={modalTitle}>
           <div className="flex items-center justify-between px-6 py-4 border-b border-border-light sticky top-0 z-10 bg-surface-elevated rounded-t-xl">
             <h2 className="oe-section-title">
               {modalTitle}
