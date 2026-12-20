@@ -366,13 +366,19 @@ def build_einvoice(
         else:
             rate = default_rate
         category = raw_category or default_category
+        quantity = _dec(li.get("quantity"), "1")
+        unit_price = _dec(li.get("unit_rate"))
+        if unit_price < 0:
+            # A deduction line typed as a negative price: BR-27 forbids that
+            # price, so the sign moves to the quantity and BT-131 is unchanged.
+            quantity, unit_price = -quantity, -unit_price
         lines.append(
             EInvoiceLine(
                 line_id=str(li.get("line_id") or idx),
                 name=str(li.get("description") or "-"),
-                quantity=_dec(li.get("quantity"), "1"),
+                quantity=quantity,
                 unit=li.get("unit"),
-                net_unit_price=_dec(li.get("unit_rate")),
+                net_unit_price=unit_price,
                 line_net_amount=amount,
                 vat_rate=rate,
                 vat_category=category,
