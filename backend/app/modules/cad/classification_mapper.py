@@ -351,8 +351,8 @@ MATERIAL_AWARE_DIN276: dict[tuple[str, str], str] = {
     ("Walls", "masonry"): "331.10",  # Brick / Kalksandstein
     ("Walls", "timber"): "331.40",  # Timber wall (Holzwand)
     ("Walls", "drywall"): "331.30",  # Trockenbau / drywall partition
-    ("Curtain Walls", "aluminium"): "334.20",  # Aluminium curtain wall
-    ("Curtain Walls", "glass"): "334.20",  # Structural-glazing curtain wall
+    ("Curtain Walls", "aluminium"): "337",  # Elementierte Aussenwandkonstruktion
+    ("Curtain Walls", "glass"): "337",  # Structural-glazing curtain wall, element facade
     # Slabs / floors (KG 350 = Decken)
     ("Floors", "concrete"): "350.10",
     # Roofs (KG 360 = Dächer)
