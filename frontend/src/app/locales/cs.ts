@@ -27687,6 +27687,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agent se pokusil použít nástroj, který není dostupný.",
     "agents.failure.wall_timeout": "Agent skončil čas před dokončením.",
     "agents.failure.rate_limited": "Přeskočeno: agent dosáhl hodinového limitu běhů spuštěných událostmi.",
+    "agents.failure.halted": "Nespuštěno: všichni agenti jsou v tomto projektu zastaveni.",
     "agents.no_llm_body": "Přidejte klíč API (Anthropic, OpenAI, Gemini, OpenRouter, …) v Nastavení → AI, abyste mohli spustit agenty. Spuštění bez něj selžou okamžitě.",
     "agents.no_llm_title": "Poskytovatel AI není nakonfigurován",
     "agents.no_runs_body": "Vyberte agenta a spusťte ho - vaše spuštění se zobrazí zde.",

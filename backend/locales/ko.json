@@ -3210,7 +3210,9 @@
     "diary_already_exists": "프로젝트 {project_id}의 {diary_date} 작업 일지가 이미 있습니다.",
     "punch_reopen_reason_required": "이 항목을 다시 여는 이유를 입력하세요.",
     "bid_status_fixed_after_award": "이 입찰 패키지의 상태가 {status}이므로 낙찰된 입찰의 상태를 더 이상 변경할 수 없습니다.",
-    "bid_has_no_price": "이 입찰에는 가격이 없어 낙찰할 수 없습니다."
+    "bid_has_no_price": "이 입찰에는 가격이 없어 낙찰할 수 없습니다.",
+    "ai_agents_project_halted": "이 프로젝트에서 모든 에이전트가 중지되었습니다. 실행을 시작할 수 없습니다.",
+    "ai_agents_run_already_applied": "이 제안은 이미 이 내역서에 적용되었습니다. 다시 적용하면 모든 행이 중복됩니다."
   },
   "product_specs": {
     "errors": {

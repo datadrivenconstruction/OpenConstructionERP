@@ -27073,6 +27073,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agen mencoba menggunakan alat yang tidak tersedia.",
     "agents.failure.wall_timeout": "Agen kehabisan waktu sebelum selesai.",
     "agents.failure.rate_limited": "Dilewati: agen ini mencapai batas per jam untuk eksekusi yang dipicu peristiwa.",
+    "agents.failure.halted": "Tidak dijalankan: semua agen dihentikan di proyek ini.",
     "agents.no_llm_body": "Tambahkan kunci API (Anthropic, OpenAI, Gemini, OpenRouter, ...) di Pengaturan → AI untuk menjalankan agen. Jalankan yang dimulai tanpa satu kali gagal segera.",
     "agents.no_llm_title": "Penyedia AI tidak dikonfigurasi",
     "agents.no_runs_body": "Pilih agen dan jalankan - jalankan Anda akan muncul di sini.",

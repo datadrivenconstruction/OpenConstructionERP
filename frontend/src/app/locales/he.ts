@@ -26505,6 +26505,7 @@ const resource = {
     "agents.failure.unknown_tool": "הסוכן ניסה להשתמש בכלי שאינו זמין.",
     "agents.failure.wall_timeout": "לסוכן נגמר הזמן לפני שסיים.",
     "agents.failure.rate_limited": "דולג: הסוכן הגיע למגבלה השעתית של הרצות המופעלות מאירועים.",
+    "agents.failure.halted": "לא הופעל: כל הסוכנים עצורים בפרויקט זה.",
     "agents.no_llm_body": "הוסיפו מפתח API (Anthropic, OpenAI, Gemini, OpenRouter, …) בהגדרות ← AI כדי להריץ סוכנים. ריצות שהתחילו בלי אחד נכשלות מיד.",
     "agents.no_llm_title": "ספק AI לא מוגדר",
     "agents.no_runs_body": "בחרו סוכן והריצו אותו - הריצות שלכם יופיעו כאן.",

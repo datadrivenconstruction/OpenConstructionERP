@@ -27137,6 +27137,7 @@ const resource = {
     "agents.failure.unknown_tool": "Đại lý cố gắng sử dụng một công cụ không có sẵn.",
     "agents.failure.wall_timeout": "Đại lý hết thời gian trước khi hoàn thành.",
     "agents.failure.rate_limited": "Đã bỏ qua: tác tử đã đạt giới hạn mỗi giờ cho các lần chạy do sự kiện kích hoạt.",
+    "agents.failure.halted": "Không chạy: tất cả tác tử đã bị dừng trong dự án này.",
     "agents.no_llm_body": "Thêm khóa API (Anthropic, OpenAI, Gemini, OpenRouter, ...) trong Cài đặt → AI để chạy đại lý. Các lần chạy bắt đầu mà không có lỗi ngay lập tức.",
     "agents.no_llm_title": "Nhà cung cấp AI không được cấu hình",
     "agents.no_runs_body": "Chọn một đại lý và chạy nó - các lần chạy của bạn sẽ xuất hiện ở đây.",

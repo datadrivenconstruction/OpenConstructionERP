@@ -27532,6 +27532,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agentul a încercat să utilizeze un instrument care nu este disponibil.",
     "agents.failure.wall_timeout": "Agentul a rămas fără timp înainte de a termina.",
     "agents.failure.rate_limited": "Omis: agentul a atins limita orară de rulări declanșate de evenimente.",
+    "agents.failure.halted": "Nu a rulat: toți agenții sunt opriți în acest proiect.",
     "agents.no_llm_body": "Adăugați o cheie API (Anthropic, OpenAI, Gemini, OpenRouter, ...) în Setări → IA pentru a executa agenți. Execuțiile care încep fără una eșuează imediat.",
     "agents.no_llm_title": "Furnizor IA neconfigurat",
     "agents.no_runs_body": "Alegeți un agent și executați-l - execuțiile dvs. vor apărea aici.",

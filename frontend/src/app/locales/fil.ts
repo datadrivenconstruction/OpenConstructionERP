@@ -26183,6 +26183,7 @@ const resource = {
     "agents.failure.unknown_tool": "Sinubukan ng agent na gamitin ang tool na hindi available.",
     "agents.failure.wall_timeout": "Naubusan ng oras ang agent bago matapos.",
     "agents.failure.rate_limited": "Nilaktawan: naabot ng agent ang oras-oras na limitasyon nito para sa mga run mula sa event.",
+    "agents.failure.halted": "Hindi pinatakbo: lahat ng agent ay nakahinto sa proyektong ito.",
     "agents.no_llm_body": "Magdagdag ng API key (Anthropic, OpenAI, Gemini, OpenRouter, …) sa Settings → AI para patakbuhin ang mga agent. Agad na mabibigo ang runs na sinimulan nang wala nito.",
     "agents.no_llm_title": "Hindi na-configure ang provider ng AI",
     "agents.no_runs_body": "Pumili ng agent at patakbuhin ito - lalabas dito ang mga run mo.",

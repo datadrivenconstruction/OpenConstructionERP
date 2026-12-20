@@ -3187,7 +3187,9 @@
     "diary_already_exists": "Dziennik budowy projektu {project_id} z dnia {diary_date} już istnieje.",
     "punch_reopen_reason_required": "Podaj, dlaczego ta pozycja jest ponownie otwierana.",
     "bid_status_fixed_after_award": "Ten pakiet przetargowy ma status {status}, więc statusu zwycięskiej oferty nie można już zmienić.",
-    "bid_has_no_price": "Ta oferta nie zawiera ceny i nie może zostać wybrana."
+    "bid_has_no_price": "Ta oferta nie zawiera ceny i nie może zostać wybrana.",
+    "ai_agents_project_halted": "Wszyscy agenci są zatrzymani w tym projekcie. Nie można rozpocząć żadnego uruchomienia.",
+    "ai_agents_run_already_applied": "Te propozycje zostały już zastosowane w tym przedmiarze. Ponowne zastosowanie zdublowałoby każdą pozycję."
   },
   "product_specs": {
     "errors": {

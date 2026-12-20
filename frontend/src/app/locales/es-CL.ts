@@ -26248,6 +26248,7 @@ const resource = {
     "agents.failure.unknown_tool": "El agente intentó usar una herramienta que no está disponible.",
     "agents.failure.wall_timeout": "El agente se quedó sin tiempo antes de terminar.",
     "agents.failure.rate_limited": "Omitido: el agente alcanzó su límite por hora de ejecuciones activadas por eventos.",
+    "agents.failure.halted": "No ejecutado: todos los agentes están detenidos en este proyecto.",
     "agents.no_llm_body": "Agrega una clave API (Anthropic, OpenAI, Gemini, OpenRouter, ...) en Configuración → IA para ejecutar agentes. Las ejecuciones iniciadas sin una fallan inmediatamente.",
     "agents.no_llm_title": "Proveedor de IA no configurado",
     "agents.no_runs_body": "Elige un agente y ejecútalo - tus ejecuciones aparecerán aquí.",

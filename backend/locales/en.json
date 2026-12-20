@@ -3228,7 +3228,9 @@
     "diary_already_exists": "Daily diary for project {project_id} on {diary_date} already exists.",
     "punch_reopen_reason_required": "Say why this item is being reopened.",
     "bid_status_fixed_after_award": "This tender package is {status}, so the status of its winning bid can no longer be changed.",
-    "bid_has_no_price": "This bid carries no price and cannot be awarded."
+    "bid_has_no_price": "This bid carries no price and cannot be awarded.",
+    "ai_agents_project_halted": "All agents are stopped on this project. No run can start.",
+    "ai_agents_run_already_applied": "These proposals were already applied to this BOQ. Applying them again would duplicate every line."
   },
   "product_specs": {
     "errors": {

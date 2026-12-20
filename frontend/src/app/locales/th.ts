@@ -27129,6 +27129,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agent พยายามใช้เครื่องมือที่ไม่พร้อมใช้งาน",
     "agents.failure.wall_timeout": "Agent หมดเวลาก่อนเสร็จสิ้น",
     "agents.failure.rate_limited": "ข้าม: เอเจนต์นี้ถึงขีดจำกัดรายชั่วโมงของการรันจากเหตุการณ์แล้ว",
+    "agents.failure.halted": "ไม่ได้เรียกใช้: เอเจนต์ทั้งหมดถูกหยุดในโครงการนี้",
     "agents.no_llm_body": "เพิ่ม API key (Anthropic, OpenAI, Gemini, OpenRouter, …) ใน Settings → AI เพื่อรัน agents การรันที่เริ่มต้นโดยไม่มีอันใดล้มเหลวทันที",
     "agents.no_llm_title": "ผู้ให้บริการ AI ไม่ได้รับการกำหนดค่า",
     "agents.no_runs_body": "เลือก agent และรันมัน - การรันของคุณจะปรากฏที่นี่",

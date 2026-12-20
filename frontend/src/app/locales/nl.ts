@@ -27317,6 +27317,7 @@ const resource = {
     "agents.failure.unknown_tool": "De agent probeerde een tool te gebruiken die niet beschikbaar is.",
     "agents.failure.wall_timeout": "Agent liep uit tijd voordat het klaar was.",
     "agents.failure.rate_limited": "Overgeslagen: de agent heeft zijn uurlimiet voor door gebeurtenissen gestarte runs bereikt.",
+    "agents.failure.halted": "Niet uitgevoerd: alle agents zijn gestopt in dit project.",
     "agents.no_llm_body": "Voeg een API-sleutel (Anthropic, OpenAI, Gemini, OpenRouter, ...) toe in Instellingen → AI om agents uit te voeren. Runs die zonder beginnen mislukken onmiddellijk.",
     "agents.no_llm_title": "AI-provider niet geconfigureerd",
     "agents.no_runs_body": "Kies een agent en voer deze uit - uw runs verschijnen hier.",

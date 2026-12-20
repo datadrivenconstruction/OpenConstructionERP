@@ -27174,6 +27174,7 @@ const resource = {
     "agents.failure.unknown_tool": "Az ügynök egy nem elérhető eszközt próbált használni.",
     "agents.failure.wall_timeout": "Az ügynöknek befejezés előtt elfogyott az ideje.",
     "agents.failure.rate_limited": "Kihagyva: az ügynök elérte az eseményindított futások óránkénti korlátját.",
+    "agents.failure.halted": "Nem futott: ebben a projektben minden ügynök le van állítva.",
     "agents.no_llm_body": "Adjon meg egy API-kulcsot (Anthropic, OpenAI, Gemini, OpenRouter, …) a Beállítások → AI alatt az ügynökök futtatásához. A kulcs nélkül indított futtatások azonnal meghiúsulnak.",
     "agents.no_llm_title": "Nincs beállítva AI-szolgáltató",
     "agents.no_runs_body": "Válasszon egy ügynököt, és futtassa - a futtatásai itt fognak megjelenni.",

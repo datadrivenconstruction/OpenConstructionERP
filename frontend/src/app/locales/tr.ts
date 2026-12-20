@@ -27899,6 +27899,7 @@ const resource = {
     "agents.failure.unknown_tool": "Ajan, mevcut olmayan bir aracı kullanmaya çalıştı.",
     "agents.failure.wall_timeout": "Ajan, sonlandırmadan önce zaman aşımına uğradı.",
     "agents.failure.rate_limited": "Atlandı: bu ajan olay tetiklemeli çalıştırmalar için saatlik sınırına ulaştı.",
+    "agents.failure.halted": "Çalıştırılmadı: bu projede tüm ajanlar durduruldu.",
     "agents.no_llm_body": "Ajanları çalıştırmak için Ayarlar → AI'da bir API anahtarı (Anthropic, OpenAI, Gemini, OpenRouter, ...) ekleyin. Biri olmadan başlatılan çalışmalar hemen başarısız olur.",
     "agents.no_llm_title": "AI sağlayıcısı yapılandırılmamıştır",
     "agents.no_runs_body": "Bir ajan seçin ve çalıştırın - sizin çalışmalarınız burada gösterilecektir.",

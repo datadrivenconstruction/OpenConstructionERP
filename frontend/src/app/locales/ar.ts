@@ -28131,6 +28131,7 @@ const resource = {
     "agents.failure.unknown_tool": "حاول العامل استخدام أداة غير متاحة.",
     "agents.failure.wall_timeout": "انتهى الوقت من العامل قبل الإنهاء.",
     "agents.failure.rate_limited": "تم التخطي: بلغ هذا الوكيل حده الساعي لعمليات التشغيل الناتجة عن الأحداث.",
+    "agents.failure.halted": "لم يتم التشغيل: جميع الوكلاء متوقفون في هذا المشروع.",
     "agents.no_llm_body": "أضف مفتاح API (Anthropic أو OpenAI أو Gemini أو OpenRouter أو ...) في الإعدادات → AI لتشغيل العوامل. يفشل التشغيل الذي تم بدؤه بدونه فوراً.",
     "agents.no_llm_title": "لم يتم تكوين مزود AI",
     "agents.no_runs_body": "اختر وكيل وقم بتشغيله - ستظهر عمليات التشغيل الخاصة بك هنا.",

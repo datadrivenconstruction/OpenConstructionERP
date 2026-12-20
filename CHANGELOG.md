@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AI agents: "Stop all agents" on a project now stops every run there, not only catalogue agents. A manual run is refused, a scheduled run is recorded as not run with the reason, and an event trigger on that project starts nothing.
+- AI agents: applying a run's proposed BOQ lines twice into the same BOQ is refused instead of adding every line again, and the Apply button stays disabled after a successful apply. Applied lines carry the run's own stated confidence (or none) instead of a fixed 60 %.
 - AI agents: the BOQ drafter keeps proposed rates and line totals as exact decimals. A catalogue rate is no longer cut to four decimals, and a line total rounds half up to cents the way the BOQ computes it (3 m at 0.835 is 2.51, not 2.50).
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.

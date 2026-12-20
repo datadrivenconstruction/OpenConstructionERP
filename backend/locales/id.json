@@ -3213,7 +3213,9 @@
     "diary_already_exists": "Buku harian proyek {project_id} untuk {diary_date} sudah ada.",
     "punch_reopen_reason_required": "Jelaskan mengapa item ini dibuka kembali.",
     "bid_status_fixed_after_award": "Paket tender ini berstatus {status}, sehingga status penawaran pemenang tidak dapat diubah lagi.",
-    "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan."
+    "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan.",
+    "ai_agents_project_halted": "Semua agen dihentikan di proyek ini. Tidak ada eksekusi yang dapat dimulai.",
+    "ai_agents_run_already_applied": "Usulan ini sudah diterapkan ke BOQ ini. Menerapkannya lagi akan menggandakan setiap baris."
   },
   "product_specs": {
     "errors": {

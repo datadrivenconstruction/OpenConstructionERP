@@ -28074,6 +28074,7 @@ const resource = {
     "agents.failure.unknown_tool": "Агент попытался использовать инструмент, который недоступен.",
     "agents.failure.wall_timeout": "Агент исчерпал время перед завершением.",
     "agents.failure.rate_limited": "Пропущено: агент достиг часового лимита запусков по событиям.",
+    "agents.failure.halted": "Не запущено: все агенты остановлены в этом проекте.",
     "agents.no_llm_body": "Добавьте ключ API (Anthropic, OpenAI, Gemini, OpenRouter, …) в Параметры → AI для запуска агентов. Запуски без него не удаются сразу.",
     "agents.no_llm_title": "Поставщик AI не настроен",
     "agents.no_runs_body": "Выберите агента и запустите его - ваши запуски появятся здесь.",

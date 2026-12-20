@@ -27293,6 +27293,7 @@ const resource = {
     "agents.failure.unknown_tool": "एजेंट ने एक उपकरण का उपयोग करने का प्रयास किया जो उपलब्ध नहीं है।",
     "agents.failure.wall_timeout": "एजेंट समाप्त होने से पहले समय से बाहर निकल गया।",
     "agents.failure.rate_limited": "छोड़ा गया: इस एजेंट ने इवेंट से शुरू होने वाले रन की प्रति घंटा सीमा पूरी कर ली है।",
+    "agents.failure.halted": "नहीं चलाया गया: इस परियोजना में सभी एजेंट रोके गए हैं।",
     "agents.no_llm_body": "एजेंट चलाने के लिए सेटिंग्स → AI में एक API कुंजी (Anthropic, OpenAI, Gemini, OpenRouter, ...) जोड़ें। बिना शुरू किए गए रन तुरंत विफल हो जाते हैं।",
     "agents.no_llm_title": "AI प्रदाता कॉन्फ़िगर नहीं किया गया",
     "agents.no_runs_body": "एक एजेंट चुनें और इसे चलाएँ - आपके रन यहाँ दिखाई देंगे।",

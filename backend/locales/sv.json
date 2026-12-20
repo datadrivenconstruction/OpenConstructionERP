@@ -3209,7 +3209,9 @@
     "diary_already_exists": "Dagboken för projekt {project_id} den {diary_date} finns redan.",
     "punch_reopen_reason_required": "Ange varför det här objektet öppnas igen.",
     "bid_status_fixed_after_award": "Detta upphandlingspaket har status {status}, så den vinnande offertens status kan inte längre ändras.",
-    "bid_has_no_price": "Den här offerten innehåller inget pris och kan inte tilldelas."
+    "bid_has_no_price": "Den här offerten innehåller inget pris och kan inte tilldelas.",
+    "ai_agents_project_halted": "Alla agenter är stoppade i det här projektet. Ingen körning kan starta.",
+    "ai_agents_run_already_applied": "Dessa förslag har redan tillämpats på den här mängdförteckningen. Att tillämpa dem igen skulle duplicera varje rad."
   },
   "product_specs": {
     "errors": {

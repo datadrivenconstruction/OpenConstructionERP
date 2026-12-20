@@ -27361,6 +27361,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agenten prøvde å bruke et verktøy som ikke er tilgjengelig.",
     "agents.failure.wall_timeout": "Agent gikk tom for tid før fullføring.",
     "agents.failure.rate_limited": "Hoppet over: agenten har nådd timegrensen for hendelsesutløste kjøringer.",
+    "agents.failure.halted": "Ikke kjørt: alle agenter er stoppet i dette prosjektet.",
     "agents.no_llm_body": "Legg til en API-nøkkel (Anthropic, OpenAI, Gemini, OpenRouter, ...) i Innstillinger → AI for å kjøre agenter. Kjøringer startet uten en mislykkes umiddelbart.",
     "agents.no_llm_title": "AI-leverandør ikke konfigurert",
     "agents.no_runs_body": "Velg en agent og kjør den - kjøringene dine vises her.",

@@ -26183,6 +26183,7 @@ const resource = {
     "agents.failure.unknown_tool": "এজেন্ট একটি টুল ব্যবহার করার চেষ্টা করেছে যা উপলব্ধ নেই।",
     "agents.failure.wall_timeout": "এজেন্ট শেষ করার আগে সময় শেষ হয়ে গেছে।",
     "agents.failure.rate_limited": "এড়িয়ে যাওয়া হয়েছে: ইভেন্ট-চালিত রানের জন্য এই এজেন্ট তার ঘণ্টাভিত্তিক সীমায় পৌঁছেছে।",
+    "agents.failure.halted": "চালানো হয়নি: এই প্রকল্পে সব এজেন্ট বন্ধ রয়েছে।",
     "agents.no_llm_body": "এজেন্ট চালাতে Settings → AI-তে একটি API কী (Anthropic, OpenAI, Gemini, OpenRouter, …) যোগ করুন। এটি ছাড়া শুরু হওয়া রান সাথে সাথে ব্যর্থ হয়।",
     "agents.no_llm_title": "AI প্রোভাইডার কনফিগার করা নেই",
     "agents.no_runs_body": "একটি এজেন্ট বেছে নিয়ে চালান - আপনার রান এখানে দেখা যাবে।",

@@ -3186,7 +3186,9 @@
     "diary_already_exists": "Le journal de chantier du projet {project_id} pour le {diary_date} existe déjà.",
     "punch_reopen_reason_required": "Indiquez pourquoi cet élément est rouvert.",
     "bid_status_fixed_after_award": "Ce lot d'appel d'offres est au statut {status} ; le statut de l'offre retenue ne peut plus être modifié.",
-    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée."
+    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée.",
+    "ai_agents_project_halted": "Tous les agents sont arrêtés sur ce projet. Aucune exécution ne peut démarrer.",
+    "ai_agents_run_already_applied": "Ces propositions ont déjà été appliquées à ce DQE. Les appliquer à nouveau dupliquerait chaque ligne."
   },
   "product_specs": {
     "errors": {

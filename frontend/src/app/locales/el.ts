@@ -26350,6 +26350,7 @@ const resource = {
     "agents.failure.unknown_tool": "Ο agent προσπάθησε να χρησιμοποιήσει εργαλείο που δεν είναι διαθέσιμο.",
     "agents.failure.wall_timeout": "Ο agent ξέμεινε από χρόνο πριν ολοκληρώσει.",
     "agents.failure.rate_limited": "Παραλείφθηκε: ο πράκτορας έφτασε το ωριαίο όριο εκτελέσεων από συμβάντα.",
+    "agents.failure.halted": "Δεν εκτελέστηκε: όλοι οι πράκτορες έχουν διακοπεί σε αυτό το έργο.",
     "agents.no_llm_body": "Προσθέστε κλειδί API (Anthropic, OpenAI, Gemini, OpenRouter, …) στις Ρυθμίσεις → AI για να εκτελέσετε agents. Εκτελέσεις που ξεκινούν χωρίς αυτό αποτυγχάνουν αμέσως.",
     "agents.no_llm_title": "Δεν έχει ρυθμιστεί πάροχος AI",
     "agents.no_runs_body": "Επιλέξτε έναν agent και εκτελέστε τον - οι εκτελέσεις σας θα εμφανίζονται εδώ.",

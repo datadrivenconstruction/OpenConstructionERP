@@ -27083,6 +27083,7 @@ const resource = {
     "agents.failure.unknown_tool": "에이전트가 사용할 수 없는 도구를 사용하려고 했습니다.",
     "agents.failure.wall_timeout": "에이전트가 완료되기 전에 시간이 부족했습니다.",
     "agents.failure.rate_limited": "건너뜀: 이 에이전트가 이벤트 트리거 실행의 시간당 한도에 도달했습니다.",
+    "agents.failure.halted": "실행되지 않음: 이 프로젝트에서 모든 에이전트가 중지되었습니다.",
     "agents.no_llm_body": "에이전트를 실행하려면 설정 → AI에서 API 키 (Anthropic, OpenAI, Gemini, OpenRouter, …)를 추가하세요. 없이 시작된 실행은 즉시 실패합니다.",
     "agents.no_llm_title": "AI 공급자가 구성되지 않음",
     "agents.no_runs_body": "에이전트를 선택하고 실행하세요 - 실행이 여기에 표시됩니다.",

@@ -27083,6 +27083,7 @@ const resource = {
     "agents.failure.unknown_tool": "エージェントが利用不可なツールを使用しようとしました。",
     "agents.failure.wall_timeout": "エージェントが完了する前に時間切れになりました。",
     "agents.failure.rate_limited": "スキップ: このエージェントはイベント起動の実行回数の 1 時間あたりの上限に達しました。",
+    "agents.failure.halted": "未実行: このプロジェクトではすべてのエージェントが停止されています。",
     "agents.no_llm_body": "エージェントを実行するには、設定→AIでAPIキー(Anthropic、OpenAI、Gemini、OpenRouter、…)を追加してください。キーなしで開始された実行は直ちに失敗します。",
     "agents.no_llm_title": "AIプロバイダーが構成されていません",
     "agents.no_runs_body": "エージェントを選択して実行してください - 実行がここに表示されます。",

@@ -3210,7 +3210,9 @@
     "diary_already_exists": "Dagbogen for projekt {project_id} den {diary_date} findes allerede.",
     "punch_reopen_reason_required": "Angiv hvorfor dette punkt genåbnes.",
     "bid_status_fixed_after_award": "Denne udbudspakke har status {status}, så status for det vindende tilbud kan ikke længere ændres.",
-    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles."
+    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles.",
+    "ai_agents_project_halted": "Alle agenter er stoppet i dette projekt. Ingen kørsel kan starte.",
+    "ai_agents_run_already_applied": "Disse forslag er allerede anvendt på denne tilbudsliste. Anvendes de igen, bliver hver linje dubleret."
   },
   "product_specs": {
     "errors": {

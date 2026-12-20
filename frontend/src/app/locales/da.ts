@@ -27349,6 +27349,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agenten forsøgte at bruge et værktøj, som ikke er tilgængeligt.",
     "agents.failure.wall_timeout": "Agent løb tør for tid før færdiggørelse.",
     "agents.failure.rate_limited": "Sprunget over: agenten har nået sin timegrænse for hændelsesudløste kørsler.",
+    "agents.failure.halted": "Ikke kørt: alle agenter er stoppet i dette projekt.",
     "agents.no_llm_body": "Tilføj en API-nøgle (Anthropic, OpenAI, Gemini, OpenRouter, …) i Indstillinger → AI for at køre agenter. Kørsler, der startes uden en, mislykkes øjeblikkeligt.",
     "agents.no_llm_title": "AI-udbyder ikke konfigureret",
     "agents.no_runs_body": "Vælg en agent og kør den - dine kørsler vises her.",

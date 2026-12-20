@@ -3214,7 +3214,9 @@
     "diary_already_exists": "Stavební deník projektu {project_id} ke dni {diary_date} již existuje.",
     "punch_reopen_reason_required": "Uveďte, proč se tato položka znovu otevírá.",
     "bid_status_fixed_after_award": "Tento balíček zakázky má stav {status}, proto již nelze změnit stav vítězné nabídky.",
-    "bid_has_no_price": "Tato nabídka neobsahuje žádnou cenu a nelze ji zadat."
+    "bid_has_no_price": "Tato nabídka neobsahuje žádnou cenu a nelze ji zadat.",
+    "ai_agents_project_halted": "Všichni agenti jsou v tomto projektu zastaveni. Žádné spuštění nelze zahájit.",
+    "ai_agents_run_already_applied": "Tyto návrhy již byly použity v tomto rozpočtu. Opětovné použití by zdvojilo každou položku."
   },
   "product_specs": {
     "errors": {

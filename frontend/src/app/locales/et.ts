@@ -27270,6 +27270,7 @@ const resource = {
     "agents.failure.unknown_tool": "Agent üritas kasutada tööriista, mis pole saadaval.",
     "agents.failure.wall_timeout": "Agendi aeg sai otsa enne lõpetamist.",
     "agents.failure.rate_limited": "Vahele jäetud: agent jõudis sündmustest käivitatud käivituste tunnipiiranguni.",
+    "agents.failure.halted": "Ei käivitatud: kõik agendid on selles projektis peatatud.",
     "agents.no_llm_body": "Lisage API võti (Anthropic, OpenAI, Gemini, OpenRouter, …) seadetes Seaded → AI, et agente käivitada. Selleta käivitatud jooksud ebaõnnestuvad kohe.",
     "agents.no_llm_title": "AI teenusepakkuja pole seadistatud",
     "agents.no_runs_body": "Valige agent ja käivitage see - teie käivitused ilmuvad siia.",

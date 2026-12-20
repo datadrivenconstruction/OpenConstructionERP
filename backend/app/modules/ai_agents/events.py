@@ -393,6 +393,11 @@ class TriggerDispatcher:
                 batch.project_id = project_id
             if project_id is None:
                 return 0
+            from app.modules.ai_agents.catalogue_service import project_agents_halted
+
+            if await project_agents_halted(session, project_id):
+                logger.info("ai_agents trigger %s dropped: agents are stopped on project %s", batch.trigger, project_id)
+                return 0
             service = AgentService(session)
             agents = await service.custom_repo.list_subscribed_to_trigger(batch.trigger)
             # Plain values first: start_run expires the identity map.
