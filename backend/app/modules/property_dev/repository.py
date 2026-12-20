@@ -845,6 +845,16 @@ class InstalmentRepository(_BaseRepo):
         )
         return list((await self.session.execute(stmt)).scalars().all())
 
+    async def get_for_update(self, ins_id: uuid.UUID) -> Instalment | None:
+        """Read the row fresh under ``SELECT ... FOR UPDATE`` so two payments cannot both read the old balance."""
+        stmt = (
+            select(Instalment)
+            .where(Instalment.id == ins_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
     async def list_overdue(self, *, today_iso: str) -> list[Instalment]:
         stmt = select(Instalment).where(
             Instalment.status.in_(("due", "overdue")),
