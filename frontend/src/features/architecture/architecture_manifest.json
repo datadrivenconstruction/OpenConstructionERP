@@ -36094,7 +36094,7 @@
             },
             {
               "name": "avg_unit_rate",
-              "type": "Decimal"
+              "type": "FiniteDecimal"
             },
             {
               "name": "position_count",
@@ -352159,7 +352159,7 @@
             },
             {
               "name": "quantity",
-              "type": "Decimal"
+              "type": "FiniteDecimal"
             },
             {
               "name": "unit_rate",
@@ -352167,7 +352167,7 @@
             },
             {
               "name": "total",
-              "type": "Decimal"
+              "type": "FiniteDecimal"
             }
           ]
         },
