@@ -7334,6 +7334,7 @@ const resource = {
     "howto.finance.how.4": "Használja a csatlakozók fület egy külső pénzügyi forrás kapcsolásához, és kapcsolja a számlasorokat a költségsorokhoz, hogy a tényadatok a megfelelő költségkeretre könyveljenek.",
     "howto.finance.summary": "Kövesse a projekt költségkeretét, állítson ki és rendezzen számlákat, és figyelje a pénzügyi pozíciót.",
     "howto.finance.tip.1": "Az összegek mindig magukkal viszik a pénznemkódjukat - a platform sosem keveri a pénznemeket, ezért ellenőrizze a kódot, mielőtt összegeket hasonlít össze.",
+    "howto.finance.tip.2": "E-számlák: a számlasor e-számla művelete XRechnung vagy ZUGFeRD 2.4 számlát állít ki, és előbb ellenőrzi; GAEB X31 felmérés is csatolható. Németországban a 800 000 EUR feletti árbevételű cégeknek 2027. január 1-jétől kell ilyet kiállítaniuk - lásd az útmutatót: docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Pénzügy",
     "howto.finance.what": "A Pénzügy az, ahol egy projekt pénzét követik: a soronkénti költségkeret, a kimenő és bejövő számlák, az ellenük rögzített kifizetések, és az ebből fakadó pénzforgalom. Visszaköti a számlákat a költséggerinchez, hogy a tényadatok oda kerüljenek, ahová valók, a csatlakozók pedig lehetővé teszik, hogy külső rendszerekből hozzon be számokat.",
     "howto.finance.when": "Használja a számlázás és a költségkeret-felhasználás kezelésére, amint egy projekt él, és pénz mozog.",

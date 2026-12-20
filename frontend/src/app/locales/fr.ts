@@ -7528,6 +7528,7 @@ const resource = {
     "howto.finance.how.4": "Utilisez l'onglet connecteurs pour relier une source financière externe, et reliez les lignes de facture aux lignes de coût afin que les réels s'imputent au bon budget.",
     "howto.finance.summary": "Suivez le budget du projet, émettez et réglez les factures, et surveillez la trésorerie.",
     "howto.finance.tip.1": "Les montants portent toujours leur code de devise : la plateforme ne mélange jamais les devises, vérifiez donc le code avant de comparer des totaux.",
+    "howto.finance.tip.2": "Factures électroniques : l'action e-facture sur une ligne de facture produit une XRechnung ou une ZUGFeRD 2.4 et la contrôle d'abord ; un métré GAEB X31 peut l'accompagner. En Allemagne, les entreprises de plus de 800 000 EUR de chiffre d'affaires doivent les émettre dès le 1er janvier 2027 - voir le guide docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finance",
     "howto.finance.what": "La Finance est l'endroit où l'on suit l'argent d'un projet : le budget par ligne, les factures fournisseurs et clients, les règlements imputés, et la trésorerie qui en résulte. Elle rattache les factures à la structure des coûts afin que les réels s'imputent où ils doivent l'être, et les connecteurs vous permettent d'importer des chiffres depuis des systèmes externes.",
     "howto.finance.when": "Utilisez-la pour gérer la facturation et la consommation du budget une fois le projet lancé et l'argent en mouvement.",
