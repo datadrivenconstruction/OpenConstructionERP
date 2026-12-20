@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Accounting sync: the document preview, findings, file exports and sync log of a connection show only documents of projects the user can open, and a failed entry of another project can no longer be retried by them.
+- Bill of quantities: re-checking model quantity links marks links as stale, so it now needs edit rights on the bill instead of read rights.
 - Resource levelling: a preview or saved scenario no longer lists activities of projects the user cannot open, a scenario pinned to such a project answers 404, and a scenario can only be deleted by someone who can edit every project it moves.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
