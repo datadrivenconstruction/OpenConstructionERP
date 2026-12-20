@@ -1032,7 +1032,9 @@
         "action_required": "需采取的行动",
         "no_cover_note": "无说明。",
         "register_filename": "wenjian-chuansong-taizhang",
-        "sig_received": "接收人"
+        "sig_received": "接收人",
+        "item_document": "文档",
+        "item_revision": "版次"
       }
     },
     "furniture": {
@@ -3225,7 +3227,8 @@
     "propdev_payment_on_cancelled_schedule": "付款计划已取消，因此无法为其分期款项登记付款。",
     "timesheet_changed_concurrently": "此工时表刚被其他人更改。请重新加载以查看其当前状态。",
     "document_revision_archived": "此文档已归档。已归档的文档不能添加新修订版。",
-    "attachment_too_large": "附件过大(最大 {max_mb} MB)。"
+    "attachment_too_large": "附件过大(最大 {max_mb} MB)。",
+    "transmittal_item_outside_project": "传送单中的某一项指向不属于本项目的文档或修订版。"
   },
   "product_specs": {
     "errors": {

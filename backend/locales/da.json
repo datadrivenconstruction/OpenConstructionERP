@@ -1191,7 +1191,9 @@
         "item_notes": "Bemærkninger",
         "sig_issued": "Udstedelse",
         "sig_received": "Modtagelse",
-        "register_filename": "fremsendelsesregister"
+        "register_filename": "fremsendelsesregister",
+        "item_document": "Dokument",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3231,7 +3233,8 @@
     "propdev_payment_on_cancelled_schedule": "Betalingsplanen er annulleret, så der kan ikke registreres betalinger på dens rater.",
     "timesheet_changed_concurrently": "Denne timeseddel er netop blevet ændret af en anden. Genindlæs den for at se den aktuelle status.",
     "document_revision_archived": "Dette dokument er arkiveret. Arkiverede dokumenter kan ikke få en ny revision.",
-    "attachment_too_large": "Vedhæftningen er for stor (højst {max_mb} MB)."
+    "attachment_too_large": "Vedhæftningen er for stor (højst {max_mb} MB).",
+    "transmittal_item_outside_project": "En linje i følgeskrivelsen henviser til et dokument eller en revision, der ikke er i dette projekt."
   },
   "product_specs": {
     "errors": {

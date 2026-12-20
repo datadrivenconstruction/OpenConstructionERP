@@ -1198,7 +1198,9 @@
         "item_notes": "הערות",
         "sig_issued": "הנפקה",
         "sig_received": "קבלה",
-        "register_filename": "reshimat-te-udot-mishlo-ach"
+        "register_filename": "reshimat-te-udot-mishlo-ach",
+        "item_document": "מסמך",
+        "item_revision": "מהדורה"
       },
       "labels": {
         "status": {
@@ -3233,7 +3235,8 @@
     "propdev_payment_on_cancelled_schedule": "לוח התשלומים בוטל, ולכן לא ניתן לרשום תשלום על התשלומים שלו.",
     "timesheet_changed_concurrently": "גיליון השעות הזה שונה זה עתה על ידי מישהו אחר. טען אותו מחדש כדי לראות את מצבו הנוכחי.",
     "document_revision_archived": "מסמך זה הועבר לארכיון. לא ניתן להוסיף מהדורה חדשה למסמכים בארכיון.",
-    "attachment_too_large": "הקובץ המצורף גדול מדי (עד {max_mb} MB)."
+    "attachment_too_large": "הקובץ המצורף גדול מדי (עד {max_mb} MB).",
+    "transmittal_item_outside_project": "פריט במכתב ההעברה מפנה למסמך או למהדורה שאינם בפרויקט זה."
   },
   "product_specs": {
     "errors": {

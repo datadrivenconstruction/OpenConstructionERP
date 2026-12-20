@@ -1032,7 +1032,9 @@
         "action_required": "要対応事項",
         "no_cover_note": "添え状はありません。",
         "register_filename": "soufuhyou-ichiran",
-        "sig_received": "受領"
+        "sig_received": "受領",
+        "item_document": "文書",
+        "item_revision": "版"
       }
     },
     "furniture": {
@@ -3226,7 +3228,8 @@
     "propdev_payment_on_cancelled_schedule": "支払スケジュールは取り消されているため、その分割払いに入金を記録できません。",
     "timesheet_changed_concurrently": "このタイムシートは他のユーザーによって変更されたところです。再読み込みして現在のステータスを確認してください。",
     "document_revision_archived": "この文書はアーカイブ済みです。アーカイブ済みの文書に新しい版を追加することはできません。",
-    "attachment_too_large": "添付ファイルが大きすぎます(最大 {max_mb} MB)。"
+    "attachment_too_large": "添付ファイルが大きすぎます(最大 {max_mb} MB)。",
+    "transmittal_item_outside_project": "送付状の項目が、このプロジェクトにない文書または版を指しています。"
   },
   "product_specs": {
     "errors": {

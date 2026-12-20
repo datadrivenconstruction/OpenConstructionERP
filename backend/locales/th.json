@@ -1032,7 +1032,9 @@
         "action_required": "สิ่งที่ต้องดำเนินการ",
         "no_cover_note": "ไม่มีหมายเหตุนำส่ง",
         "register_filename": "tabian-bai-nam-song-ekasan",
-        "sig_received": "ผู้รับเอกสาร"
+        "sig_received": "ผู้รับเอกสาร",
+        "item_document": "เอกสาร",
+        "item_revision": "ฉบับแก้ไข"
       }
     },
     "furniture": {
@@ -3226,7 +3228,8 @@
     "propdev_payment_on_cancelled_schedule": "ตารางการชำระเงินถูกยกเลิกแล้ว จึงไม่สามารถบันทึกการชำระเงินสำหรับงวดของตารางนี้ได้",
     "timesheet_changed_concurrently": "ใบบันทึกเวลานี้เพิ่งถูกผู้อื่นแก้ไข โปรดโหลดใหม่เพื่อดูสถานะปัจจุบัน",
     "document_revision_archived": "เอกสารนี้ถูกเก็บถาวรแล้ว ไม่สามารถเพิ่มฉบับแก้ไขใหม่ให้กับเอกสารที่เก็บถาวรได้",
-    "attachment_too_large": "ไฟล์แนบมีขนาดใหญ่เกินไป (สูงสุด {max_mb} MB)"
+    "attachment_too_large": "ไฟล์แนบมีขนาดใหญ่เกินไป (สูงสุด {max_mb} MB)",
+    "transmittal_item_outside_project": "รายการในใบนำส่งอ้างถึงเอกสารหรือฉบับแก้ไขที่ไม่อยู่ในโครงการนี้"
   },
   "product_specs": {
     "errors": {

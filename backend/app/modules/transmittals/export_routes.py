@@ -40,6 +40,7 @@ from app.modules.transmittals.pdf_translations import (
     transmittal_pdf_filename,
     transmittal_register_filename,
 )
+from app.modules.transmittals.service import item_references
 
 export_router = APIRouter()
 
@@ -125,5 +126,6 @@ async def export_transmittal_pdf(
         locale=doc_locale,
         generated=generated_now(tr(doc_locale, "datetime_format"), project),
         sender_name=sender,
+        references=await item_references(session, transmittal.items),
     )
     return await record_download(document, transmittal_pdf_filename(transmittal.transmittal_number), doc_locale)

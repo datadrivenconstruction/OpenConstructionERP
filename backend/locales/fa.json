@@ -1198,7 +1198,9 @@
         "item_notes": "یادداشت‌ها",
         "sig_issued": "صدور",
         "sig_received": "دریافت",
-        "register_filename": "fehrest-transmittal"
+        "register_filename": "fehrest-transmittal",
+        "item_document": "سند",
+        "item_revision": "بازنگری"
       },
       "labels": {
         "status": {
@@ -3232,7 +3234,8 @@
     "propdev_payment_on_cancelled_schedule": "برنامه پرداخت لغو شده است، بنابراین نمی‌توان پرداختی برای اقساط آن ثبت کرد.",
     "timesheet_changed_concurrently": "این برگه ساعت کاری همین الان توسط شخص دیگری تغییر کرد. برای دیدن وضعیت فعلی آن را دوباره بارگیری کنید.",
     "document_revision_archived": "این سند بایگانی شده است. نمی‌توان به اسناد بایگانی‌شده بازنگری جدید افزود.",
-    "attachment_too_large": "پیوست بیش از حد بزرگ است (حداکثر {max_mb} مگابایت)."
+    "attachment_too_large": "پیوست بیش از حد بزرگ است (حداکثر {max_mb} مگابایت).",
+    "transmittal_item_outside_project": "یکی از اقلام نامه ارسال به سند یا بازنگری‌ای اشاره دارد که در این پروژه نیست."
   },
   "product_specs": {
     "errors": {

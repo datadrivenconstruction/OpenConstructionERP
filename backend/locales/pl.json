@@ -1191,7 +1191,9 @@
         "item_notes": "Uwagi",
         "sig_issued": "Wystawiono przez",
         "sig_received": "Odebrano przez",
-        "register_filename": "rejestr-przekazan-dokumentow"
+        "register_filename": "rejestr-przekazan-dokumentow",
+        "item_document": "Dokument",
+        "item_revision": "Rew."
       },
       "labels": {
         "status": {
@@ -3208,7 +3210,8 @@
     "propdev_payment_on_cancelled_schedule": "Harmonogram płatności został anulowany, więc nie można zarejestrować płatności dla jego rat.",
     "timesheet_changed_concurrently": "Ta karta czasu pracy została właśnie zmieniona przez kogoś innego. Odśwież ją, aby zobaczyć bieżący status.",
     "document_revision_archived": "Ten dokument jest zarchiwizowany. Do zarchiwizowanych dokumentów nie można dodać nowej rewizji.",
-    "attachment_too_large": "Załącznik jest za duży (maksymalnie {max_mb} MB)."
+    "attachment_too_large": "Załącznik jest za duży (maksymalnie {max_mb} MB).",
+    "transmittal_item_outside_project": "Pozycja pisma przewodniego wskazuje dokument lub rewizję spoza tego projektu."
   },
   "product_specs": {
     "errors": {

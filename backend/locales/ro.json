@@ -1191,7 +1191,9 @@
         "item_notes": "Observații",
         "sig_issued": "Emis de",
         "sig_received": "Primit de",
-        "register_filename": "registru-transmitere-documente"
+        "register_filename": "registru-transmitere-documente",
+        "item_document": "Document",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3231,7 +3233,8 @@
     "propdev_payment_on_cancelled_schedule": "Graficul de plăți este anulat, deci nu se pot înregistra plăți pentru ratele sale.",
     "timesheet_changed_concurrently": "Această fișă de pontaj tocmai a fost modificată de altcineva. Reîncărcați-o pentru a vedea starea actuală.",
     "document_revision_archived": "Acest document este arhivat. Documentele arhivate nu pot primi o revizie nouă.",
-    "attachment_too_large": "Atașamentul este prea mare (maximum {max_mb} MB)."
+    "attachment_too_large": "Atașamentul este prea mare (maximum {max_mb} MB).",
+    "transmittal_item_outside_project": "Un element al borderoului indică un document sau o revizie care nu se află în acest proiect."
   },
   "product_specs": {
     "errors": {

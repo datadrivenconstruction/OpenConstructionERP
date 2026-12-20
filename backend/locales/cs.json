@@ -1191,7 +1191,9 @@
         "item_notes": "Poznámky",
         "sig_issued": "Vystavil(a)",
         "sig_received": "Převzal(a)",
-        "register_filename": "evidence-predavacich-listu"
+        "register_filename": "evidence-predavacich-listu",
+        "item_document": "Dokument",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3235,7 +3237,8 @@
     "propdev_payment_on_cancelled_schedule": "Splátkový kalendář je zrušen, proto k jeho splátkám nelze zaznamenat platbu.",
     "timesheet_changed_concurrently": "Tento výkaz práce právě změnil někdo jiný. Načtěte jej znovu, abyste viděli jeho aktuální stav.",
     "document_revision_archived": "Tento dokument je archivován. K archivovaným dokumentům nelze přidat novou revizi.",
-    "attachment_too_large": "Příloha je příliš velká (nejvýše {max_mb} MB)."
+    "attachment_too_large": "Příloha je příliš velká (nejvýše {max_mb} MB).",
+    "transmittal_item_outside_project": "Položka průvodního listu odkazuje na dokument nebo revizi, která není v tomto projektu."
   },
   "product_specs": {
     "errors": {
