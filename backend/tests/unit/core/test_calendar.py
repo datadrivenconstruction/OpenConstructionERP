@@ -361,16 +361,11 @@ def test_uae_holidays_still_reach_the_public_api_on_a_working_day() -> None:
     alone, which would hide a broken holiday set. National Day, 2 December 2026, is
     a Wednesday.
 
-    The working-day control was 1 December until the per-country split, which is
-    the point: this test was written when the shared set had never heard of
-    Commemoration Day, so it picked a real UAE holiday as its example of an
-    ordinary day and nothing could tell it otherwise. The control is now 30
-    November, a Monday, which is also where Commemoration Day sat before it moved
-    in 2019.
+    Commemoration Day is not on the official list (u.ae, Cabinet Resolution No.
+    27 of 2024), so 1 December is an ordinary Tuesday and serves as the control.
     """
     assert is_working_day(date(2026, 12, 2), "AE") is False  # National Day, a Wednesday
-    assert is_working_day(date(2026, 12, 1), "AE") is False  # Commemoration Day, the Tuesday before
-    assert is_working_day(date(2026, 11, 30), "AE") is True  # the Monday before that
+    assert is_working_day(date(2026, 12, 1), "AE") is True  # the Tuesday before
 
 
 # ── Per-country Gulf holiday sets ────────────────────────────────────────────
@@ -447,7 +442,7 @@ def test_saudi_arabia_does_not_observe_gregorian_new_year() -> None:
 @pytest.mark.parametrize(
     ("country", "day", "label"),
     [
-        ("AE", date(2026, 12, 1), "Commemoration Day"),
+        ("AE", date(2026, 12, 3), "National Day (2nd day)"),
         ("AE", date(2026, 12, 2), "National Day"),
         ("SA", date(2026, 2, 22), "Founding Day"),
         ("SA", date(2026, 9, 23), "National Day"),

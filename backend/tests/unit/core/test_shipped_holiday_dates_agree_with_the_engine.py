@@ -101,20 +101,6 @@ class Divergence:
 #: Measured 2026 differences, one entry per bound country that has any. A
 #: country that agrees exactly is absent from this table and must stay that way.
 _DIVERGENCES: dict[str, Divergence] = {
-    "AE": Divergence(
-        side=UNADJUDICATED,
-        why=(
-            "separate causes in one country. (a) Eid al-Fitr 2026: Ramadan lasted 30 days, "
-            "so 19 March was the last day of Ramadan and, under Cabinet Resolution 27 of 2024, an "
-            "Eid holiday as well; the break ran 19 to 22 March. The seed holds all four days, the "
-            "engine only 20 to 22 March. (b) closed: Arafat Day and Eid al-Adha now run 26-29 May in both. (c) Islamic New Year and (d) the Prophet's Birthday: the "
-            "seed is one day later than the tabular converter, which is the ordinary direction for "
-            "a sighted calendar. (e) The engine has a Commemoration Day on 1 December that is not on "
-            "the government's list of public holidays; the seed no longer carries one."
-        ),
-        seed_only=frozenset({"2026-03-19", "2026-06-17", "2026-08-26"}),
-        engine_only=frozenset({"2026-06-16", "2026-08-25", "2026-12-01"}),
-    ),
     "BH": Divergence(
         side=UNADJUDICATED,
         why="the Gulf family described under AE: Eid al-Fitr anchor, Eid al-Adha span and Arafat, and two sighted dates.",
@@ -372,7 +358,7 @@ def test_the_countries_that_agree_are_named() -> None:
     """
     agreeing = sorted(c for c in BOUND if c not in _DIVERGENCES)
     print(f"seed equals engine exactly for {len(agreeing)} of {len(BOUND)} bound countries: {agreeing}")
-    assert agreeing == ["AT", "BG", "DE", "EG", "FR", "GB", "HU", "IT", "NG", "PL", "PT", "SA", "TR", "US"], (
+    assert agreeing == ["AE", "AT", "BG", "DE", "EG", "FR", "GB", "HU", "IT", "NG", "PL", "PT", "SA", "TR", "US"], (
         f"the set of countries whose two sources agree exactly has changed, now {agreeing}. "
         f"A country that LEFT this list started disagreeing with the engine, and belongs in "
         f"_DIVERGENCES only with a reason. A country that JOINED it either had its divergence "

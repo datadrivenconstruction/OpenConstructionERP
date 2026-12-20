@@ -3,7 +3,8 @@
 Sources: GOV.UK bank-holidays.json (England and Wales); OPM federal holidays
 (US); DoPT O.M. 12/2/2023-JCA of 03.07.2025 and 16.07.2026 (India, Delhi
 closed holidays); UAE Cabinet Resolution No. 27 of 2024 and the MOHRE
-announcement of 26-29 May 2026; Austrian Feiertagsruhegesetz section 7.
+announcement of 26-29 May 2026, the u.ae list and the 2026 FAHR/MOHRE
+announcements; Austrian Feiertagsruhegesetz section 7.
 """
 
 from __future__ import annotations
@@ -128,3 +129,23 @@ def test_austria_has_its_own_holidays_not_germanys() -> None:
     assert is_working_day(date(2026, 10, 26), "AT") is False
     assert is_working_day(date(2026, 10, 2), "AT") is True
     assert len(_get_holidays("AT", 2027)) == 13
+
+
+@pytest.mark.unit
+def test_uae_2026_matches_the_announced_holidays() -> None:
+    expected = {
+        date(2026, 1, 1),
+        *(date(2026, 3, d) for d in (19, 20, 21, 22)),  # Ramadan day 30 and Eid al-Fitr
+        *(date(2026, 5, d) for d in (26, 27, 28, 29)),  # Arafah and Eid al-Adha
+        date(2026, 6, 15),  # Hijri New Year, moved to Monday
+        date(2026, 8, 28),  # Prophet's Birthday, moved to Friday
+        date(2026, 12, 2),
+        date(2026, 12, 3),
+    }
+    assert _get_holidays("AE", 2026) == expected
+
+
+@pytest.mark.unit
+def test_uae_has_no_separate_commemoration_day() -> None:
+    for year in (2026, 2027):
+        assert date(year, 12, 1) not in _get_holidays("AE", year)
