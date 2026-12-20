@@ -168,6 +168,12 @@ async def test_a_real_x84_round_trips_without_gaining_a_unit() -> None:
     assert all(qu == "" for qu in _qu_by_ordinal(xml).values())
     assert "psch" not in xml
 
+    # The empty QU the schema demands reads back as the same recorded silence.
+    back = await GAEBXMLImporter.parse(xml.encode("utf-8"))
+    back_items = [p for p in back.positions if not p.is_section]
+    assert len(back_items) == 27
+    assert all(p.metadata.get("gaeb_unit_original") == "" for p in back_items)
+
 
 @pytest.mark.asyncio
 @pytest.mark.skipif(not _X84.exists(), reason="X84 conformance fixture not present")

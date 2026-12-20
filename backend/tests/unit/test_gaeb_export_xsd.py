@@ -47,6 +47,10 @@ etree = pytest.importorskip("lxml.etree")
 
 from app.modules.boq.router import build_gaeb_xml
 
+# The published schema is fetched at run time when asked to; without this the
+# suite's outbound-HTTP guard blocked the fetch and these tests always skipped.
+pytestmark = pytest.mark.allow_network
+
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "gaeb"
 _CONFORMANCE = {
     "83": _FIXTURES / "oce_conformance_x83.x83",
@@ -178,8 +182,8 @@ def test_profile_schemas_differ_only_where_the_phases_do() -> None:
         # A price put back into the call for bids.
         (
             "83",
-            '<xs:element name="QU" type="UnitOfMeasure"/>',
-            '<xs:element name="QU" type="UnitOfMeasure"/><xs:element name="UP" type="UnitPrice"/>',
+            '<xs:element name="QU" type="UnitOfMeasure" minOccurs="0"/>',
+            '<xs:element name="QU" type="UnitOfMeasure" minOccurs="0"/><xs:element name="UP" type="UnitPrice"/>',
         ),
         # An unpriced declaration added to one file only.
         (

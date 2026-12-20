@@ -81,8 +81,8 @@
   </xs:simpleType>
 
   <xs:simpleType name="UnitOfMeasure">
-    <xs:restriction base="xs:normalizedString">
-      <xs:maxLength value="4"/>
+    <xs:restriction base="xs:string">
+      <xs:maxLength value="10"/>
     </xs:restriction>
   </xs:simpleType>
 
