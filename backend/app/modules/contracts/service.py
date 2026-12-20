@@ -4683,11 +4683,14 @@ class ContractsService:
         # cumulative_completed_value as that running total, and column D is
         # stored so a later re-render reads the same prior as this one.
         new_lines: list[ProgressClaimLine] = []
+        quantum = money_quantum(claim.currency or contract.currency)
         for cl in result.get("claim_lines", []) or []:
             period_value = Decimal(str(cl["period_completed_value"]))
             prior_value = Decimal(
                 str(cl.get("prior_completed_value", prior_by_line.get(cl["contract_line_id"], DEC_ZERO)))
             )
+            # A line bills whole minor units: the work to date is rounded, so the claims add up to it.
+            period_value = (prior_value + period_value).quantize(quantum, rounding=ROUND_HALF_UP) - prior_value
             new_lines.append(
                 ProgressClaimLine(
                     progress_claim_id=claim_id,
