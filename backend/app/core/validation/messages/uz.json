@@ -3284,5 +3284,43 @@
       "fail": "{ordinal}-pozitsiya: {factor} miqdor koeffitsientining asosi yo'q",
       "suggestion": "Sababini ko'rsatuvchi izoh qo'shing: chiqindi, yumshash, ustma-ust qo'yish yoki ortiqcha qazish"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Ishlatilgan {drawn} zaxiralangan {held} summadan ko'p.",
+      "suggestion": "Ish hajmi haqiqatan oshgan bo'lsa, zaxirani oshiring yoki ortig'ini boshqa zaxiraga yoki qo'shimcha kelishuvga o'tkazing."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Ishlatilganidan ko'p qaytarilgan: ishlatilgan summa jami {drawn}.",
+      "suggestion": "Qaytarishni olib tashlang yoki avval u qaytaradigan sarfni kiriting."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Vaqtga bog'liq {label} qatori nolga baholangan: davr uchun stavka ham, davrlar soni ham kerak.",
+      "suggestion": "Stavka va davrlar sonini kiriting yoki kerak bo'lmasa qatorni o'chiring."
+    },
+    "fixed_ignores_rate": {
+      "fail": "{label} qatori qat'iy summa, shuning uchun uning stavkasi va davrlari hisobga olinmaydi.",
+      "suggestion": "Uni vaqtga bog'liq qator qiling yoki stavka va davrlarni tozalang."
+    },
+    "time_ignores_fixed": {
+      "fail": "{label} qatori vaqtga bog'liq, shuning uchun uning qat'iy summasi {amount} hisobga olinmaydi.",
+      "suggestion": "Uni qat'iy summa qiling yoki qat'iy summani tozalang."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Qatorda {period} uchun qiymat allaqachon bor.",
+      "suggestion": "Ikkinchisini qo'shish o'rniga o'sha oyning mavjud qiymatini tahrirlang."
+    },
+    "period_gap": {
+      "fail": "Qatorda {periods} uchun qiymat yo'q; bu oylarga yoki bu oylardan narxni qayta hisoblash mumkin emas.",
+      "suggestion": "Har bir yetishmayotgan oy uchun e'lon qilingan indeks qiymatini qo'shing."
+    },
+    "factor_jump": {
+      "fail": "Indeks {previous_period} davridagi {previous} qiymatidan {period} davridagi {factor} qiymatiga o'zgaradi, o'zgarish {change} %.",
+      "suggestion": "Qiymatni e'lon qilingan indeks bilan solishtiring; odatda sababi siljigan verguldir."
+    }
   }
 }

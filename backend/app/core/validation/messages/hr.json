@@ -3284,5 +3284,43 @@
       "fail": "Stavka {ordinal}: faktor količine {factor} nema obrazloženje",
       "suggestion": "Dodajte napomenu s razlogom: otpad, rastresitost, preklopi ili prekop"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Povučeno {drawn} je više od rezerviranog iznosa {held}.",
+      "suggestion": "Povećajte rezervirani iznos ako je opseg stvarno porastao ili višak prenesite na drugu rezervu ili na dodatne radove."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Vraćeno je više nego što je povučeno: ukupno povučeno iznosi {drawn}.",
+      "suggestion": "Uklonite povrat ili prvo unesite povlačenje koje on vraća."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Vremenska stavka {label} procijenjena je na nulu: potrebna je i cijena po razdoblju i broj razdoblja.",
+      "suggestion": "Unesite cijenu i broj razdoblja ili izbrišite stavku ako nije potrebna."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Stavka {label} je paušalni iznos pa se njezina cijena i razdoblja ne računaju.",
+      "suggestion": "Pretvorite je u vremensku stavku ili obrišite cijenu i razdoblja."
+    },
+    "time_ignores_fixed": {
+      "fail": "Stavka {label} je vremenska pa se njezin paušalni iznos {amount} ne računa.",
+      "suggestion": "Pretvorite je u paušalni iznos ili obrišite paušalni iznos."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Niz već ima vrijednost za {period}.",
+      "suggestion": "Uredite postojeću vrijednost za taj mjesec umjesto dodavanja druge."
+    },
+    "period_gap": {
+      "fail": "U nizu nedostaje vrijednost za {periods}; revizija cijena prema tim mjesecima ili od njih ne može se izračunati.",
+      "suggestion": "Dodajte objavljenu vrijednost indeksa za svaki mjesec koji nedostaje."
+    },
+    "factor_jump": {
+      "fail": "Indeks se mijenja s {previous} u {previous_period} na {factor} u {period}, promjena od {change} %.",
+      "suggestion": "Provjerite vrijednost prema objavljenom indeksu; uobičajeni uzrok je pomaknuti decimalni zarez."
+    }
   }
 }

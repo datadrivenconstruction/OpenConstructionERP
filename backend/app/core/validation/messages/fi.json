@@ -3284,5 +3284,43 @@
       "fail": "Nimike {ordinal}: määräkertoimelle {factor} ei ole perustelua",
       "suggestion": "Lisää huomautus syystä: hukka, kuohkeutuminen, limitys tai ylilouhinta"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Nostettu {drawn} on enemmän kuin varattu summa {held}.",
+      "suggestion": "Korota varattua summaa, jos laajuus on todella kasvanut, tai siirrä ylitys toiseen varaukseen tai lisätyöhön."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Palautettu on enemmän kuin nostettu: nostettu summa on yhteensä {drawn}.",
+      "suggestion": "Poista palautus tai kirjaa ensin nosto, jonka se palauttaa."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Aikaperusteinen rivi {label} on hinnoiteltu nollaan: tarvitaan sekä jaksokohtainen hinta että jaksojen määrä.",
+      "suggestion": "Syötä hinta ja jaksojen määrä tai poista rivi, jos sitä ei tarvita."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Rivi {label} on kiinteä erä, joten sen hintaa ja jaksoja ei lasketa.",
+      "suggestion": "Muuta se aikaperusteiseksi riviksi tai tyhjennä hinta ja jaksot."
+    },
+    "time_ignores_fixed": {
+      "fail": "Rivi {label} on aikaperusteinen, joten sen kiinteää summaa {amount} ei lasketa.",
+      "suggestion": "Muuta se kiinteäksi eräksi tai tyhjennä kiinteä summa."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Sarjassa on jo arvo kuukaudelle {period}.",
+      "suggestion": "Muokkaa kyseisen kuukauden olemassa olevaa arvoa toisen lisäämisen sijaan."
+    },
+    "period_gap": {
+      "fail": "Sarjasta puuttuu arvo kuukausille {periods}; indeksitarkistusta näihin kuukausiin tai niistä ei voi laskea.",
+      "suggestion": "Lisää julkaistu indeksiarvo jokaiselle puuttuvalle kuukaudelle."
+    },
+    "factor_jump": {
+      "fail": "Indeksi muuttuu arvosta {previous} kuussa {previous_period} arvoon {factor} kuussa {period}, muutos {change} %.",
+      "suggestion": "Tarkista luku julkaistusta indeksistä; tavallinen syy on siirtynyt desimaalipilkku."
+    }
   }
 }

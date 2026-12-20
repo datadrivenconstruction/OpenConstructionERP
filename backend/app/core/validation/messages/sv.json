@@ -3284,5 +3284,43 @@
       "fail": "Post {ordinal}: mängdfaktor {factor} saknar motivering",
       "suggestion": "Lägg till en anteckning om orsaken: spill, svällning, omlott eller överberg"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Uttaget {drawn} är större än det avsatta beloppet {held}.",
+      "suggestion": "Höj det avsatta beloppet om omfattningen verkligen har vuxit, eller för över överskottet till en annan reserv eller en ÄTA."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Mer har återförts än vad som tagits ut: summan av uttag är {drawn}.",
+      "suggestion": "Ta bort återföringen, eller registrera först det uttag den återför."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Den tidsbundna raden {label} är prissatt till noll: den behöver både ett pris per period och ett antal perioder.",
+      "suggestion": "Ange priset och antalet perioder, eller ta bort raden om den inte behövs."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Raden {label} är en fast kostnad, så dess pris och perioder räknas inte.",
+      "suggestion": "Gör den till en tidsbunden rad, eller rensa priset och perioderna."
+    },
+    "time_ignores_fixed": {
+      "fail": "Raden {label} är tidsbunden, så dess fasta belopp {amount} räknas inte.",
+      "suggestion": "Gör den till en fast kostnad, eller rensa det fasta beloppet."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Serien har redan ett värde för {period}.",
+      "suggestion": "Ändra det befintliga värdet för den månaden i stället för att lägga till ett till."
+    },
+    "period_gap": {
+      "fail": "Serien saknar värde för {periods}; prisreglering till eller från dessa månader kan inte beräknas.",
+      "suggestion": "Lägg till det publicerade indexvärdet för varje saknad månad."
+    },
+    "factor_jump": {
+      "fail": "Indexet går från {previous} i {previous_period} till {factor} i {period}, en ändring på {change} %.",
+      "suggestion": "Kontrollera värdet mot det publicerade indexet; en förskjuten decimal är vanlig orsak."
+    }
   }
 }

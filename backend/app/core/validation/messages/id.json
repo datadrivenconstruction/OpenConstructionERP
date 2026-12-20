@@ -3284,5 +3284,43 @@
       "fail": "Item {ordinal}: faktor kuantitas {factor} tidak memiliki catatan alasan",
       "suggestion": "Tambahkan catatan alasan, misalnya susut, pengembangan tanah, overlap, atau galian berlebih"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Jumlah yang ditarik {drawn} melebihi jumlah yang dicadangkan {held}.",
+      "suggestion": "Naikkan jumlah cadangan jika lingkup pekerjaan memang bertambah, atau bebankan kelebihannya ke alokasi lain atau ke pekerjaan tambah."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Pengembalian melebihi penarikan: total yang ditarik adalah {drawn}.",
+      "suggestion": "Hapus pengembalian, atau catat dulu penarikan yang dikembalikannya."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Baris berbasis waktu {label} berharga nol: memerlukan tarif per periode dan jumlah periode sekaligus.",
+      "suggestion": "Isi tarif dan jumlah periode, atau hapus baris jika tidak diperlukan."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Baris {label} adalah biaya tetap, sehingga tarif dan periodenya tidak dihitung.",
+      "suggestion": "Jadikan baris berbasis waktu, atau kosongkan tarif dan periode."
+    },
+    "time_ignores_fixed": {
+      "fail": "Baris {label} berbasis waktu, sehingga jumlah tetapnya {amount} tidak dihitung.",
+      "suggestion": "Jadikan biaya tetap, atau kosongkan jumlah tetapnya."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Seri sudah memiliki nilai untuk {period}.",
+      "suggestion": "Ubah nilai yang ada untuk bulan itu, jangan menambah nilai kedua."
+    },
+    "period_gap": {
+      "fail": "Seri tidak memiliki nilai untuk {periods}; eskalasi harga ke atau dari bulan-bulan ini tidak dapat dihitung.",
+      "suggestion": "Tambahkan nilai indeks yang dipublikasikan untuk setiap bulan yang kosong."
+    },
+    "factor_jump": {
+      "fail": "Indeks berubah dari {previous} pada {previous_period} menjadi {factor} pada {period}, perubahan sebesar {change} %.",
+      "suggestion": "Periksa angkanya dengan indeks yang dipublikasikan; penyebab umumnya adalah titik desimal yang bergeser."
+    }
   }
 }

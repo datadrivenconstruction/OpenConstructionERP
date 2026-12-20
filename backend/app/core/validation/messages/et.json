@@ -3284,5 +3284,43 @@
       "fail": "Rida {ordinal}: koguse koefitsiendil {factor} puudub põhjendus",
       "suggestion": "Lisage märkus põhjusega: jäägid, kobestumine, ülekatted või ülemurdmine"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Kasutatud {drawn} on suurem kui reserveeritud summa {held}.",
+      "suggestion": "Suurendage reserveeritud summat, kui maht on tõesti kasvanud, või kandke ülejääk teisele reservile või lisatööle."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Tagastatud on rohkem kui kasutatud: kasutatud summa kokku on {drawn}.",
+      "suggestion": "Eemaldage tagastus või sisestage kõigepealt kasutus, mille see tagastab."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Ajapõhine rida {label} on hinnastatud nulliga: vaja on nii perioodi määra kui perioodide arvu.",
+      "suggestion": "Sisestage määr ja perioodide arv või kustutage rida, kui seda pole vaja."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Rida {label} on kindel summa, seega selle määra ja perioode ei arvestata.",
+      "suggestion": "Muutke see ajapõhiseks reaks või tühjendage määr ja perioodid."
+    },
+    "time_ignores_fixed": {
+      "fail": "Rida {label} on ajapõhine, seega selle kindlat summat {amount} ei arvestata.",
+      "suggestion": "Muutke see kindlaks summaks või tühjendage kindel summa."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Reas on perioodi {period} väärtus juba olemas.",
+      "suggestion": "Muutke selle kuu olemasolevat väärtust teise lisamise asemel."
+    },
+    "period_gap": {
+      "fail": "Reast puudub väärtus perioodidel {periods}; hinnakorrektsiooni nendele kuudele või nendelt kuudelt ei saa arvutada.",
+      "suggestion": "Lisage iga puuduva kuu avaldatud indeksi väärtus."
+    },
+    "factor_jump": {
+      "fail": "Indeks muutub väärtusest {previous} perioodil {previous_period} väärtuseks {factor} perioodil {period}, muutus {change} %.",
+      "suggestion": "Kontrollige väärtust avaldatud indeksiga; tavaline põhjus on nihkunud koma."
+    }
   }
 }

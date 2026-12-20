@@ -3284,5 +3284,43 @@
       "fail": "Post {ordinal}: mængdefaktor {factor} har ingen begrundelse",
       "suggestion": "Tilføj en note om årsagen: spild, opfyldning, overlæg eller merudgravning"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Trukket {drawn} er mere end det afsatte beløb {held}.",
+      "suggestion": "Hæv det afsatte beløb, hvis omfanget virkelig er vokset, eller før overskridelsen over på en anden pulje eller et tillæg."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Der er tilbageført mere, end der er trukket: den trukne sum er {drawn}.",
+      "suggestion": "Fjern tilbageførslen, eller registrer først den træk, den tilbagefører."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Den tidsbaserede linje {label} er prissat til nul: den kræver både en sats pr. periode og et antal perioder.",
+      "suggestion": "Angiv satsen og antallet af perioder, eller slet linjen, hvis den ikke skal bruges."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Linjen {label} er et fast beløb, så dens sats og perioder tælles ikke med.",
+      "suggestion": "Gør den til en tidsbaseret linje, eller ryd satsen og perioderne."
+    },
+    "time_ignores_fixed": {
+      "fail": "Linjen {label} er tidsbaseret, så dens faste beløb {amount} tælles ikke med.",
+      "suggestion": "Gør den til et fast beløb, eller ryd det faste beløb."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Serien har allerede en værdi for {period}.",
+      "suggestion": "Redigér den eksisterende værdi for den måned i stedet for at tilføje en ny."
+    },
+    "period_gap": {
+      "fail": "Serien mangler værdi for {periods}; regulering til eller fra disse måneder kan ikke beregnes.",
+      "suggestion": "Tilføj den offentliggjorte indeksværdi for hver manglende måned."
+    },
+    "factor_jump": {
+      "fail": "Indekset ændrer sig fra {previous} i {previous_period} til {factor} i {period}, en ændring på {change} %.",
+      "suggestion": "Kontrollér tallet mod det offentliggjorte indeks; en forskudt decimal er den sædvanlige årsag."
+    }
   }
 }

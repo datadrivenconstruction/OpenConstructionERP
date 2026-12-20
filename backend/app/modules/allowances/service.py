@@ -17,6 +17,7 @@ always populated before it is read (no async lazy-load surprise).
 import logging
 import uuid
 from decimal import Decimal
+from types import SimpleNamespace
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
@@ -35,6 +36,7 @@ from app.modules.allowances.schemas import (
     AllowanceUpdate,
     DrawdownCreate,
 )
+from app.modules.allowances.validators import allowance_payload, enforce_allowance_rules
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +65,26 @@ class AllowanceService:
         data: AllowanceCreate,
         user_id: str | None = None,
     ) -> Allowance:
-        """Create an allowance in a project and return it fully loaded."""
+        """Create an allowance in a project and return it fully loaded.
+
+        The ``allowances`` rule set runs first: an error refuses the write with a
+        422, warnings ride back on ``validation_warnings``.
+        """
+        warnings = await enforce_allowance_rules(
+            allowance_payload(
+                SimpleNamespace(
+                    project_id=project_id,
+                    label=data.label,
+                    allowance_type=data.allowance_type,
+                    held_amount=_money(data.held_amount),
+                    currency=_norm_currency(data.currency),
+                ),
+                [],
+            ),
+            target_id="",
+            project_id=str(project_id),
+            operation="create",
+        )
         allowance = Allowance(
             project_id=project_id,
             label=data.label,
@@ -81,7 +102,9 @@ class AllowanceService:
             data.allowance_type,
             project_id,
         )
-        return await self.get_allowance(allowance.id)
+        created = await self.get_allowance(allowance.id)
+        created.validation_warnings = warnings
+        return created
 
     async def get_allowance(self, allowance_id: uuid.UUID) -> Allowance:
         """Get an allowance (with its drawdowns) by id. Raises 404 if missing."""
@@ -105,19 +128,34 @@ class AllowanceService:
     async def update_allowance(self, allowance_id: uuid.UUID, data: AllowanceUpdate) -> Allowance:
         """Apply a partial update to an allowance and return it fully loaded."""
         allowance = await self.get_allowance(allowance_id)
+        before = allowance_payload(allowance)
         fields = data.model_dump(exclude_unset=True)
+        changes: dict[str, object] = {}
         if "label" in fields and fields["label"] is not None:
-            allowance.label = fields["label"]
+            changes["label"] = fields["label"]
         if "allowance_type" in fields and fields["allowance_type"] is not None:
-            allowance.allowance_type = fields["allowance_type"]
+            changes["allowance_type"] = fields["allowance_type"]
         if "held_amount" in fields and fields["held_amount"] is not None:
-            allowance.held_amount = _money(fields["held_amount"])
+            changes["held_amount"] = _money(fields["held_amount"])
         if "currency" in fields and fields["currency"] is not None:
-            allowance.currency = _norm_currency(fields["currency"])
+            changes["currency"] = _norm_currency(fields["currency"])
+        after = allowance_payload(allowance)
+        after["allowance"].update(changes)
+        warnings = await enforce_allowance_rules(
+            after,
+            target_id=str(allowance_id),
+            project_id=str(allowance.project_id),
+            operation="update",
+            before=before,
+        )
+        for key, value in changes.items():
+            setattr(allowance, key, value)
         if "notes" in fields:
             allowance.notes = fields["notes"]
         await self.session.flush()
-        return await self.get_allowance(allowance_id)
+        updated = await self.get_allowance(allowance_id)
+        updated.validation_warnings = warnings
+        return updated
 
     async def delete_allowance(self, allowance_id: uuid.UUID) -> None:
         """Delete an allowance (its drawdowns cascade away)."""
@@ -139,16 +177,26 @@ class AllowanceService:
         surfaces it as an advisory flag, never a hard error, so a provisional sum
         that turned out too small can still be tracked honestly.
         """
-        await self.get_allowance(allowance_id)
+        allowance = await self.get_allowance(allowance_id)
+        amount = _money(data.amount)
+        existing = list(allowance.drawdowns)
+        warnings = await enforce_allowance_rules(
+            allowance_payload(allowance, [*existing, SimpleNamespace(id="", amount=amount, kind="drawdown")]),
+            target_id=str(allowance_id),
+            project_id=str(allowance.project_id),
+            operation="drawdown",
+            before=allowance_payload(allowance, existing),
+        )
         drawdown = AllowanceDrawdown(
             allowance_id=allowance_id,
-            amount=_money(data.amount),
+            amount=amount,
             note=data.note,
             created_by=user_id,
         )
         self.session.add(drawdown)
         await self.session.flush()
         await self.session.refresh(drawdown)
+        drawdown.validation_warnings = warnings
         return drawdown
 
     async def get_drawdown(self, drawdown_id: uuid.UUID) -> AllowanceDrawdown:
@@ -169,6 +217,15 @@ class AllowanceService:
     async def delete_drawdown(self, drawdown_id: uuid.UUID) -> None:
         """Delete a single drawdown."""
         drawdown = await self.get_drawdown(drawdown_id)
+        allowance = await self.get_allowance(drawdown.allowance_id)
+        existing = list(allowance.drawdowns)
+        await enforce_allowance_rules(
+            allowance_payload(allowance, [d for d in existing if d.id != drawdown_id]),
+            target_id=str(allowance.id),
+            project_id=str(allowance.project_id),
+            operation="delete_drawdown",
+            before=allowance_payload(allowance, existing),
+        )
         await self.session.delete(drawdown)
         await self.session.flush()
 

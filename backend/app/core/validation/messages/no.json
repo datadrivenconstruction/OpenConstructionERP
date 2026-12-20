@@ -3284,5 +3284,43 @@
       "fail": "Post {ordinal}: mengdefaktor {factor} mangler begrunnelse",
       "suggestion": "Legg til en merknad om årsaken: svinn, masseøkning, omlegg eller overmasse"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Trukket {drawn} er mer enn det avsatte beløpet {held}.",
+      "suggestion": "Øk det avsatte beløpet hvis omfanget virkelig har vokst, eller før overskridelsen på en annen post eller et tilleggsarbeid."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Det er tilbakeført mer enn det som er trukket: trukket sum er {drawn}.",
+      "suggestion": "Fjern tilbakeføringen, eller registrer først trekket den tilbakefører."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Den tidsbaserte linjen {label} er priset til null: den trenger både en sats per periode og et antall perioder.",
+      "suggestion": "Angi satsen og antall perioder, eller slett linjen hvis den ikke trengs."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Linjen {label} er et fast beløp, så satsen og periodene telles ikke med.",
+      "suggestion": "Gjør den til en tidsbasert linje, eller tøm satsen og periodene."
+    },
+    "time_ignores_fixed": {
+      "fail": "Linjen {label} er tidsbasert, så det faste beløpet {amount} telles ikke med.",
+      "suggestion": "Gjør den til et fast beløp, eller tøm det faste beløpet."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Serien har allerede en verdi for {period}.",
+      "suggestion": "Rediger den eksisterende verdien for den måneden i stedet for å legge til en ny."
+    },
+    "period_gap": {
+      "fail": "Serien mangler verdi for {periods}; regulering til eller fra disse månedene kan ikke beregnes.",
+      "suggestion": "Legg til den publiserte indeksverdien for hver manglende måned."
+    },
+    "factor_jump": {
+      "fail": "Indeksen endres fra {previous} i {previous_period} til {factor} i {period}, en endring på {change} %.",
+      "suggestion": "Kontroller tallet mot den publiserte indeksen; en forskjøvet desimal er vanlig årsak."
+    }
   }
 }

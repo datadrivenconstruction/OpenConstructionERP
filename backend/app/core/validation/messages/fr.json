@@ -3284,5 +3284,43 @@
       "fail": "Poste {ordinal} : le coefficient de quantité {factor} n'a pas de justification",
       "suggestion": "Ajoutez une note expliquant la raison : chutes, foisonnement, recouvrements ou hors-profil"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Le montant prélevé {drawn} dépasse le montant provisionné {held}.",
+      "suggestion": "Augmentez le montant provisionné si le périmètre a réellement grandi, ou reportez l'excédent sur une autre provision ou un avenant."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Le montant restitué dépasse le montant prélevé : le total prélevé s'élève à {drawn}.",
+      "suggestion": "Supprimez la restitution, ou saisissez d'abord le prélèvement qu'elle annule."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "La ligne en fonction du temps {label} est chiffrée à zéro : il faut à la fois un taux par période et un nombre de périodes.",
+      "suggestion": "Saisissez le taux et le nombre de périodes, ou supprimez la ligne si elle est inutile."
+    },
+    "fixed_ignores_rate": {
+      "fail": "La ligne {label} est un forfait : son taux et ses périodes ne sont pas comptés.",
+      "suggestion": "Passez-la en ligne en fonction du temps, ou videz le taux et les périodes."
+    },
+    "time_ignores_fixed": {
+      "fail": "La ligne {label} est en fonction du temps : son montant forfaitaire {amount} n'est pas compté.",
+      "suggestion": "Passez-la en forfait, ou videz le montant forfaitaire."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "La série comporte déjà une valeur pour {period}.",
+      "suggestion": "Modifiez la valeur existante de ce mois au lieu d'en ajouter une seconde."
+    },
+    "period_gap": {
+      "fail": "La série n'a pas de valeur pour {periods} ; la révision de prix vers ou depuis ces mois ne peut pas être calculée.",
+      "suggestion": "Ajoutez l'indice publié pour chaque mois manquant."
+    },
+    "factor_jump": {
+      "fail": "L'indice passe de {previous} en {previous_period} à {factor} en {period}, soit une variation de {change} %.",
+      "suggestion": "Vérifiez la valeur par rapport à l'indice publié ; une virgule décalée est la cause habituelle."
+    }
   }
 }

@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Allowances, preliminaries and cost-index series now check every save against their own validation rules. An allowance needs a label and drawdowns that move money, and releases cannot exceed what was drawn; over-drawing, a missing currency, a preliminaries line priced at zero or carrying figures its type ignores, a missing month and an implausible month-on-month jump in an index come back as warnings. A second index value for the same month is refused with a clear message instead of a server error.
 - The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.
 - Exports follow your language: the closeout cover sheet and its generated reports, the design option appraisal workbook, the transmittal cover sheet and the dashboard report files are now written in English, German, Russian, French or Spanish, picked by `?locale=` or the browser language, English otherwise.
 - AI agents: an automated run that cannot start because no AI provider is configured, or because the hourly limit was reached, is recorded as skipped with the reason instead of failed. Triggers that do not fire yet are no longer shown in the agent builder.

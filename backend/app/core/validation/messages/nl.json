@@ -3284,5 +3284,43 @@
       "fail": "Post {ordinal}: hoeveelheidsfactor {factor} heeft geen toelichting",
       "suggestion": "Voeg een notitie toe met de reden: snijverlies, opbulking, overlappingen of overbraak"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Opgenomen {drawn} is meer dan het gereserveerde bedrag {held}.",
+      "suggestion": "Verhoog het gereserveerde bedrag als de omvang echt is gegroeid, of boek het meerdere op een andere post of een meerwerkopdracht."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Er is meer teruggegeven dan opgenomen: het opgenomen totaal bedraagt {drawn}.",
+      "suggestion": "Verwijder de teruggave, of leg eerst de opname vast die zij terugdraait."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "De tijdsgebonden regel {label} is op nul geprijsd: er is zowel een tarief per periode als een aantal periodes nodig.",
+      "suggestion": "Voer het tarief en het aantal periodes in, of verwijder de regel als die niet nodig is."
+    },
+    "fixed_ignores_rate": {
+      "fail": "De regel {label} is een vaste post, dus tarief en periodes tellen niet mee.",
+      "suggestion": "Maak er een tijdsgebonden regel van, of wis tarief en periodes."
+    },
+    "time_ignores_fixed": {
+      "fail": "De regel {label} is tijdsgebonden, dus het vaste bedrag {amount} telt niet mee.",
+      "suggestion": "Maak er een vaste post van, of wis het vaste bedrag."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "De reeks heeft al een waarde voor {period}.",
+      "suggestion": "Pas de bestaande waarde voor die maand aan in plaats van een tweede toe te voegen."
+    },
+    "period_gap": {
+      "fail": "De reeks mist een waarde voor {periods}; prijsindexering naar of vanaf deze maanden kan niet worden berekend.",
+      "suggestion": "Voeg de gepubliceerde indexwaarde toe voor elke ontbrekende maand."
+    },
+    "factor_jump": {
+      "fail": "De index gaat van {previous} in {previous_period} naar {factor} in {period}, een verandering van {change} %.",
+      "suggestion": "Controleer het cijfer aan de hand van de gepubliceerde index; meestal is een verschoven decimaalteken de oorzaak."
+    }
   }
 }

@@ -3284,5 +3284,43 @@
       "fail": "Poziția {ordinal}: factorul de cantitate {factor} nu are justificare",
       "suggestion": "Adăugați o notă cu motivul: pierderi, afânare, suprapuneri sau supraexcavare"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Suma utilizată {drawn} depășește suma rezervată {held}.",
+      "suggestion": "Măriți suma rezervată dacă sfera lucrărilor a crescut cu adevărat sau treceți excedentul la altă rezervă ori la lucrări suplimentare."
+    },
+    "release_exceeds_drawn": {
+      "fail": "S-a returnat mai mult decât s-a utilizat: totalul utilizat este {drawn}.",
+      "suggestion": "Eliminați returul sau înregistrați mai întâi utilizarea pe care o returnează."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Linia dependentă de timp {label} este evaluată la zero: are nevoie atât de un tarif pe perioadă, cât și de un număr de perioade.",
+      "suggestion": "Introduceți tariful și numărul de perioade sau ștergeți linia dacă nu este necesară."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Linia {label} este o sumă fixă, deci tariful și perioadele nu se iau în calcul.",
+      "suggestion": "Transformați-o în linie dependentă de timp sau goliți tariful și perioadele."
+    },
+    "time_ignores_fixed": {
+      "fail": "Linia {label} este dependentă de timp, deci suma fixă {amount} nu se ia în calcul.",
+      "suggestion": "Transformați-o în sumă fixă sau goliți suma fixă."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Seria are deja o valoare pentru {period}.",
+      "suggestion": "Editați valoarea existentă pentru acea lună în loc să adăugați una a doua."
+    },
+    "period_gap": {
+      "fail": "Seriei îi lipsește valoarea pentru {periods}; actualizarea prețurilor către sau dinspre aceste luni nu poate fi calculată.",
+      "suggestion": "Adăugați valoarea publicată a indicelui pentru fiecare lună lipsă."
+    },
+    "factor_jump": {
+      "fail": "Indicele trece de la {previous} în {previous_period} la {factor} în {period}, o variație de {change} %.",
+      "suggestion": "Verificați valoarea față de indicele publicat; cauza obișnuită este o virgulă zecimală mutată."
+    }
   }
 }

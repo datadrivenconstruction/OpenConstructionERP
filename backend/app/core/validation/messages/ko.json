@@ -3284,5 +3284,43 @@
       "fail": "항목 {ordinal}: 수량 계수 {factor}에 사유 메모가 없습니다",
       "suggestion": "할증, 토량 변화, 겹침, 여굴 등 사유를 메모로 추가하세요"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "인출액 {drawn}이(가) 유보액 {held}보다 큽니다.",
+      "suggestion": "공사 범위가 실제로 늘었다면 유보액을 늘리고, 아니면 초과분을 다른 예비비나 변경 계약으로 처리하세요."
+    },
+    "release_exceeds_drawn": {
+      "fail": "인출액보다 많이 반환되었습니다. 인출 합계는 {drawn}입니다.",
+      "suggestion": "반환을 삭제하거나, 반환 대상이 되는 인출을 먼저 기록하세요."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "기간 연동 항목 {label}의 금액이 0입니다. 기간당 단가와 기간 수가 모두 필요합니다.",
+      "suggestion": "단가와 기간 수를 입력하거나, 필요 없으면 항목을 삭제하세요."
+    },
+    "fixed_ignores_rate": {
+      "fail": "항목 {label}은(는) 고정 비용이므로 단가와 기간은 계산되지 않습니다.",
+      "suggestion": "기간 연동 항목으로 바꾸거나 단가와 기간을 비우세요."
+    },
+    "time_ignores_fixed": {
+      "fail": "항목 {label}은(는) 기간 연동이므로 고정 금액 {amount}은(는) 계산되지 않습니다.",
+      "suggestion": "고정 비용으로 바꾸거나 고정 금액을 비우세요."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "이 계열에는 {period} 값이 이미 있습니다.",
+      "suggestion": "두 번째 값을 추가하지 말고 해당 월의 기존 값을 수정하세요."
+    },
+    "period_gap": {
+      "fail": "이 계열에는 {periods} 값이 없습니다. 해당 월을 기준이나 대상으로 하는 물가 조정은 계산할 수 없습니다.",
+      "suggestion": "빠진 각 월의 공표된 지수 값을 추가하세요."
+    },
+    "factor_jump": {
+      "fail": "지수가 {previous_period}의 {previous}에서 {period}의 {factor}(으)로 {change} % 변했습니다.",
+      "suggestion": "공표된 지수와 대조하세요. 소수점 위치가 밀린 경우가 흔한 원인입니다."
+    }
   }
 }

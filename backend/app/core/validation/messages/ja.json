@@ -3284,5 +3284,43 @@
       "fail": "項目 {ordinal}: 数量係数 {factor} に理由の注記がありません",
       "suggestion": "理由を注記してください（ロス、ほぐし、重ね継手、余掘りなど）"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "引出額 {drawn} が留保額 {held} を超えています。",
+      "suggestion": "工事範囲が実際に拡大したなら留保額を増やすか、超過分を別の予備費または変更契約に振り替えてください。"
+    },
+    "release_exceeds_drawn": {
+      "fail": "引出額より多く戻されています。引出の合計は {drawn} です。",
+      "suggestion": "戻入を削除するか、戻入の元となる引出を先に記録してください。"
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "期間連動の明細 {label} の金額がゼロです。期間あたりの単価と期間数の両方が必要です。",
+      "suggestion": "単価と期間数を入力するか、不要なら明細を削除してください。"
+    },
+    "fixed_ignores_rate": {
+      "fail": "明細 {label} は固定費のため、単価と期間は計算されません。",
+      "suggestion": "期間連動の明細に変更するか、単価と期間を空にしてください。"
+    },
+    "time_ignores_fixed": {
+      "fail": "明細 {label} は期間連動のため、固定額 {amount} は計算されません。",
+      "suggestion": "固定費に変更するか、固定額を空にしてください。"
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "この系列には {period} の値がすでにあります。",
+      "suggestion": "2件目を追加せず、その月の既存の値を編集してください。"
+    },
+    "period_gap": {
+      "fail": "この系列には {periods} の値がありません。これらの月を起点または終点とするスライド計算はできません。",
+      "suggestion": "欠けている各月について、公表された指数値を追加してください。"
+    },
+    "factor_jump": {
+      "fail": "指数が {previous_period} の {previous} から {period} の {factor} へ、{change} % 変動しています。",
+      "suggestion": "公表されている指数と照合してください。小数点のずれが原因のことが多いです。"
+    }
   }
 }

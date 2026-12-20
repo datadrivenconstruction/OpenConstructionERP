@@ -3284,5 +3284,43 @@
       "fail": "{ordinal}. tétel: a {factor} mennyiségi szorzóhoz nincs indoklás",
       "suggestion": "Adjon meg megjegyzést az okkal: hulladék, fellazulás, átfedés vagy túlfejtés"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "A lehívott {drawn} több, mint a visszatartott {held} összeg.",
+      "suggestion": "Növelje a visszatartott összeget, ha a feladat valóban bővült, vagy vigye át a többletet másik tartalékra vagy pótmunkára."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Több lett visszaadva, mint amennyit lehívtak: a lehívott összeg {drawn}.",
+      "suggestion": "Törölje a visszaadást, vagy előbb rögzítse a lehívást, amelyet visszaad."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Az idő alapú tétel ({label}) nullára van árazva: periódusonkénti díj és periódusszám is kell hozzá.",
+      "suggestion": "Adja meg a díjat és a periódusok számát, vagy törölje a tételt, ha nincs rá szükség."
+    },
+    "fixed_ignores_rate": {
+      "fail": "A(z) {label} tétel átalány, ezért a díja és a periódusai nem számítanak.",
+      "suggestion": "Állítsa idő alapú tétellé, vagy törölje a díjat és a periódusokat."
+    },
+    "time_ignores_fixed": {
+      "fail": "A(z) {label} tétel idő alapú, ezért az átalányösszege ({amount}) nem számít.",
+      "suggestion": "Állítsa átalánytétellé, vagy törölje az átalányösszeget."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "A sorozatban már van érték erre: {period}.",
+      "suggestion": "A második felvétele helyett szerkessze a hónap meglévő értékét."
+    },
+    "period_gap": {
+      "fail": "A sorozatból hiányzik az érték erre: {periods}; az ezekre a hónapokra vagy ezekről történő árkorrekció nem számítható.",
+      "suggestion": "Adja meg a közzétett indexértéket minden hiányzó hónapra."
+    },
+    "factor_jump": {
+      "fail": "Az index {previous} értékről ({previous_period}) {factor} értékre ({period}) változik, ez {change} % változás.",
+      "suggestion": "Vesse össze az értéket a közzétett indexszel; általában elcsúszott tizedesvessző az oka."
+    }
   }
 }

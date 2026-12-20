@@ -3284,5 +3284,43 @@
       "fail": "Pozycja {ordinal}: współczynnik ilości {factor} nie ma uzasadnienia",
       "suggestion": "Dodaj notatkę z powodem: odpady, spulchnienie, zakłady lub nadwyłom"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Pobrana kwota {drawn} jest większa niż zarezerwowana {held}.",
+      "suggestion": "Zwiększ zarezerwowaną kwotę, jeśli zakres rzeczywiście wzrósł, albo ujmij nadwyżkę w innej rezerwie lub w robotach dodatkowych."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Zwrócono więcej, niż pobrano: suma pobrana wynosi {drawn}.",
+      "suggestion": "Usuń zwrot albo najpierw zapisz pobranie, które on zwraca."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Pozycja czasowa {label} ma wycenę zero: potrzebna jest zarówno stawka za okres, jak i liczba okresów.",
+      "suggestion": "Wpisz stawkę i liczbę okresów albo usuń pozycję, jeśli nie jest potrzebna."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Pozycja {label} jest kwotą ryczałtową, więc jej stawka i okresy nie są liczone.",
+      "suggestion": "Zmień ją na pozycję czasową albo wyczyść stawkę i okresy."
+    },
+    "time_ignores_fixed": {
+      "fail": "Pozycja {label} jest czasowa, więc jej kwota ryczałtowa {amount} nie jest liczona.",
+      "suggestion": "Zmień ją na kwotę ryczałtową albo wyczyść kwotę ryczałtową."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Szereg ma już wartość dla {period}.",
+      "suggestion": "Edytuj istniejącą wartość dla tego miesiąca zamiast dodawać drugą."
+    },
+    "period_gap": {
+      "fail": "W szeregu brakuje wartości dla {periods}; waloryzacji do tych miesięcy lub od nich nie można obliczyć.",
+      "suggestion": "Dodaj opublikowaną wartość wskaźnika dla każdego brakującego miesiąca."
+    },
+    "factor_jump": {
+      "fail": "Wskaźnik zmienia się z {previous} w {previous_period} na {factor} w {period}, czyli o {change} %.",
+      "suggestion": "Sprawdź wartość z opublikowanym wskaźnikiem; zwykle przyczyną jest przesunięty przecinek."
+    }
   }
 }

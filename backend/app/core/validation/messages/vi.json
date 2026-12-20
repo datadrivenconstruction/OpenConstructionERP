@@ -3284,5 +3284,43 @@
       "fail": "Hạng mục {ordinal}: hệ số khối lượng {factor} chưa có ghi chú lý do",
       "suggestion": "Thêm ghi chú lý do, ví dụ hao hụt, độ nở rời, chồng mí hoặc đào vượt"
     }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Số đã rút {drawn} lớn hơn số tiền đã giữ {held}.",
+      "suggestion": "Tăng số tiền giữ nếu phạm vi công việc thực sự tăng, hoặc chuyển phần vượt sang khoản dự phòng khác hoặc một phát sinh."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Số hoàn trả nhiều hơn số đã rút: tổng đã rút là {drawn}.",
+      "suggestion": "Xóa khoản hoàn trả, hoặc ghi nhận trước khoản rút mà nó hoàn lại."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Dòng theo thời gian {label} có đơn giá bằng không: cần cả đơn giá theo kỳ và số kỳ.",
+      "suggestion": "Nhập đơn giá và số kỳ, hoặc xóa dòng nếu không cần."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Dòng {label} là khoản cố định nên đơn giá và số kỳ không được tính.",
+      "suggestion": "Chuyển thành dòng theo thời gian, hoặc xóa đơn giá và số kỳ."
+    },
+    "time_ignores_fixed": {
+      "fail": "Dòng {label} tính theo thời gian nên số tiền cố định {amount} không được tính.",
+      "suggestion": "Chuyển thành khoản cố định, hoặc xóa số tiền cố định."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Chuỗi đã có giá trị cho {period}.",
+      "suggestion": "Hãy sửa giá trị hiện có của tháng đó thay vì thêm giá trị thứ hai."
+    },
+    "period_gap": {
+      "fail": "Chuỗi thiếu giá trị cho {periods}; không thể tính điều chỉnh giá đến hoặc từ các tháng này.",
+      "suggestion": "Bổ sung giá trị chỉ số đã công bố cho từng tháng còn thiếu."
+    },
+    "factor_jump": {
+      "fail": "Chỉ số đổi từ {previous} vào {previous_period} sang {factor} vào {period}, biến động {change} %.",
+      "suggestion": "Đối chiếu số liệu với chỉ số đã công bố; nguyên nhân thường gặp là dấu thập phân bị lệch."
+    }
   }
 }
