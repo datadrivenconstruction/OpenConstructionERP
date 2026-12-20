@@ -303,6 +303,20 @@ async def test_fatality_without_days_lost_is_a_lost_time_injury() -> None:
     assert stats.ltifr == 10.0
 
 
+@pytest.mark.asyncio
+async def test_non_injury_incidents_never_enter_trir_or_ltifr() -> None:
+    """Days lost to property damage or a near miss are not a lost-time injury."""
+    damage = _inc("2026-03-10", man_hours=100_000, days_lost=3, osha_recordable=True)
+    damage.incident_type = "property_damage"
+    near_miss = _inc("2026-03-12", man_hours=100_000, days_lost=1, treatment_type="medical")
+    near_miss.incident_type = "near_miss"
+
+    stats = await _make_service([damage, near_miss]).get_stats(PROJECT_ID)
+    assert stats.recordable_incidents == 0
+    assert stats.ltifr == 0.0
+    assert stats.trir == 0.0
+
+
 # ── get_threshold_alert ──────────────────────────────────────────────────────
 
 
