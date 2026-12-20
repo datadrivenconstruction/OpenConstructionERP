@@ -408,9 +408,12 @@ export function fmtDate(dateStr: string, options?: Intl.DateTimeFormatOptions): 
   // back at negative UTC offsets (a diary date of 2026-07-01 shows as
   // 2026-06-30 in UTC-6). Pin date-only values to UTC so the calendar day
   // is preserved; full timestamps keep their local-zone rendering.
+  const date = new Date(dateStr);
+  // An unparseable value comes back as it came: "Invalid Date" helps nobody,
+  // and under an explicit preference formatToParts throws and takes the page down.
+  if (Number.isNaN(date.getTime())) return dateStr ?? '';
   const finalOpts = dateOnlyFormatOptions(dateStr, opts);
   const pref = getDateFormatPreference();
-  const date = new Date(dateStr);
   const main =
     pref === 'auto'
       ? date.toLocaleDateString(getIntlLocale(), finalOpts)

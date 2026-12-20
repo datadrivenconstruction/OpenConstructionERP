@@ -237,3 +237,14 @@ describe('Kyrgyz is the single all-numeric exception to the auto path', () => {
     expect(unreadable).toEqual(['ky']);
   });
 });
+
+describe('fmtDate on a value that is not a date', () => {
+  it.each(['auto', 'DD.MM.YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD'] as const)(
+    'hands the value back instead of "Invalid Date" or a throw under %s',
+    (pref) => {
+      usePreferencesStore.getState().setPreference('dateFormat', pref);
+      expect(fmtDate('')).toBe('');
+      expect(fmtDate('not a date')).toBe('not a date');
+    },
+  );
+});
