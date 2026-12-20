@@ -333,12 +333,12 @@ async def sync_log(
 async def retry(entry_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> LogEntryResponse:
     """Push the record behind a failed entry again; returns the newest entry for that record."""
     entry = await session.get(SyncLogEntry, entry_id)
-    if entry is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Log entry not found")
-    if entry.project_id is not None:
+    hidden = False
+    if entry is not None and entry.project_id is not None:
         allowed = await accessible_project_ids(session, user_id)
-        if allowed is not None and uuid.UUID(str(entry.project_id)) not in allowed:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Log entry not found")
+        hidden = allowed is not None and uuid.UUID(str(entry.project_id)) not in allowed
+    if entry is None or hidden:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Log entry not found")
     svc = AccountingSyncService(session)
     await svc.retry(entry)
     await session.commit()
