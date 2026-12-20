@@ -26,6 +26,7 @@ References:
 
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from xml.etree import ElementTree as ET  # noqa: N817 - trusted, we build not parse
@@ -177,6 +178,42 @@ class PrecedingInvoice:
     date: str | None = None
 
 
+#: BT-125 mime codes EN 16931 allows (BR-CL-24). XRechnung admits
+#: application/xml only in its Extension, so a GAEB X31 travels by reference.
+ATTACHMENT_MIME_CODES: frozenset[str] = frozenset(
+    {
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "text/csv",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.oasis.opendocument.spreadsheet",
+    }
+)
+
+
+@dataclass(frozen=True)
+class SupportingDocument:
+    """BG-24 additional supporting document (e.g. a GAEB X31 quantity take-off).
+
+    ``content`` is embedded as BT-125 only when ``mime_code`` is in
+    :data:`ATTACHMENT_MIME_CODES`; otherwise the document is a reference
+    (BT-122/123, optional BT-124 URI) and the file travels beside the XML,
+    for example inside the hybrid PDF.
+    """
+
+    id: str  # BT-122
+    description: str | None = None  # BT-123
+    uri: str | None = None  # BT-124
+    content: bytes | None = None  # BT-125
+    mime_code: str | None = None  # BT-125-1
+    filename: str | None = None  # BT-125-2
+
+    @property
+    def embeds_content(self) -> bool:
+        return bool(self.content) and (self.mime_code or "") in ATTACHMENT_MIME_CODES
+
+
 @dataclass
 class EInvoice:
     """The full EN 16931 invoice, ready to render as CII."""
@@ -226,6 +263,7 @@ class EInvoice:
     # hand-assembled invoice is taken at its word.
     vat_declared: bool = True
     preceding_invoices: list[PrecedingInvoice] = field(default_factory=list)  # BG-3
+    supporting_documents: list[SupportingDocument] = field(default_factory=list)  # BG-24
 
 
 # --- formatting helpers ---------------------------------------------------
@@ -461,6 +499,19 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     if inv.order_reference:
         ref = _sub(agr, "ram", "BuyerOrderReferencedDocument")
         _sub(ref, "ram", "IssuerAssignedID", inv.order_reference)
+    # BG-24, after BuyerOrder/Contract references and before the project (D16B order).
+    for doc in inv.supporting_documents:
+        add = _sub(agr, "ram", "AdditionalReferencedDocument")
+        _sub(add, "ram", "IssuerAssignedID", doc.id)
+        if doc.uri:
+            _sub(add, "ram", "URIID", doc.uri)
+        _sub(add, "ram", "TypeCode", "916")
+        if doc.description:
+            _sub(add, "ram", "Name", doc.description)
+        if doc.embeds_content:
+            obj = _sub(add, "ram", "AttachmentBinaryObject", base64.b64encode(doc.content).decode("ascii"))
+            obj.set("mimeCode", doc.mime_code)
+            obj.set("filename", doc.filename or doc.id)
     if inv.project_reference:
         proj = _sub(agr, "ram", "SpecifiedProcuringProject")
         _sub(proj, "ram", "ID", inv.project_reference)
