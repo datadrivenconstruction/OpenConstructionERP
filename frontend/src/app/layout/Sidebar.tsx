@@ -42,6 +42,8 @@ import {
   RotateCcw,
   type LucideIcon,
   SlidersHorizontal,
+  ArrowDownToLine,
+  ArrowUpToLine,
   AppWindow,
   ExternalLink,
   Link2,
@@ -214,6 +216,9 @@ const PINNABLE_ITEMS: Record<string, NavItem> = (() => {
   }
   return map;
 })();
+
+/** localStorage key for where the "Customize menu" button sits: 'top' | 'bottom'. */
+const CUSTOMIZE_PLACE_KEY = 'oe.sidebar.customizePlace';
 
 /** localStorage key for the open / closed state of "More modules". */
 const MORE_OPEN_KEY = 'oe_sidebar_more_open';
@@ -851,6 +856,23 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   }, [hiddenLoading, activePack, hiddenModules, setHiddenModules]);
   const hiddenRowCount = visibleHiddenRoutes(hiddenModules).length;
   const [editMode, setEditMode] = useState(false);
+  // Where the "Customize menu" button sits: top of the menu by default, or the
+  // bottom panel once the user has moved it there. Remembered per browser.
+  const [customizeAtBottom, setCustomizeAtBottom] = useState(() => {
+    try {
+      return localStorage.getItem(CUSTOMIZE_PLACE_KEY) === 'bottom';
+    } catch {
+      return false;
+    }
+  });
+  const moveCustomize = useCallback((toBottom: boolean) => {
+    setCustomizeAtBottom(toBottom);
+    try {
+      localStorage.setItem(CUSTOMIZE_PLACE_KEY, toBottom ? 'bottom' : 'top');
+    } catch {
+      /* storage blocked: the choice lasts for this session only */
+    }
+  }, []);
   const [editingHidden, setEditingHidden] = useState<string[]>([]);
   const [editingHiddenGroups, setEditingHiddenGroups] = useState<string[]>([]);
 
@@ -1474,6 +1496,73 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
     );
   };
 
+  // "Customize menu": one button that lives either at the top of the menu or in
+  // the bottom panel; a small arrow beside it moves it between the two.
+  const renderCustomize = (place: 'top' | 'bottom') => {
+    if (editMode) return null;
+    const label = t('menu_studio.customize', { defaultValue: 'Customize menu' });
+    const moveLabel =
+      place === 'top'
+        ? t('sidebar.customize_move_down', { defaultValue: 'Move this button to the bottom panel' })
+        : t('sidebar.customize_move_up', { defaultValue: 'Move this button to the top of the menu' });
+    const MoveIcon = place === 'top' ? ArrowDownToLine : ArrowUpToLine;
+    const open = () => openMenuStudio(companyMenu.canPublish ? 'company' : 'mine');
+    if (iconified) {
+      return (
+        <div className={clsx('flex justify-center', place === 'top' ? 'pb-2' : 'pt-2')}>
+          <button
+            type="button"
+            onClick={open}
+            data-testid="sidebar-customize-menu"
+            title={label}
+            aria-label={label}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-oe-blue/30 bg-oe-blue/10 text-oe-blue hover:bg-oe-blue hover:text-white transition-colors"
+          >
+            <SlidersHorizontal size={14} strokeWidth={2} aria-hidden />
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div
+        data-testid={`sidebar-customize-${place}`}
+        className={clsx(
+          'group/customize flex items-stretch rounded-xl border border-oe-blue/25 bg-gradient-to-br from-oe-blue/10 via-oe-blue/5 to-transparent transition-colors hover:border-oe-blue/50',
+          place === 'top' ? 'mb-2' : 'mt-2',
+        )}
+      >
+        <button
+          type="button"
+          onClick={open}
+          data-testid="sidebar-customize-menu"
+          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-l-xl px-2.5 py-2 text-left"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-oe-blue text-white shadow-sm">
+            <SlidersHorizontal size={14} strokeWidth={2} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold leading-tight text-content-primary">{label}</span>
+            {place === 'top' && (
+              <span className="mt-0.5 block truncate text-2xs leading-tight text-content-tertiary">
+                {t('sidebar.customize_hint', { defaultValue: 'Choose and arrange your modules' })}
+              </span>
+            )}
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => moveCustomize(place === 'top')}
+          data-testid={`sidebar-customize-move-${place === 'top' ? 'down' : 'up'}`}
+          title={moveLabel}
+          aria-label={moveLabel}
+          className="flex w-8 shrink-0 items-center justify-center rounded-r-xl border-l border-oe-blue/15 text-content-tertiary hover:bg-oe-blue/10 hover:text-oe-blue transition-colors"
+        >
+          <MoveIcon size={14} strokeWidth={2} aria-hidden />
+        </button>
+      </div>
+    );
+  };
+
   return (
     <aside
       data-tour="sidebar"
@@ -1688,6 +1777,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
         )}
         data-engine="cwicr"
       >
+        {!customizeAtBottom && renderCustomize('top')}
         {/* Learn: videos and cases, above everything else, Pinned included.
             Hidden from its own header into a cap in the top bar, and restored
             from there. */}
@@ -2053,36 +2143,6 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
             )}
           </div>
         </div>
-        {/* Edit-menu shortcut — deliberately the same action as the "Edit menu"
-             tile in the admin grid further down, repeated here directly under
-             the module count. That grid sits below the entire nav list, so on a
-             long menu it is off screen at exactly the moment a user has just
-             scrolled past thirty rows and concluded there are too many. Both
-             entry points call `enterEditMode`, so whichever one is found first
-             behaves identically. Dropped in edit mode, where the Save / Cancel
-             bar has already taken over. */}
-        {!editMode && (
-          <div className={clsx('pt-1.5 pb-0.5', iconified ? 'px-1 flex justify-center' : 'px-3')}>
-            <button
-              type="button"
-              onClick={() => openMenuStudio(companyMenu.canPublish ? 'company' : 'mine')}
-              data-testid="sidebar-customize-menu"
-              title={t('menu_studio.customize', { defaultValue: 'Customize menu' })}
-              aria-label={iconified ? t('menu_studio.customize', { defaultValue: 'Customize menu' }) : undefined}
-              className={clsx(
-                'flex items-center rounded-lg border border-border-light bg-surface-secondary/30 text-content-secondary hover:border-content-tertiary hover:bg-surface-secondary hover:text-content-primary transition-colors',
-                iconified ? 'h-7 w-7 justify-center' : 'w-full justify-center gap-1.5 px-2.5 py-1.5',
-              )}
-            >
-              <SlidersHorizontal size={12} strokeWidth={2} aria-hidden />
-              {!iconified && (
-                <span className="text-2xs font-medium">
-                  {t('menu_studio.customize', { defaultValue: 'Customize menu' })}
-                </span>
-              )}
-            </button>
-          </div>
-        )}
         {/* Add-a-module CTA — dashed-border tile with a plus icon. Sits at
              the very end of the main nav groups so it reads as "keep going,
              there's more — build your own". Navigates into the in-app
@@ -2194,6 +2254,8 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
           hiddenSet={editingHidden}
           onToggleHidden={toggleItemHidden}
         />
+
+        {customizeAtBottom && renderCustomize('bottom')}
 
         {/* Menu-editor action bar - pinned directly beneath the "Edit menu"
             tile so Save / Cancel stay in view the whole time the user is
