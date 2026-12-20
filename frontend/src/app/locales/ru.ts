@@ -54908,6 +54908,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Строк в вашем меню: {{n}}",
     "onboarding.quick_summary_costs": "Загружаются ценовые базы: {{list}}",
     "onboarding.quick_summary_no_costs": "Ценовой базы пока нет. Загрузите её в любой момент в Затратах.",
+    "onboarding.data_setup_admin_only": "Попросите администратора установить региональные данные: базы стоимости и примеры проектов.",
     "modules.pp_name_aus": "Строительный пакет: Австралия",
     "modules.pp_name_austria_at": "Строительный пакет: Австрия",
     "modules.pp_name_brazil_sinapi": "Строительный пакет: Бразилия",

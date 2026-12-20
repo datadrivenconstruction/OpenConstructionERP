@@ -52281,6 +52281,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Rækker i din menu: {{n}}",
     "onboarding.quick_summary_costs": "Prisbaser indlæses: {{list}}",
     "onboarding.quick_summary_no_costs": "Endnu ingen prisbase. Indlæs en når som helst under Omkostninger.",
+    "onboarding.data_setup_admin_only": "Bed din administrator om at installere regionale data: omkostningsdatabaser og eksempelprojekter.",
     "modules.pp_name_aus": "Byggepakke Australien",
     "modules.pp_name_austria_at": "Byggepakke Østrig",
     "modules.pp_name_brazil_sinapi": "Byggepakke Brasilien",

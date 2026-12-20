@@ -52537,6 +52537,7 @@ const resource = {
     "onboarding.quick_summary_menu": "메뉴의 행 수: {{n}}",
     "onboarding.quick_summary_costs": "불러오는 중인 원가 기준: {{list}}",
     "onboarding.quick_summary_no_costs": "아직 원가 기준이 없습니다. 원가에서 언제든 불러오세요.",
+    "onboarding.data_setup_admin_only": "관리자에게 지역 데이터(비용 데이터베이스 및 샘플 프로젝트) 설치를 요청하세요.",
     "modules.pp_name_aus": "호주 건설 팩",
     "modules.pp_name_austria_at": "오스트리아 건설 팩",
     "modules.pp_name_brazil_sinapi": "브라질 건설 팩",

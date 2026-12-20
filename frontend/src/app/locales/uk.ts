@@ -54261,6 +54261,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Рядків у вашому меню: {{n}}",
     "onboarding.quick_summary_costs": "Завантажуються бази витрат: {{list}}",
     "onboarding.quick_summary_no_costs": "Бази витрат ще немає. Завантажте її будь-коли у Витратах.",
+    "onboarding.data_setup_admin_only": "Попросіть адміністратора встановити регіональні дані: бази вартості та приклади проєктів.",
     "modules.pp_name_aus": "Будівельний пакет Австралія",
     "modules.pp_name_austria_at": "Будівельний пакет Австрія",
     "modules.pp_name_brazil_sinapi": "Будівельний пакет Бразилія",

@@ -53074,6 +53074,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Rijen in uw menu: {{n}}",
     "onboarding.quick_summary_costs": "Kostenbases worden geladen: {{list}}",
     "onboarding.quick_summary_no_costs": "Nog geen kostenbasis. Laad er op elk moment een in Kosten.",
+    "onboarding.data_setup_admin_only": "Vraag uw beheerder om regionale gegevens te installeren: kostendatabases en voorbeeldprojecten.",
     "modules.pp_name_aus": "Bouwpakket Australië",
     "modules.pp_name_austria_at": "Bouwpakket Oostenrijk",
     "modules.pp_name_brazil_sinapi": "Bouwpakket Brazilië",

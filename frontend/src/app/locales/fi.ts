@@ -52106,6 +52106,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Valikkosi rivejä: {{n}}",
     "onboarding.quick_summary_costs": "Ladattavat hintatietokannat: {{list}}",
     "onboarding.quick_summary_no_costs": "Hintatietokantaa ei vielä ole. Lataa sellainen milloin tahansa Kustannukset-osiossa.",
+    "onboarding.data_setup_admin_only": "Pyydä ylläpitäjää asentamaan alueelliset tiedot: kustannustietokannat ja esimerkkiprojektit.",
     "modules.pp_name_aus": "Australian rakennuspaketti",
     "modules.pp_name_austria_at": "Rakennuspaketti: Itävalta",
     "modules.pp_name_brazil_sinapi": "Brasilian rakennuspaketti",

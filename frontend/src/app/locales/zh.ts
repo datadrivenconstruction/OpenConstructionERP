@@ -54775,6 +54775,7 @@ const resource = {
     "onboarding.quick_summary_menu": "菜单中的行数：{{n}}",
     "onboarding.quick_summary_costs": "正在加载的成本库：{{list}}",
     "onboarding.quick_summary_no_costs": "尚无成本库。可随时在成本中加载。",
+    "onboarding.data_setup_admin_only": "请让管理员安装区域数据：成本数据库和示例项目。",
     "modules.pp_name_aus": "澳大利亚建筑数据包",
     "modules.pp_name_austria_at": "奥地利建筑数据包",
     "modules.pp_name_brazil_sinapi": "巴西建筑数据包",

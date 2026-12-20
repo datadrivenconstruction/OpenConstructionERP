@@ -52303,6 +52303,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Менюңуздагы саптар: {{n}}",
     "onboarding.quick_summary_costs": "Жүктөлүп жаткан чыгым базалары: {{list}}",
     "onboarding.quick_summary_no_costs": "Чыгым базасы азырынча жок. Аны каалаган убакта Чыгымдарда жүктөңүз.",
+    "onboarding.data_setup_admin_only": "Администратордон аймактык маалыматтарды орнотууну сураныңыз: чыгым базалары жана үлгү долбоорлор.",
     "modules.pp_name_aus": "Австралия курулуш пакети",
     "modules.pp_name_austria_at": "Австрия курулуш пакети",
     "modules.pp_name_brazil_sinapi": "Бразилия курулуш пакети",

@@ -52113,6 +52113,7 @@ const resource = {
     "onboarding.quick_summary_menu": "ردیف‌های منوی شما: {{n}}",
     "onboarding.quick_summary_costs": "پایگاه‌های هزینهٔ در حال بارگذاری: {{list}}",
     "onboarding.quick_summary_no_costs": "هنوز پایگاه هزینه‌ای نیست. هر زمان در هزینه‌ها بارگذاری کنید.",
+    "onboarding.data_setup_admin_only": "از مدیر سیستم بخواهید داده‌های منطقه‌ای را نصب کند: پایگاه‌های داده هزینه و پروژه‌های نمونه.",
     "modules.pp_name_aus": "بسته ساخت‌وساز استرالیا",
     "modules.pp_name_austria_at": "بسته ساخت‌وساز اتریش",
     "modules.pp_name_brazil_sinapi": "بسته ساخت‌وساز برزیل",

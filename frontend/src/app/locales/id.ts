@@ -51913,6 +51913,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Baris di menu Anda: {{n}}",
     "onboarding.quick_summary_costs": "Basis biaya sedang dimuat: {{list}}",
     "onboarding.quick_summary_no_costs": "Belum ada basis biaya. Muat kapan saja di Biaya.",
+    "onboarding.data_setup_admin_only": "Minta administrator Anda untuk memasang data regional: basis data biaya dan proyek contoh.",
     "modules.pp_name_aus": "Paket Konstruksi Australia",
     "modules.pp_name_austria_at": "Paket Konstruksi Austria",
     "modules.pp_name_brazil_sinapi": "Paket Konstruksi Brasil",

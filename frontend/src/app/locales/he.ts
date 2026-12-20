@@ -52482,6 +52482,7 @@ const resource = {
     "onboarding.quick_summary_menu": "שורות בתפריט שלך: {{n}}",
     "onboarding.quick_summary_costs": "בסיסי עלויות בטעינה: {{list}}",
     "onboarding.quick_summary_no_costs": "עדיין אין בסיס עלויות. טען אחד בכל עת ב'עלויות'.",
+    "onboarding.data_setup_admin_only": "בקשו מהמנהל להתקין נתונים אזוריים: מאגרי עלויות ופרויקטים לדוגמה.",
     "modules.pp_name_aus": "חבילת בנייה לאוסטרליה",
     "modules.pp_name_austria_at": "חבילת בנייה לאוסטריה",
     "modules.pp_name_brazil_sinapi": "חבילת בנייה לברזיל",

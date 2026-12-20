@@ -52205,6 +52205,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Ridu teie menüüs: {{n}}",
     "onboarding.quick_summary_costs": "Hinnabaase laaditakse: {{list}}",
     "onboarding.quick_summary_no_costs": "Hinnabaasi veel pole. Laadige see millal tahes jaotises Kulud.",
+    "onboarding.data_setup_admin_only": "Paluge administraatoril paigaldada piirkondlikud andmed: kulude andmebaasid ja näidisprojektid.",
     "modules.pp_name_aus": "Austraalia ehituspakett",
     "modules.pp_name_austria_at": "Ehituspakett: Austria",
     "modules.pp_name_brazil_sinapi": "Brasiilia ehituspakett",

@@ -54065,6 +54065,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Sorok a menüben: {{n}}",
     "onboarding.quick_summary_costs": "Betöltés alatt álló költségbázisok: {{list}}",
     "onboarding.quick_summary_no_costs": "Még nincs költségbázis. Bármikor betölthet egyet a Költségek között.",
+    "onboarding.data_setup_admin_only": "Kérje meg a rendszergazdát, hogy telepítse a regionális adatokat: költségadatbázisokat és mintaprojekteket.",
     "modules.pp_name_aus": "Ausztrál építőipari csomag",
     "modules.pp_name_austria_at": "Építőipari csomag: Ausztria",
     "modules.pp_name_brazil_sinapi": "Brazil építőipari csomag",

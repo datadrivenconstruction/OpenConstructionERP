@@ -52166,6 +52166,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Таны цэсийн мөр: {{n}}",
     "onboarding.quick_summary_costs": "Ачаалж буй өртгийн сан: {{list}}",
     "onboarding.quick_summary_no_costs": "Өртгийн сан хараахан алга. Зардал хэсгээс хүссэн үедээ ачаална уу.",
+    "onboarding.data_setup_admin_only": "Бүсийн өгөгдлийг суулгахыг администратороосоо хүсээрэй: зардлын мэдээллийн сан ба жишээ төслүүд.",
     "modules.pp_name_aus": "Австралийн барилгын багц",
     "modules.pp_name_austria_at": "Барилгын багц: Австри",
     "modules.pp_name_brazil_sinapi": "Бразилийн барилгын багц",

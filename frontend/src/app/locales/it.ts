@@ -53358,6 +53358,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Righe nel tuo menu: {{n}}",
     "onboarding.quick_summary_costs": "Basi dei costi in caricamento: {{list}}",
     "onboarding.quick_summary_no_costs": "Ancora nessuna base dei costi. Caricane una quando vuoi in Costi.",
+    "onboarding.data_setup_admin_only": "Chiedi al tuo amministratore di installare i dati regionali: database dei costi e progetti di esempio.",
     "modules.pp_name_aus": "Pacchetto Costruzioni Australia",
     "modules.pp_name_austria_at": "Pacchetto Costruzioni Austria",
     "modules.pp_name_brazil_sinapi": "Pacchetto Costruzioni Brasile",

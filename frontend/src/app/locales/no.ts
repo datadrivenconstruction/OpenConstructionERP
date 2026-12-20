@@ -52281,6 +52281,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Rader i menyen din: {{n}}",
     "onboarding.quick_summary_costs": "Kostnadsbaser lastes: {{list}}",
     "onboarding.quick_summary_no_costs": "Ingen kostnadsbase ennå. Last en når som helst under Kostnader.",
+    "onboarding.data_setup_admin_only": "Be administratoren om å installere regionale data: kostnadsdatabaser og eksempelprosjekter.",
     "modules.pp_name_aus": "Byggepakke Australia",
     "modules.pp_name_austria_at": "Byggepakke Østerrike",
     "modules.pp_name_brazil_sinapi": "Byggepakke Brasil",

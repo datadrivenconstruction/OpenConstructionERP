@@ -54739,6 +54739,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Zeilen in Ihrem Menü: {{n}}",
     "onboarding.quick_summary_costs": "Kostenbasen werden geladen: {{list}}",
     "onboarding.quick_summary_no_costs": "Noch keine Kostenbasis. Laden Sie jederzeit eine unter Kosten.",
+    "onboarding.data_setup_admin_only": "Bitten Sie Ihren Administrator, regionale Daten zu installieren: Kostendatenbanken und Beispielprojekte.",
     "modules.pp_name_aus": "Australien-Baupaket",
     "modules.pp_name_austria_at": "Österreich-Baupaket",
     "modules.pp_name_brazil_sinapi": "Brasilien-Baupaket",

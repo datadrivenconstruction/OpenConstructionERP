@@ -52147,6 +52147,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Мәзіріңіздегі жолдар: {{n}}",
     "onboarding.quick_summary_costs": "Жүктеліп жатқан құн базалары: {{list}}",
     "onboarding.quick_summary_no_costs": "Құн базасы әлі жоқ. Оны кез келген уақытта Шығындарда жүктеңіз.",
+    "onboarding.data_setup_admin_only": "Әкімшіден аймақтық деректерді орнатуды сұраңыз: шығын базалары мен үлгі жобалар.",
     "modules.pp_name_aus": "Австралия құрылыс пакеті",
     "modules.pp_name_austria_at": "Аустрия құрылыс пакеті",
     "modules.pp_name_brazil_sinapi": "Бразилия құрылыс пакеті",

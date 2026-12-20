@@ -52235,6 +52235,7 @@ const resource = {
     "onboarding.quick_summary_menu": "Γραμμές στο μενού σας: {{n}}",
     "onboarding.quick_summary_costs": "Φόρτωση βάσεων κόστους: {{list}}",
     "onboarding.quick_summary_no_costs": "Δεν υπάρχει ακόμη βάση κόστους. Φορτώστε μία όποτε θέλετε από τα Κόστη.",
+    "onboarding.data_setup_admin_only": "Ζητήστε από τον διαχειριστή να εγκαταστήσει τα περιφερειακά δεδομένα: βάσεις κόστους και δείγματα έργων.",
     "modules.pp_name_aus": "Πακέτο Κατασκευών Αυστραλίας",
     "modules.pp_name_austria_at": "Πακέτο Κατασκευών: Αυστρία",
     "modules.pp_name_brazil_sinapi": "Πακέτο Κατασκευών Βραζιλίας",

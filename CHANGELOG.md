@@ -86,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A profile accepts only a language the platform offers and a valid IANA time zone; anything else is refused with a translated 422.
 - A project status must be one of active, on hold, finished, cancelled, archived or template; an empty or unknown status is refused.
 - Back and next arrows on the 404 page, onboarding, guides, project settings and the desktop toolbar point the right way in Arabic, Hebrew, Persian and Urdu.
+- Only an administrator can start the first-run provisioning (`POST /api/v1/onboarding/provision`): a cost base import or a sample project install; other roles get 403, and the setup wizard shows them a note to ask their administrator instead of the pickers.
 
 ### Removed
 

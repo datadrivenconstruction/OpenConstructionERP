@@ -52511,6 +52511,7 @@ const resource = {
     "onboarding.quick_summary_menu": "আপনার মেনুতে সারি: {{n}}",
     "onboarding.quick_summary_costs": "খরচ ভিত্তি লোড হচ্ছে: {{list}}",
     "onboarding.quick_summary_no_costs": "এখনও খরচ ভিত্তি নেই। যেকোনো সময় খরচে গিয়ে একটি লোড করুন।",
+    "onboarding.data_setup_admin_only": "আপনার প্রশাসককে আঞ্চলিক ডেটা ইনস্টল করতে বলুন: খরচ ডেটাবেস এবং নমুনা প্রকল্প।",
     "modules.pp_name_aus": "অস্ট্রেলিয়া নির্মাণ প্যাক",
     "modules.pp_name_austria_at": "অস্ট্রিয়া নির্মাণ প্যাক",
     "modules.pp_name_brazil_sinapi": "ব্রাজিল নির্মাণ প্যাক",
