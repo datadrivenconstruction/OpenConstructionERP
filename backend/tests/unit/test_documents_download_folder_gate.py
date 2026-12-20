@@ -111,3 +111,26 @@ async def test_viewer_grant_reads() -> None:
     p1, p2, p3, p4 = _patches("viewer", {("document", "contract")})
     with p1, p2, p3, p4:
         await documents_router._require_folder_access(AsyncMock(), doc, str(uuid.uuid4()))
+
+
+@pytest.mark.asyncio
+async def test_get_document_admits_project_access_like_the_download() -> None:
+    """Metadata and bytes share one gate: project access, then folder read."""
+    doc = _doc()
+    p1, p2, p3, p4 = _patches(None, set())
+    with p1, p2, p3, p4, patch.object(documents_router, "_doc_to_response", new=lambda d: d):
+        result = await documents_router.get_document(
+            document_id=doc.id, user_id=str(uuid.uuid4()), session=AsyncMock(), service=_service(doc)
+        )
+    assert result is doc
+
+
+@pytest.mark.asyncio
+async def test_get_document_refused_on_restricted_folder() -> None:
+    doc = _doc()
+    p1, p2, p3, p4 = _patches(None, {("document", "contract")})
+    with p1, p2, p3, p4, pytest.raises(HTTPException) as exc:
+        await documents_router.get_document(
+            document_id=doc.id, user_id=str(uuid.uuid4()), session=AsyncMock(), service=_service(doc)
+        )
+    assert exc.value.status_code == 404

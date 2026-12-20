@@ -2192,24 +2192,9 @@ async def get_document(
     enumeration symmetric with ``verify_project_access``.
     """
     doc = await service.get_document(document_id)
-    await _verify_project_membership_or_404(doc.project_id, user_id, session)
+    await verify_project_access(doc.project_id, user_id, session)
     await _assert_org_visible(session, doc, user_id)
-
-    from app.modules.documents.folder_permissions_service import (
-        folder_access_for,
-        kind_and_path_for_document,
-        require_read,
-    )
-
-    kind, path = kind_and_path_for_document(doc.category)
-    role = await folder_access_for(
-        session,
-        project_id=doc.project_id,
-        user_id=uuid.UUID(str(user_id)),
-        scope_kind=kind,
-        scope_path=path,
-    )
-    require_read(role)
+    await _require_folder_access(session, doc, user_id)
     return _doc_to_response(doc)
 
 
@@ -2535,24 +2520,9 @@ async def get_document_references(
     already does.
     """
     doc = await service.get_document(document_id)
-    await _verify_project_membership_or_404(doc.project_id, user_id, session)
+    await verify_project_access(doc.project_id, user_id, session)
     await _assert_org_visible(session, doc, user_id)
-
-    from app.modules.documents.folder_permissions_service import (
-        folder_access_for,
-        kind_and_path_for_document,
-        require_read,
-    )
-
-    kind, path = kind_and_path_for_document(doc.category)
-    role = await folder_access_for(
-        session,
-        project_id=doc.project_id,
-        user_id=uuid.UUID(str(user_id)),
-        scope_kind=kind,
-        scope_path=path,
-    )
-    require_read(role)
+    await _require_folder_access(session, doc, user_id)
 
     return await service.get_references(document_id)
 
@@ -2572,26 +2542,9 @@ async def _readable_document(
     every other denial here.
     """
     doc = await service.get_document(document_id)
-    await _verify_project_membership_or_404(doc.project_id, user_id, session)
+    await verify_project_access(doc.project_id, user_id, session)
     await _assert_org_visible(session, doc, user_id)
-    from app.modules.documents.folder_permissions_service import (
-        can_write,
-        folder_access_for,
-        kind_and_path_for_document,
-        require_read,
-    )
-
-    kind, path = kind_and_path_for_document(doc.category)
-    role = await folder_access_for(
-        session,
-        project_id=doc.project_id,
-        user_id=uuid.UUID(str(user_id)),
-        scope_kind=kind,
-        scope_path=path,
-    )
-    require_read(role)
-    if write and role != "owner" and not can_write(role):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    await _require_folder_access(session, doc, user_id, write=write)
     return doc
 
 
