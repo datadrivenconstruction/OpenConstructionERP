@@ -2604,7 +2604,7 @@ _MF_DIV_TO_DIN276: dict[str, str | None] = {
     "11": "375",  # Equipment
     "12": "370",  # Furnishings → Ausstattung
     "13": "390",  # Special construction
-    "14": "440",  # Conveying equipment → Aufzüge
+    "14": "460",  # Conveying equipment → Förderanlagen
     "21": "410",  # Fire suppression → Sanitär / Brandschutz
     "22": "410",  # Plumbing → Sanitäranlagen
     "23": "420",  # HVAC → Wärmeversorgung / RLT
@@ -2621,6 +2621,7 @@ _DIN276_KG_TO_MF_DIV: dict[str, str] = {
     "200": "02",
     "300": "03",  # Bauwerk-Konstruktion family → Concrete (representative)
     "330": "03",
+    "334": "08",  # Außentüren und -fenster → Openings
     "340": "09",
     "350": "06",
     "360": "07",
@@ -2630,6 +2631,7 @@ _DIN276_KG_TO_MF_DIV: dict[str, str] = {
     "420": "23",
     "440": "26",
     "450": "27",
+    "460": "14",
     "500": "32",
     "600": "12",
     "700": "01",
@@ -2637,7 +2639,7 @@ _DIN276_KG_TO_MF_DIV: dict[str, str] = {
 
 # NRM elements (RICS) → DIN 276 KG / MasterFormat division.
 _NRM_ELEM_TO_DIN276: dict[str, str] = {
-    "0": "100",  # Facilitating works → Grundstück
+    "0": "200",  # Facilitating works → Herrichten und Erschließen
     "1": "320",  # Substructure → Gründung
     "2": "330",  # Superstructure → tragende Außenwände
     "3": "340",  # Internal finishes → Innenwände-Oberflächen
@@ -2777,9 +2779,10 @@ class ClassificationCountryMismatchRule(ValidationRule):
             details["suggested_nrm"] = None
             if cls.get("din276"):
                 # KG 3xx → NRM 2, 4xx → 5, 5xx → 8 (rough)
-                kg = str(cls["din276"]).strip()[:1]
-                kg_to_nrm = {"1": "0", "2": "1", "3": "2", "4": "5", "5": "8", "6": "4", "7": "0"}
-                details["suggested_nrm"] = kg_to_nrm.get(kg)
+                din = str(cls["din276"]).strip()
+                kg_to_nrm = {"1": "0", "2": "0", "3": "2", "4": "5", "5": "8", "6": "4", "7": "0"}
+                # KG 32x Gründung is the substructure, not the superstructure.
+                details["suggested_nrm"] = "1" if din.startswith("32") else kg_to_nrm.get(din[:1])
             elif cls.get("masterformat"):
                 mf = str(cls["masterformat"]).strip().split()[0][:2]
                 # Best-effort
@@ -2789,7 +2792,12 @@ class ClassificationCountryMismatchRule(ValidationRule):
             details["suggested_masterformat"] = None
             if cls.get("din276"):
                 kg = str(cls["din276"]).strip()[:3]
-                details["suggested_masterformat"] = _DIN276_KG_TO_MF_DIV.get(kg)
+                # A sub-group such as 331 resolves through its group (330), then its family (300).
+                details["suggested_masterformat"] = (
+                    _DIN276_KG_TO_MF_DIV.get(kg)
+                    or _DIN276_KG_TO_MF_DIV.get(kg[:2] + "0")
+                    or _DIN276_KG_TO_MF_DIV.get(kg[:1] + "00")
+                )
             elif cls.get("nrm"):
                 nrm = str(cls["nrm"]).strip().split(".")[0]
                 details["suggested_masterformat"] = _NRM_ELEM_TO_MF_DIV.get(nrm)
