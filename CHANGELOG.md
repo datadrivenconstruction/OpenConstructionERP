@@ -74,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A markup line scoped to a section is priced on that section's direct cost in the bill footer and the markup panel, as on the server, and a fixed markup in a bill with section-scoped lines is charged once instead of once per section.
 - BOQ statistics report the average unit rate per unit and currency (`avg_unit_rate_by_unit`); `avg_unit_rate` is empty when the priced lines mix units or currencies.
 - Refusing a negative percentage on a markup that is not a tender adjustment now answers in the reader's language.
+- A missing or unreadable date no longer shows "Invalid Date", and with a date format chosen in Settings it no longer crashes the page it sits on.
 
 ### Removed
 
