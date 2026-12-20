@@ -43,7 +43,7 @@ from __future__ import annotations
 import logging
 import re
 import xml.etree.ElementTree as ET
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, ClassVar
 
 from app.modules.boq.ai_provenance import AI_MARK_TEXT_PREFIX
@@ -840,9 +840,12 @@ class GAEBXMLImporter:
                 quantity = float(qty_dec)
                 unit_rate_dec = up_dec if up_dec is not None else Decimal("0")
             elif it_dec is not None and up_dec is not None and up_dec != 0:
-                ratio = it_dec / up_dec
-                # Exact iff (ratio quantised back through UP) reproduces IT.
-                if (ratio * up_dec).quantize(Decimal("0.01")) == it_dec.quantize(Decimal("0.01")):
+                # The quantity at the GAEB Qty precision (3 dp): the unrounded ratio
+                # always reproduces IT, so testing it proved nothing and stored 3.00003.
+                ratio = (it_dec / up_dec).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+                if ratio > 0 and (ratio * up_dec).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == it_dec.quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                ):
                     quantity = float(ratio)
                     unit_rate_dec = up_dec
                     derived_qty += 1

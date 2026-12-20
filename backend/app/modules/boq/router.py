@@ -7039,11 +7039,13 @@ def build_gaeb_xml(
         ``Qty x UP`` lands exactly on the declared ``IT``.
 
         Strategy: round ``Qty`` to 3 dp first (the value we actually write),
-        derive ``UP`` from ``IT / Qty`` at 3 dp, then recompute
-        ``IT = round(Qty_3dp x UP_3dp, 2)``. The three returned strings are
-        therefore mutually consistent and round-trip to the cent. When
-        ``Qty`` is zero/absent we keep the stored unit rate and total (no
-        division possible) so no value is invented.
+        write the stored unit rate as ``UP`` at 3 dp, then recompute
+        ``IT = round(Qty_3dp x UP_3dp, 2)``. The unit price is the binding
+        figure of a bid (VOB/A 16c: it governs when it and the total disagree),
+        so a quantity measured to more than 3 dp moves the line total, never
+        the rate. ``UP`` is derived from ``IT / Qty`` only when no rate is
+        stored. When ``Qty`` is zero/absent we keep the stored unit rate and
+        total (no division possible) so no value is invented.
         """
         from decimal import ROUND_HALF_UP, Decimal
 
@@ -7056,10 +7058,10 @@ def build_gaeb_xml(
 
         if q is not None and q != 0:
             q_emit = q.quantize(q3, rounding=ROUND_HALF_UP)
-            if q_emit != 0 and it_stored is not None:
-                up = (it_stored / q_emit).quantize(q3, rounding=ROUND_HALF_UP)
-            elif ur is not None:
+            if ur is not None:
                 up = ur.quantize(q3, rounding=ROUND_HALF_UP)
+            elif q_emit != 0 and it_stored is not None:
+                up = (it_stored / q_emit).quantize(q3, rounding=ROUND_HALF_UP)
             else:
                 up = Decimal("0.000")
             it = (q_emit * up).quantize(c2, rounding=ROUND_HALF_UP)
@@ -7248,6 +7250,14 @@ def build_gaeb_xml(
         return meta if isinstance(meta, dict) else {}
 
     used_ids: set[str] = set()
+    # Written IT minus the stored total per line: the Totals of the file must add
+    # up to the ITs it states, which move when a quantity is rounded to 3 dp.
+    it_delta: dict[int, Decimal] = {}
+
+    def _summed_delta(positions: Sequence[Any]) -> Decimal:
+        return sum(
+            (it_delta.get(id(p), Decimal("0")) for p in positions if not is_excluded_from_total(p)), Decimal("0")
+        )
 
     def _source_id(meta: dict[str, Any], prefix: str) -> str:
         """The element ID the source file used, when still a free valid xs:ID."""
@@ -7305,6 +7315,7 @@ def build_gaeb_xml(
         extras = ItemExtras()
         write_flags(item, meta, dp_code, extras, provis=provis if provis in ("WithTotal", "WithoutTotal") else "")
         qty_s, up_s, it_s = _gaeb_line_prices(pos.quantity, pos.unit_rate, pos.total)
+        it_delta[id(pos)] = Decimal(it_s) - (_to_dec(pos.total) or Decimal("0"))
         qty_open = write_quantity_marker(item, meta, dp_code, extras)
         if not (qty_open and dp_code == "83"):
             ET.SubElement(item, "Qty").text = qty_s
@@ -7507,7 +7518,7 @@ def build_gaeb_xml(
                     (_to_dec(getattr(p, "total", 0)) or Decimal("0") for p in under if not is_excluded_from_total(p)),
                     Decimal("0"),
                 )
-                _emit_category_totals(ctgy, subtotal)
+                _emit_category_totals(ctgy, subtotal + _summed_delta(under))
 
         def _tree_item(itemlist: ET.Element, leaf: str, ordinal: str, pos: Any) -> None:
             _emit_item(itemlist, pos, "", leaf_override=leaf, oz_override=ordinal)
@@ -7564,7 +7575,7 @@ def build_gaeb_xml(
                         ),
                         Decimal("0"),
                     )
-                _emit_category_totals(ctgy, subtotal)
+                _emit_category_totals(ctgy, subtotal + _summed_delta(section.positions))
 
         # Ungrouped positions → their own category (so the root stays a pure
         # category list). Kept distinct from sections; no label needed.
@@ -7578,9 +7589,13 @@ def build_gaeb_xml(
                 _emit_item(ung_list, pos, "", "U")
             if is_priced:
                 ung_sub = sum(
-                    (_to_dec(getattr(p, "total", 0)) or Decimal("0") for p in boq_data.positions),
+                    (
+                        _to_dec(getattr(p, "total", 0)) or Decimal("0")
+                        for p in boq_data.positions
+                        if not is_excluded_from_total(p)
+                    ),
                     Decimal("0"),
-                )
+                ) + _summed_delta(boq_data.positions)
                 _emit_category_totals(ung, ung_sub)
 
         # Markups → their own category (priced phase only).
@@ -7639,9 +7654,12 @@ def build_gaeb_xml(
         from app.modules.boq.pdf_export import _tax_split
 
         _, _, subtotal_excluding_tax, _ = _tax_split(boq_data)
+        line_delta = _summed_delta(all_items)
         totals_el = ET.SubElement(boq_info, "Totals")
-        ET.SubElement(totals_el, "Total").text = _fmt_price(boq_data.direct_cost)
-        ET.SubElement(totals_el, "TotalNet").text = _fmt_price(subtotal_excluding_tax)
+        ET.SubElement(totals_el, "Total").text = _fmt_price(
+            (_to_dec(boq_data.direct_cost) or Decimal("0")) + line_delta
+        )
+        ET.SubElement(totals_el, "TotalNet").text = _fmt_price(subtotal_excluding_tax + line_delta)
 
     # ── Serialize to XML string ───────────────────────────────────────────
     # The provenance line is an XML COMMENT - every conformant parser (and
