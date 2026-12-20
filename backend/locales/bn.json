@@ -2643,7 +2643,8 @@
     "validation_rules_not_loaded": "'{rule_set}' যাচাইয়ের নিয়মগুলো এই ইনস্টলেশনে লোড করা নেই।",
     "propdev_payment_on_cancelled_schedule": "পেমেন্ট সূচি বাতিল করা হয়েছে, তাই এর কিস্তিতে কোনো পেমেন্ট রেকর্ড করা যাবে না।",
     "timesheet_changed_concurrently": "এই টাইমশিটটি এইমাত্র অন্য কেউ পরিবর্তন করেছেন। বর্তমান অবস্থা দেখতে এটি আবার লোড করুন।",
-    "document_revision_archived": "এই নথিটি আর্কাইভ করা হয়েছে। আর্কাইভ করা নথিতে নতুন সংশোধন যোগ করা যায় না।"
+    "document_revision_archived": "এই নথিটি আর্কাইভ করা হয়েছে। আর্কাইভ করা নথিতে নতুন সংশোধন যোগ করা যায় না।",
+    "attachment_too_large": "সংযুক্তিটি খুব বড় (সর্বোচ্চ {max_mb} MB)।"
   },
   "product_specs": {
     "errors": {

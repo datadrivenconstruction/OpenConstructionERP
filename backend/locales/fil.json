@@ -3230,7 +3230,8 @@
     "validation_rules_not_loaded": "Hindi naka-load sa installation na ito ang mga validation rule na '{rule_set}'.",
     "propdev_payment_on_cancelled_schedule": "Kinansela ang iskedyul ng bayad, kaya hindi maitatala ang anumang bayad sa mga hulog nito.",
     "timesheet_changed_concurrently": "Binago lang ng ibang tao ang timesheet na ito. I-reload ito para makita ang kasalukuyang status nito.",
-    "document_revision_archived": "Naka-archive ang dokumentong ito. Hindi maaaring magdagdag ng bagong rebisyon sa mga naka-archive na dokumento."
+    "document_revision_archived": "Naka-archive ang dokumentong ito. Hindi maaaring magdagdag ng bagong rebisyon sa mga naka-archive na dokumento.",
+    "attachment_too_large": "Masyadong malaki ang attachment (hanggang {max_mb} MB lamang)."
   },
   "product_specs": {
     "errors": {

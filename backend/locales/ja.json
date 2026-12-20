@@ -3214,7 +3214,8 @@
     "validation_rules_not_loaded": "検証ルール「{rule_set}」はこの環境に読み込まれていません。",
     "propdev_payment_on_cancelled_schedule": "支払スケジュールは取り消されているため、その分割払いに入金を記録できません。",
     "timesheet_changed_concurrently": "このタイムシートは他のユーザーによって変更されたところです。再読み込みして現在のステータスを確認してください。",
-    "document_revision_archived": "この文書はアーカイブ済みです。アーカイブ済みの文書に新しい版を追加することはできません。"
+    "document_revision_archived": "この文書はアーカイブ済みです。アーカイブ済みの文書に新しい版を追加することはできません。",
+    "attachment_too_large": "添付ファイルが大きすぎます(最大 {max_mb} MB)。"
   },
   "product_specs": {
     "errors": {

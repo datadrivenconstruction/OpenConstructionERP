@@ -3198,7 +3198,8 @@
     "validation_rules_not_loaded": "As regras de validação '{rule_set}' não estão carregadas nesta instalação.",
     "propdev_payment_on_cancelled_schedule": "O plano de pagamentos está cancelado, por isso não é possível registar pagamentos nas suas prestações.",
     "timesheet_changed_concurrently": "Esta folha de horas acabou de ser alterada por outra pessoa. Recarregue-a para ver o estado atual.",
-    "document_revision_archived": "Este documento está arquivado. Documentos arquivados não podem receber uma nova revisão."
+    "document_revision_archived": "Este documento está arquivado. Documentos arquivados não podem receber uma nova revisão.",
+    "attachment_too_large": "O anexo é demasiado grande (máximo de {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

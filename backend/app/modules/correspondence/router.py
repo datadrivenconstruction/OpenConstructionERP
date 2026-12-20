@@ -12,7 +12,9 @@ Endpoints:
     GET    /{correspondence_id}/attachments/{index}     - Download a stored attachment
 """
 
+import contextlib
 import logging
+import shutil
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -27,7 +29,9 @@ from app.core.file_signature import (
 from app.core.file_signature import (
     require as require_signature,
 )
+from app.core.i18n import t
 from app.core.storage import contained_upload_candidates, module_uploads_dir
+from app.core.upload_streaming import stream_upload_to_temp
 
 # Allow-list of magic-byte tokens we accept for correspondence attachments.
 # Deliberately tighter than the module-level ``ALLOWED_DOCUMENT_TYPES``:
@@ -64,6 +68,8 @@ logger = logging.getLogger(__name__)
 # per deployment and on a per-machine Windows install is a Program Files
 # folder an unelevated user cannot create anything in.
 ATTACHMENTS_DIR = module_uploads_dir("correspondence", "attachments")
+# Same ceiling as a project document upload.
+MAX_ATTACHMENT_BYTES = 500 * 1024 * 1024
 
 
 def _get_service(session: SessionDep) -> CorrespondenceService:
@@ -251,61 +257,68 @@ async def upload_attachment(
     existing = await service.get_correspondence(correspondence_id)
     await verify_project_access(existing.project_id, str(user_id), session)
 
-    try:
-        content = await file.read()
-    except Exception as exc:
-        logger.exception(
-            "Unable to read attachment upload for correspondence %s",
-            correspondence_id,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Unable to read uploaded attachment",
-        ) from exc
+    async with contextlib.AsyncExitStack() as stack:
+        # Spooled to disk in chunks: a large attachment never sits whole in memory.
+        try:
+            staged = await stack.enter_async_context(stream_upload_to_temp(file, max_bytes=MAX_ATTACHMENT_BYTES))
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=t("api_errors.attachment_too_large", max_mb=MAX_ATTACHMENT_BYTES // (1024 * 1024)),
+            ) from exc
+        except Exception as exc:
+            logger.exception(
+                "Unable to read attachment upload for correspondence %s",
+                correspondence_id,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Unable to read uploaded attachment",
+            ) from exc
 
-    if not content:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file is empty",
-        )
+        if staged.size == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Uploaded file is empty",
+            )
 
-    try:
-        require_signature(
-            content[:SIGNATURE_BYTES_REQUIRED],
-            ALLOWED_ATTACHMENT_TYPES,
-            filename=file.filename,
-        )
-    except FileSignatureMismatch as exc:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=str(exc),
-        ) from exc
+        try:
+            require_signature(
+                staged.head[:SIGNATURE_BYTES_REQUIRED],
+                ALLOWED_ATTACHMENT_TYPES,
+                filename=file.filename,
+            )
+        except FileSignatureMismatch as exc:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail=str(exc),
+            ) from exc
 
-    # Server-derived filename. Extension is taken from the client-provided
-    # name purely as a hint for OS file managers; the magic-byte gate
-    # above is the only thing that decides whether we actually store it.
-    ext = Path(file.filename or "attachment.bin").suffix or ".bin"
-    # Strip any path separators that survived in the suffix (defence in
-    # depth - Path.suffix already returns at most one segment).
-    ext = ext.replace("/", "").replace("\\", "")
-    safe_name = f"{correspondence_id}_{uuid.uuid4().hex[:8]}{ext}"
-    filepath = ATTACHMENTS_DIR / safe_name
+        # Server-derived filename. Extension is taken from the client-provided
+        # name purely as a hint for OS file managers; the magic-byte gate
+        # above is the only thing that decides whether we actually store it.
+        ext = Path(file.filename or "attachment.bin").suffix or ".bin"
+        # Strip any path separators that survived in the suffix (defence in
+        # depth - Path.suffix already returns at most one segment).
+        ext = ext.replace("/", "").replace("\\", "")
+        safe_name = f"{correspondence_id}_{uuid.uuid4().hex[:8]}{ext}"
+        filepath = ATTACHMENTS_DIR / safe_name
 
-    # mkdir belongs inside the try: it, not the write, is what fails when the
-    # storage root is not writable, and outside the try that failure bypassed
-    # this handler and surfaced as a bare 500.
-    try:
-        ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
-        filepath.write_bytes(content)
-    except Exception as exc:
-        logger.exception(
-            "Unable to save attachment for correspondence %s",
-            correspondence_id,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Unable to save attachment - storage error",
-        ) from exc
+        # mkdir belongs inside the try: it, not the write, is what fails when the
+        # storage root is not writable, and outside the try that failure bypassed
+        # this handler and surfaced as a bare 500.
+        try:
+            ATTACHMENTS_DIR.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(staged.path, filepath)
+        except Exception as exc:
+            logger.exception(
+                "Unable to save attachment for correspondence %s",
+                correspondence_id,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Unable to save attachment - storage error",
+            ) from exc
 
     relative_path = f"correspondence/attachments/{safe_name}"
     updated = await service.add_attachment(correspondence_id, relative_path)

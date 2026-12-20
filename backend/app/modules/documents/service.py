@@ -986,14 +986,29 @@ class DocumentService:
                 detail=f"File type '{bad_ext}' is not allowed for security reasons.",
             )
 
-        try:
-            async with stream_upload_to_temp(file, max_bytes=MAX_FILE_SIZE) as staged:
-                content = staged.path.read_bytes()
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail=(f"File too large (max {MAX_FILE_SIZE // (1024 * 1024)} MB)."),
-            ) from exc
+        async with contextlib.AsyncExitStack() as stack:
+            # Spooled to disk and copied, never held whole in memory.
+            try:
+                staged = await stack.enter_async_context(stream_upload_to_temp(file, max_bytes=MAX_FILE_SIZE))
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    detail=(f"File too large (max {MAX_FILE_SIZE // (1024 * 1024)} MB)."),
+                ) from exc
+            return await self._store_document_revision(document, staged, safe_name, prior_state, user_id, notes)
+
+    async def _store_document_revision(
+        self,
+        document: Document,
+        staged: Any,
+        safe_name: str,
+        prior_state: str,
+        user_id: str,
+        notes: str | None,
+    ) -> Document:
+        """Check the staged revision's signature, copy it into the project's store and roll the chain."""
+        document_id = document.id
+        file_size = staged.size
 
         from app.core.file_signature import (
             ALLOWED_CAD_TYPES,
@@ -1005,7 +1020,7 @@ class DocumentService:
         from app.core.file_signature import mime_for_signature as _mime_for_signature
 
         allowed = ALLOWED_DOCUMENT_TYPES | ALLOWED_CAD_TYPES
-        detected = _sig_detect(content[:SIGNATURE_BYTES_REQUIRED])
+        detected = _sig_detect(staged.head[:SIGNATURE_BYTES_REQUIRED])
         if detected is not None and detected in BANNED_SIGNATURE_TOKENS:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -1026,7 +1041,7 @@ class DocumentService:
         file_path = upload_dir / storage_name
 
         try:
-            file_path.write_bytes(content)
+            shutil.copyfile(staged.path, file_path)
         except Exception:
             logger.exception("Failed to write revision to disk: %s", file_path)
             raise HTTPException(
@@ -1047,7 +1062,7 @@ class DocumentService:
         await repo.update_fields(
             document_id,
             file_path=str(file_path),
-            file_size=len(content),
+            file_size=file_size,
             mime_type=stored_mime,
             **state_fields,
         )
@@ -1078,7 +1093,7 @@ class DocumentService:
                 file_kind="document",
                 file_id=str(document.id),
                 canonical_name=canonical_name_for("document", document),
-                file_size=len(content),
+                file_size=file_size,
                 notes=notes,
             )
             await svc.register_new_version(payload, uploaded_by_id=uploader_uuid)
@@ -1096,7 +1111,7 @@ class DocumentService:
             "revision_uploaded",
             {
                 "name": safe_name,
-                "file_size": len(content),
+                "file_size": file_size,
                 "mime_type": stored_mime,
                 "notes": notes or "",
             },

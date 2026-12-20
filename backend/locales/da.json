@@ -3219,7 +3219,8 @@
     "validation_rules_not_loaded": "Valideringsreglerne '{rule_set}' er ikke indlæst i denne installation.",
     "propdev_payment_on_cancelled_schedule": "Betalingsplanen er annulleret, så der kan ikke registreres betalinger på dens rater.",
     "timesheet_changed_concurrently": "Denne timeseddel er netop blevet ændret af en anden. Genindlæs den for at se den aktuelle status.",
-    "document_revision_archived": "Dette dokument er arkiveret. Arkiverede dokumenter kan ikke få en ny revision."
+    "document_revision_archived": "Dette dokument er arkiveret. Arkiverede dokumenter kan ikke få en ny revision.",
+    "attachment_too_large": "Vedhæftningen er for stor (højst {max_mb} MB)."
   },
   "product_specs": {
     "errors": {

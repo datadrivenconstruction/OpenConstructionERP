@@ -3222,7 +3222,8 @@
     "validation_rules_not_loaded": "Validointisääntöjä '{rule_set}' ei ole ladattu tähän asennukseen.",
     "propdev_payment_on_cancelled_schedule": "Maksusuunnitelma on peruttu, joten sen eriin ei voi kirjata maksuja.",
     "timesheet_changed_concurrently": "Joku muu muutti juuri tätä tuntilistaa. Lataa se uudelleen nähdäksesi sen nykyisen tilan.",
-    "document_revision_archived": "Tämä asiakirja on arkistoitu. Arkistoituihin asiakirjoihin ei voi lisätä uutta revisiota."
+    "document_revision_archived": "Tämä asiakirja on arkistoitu. Arkistoituihin asiakirjoihin ei voi lisätä uutta revisiota.",
+    "attachment_too_large": "Liite on liian suuri (enintään {max_mb} Mt)."
   },
   "product_specs": {
     "errors": {

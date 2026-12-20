@@ -3193,7 +3193,8 @@
     "validation_rules_not_loaded": "De validatieregels '{rule_set}' zijn op deze installatie niet geladen.",
     "propdev_payment_on_cancelled_schedule": "Het betalingsschema is geannuleerd, dus er kunnen geen betalingen op de termijnen worden geboekt.",
     "timesheet_changed_concurrently": "Deze urenstaat is zojuist door iemand anders gewijzigd. Laad hem opnieuw om de huidige status te zien.",
-    "document_revision_archived": "Dit document is gearchiveerd. Aan gearchiveerde documenten kan geen nieuwe revisie worden toegevoegd."
+    "document_revision_archived": "Dit document is gearchiveerd. Aan gearchiveerde documenten kan geen nieuwe revisie worden toegevoegd.",
+    "attachment_too_large": "De bijlage is te groot (maximaal {max_mb} MB)."
   },
   "product_specs": {
     "errors": {
