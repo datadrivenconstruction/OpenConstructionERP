@@ -813,7 +813,7 @@ async def _run_in_background_as_user(
             # row. Instead we go a level deeper and drive the runner here.
             from app.modules.ai_agents.base import AgentRunner, StepRecord
             from app.modules.ai_agents.models import AgentStep
-            from app.modules.ai_agents.service import _iso_now, _resolve_production_llm
+            from app.modules.ai_agents.service import _iso_now, _resolve_production_llm, project_rules_brief
 
             # Resolve built-in OR the caller's own custom agent. Ownership for
             # custom:<id> slugs is enforced in resolve_agent.
@@ -863,7 +863,8 @@ async def _run_in_background_as_user(
             context: dict[str, str] = {"user_id": str(user_id)}
             if project_id:
                 context["project_id"] = str(project_id)
-            result = await runner.run(target, user_input, context=context)
+            skills_brief = await project_rules_brief(bg_session, project_id, user_input, target)
+            result = await runner.run(target, user_input, context=context, skills_brief=skills_brief or None)
 
             await service.run_repo.update_fields(
                 run_id,
