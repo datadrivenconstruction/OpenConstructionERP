@@ -3186,7 +3186,8 @@
     "diary_already_exists": "Das Bautagebuch für Projekt {project_id} am {diary_date} existiert bereits.",
     "punch_reopen_reason_required": "Geben Sie an, warum dieser Punkt wieder geöffnet wird.",
     "bid_status_fixed_after_award": "Dieses Ausschreibungspaket hat den Status {status}; der Status des Zuschlagsangebots kann nicht mehr geändert werden.",
-    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden."
+    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden.",
+    "change_order_link_other_project": "Eine verknüpfte Bestellung oder RFI gehört zu einem anderen Projekt."
   },
   "product_specs": {
     "errors": {

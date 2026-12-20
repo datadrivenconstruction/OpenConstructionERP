@@ -3210,7 +3210,8 @@
     "diary_already_exists": "Dagbogen for projekt {project_id} den {diary_date} findes allerede.",
     "punch_reopen_reason_required": "Angiv hvorfor dette punkt genåbnes.",
     "bid_status_fixed_after_award": "Denne udbudspakke har status {status}, så status for det vindende tilbud kan ikke længere ændres.",
-    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles."
+    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles.",
+    "change_order_link_other_project": "En tilknyttet indkøbsordre eller RFI tilhører et andet projekt."
   },
   "product_specs": {
     "errors": {
