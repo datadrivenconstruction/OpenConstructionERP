@@ -3055,10 +3055,13 @@ class VariationsService:
         )
 
         # When a VO completes against a contract, emit a structured event
-        # that oe_contracts can subscribe to and bump the contract sum.
+        # that oe_contracts can subscribe to and bump the contract sum. The
+        # subscriber commits the bump in its own session, so it waits for this
+        # transaction: a completion that rolls back must not move the sum.
         affected_contract = getattr(vo, "affected_contract_id", None)
         if to_status == "completed" and affected_contract:
-            _safe_publish(
+            publish_after_commit(
+                self.session,
                 "variations.contract_sum.updated",
                 {
                     "project_id": str(vo.project_id),
@@ -3070,6 +3073,7 @@ class VariationsService:
                     "contract_standard": getattr(vo, "contract_standard", "") or "",
                     "contract_clause_ref": getattr(vo, "contract_clause_ref", "") or "",
                 },
+                source_module="variations",
             )
         return vo
 
