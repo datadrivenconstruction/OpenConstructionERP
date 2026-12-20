@@ -10,6 +10,7 @@ Usage: python scripts/einvoice_kosit_samples.py <xml_dir> [<pdf_dir>]
 
 from __future__ import annotations
 
+import base64
 import copy
 import sys
 from decimal import Decimal
@@ -58,6 +59,10 @@ LINES = [
         "amount": Decimal("200.00"),
     },
 ]
+X31 = (
+    b'<?xml version="1.0" encoding="UTF-8"?>\n'
+    b'<GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA31/3.3"><GAEBInfo><Version>3.3</Version></GAEBInfo></GAEB>'
+)
 IBAN = {"payee_iban": "DE02120300000000202051", "payment_means_code": "58"}
 
 
@@ -106,6 +111,31 @@ def scenarios() -> dict[str, tuple[dict[str, Any], list[dict[str, Any]]]]:
             LINES,
         ),
         "05-reverse-charge-13b": (reverse, LINES),
+        "07-gaeb-x31-attached": (
+            _invoice(
+                "RE-2027-0007",
+                type_code="875",
+                supporting_documents=[
+                    # X31 is XML: referenced in the invoice XML, embedded in the hybrid PDF.
+                    {
+                        "id": "Aufmass_RE-2027-0007.x31",
+                        "description": "GAEB DA XML X31 Mengenermittlung",
+                        "mime_code": "application/xml",
+                        "filename": "Aufmass_RE-2027-0007.x31",
+                        "content_base64": base64.b64encode(X31).decode(),
+                    },
+                    # A PDF take-off sheet is an allowed BT-125 mime code and is embedded.
+                    {
+                        "id": "Aufmassblatt-1",
+                        "description": "Aufmaßblatt",
+                        "mime_code": "application/pdf",
+                        "filename": "Aufmassblatt-1.pdf",
+                        "content_base64": base64.b64encode(b"%PDF-1.4\n%%EOF\n").decode(),
+                    },
+                ],
+            ),
+            LINES,
+        ),
         "06-credit-note": (
             _invoice(
                 "GS-2027-0001", type_code="381", preceding_invoices=[{"number": "RE-2027-0001", "date": "2027-01-15"}]
