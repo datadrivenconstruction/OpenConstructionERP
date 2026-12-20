@@ -25,6 +25,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from app.core.validation.engine import ValidationContext
 from app.modules.resources.capacity_core import ResourceCalendar, booking_days
@@ -346,7 +347,17 @@ class LevellingService:
 
     async def list_scenarios(self, offset: int = 0, limit: int = 100) -> tuple[list[LevellingScenario], int]:
         total = (await self.session.execute(select(func.count()).select_from(LevellingScenario))).scalar_one()
-        stmt = select(LevellingScenario).order_by(LevellingScenario.created_at.desc()).offset(offset).limit(limit)
+        # The list shows summaries only; each saved preview's result can be megabytes on a portfolio.
+        stmt = (
+            select(LevellingScenario)
+            .options(
+                defer(LevellingScenario.result, raiseload=True),
+                defer(LevellingScenario.changes, raiseload=True),
+            )
+            .order_by(LevellingScenario.created_at.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         return list((await self.session.execute(stmt)).scalars().all()), total
 
     async def get_scenario(self, scenario_id: uuid.UUID) -> LevellingScenario:

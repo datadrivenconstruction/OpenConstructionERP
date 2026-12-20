@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- AI agent triggers keep only a bounded sample of each event in memory: a bulk BOQ import no longer holds every position id until the batch runs, and the per-agent run counters forget agents idle for an hour.
+- The list of saved levelling scenarios no longer loads each scenario's full preview, which could reach megabytes per scenario on a portfolio.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
 - RFIs can no longer be closed or marked answered by editing the status alone, and an RFI due today is no longer shown as overdue until the next day.

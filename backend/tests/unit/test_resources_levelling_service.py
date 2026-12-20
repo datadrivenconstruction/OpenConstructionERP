@@ -11,6 +11,7 @@ import httpx
 import pytest
 import pytest_asyncio
 from fastapi import FastAPI
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_current_user_id, get_current_user_payload, get_session
@@ -122,6 +123,18 @@ async def test_apply_writes_dates_and_undo_restores_them(session: AsyncSession) 
     assert undone.status == "undone" and undone.undone_at
     assert (w["acts"]["A2"].start_date, w["acts"]["A3"].start_date) == ("2027-01-04", "2027-01-11")
     assert (w["asg"]["A2"].start_at, w["asg"]["A2"].end_at) == (_dt(4), _dt(9))
+
+
+@pytest.mark.asyncio
+async def test_scenario_list_leaves_the_saved_previews_in_the_database(session: AsyncSession) -> None:
+    await _world(session)
+    svc = LevellingService(session)
+    sc = await svc.create_scenario(PARAMS, "Listed", None)
+    session.expunge_all()
+    rows, total = await svc.list_scenarios()
+    assert total >= 1
+    row = next(r for r in rows if r.id == sc.id)
+    assert {"result", "changes"} <= sa_inspect(row).unloaded
 
 
 @pytest.mark.asyncio

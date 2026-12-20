@@ -15,7 +15,9 @@ from app.core.events import Event
 from app.modules.ai_agents import events as agent_events
 from app.modules.ai_agents.events import (
     EVENT_TO_TRIGGER,
+    MAX_FIRST_VALUE_CHARS,
     MAX_SAMPLE_IDS,
+    MAX_TRACKED_AGENTS,
     AgentRateLimiter,
     SubscribedTriggers,
     TriggerDispatcher,
@@ -81,6 +83,21 @@ def test_bulk_event_counts_every_position() -> None:
     assert batch.ids == ids
 
 
+def test_a_batch_keeps_no_copy_of_a_bulk_payload() -> None:
+    d = TriggerDispatcher(subscribers=SubscribedTriggers())
+    ids = [str(uuid.uuid4()) for _ in range(5000)]
+    d.enqueue(
+        "boq.positions.bulk_created",
+        {"boq_id": BOQ_A, "position_ids": ids, "rows": [{"x": 1}] * 5000, "note": "n" * 100_000},
+    )
+    batch = next(iter(d.pending.values()))
+    assert batch.count == 5000
+    assert len(batch.ids) == MAX_SAMPLE_IDS
+    assert "position_ids" not in batch.first and "rows" not in batch.first
+    assert len(batch.first["note"]) == MAX_FIRST_VALUE_CHARS
+    assert batch.first["event"] == "boq.positions.bulk_created"
+
+
 def test_batches_are_kept_per_scope_and_trigger() -> None:
     d = TriggerDispatcher(subscribers=SubscribedTriggers())
     d.enqueue("boq.position.updated", {"boq_id": BOQ_A, "position_id": "1"})
@@ -129,6 +146,24 @@ def test_rate_limiter_caps_per_agent_and_recovers() -> None:
     now[0] = 101.0
     assert lim.try_acquire(agent) is True
     assert lim.should_record_refusal(agent) is True
+
+
+def test_rate_limiter_forgets_agents_whose_window_expired() -> None:
+    now = [0.0]
+    lim = AgentRateLimiter(max_runs=3, window_seconds=100.0, clock=lambda: now[0])
+    for _ in range(MAX_TRACKED_AGENTS + 50):
+        agent = uuid.uuid4()
+        lim.try_acquire(agent)
+        lim.should_record_refusal(agent)
+    live = uuid.uuid4()
+    now[0] = 150.0
+    lim.try_acquire(live)
+    lim.should_record_refusal(live)
+    now[0] = 200.0
+    assert lim.try_acquire(live) is True
+    assert set(lim._fired) == {live}
+    assert lim.should_record_refusal(live) is False
+    assert len(lim._noted) <= MAX_TRACKED_AGENTS
 
 
 # ── Isolation from the publisher ──────────────────────────────────────────────
