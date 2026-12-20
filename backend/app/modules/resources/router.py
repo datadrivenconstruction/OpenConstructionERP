@@ -26,6 +26,7 @@ from app.modules.resources.resource_depth_router import resource_depth_router
 from app.modules.resources.schemas import (
     AssignmentActualHours,
     AssignmentCreate,
+    AssignmentListResponse,
     AssignmentProposeRequest,
     AssignmentResponse,
     AssignmentUpdate,
@@ -458,6 +459,33 @@ async def list_assignments_for_activity(
         assignment_status=status_filter,
     )
     return [AssignmentResponse.model_validate(i) for i in items]
+
+
+@router.get("/assignments/by-project/", response_model=AssignmentListResponse)
+async def list_assignments_for_project(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=500),
+    linked_to_activity: bool = Query(default=False),
+    _perm: None = Depends(RequirePermission("resources.read")),
+    service: ResourcesService = Depends(_get_service),
+) -> AssignmentListResponse:
+    """Every booking in one project, so a schedule grid reads them in one call."""
+    await verify_project_access(project_id, user_id, session)
+    items, total = await service.list_assignments_for_project(
+        project_id,
+        offset=offset,
+        limit=limit,
+        linked_to_activity=linked_to_activity,
+    )
+    return AssignmentListResponse(
+        items=[AssignmentResponse.model_validate(i) for i in items],
+        total=total,
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.post("/assignments/", response_model=AssignmentResponse, status_code=201)
