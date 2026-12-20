@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { FileSpreadsheet } from 'lucide-react';
 
+import { fmtList } from '@/shared/lib/formatters';
 import { Button, WideModal } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 
@@ -268,7 +269,7 @@ export function XlsxImportDialog({ projectId, profiles, open, onClose, onDone }:
                         {p.rejected.map((r) => (
                           <tr key={r.row}>
                             <td className="tabular-nums">{sheet.row_numbers[r.row - 1] ?? r.row}</td>
-                            <td className="text-semantic-error">{r.problems.map((code) => rowProblemLabel(tt, code)).join(', ')}</td>
+                            <td className="text-semantic-error">{fmtList(r.problems.map((code) => rowProblemLabel(tt, code)))}</td>
                           </tr>
                         ))}
                       </tbody>
