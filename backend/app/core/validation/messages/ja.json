@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "このファイル形式は許可されていません。",
     "unknown_role": "不明なロール {role}。",
     "menu_not_found": "会社にはまだメニューがありません。",
-    "menu_file_too_large": "ファイルが大きすぎるためメニューとして扱えません。"
+    "menu_file_too_large": "ファイルが大きすぎるためメニューとして扱えません。",
+    "eot_decision_by_action": "工期延長請求で認められた日数と判断は、請求の承認または却下によって記録され、請求の編集では記録されません。"
   },
   "variations": {
     "boq_lines_are_traced": {

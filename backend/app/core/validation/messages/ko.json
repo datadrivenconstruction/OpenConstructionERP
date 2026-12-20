@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "허용되지 않는 파일 형식입니다.",
     "unknown_role": "알 수 없는 역할 {role}.",
     "menu_not_found": "회사에 아직 메뉴가 없습니다.",
-    "menu_file_too_large": "파일이 너무 커서 메뉴로 사용할 수 없습니다."
+    "menu_file_too_large": "파일이 너무 커서 메뉴로 사용할 수 없습니다.",
+    "eot_decision_by_action": "공기 연장 청구에 대해 인정된 일수와 결정은 청구를 승인하거나 거절하여 기록되며, 청구를 편집하여 기록되지 않습니다."
   },
   "variations": {
     "boq_lines_are_traced": {

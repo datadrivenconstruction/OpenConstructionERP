@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Hindi pinapayagan ang uri ng file.",
     "unknown_role": "Hindi kilalang tungkulin {role}.",
     "menu_not_found": "Wala pang menu ang kumpanya.",
-    "menu_file_too_large": "Masyadong malaki ang file para maging menu."
+    "menu_file_too_large": "Masyadong malaki ang file para maging menu.",
+    "eot_decision_by_action": "Ang mga araw na ibinigay at ang pasya sa claim sa extension of time ay itinatala sa pag-apruba o pagtanggi nito, hindi sa pag-edit ng claim."
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1194,7 +1194,8 @@
     "file_type_not_allowed": "El tipo de archivo no está permitido.",
     "unknown_role": "Rol desconocido {role}.",
     "menu_not_found": "La empresa aún no tiene menú.",
-    "menu_file_too_large": "El archivo es demasiado grande para ser un menú."
+    "menu_file_too_large": "El archivo es demasiado grande para ser un menú.",
+    "eot_decision_by_action": "Los días concedidos y la decisión sobre una solicitud de ampliación de plazo se registran al concederla o rechazarla, no al editar la solicitud."
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "این نوع فایل مجاز نیست.",
     "unknown_role": "نقش ناشناخته {role}.",
     "menu_not_found": "شرکت هنوز منویی ندارد.",
-    "menu_file_too_large": "فایل برای منو بیش از حد بزرگ است."
+    "menu_file_too_large": "فایل برای منو بیش از حد بزرگ است.",
+    "eot_decision_by_action": "روزهای اعطاشده و تصمیم دربارهٔ درخواست تمدید مدت با پذیرش یا رد آن ثبت می‌شود، نه با ویرایش درخواست."
   },
   "variations": {
     "boq_lines_are_traced": {

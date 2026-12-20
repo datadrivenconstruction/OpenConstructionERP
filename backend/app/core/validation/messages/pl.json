@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Ten typ pliku jest niedozwolony.",
     "unknown_role": "Nieznana rola {role}.",
     "menu_not_found": "Firma nie ma jeszcze menu.",
-    "menu_file_too_large": "Plik jest za duży, aby był menu."
+    "menu_file_too_large": "Plik jest za duży, aby był menu.",
+    "eot_decision_by_action": "Przyznane dni i decyzja w sprawie wniosku o przedłużenie terminu są zapisywane przez jego przyznanie lub odrzucenie, a nie przez edycję wniosku."
   },
   "variations": {
     "boq_lines_are_traced": {

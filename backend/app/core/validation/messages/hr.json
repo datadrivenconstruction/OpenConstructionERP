@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Vrsta datoteke nije dopuštena.",
     "unknown_role": "Nepoznata uloga {role}.",
     "menu_not_found": "Tvrtka još nema izbornik.",
-    "menu_file_too_large": "Datoteka je prevelika za izbornik."
+    "menu_file_too_large": "Datoteka je prevelika za izbornik.",
+    "eot_decision_by_action": "Odobreni dani i odluka o zahtjevu za produljenje roka bilježe se njegovim odobravanjem ili odbijanjem, a ne uređivanjem zahtjeva."
   },
   "variations": {
     "boq_lines_are_traced": {

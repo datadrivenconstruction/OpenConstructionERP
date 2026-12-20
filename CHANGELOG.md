@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The days granted on an extension of time claim can only be set by granting it; editing the claim no longer writes the decision, which let a user without the decide permission record granted days.
 - A new contract and a new payment application start on your own calendar day; in the evening west of Greenwich they used to start tomorrow.
 - Deleting a variation request, variation order or notice no longer makes every later one in the project fail to save, and payment applications and extension of time claims no longer reuse the number of a deleted draft.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.

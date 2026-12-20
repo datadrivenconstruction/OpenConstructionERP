@@ -201,6 +201,9 @@ EOT_TRANSITIONS: dict[str, list[str]] = {
     "rejected": ["draft"],
 }
 
+#: Written only by the grant and reject actions.
+_EOT_DECISION_FIELDS: frozenset[str] = frozenset({"granted_days", "decision_at", "decision_notes"})
+
 FA_TRANSITIONS: dict[str, list[str]] = {
     "draft": ["agreed", "disputed"],
     "agreed": ["closed", "disputed"],
@@ -3971,6 +3974,13 @@ class VariationsService:
         claim = await self.get_eot_claim(claim_id)
         _ensure_eot_open(claim)
         fields = data.model_dump(exclude_unset=True)
+        if _EOT_DECISION_FIELDS & fields.keys():
+            # The grant and reject actions need variations.decide_claim; an
+            # edit needs only variations.update.
+            raise HTTPException(
+                status_code=http_status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=translate("errors.eot_decision_by_action", locale=get_locale()),
+            )
         _pop_edited_status(fields, claim.status, EOT_TRANSITIONS)
         if not fields:
             return claim

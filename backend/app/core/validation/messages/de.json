@@ -1194,7 +1194,8 @@
     "file_type_not_allowed": "Dieser Dateityp ist nicht zulässig.",
     "unknown_role": "Unbekannte Rolle {role}.",
     "menu_not_found": "Das Unternehmen hat noch kein Menü.",
-    "menu_file_too_large": "Die Datei ist zu groß für ein Menü."
+    "menu_file_too_large": "Die Datei ist zu groß für ein Menü.",
+    "eot_decision_by_action": "Die gewährten Tage und die Entscheidung über einen Antrag auf Bauzeitverlängerung werden durch Gewähren oder Ablehnen erfasst, nicht durch Bearbeiten des Antrags."
   },
   "variations": {
     "boq_lines_are_traced": {

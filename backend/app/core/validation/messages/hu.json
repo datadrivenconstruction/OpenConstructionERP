@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Ez a fájltípus nem engedélyezett.",
     "unknown_role": "Ismeretlen szerepkör: {role}.",
     "menu_not_found": "A cégnek még nincs menüje.",
-    "menu_file_too_large": "A fájl túl nagy ahhoz, hogy menü legyen."
+    "menu_file_too_large": "A fájl túl nagy ahhoz, hogy menü legyen.",
+    "eot_decision_by_action": "A határidő-hosszabbítási igényre megadott napokat és a döntést az igény jóváhagyása vagy elutasítása rögzíti, nem az igény szerkesztése."
   },
   "variations": {
     "boq_lines_are_traced": {

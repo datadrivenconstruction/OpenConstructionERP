@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Filtypen er ikke tilladt.",
     "unknown_role": "Ukendt rolle {role}.",
     "menu_not_found": "Virksomheden har endnu ingen menu.",
-    "menu_file_too_large": "Filen er for stor til at være en menu."
+    "menu_file_too_large": "Filen er for stor til at være en menu.",
+    "eot_decision_by_action": "De bevilgede dage og afgørelsen om et krav om fristforlængelse registreres ved at bevilge eller afvise kravet, ikke ved at redigere det."
   },
   "variations": {
     "boq_lines_are_traced": {

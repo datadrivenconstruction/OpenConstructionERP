@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Bu fayl turiga ruxsat berilmagan.",
     "unknown_role": "Nomaʼlum rol {role}.",
     "menu_not_found": "Kompaniyada hali menyu yoʻq.",
-    "menu_file_too_large": "Fayl menyu boʻlishi uchun juda katta."
+    "menu_file_too_large": "Fayl menyu boʻlishi uchun juda katta.",
+    "eot_decision_by_action": "Muddatni uzaytirish talabi bo'yicha berilgan kunlar va qaror talabni tahrirlash orqali emas, uni qondirish yoki rad etish orqali qayd etiladi."
   },
   "variations": {
     "boq_lines_are_traced": {
