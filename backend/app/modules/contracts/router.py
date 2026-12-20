@@ -231,6 +231,7 @@ def _contract_to_response(item: Contract) -> ContractResponse:
         start_date=item.start_date,
         end_date=item.end_date,
         total_value=item.total_value,
+        original_contract_value=item.original_contract_value,
         currency=item.currency,
         retention_percent=item.retention_percent,
         retention_release_event=item.retention_release_event,
