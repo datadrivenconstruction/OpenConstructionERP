@@ -3208,7 +3208,9 @@
     "punch_reopen_reason_required": "Hãy nêu lý do mở lại mục này.",
     "bid_status_fixed_after_award": "Gói thầu này đang ở trạng thái {status} nên không thể đổi trạng thái của hồ sơ dự thầu trúng thầu nữa.",
     "bid_has_no_price": "Hồ sơ dự thầu này không có giá và không thể được trao thầu.",
-    "change_order_link_other_project": "Đơn đặt hàng hoặc RFI được liên kết thuộc về một dự án khác."
+    "change_order_link_other_project": "Đơn đặt hàng hoặc RFI được liên kết thuộc về một dự án khác.",
+    "locale_unsupported": "Ngôn ngữ '{locale_code}' không khả dụng. Hãy chọn một trong các ngôn ngữ có trong Cài đặt.",
+    "timezone_unknown": "Múi giờ '{zone}' không xác định. Hãy dùng tên IANA như Europe/Berlin."
   },
   "product_specs": {
     "errors": {

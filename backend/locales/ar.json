@@ -3214,7 +3214,9 @@
     "punch_reopen_reason_required": "اذكر سبب إعادة فتح هذا البند.",
     "bid_status_fixed_after_award": "حالة حزمة المناقصة هذه هي {status}، لذا لا يمكن بعد الآن تغيير حالة العرض الفائز.",
     "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته.",
-    "change_order_link_other_project": "أمر شراء أو طلب معلومات مرتبط ينتمي إلى مشروع آخر."
+    "change_order_link_other_project": "أمر شراء أو طلب معلومات مرتبط ينتمي إلى مشروع آخر.",
+    "locale_unsupported": "اللغة '{locale_code}' غير متاحة. اختر إحدى اللغات المعروضة في الإعدادات.",
+    "timezone_unknown": "المنطقة الزمنية '{zone}' غير معروفة. استخدم اسم IANA مثل Europe/Berlin."
   },
   "product_specs": {
     "errors": {

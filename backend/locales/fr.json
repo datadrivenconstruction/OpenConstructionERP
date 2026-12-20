@@ -3187,7 +3187,9 @@
     "punch_reopen_reason_required": "Indiquez pourquoi cet élément est rouvert.",
     "bid_status_fixed_after_award": "Ce lot d'appel d'offres est au statut {status} ; le statut de l'offre retenue ne peut plus être modifié.",
     "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée.",
-    "change_order_link_other_project": "Un bon de commande ou une RFI lié appartient à un autre projet."
+    "change_order_link_other_project": "Un bon de commande ou une RFI lié appartient à un autre projet.",
+    "locale_unsupported": "La langue '{locale_code}' n'est pas disponible. Choisissez l'une des langues proposées dans les paramètres.",
+    "timezone_unknown": "Le fuseau horaire '{zone}' est inconnu. Utilisez un nom IANA tel que Europe/Berlin."
   },
   "product_specs": {
     "errors": {

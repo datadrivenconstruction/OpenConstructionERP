@@ -3213,7 +3213,9 @@
     "punch_reopen_reason_required": "ציינו מדוע פריט זה נפתח מחדש.",
     "bid_status_fixed_after_award": "חבילת המכרז הזו במצב {status}, ולכן לא ניתן עוד לשנות את מצב ההצעה הזוכה.",
     "bid_has_no_price": "הצעה זו אינה כוללת מחיר ולא ניתן לזכות בה.",
-    "change_order_link_other_project": "הזמנת רכש או RFI מקושרים שייכים לפרויקט אחר."
+    "change_order_link_other_project": "הזמנת רכש או RFI מקושרים שייכים לפרויקט אחר.",
+    "locale_unsupported": "השפה '{locale_code}' אינה זמינה. בחרו אחת מהשפות המוצעות בהגדרות.",
+    "timezone_unknown": "אזור הזמן '{zone}' אינו מוכר. השתמשו בשם IANA כגון Europe/Berlin."
   },
   "product_specs": {
     "errors": {

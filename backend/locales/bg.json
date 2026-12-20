@@ -3213,7 +3213,9 @@
     "punch_reopen_reason_required": "Посочете защо този елемент се отваря отново.",
     "bid_status_fixed_after_award": "Този пакет за търг е със статус {status}, затова статусът на спечелилата оферта вече не може да се променя.",
     "bid_has_no_price": "Тази оферта не съдържа цена и не може да бъде възложена.",
-    "change_order_link_other_project": "Свързана поръчка за покупка или RFI принадлежи към друг проект."
+    "change_order_link_other_project": "Свързана поръчка за покупка или RFI принадлежи към друг проект.",
+    "locale_unsupported": "Езикът '{locale_code}' не е наличен. Изберете един от езиците в Настройки.",
+    "timezone_unknown": "Часовата зона '{zone}' е непозната. Използвайте име по IANA, например Europe/Berlin."
   },
   "product_specs": {
     "errors": {

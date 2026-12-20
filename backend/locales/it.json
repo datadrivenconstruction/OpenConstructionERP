@@ -3182,7 +3182,9 @@
     "punch_reopen_reason_required": "Indica perché questa voce viene riaperta.",
     "bid_status_fixed_after_award": "Questo pacchetto di gara è nello stato {status}; lo stato dell'offerta vincitrice non può più essere modificato.",
     "bid_has_no_price": "Questa offerta non contiene alcun prezzo e non può essere aggiudicata.",
-    "change_order_link_other_project": "Un ordine di acquisto o una RFI collegati appartengono a un altro progetto."
+    "change_order_link_other_project": "Un ordine di acquisto o una RFI collegati appartengono a un altro progetto.",
+    "locale_unsupported": "La lingua '{locale_code}' non è disponibile. Scegli una delle lingue offerte nelle Impostazioni.",
+    "timezone_unknown": "Il fuso orario '{zone}' è sconosciuto. Usa un nome IANA come Europe/Berlin."
   },
   "product_specs": {
     "errors": {

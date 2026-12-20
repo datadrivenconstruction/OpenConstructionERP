@@ -3211,7 +3211,9 @@
     "punch_reopen_reason_required": "Oppgi hvorfor dette punktet åpnes på nytt.",
     "bid_status_fixed_after_award": "Denne anbudspakken har status {status}, så statusen til det vinnende tilbudet kan ikke lenger endres.",
     "bid_has_no_price": "Dette tilbudet inneholder ingen pris og kan ikke tildeles.",
-    "change_order_link_other_project": "En koblet innkjøpsordre eller RFI tilhører et annet prosjekt."
+    "change_order_link_other_project": "En koblet innkjøpsordre eller RFI tilhører et annet prosjekt.",
+    "locale_unsupported": "Språket '{locale_code}' er ikke tilgjengelig. Velg et av språkene i Innstillinger.",
+    "timezone_unknown": "Tidssonen '{zone}' er ukjent. Bruk et IANA-navn som Europe/Berlin."
   },
   "product_specs": {
     "errors": {

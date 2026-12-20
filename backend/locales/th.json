@@ -3206,7 +3206,9 @@
     "punch_reopen_reason_required": "ระบุเหตุผลที่เปิดรายการนี้อีกครั้ง",
     "bid_status_fixed_after_award": "แพ็กเกจประมูลนี้อยู่ในสถานะ {status} จึงไม่สามารถเปลี่ยนสถานะของข้อเสนอที่ชนะได้อีก",
     "bid_has_no_price": "ข้อเสนอนี้ไม่มีราคาและไม่สามารถมอบสัญญาได้",
-    "change_order_link_other_project": "ใบสั่งซื้อหรือ RFI ที่เชื่อมโยงเป็นของโครงการอื่น"
+    "change_order_link_other_project": "ใบสั่งซื้อหรือ RFI ที่เชื่อมโยงเป็นของโครงการอื่น",
+    "locale_unsupported": "ภาษา '{locale_code}' ไม่พร้อมใช้งาน เลือกหนึ่งในภาษาที่มีในการตั้งค่า",
+    "timezone_unknown": "ไม่รู้จักเขตเวลา '{zone}' ใช้ชื่อ IANA เช่น Europe/Berlin"
   },
   "product_specs": {
     "errors": {

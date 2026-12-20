@@ -3211,7 +3211,9 @@
     "punch_reopen_reason_required": "Indicați de ce acest element este redeschis.",
     "bid_status_fixed_after_award": "Acest pachet de licitație are starea {status}, deci starea ofertei câștigătoare nu mai poate fi modificată.",
     "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită.",
-    "change_order_link_other_project": "O comandă de achiziție sau un RFI asociat aparține altui proiect."
+    "change_order_link_other_project": "O comandă de achiziție sau un RFI asociat aparține altui proiect.",
+    "locale_unsupported": "Limba '{locale_code}' nu este disponibilă. Alegeți una dintre limbile oferite în Setări.",
+    "timezone_unknown": "Fusul orar '{zone}' este necunoscut. Folosiți un nume IANA, de exemplu Europe/Berlin."
   },
   "product_specs": {
     "errors": {

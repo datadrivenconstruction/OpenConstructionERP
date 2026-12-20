@@ -3210,7 +3210,9 @@
     "punch_reopen_reason_required": "Bu band nima uchun qayta ochilayotganini yozing.",
     "bid_status_fixed_after_award": "Bu tender paketining holati {status}, shuning uchun g'olib taklifning holatini endi o'zgartirib bo'lmaydi.",
     "bid_has_no_price": "Bu taklifda narx yo'q va uni g'olib deb belgilab bo'lmaydi.",
-    "change_order_link_other_project": "Bog'langan xarid buyurtmasi yoki RFI boshqa loyihaga tegishli."
+    "change_order_link_other_project": "Bog'langan xarid buyurtmasi yoki RFI boshqa loyihaga tegishli.",
+    "locale_unsupported": "'{locale_code}' tili mavjud emas. Sozlamalarda taklif qilingan tillardan birini tanlang.",
+    "timezone_unknown": "'{zone}' vaqt mintaqasi noma'lum. Europe/Berlin kabi IANA nomidan foydalaning."
   },
   "product_specs": {
     "errors": {

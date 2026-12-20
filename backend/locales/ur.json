@@ -3215,7 +3215,9 @@
     "punch_reopen_reason_required": "بتائیں کہ یہ آئٹم دوبارہ کیوں کھولا جا رہا ہے۔",
     "bid_status_fixed_after_award": "اس ٹینڈر پیکیج کی حالت {status} ہے، اس لیے کامیاب بولی کی حالت اب تبدیل نہیں کی جا سکتی۔",
     "bid_has_no_price": "اس بولی میں کوئی قیمت نہیں ہے اور اسے منظور نہیں کیا جا سکتا۔",
-    "change_order_link_other_project": "منسلک خریداری آرڈر یا RFI کسی دوسرے منصوبے سے تعلق رکھتا ہے۔"
+    "change_order_link_other_project": "منسلک خریداری آرڈر یا RFI کسی دوسرے منصوبے سے تعلق رکھتا ہے۔",
+    "locale_unsupported": "زبان '{locale_code}' دستیاب نہیں ہے۔ ترتیبات میں دی گئی زبانوں میں سے ایک منتخب کریں۔",
+    "timezone_unknown": "ٹائم زون '{zone}' نامعلوم ہے۔ Europe/Berlin جیسا IANA نام استعمال کریں۔"
   },
   "product_specs": {
     "errors": {

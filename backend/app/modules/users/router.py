@@ -35,7 +35,9 @@ Endpoints:
     PATCH /{id}                 - Update user (admin only)
 """
 
+import re
 import uuid
+import zoneinfo
 from typing import Any, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile, status
@@ -84,6 +86,27 @@ from app.modules.users.schemas import (
     UserUpdate,
 )
 from app.modules.users.service import UserService
+
+_LOCALE_SHAPE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+
+
+def _check_locale_and_timezone(locale: str | None = None, timezone: str | None = None) -> None:
+    """422 in the reader's language for a locale the platform does not ship or an unknown IANA zone."""
+    from app.core.i18n import SUPPORTED_LOCALES, t
+
+    if locale is not None and (not _LOCALE_SHAPE.match(locale) or locale.split("-", 1)[0] not in SUPPORTED_LOCALES):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.locale_unsupported", locale_code=locale)
+        )
+    if timezone is not None:
+        try:
+            zoneinfo.ZoneInfo(timezone)
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.timezone_unknown", zone=timezone)
+            ) from None
+
+
 from app.modules.users.sidebar_layouts import SidebarLayoutError, read_layouts, validate_layouts
 
 
@@ -783,6 +806,7 @@ async def update_me(
     service: UserService = Depends(_get_service),
 ) -> UserResponse:
     """Update current user profile."""
+    _check_locale_and_timezone(data.locale, data.timezone)
     fields = data.model_dump(exclude_unset=True)
 
     # Map schema field 'metadata' to model column 'metadata_'. The
@@ -991,6 +1015,7 @@ async def update_my_preferences(
     service: UserService = Depends(_get_service),
 ) -> UserPreferencesResponse:
     """Update current user's regional preferences."""
+    _check_locale_and_timezone(timezone=data.timezone)
     user = await service.update_preferences(uuid.UUID(user_id), data)
     return UserPreferencesResponse.model_validate(user)
 
@@ -1896,6 +1921,7 @@ async def update_user(
     service: UserService = Depends(_get_service),
 ) -> UserResponse:
     """Update user (admin only). The echoed record is redacted in demo mode."""
+    _check_locale_and_timezone(data.locale)
     fields = data.model_dump(exclude_unset=True)
     target = await service.get_user(user_id)
     _guard_admin_scope(payload, target.role, fields.get("role"))

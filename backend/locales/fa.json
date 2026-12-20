@@ -3212,7 +3212,9 @@
     "punch_reopen_reason_required": "بنویسید چرا این مورد دوباره باز می‌شود.",
     "bid_status_fixed_after_award": "وضعیت این بسته مناقصه {status} است، بنابراین وضعیت پیشنهاد برنده دیگر قابل تغییر نیست.",
     "bid_has_no_price": "این پیشنهاد قیمتی ندارد و نمی‌توان آن را برنده اعلام کرد.",
-    "change_order_link_other_project": "یک سفارش خرید یا RFI پیوندشده متعلق به پروژه دیگری است."
+    "change_order_link_other_project": "یک سفارش خرید یا RFI پیوندشده متعلق به پروژه دیگری است.",
+    "locale_unsupported": "زبان '{locale_code}' در دسترس نیست. یکی از زبان‌های موجود در تنظیمات را انتخاب کنید.",
+    "timezone_unknown": "منطقه زمانی '{zone}' ناشناخته است. از نام IANA مانند Europe/Berlin استفاده کنید."
   },
   "product_specs": {
     "errors": {

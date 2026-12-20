@@ -3215,7 +3215,9 @@
     "punch_reopen_reason_required": "Uveďte, proč se tato položka znovu otevírá.",
     "bid_status_fixed_after_award": "Tento balíček zakázky má stav {status}, proto již nelze změnit stav vítězné nabídky.",
     "bid_has_no_price": "Tato nabídka neobsahuje žádnou cenu a nelze ji zadat.",
-    "change_order_link_other_project": "Propojená objednávka nebo RFI patří k jinému projektu."
+    "change_order_link_other_project": "Propojená objednávka nebo RFI patří k jinému projektu.",
+    "locale_unsupported": "Jazyk '{locale_code}' není k dispozici. Vyberte jeden z jazyků nabízených v Nastavení.",
+    "timezone_unknown": "Časové pásmo '{zone}' je neznámé. Použijte název IANA, například Europe/Berlin."
   },
   "product_specs": {
     "errors": {

@@ -3190,7 +3190,9 @@
     "punch_reopen_reason_required": "Indique por que este item está a ser reaberto.",
     "bid_status_fixed_after_award": "Este pacote de concorrência está no estado {status}; o estado da proposta vencedora já não pode ser alterado.",
     "bid_has_no_price": "Esta proposta não contém nenhum preço e não pode ser adjudicada.",
-    "change_order_link_other_project": "Uma ordem de compra ou RFI vinculada pertence a outro projeto."
+    "change_order_link_other_project": "Uma ordem de compra ou RFI vinculada pertence a outro projeto.",
+    "locale_unsupported": "O idioma '{locale_code}' não está disponível. Escolha um dos idiomas oferecidos nas Configurações.",
+    "timezone_unknown": "O fuso horário '{zone}' é desconhecido. Use um nome IANA como Europe/Berlin."
   },
   "product_specs": {
     "errors": {
