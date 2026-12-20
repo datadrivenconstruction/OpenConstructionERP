@@ -613,5 +613,17 @@ class FinalAccount(Base):
     agreed_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
     closed_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
+    @property
+    def amount_due(self) -> Decimal:
+        """Final contract value less the retention still held (held minus released).
+
+        ``final_value`` is the gross contract value. Payments on account are not
+        tracked in this register, so this is the total payable, not the next payment.
+        """
+        held = Decimal("0") if self.retention_held is None else Decimal(str(self.retention_held))
+        released = Decimal("0") if self.retention_released is None else Decimal(str(self.retention_released))
+        gross = Decimal("0") if self.final_value is None else Decimal(str(self.final_value))
+        return gross - held + released
+
     def __repr__(self) -> str:
         return f"<FinalAccount project={self.project_id} ({self.status})>"
