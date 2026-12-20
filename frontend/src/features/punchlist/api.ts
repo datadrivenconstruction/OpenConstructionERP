@@ -17,6 +17,7 @@ import {
   type Page,
 } from '@/shared/lib/api';
 import { fetchAllPages } from '@/shared/lib/apiHelpers';
+import { downscalePhoto } from '@/shared/lib/offline/storageQuota';
 import { listRoster, type RosterMember } from '@/features/teams/api';
 import { roleHasPermission } from '@/shared/lib/permissionGates';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -341,7 +342,11 @@ export async function uploadPunchPhoto(
   capture?: DeviceCapture | null,
 ): Promise<PunchItem> {
   const formData = new FormData();
-  formData.append('file', file);
+  // A shot just taken in the app carries its evidence in `capture`, so it can be
+  // shrunk for a site connection. A picked file keeps its original bytes: its EXIF
+  // time and position are the only evidence it has, and re-encoding drops them.
+  const body = capture ? await shrinkForUpload(file) : file;
+  formData.append('file', body);
   appendCaptureFields(formData, capture);
   // The session token lives in the auth store, not under a fixed storage key; fetchWithAuth
   // also refreshes an expired token once, which a raw fetch never did (the 401 on upload).
@@ -350,8 +355,24 @@ export async function uploadPunchPhoto(
     headers: { 'X-DDC-Client': 'OE/1.0' },
     body: formData,
   });
-  if (!res.ok) throw new Error(`Upload failed: ${res.statusText}`);
+  if (!res.ok) {
+    // The server's message (e.g. the size cap) is translated; show it, not the status line.
+    let detail: string | undefined;
+    try {
+      const data = (await res.json()) as { detail?: unknown };
+      if (typeof data?.detail === 'string') detail = data.detail;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new Error(detail ?? `Upload failed: ${res.statusText}`);
+  }
   return res.json();
+}
+
+async function shrinkForUpload(file: File): Promise<File> {
+  const small = await downscalePhoto(file);
+  if (small === file) return file;
+  return new File([small], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
 }
 
 /** Remove a photo from a punch item by its index in the photos array. */

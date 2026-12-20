@@ -26,6 +26,8 @@
 
 const SHELL_CACHE = 'oe-field-shell-v1';
 const DATA_CACHE = 'oe-field-data-v1';
+// How long a field list waits for the network before the cached copy is shown.
+const NETWORK_TIMEOUT_MS = 4000;
 
 // The SPA entry. Caching index.html lets a cold offline open of /field paint
 // the shell, which then mounts the field routes from the bundled JS (already
@@ -99,16 +101,31 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(DATA_CACHE);
-        try {
-          const fresh = await fetch(req);
+        const network = fetch(req).then((fresh) => {
           if (fresh && fresh.status === 200) {
-            cache.put(req, fresh.clone());
+            event.waitUntil(cache.put(req, fresh.clone()));
           }
           return fresh;
+        });
+        // One bar of signal can hold a request for a minute: past the timeout the
+        // last-viewed copy is served, and the network answer still refreshes the cache.
+        network.catch(() => undefined);
+        let timer;
+        const slow = new Promise((resolve) => {
+          timer = setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS);
+        });
+        try {
+          const first = await Promise.race([network, slow]);
+          if (first) return first;
+          const cached = await cache.match(req);
+          if (cached) return cached;
+          return await network;
         } catch {
           const cached = await cache.match(req);
           if (cached) return cached;
           throw new Error('offline and no cached field data');
+        } finally {
+          clearTimeout(timer);
         }
       })(),
     );

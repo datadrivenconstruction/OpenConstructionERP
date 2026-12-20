@@ -3186,7 +3186,8 @@
     "diary_already_exists": "Le journal de chantier du projet {project_id} pour le {diary_date} existe déjà.",
     "punch_reopen_reason_required": "Indiquez pourquoi cet élément est rouvert.",
     "bid_status_fixed_after_award": "Ce lot d'appel d'offres est au statut {status} ; le statut de l'offre retenue ne peut plus être modifié.",
-    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée."
+    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée.",
+    "photo_too_large": "Photo trop volumineuse (max. {max_mb} Mo). Réduisez l'image ou envoyez-la en plus basse résolution."
   },
   "product_specs": {
     "errors": {
