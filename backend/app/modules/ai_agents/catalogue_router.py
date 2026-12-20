@@ -22,7 +22,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.validation.engine import validation_engine
-from app.dependencies import CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
+from app.dependencies import (
+    CurrentUserPayload,
+    RequirePermission,
+    SessionDep,
+    check_ai_rate_limit,
+    verify_project_access,
+)
 from app.modules.ai_agents.catalogue import CATALOGUE, DEFAULT_REVIEW_AFTER_DAYS
 from app.modules.ai_agents.catalogue_service import CatalogueError, CatalogueService
 from app.modules.ai_agents.validators import AI_AGENT_DRAFTS_RULE_SET
@@ -201,7 +207,7 @@ async def set_halt(
 @router.post(
     "/projects/{project_id}/agents/{agent_name}/run",
     response_model=RunResult,
-    dependencies=[Depends(RequirePermission("ai_agents.run"))],
+    dependencies=[Depends(RequirePermission("ai_agents.run")), Depends(check_ai_rate_limit)],
 )
 async def run_agent(
     project_id: uuid.UUID,

@@ -31,6 +31,7 @@ from app.dependencies import (
     CurrentUserPayload,
     RequirePermission,
     SessionDep,
+    check_ai_rate_limit,
     verify_project_access,
 )
 from app.modules.ai_agents.accuracy_schemas import (
@@ -897,7 +898,7 @@ async def _run_in_background_as_user(
     "/runs/",
     response_model=AgentRunResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(RequirePermission("ai_agents.run"))],
+    dependencies=[Depends(RequirePermission("ai_agents.run")), Depends(check_ai_rate_limit)],
 )
 async def create_run(
     request: CreateAgentRunRequest,
