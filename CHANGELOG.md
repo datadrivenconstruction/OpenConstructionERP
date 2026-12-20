@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Safety: the observations register and the safety charts now read every page instead of the first 50 records.
 - Toolbox talks: the attendance count no longer includes people recorded as absent.
 - Permits to work: a permit whose work window has ended can no longer be activated, the applicant can no longer approve their own permit, editing an approved or suspended permit sends it back for approval, and a permit can only link a job safety analysis of its own project.
 - Safety: the rolling 12-month LTIFR and TRIR are now total incidents over total hours of the last 12 calendar months (52 weeks) instead of a mean of monthly rates over the last 12 months that happened to have data, a fatality counts as a lost-time injury even with no days lost recorded, and near misses, property damage and environmental incidents no longer count as recordable or lost-time injuries.
