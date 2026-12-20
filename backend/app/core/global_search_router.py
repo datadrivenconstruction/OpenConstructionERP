@@ -18,7 +18,7 @@ from typing import Any
 from fastapi import APIRouter, Query
 
 from app.core.global_search import global_search
-from app.dependencies import CurrentUserId, SessionDep
+from app.dependencies import CurrentUserId, SessionDep, accessible_project_ids
 
 router = APIRouter(prefix="/api/v1/global-search", tags=["Search"])
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 @router.get("", response_model=list[dict[str, Any]])
 async def search(
     session: SessionDep,
-    _user_id: CurrentUserId,
+    user_id: CurrentUserId,
     q: str = Query(default="", description="Search query string"),
     project_id: str | None = Query(default=None, description="Limit search to a specific project"),
     limit: int = Query(default=50, ge=1, le=500, description="Maximum results to return"),
@@ -40,4 +40,5 @@ async def search(
     """
     if not q.strip():
         return []
-    return await global_search(session, query=q, project_id=project_id, limit=limit)
+    project_ids = await accessible_project_ids(session, user_id)
+    return await global_search(session, query=q, project_id=project_id, limit=limit, project_ids=project_ids)
