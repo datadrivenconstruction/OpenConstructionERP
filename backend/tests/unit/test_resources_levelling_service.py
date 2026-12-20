@@ -234,3 +234,31 @@ async def test_api_stale_scenario_answers_409(session: AsyncSession) -> None:
         assert got.json()["stale"] is True and got.json()["can_apply"] is False
         r = await c.post(f"/v1/resources/portfolio/leveling/scenarios/{sid}/apply")
         assert r.status_code == 409 and r.json()["detail"]["code"] == "stale"
+
+
+@pytest.mark.asyncio
+async def test_api_stranger_sees_no_rows_of_a_project_outside_their_reach(session: AsyncSession) -> None:
+    w = await _world(session)
+    stranger = User(email=f"st{uuid.uuid4().hex[:8]}@test.com", hashed_password="x")
+    session.add(stranger)
+    await session.flush()
+    pinned = {**BODY, "project_id": str(w["project"].id)}
+    async with _client(_app(session, w["owner"].id, "editor", EDITOR)) as c:
+        wide = (await c.post("/v1/resources/portfolio/leveling/scenarios", json={**BODY, "name": "Wide"})).json()["id"]
+        own = (await c.post("/v1/resources/portfolio/leveling/scenarios", json={**pinned, "name": "Own"})).json()["id"]
+    async with _client(_app(session, stranger.id, "editor", EDITOR)) as c:
+        preview = await c.post("/v1/resources/portfolio/leveling/preview", json=BODY)
+        assert preview.status_code == 200, preview.text
+        assert preview.json()["moves"] == [] and preview.json()["affected_project_ids"] == []
+        assert (await c.post("/v1/resources/portfolio/leveling/preview", json=pinned)).status_code == 404
+        listed = (await c.get("/v1/resources/portfolio/leveling/scenarios")).json()
+        assert [s["name"] for s in listed["items"]] == ["Wide"] and listed["total"] == 1
+        assert (await c.get(f"/v1/resources/portfolio/leveling/scenarios/{own}")).status_code == 404
+        detail = await c.get(f"/v1/resources/portfolio/leveling/scenarios/{wide}")
+        assert detail.status_code == 200 and detail.json()["preview"]["moves"] == []
+        assert (await c.delete(f"/v1/resources/portfolio/leveling/scenarios/{own}")).status_code == 404
+        assert (await c.delete(f"/v1/resources/portfolio/leveling/scenarios/{wide}")).status_code == 403
+    async with _client(_app(session, w["owner"].id, "editor", EDITOR)) as c:
+        detail = await c.get(f"/v1/resources/portfolio/leveling/scenarios/{wide}")
+        assert {m["label"] for m in detail.json()["preview"]["moves"]} == {"A2", "A3"}
+        assert (await c.delete(f"/v1/resources/portfolio/leveling/scenarios/{own}")).status_code == 204

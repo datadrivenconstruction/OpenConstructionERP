@@ -344,10 +344,23 @@ class LevellingService:
         await self.session.flush()
         return row
 
-    async def list_scenarios(self, offset: int = 0, limit: int = 100) -> tuple[list[LevellingScenario], int]:
-        total = (await self.session.execute(select(func.count()).select_from(LevellingScenario))).scalar_one()
-        stmt = select(LevellingScenario).order_by(LevellingScenario.created_at.desc()).offset(offset).limit(limit)
-        return list((await self.session.execute(stmt)).scalars().all()), total
+    async def list_scenarios(
+        self, offset: int = 0, limit: int = 100, project_ids: set[uuid.UUID] | None = None
+    ) -> tuple[list[LevellingScenario], int]:
+        """Saved scenarios; ``project_ids`` hides those pinned to a project outside the set."""
+        stmt = select(LevellingScenario).order_by(LevellingScenario.created_at.desc())
+        if project_ids is None:
+            total = (await self.session.execute(select(func.count()).select_from(LevellingScenario))).scalar_one()
+            rows = (await self.session.execute(stmt.offset(offset).limit(limit))).scalars().all()
+            return list(rows), total
+        keep = {str(p) for p in project_ids}
+        # params is JSON; the pinned project is filtered here so the rule matches every dialect.
+        rows = [
+            r
+            for r in (await self.session.execute(stmt)).scalars().all()
+            if not (r.params or {}).get("project_id") or str(r.params["project_id"]) in keep
+        ]
+        return rows[offset : offset + limit], len(rows)
 
     async def get_scenario(self, scenario_id: uuid.UUID) -> LevellingScenario:
         row = await self.session.get(LevellingScenario, scenario_id)
@@ -574,6 +587,7 @@ def _payload(inp: LevellingInput, result: LevelResult) -> dict[str, Any]:
         {
             "task_id": u.task_id,
             "label": inp.info[u.task_id].label,
+            "project_id": str(inp.info[u.task_id].project_id) if inp.info[u.task_id].project_id else None,
             "project_name": _pname(inp.info[u.task_id].project_id),
             "reason": u.reason,
             "resource_id": u.resource_id,
