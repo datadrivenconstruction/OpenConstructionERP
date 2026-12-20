@@ -1,7 +1,7 @@
 {
   "note": "Number of case keys each offered locale does not answer, per playbook, recorded so that the number can be seen to grow. The check fails when any playbook count in any locale is higher than recorded: a key the locale had and lost, or a case that shipped without its strings. Lower is always fine and --update records it; --update never raises a number and never removes a locale from card_complete, so the debt here only shrinks and any exception has to be a hand edit that shows in the diff. The numbers are measured from the committed blobs at measured_at and never from the working tree: a floor once banked from a dirty checkout recorded translations nobody had committed, and the gate failed every push for a regression that had not happened. Regional variants (es-MX, es-CL, es-CO, pt-BR) are counted through their base language, the way i18n.ts resolves them. card_complete lists the base locales whose catalogue text (title, description, and long description where the English has one) is complete for every playbook, and scripts/check_case_playbook_catalogue_locales.py holds those locales to it. A locale joins that list when --update finds it complete.",
-  "updated": "2026-11-18",
-  "measured_at": "59ea9f15d85a4b9223640849316b70a6184cf071",
+  "updated": "2026-12-20",
+  "measured_at": "7fa106415ed637325d31a57d93b0c7f5f1c51500",
   "playbooks": 312,
   "references": 11298,
   "card_complete": [
@@ -4266,7 +4266,7 @@
     },
     "ru": {
       "cards": 312,
-      "missing": 3893,
+      "missing": 3788,
       "gaps": {
         "administer-a-variation-under-nzs-3910": 49,
         "agree-a-precio-extraordinario-for-work-outside-the-catalogo": 49,
@@ -4326,13 +4326,11 @@
         "price-a-variation-under-as-4000": 42,
         "price-the-orcamento-de-referencia-from-the-sinapi-base": 42,
         "produce-an-elemental-cost-plan-to-the-australian-cost-management-manual": 42,
-        "reconcile-a-drawing-issue-against-the-index": 28,
         "reconcile-materials-on-form-m-29": 49,
         "recover-contract-price-adjustment-on-the-cpap-indices": 49,
         "register-and-grade-with-the-cidb-before-you-tender": 42,
         "register-the-obra-with-imss-and-check-repse-before-subcontracting": 49,
         "report-every-szamla-to-nav-online-szamla": 42,
-        "review-ai-takeoff-proposals": 28,
         "run-a-contract-on-hijri-and-gregorian-dates": 49,
         "run-a-tender-under-the-as-4120-code-of-tendering": 42,
         "run-overlapping-pcbu-duties-on-a-shared-site": 49,
@@ -4340,7 +4338,6 @@
         "run-the-security-of-payment-clock-on-a-progress-claim": 49,
         "run-the-wage-protection-system-month": 49,
         "score-a-tender-on-price-and-preference-under-the-pppfa": 49,
-        "see-every-field-mark-on-one-sheet": 28,
         "sell-off-plan-under-wafi-and-draw-from-the-escrow-account": 49,
         "serve-a-payment-claim-under-the-construction-contracts-act": 56,
         "set-the-contract-up-on-as-4000-or-as-2124": 42,
@@ -4351,8 +4348,7 @@
         "sign-the-akt-skrytykh-rabot-before-the-work-is-covered": 49,
         "stamp-a-cfdi-4-0-with-the-right-iva-and-retenciones": 49,
         "take-a-building-consent-through-to-code-compliance": 49,
-        "take-a-building-from-permit-to-final-acceptance": 49,
-        "turn-a-document-into-a-tracked-action": 21
+        "take-a-building-from-permit-to-final-acceptance": 49
       }
     },
     "sv": {
@@ -5365,7 +5361,7 @@
     },
     "zh": {
       "cards": 312,
-      "missing": 3893,
+      "missing": 3788,
       "gaps": {
         "administer-a-variation-under-nzs-3910": 49,
         "agree-a-precio-extraordinario-for-work-outside-the-catalogo": 49,
@@ -5425,13 +5421,11 @@
         "price-a-variation-under-as-4000": 42,
         "price-the-orcamento-de-referencia-from-the-sinapi-base": 42,
         "produce-an-elemental-cost-plan-to-the-australian-cost-management-manual": 42,
-        "reconcile-a-drawing-issue-against-the-index": 28,
         "reconcile-materials-on-form-m-29": 49,
         "recover-contract-price-adjustment-on-the-cpap-indices": 49,
         "register-and-grade-with-the-cidb-before-you-tender": 42,
         "register-the-obra-with-imss-and-check-repse-before-subcontracting": 49,
         "report-every-szamla-to-nav-online-szamla": 42,
-        "review-ai-takeoff-proposals": 28,
         "run-a-contract-on-hijri-and-gregorian-dates": 49,
         "run-a-tender-under-the-as-4120-code-of-tendering": 42,
         "run-overlapping-pcbu-duties-on-a-shared-site": 49,
@@ -5439,7 +5433,6 @@
         "run-the-security-of-payment-clock-on-a-progress-claim": 49,
         "run-the-wage-protection-system-month": 49,
         "score-a-tender-on-price-and-preference-under-the-pppfa": 49,
-        "see-every-field-mark-on-one-sheet": 28,
         "sell-off-plan-under-wafi-and-draw-from-the-escrow-account": 49,
         "serve-a-payment-claim-under-the-construction-contracts-act": 56,
         "set-the-contract-up-on-as-4000-or-as-2124": 42,
@@ -5450,8 +5443,7 @@
         "sign-the-akt-skrytykh-rabot-before-the-work-is-covered": 49,
         "stamp-a-cfdi-4-0-with-the-right-iva-and-retenciones": 49,
         "take-a-building-consent-through-to-code-compliance": 49,
-        "take-a-building-from-permit-to-final-acceptance": 49,
-        "turn-a-document-into-a-tracked-action": 21
+        "take-a-building-from-permit-to-final-acceptance": 49
       }
     },
     "zh-HK": {
