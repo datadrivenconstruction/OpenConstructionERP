@@ -87,6 +87,13 @@ class ApplyOutcome:
     currency: str | None = None
     created_ordinals: list[str] = field(default_factory=list)
     skipped_reasons: list[str] = field(default_factory=list)
+    # Machine-readable twin of ``skipped_reasons``: the client renders the text in the user's language.
+    skipped_items: list[dict[str, str]] = field(default_factory=list)
+
+    def skip(self, code: str, prop: PositionProposal, reason: str, **extra: str) -> None:
+        self.skipped += 1
+        self.skipped_reasons.append(reason)
+        self.skipped_items.append({"code": code, "description": prop.description[:60], **extra})
 
 
 def _to_float(value: Any) -> float:
@@ -282,13 +289,15 @@ async def apply_proposals_to_boq(
     for prop in proposals[:MAX_APPLY_POSITIONS]:
         # ── Money guards ──────────────────────────────────────────────────
         if not prop.currency:
-            outcome.skipped += 1
-            outcome.skipped_reasons.append(f"'{prop.description[:60]}' has no currency code")
+            outcome.skip("no_currency", prop, f"'{prop.description[:60]}' has no currency code")
             continue
         if base_currency and prop.currency != base_currency:
-            outcome.skipped += 1
-            outcome.skipped_reasons.append(
-                f"'{prop.description[:60]}' is in {prop.currency}, project is {base_currency}"
+            outcome.skip(
+                "currency_mismatch",
+                prop,
+                f"'{prop.description[:60]}' is in {prop.currency}, project is {base_currency}",
+                currency=prop.currency,
+                project_currency=base_currency,
             )
             continue
 
@@ -318,9 +327,8 @@ async def apply_proposals_to_boq(
             outcome.created_ordinals.append(ordinal)
         except Exception as exc:  # noqa: BLE001 - one bad line never aborts the rest
             logger.warning("apply_proposals: position '%s' failed: %s", prop.description[:60], exc)
-            outcome.skipped += 1
             detail = getattr(exc, "detail", None) or str(exc)
-            outcome.skipped_reasons.append(f"'{prop.description[:60]}' could not be added ({detail})")
+            outcome.skip("add_failed", prop, f"'{prop.description[:60]}' could not be added ({detail})")
 
     return outcome
 

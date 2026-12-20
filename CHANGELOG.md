@@ -180,6 +180,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI agents: applying a run's proposed BOQ lines twice into the same BOQ is refused instead of adding every line again, and the Apply button stays disabled after a successful apply. Applied lines carry the run's own stated confidence (or none) instead of a fixed 60 %.
 - AI agents and the document assistant: starting an agent run, a catalogue agent run, or asking a question of the project documents now counts against the same per-user AI request limit as the chat, so a loop or script can no longer spend model calls without a cap.
 - AI agents: a run started from the Agents page now reads the project's rules, as scheduled and event-triggered runs already did.
+- AI agents: when proposed BOQ lines are skipped on apply, the reason (no currency, other currency, could not be added) is shown in the user's language, and the proposals' combined total is an exact sum of the lines in that currency only.
 
 ### Removed
 
