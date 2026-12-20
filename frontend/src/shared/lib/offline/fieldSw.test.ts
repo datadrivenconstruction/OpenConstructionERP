@@ -19,3 +19,28 @@ describe('field-sw.js clear message', () => {
     expect(del).not.toHaveBeenCalledWith('oe-field-shell-v1');
   });
 });
+
+describe('field-sw.js offline shell', () => {
+  it('refreshes the cached shell from every online navigation', async () => {
+    const handlers: Record<string, (e: unknown) => void> = {};
+    const put = vi.fn().mockResolvedValue(undefined);
+    const selfStub = { addEventListener: (t: string, h: (e: unknown) => void) => (handlers[t] = h), clients: {} };
+    const src = readFileSync(resolve(__dirname, '../../../../public/field-sw.js'), 'utf8');
+    const page = new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    new Function('self', 'caches', 'fetch', src)(
+      selfStub,
+      { open: async () => ({ put, match: async () => undefined }) },
+      async () => page,
+    );
+    const waits: Promise<unknown>[] = [];
+    let responded: Promise<Response> | undefined;
+    handlers.fetch!({
+      request: { method: 'GET', url: 'https://site.test/field/today', mode: 'navigate' },
+      respondWith: (p: Promise<Response>) => (responded = p),
+      waitUntil: (p: Promise<unknown>) => waits.push(p),
+    });
+    expect(await responded).toBe(page);
+    await Promise.all(waits);
+    expect(put).toHaveBeenCalledWith('/index.html', expect.any(Response));
+  });
+});
