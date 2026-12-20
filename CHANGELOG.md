@@ -171,6 +171,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The readable page of a ZUGFeRD / Factur-X invoice now continues onto further pages instead of silently dropping every line past the first page, and the totals no longer run into the footer.
 - The readable page of a hybrid e-invoice now says CREDIT NOTE when the embedded document is a credit note, lists each VAT rate group when there is more than one, and prints the VAT exemption reason (for example reverse charge) that the XML already carried.
 - The readable page of a hybrid e-invoice prints the unit price with the same decimals as the embedded XML instead of rounding it to cents.
+- E-invoices: a deduction line entered with a negative unit price is exported as a negative quantity at a positive price, so it no longer blocks the export under BR-27.
 
 ### Removed
 

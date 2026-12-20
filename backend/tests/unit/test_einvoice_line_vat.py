@@ -329,3 +329,27 @@ def test_both_vat_totals_are_written_each_with_its_own_currency():
     text = xml.decode("utf-8")
     assert '<ram:TaxTotalAmount currencyID="EUR">225.00</ram:TaxTotalAmount>' in text
     assert '<ram:TaxTotalAmount currencyID="USD">243.00</ram:TaxTotalAmount>' in text
+
+
+def test_a_deduction_typed_as_a_negative_price_moves_the_sign_to_the_quantity():
+    """BR-27 forbids a negative net price; the same line with -1 of a positive price is valid."""
+    lines = [
+        *_single_lines(),
+        {
+            "description": "Less agreed discount",
+            "unit": "LS",
+            "quantity": Decimal("1"),
+            "unit_rate": Decimal("-100"),
+            "amount": Decimal("-100.00"),
+        },
+    ]
+    inv = _invoice(amount_subtotal=Decimal("1400.00"), tax_amount=Decimal("266.00"))
+    ei = build_einvoice(invoice=inv, line_items=lines, profile="xrechnung")
+    deduction = ei.lines[1]
+    assert (deduction.quantity, deduction.net_unit_price, deduction.line_net_amount) == (
+        Decimal("-1"),
+        Decimal("100"),
+        Decimal("-100.00"),
+    )
+    assert "BR-27" not in violation_ids(check(ei))
+    assert ei.line_total == Decimal("1400.00")
