@@ -141,6 +141,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Safety: the rolling 12-month LTIFR and TRIR are now total incidents over total hours of the last 12 calendar months (52 weeks) instead of a mean of monthly rates over the last 12 months that happened to have data, a fatality counts as a lost-time injury even with no days lost recorded, and near misses, property damage and environmental incidents no longer count as recordable or lost-time injuries.
 - Toolbox talks: the attendance count no longer includes people recorded as absent.
 - Safety: the observations register and the safety charts now read every page instead of the first 50 records.
+- HSE: the permit, job safety analysis, toolbox talk, audit, investigation and corrective action registers now list every record instead of the first 50.
 
 ### Removed
 
