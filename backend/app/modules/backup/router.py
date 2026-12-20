@@ -28,6 +28,7 @@ from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, UploadF
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
 
+from app.core.audit import audit_log_detached
 from app.dependencies import CurrentUserId, RequirePermission
 from app.modules.backup.schemas import ExportRequest, RestoreResponse, ValidateResponse
 from app.modules.backup.service import (
@@ -95,6 +96,17 @@ async def export_backup(
     # the event loop like the build itself.
     path = await asyncio.to_thread(spool_to_disk, spool)
 
+    await audit_log_detached(
+        action="export",
+        entity_type="backup",
+        user_id=str(user_id),
+        details={
+            "modules": manifest.get("modules"),
+            "total_records": manifest.get("total_records"),
+            "file_count": manifest.get("file_count"),
+            "checksum": manifest.get("checksum"),
+        },
+    )
     timestamp = manifest["created_at"].replace("-", "").replace(":", "")[:15]
     filename = f"openconstructionerp_backup_{timestamp}.zip"
 
@@ -211,6 +223,19 @@ async def restore_backup(
     else:
         restore_status = "success"
 
+    await audit_log_detached(
+        action="restore",
+        entity_type="backup",
+        user_id=str(user_id),
+        details={
+            "mode": mode,
+            "status": restore_status,
+            "imported": total_imported,
+            "skipped": total_skipped,
+            "files_restored": files_restored,
+            "source_checksum": manifest.get("checksum"),
+        },
+    )
     logger.info(
         "Backup restored: mode=%s status=%s imported=%d skipped=%d files=%d warnings=%d",
         mode,
