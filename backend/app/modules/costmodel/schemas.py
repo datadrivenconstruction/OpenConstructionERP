@@ -508,19 +508,27 @@ class EVMResponse(BaseModel):
     """Full Earned Value Management calculation result.
 
     All standard EVM metrics computed from budget lines and schedule progress.
+    Amounts are Decimals rounded to the project currency (strings in JSON);
+    the indices stay floats.
     """
 
-    bac: float = Field(0.0, description="Budget At Completion - total planned budget")
-    pv: float = Field(0.0, description="Planned Value - budget x time_elapsed%")
-    ev: float = Field(0.0, description="Earned Value - budget x schedule_progress%")
-    ac: float = Field(0.0, description="Actual Cost - sum of actual costs")
-    sv: float = Field(0.0, description="Schedule Variance - EV - PV")
-    cv: float = Field(0.0, description="Cost Variance - EV - AC")
+    bac: Decimal = Field(Decimal("0"), description="Budget At Completion - total planned budget")
+    pv: Decimal = Field(Decimal("0"), description="Planned Value - budget x time_elapsed%")
+    ev: Decimal = Field(Decimal("0"), description="Earned Value - budget x schedule_progress%")
+    ac: Decimal | None = Field(
+        Decimal("0"),
+        description=(
+            "Actual Cost - sum of the actual costs on the budget lines. ``null`` when the project has no "
+            "budget lines, so no actual is recorded where EVM reads it (unavailable, not zero)."
+        ),
+    )
+    sv: Decimal = Field(Decimal("0"), description="Schedule Variance - EV - PV")
+    cv: Decimal = Field(Decimal("0"), description="Cost Variance - EV - AC")
     spi: float = Field(0.0, description="Schedule Performance Index - EV / PV")
     cpi: float = Field(0.0, description="Cost Performance Index - EV / AC")
-    eac: float = Field(0.0, description="Estimate At Completion - BAC / CPI")
-    etc: float = Field(0.0, description="Estimate To Complete - EAC - AC")
-    vac: float = Field(0.0, description="Variance At Completion - BAC - EAC")
+    eac: Decimal = Field(Decimal("0"), description="Estimate At Completion - BAC / CPI")
+    etc: Decimal = Field(Decimal("0"), description="Estimate To Complete - EAC - AC")
+    vac: Decimal = Field(Decimal("0"), description="Variance At Completion - BAC - EAC")
     tcpi: float | None = Field(
         None,
         description=(
@@ -553,6 +561,10 @@ class EVMResponse(BaseModel):
         "Treat the absolute figures as indicative when set (mirrors the dashboard "
         "and spine-rollup flags).",
     )
+
+    @field_serializer("bac", "pv", "ev", "ac", "sv", "cv", "eac", "etc", "vac", when_used="json")
+    def _ser_money(self, v: Decimal | None) -> str | None:
+        return _serialise_money(v)
 
 
 class WhatIfAdjustments(BaseModel):
