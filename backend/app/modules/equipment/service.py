@@ -244,9 +244,9 @@ def depreciation_value_at(
         for _ in range(int(elapsed_years_int)):
             depreciation_this_year = nbv * rate
             new_nbv = nbv - depreciation_this_year
-            if new_nbv < residual:
-                new_nbv = residual
-                break
+            if new_nbv <= residual:
+                # Fully written down: stay on the residual, never roll back to last year's value.
+                return residual.quantize(Decimal("0.0001"))
             nbv = new_nbv
 
         # Final-year switch: if we're in the last year of life, linearly
