@@ -74,6 +74,7 @@ def _visible_preview(data: dict[str, Any], allowed: set[uuid.UUID] | None) -> di
         "moves": [m for m in data.get("moves", []) if _ok(m)],
         "unresolved": [u for u in data.get("unresolved", []) if _ok(u)],
         "affected_project_ids": [p for p in data.get("affected_project_ids", []) if str(p) in keep],
+        "projects": [p for p in data.get("projects", []) if str(p.get("id")) in keep],
     }
 
 
