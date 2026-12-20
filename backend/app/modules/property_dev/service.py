@@ -310,6 +310,29 @@ def _convert_money_buckets(
     return total, unconverted
 
 
+def _stored_money_quantum(currency: str | None) -> Decimal:
+    """The currency's rounding step, never finer than the two decimals the money columns hold."""
+    return max(money_quantum(currency), Decimal("0.01"))
+
+
+def split_schedule_amounts(total: Decimal, percents: list[Decimal], currency: str | None) -> list[Decimal]:
+    """Split ``total`` by milestone percentages, rounded in the contract currency.
+
+    The last line absorbs the rounding, so the lines always sum to ``total``.
+    """
+    quantum = _stored_money_quantum(currency)
+    lines: list[Decimal] = []
+    running = Decimal("0")
+    for i, pct in enumerate(percents):
+        if i == len(percents) - 1:
+            amt = (total - running).quantize(quantum, rounding=ROUND_HALF_UP)
+        else:
+            amt = (total * pct / Decimal("100")).quantize(quantum, rounding=ROUND_HALF_UP)
+            running += amt
+        lines.append(amt)
+    return lines
+
+
 def _money_str_map(by_currency: dict[str, Decimal]) -> dict[str, str]:
     """Render a ``{code: Decimal}`` money map as ``{code: decimal-string}``.
 
@@ -4502,18 +4525,7 @@ class PropertyDevService:
 
         tmpl = PAYMENT_SCHEDULE_TEMPLATES[template_key]
         total_value = Decimal(str(spa.total_value or 0))
-        # Compute per-line amounts. Last line absorbs rounding so the
-        # sum is identical to ``total_value`` to the cent.
-        per_line: list[Decimal] = []
-        running = Decimal("0")
-        for i, m in enumerate(tmpl["milestones"]):
-            pct: Decimal = m["pct"]
-            if i == len(tmpl["milestones"]) - 1:
-                amt = (total_value - running).quantize(Decimal("0.01"))
-            else:
-                amt = (total_value * pct / Decimal("100")).quantize(Decimal("0.01"))
-                running += amt
-            per_line.append(amt)
+        per_line = split_schedule_amounts(total_value, [m["pct"] for m in tmpl["milestones"]], spa.currency)
 
         # Resolve start anchor: explicit start_date > spa.signing_date > today.
         if start_date is None:
@@ -4893,48 +4905,64 @@ class PropertyDevService:
         )
         return await self.get_instalment(ins_id)
 
-    async def accrue_late_fees_daily(self) -> dict[str, Any]:
-        """Accrue one day of late fees on every overdue instalment.
+    async def accrue_late_fees_daily(self, *, today: date | None = None) -> dict[str, Any]:
+        """Bring late fees on every overdue instalment up to ``today``.
 
-        Late fee delta = ``schedule.late_fee_pct / 100 * outstanding``.
-        Pure no-op when no schedules have a non-zero fee.
+        Fee per day = ``schedule.late_fee_pct / 100 / 365 * outstanding``,
+        charged for each day after the due date plus the grace period. Only
+        instalments a milestone has made ``due`` (or already ``overdue``)
+        accrue: a ``pending`` row is not owed yet. The day the fee was last
+        brought up to and the unrounded total live in the instalment metadata,
+        so a repeated run on the same day adds nothing and a missed day is
+        caught up; only the stored total is rounded, in the schedule currency.
         """
-        today = datetime.now(UTC).date().isoformat()
-        overdue = await self.instalments.list_overdue(today_iso=today)
+        today_d = today or datetime.now(UTC).date()
+        overdue = await self.instalments.list_overdue(today_iso=today_d.isoformat())
         touched = 0
         total_accrued = Decimal("0")
         for ins in overdue:
+            if ins.status not in {"due", "overdue"}:
+                continue
             schedule = await self.payment_schedules.get_by_id(ins.schedule_id)
             if schedule is None or schedule.status != "active":
                 continue
             pct = Decimal(str(schedule.late_fee_pct or 0))
             if pct <= 0:
                 continue
-            grace = schedule.grace_period_days or 0
             try:
-                due = date.fromisoformat(ins.due_date)
+                due = date.fromisoformat(str(ins.due_date)[:10])
             except (TypeError, ValueError):
                 continue
-            today_d = date.fromisoformat(today)
-            if (today_d - due).days <= grace:
+            md = dict(ins.metadata_ or {})
+            start = due + timedelta(days=int(schedule.grace_period_days or 0))
+            try:
+                through = date.fromisoformat(str(md.get("late_fee_accrued_through") or ""))
+            except ValueError:
+                through = None
+            if through is not None and through > start:
+                start = through
+            days = (today_d - start).days
+            if days <= 0:
                 continue
             outstanding = Decimal(str(ins.amount or 0)) - Decimal(str(ins.amount_paid or 0))
             if outstanding <= 0:
                 continue
-            delta = outstanding * pct / Decimal("100") / Decimal("365")
-            delta = delta.quantize(Decimal("0.01"))
-            if delta <= 0:
-                continue
-            new_accrued = (Decimal(str(ins.late_fee_accrued or 0)) + delta).quantize(Decimal("0.01"))
-            # Move pending → overdue if not already.
-            new_status = "overdue" if ins.status != "overdue" else ins.status
-            await self.instalments.update_fields(
-                ins.id,
-                late_fee_accrued=new_accrued,
-                status=new_status,
-            )
+            previous = Decimal(str(ins.late_fee_accrued or 0))
+            try:
+                exact = Decimal(str(md.get("late_fee_exact")))
+            except (InvalidOperation, ValueError):
+                exact = previous
+            exact += outstanding * pct / Decimal("100") / Decimal("365") * days
+            new_accrued = exact.quantize(_stored_money_quantum(schedule.currency), rounding=ROUND_HALF_UP)
+            md["late_fee_accrued_through"] = today_d.isoformat()
+            md["late_fee_exact"] = str(exact)
+            fields: dict[str, Any] = {"late_fee_accrued": new_accrued, "metadata_": md}
+            if ins.status == "due":
+                _ensure_transition("instalment", "due", "overdue", allowed_instalment_transitions)
+                fields["status"] = "overdue"
+            await self.instalments.update_fields(ins.id, **fields)
             touched += 1
-            total_accrued += delta
+            total_accrued += new_accrued - previous
         return {
             "touched_count": touched,
             "total_accrued": total_accrued,

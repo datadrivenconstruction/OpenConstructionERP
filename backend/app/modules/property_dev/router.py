@@ -3288,8 +3288,8 @@ async def accrue_late_fees(
     service: PropertyDevService = Depends(_svc),
     _perm: None = Depends(RequirePermission("property_dev.instalment.waive")),
 ) -> dict:
-    """Admin/cron endpoint - accrue one day of late fees on all overdue
-    instalments. Idempotent on the day-stamp; safe to schedule daily.
+    """Admin/cron endpoint - bring late fees on all overdue instalments up to
+    today. Idempotent per day and catches up missed days; safe to schedule daily.
     """
     result = await service.accrue_late_fees_daily()
     return {
