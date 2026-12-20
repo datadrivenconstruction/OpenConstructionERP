@@ -514,8 +514,10 @@ def _quantize_money_str(value: str | int | float | Decimal | None) -> str:
 _CURRENCY_QUANTUM = Decimal("0.01")
 
 
-def _round_currency(value: Decimal | float | int | str | None) -> Decimal:
-    """Quantise an aggregate monetary value to 2dp, ROUND_HALF_UP.
+def _round_currency(value: Decimal | float | int | str | None, currency: str | None = None) -> Decimal:
+    """Quantise an aggregate monetary value to the currency's minor unit, ROUND_HALF_UP.
+
+    Whole yen, three-decimal dinar; cents when ``currency`` is blank.
 
     v3 §10 - returns a ``Decimal`` so downstream Pydantic schemas
     typed as ``Decimal`` don't round-trip through float and re-introduce
@@ -528,7 +530,12 @@ def _round_currency(value: Decimal | float | int | str | None) -> Decimal:
     d = value if isinstance(value, Decimal) else _to_decimal(value)
     if not d.is_finite():
         return Decimal("0.00")
-    return d.quantize(_CURRENCY_QUANTUM, rounding=ROUND_HALF_UP)
+    quantum = _CURRENCY_QUANTUM
+    if (currency or "").strip():
+        from app.core.currency_registry import money_quantum  # noqa: PLC0415
+
+        quantum = money_quantum(currency)
+    return d.quantize(quantum, rounding=ROUND_HALF_UP)
 
 
 def _coerce_audit_value(value: Any) -> Any:
@@ -3529,9 +3536,6 @@ class BOQService:
         if not boq_ids:
             return {}
 
-        from decimal import ROUND_HALF_UP
-
-        cent = Decimal("0.01")
         breakdown: dict[uuid.UUID, dict[str, Any]] = {}
 
         # Batched loads to keep this hot list path O(1) round trips instead of
@@ -3608,9 +3612,9 @@ class BOQService:
 
             non_base = {c for c in currencies if c and c != base}
             breakdown[boq_id] = {
-                "direct_cost": float(direct_cost.quantize(cent, rounding=ROUND_HALF_UP)),
-                "markups_total": float(markup_total.quantize(cent, rounding=ROUND_HALF_UP)),
-                "grand_total": float(grand_total.quantize(cent, rounding=ROUND_HALF_UP)),
+                "direct_cost": float(_round_currency(direct_cost, base)),
+                "markups_total": float(_round_currency(markup_total, base)),
+                "grand_total": float(_round_currency(grand_total, base)),
                 "base_currency": base,
                 "currencies": sorted(c for c in currencies if c),
                 # Mixed only when a foreign code is present alongside the base
@@ -9047,6 +9051,7 @@ class BOQService:
         direct_cost = Decimal(str(money["direct_cost"]))
         markups_total = Decimal(str(money["markups_total"]))
         grand_total_with_markups = Decimal(str(money["grand_total"]))
+        base_ccy = str(money.get("base_currency") or "")
 
         return BOQWithPositions(
             id=boq["id"],
@@ -9068,9 +9073,9 @@ class BOQService:
             positions=position_responses,
             # BUG-B-001 / BUG-B-012: cents-quantised (HALF_UP) so list and
             # detail return one canonical figure.
-            direct_cost_total=_round_currency(direct_cost),
-            markups_total=_round_currency(markups_total),
-            grand_total=_round_currency(grand_total_with_markups),
+            direct_cost_total=_round_currency(direct_cost, base_ccy),
+            markups_total=_round_currency(markups_total, base_ccy),
+            grand_total=_round_currency(grand_total_with_markups, base_ccy),
             position_count=position_count,
         )
 
@@ -9210,7 +9215,7 @@ class BOQService:
                     parent_id=section_pos.parent_id if section_pos.parent_id in section_map else None,
                     level=_level,
                     positions=child_responses,
-                    subtotal=_round_currency(rolled),
+                    subtotal=_round_currency(rolled, _fx_base),
                 )
             )
             # direct_cost accumulates ONLY this section's own leaves so a
@@ -9255,7 +9260,7 @@ class BOQService:
                     metadata_=markup_obj.metadata_,
                     created_at=markup_obj.created_at,
                     updated_at=markup_obj.updated_at,
-                    amount=_round_currency(amount),
+                    amount=_round_currency(amount, _fx_base),
                 )
             )
             markup_total += amount
@@ -9283,10 +9288,10 @@ class BOQService:
             positions=ungrouped_responses,
             # BUG-B-001 / BUG-B-012: snap aggregates to cents (HALF_UP) so
             # the editor matches statistics / cost-breakdown / list.
-            direct_cost=_round_currency(direct_cost),
+            direct_cost=_round_currency(direct_cost, _fx_base),
             markups=markups_calculated,
-            net_total=_round_currency(net_total),
-            grand_total=_round_currency(net_total),
+            net_total=_round_currency(net_total, _fx_base),
+            grand_total=_round_currency(net_total, _fx_base),
         )
 
     async def get_boq_structured_for_export(
@@ -9498,7 +9503,7 @@ class BOQService:
             categories.append(
                 CostBreakdownCategory(
                     type=cat,
-                    amount=_round_currency(amount),
+                    amount=_round_currency(amount, base_currency),
                     percentage=round(pct, 1),
                     item_count=category_counts.get(cat, 0),
                 )
@@ -9535,15 +9540,15 @@ class BOQService:
                         CostBreakdownMarkup(
                             name=markup_obj.name,
                             percentage=_str_to_float(markup_obj.percentage),
-                            amount=_round_currency(amount),
+                            amount=_round_currency(amount, base_currency),
                         )
                     )
-                    markup_total += _round_currency(amount)
+                    markup_total += _round_currency(amount, base_currency)
 
         # OC-47: keep as str-serialised Decimal so openpyxl writes a clean
         # number without binary-float tails like 30695.000000000004.
         # Sum the rounded parts so direct cost + markup lines add up to the grand total to the cent.
-        grand_total = _round_currency(direct_cost_val) + markup_total
+        grand_total = _round_currency(direct_cost_val, base_currency) + markup_total
 
         # Top 10 resources by cost
         top_resources: list[CostBreakdownResource] = []
@@ -9552,7 +9557,7 @@ class BOQService:
                 CostBreakdownResource(
                     name=name,
                     type=resource_types.get(name, "other"),
-                    total_cost=_round_currency(total_cost),
+                    total_cost=_round_currency(total_cost, base_currency),
                     positions_count=len(resource_positions.get(name, set())),
                 )
             )
@@ -9561,8 +9566,8 @@ class BOQService:
             boq_id=str(boq_id),
             # BUG-B-012: HALF_UP cents quantisation, consistent with the
             # other read endpoints' monetary rounding.
-            grand_total=_round_currency(grand_total),
-            direct_cost=_round_currency(direct_cost_val),
+            grand_total=_round_currency(grand_total, base_currency),
+            direct_cost=_round_currency(direct_cost_val, base_currency),
             categories=categories,
             markups=markup_lines,
             top_resources=top_resources,
@@ -9665,8 +9670,8 @@ class BOQService:
             section_count=len(sections),
             # BUG-B-012: same HALF_UP cents quantisation as structured /
             # cost-breakdown / list so all read endpoints agree.
-            direct_cost=_round_currency(direct_cost),
-            grand_total=_round_currency(grand_total),
+            direct_cost=_round_currency(direct_cost, base),
+            grand_total=_round_currency(grand_total, base),
             avg_unit_rate=rate_averages[0].avg_unit_rate if len(rate_averages) == 1 else None,
             avg_unit_rate_by_unit=rate_averages,
             completion_pct=round(completion_pct, 1),

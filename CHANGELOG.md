@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Bill totals, markup amounts and section subtotals are rounded to the project currency's minor unit: whole yen, three decimals for the dinar, instead of always two decimals.
+- A contract drafted from a tender award carries the bill's classification codes on its lines, so a Japanese contract no longer fails its own sekisan compliance check on signing.
+- The contract API returns the original contract sum frozen at signing next to the revised sum.
+- A progress claim generated from completion or measurements bills whole minor units per line, so its gross equals the invoice raised from it.
+- The VAT on an invoice raised from a certified claim, and on draft invoices moved to a new VAT rate, is rounded to the invoice currency's minor unit.
 - A tender award in yen or in a three-decimal currency such as the Kuwaiti dinar is rounded to that currency's minor unit, so the contract sum, its lines and the retention cap no longer carry half a yen or lose a fils.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
