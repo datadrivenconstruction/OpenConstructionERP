@@ -1,11 +1,16 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import clsx from 'clsx';
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { HTMLAttributes, KeyboardEvent, ReactNode } from 'react';
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   padding?: 'none' | 'sm' | 'md' | 'lg';
   hoverable?: boolean;
+  /**
+   * Makes the whole card one control: a button role, a Tab stop, and Enter or
+   * Space to activate. Use instead of onClick when the card holds no other controls.
+   */
+  onActivate?: () => void;
 }
 
 const paddingStyles = {
@@ -20,8 +25,23 @@ export function Card({
   hoverable = false,
   className,
   children,
+  onActivate,
   ...props
 }: CardProps) {
+  const activation = onActivate
+    ? {
+        role: 'button',
+        tabIndex: 0,
+        onClick: onActivate,
+        onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onActivate();
+          }
+        },
+      }
+    : null;
   return (
     <div
       className={clsx(
@@ -36,9 +56,11 @@ export function Card({
           'focus-within:ring-2 focus-within:ring-oe-blue/20 focus-within:border-oe-blue/40',
         ],
         paddingStyles[padding],
+        activation && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue/40',
         className,
       )}
       {...props}
+      {...activation}
     >
       {children}
     </div>
