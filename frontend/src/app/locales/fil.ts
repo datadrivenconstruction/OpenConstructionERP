@@ -74596,7 +74596,7 @@ const resource = {
     "requirementSpec.scheme.ifc": "IFC class o GUID",
     "requirementSpec.selector.any": "Bawat elemento",
     "requirementSpec.selector.element_key": "Susi ng elemento",
-    "requirementSpec.selector.ifc_class": "IFC class",
+    "requirementSpec.selector.ifc_class": "Klase ng IFC",
     "requirementSpec.selector.ifc_guid": "IFC GUID",
     "requirementSpec.source_kind.document": "Dokumento",
     "requirementSpec.source_kind.import": "Import",
