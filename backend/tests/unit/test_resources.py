@@ -1351,6 +1351,30 @@ async def test_update_assignment_allows_legal_status_transition() -> None:
     assert updated.status == "in_progress"
 
 
+@pytest.mark.asyncio
+async def test_confirming_through_patch_publishes_the_confirm_event() -> None:
+    from app.modules.resources.schemas import AssignmentUpdate
+
+    svc = _make_service()
+    r = _make_resource(svc)
+    with patch("app.modules.resources.service.event_bus.publish_detached") as bus:
+        req = AssignmentProposeRequest(
+            resource_id=r.id,
+            project_id=PROJECT_ID,
+            start_at=datetime(2026, 5, 10, 8, 0, tzinfo=UTC),
+            end_at=datetime(2026, 5, 10, 17, 0, tzinfo=UTC),
+            allocation_percent=100,
+            required_skills=[],
+        )
+        a = await svc.propose_assignment(req, user_id="u1")
+        bus.reset_mock()
+        await svc.update_assignment(a.id, AssignmentUpdate(status="confirmed"))
+        await svc.update_assignment(a.id, AssignmentUpdate(notes="crane moved"))
+    confirmed = [c for c in bus.call_args_list if c.args[0] == "resources.assignment.confirmed"]
+    assert len(confirmed) == 1
+    assert confirmed[0].args[1]["assignment_id"] == str(a.id)
+
+
 # ── Service: skill / cert attach ─────────────────────────────────────────
 
 

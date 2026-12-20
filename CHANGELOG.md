@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Field time: approving or reversing a timesheet twice at the same moment no longer mints the daywork or posts the labour cost twice; the second request is told the sheet already changed. Project overtime now counts a worker whose day is split across two crew sheets.
 - Resources: an editor can no longer confirm an assignment through the edit form, by creating it as confirmed or by importing timecards as confirmed; confirming stays with managers. A timecard row with a mistyped rate is reported instead of failing the whole import.
+- Equipment: a machine written down by declining balance stays at its residual value instead of jumping back up, and utilisation counts only the days since an owned machine was bought.
+- Labour rates: built-up rates and crew blends round to the currency's own minor unit, so yen rates have no decimals and dinar rates keep three.
+- Field time: when someone else approved or changed a timesheet first, the editor reloads it instead of offering the old buttons.
 - Equipment: a maintenance schedule whose work order is in progress no longer gets a second order, and a rental return date in a local format is refused instead of closing the hire with a zero bill.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.

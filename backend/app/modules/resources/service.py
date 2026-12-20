@@ -1107,8 +1107,12 @@ class ResourcesService:
             if conflicts:
                 raise ResourceConflictError("Assignment update would overallocate", conflicts)
 
+        confirming = assignment.status == "proposed" and fields.get("status") == "confirmed"
         await self.assignment_repo.update_fields(assignment_id, **fields)
         await self.session.refresh(assignment)
+        if confirming:
+            # Same signal as the confirm endpoint, so listeners do not depend on which route was used.
+            _publish_confirmed(assignment)
         return assignment
 
     async def delete_assignment(self, assignment_id: uuid.UUID) -> None:
@@ -1249,15 +1253,7 @@ class ResourcesService:
             )
         await self.assignment_repo.update_fields(assignment_id, status="confirmed")
         await self.session.refresh(assignment)
-        event_bus.publish_detached(
-            "resources.assignment.confirmed",
-            {
-                "assignment_id": str(assignment_id),
-                "resource_id": str(assignment.resource_id),
-                "project_id": str(assignment.project_id) if assignment.project_id else None,
-            },
-            source_module="resources",
-        )
+        _publish_confirmed(assignment)
         return assignment
 
     async def complete_assignment(
@@ -2455,6 +2451,19 @@ class ResourcesService:
                 raise ValueError(f"resource_code_not_found:{code}")
             return res
         raise ValueError("missing_resource_identifier")
+
+
+def _publish_confirmed(assignment: Assignment) -> None:
+    """Announce that an assignment moved from proposed to confirmed."""
+    event_bus.publish_detached(
+        "resources.assignment.confirmed",
+        {
+            "assignment_id": str(assignment.id),
+            "resource_id": str(assignment.resource_id),
+            "project_id": str(assignment.project_id) if assignment.project_id else None,
+        },
+        source_module="resources",
+    )
 
 
 def _coerce_dt(value: Any) -> datetime:
