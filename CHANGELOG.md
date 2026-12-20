@@ -164,6 +164,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The GAEB upload refusals (wrong file type, empty file) are shown in the user's language.
 - A failed GAEB export shows the reason the server gave instead of a fixed English message.
 - Classification: a curtain wall of aluminium or glass now maps to DIN 276 cost group 337 (element facades), the same as one without a material.
+- GAEB export: an OZ mask that breaks the GAEB DA XML 3.3 rules (more than 14 characters in all, an index longer than 1) is no longer written; the bill goes out in flat categories and the export report names the rule.
 
 ### Removed
 

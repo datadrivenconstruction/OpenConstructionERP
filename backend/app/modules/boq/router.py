@@ -7531,9 +7531,7 @@ def build_gaeb_xml(
             rest_oz[key] = ".".join([*prefix, leaf])
             pos_key[id(pos)] = key
     if use_tree:
-        # Mirror the source LV: one BoQCtgy per OZ level, labels and IDs from
-        # the section rows, and the mask widths the file declared (when known).
-        sections_by_oz = {str(getattr(sec, "ordinal", "") or ""): sec for sec in boq_data.sections}
+        # The mask widths the source file declared (when known) win over narrower ones.
         source_mask: list[int] = []
         for pos in all_items:
             mask = _pos_meta(pos).get("gaeb_oz_mask")
@@ -7545,6 +7543,27 @@ def build_gaeb_xml(
             if level < len(source_mask):
                 width = max(width, source_mask[level])
             tree_layout.lengths[level] = width
+        # GAEB DA XML 3.3 (rules for BoQBkdn / BoQInfo): every part of the OZ
+        # together at most 14 characters, an index exactly 1, at most 5 levels
+        # above the item. A mask that breaks them is not written; the bill goes
+        # out in flat categories and the fidelity report says why.
+        mask_total = sum(tree_layout.lengths) + tree_layout.index_length
+        mask_problem: dict[str, Any] | None = None
+        if tree_layout.index and tree_layout.index_length != 1:
+            mask_problem = {"rule": "index_length", "limit": "1", "written": str(tree_layout.index_length)}
+        elif mask_total > 14:
+            mask_problem = {"rule": "total_length", "limit": "14", "written": str(mask_total)}
+        elif tree_layout.depth - 1 > 5:
+            mask_problem = {"rule": "levels", "limit": "5", "written": str(tree_layout.depth - 1)}
+        if mask_problem is not None:
+            use_tree = False
+            rest_oz.clear()
+            if trace is not None:
+                trace.append({"type": "oz_mask", **mask_problem})
+    if use_tree:
+        # Mirror the source LV: one BoQCtgy per OZ level, labels and IDs from
+        # the section rows.
+        sections_by_oz = {str(getattr(sec, "ordinal", "") or ""): sec for sec in boq_data.sections}
         for old in boq_info.findall("BoQBkdn"):
             boq_info.remove(old)
         append_bkdn(boq_info, tree_layout)
