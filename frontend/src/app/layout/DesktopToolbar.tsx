@@ -145,7 +145,7 @@ export function DesktopToolbar() {
         aria-label={t('desktop.back', { defaultValue: 'Back' })}
         title={t('desktop.back', { defaultValue: 'Back' })}
       >
-        <ArrowLeft size={16} strokeWidth={1.9} />
+        <ArrowLeft size={16} strokeWidth={1.9} className="rtl:rotate-180" />
       </button>
       <button
         type="button"
@@ -154,7 +154,7 @@ export function DesktopToolbar() {
         aria-label={t('desktop.forward', { defaultValue: 'Forward' })}
         title={t('desktop.forward', { defaultValue: 'Forward' })}
       >
-        <ArrowRight size={16} strokeWidth={1.9} />
+        <ArrowRight size={16} strokeWidth={1.9} className="rtl:rotate-180" />
       </button>
       <button
         type="button"
