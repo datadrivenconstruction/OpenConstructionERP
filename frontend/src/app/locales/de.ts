@@ -28222,6 +28222,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Der Identitätsanbieter ist nicht erreichbar.",
   "auth.oidc_errors.provider_invalid": "Die Konfiguration des Identitätsanbieters ist ungültig.",
   "auth.oidc_errors.missing_claims": "Der Identitätsanbieter hat keine Benutzer-ID oder E-Mail-Adresse zurückgegeben.",
+  "auth.oidc_errors.email_not_verified": "Ihr Anmeldeanbieter meldet diese E-Mail-Adresse als nicht bestätigt, daher kann sie nicht mit Ihrem bestehenden Konto verknüpft werden. Bestätigen Sie die Adresse beim Anbieter und melden Sie sich erneut an.",
   "auth.oidc_back_to_login": "Zurück zur Anmeldung",
   "auth.oidc_completing": "SSO-Anmeldung wird abgeschlossen...",
   "auth.verify_working": "Ihr Konto wird bestätigt...",

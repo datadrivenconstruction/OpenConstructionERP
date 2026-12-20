@@ -27916,6 +27916,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "Identiteedipakkujaga ei õnnestunud ühendust luua.",
     "auth.oidc_errors.provider_invalid": "Identiteedipakkuja seadistus on vale.",
     "auth.oidc_errors.missing_claims": "Identiteedipakkuja ei tagastanud kasutaja ID-d ega e-posti aadressi.",
+    "auth.oidc_errors.email_not_verified": "Sinu sisselogimise teenusepakkuja teatab, et see e-posti aadress on kinnitamata, seega ei saa seda sinu olemasoleva kontoga siduda. Kinnita aadress teenusepakkuja juures ja logi uuesti sisse.",
     "auth.oidc_back_to_login": "Tagasi sisselogimisse",
     "auth.oidc_completing": "SSO-sisselogimise lõpetamine...",
     "auth.verify_working": "Konto kinnitamine...",

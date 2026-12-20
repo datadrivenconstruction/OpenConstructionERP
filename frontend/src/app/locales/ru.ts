@@ -28505,6 +28505,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Провайдер удостоверения недоступен.",
   "auth.oidc_errors.provider_invalid": "Настройки провайдера удостоверения некорректны.",
   "auth.oidc_errors.missing_claims": "Провайдер удостоверения не вернул ID пользователя или e-mail.",
+  "auth.oidc_errors.email_not_verified": "Ваш провайдер входа сообщает, что этот адрес электронной почты не подтверждён, поэтому его нельзя связать с существующей учётной записью. Подтвердите адрес у провайдера и войдите снова.",
   "auth.oidc_back_to_login": "Назад к входу",
   "auth.oidc_completing": "Завершение входа через SSO...",
   "auth.verify_working": "Подтверждаем учётную запись...",

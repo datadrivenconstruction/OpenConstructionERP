@@ -28777,6 +28777,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "تعذر الوصول إلى مزود الهوية.",
   "auth.oidc_errors.provider_invalid": "إعدادات مزود الهوية غير صحيحة.",
   "auth.oidc_errors.missing_claims": "لم يُرجع مزود الهوية معرف المستخدم أو البريد الإلكتروني.",
+  "auth.oidc_errors.email_not_verified": "يفيد مزوّد تسجيل الدخول بأن عنوان البريد الإلكتروني هذا غير موثَّق، لذا لا يمكن ربطه بحسابك الحالي. وثِّق العنوان لدى المزوّد ثم سجّل الدخول مرة أخرى.",
   "auth.oidc_back_to_login": "العودة إلى تسجيل الدخول",
   "auth.oidc_completing": "جارٍ إكمال تسجيل الدخول عبر SSO...",
   "auth.verify_working": "جارٍ تأكيد حسابك...",

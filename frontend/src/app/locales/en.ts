@@ -40488,6 +40488,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "The identity provider could not be reached.",
   "auth.oidc_errors.provider_invalid": "The identity provider configuration is invalid.",
   "auth.oidc_errors.missing_claims": "The identity provider did not return a user id or email.",
+  "auth.oidc_errors.email_not_verified": "Your sign-in provider reports this e-mail address as unverified, so it cannot be linked to your existing account. Verify the address with the provider and sign in again.",
   "auth.oidc_back_to_login": "Back to login",
   "auth.oidc_completing": "Completing SSO login...",
   "auth.verify_working": "Confirming your account...",

@@ -1094,8 +1094,14 @@ class UserService:
         auto_create: bool = True,
         role_from_groups: str | None = None,
         default_role: str = "viewer",
+        email_verified: bool | None = None,
     ) -> TokenResponse:
         """Authenticate via OIDC: find or create user by oidc_sub, issue tokens.
+
+        An existing local account is linked by e-mail only when the provider
+        does not state the address is unverified (``email_verified=false``):
+        otherwise anyone who can register that address at the provider would
+        take over the local account, administrators included.
 
         When *role_from_groups* is set (resolved from the OIDC_GROUP_ROLE_MAP
         configuration), it is applied to the user on every login so that group
@@ -1112,6 +1118,18 @@ class UserService:
             # Try matching by email
             user = await self.user_repo.get_by_email(email)
             if user is not None:
+                if email_verified is False:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail={
+                            "code": "email_not_verified",
+                            "message_key": "auth.oidc_errors.email_not_verified",
+                            "message": (
+                                "The identity provider reports this e-mail address as unverified, "
+                                "so it cannot be linked to the existing account. Verify it at the provider first."
+                            ),
+                        },
+                    )
                 # Link existing account to OIDC
                 user.oidc_sub = oidc_sub
                 user.oidc_issuer = oidc_issuer

@@ -26700,6 +26700,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Não foi possível acessar o provedor de identidade.",
   "auth.oidc_errors.provider_invalid": "A configuração do provedor de identidade é inválida.",
   "auth.oidc_errors.missing_claims": "O provedor de identidade não retornou um ID de usuário nem um e-mail.",
+  "auth.oidc_errors.email_not_verified": "Seu provedor de login informa que este endereço de e-mail não foi verificado, por isso ele não pode ser vinculado à sua conta existente. Verifique o endereço com o provedor e entre novamente.",
   "auth.oidc_back_to_login": "Voltar ao login",
   "auth.oidc_completing": "Concluindo o login SSO...",
   "auth.verify_working": "Confirmando sua conta...",

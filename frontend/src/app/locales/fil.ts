@@ -54773,6 +54773,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "Hindi maabot ang identity provider.",
     "auth.oidc_errors.provider_invalid": "Hindi wasto ang configuration ng identity provider.",
     "auth.oidc_errors.missing_claims": "Walang user ID o email na ibinalik ang identity provider.",
+    "auth.oidc_errors.email_not_verified": "Iniulat ng iyong sign-in provider na hindi pa beripikado ang email address na ito, kaya hindi ito maiuugnay sa iyong kasalukuyang account. I-verify ang address sa provider at mag-sign in muli.",
     "auth.oidc_back_to_login": "Bumalik sa login",
     "auth.oidc_completing": "Tinatapos ang SSO login...",
     "auth.verify_working": "Kinukumpirma ang iyong account...",

@@ -28245,6 +28245,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Le fournisseur d'identité est injoignable.",
   "auth.oidc_errors.provider_invalid": "La configuration du fournisseur d'identité est invalide.",
   "auth.oidc_errors.missing_claims": "Le fournisseur d'identité n'a renvoyé ni identifiant utilisateur ni e-mail.",
+  "auth.oidc_errors.email_not_verified": "Votre fournisseur de connexion indique que cette adresse e-mail n’est pas vérifiée : elle ne peut donc pas être liée à votre compte existant. Vérifiez l’adresse auprès du fournisseur et reconnectez-vous.",
   "auth.oidc_back_to_login": "Retour à la connexion",
   "auth.oidc_completing": "Finalisation de la connexion SSO...",
   "auth.verify_working": "Confirmation de votre compte...",

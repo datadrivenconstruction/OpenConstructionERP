@@ -54569,6 +54569,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "Penyedia identitas tidak dapat dihubungi.",
     "auth.oidc_errors.provider_invalid": "Konfigurasi penyedia identitas tidak valid.",
     "auth.oidc_errors.missing_claims": "Penyedia identitas tidak mengembalikan ID pengguna atau email.",
+    "auth.oidc_errors.email_not_verified": "Penyedia masuk Anda melaporkan alamat email ini belum terverifikasi, sehingga tidak dapat ditautkan ke akun Anda yang sudah ada. Verifikasi alamat di penyedia lalu masuk kembali.",
     "auth.oidc_back_to_login": "Kembali ke login",
     "auth.oidc_completing": "Menyelesaikan login SSO...",
     "auth.verify_working": "Mengonfirmasi akun Anda...",

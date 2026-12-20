@@ -198,6 +198,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deactivating or reactivating a user is now written to the audit log, like a role change. Sending an explicit null for role, active state, name or language in the admin user update returns a clear 422 instead of a server error.
 - Enabling or disabling a module on the Modules page is written to the audit log with who did it and from where.
 - Installing, upgrading and removing a module made with the module builder is written to the audit log, including whether its records were dropped.
+- SSO sign-in no longer links an existing account by e-mail when the identity provider marks that address as unverified (`email_verified=false`). Before, anyone able to register the address at the provider could take over the local account, administrators included.
 
 ### Removed
 

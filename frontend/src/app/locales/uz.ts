@@ -28301,6 +28301,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "Identifikatsiya provayderi bilan bogʼlanib boʼlmadi.",
     "auth.oidc_errors.provider_invalid": "Identifikatsiya provayderi sozlamalari notoʼgʼri.",
     "auth.oidc_errors.missing_claims": "Identifikatsiya provayderi foydalanuvchi ID yoki emailini qaytarmadi.",
+    "auth.oidc_errors.email_not_verified": "Kirish provayderingiz bu elektron pochta manzilini tasdiqlanmagan deb bildirmoqda, shuning uchun uni mavjud hisobingizga bog‘lab bo‘lmaydi. Manzilni provayderda tasdiqlang va qayta kiring.",
     "auth.oidc_back_to_login": "Kirish sahifasiga qaytish",
     "auth.oidc_completing": "SSO orqali kirish yakunlanmoqda...",
     "auth.verify_working": "Hisobingiz tasdiqlanmoqda...",

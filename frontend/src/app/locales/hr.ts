@@ -28101,6 +28101,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Pružatelj identiteta nije dostupan.",
   "auth.oidc_errors.provider_invalid": "Konfiguracija pružatelja identiteta nije ispravna.",
   "auth.oidc_errors.missing_claims": "Pružatelj identiteta nije vratio ID korisnika ni e-adresu.",
+  "auth.oidc_errors.email_not_verified": "Vaš pružatelj prijave javlja da ova adresa e-pošte nije potvrđena, pa se ne može povezati s vašim postojećim računom. Potvrdite adresu kod pružatelja i ponovno se prijavite.",
   "auth.oidc_back_to_login": "Natrag na prijavu",
   "auth.oidc_completing": "Dovršavanje SSO prijave...",
   "auth.verify_working": "Potvrđujemo vaš račun...",

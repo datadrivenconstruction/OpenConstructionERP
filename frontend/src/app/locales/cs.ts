@@ -28331,6 +28331,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Poskytovatel identity není dostupný.",
   "auth.oidc_errors.provider_invalid": "Konfigurace poskytovatele identity je neplatná.",
   "auth.oidc_errors.missing_claims": "Poskytovatel identity nevrátil ID uživatele ani e-mail.",
+  "auth.oidc_errors.email_not_verified": "Váš poskytovatel přihlášení hlásí tuto e-mailovou adresu jako neověřenou, proto ji nelze propojit s vaším stávajícím účtem. Ověřte adresu u poskytovatele a přihlaste se znovu.",
   "auth.oidc_back_to_login": "Zpět na přihlášení",
   "auth.oidc_completing": "Dokončování přihlášení přes SSO...",
   "auth.verify_working": "Potvrzování vašeho účtu...",

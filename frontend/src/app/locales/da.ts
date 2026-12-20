@@ -27995,6 +27995,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "Identitetsudbyderen kunne ikke nås.",
   "auth.oidc_errors.provider_invalid": "Konfigurationen af identitetsudbyderen er ugyldig.",
   "auth.oidc_errors.missing_claims": "Identitetsudbyderen returnerede ikke et bruger-ID eller en e-mail.",
+  "auth.oidc_errors.email_not_verified": "Din login-udbyder angiver, at denne e-mailadresse ikke er bekræftet, så den kan ikke knyttes til din eksisterende konto. Bekræft adressen hos udbyderen, og log ind igen.",
   "auth.oidc_back_to_login": "Tilbage til login",
   "auth.oidc_completing": "Fuldfører SSO-login...",
   "auth.verify_working": "Din konto bekræftes...",

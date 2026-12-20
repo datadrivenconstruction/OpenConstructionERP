@@ -27151,6 +27151,7 @@ const resource = {
     "auth.oidc_errors.provider_unreachable": "לא ניתן להגיע לספק הזהות.",
     "auth.oidc_errors.provider_invalid": "הגדרות ספק הזהות אינן תקינות.",
     "auth.oidc_errors.missing_claims": "ספק הזהות לא החזיר מזהה משתמש או אימייל.",
+    "auth.oidc_errors.email_not_verified": "ספק ההתחברות מדווח שכתובת הדוא״ל הזו לא אומתה, ולכן לא ניתן לקשר אותה לחשבון הקיים שלך. אמת את הכתובת אצל הספק והתחבר שוב.",
     "auth.oidc_back_to_login": "חזרה להתחברות",
     "auth.oidc_completing": "משלימים את התחברות ה-SSO...",
     "auth.verify_working": "מאמתים את החשבון שלך...",

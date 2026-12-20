@@ -27962,6 +27962,7 @@ const resource = {
   "auth.oidc_errors.provider_unreachable": "De identity provider is niet bereikbaar.",
   "auth.oidc_errors.provider_invalid": "De configuratie van de identity provider is ongeldig.",
   "auth.oidc_errors.missing_claims": "De identity provider heeft geen gebruikers-ID of e-mailadres teruggestuurd.",
+  "auth.oidc_errors.email_not_verified": "Uw aanmeldprovider meldt dit e-mailadres als niet geverifieerd, dus het kan niet aan uw bestaande account worden gekoppeld. Verifieer het adres bij de provider en meld u opnieuw aan.",
   "auth.oidc_back_to_login": "Terug naar inloggen",
   "auth.oidc_completing": "SSO-inlog wordt afgerond...",
   "auth.verify_working": "Uw account wordt bevestigd...",
