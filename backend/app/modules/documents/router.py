@@ -195,6 +195,7 @@ async def _require_folder_access(session: Any, doc: Any, user_id: Any, *, write:
         restricted_scopes_for_project,
     )
 
+    not_found = translate("errors.document_not_found", locale=get_locale())
     kind, path = kind_and_path_for_document(doc.category)
     role = await folder_access_for(
         session,
@@ -206,10 +207,10 @@ async def _require_folder_access(session: Any, doc: Any, user_id: Any, *, write:
     if role is None:
         restricted = await restricted_scopes_for_project(session, doc.project_id)
         if (kind, path) in restricted or (path is not None and (kind, None) in restricted):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=not_found)
         role = "editor"
     if write and role != "owner" and not can_write(role):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=not_found)
 
 
 def _doc_to_response(doc: object) -> DocumentResponse:

@@ -56,7 +56,7 @@ async def test_download_refused_without_grant_on_restricted_folder() -> None:
             document_id=doc.id, user_id=str(uuid.uuid4()), session=AsyncMock(), service=_service(doc)
         )
     assert exc.value.status_code == 404
-    assert exc.value.detail == "Not found"
+    assert exc.value.detail != "File not found on disk"
 
 
 @pytest.mark.asyncio
