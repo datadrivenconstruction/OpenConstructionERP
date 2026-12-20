@@ -169,6 +169,34 @@ def test_a_reverse_charged_line_sits_beside_a_taxed_one():
     assert [v for v in check(ei) if v.severity == FATAL] == []
 
 
+def test_a_line_category_alone_splits_the_breakdown_and_implies_zero_rate():
+    """A subcontract line marked AE with no rate typed, beside untagged own works.
+
+    The header VAT belongs to the own works only, so the derived rate is 19%,
+    the AE line is at 0% by its category, and each category gets its own group.
+    """
+    lines = [
+        {"description": "Own works", "unit": "m2", "quantity": Decimal("1"), "amount": Decimal("1000.00")},
+        {
+            "description": "Subcontract, reverse charge",
+            "unit": "LS",
+            "quantity": Decimal("1"),
+            "amount": Decimal("500.00"),
+            "vat_category": "AE",
+        },
+    ]
+    inv = _invoice(amount_subtotal=Decimal("1500.00"), tax_amount=Decimal("190.00"))
+    inv["metadata"]["einvoice"]["vat_exemption_reason"] = "Reverse charge"
+    ei = build_einvoice(invoice=inv, line_items=lines, profile="xrechnung")
+    assert [(ln.vat_category, ln.vat_rate) for ln in ei.lines] == [("S", Decimal("19.00")), ("AE", Decimal("0"))]
+    assert {(g.category, g.basis, g.tax_amount) for g in ei.tax_subtotals} == {
+        ("S", Decimal("1000.00"), Decimal("190.00")),
+        ("AE", Decimal("500.00"), Decimal("0.00")),
+    }
+    assert ei.tax_total == Decimal("190.00")
+    assert [v for v in check(ei) if v.severity == FATAL] == []
+
+
 # ── the fallback keeps old invoices identical ─────────────────────────────────
 
 
