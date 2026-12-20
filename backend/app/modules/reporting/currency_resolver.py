@@ -10,9 +10,10 @@ Resolution order
 ----------------
 1. ``override_currency`` - caller / template-level override.
 2. ``project_id`` → ``Project.currency`` - per-project default.
-3. ``tenant_currency`` - reserved for future per-tenant setting; always
-   ``None`` today (the tenant model has no ``default_currency`` yet).
-4. Hard fallback: ``"EUR"``.
+3. ``tenant_currency`` - explicit tenant code, else the currency of the
+   tenant's primary market (``app.core.tenant_currency``) when the caller
+   passes the token ``payload`` and ``user_id``.
+4. Final fallback: ``"EUR"`` (only when nothing above resolved).
 
 Blocking 422
 ------------
@@ -40,7 +41,7 @@ Usage
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException, status
 
@@ -62,6 +63,8 @@ async def resolve_template_currency(
     project_id: _uuid_mod.UUID | None = None,
     override_currency: str | None = None,
     tenant_currency: str | None = None,
+    payload: dict[str, Any] | None = None,
+    user_id: str | _uuid_mod.UUID | None = None,
     require_resolved: bool = False,
 ) -> str:
     """Resolve the effective ISO 4217 currency for a document / report render.
@@ -70,16 +73,19 @@ async def resolve_template_currency(
         1. ``override_currency`` - e.g. from ``PropertyDevCustomTemplate.override_currency``
            or ``GenerateReportRequest.override_currency``.
         2. Project's ``currency`` field (looked up via ``project_id``).
-        3. ``tenant_currency`` - reserved placeholder; always ``None`` today.
-        4. Hard fallback ``"EUR"`` (unless ``require_resolved=True``).
+        3. ``tenant_currency``, else the tenant's primary-market currency
+           (needs ``payload`` and ``user_id``).
+        4. Final fallback ``"EUR"`` (unless ``require_resolved=True``).
 
     Args:
         session: Active async SQLAlchemy session.
         project_id: UUID of the owning project.  May be ``None`` for
             portfolio-wide reports.
         override_currency: Caller-supplied ISO 4217 code (3 chars).
-        tenant_currency: Reserved for future per-tenant default; pass
-            ``None`` for now.
+        tenant_currency: Explicit tenant-level ISO 4217 code.
+        payload: Token payload; with ``user_id`` it selects the tenant's
+            saved market profile.
+        user_id: Calling user.
         require_resolved: When ``True`` and no currency can be resolved
             (project missing, no override), raise ``HTTP 422`` rather
             than returning the hard fallback.
@@ -113,9 +119,15 @@ async def resolve_template_currency(
                 project_id,
             )
 
-    # 3. Tenant currency (reserved - always None today).
+    # 3. Tenant currency: explicit code, else the primary market's currency.
     if tenant_currency:
         code = tenant_currency.strip().upper()
+        if code:
+            return code
+    if payload is not None and user_id is not None:
+        from app.core.tenant_currency import tenant_currency as market_currency
+
+        code = await market_currency(session, payload, user_id)
         if code:
             return code
 
