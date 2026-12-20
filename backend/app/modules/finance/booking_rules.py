@@ -104,9 +104,41 @@ BOOKING_RULES = tuple(_make("booking", k, v) for k, v in SHARED_RULES.items())
 DATEV_RULES = tuple(_make("datev", k, v) for k, v in {**SHARED_RULES, **DATEV_ONLY}.items())
 
 
+BOOKING_RULE_SET = "booking_export"
+#: The DATEV set is registered by the DACH pack, which also brings the DATEV writer.
+DATEV_RULE_SET = "datev_export"
+
+
 def register_booking_rules() -> None:
     for rule in BOOKING_RULES:
-        rule_registry.register(rule(), rule_sets=["booking_export"])
+        rule_registry.register(rule(), rule_sets=[BOOKING_RULE_SET])
+
+
+async def run_booking_rules(payload: dict[str, Any], prefix: str) -> list[dict[str, Any]]:
+    """Run the export rule set of a writer through the engine; failed results as plan findings.
+
+    ``payload`` carries ``invoices``, ``mapping``, ``period_from``, ``period_to``, ``reexport``,
+    ``connector_type`` and ``settings``. A set that is not registered (pack not installed) yields
+    nothing, so the plan's own findings stay the gate.
+    """
+    from app.core.i18n import get_locale  # noqa: PLC0415
+    from app.core.validation.engine import validation_engine  # noqa: PLC0415
+
+    register_booking_rules()
+    rule_set = DATEV_RULE_SET if prefix == "datev" else BOOKING_RULE_SET
+    report = await validation_engine.validate(
+        data=payload, rule_sets=[rule_set], target_type="booking_export", metadata={"locale": get_locale()}
+    )
+    return [
+        {
+            "rule_id": r.rule_id,
+            "severity": r.severity.value,
+            "invoice": r.element_ref or "",
+            "details": dict(r.details or {}),
+        }
+        for r in report.results
+        if not r.passed and not r.is_engine_error
+    ]
 
 
 register_booking_rules()
