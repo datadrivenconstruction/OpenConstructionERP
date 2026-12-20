@@ -534,7 +534,18 @@
       "type_subcontractor": "Субподрядчик",
       "type_kickoff": "Стартовое",
       "type_closeout": "Сдача объекта",
-      "type_commercial": "Коммерческое"
+      "type_commercial": "Коммерческое",
+      "meeting_status": "Статус:",
+      "col_name": "Имя",
+      "col_company": "Компания",
+      "attendee_present": "Присутствует",
+      "attendee_absent": "Отсутствует",
+      "attendee_excused": "Уважительная причина",
+      "meeting_status_draft": "Черновик",
+      "meeting_status_scheduled": "Запланировано",
+      "meeting_status_in_progress": "Идёт",
+      "meeting_status_completed": "Завершено",
+      "meeting_status_cancelled": "Отменено"
     }
   },
   "inspections": {
@@ -1163,7 +1174,9 @@
         "item_notes": "Примечания",
         "sig_issued": "Выдано",
         "sig_received": "Получено",
-        "register_filename": "reestr-peredatochnyh-vedomostej"
+        "register_filename": "reestr-peredatochnyh-vedomostej",
+        "item_document": "Документ",
+        "item_revision": "Изм."
       },
       "labels": {
         "status": {
@@ -1609,7 +1622,10 @@
         "footer": "Этот PDF содержит встроенный электронный счёт по EN 16931 (Factur-X / ZUGFeRD). Действующим документом является встроенный XML.",
         "date_format": "%d.%m.%Y",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "КРЕДИТ-НОТА",
+        "vat_group": "НДС {category} {rate}% с {basis}",
+        "vat_exemption": "Основание освобождения от НДС: {value}"
       }
     },
     "furniture": {
@@ -3161,8 +3177,19 @@
     "urgent_no_due": "У срочного замечания '{title}' нет срока"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Этот лид уже преобразован.",
+    "portal_document_no_access": "У вас нет доступа к этому документу.",
+    "portal_document_file_missing": "Этого файла больше нет.",
+    "portal_document_file_gone": "Этот файл больше не хранится на сервере.",
+    "crm_stage_not_found": "Этап воронки не найден",
+    "crm_deal_created_closed": "Сделка создаётся открытой. Закройте её через Выиграна или Проиграна.",
+    "crm_closing_stage": "Открытая сделка не может стоять на этапе выигрыша или проигрыша. Используйте Выиграна или Проиграна.",
+    "portal_user_suspended": "Этот пользователь портала заблокирован. Сначала активируйте его снова.",
+    "portal_document_not_found": "Документ не найден",
+    "portal_handover_item_not_found": "Элемент передачи не найден",
     "po_number_locked": "Заказ {number} в статусе {status}; его номер можно менять только пока он черновик.",
     "po_number_taken": "Номер заказа '{number}' уже существует в этом проекте.",
+    "po_invoice_already_created": "Счёт {number} уже создан по заказу на закупку {po_number}. Откройте его в разделе «Финансы», а не создавайте повторно.",
     "position_not_found": "Позиция не найдена",
     "trade_template_unknown": "Неизвестный шаблон вида работ",
     "layout_not_found": "Макет не найден",
@@ -3181,7 +3208,25 @@
     "diary_already_exists": "Дневник работ по проекту {project_id} за {diary_date} уже существует.",
     "punch_reopen_reason_required": "Укажите, почему этот пункт открывается повторно.",
     "bid_status_fixed_after_award": "Пакет тендера имеет статус {status}, поэтому статус выигравшего предложения больше нельзя изменить.",
-    "bid_has_no_price": "В этом предложении нет цены, поэтому его нельзя выбрать победителем."
+    "bid_has_no_price": "В этом предложении нет цены, поэтому его нельзя выбрать победителем.",
+    "change_order_link_other_project": "Связанный заказ на закупку или RFI относится к другому проекту.",
+    "locale_unsupported": "Язык '{locale_code}' недоступен. Выберите один из языков, предложенных в настройках.",
+    "timezone_unknown": "Часовой пояс '{zone}' неизвестен. Укажите имя IANA, например Europe/Berlin.",
+    "duplicate_record": "Такая запись уже существует. Измените значение, которое должно быть уникальным, или отредактируйте существующую запись.",
+    "validation_rules_not_loaded": "Правила проверки '{rule_set}' не загружены в этой установке.",
+    "propdev_payment_on_cancelled_schedule": "График платежей отменён, поэтому по его взносам нельзя зарегистрировать оплату.",
+    "timesheet_changed_concurrently": "Этот табель только что изменил другой пользователь. Обновите его, чтобы увидеть текущий статус.",
+    "document_revision_archived": "Документ находится в архиве. К архивным документам нельзя добавить новую ревизию.",
+    "attachment_too_large": "Вложение слишком большое (не более {max_mb} МБ).",
+    "transmittal_item_outside_project": "Позиция трансмиттала ссылается на документ или ревизию не из этого проекта.",
+    "permit_window_ended": "Срок действия этого наряда-допуска истёк. Оформите новый наряд-допуск на работы.",
+    "permit_self_approval": "Наряд-допуск не может утвердить тот, кто его запросил.",
+    "permit_jsa_other_project": "Связанный анализ безопасности работ относится к другому проекту.",
+    "gaeb_file_type_unsupported": "Неподдерживаемый тип файла. Загрузите файл GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Загруженный файл пуст.",
+    "ai_agents_project_halted": "Все агенты остановлены в этом проекте. Запуск невозможен.",
+    "ai_agents_run_already_applied": "Эти предложения уже применены к этой смете. Повторное применение продублирует каждую позицию.",
+    "photo_too_large": "Фото слишком большое (макс. {max_mb} МБ). Уменьшите изображение или загрузите его в меньшем разрешении."
   },
   "product_specs": {
     "errors": {

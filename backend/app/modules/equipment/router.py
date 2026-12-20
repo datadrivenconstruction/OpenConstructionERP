@@ -64,7 +64,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -711,12 +711,13 @@ async def return_rental(
     rental_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
-    end_date: str | None = Query(default=None),
+    # A date, not free text: "20.12.2026" used to be stored as the end and bill the hire as zero.
+    end_date: date | None = Query(default=None),
     _perm: None = Depends(RequirePermission("equipment.assign")),
     service: EquipmentService = Depends(_get_service),
 ) -> EquipmentRentalResponse:
     await _reachable_rental(rental_id, user_id, session, service)
-    rental = await service.return_rental(rental_id, end_date=end_date)
+    rental = await service.return_rental(rental_id, end_date=end_date.isoformat() if end_date else None)
     return EquipmentRentalResponse.model_validate(rental)
 
 

@@ -39,6 +39,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from app.core.audit import audit_log
+from app.core.permission_overrides import record_permission_overrides
 from app.core.permissions import (
     PRESETS,
     ROLE_HIERARCHY,
@@ -78,6 +79,10 @@ class PermissionUpdateResponse(BaseModel):
     permission: str
     previous_min_role: Role
     new_min_role: Role
+    warning: str | None = Field(
+        default=None,
+        description="``not_persisted`` when the change applies now but could not be stored for the next restart.",
+    )
 
 
 class PresetApplyResponse(BaseModel):
@@ -87,6 +92,7 @@ class PresetApplyResponse(BaseModel):
     permissions_changed: int
     total_permissions: int
     changes: list[dict[str, str]]
+    warning: str | None = None
 
 
 # ── Matrix snapshot (read-only - unchanged contract) ─────────────────────
@@ -151,6 +157,19 @@ async def permissions_matrix(
 
 
 # ── Write surface (admin-only, audit-logged) ─────────────────────────────
+
+
+NOT_PERSISTED = "not_persisted"
+
+
+def _persist_overrides(changes: dict[str, Role]) -> str | None:
+    """Store matrix edits so they survive a restart; return a warning code when that failed."""
+    try:
+        record_permission_overrides(changes)
+    except OSError:
+        logger.exception("Permission matrix change applied but not persisted: %s", sorted(changes))
+        return NOT_PERSISTED
+    return None
 
 
 def _is_admin_lockout(permission: str, new_min_role: Role) -> bool:
@@ -230,6 +249,7 @@ async def update_permission_min_role(
         )
 
     previous = permission_registry.set_min_role(permission_key, new_min_role)
+    warning = _persist_overrides({permission_key: new_min_role})
 
     # Audit log - entity_type=permission, entity_id=key, details carry
     # the before/after for replay.
@@ -259,6 +279,7 @@ async def update_permission_min_role(
         permission=permission_key,
         previous_min_role=previous,
         new_min_role=new_min_role,
+        warning=warning,
     )
 
 
@@ -312,6 +333,8 @@ async def apply_permission_preset(
                 }
             )
 
+    warning = _persist_overrides({c["permission"]: Role(c["new_min_role"]) for c in changes})
+
     await audit_log(
         session,
         action="preset_applied",
@@ -340,4 +363,5 @@ async def apply_permission_preset(
         permissions_changed=len(changes),
         total_permissions=len(snapshot),
         changes=changes,
+        warning=warning,
     )

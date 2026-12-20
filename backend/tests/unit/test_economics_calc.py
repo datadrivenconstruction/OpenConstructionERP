@@ -84,6 +84,19 @@ def test_key_figures_are_none_where_they_cannot_be_computed_never_zero() -> None
     assert figures["total_revenue"] == D("30")
 
 
+def test_a_minus_100_percent_escalation_keeps_the_first_year_and_zeroes_the_rest() -> None:
+    years = calc.yearly(_line("revenue", "per_year", "1000", 1, 3, "-100"))
+    assert years == {1: D("1000"), 2: D("0"), 3: D("0")}
+
+
+def test_a_discount_rate_of_minus_100_percent_has_no_npv_instead_of_failing() -> None:
+    lines = [_line("investment", "total", "1000", 0, 0), _line("revenue", "per_year", "600", 1, 2)]
+    figures = calc.key_figures(lines, 2, D("-100"))
+    assert figures["npv"] is None
+    assert figures["benefit_cost_ratio"] is None
+    assert figures["irr_pct"] is not None
+
+
 def test_key_figures_of_a_small_case() -> None:
     lines = [
         _line("investment", "total", "1000", 0, 0),

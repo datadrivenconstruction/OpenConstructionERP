@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.active_markets import pack_active
 from app.modules.finance.booking_export import WRITERS, BatchPlan, InvoiceIn, Mapping, plan_batch, q
 from app.modules.finance.booking_models import BookingExportBatch, BookingExportItem
+from app.modules.finance.booking_rules import run_booking_rules
 from app.modules.finance.connector_models import AccountingConnectorConfig, SyncLog
 from app.modules.finance.invoice_capture_models import CapturedInvoice
 from app.modules.projects.models import Project
@@ -97,9 +98,11 @@ class BookingService:
         config = await self._config(config_id, markets)
         writer = WRITERS[config.connector_type]
         settings = dict(config.settings_ or {})
+        invoices = await self._invoices(project_ids)
+        mapping = Mapping.from_settings(settings)
         plan = plan_batch(
-            await self._invoices(project_ids),
-            Mapping.from_settings(settings),
+            invoices,
+            mapping,
             period_from,
             period_to,
             reexport=reexport,
@@ -108,6 +111,21 @@ class BookingService:
             text_limit=writer.text_limit,
         )
         plan.findings = writer.check_settings(settings, period_from, period_to) + plan.findings
+        # The export rule set runs through the engine as well, so a rule a pack adds to it gates too.
+        rule_findings = await run_booking_rules(
+            {
+                "invoices": invoices,
+                "mapping": mapping,
+                "period_from": period_from,
+                "period_to": period_to,
+                "reexport": reexport,
+                "connector_type": config.connector_type,
+                "settings": settings,
+            },
+            writer.rule_prefix,
+        )
+        known = {(f["rule_id"], f.get("invoice") or "") for f in plan.findings}
+        plan.findings += [f for f in rule_findings if (f["rule_id"], f["invoice"]) not in known]
         return config, settings, plan
 
     async def create(

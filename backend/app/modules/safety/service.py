@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
 from app.core.json_merge import merge_metadata
-from app.modules.safety._dateutil import canonicalize_incident_date, parse_incident_date
+from app.modules.safety._dateutil import canonicalize_incident_date, incident_today, parse_incident_date
 from app.modules.safety.models import SafetyIncident, SafetyObservation
 from app.modules.safety.repository import IncidentRepository, ObservationRepository
 from app.modules.safety.safety_indicators import (
@@ -45,6 +45,8 @@ logger = logging.getLogger(__name__)
 # Recordable treatment heuristic, shared by the stats and trend paths so the
 # TRIR numerator is computed identically everywhere.
 _RECORDABLE_TREATMENTS = frozenset({"medical", "hospital", "fatality"})
+# Nobody was hurt in these, so they never enter a TRIR or LTIFR numerator.
+_NON_INJURY_TYPES = frozenset({"near_miss", "property_damage", "environmental"})
 
 
 def _incident_man_hours(inc: object) -> float:
@@ -71,9 +73,31 @@ def _incident_man_hours(inc: object) -> float:
 
 def _is_recordable(inc: object) -> bool:
     """OSHA-300 recordability: explicit flag, else treatment-type heuristic."""
+    if getattr(inc, "incident_type", None) in _NON_INJURY_TYPES:
+        return False
     return bool(getattr(inc, "osha_recordable", False)) or (
         getattr(inc, "treatment_type", None) in _RECORDABLE_TREATMENTS
     )
+
+
+def _is_lost_time(inc: object) -> bool:
+    """Lost-time injury: at least one day lost, or a fatality (ILO / AS 1885.1)."""
+    if getattr(inc, "incident_type", None) in _NON_INJURY_TYPES:
+        return False
+    days_lost = getattr(inc, "days_lost", 0) or 0
+    return days_lost > 0 or getattr(inc, "treatment_type", None) == "fatality"
+
+
+def _period_ordinal(key: str, period: str) -> int | None:
+    """Ordinal of a ``YYYY-MM`` or ``YYYY-Www`` bucket key on a gap-free axis."""
+    try:
+        if period == "weekly":
+            year, week = key.split("-W")
+            return date.fromisocalendar(int(year), int(week), 1).toordinal() // 7
+        year, month = key.split("-")
+        return int(year) * 12 + int(month) - 1
+    except ValueError:
+        return None
 
 
 def _rate_status(current: float | None, baseline: float) -> str:
@@ -180,7 +204,7 @@ def _incident_to_input(inc: object) -> IncidentInput:
     )
     return IncidentInput(
         recordable=_is_recordable(inc),
-        lost_time=bool(days_lost and days_lost > 0),
+        lost_time=_is_lost_time(inc),
         days_lost=days_lost,
         man_hours=_incident_man_hours_decimal(inc),
         incident_type=getattr(inc, "incident_type", "") or "",
@@ -628,7 +652,6 @@ class SafetyService:
         LTIFR, TRIR, and breakdowns by type/status/risk tier.
         """
         from collections import defaultdict
-        from datetime import UTC, datetime
 
         from sqlalchemy import select
 
@@ -672,7 +695,7 @@ class SafetyService:
             # the KPI matches the OSHA log the schema is built for.
             if _is_recordable(inc):
                 recordable_incidents += 1
-            if inc.days_lost and inc.days_lost > 0:
+            if _is_lost_time(inc):
                 lost_time_incidents += 1
 
             # Accumulate exposure hours for the frequency-rate denominator.
@@ -713,7 +736,7 @@ class SafetyService:
         if total_incidents == 0:
             days_without_incident_status = "none"
         elif latest_incident_dt is not None:
-            now_date = datetime.now(UTC).date()
+            now_date = incident_today()
             # Inclusive of "today": an incident dated today → 0 days since.
             days_without_incident = max(0, (now_date - latest_incident_dt).days)
             days_without_incident_status = "ok"
@@ -907,7 +930,7 @@ class SafetyService:
             b["man_hours"] += _incident_man_hours(inc)
             if _is_recordable(inc):
                 b["recordable"] += 1
-            if inc.days_lost and inc.days_lost > 0:
+            if _is_lost_time(inc):
                 b["lost_time"] += 1
 
         for obs in observations:
@@ -937,16 +960,24 @@ class SafetyService:
                 )
             )
 
-        # Rolling averages over the trailing window, ignoring "unknown"-keyed
-        # buckets (malformed dates) and gaps with no usable rate so a missing
-        # denominator never drags the mean toward zero.
+        # Rolling rates over the trailing calendar window ending at the latest
+        # dated period: total incidents over total hours, never a mean of
+        # per-period rates (that weights a quiet month like a busy one).
         window = self._ROLLING_WEEKS if period == "weekly" else self._ROLLING_MONTHS
         dated = [e for e in entries if e.period != "unknown"]
-        recent = dated[-window:]
-        ltifr_vals = [e.ltifr for e in recent if e.ltifr is not None]
-        trir_vals = [e.trir for e in recent if e.trir is not None]
-        rolling_ltifr = round(sum(ltifr_vals) / len(ltifr_vals), 2) if ltifr_vals else None
-        rolling_trir = round(sum(trir_vals) / len(trir_vals), 2) if trir_vals else None
+        rolling_ltifr: float | None = None
+        rolling_trir: float | None = None
+        last_ord = _period_ordinal(dated[-1].period, period) if dated else None
+        if last_ord is not None:
+            recent = [
+                buckets[e.period]
+                for e in dated
+                if (o := _period_ordinal(e.period, period)) is not None and o > last_ord - window
+            ]
+            hours = sum(b["man_hours"] for b in recent)
+            if hours > 0:
+                rolling_ltifr = round(sum(b["lost_time"] for b in recent) * 1_000_000 / hours, 2)
+                rolling_trir = round(sum(b["recordable"] for b in recent) * 200_000 / hours, 2)
 
         current_ltifr = dated[-1].ltifr if dated else None
         current_trir = dated[-1].trir if dated else None

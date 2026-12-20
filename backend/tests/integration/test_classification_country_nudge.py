@@ -120,6 +120,25 @@ class TestClassificationCountryMismatchRule:
         assert r.details["suggested_masterformat"] == "03"  # KG 3xx → MF 03
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("din276", "division"),
+        [("331", "03"), ("334", "08"), ("334.10", "08"), ("352", "06"), ("461", "14")],
+    )
+    async def test_us_din_subgroup_resolves_through_its_group(self, din276: str, division: str) -> None:
+        """A DIN 276 sub-group (331, 334.10) must crosswalk like its parent group, not to nothing."""
+        rule = ClassificationCountryMismatchRule()
+        results = await rule.validate(_ctx([_pos(din276=din276)], country_code="US"))
+        assert results[0].details["suggested_masterformat"] == division
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("din276", "element"), [("200", "0"), ("210", "0"), ("320", "1"), ("331", "2")])
+    async def test_uk_din_foundation_and_site_groups(self, din276: str, element: str) -> None:
+        """KG 2xx is facilitating works (NRM 0) and KG 32x substructure (NRM 1), not superstructure."""
+        rule = ClassificationCountryMismatchRule()
+        results = await rule.validate(_ctx([_pos(din276=din276)], country_code="GB"))
+        assert results[0].details["suggested_nrm"] == element
+
+    @pytest.mark.asyncio
     async def test_uk_din_only_nudge(self) -> None:
         """UK project with DIN 276 only: INFO nudge suggesting NRM."""
         rule = ClassificationCountryMismatchRule()

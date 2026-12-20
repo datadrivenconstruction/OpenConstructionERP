@@ -359,8 +359,8 @@
       {"date": "2026-05-27", "name": {"en": "Eid al-Adha Day 1", "ar": "عيد الأضحى"}, "type": "public_holiday"},
       {"date": "2026-05-28", "name": {"en": "Eid al-Adha Day 2", "ar": "عيد الأضحى"}, "type": "public_holiday"},
       {"date": "2026-05-29", "name": {"en": "Eid al-Adha Day 3", "ar": "عيد الأضحى"}, "type": "public_holiday"},
-      {"date": "2026-06-17", "name": {"en": "Islamic New Year", "ar": "رأس السنة الهجرية"}, "type": "public_holiday"},
-      {"date": "2026-08-26", "name": {"en": "Prophet's Birthday", "ar": "المولد النبوي"}, "type": "public_holiday"},
+      {"date": "2026-06-15", "name": {"en": "Islamic New Year", "ar": "رأس السنة الهجرية"}, "type": "public_holiday"},
+      {"date": "2026-08-28", "name": {"en": "Prophet's Birthday", "ar": "المولد النبوي"}, "type": "public_holiday"},
       {"date": "2026-12-02", "name": {"en": "National Day", "ar": "اليوم الوطني"}, "type": "public_holiday"},
       {"date": "2026-12-03", "name": {"en": "National Day Holiday", "ar": "عطلة اليوم الوطني"}, "type": "public_holiday"}
     ]

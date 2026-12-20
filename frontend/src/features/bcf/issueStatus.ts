@@ -9,7 +9,7 @@
  */
 
 import type { Topic, Viewpoint } from './api';
-import { parseDateUTC } from '@/shared/lib/dates';
+import { isDateOnlyPast, parseDateUTC } from '@/shared/lib/dates';
 
 export type BadgeVariant = 'neutral' | 'blue' | 'success' | 'warning' | 'error';
 
@@ -42,11 +42,16 @@ export function isDone(status: string): boolean {
 
 export function isOverdue(topic: Topic, now: number = Date.now()): boolean {
   if (!topic.due_date || isDone(topic.topic_status)) return false;
-  // Pin date-only due dates to UTC midnight so the overdue check is not
-  // shifted by the browser's local timezone offset.
+  // The date picker stores a day as UTC midnight; that deadline runs to the end
+  // of the day, so it is overdue only from the next UTC day on.
+  if (DAY_DEADLINE_RE.test(topic.due_date)) {
+    return isDateOnlyPast(topic.due_date.slice(0, 10), new Date(now));
+  }
   const due = parseDateUTC(topic.due_date).getTime();
   return Number.isFinite(due) && due < now;
 }
+
+const DAY_DEADLINE_RE = /^\d{4}-\d{2}-\d{2}(T00:00(:00(\.0+)?)?(Z|[+-]00:?00)?)?$/;
 
 /** First viewpoint carrying a snapshot, else the first viewpoint, else null. */
 export function primaryViewpoint(topic: Topic): Viewpoint | null {

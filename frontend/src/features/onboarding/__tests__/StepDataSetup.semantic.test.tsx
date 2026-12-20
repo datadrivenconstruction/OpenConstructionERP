@@ -48,6 +48,7 @@ vi.mock('@/features/costs/baseCatalog', async (importOriginal) => {
 });
 
 import { StepDataSetup } from '../OnboardingWizard';
+import { useAuthStore } from '@/stores/useAuthStore';
 
 function statusOf(overrides = {}) {
   return {
@@ -107,6 +108,8 @@ async function encoderSwitch() {
 
 describe('StepDataSetup, the semantic model wiring', () => {
   beforeEach(() => {
+    // Cost bases and samples are offered to admins only.
+    useAuthStore.setState({ userRole: 'admin' } as never);
     embeddingModelStatus.mockReset();
     installEmbeddingModel.mockReset();
     installEmbeddingModel.mockResolvedValue({});

@@ -234,6 +234,50 @@ describe('PermissionsMatrixPage', () => {
     });
   });
 
+  it('warns that a change the server could not store will not survive a restart', async () => {
+    (updatePermissionMinRole as any).mockResolvedValueOnce({
+      permission: 'projects.create',
+      previous_min_role: 'editor',
+      new_min_role: 'viewer',
+      warning: 'not_persisted',
+    });
+    const { useToastStore } = await import('@/stores/useToastStore');
+    const addToast = (useToastStore as any).getState().addToast;
+    renderWithProviders();
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-matrix-table')).toBeInTheDocument(),
+    );
+    await expandAllGroups();
+    fireEvent.click(screen.getByTestId('permissions-matrix-edit-toggle'));
+    fireEvent.click(await screen.findByTestId('cell-viewer-projects.create'));
+    fireEvent.click(await screen.findByTestId('confirm-dialog-confirm'));
+
+    await waitFor(() => {
+      expect(addToast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'warning', title: 'Change not saved for restart' }),
+        expect.anything(),
+      );
+    });
+  });
+
+  it('shows no restart warning when the change was stored', async () => {
+    const { useToastStore } = await import('@/stores/useToastStore');
+    const addToast = (useToastStore as any).getState().addToast;
+    renderWithProviders();
+    await waitFor(() =>
+      expect(screen.getByTestId('permissions-matrix-table')).toBeInTheDocument(),
+    );
+    await expandAllGroups();
+    fireEvent.click(screen.getByTestId('permissions-matrix-edit-toggle'));
+    fireEvent.click(await screen.findByTestId('cell-viewer-projects.create'));
+    fireEvent.click(await screen.findByTestId('confirm-dialog-confirm'));
+    await waitFor(() => expect(updatePermissionMinRole).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }), expect.anything()),
+    );
+    expect(addToast).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'warning' }), expect.anything());
+  });
+
   it('reverts the optimistic update when the PATCH call fails', async () => {
     (updatePermissionMinRole as any).mockRejectedValueOnce(
       new Error('network down'),

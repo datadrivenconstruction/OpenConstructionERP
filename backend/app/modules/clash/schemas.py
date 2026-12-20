@@ -4,9 +4,9 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # Review-workflow states a clash can move through.
 CLASH_STATUSES = ("new", "active", "reviewed", "approved", "resolved", "ignored")
@@ -417,6 +417,18 @@ class ClashAddComment(BaseModel):
     reply_to: str | None = Field(default=None, max_length=64)
 
 
+def _iso_day_or_blank(value: str | None) -> str | None:
+    """Accept a calendar day as ``YYYY-MM-DD``; an empty string clears the deadline."""
+    if value is None:
+        return None
+    value = value.strip()
+    if not value:
+        return ""
+    if len(value) != 10:
+        raise ValueError("due_date must be a calendar day as YYYY-MM-DD")
+    return date.fromisoformat(value).isoformat()
+
+
 class ClashResultUpdate(BaseModel):
     """Triage a clash - status, severity, assignee, due date and/or a new comment."""
 
@@ -427,6 +439,8 @@ class ClashResultUpdate(BaseModel):
     assigned_to: str | None = Field(default=None)
     due_date: str | None = Field(default=None, max_length=20)
     add_comment: ClashAddComment | None = Field(default=None)
+
+    _due_day = field_validator("due_date")(_iso_day_or_blank)
 
 
 class ClashBulkResultUpdate(BaseModel):
@@ -1013,6 +1027,8 @@ class ClashGroupActionRequest(BaseModel):
     assigned_to: str | None = Field(default=None, max_length=36)
     due_date: str | None = Field(default=None, max_length=40)
     advance_status: bool = Field(default=True)
+
+    _due_day = field_validator("due_date")(_iso_day_or_blank)
 
 
 class ClashGroupActionResponse(BaseModel):

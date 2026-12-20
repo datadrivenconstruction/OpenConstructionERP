@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator, model_validator
@@ -154,6 +154,8 @@ class CostIndexPointResponse(BaseModel):
     factor: DecimalStr = Decimal("1")
     created_at: datetime
     updated_at: datetime
+    #: Non-blocking findings of the ``price_index`` rule set on the write that returned this point.
+    validation_warnings: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class CostIndexSeriesDetail(CostIndexSeriesResponse):

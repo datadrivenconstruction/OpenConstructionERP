@@ -476,6 +476,9 @@ class BCFService:
                 )
                 continue
 
+            if not _fit_parsed_topic(pt, report):
+                continue
+
             existing = await self.repo.get_topic_by_guid(project_id, pt.guid)
             if existing is None:
                 topic = BCFTopic(
@@ -883,3 +886,88 @@ class BCFExportService:
             labels=[clash_type, severity_raw],
         )
         return topic
+
+
+# Column widths of the BCF tables; an archive from another tool may exceed them.
+_GUID_MAX = 36
+_TOPIC_TEXT_LIMITS = {
+    "title": 500,
+    "topic_type": 100,
+    "topic_status": 100,
+    "priority": 100,
+    "stage": 100,
+    "assigned_to": 255,
+    "creation_author": 255,
+    "modified_author": 255,
+}
+_COMMENT_TEXT_LIMITS = {"author": 255, "modified_author": 255}
+
+
+def _fit_parsed_topic(pt: bcf_xml.ParsedTopic, report: BCFImportReport) -> bool:
+    """Make one parsed topic fit the tables, noting every change in ``report``.
+
+    Over-long text is clipped with a warning. A GUID that cannot be stored is an
+    identity, not text: the topic (or comment / viewpoint) is skipped and named.
+    Returns False when the whole topic has to be skipped.
+    """
+    where = f"topic {pt.guid[:_GUID_MAX]}"
+    if len(pt.guid) > _GUID_MAX:
+        report.issues.append(
+            BCFImportIssue(
+                severity="warning",
+                code="topic_guid_too_long",
+                message=f"Skipped topic '{(pt.title or '')[:80]}': its GUID is longer than {_GUID_MAX} characters",
+                location=where,
+            )
+        )
+        return False
+    _clip_fields(pt, _TOPIC_TEXT_LIMITS, where, report)
+    kept_comments = []
+    for pc in pt.comments:
+        if pc.guid and len(pc.guid) > _GUID_MAX:
+            report.issues.append(
+                BCFImportIssue(
+                    severity="warning",
+                    code="comment_guid_too_long",
+                    message=f"Skipped a comment whose GUID is longer than {_GUID_MAX} characters",
+                    location=where,
+                )
+            )
+            continue
+        _clip_fields(pc, _COMMENT_TEXT_LIMITS, where, report)
+        if pc.viewpoint_guid and len(pc.viewpoint_guid) > _GUID_MAX:
+            pc.viewpoint_guid = None
+        kept_comments.append(pc)
+    pt.comments = kept_comments
+    kept_views = []
+    for pv in pt.viewpoints:
+        if pv.guid and len(pv.guid) > _GUID_MAX:
+            report.issues.append(
+                BCFImportIssue(
+                    severity="warning",
+                    code="viewpoint_guid_too_long",
+                    message=f"Skipped a viewpoint whose GUID is longer than {_GUID_MAX} characters",
+                    location=where,
+                )
+            )
+            continue
+        if pv.camera_type and len(pv.camera_type) > 20:
+            pv.camera_type = ""
+        kept_views.append(pv)
+    pt.viewpoints = kept_views
+    return True
+
+
+def _clip_fields(obj: object, limits: dict[str, int], where: str, report: BCFImportReport) -> None:
+    for name, limit in limits.items():
+        value = getattr(obj, name, None)
+        if isinstance(value, str) and len(value) > limit:
+            setattr(obj, name, value[:limit])
+            report.issues.append(
+                BCFImportIssue(
+                    severity="warning",
+                    code="field_clipped",
+                    message=f"{name} was longer than {limit} characters and was shortened",
+                    location=where,
+                )
+            )

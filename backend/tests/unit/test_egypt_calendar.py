@@ -234,6 +234,8 @@ def test_every_shipped_observance_validates_and_names_a_computed_holiday() -> No
         assert row.private_sector in {"stated", "not_stated"}
         if row.country == "EG":
             named = {2025: named_2025, 2026: named_2026}[row.year]
+        elif row.country == "AE":
+            named = cal._holidays_ae_statutory(row.year)
         else:
             named = cal._eid_days(row.country, row.year)
         assert row.holiday in named
@@ -331,20 +333,21 @@ def test_an_eid_that_starts_in_december_counts_its_january_days() -> None:
     assert all(day.year == 2071 for day in sa_2071)
     assert {date(2072, 1, 1), date(2072, 1, 2)} <= sa_2072
     assert is_working_day(date(2072, 1, 1), "SA") is False
-    # The UAE placeholder starts a day later and runs to 3 January.
-    assert {date(2072, 1, 1), date(2072, 1, 2), date(2072, 1, 3)} <= resolve_holidays("AE", 2072)["dates"]
+    # The UAE also starts on Arafah and runs Eid al-Adha to 2 January.
+    assert {date(2072, 1, 1), date(2072, 1, 2)} <= resolve_holidays("AE", 2072)["dates"]
+    assert date(2072, 1, 3) not in resolve_holidays("AE", 2072)["dates"]
 
 
 # ── The rest of the Gulf is unchanged ─────────────────────────────────────────
 
 _GCC_EXPECTED: dict[tuple[str, int], tuple[str, ...]] = {
     ("AE", 2025): (
-        "01-01", "03-30", "03-31", "04-01", "06-06", "06-07", "06-08", "06-09", "06-26", "09-04",
-        "12-01", "12-02", "12-03",
+        "01-01", "03-30", "03-31", "04-01", "06-05", "06-06", "06-07", "06-08", "06-26", "09-04",
+        "12-02", "12-03",
     ),
     ("AE", 2026): (
-        "01-01", "03-20", "03-21", "03-22", "05-27", "05-28", "05-29", "05-30", "06-16", "08-25",
-        "12-01", "12-02", "12-03",
+        "01-01", "03-19", "03-20", "03-21", "03-22", "05-26", "05-27", "05-28", "05-29", "06-15", "08-28",
+        "12-02", "12-03",
     ),
     ("QA", 2025): ("02-11", "03-30", "03-31", "04-01", "06-06", "06-07", "06-08", "06-09", "12-18"),
     ("QA", 2026): ("02-10", "03-20", "03-21", "03-22", "05-27", "05-28", "05-29", "05-30", "12-18"),
@@ -382,7 +385,7 @@ def test_gulf_holidays_are_unchanged(country: str, year: int) -> None:
 
 @pytest.mark.unit
 def test_gulf_weeks_and_unsourced_spans_are_unchanged() -> None:
-    for country in ("AE", "QA", "KW", "BH", "OM"):
+    for country in ("QA", "KW", "BH", "OM"):
         assert cal._EID_SPANS[country] is cal._UNSOURCED_GULF_SPAN
         assert resolve_holidays(country, 2026)["placeholder_spans"] == ("Eid al-Fitr", "Eid al-Adha")
     assert cal._WORKING_WEEK["AE"] == frozenset({0, 1, 2, 3, 4})

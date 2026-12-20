@@ -832,9 +832,8 @@ async def _on_changeorder_approved_contract(event: Event) -> None:
     absent or unparseable. Idempotency is keyed on the CO id stored in
     ``contract.metadata.change_order_ids`` (mirrors the variation
     subscriber above). Terminated / completed contracts are skipped with a
-    log instead of raising - same amendability guard as
-    ``ContractsService.apply_change_order_to_contract``, but a background
-    subscriber must never break the foreground approval.
+    log instead of raising: a background subscriber must never break the
+    foreground approval.
 
     Money safety (audit M3):
     * Currency guard - when the event carries a ``currency`` that differs
@@ -897,8 +896,7 @@ async def _on_changeorder_approved_contract(event: Event) -> None:
             # Already applied - idempotent skip.
             return
         if contract.status in ("terminated", "completed"):
-            # Same guard as apply_change_order_to_contract: a CO must
-            # not rewrite the final agreed value of a closed contract.
+            # A CO must not rewrite the final agreed value of a closed contract.
             logger.info(
                 "Contract %s is %s - CO %s value not applied (use the final-account amendment workflow)",
                 contract.code,

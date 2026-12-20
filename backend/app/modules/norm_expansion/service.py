@@ -365,6 +365,7 @@ async def _resolve_hourly_rate(
     rate = rate_math.all_in_rate(
         template.base_wage,
         [rate_math.OnCost(label=c.label, kind=c.kind, value=c.value) for c in template.components],
+        currency=template.currency,
     )
     if rate <= 0:
         # A template's base wage is positive on create, but an on-cost

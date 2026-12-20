@@ -87,7 +87,14 @@ async def test_user_a_does_not_see_rows_of_user_bs_project(env) -> None:
     project_b = await _project_with_rows(env, b, token)
 
     assert await _search(env, a, token) == []
-    assert await _search(env, a, token, project_id=str(project_b)) == []
+    # Naming B's project is answered as not found, so its existence does not leak either.
+    r = await env["client"].get(
+        "/api/v1/global-search",
+        params={"q": token, "project_id": str(project_b)},
+        headers={"Authorization": f"Bearer {create_access_token(a, env['settings'])}"},
+    )
+    assert r.status_code == 404, r.text
+    assert token not in r.text
 
 
 @pytest.mark.asyncio

@@ -160,7 +160,7 @@ async function fromModulesToSummary() {
   await heading('How your platform will look');
   click('Skip');
   await heading('Data setup');
-  click('Skip - set up later');
+  click('Continue');
   await heading("You're all set");
 }
 
@@ -257,7 +257,7 @@ describe('the onboarding wizard, first screen to the app', () => {
     click('Skip');
     await heading('Data setup');
     expect(stepLabel()).toBe('Step 6 of 7');
-    click('Skip - set up later');
+    click('Continue');
 
     await heading("You're all set");
     expect(stepLabel()).toBe('Step 7 of 7');
@@ -415,7 +415,7 @@ describe('the ways out of the wizard', () => {
 
     click(/Quick start/);
     await heading('Data setup');
-    click('Skip - set up later');
+    click('Continue');
     await heading("You're all set");
     // The summary names the profile that is about to be saved, although none
     // was picked on the way here.
@@ -536,6 +536,9 @@ describe('the ready-made pack is offered to those who can install it', () => {
     click(/Quick start/);
     await heading('Data setup');
     expect(askedForPacks()).toBe(false);
+    // The server keeps cost bases and samples for admins: no picker, a note instead.
+    expect(screen.getByText(/^Ask your administrator to install regional data/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Skip - set up later/ })).toBeNull();
   });
 
   it('an admin sees the Ready-made Pack card and the pack installer', async () => {
@@ -549,6 +552,8 @@ describe('the ready-made pack is offered to those who can install it', () => {
     click(/Quick start/);
     await heading('Data setup');
     await waitFor(() => expect(askedForPacks()).toBe(true));
+    expect(screen.queryByText(/^Ask your administrator to install regional data/)).toBeNull();
+    expect(screen.getByRole('button', { name: /Skip - set up later/ })).toBeTruthy();
   });
 });
 
@@ -569,6 +574,7 @@ describe('the browser tab on the wizard', () => {
 // the onboarding job and follows it, and says how the job ended.
 describe('loading a cost base by hand on the data step', () => {
   it('runs the load as a job and reports how it ended', async () => {
+    useAuthStore.setState({ userRole: 'admin' });
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('aborted'));
     const cwicr = {
       id: 'job-cwicr',
@@ -626,6 +632,7 @@ describe('loading a cost base by hand on the data step', () => {
 // for the whole import. The load now runs beside it and reports its own end.
 describe('installing a country pack on the data step', () => {
   it('installs the example project while the cost base is still loading', async () => {
+    useAuthStore.setState({ userRole: 'admin' });
     const cwicr = {
       id: 'job-cwicr',
       kind: 'onboarding.load_cwicr',

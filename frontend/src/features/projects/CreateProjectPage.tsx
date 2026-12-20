@@ -2345,7 +2345,7 @@ export function CreateProjectModal({
               ? t('common.cancel')
               : (step === 1 && isEdit)
                 ? t('common.cancel')
-                : <span className="flex items-center gap-1"><ChevronLeft size={16} />{t('common.back', { defaultValue: 'Back' })}</span>}
+                : <span className="flex items-center gap-1"><ChevronLeft size={16} className="rtl:rotate-180" />{t('common.back', { defaultValue: 'Back' })}</span>}
           </Button>
           {mode === 'choose' ? null : mode === 'classic' || isLast ? (
             <div className="flex items-center gap-3 min-w-0">

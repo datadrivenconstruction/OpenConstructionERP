@@ -174,6 +174,13 @@ class LeadRepository:
     async def update_fields(self, lead_id: uuid.UUID, **fields: Any) -> None:
         await _update_fields(self.session, Lead, lead_id, **fields)
 
+    async def claim_status(self, lead_id: uuid.UUID, *, from_status: str, to_status: str) -> bool:
+        """Move the lead ``from_status`` -> ``to_status`` only if it is still there; ``False`` when it was not."""
+        result = await self.session.execute(
+            update(Lead).where(Lead.id == lead_id, Lead.status == from_status).values(status=to_status)
+        )
+        return bool(result.rowcount)
+
     async def delete(self, lead_id: uuid.UUID) -> None:
         lead = await self.get_by_id(lead_id)
         if lead is not None:

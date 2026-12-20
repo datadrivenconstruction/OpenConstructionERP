@@ -378,7 +378,7 @@ export default function GAEBExchangeModule() {
       addToast({
         type: 'error',
         title: t('gaeb.import_failed', { defaultValue: 'GAEB import failed' }),
-        message: err instanceof Error ? err.message : 'Unknown error',
+        message: err instanceof Error ? err.message : t('common.unknown_error', { defaultValue: 'Unknown error' }),
       });
     } finally {
       setIsImporting(false);
@@ -466,7 +466,16 @@ export default function GAEBExchangeModule() {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         });
         if (!r.ok) {
-          throw new Error(`Export request failed (${r.status})`);
+          // The server explains a refusal (for example a 403 or 404 on the bill) in `detail`.
+          const body = (await r.json().catch(() => null)) as { detail?: unknown } | null;
+          const detail = body?.detail;
+          const reason =
+            typeof detail === 'string'
+              ? detail
+              : detail && typeof detail === 'object' && typeof (detail as { message?: unknown }).message === 'string'
+                ? (detail as { message: string }).message
+                : '';
+          throw new Error(reason || `HTTP ${r.status}`);
         }
         const blob = await r.blob();
         const disposition = r.headers.get('content-disposition') ?? '';
@@ -506,7 +515,7 @@ export default function GAEBExchangeModule() {
       addToast({
         type: 'error',
         title: t('gaeb.export_failed', { defaultValue: 'GAEB export failed' }),
-        message: err instanceof Error ? err.message : 'Unknown error',
+        message: err instanceof Error ? err.message : t('common.unknown_error', { defaultValue: 'Unknown error' }),
       });
     } finally {
       setIsExporting(false);

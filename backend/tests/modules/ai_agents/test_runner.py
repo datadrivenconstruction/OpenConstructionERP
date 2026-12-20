@@ -238,7 +238,7 @@ async def test_boq_drafter_happy_path() -> None:
     proposals = [c.content for c in create_obs if c.content.get("kind") == "boq_position_proposal"]
     assert proposals
     assert proposals[0]["confirmed"] is False  # human-confirmed principle
-    assert proposals[0]["total"] == 12 * 280
+    assert proposals[0]["total"] == "3360.00"  # 12 * 280, exact to the cent
 
 
 # ── 6. Persistence: run + steps land in the DB ────────────────────────────

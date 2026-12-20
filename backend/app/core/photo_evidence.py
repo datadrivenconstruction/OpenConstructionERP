@@ -381,3 +381,38 @@ def prepare_stored_photo(content: bytes) -> tuple[bytes, dict[str, Any], str | N
         return content, exif, None
     exif["gps_stripped_from_file"] = True
     return stripped, exif, sha256_hex(content)
+
+
+#: Fallback when the documents module (which owns the platform photo cap) is absent.
+_DEFAULT_MAX_PHOTO_BYTES = 200 * 1024 * 1024
+
+
+def max_photo_bytes() -> int:
+    """The platform photo size cap, the one the documents upload enforces."""
+    try:
+        from app.modules.documents.service import MAX_PHOTO_SIZE
+    except Exception:  # noqa: BLE001 - documents module absent
+        return _DEFAULT_MAX_PHOTO_BYTES
+    return int(MAX_PHOTO_SIZE)
+
+
+async def read_photo_upload(file: Any) -> bytes:
+    """Read a photo upload under the platform cap, streaming so an oversize body never sits in RAM.
+
+    Raises:
+        HTTPException: 413 with a translated message when the photo is over the cap.
+    """
+    from fastapi import HTTPException, status
+
+    from app.core.i18n import t
+    from app.core.upload_streaming import stream_upload_to_temp
+
+    cap = max_photo_bytes()
+    try:
+        async with stream_upload_to_temp(file, max_bytes=cap) as staged:
+            return staged.path.read_bytes()
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=t("api_errors.photo_too_large", max_mb=cap // (1024 * 1024)),
+        ) from exc

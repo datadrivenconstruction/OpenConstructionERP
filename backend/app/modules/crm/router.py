@@ -421,10 +421,11 @@ async def get_opportunity(
 async def update_opportunity(
     opportunity_id: uuid.UUID,
     data: OpportunityUpdate,
+    user_id: CurrentUserId,
     _perm: None = Depends(RequirePermission("crm.update")),
     service: CrmService = Depends(_get_service),
 ) -> OpportunityResponse:
-    opp = await service.update_opportunity(opportunity_id, data)
+    opp = await service.update_opportunity(opportunity_id, data, user_id=str(user_id))
     return OpportunityResponse.model_validate(opp)
 
 

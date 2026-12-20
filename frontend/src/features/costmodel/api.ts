@@ -141,6 +141,20 @@ export interface Snapshot {
   created_at: string;
 }
 
+/** The EVM amounts as the server sends them: decimal strings, ``ac`` null when no actual is recorded. */
+export type EVMWire = Omit<EVMData, 'bac' | 'pv' | 'ev' | 'ac' | 'sv' | 'cv' | 'eac' | 'etc' | 'vac' | 'ac_available'> & {
+  bac: string; pv: string; ev: string; ac: string | null; sv: string; cv: string;
+  eac: string; etc: string; vac: string;
+};
+
+const EVM_AMOUNTS = ['bac', 'pv', 'ev', 'sv', 'cv', 'eac', 'etc', 'vac'] as const;
+
+export function evmFromWire(wire: EVMWire): EVMData {
+  const out = { ...wire, ac: Number(wire.ac ?? 0), ac_available: wire.ac !== null } as unknown as EVMData;
+  for (const key of EVM_AMOUNTS) out[key] = Number(wire[key] ?? 0);
+  return out;
+}
+
 export interface EVMData {
   bac: number;
   pv: number;
@@ -162,6 +176,8 @@ export interface EVMData {
    * unreliable (e.g. project not started yet). Treat SPI as indicative only.
    */
   spi_capped: boolean;
+  /** False when the project has no budget lines, so no actual cost is recorded where EVM reads it. */
+  ac_available: boolean;
 }
 
 export interface WhatIfAdjustments {
@@ -464,7 +480,7 @@ export const costModelApi = {
   generateCashFlow: (projectId: string) =>
     apiPost(`/v1/costmodel/projects/${projectId}/5d/generate-cash-flow/`, {}),
   getEVM: (projectId: string) =>
-    apiGet<EVMData>(`/v1/costmodel/projects/${projectId}/5d/evm/`),
+    apiGet<EVMWire>(`/v1/costmodel/projects/${projectId}/5d/evm/`).then(evmFromWire),
   createWhatIfScenario: (projectId: string, data: WhatIfAdjustments) =>
     apiPost<WhatIfResult>(`/v1/costmodel/projects/${projectId}/5d/what-if/`, data),
 

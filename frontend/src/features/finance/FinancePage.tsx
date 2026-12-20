@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDialogFocus } from '@/shared/hooks/useDialogFocus';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -361,6 +362,12 @@ const COMMON_CURRENCIES = [
   // signals first-class support.
   'EUR', 'USD', 'GBP', 'CHF', 'BRL', 'PLN', 'CZK', 'SEK', 'NOK', 'DKK', 'AED', 'SAR',
 ] as const;
+
+/** A low-is-good index (TCPI) is unachievable when negative or unbounded: the budget is already spent. */
+export function indexOnTrack(value: number, good: 'high' | 'low' | undefined): boolean {
+  if (good === 'low') return Number.isFinite(value) && value >= 0 && value <= 1.0;
+  return value >= 1.0;
+}
 
 function currencyOptions(active: string): string[] {
   const a = (active || '').trim().toUpperCase();
@@ -1288,6 +1295,9 @@ function BudgetsTab({ projectId }: { projectId: string }) {
     return Object.keys(e).length === 0;
   };
 
+  const importDialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(importDialogRef, showImport);
+
   // Escape key handler for inline modals
   useEffect(() => {
     if (!showCreate && !showImport && !isEditingBudget) return;
@@ -2020,7 +2030,7 @@ function BudgetsTab({ projectId }: { projectId: string }) {
     {/* Budget Import Modal */}
     {showImport && (
       <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/70 backdrop-blur-lg animate-fade-in">
-        <div className="w-full max-w-lg bg-surface-elevated rounded-xl shadow-xl border border-border animate-card-in mx-4 max-h-[90vh] overflow-y-auto" role="dialog" aria-label={t('finance.import_budgets', { defaultValue: 'Import Budgets' })}>
+        <div ref={importDialogRef} className="w-full max-w-lg bg-surface-elevated rounded-xl shadow-xl border border-border animate-card-in mx-4 max-h-[90vh] overflow-y-auto" role="dialog" aria-modal="true" aria-label={t('finance.import_budgets', { defaultValue: 'Import Budgets' })}>
           <div className="flex items-center justify-between px-6 py-4 border-b border-border-light">
             <h2 className="oe-section-title">
               {t('finance.import_budgets', { defaultValue: 'Import Budgets' })}
@@ -3921,7 +3931,8 @@ function EVMTab({
         bac: num(latest.bac), pv: num(latest.pv), ev: num(latest.ev),
         ac: num(latest.ac), sv: num(latest.sv), cv: num(latest.cv),
         spi: num(latest.spi), cpi: num(latest.cpi), eac: num(latest.eac),
-        etc: num(latest.etc), vac: num(latest.vac), tcpi: num(latest.tcpi),
+        // "inf": budget used up with work left, an unbounded TCPI, not a healthy zero.
+        etc: num(latest.etc), vac: num(latest.vac), tcpi: latest.tcpi === 'inf' ? Infinity : num(latest.tcpi),
         // Resolved from the dashboard below — kept empty here so the
         // currency is never hardcoded in the data layer (task #217).
         currency: '',
@@ -4131,8 +4142,7 @@ function EVMTab({
             // TCPI is "good" when LOW (≤1 means the remaining work is
             // achievable at or under the planned rate); all other indices
             // are good when ≥1.
-            const onTrack =
-              kpi.good === 'low' ? kpi.value <= 1.0 : kpi.value >= 1.0;
+            const onTrack = indexOnTrack(kpi.value, kpi.good);
             indicatorColor = onTrack
               ? 'text-semantic-success'
               : 'text-semantic-error';
@@ -4157,12 +4167,11 @@ function EVMTab({
                     colorize={kpi.isVariance}
                   />
                 ) : (
-                  fmtFixed(kpi.value ?? 0, 2)
+                  Number.isFinite(kpi.value) ? fmtFixed(kpi.value ?? 0, 2) : '\u221E'
                 )}
               </div>
               {kpi.isIndex && (() => {
-                const onTrack =
-                  kpi.good === 'low' ? kpi.value <= 1.0 : kpi.value >= 1.0;
+                const onTrack = indexOnTrack(kpi.value, kpi.good);
                 return (
                   <div className="mt-1 flex items-center gap-1 text-xs">
                     {onTrack ? (

@@ -399,6 +399,15 @@ class ApplyProposalsRequest(BaseModel):
     boq_id: UUID = Field(..., description="UUID of the BOQ to apply the proposals to")
 
 
+class SkippedProposalOut(BaseModel):
+    """One proposal that was not applied: ``code`` is ``no_currency``, ``currency_mismatch`` or ``add_failed``."""
+
+    code: str
+    description: str = ""
+    currency: str | None = None
+    project_currency: str | None = None
+
+
 class ApplyProposalsResponse(BaseModel):
     """Outcome of applying a run's proposals (``POST /runs/{id}/apply``).
 
@@ -415,3 +424,4 @@ class ApplyProposalsResponse(BaseModel):
     currency: str | None = None
     created_ordinals: list[str] = Field(default_factory=list)
     skipped_reasons: list[str] = Field(default_factory=list)
+    skipped_items: list[SkippedProposalOut] = Field(default_factory=list)

@@ -94,6 +94,13 @@ class _StubLeadRepo(_StubRepo):
                 return r
         return None
 
+    async def claim_status(self, lead_id: uuid.UUID, *, from_status: str, to_status: str) -> bool:
+        lead = self.rows.get(lead_id)
+        if lead is None or lead.status != from_status:
+            return False
+        lead.status = to_status
+        return True
+
 
 class _StubActivityRepo(_StubRepo):
     """Activity repository stub with the per-lead count the guard reads."""
@@ -156,6 +163,9 @@ async def _converted_lead(svc: CrmService) -> Any:
             name="Qualification",
             display_order=1,
             default_probability=20,
+            is_final=False,
+            is_won=False,
+            is_lost=False,
         )
     )
     stage = next(iter(svc.stage_repo.rows.values()))

@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # ── Camera primitives ──────────────────────────────────────────────────────
 
@@ -128,14 +128,14 @@ class TopicCreate(BaseModel):
 
     title: str = Field(..., min_length=1, max_length=500)
     description: str | None = None
-    topic_type: str | None = None
-    topic_status: str = "Open"
-    priority: str | None = None
-    stage: str | None = None
-    assigned_to: str | None = None
+    topic_type: str | None = Field(default=None, max_length=100)
+    topic_status: str = Field(default="Open", max_length=100)
+    priority: str | None = Field(default=None, max_length=100)
+    stage: str | None = Field(default=None, max_length=100)
+    assigned_to: str | None = Field(default=None, max_length=255)
     labels: list[str] = Field(default_factory=list)
     reference_links: list[str] = Field(default_factory=list)
-    bim_model_id: str | None = None
+    bim_model_id: str | None = Field(default=None, max_length=36)
     due_date: datetime | None = None
     federation_context: dict | None = None
 
@@ -145,14 +145,22 @@ class TopicUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=1, max_length=500)
     description: str | None = None
-    topic_type: str | None = None
-    topic_status: str | None = None
-    priority: str | None = None
-    stage: str | None = None
-    assigned_to: str | None = None
+    topic_type: str | None = Field(default=None, max_length=100)
+    topic_status: str | None = Field(default=None, min_length=1, max_length=100)
+    priority: str | None = Field(default=None, max_length=100)
+    stage: str | None = Field(default=None, max_length=100)
+    assigned_to: str | None = Field(default=None, max_length=255)
     labels: list[str] | None = None
     reference_links: list[str] | None = None
     due_date: datetime | None = None
+
+    @field_validator("title", "topic_status", "labels", "reference_links")
+    @classmethod
+    def _required_fields_cannot_be_cleared(cls, value: Any) -> Any:
+        # Validators run only on fields the client sent, so None here is an explicit null.
+        if value is None:
+            raise ValueError("this field cannot be cleared")
+        return value
 
 
 class TopicResponse(BaseModel):

@@ -47,6 +47,7 @@ _MONEY = sa.Numeric(18, 4)
 _INDEXES: tuple[tuple[str, str, list[str]], ...] = (
     ("ix_oe_product_specs_spec_approved_item_id", _SPEC, ["approved_item_id"]),
     ("ix_oe_product_specs_spec_submittal_id", _SPEC, ["submittal_id"]),
+    ("ix_oe_product_specs_spec_allowance_id", _SPEC, ["allowance_id"]),
     ("ix_oe_product_specs_spec_project_id_created_at", _SPEC, ["project_id", "created_at"]),
     ("ix_oe_product_specs_spec_project_id_status", _SPEC, ["project_id", "status"]),
     ("ix_oe_product_specs_candidate_spec_id", _CANDIDATE, ["spec_id"]),
@@ -55,6 +56,7 @@ _INDEXES: tuple[tuple[str, str, list[str]], ...] = (
     ("ix_oe_product_specs_position_link_boq_position_id", _LINK, ["boq_position_id"]),
     ("ix_oe_product_specs_event_spec_id", _EVENT, ["spec_id"]),
     ("ix_oe_product_specs_evidence_candidate_id", _EVIDENCE, ["candidate_id"]),
+    ("ix_oe_product_specs_evidence_attachment_id", _EVIDENCE, ["attachment_id"]),
 )
 
 
@@ -193,6 +195,8 @@ def downgrade() -> None:
     if _DRAWDOWN in tables:
         columns = {c["name"] for c in sa.inspect(op.get_bind()).get_columns(_DRAWDOWN)}
         if "kind" in columns:
+            # The previous schema records a release as a negative drawdown; keep the drawn total.
+            op.execute(sa.text(f"UPDATE {_DRAWDOWN} SET amount = -amount WHERE kind = 'release'"))
             op.drop_column(_DRAWDOWN, "kind")
     for table in (_EVIDENCE, _EVENT, _LINK, _CANDIDATE, _SPEC):
         if table in tables:

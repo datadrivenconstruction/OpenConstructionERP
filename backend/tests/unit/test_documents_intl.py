@@ -223,6 +223,16 @@ class TestLatestRevision:
         b = _doc(revision_code="C.03", is_current_revision=False)
         assert intl.latest_revision([a, b]) is b
 
+    @pytest.mark.parametrize(
+        ("older", "newer"),
+        [("9", "10"), ("P.09", "P.10"), ("Z", "AA"), ("B", "C"), ("1A", "1B"), ("C02", "C11")],
+    )
+    def test_revision_codes_order_naturally(self, older: str, newer: str) -> None:
+        a = _doc(revision_code=older, is_current_revision=False)
+        b = _doc(revision_code=newer, is_current_revision=False)
+        assert intl.latest_revision([b, a]) is b
+        assert intl.latest_revision([a, b]) is b
+
     def test_empty_raises(self) -> None:
         with pytest.raises(ValueError):
             intl.latest_revision([])

@@ -129,21 +129,30 @@ def register_delay_rules() -> None:
 
 
 async def run_delay_rules(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """Every delay-analysis rule against one payload, as plain dicts."""
-    context = ValidationContext(data=payload, metadata={})
+    """Every rule of the ``schedule_delay`` set against one payload, as plain dicts.
+
+    Runs through the validation engine, so a rule registered into the set by a pack runs too and a
+    crashing rule is reported instead of failing the request.
+    """
+    from app.core.i18n import get_locale  # noqa: PLC0415
+    from app.core.validation.engine import validation_engine  # noqa: PLC0415
+
+    register_delay_rules()
+    report = await validation_engine.validate(
+        data=payload, rule_sets=[DELAY_RULE_SET], target_type="delay_analysis", metadata={"locale": get_locale()}
+    )
     out: list[dict[str, Any]] = []
-    for rule_cls in DELAY_RULES:
-        for r in await rule_cls().validate(context):
-            out.append(
-                {
-                    "rule_id": r.rule_id,
-                    "passed": r.passed,
-                    "severity": str(getattr(r.severity, "value", r.severity)),
-                    "message": r.message,
-                    "element_ref": r.element_ref,
-                    "details": r.details,
-                }
-            )
+    for r in report.results:
+        out.append(
+            {
+                "rule_id": r.rule_id,
+                "passed": r.passed,
+                "severity": str(getattr(r.severity, "value", r.severity)),
+                "message": r.message,
+                "element_ref": r.element_ref,
+                "details": r.details,
+            }
+        )
     return out
 
 

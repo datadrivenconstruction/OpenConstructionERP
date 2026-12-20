@@ -292,6 +292,7 @@ async def _draft(package_id: uuid.UUID, bid_id: uuid.UUID, *, awarded_by: object
                     "offer_total": qty * rate,
                     "order_index": idx,
                     "position_id": position.id if position is not None else None,
+                    "classification": dict(getattr(position, "classification", None) or {}) if position else {},
                 }
             )
         total_value = figures.contract_sum
@@ -353,6 +354,9 @@ async def _draft(package_id: uuid.UUID, bid_id: uuid.UUID, *, awarded_by: object
             if spec["position_id"] is not None:
                 # contracts.service.BOQ_POSITION_META_KEY
                 cl.metadata_["boq_position_id"] = str(spec["position_id"])
+            if spec["classification"]:
+                # The bill's codes travel with the line: the contract's compliance gate reads them here.
+                cl.metadata_["classification"] = spec["classification"]
             session.add(cl)
             drafted_lines.append(cl)
 

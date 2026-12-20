@@ -120,7 +120,10 @@ async def seeded(http_client):
         await s.flush()
         mine = Project(name=f"Inv-{uuid.uuid4().hex[:6]}", owner_id=owner.id, currency="EUR")
         other = Project(name=f"Inv-other-{uuid.uuid4().hex[:6]}", owner_id=owner.id, currency="EUR")
-        s.add_all([mine, other])
+        closed = Project(
+            name=f"Inv-closed-{uuid.uuid4().hex[:6]}", owner_id=owner.id, currency="EUR", status="archived"
+        )
+        s.add_all([mine, other, closed])
         await s.flush()
 
         def invoice(project, number, *, status="sent", direction="receivable"):
@@ -139,9 +142,12 @@ async def seeded(http_client):
         second = invoice(mine, "INV-2")
         third = invoice(mine, "INV-3")
         draft = invoice(mine, "INV-DRAFT", status="draft")
+        # Submitted for internal approval: still editable, not yet issued to the client.
+        pending = invoice(mine, "INV-PENDING", status="pending")
         payable = invoice(mine, "BILL-1", direction="payable")
         theirs = invoice(other, "INV-OTHER")
-        s.add_all([first, second, third, draft, payable, theirs])
+        archived_inv = invoice(closed, "INV-ARCHIVED")
+        s.add_all([first, second, third, draft, pending, payable, theirs, archived_inv])
         await s.flush()
 
         headers: dict[str, dict[str, str]] = {}
@@ -151,6 +157,10 @@ async def seeded(http_client):
             s, now, [("project", mine.id), ("invoice", second.id)], role="subcontractor"
         )
         headers["supplier_other_invoice"] = await _portal_user(s, now, [("invoice", theirs.id)], role="supplier")
+        headers["client_archived"] = await _portal_user(s, now, [("project", closed.id)], role="client")
+        headers["client_archived_kept"] = await _portal_user(
+            s, now, [("project", closed.id), ("archived_project", closed.id)], role="client"
+        )
         headers["client_expired"] = await _portal_user(s, now, [("project", mine.id)], role="client", expired=True)
         await s.commit()
     return {
@@ -210,3 +220,9 @@ async def test_the_count_and_the_page_follow_the_same_scope(http_client, seeded)
     assert total == total_again == 3
     assert len(page) == 2 and len(rest) == 1
     assert sorted(page + rest) == ["INV-1", "INV-2", "INV-3"]
+
+
+@pytest.mark.asyncio
+async def test_a_project_grant_on_an_archived_project_shows_nothing_unless_kept_open(http_client, seeded):
+    assert await _numbers(http_client, seeded["headers"]["client_archived"]) == ([], 0)
+    assert await _numbers(http_client, seeded["headers"]["client_archived_kept"]) == (["INV-ARCHIVED"], 1)

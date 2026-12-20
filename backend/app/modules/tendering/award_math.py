@@ -46,25 +46,34 @@ def to_decimal(value: object) -> Decimal:
     return out if out.is_finite() else ZERO
 
 
-def money(value: Decimal) -> Decimal:
-    """Round half up to cents."""
-    return value.quantize(CENT, rounding=ROUND_HALF_UP)
+def money(value: Decimal, quantum: Decimal = CENT) -> Decimal:
+    """Round half up to the currency's minor unit (cents unless ``quantum`` says otherwise)."""
+    return value.quantize(quantum, rounding=ROUND_HALF_UP)
 
 
-def spread_pro_rata(line_totals: Sequence[Decimal], target: Decimal) -> list[Decimal]:
+def currency_quantum(currency: str | None) -> Decimal:
+    """The rounding step of ``currency``: 1 for yen, 0.001 for dinar, cents when blank."""
+    if not (currency or "").strip():
+        return CENT
+    from app.core.currency_registry import money_quantum  # noqa: PLC0415
+
+    return money_quantum(currency)
+
+
+def spread_pro_rata(line_totals: Sequence[Decimal], target: Decimal, quantum: Decimal = CENT) -> list[Decimal]:
     """Spread ``target`` over lines in proportion to their totals; the lines add up to it exactly.
 
-    Each line but the last is ``total x target / sum`` rounded half up to cents;
+    Each line but the last is ``total x target / sum`` rounded half up to ``quantum``;
     the last line takes the remainder. Lines summing to zero leave every line at
     zero and the whole target on the last one.
     """
     if not line_totals:
         return []
     base = sum(line_totals, ZERO)
-    target = money(target)
+    target = money(target, quantum)
     if base == ZERO:
         return [ZERO] * (len(line_totals) - 1) + [target]
-    shares = [money(total * target / base) for total in line_totals[:-1]]
+    shares = [money(total * target / base, quantum) for total in line_totals[:-1]]
     shares.append(target - sum(shares, ZERO))
     return shares
 
@@ -98,6 +107,7 @@ class AwardInputs:
     terms_lump_sum: Decimal | None = None
     discount_percent: Decimal = ZERO
     retention_cap_percent: Decimal | None = None
+    currency: str = ""
 
 
 @dataclass
@@ -132,19 +142,20 @@ def compute_award(inputs: AwardInputs) -> AwardFigures:
     elif inputs.pricing_mode == LUMP_SUM or lines_total == ZERO:
         lump_sum, source = inputs.bid_total, "bid"
 
+    quantum = currency_quantum(inputs.currency)
     contract_type = LUMP_SUM if lump_sum is not None else UNIT_PRICE
-    offer_total = money(lump_sum if lump_sum is not None else lines_total)
+    offer_total = money(lump_sum if lump_sum is not None else lines_total, quantum)
     discount = inputs.discount_percent or ZERO
-    contract_sum = money(offer_total * (HUNDRED - discount) / HUNDRED)
+    contract_sum = money(offer_total * (HUNDRED - discount) / HUNDRED, quantum)
     discount_amount = offer_total - contract_sum
 
     totals = [line.total for line in inputs.lines]
     if not totals:
         line_totals: list[Decimal] = []
-    elif money(lines_total) == contract_sum and all(money(t) == t for t in totals):
-        line_totals = [money(t) for t in totals]
+    elif money(lines_total, quantum) == contract_sum and all(money(t, quantum) == t for t in totals):
+        line_totals = [money(t, quantum) for t in totals]
     else:
-        line_totals = spread_pro_rata(totals, contract_sum)
+        line_totals = spread_pro_rata(totals, contract_sum, quantum)
 
     factor = (HUNDRED - discount) / HUNDRED
     if contract_type == LUMP_SUM or discount == ZERO:
@@ -155,12 +166,12 @@ def compute_award(inputs: AwardInputs) -> AwardFigures:
     cap = inputs.retention_cap_percent
     return AwardFigures(
         contract_type=contract_type,
-        lines_total=money(lines_total),
+        lines_total=money(lines_total, quantum),
         offer_total=offer_total,
         discount_amount=discount_amount,
         contract_sum=contract_sum,
         line_totals=line_totals,
         line_rates=line_rates,
-        retention_cap_amount=money(contract_sum * cap / HUNDRED) if cap is not None else None,
+        retention_cap_amount=money(contract_sum * cap / HUNDRED, quantum) if cap is not None else None,
         lump_sum_source=source,
     )

@@ -534,7 +534,18 @@
       "type_subcontractor": "קבלן משנה",
       "type_kickoff": "פתיחה",
       "type_closeout": "סגירה",
-      "type_commercial": "מסחרי"
+      "type_commercial": "מסחרי",
+      "meeting_status": "סטטוס:",
+      "col_name": "שם",
+      "col_company": "חברה",
+      "attendee_present": "נוכח",
+      "attendee_absent": "נעדר",
+      "attendee_excused": "נעדר באישור",
+      "meeting_status_draft": "טיוטה",
+      "meeting_status_scheduled": "מתוזמן",
+      "meeting_status_in_progress": "בתהליך",
+      "meeting_status_completed": "הושלם",
+      "meeting_status_cancelled": "בוטל"
     }
   },
   "inspections": {
@@ -1187,7 +1198,9 @@
         "item_notes": "הערות",
         "sig_issued": "הנפקה",
         "sig_received": "קבלה",
-        "register_filename": "reshimat-te-udot-mishlo-ach"
+        "register_filename": "reshimat-te-udot-mishlo-ach",
+        "item_document": "מסמך",
+        "item_revision": "מהדורה"
       },
       "labels": {
         "status": {
@@ -1546,7 +1559,10 @@
         "footer": "קובץ PDF זה כולל חשבונית אלקטרונית לפי EN 16931 (Factur-X / ZUGFeRD). קובץ ה-XML המוטמע הוא המסמך המחייב.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "חשבונית זיכוי",
+        "vat_group": "מע\"מ {category} {rate}% על {basis}",
+        "vat_exemption": "סיבת פטור ממע\"מ: {value}"
       }
     },
     "report": {
@@ -3192,8 +3208,19 @@
     "urgent_no_due": "לבעיה הדחופה '{title}' אין מועד יעד"
   },
   "api_errors": {
+    "crm_lead_already_converted": "ליד זה כבר הומר.",
+    "portal_document_no_access": "אין לך גישה למסמך זה.",
+    "portal_document_file_missing": "הקובץ הזה כבר לא קיים.",
+    "portal_document_file_gone": "הקובץ הזה כבר לא שמור בשרת.",
+    "crm_stage_not_found": "שלב צינור המכירות לא נמצא",
+    "crm_deal_created_closed": "עסקה נוצרת פתוחה. השתמש בזכייה או הפסד כדי לסגור אותה.",
+    "crm_closing_stage": "עסקה פתוחה אינה יכולה להיות בשלב זכייה או הפסד. השתמש בזכייה או הפסד.",
+    "portal_user_suspended": "משתמש הפורטל הזה מושעה. הפעל אותו מחדש תחילה.",
+    "portal_document_not_found": "המסמך לא נמצא",
+    "portal_handover_item_not_found": "פריט המסירה לא נמצא",
     "po_number_locked": "הזמנת רכש {number} במצב {status}; ניתן לשנות את מספרה רק כל עוד היא טיוטה.",
     "po_number_taken": "מספר הזמנת הרכש '{number}' כבר קיים בפרויקט זה.",
+    "po_invoice_already_created": "החשבונית {number} כבר נוצרה מהזמנת הרכש {po_number}. פתחו אותה בכספים במקום ליצור אותה שוב.",
     "position_not_found": "הסעיף לא נמצא",
     "trade_template_unknown": "תבנית מקצוע לא מוכרת",
     "layout_not_found": "התבנית לא נמצאה",
@@ -3212,7 +3239,25 @@
     "diary_already_exists": "יומן העבודה של פרויקט {project_id} לתאריך {diary_date} כבר קיים.",
     "punch_reopen_reason_required": "ציינו מדוע פריט זה נפתח מחדש.",
     "bid_status_fixed_after_award": "חבילת המכרז הזו במצב {status}, ולכן לא ניתן עוד לשנות את מצב ההצעה הזוכה.",
-    "bid_has_no_price": "הצעה זו אינה כוללת מחיר ולא ניתן לזכות בה."
+    "bid_has_no_price": "הצעה זו אינה כוללת מחיר ולא ניתן לזכות בה.",
+    "change_order_link_other_project": "הזמנת רכש או RFI מקושרים שייכים לפרויקט אחר.",
+    "locale_unsupported": "השפה '{locale_code}' אינה זמינה. בחרו אחת מהשפות המוצעות בהגדרות.",
+    "timezone_unknown": "אזור הזמן '{zone}' אינו מוכר. השתמשו בשם IANA כגון Europe/Berlin.",
+    "duplicate_record": "הרשומה כבר קיימת. שנו את הערך שחייב להיות ייחודי, או ערכו את הרשומה הקיימת.",
+    "validation_rules_not_loaded": "כללי האימות '{rule_set}' אינם טעונים בהתקנה זו.",
+    "propdev_payment_on_cancelled_schedule": "לוח התשלומים בוטל, ולכן לא ניתן לרשום תשלום על התשלומים שלו.",
+    "timesheet_changed_concurrently": "גיליון השעות הזה שונה זה עתה על ידי מישהו אחר. טען אותו מחדש כדי לראות את מצבו הנוכחי.",
+    "document_revision_archived": "מסמך זה הועבר לארכיון. לא ניתן להוסיף מהדורה חדשה למסמכים בארכיון.",
+    "attachment_too_large": "הקובץ המצורף גדול מדי (עד {max_mb} MB).",
+    "transmittal_item_outside_project": "פריט במכתב ההעברה מפנה למסמך או למהדורה שאינם בפרויקט זה.",
+    "permit_window_ended": "חלון העבודה של היתר זה הסתיים. הנפיקו היתר חדש לעבודה.",
+    "permit_self_approval": "לא ניתן לאשר היתר על ידי מי שביקש אותו.",
+    "permit_jsa_other_project": "ניתוח בטיחות העבודה המקושר שייך לפרויקט אחר.",
+    "gaeb_file_type_unsupported": "סוג הקובץ אינו נתמך. העלו קובץ GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "הקובץ שהועלה ריק.",
+    "ai_agents_project_halted": "כל הסוכנים עצורים בפרויקט זה. לא ניתן להתחיל הרצה.",
+    "ai_agents_run_already_applied": "ההצעות האלה כבר הוחלו על כתב הכמויות הזה. החלה חוזרת תשכפל כל שורה.",
+    "photo_too_large": "התמונה גדולה מדי (עד {max_mb} MB). הקטינו את התמונה או העלו אותה ברזולוציה נמוכה יותר."
   },
   "product_specs": {
     "errors": {

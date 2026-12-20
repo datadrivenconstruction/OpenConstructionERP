@@ -43,6 +43,8 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
+import { Input } from './Input';
+import { labelTargetOf } from './labelTarget';
 
 export type WideModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
 
@@ -358,13 +360,34 @@ export function WideModalField({
   // below it — even when the child is a raw <input> or <select> rather
   // than the <Input> component (which handles error styling internally).
   const hasError = Boolean(error);
-  const needsClone = required || hasError;
+  const autoId = useId();
+  const messageId = `${autoId}-msg`;
+  const hasMessage = Boolean(error || hint);
+  // Without htmlFor the <label> named nothing, so raw controls had no accessible
+  // name. Native controls and the shared Input forward `id`; anything else is left alone.
+  const target = labelTargetOf(children, [Input]);
+  const associable = target !== null;
+  const controlId =
+    htmlFor ??
+    (target ? ((target.props as { id?: string }).id ?? autoId) : undefined);
+  const needsClone = required || hasError || associable;
   const enhancedChildren = needsClone
     ? Children.map(children, (child, idx) => {
         if (idx !== 0) return child;
         if (!isValidElement(child)) return child;
         const childProps = child.props as Record<string, unknown>;
         const extra: Record<string, unknown> = {};
+        if (associable && !htmlFor && childProps.id === undefined) {
+          extra.id = controlId;
+        }
+        if (
+          associable &&
+          hasMessage &&
+          child.type !== Input &&
+          childProps['aria-describedby'] === undefined
+        ) {
+          extra['aria-describedby'] = messageId;
+        }
         if (required && childProps['aria-required'] === undefined) {
           extra['aria-required'] = true;
         }
@@ -389,7 +412,7 @@ export function WideModalField({
     <div className={clsx('flex flex-col', SPAN_CLASSES[span], className)}>
       {label && (
         <label
-          htmlFor={htmlFor}
+          htmlFor={controlId}
           className="text-xs font-medium text-content-primary mb-1 flex items-center gap-1"
         >
           {label}
@@ -402,9 +425,13 @@ export function WideModalField({
       )}
       {enhancedChildren}
       {error ? (
-        <p className="mt-1 text-xs text-semantic-error">{error}</p>
+        <p id={messageId} className="mt-1 text-xs text-semantic-error">
+          {error}
+        </p>
       ) : hint ? (
-        <p className="mt-1 text-xs text-content-secondary">{hint}</p>
+        <p id={messageId} className="mt-1 text-xs text-content-secondary">
+          {hint}
+        </p>
       ) : null}
     </div>
   );

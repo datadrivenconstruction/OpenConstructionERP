@@ -141,6 +141,12 @@ import { VoiceDictation, appendDictation } from '@/features/voice/VoiceDictation
 // is the source of truth - it maps every backend renderer name (and legacy
 // aliases) to a component, so the two surfaces can never drift again.
 import { RENDERER_REGISTRY } from './full-page/right/renderers';
+import {
+  chatHttpErrorMessage,
+  chatLanguageHeaders,
+  chatStreamFailureMessage,
+  readWithIdleTimeout,
+} from './streamErrors';
 
 import './full-page/chat-tokens.css';
 
@@ -1940,6 +1946,7 @@ export function FloatingChatPanel() {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              ...chatLanguageHeaders(),
               ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
             body: JSON.stringify({
@@ -1963,20 +1970,12 @@ export function FloatingChatPanel() {
           });
 
           if (!response.ok) {
-            const errText = await response.text().catch(() => 'Unknown error');
-            // Try to surface a useful message — JSON {detail} from FastAPI,
-            // else raw body. If the body contains "api key" the ErrorCard
-            // automatically swaps to the "Configure AI" CTA.
-            let humanized = errText;
-            try {
-              const parsed = JSON.parse(errText);
-              if (parsed && typeof parsed === 'object' && parsed.detail) {
-                humanized = String(parsed.detail);
-              }
-            } catch {
-              // Plain-text body — keep as-is.
-            }
-            const finalMsg = `${response.status} - ${humanized}`;
+            const errText = await response.text().catch(() => '');
+            // The server's own message (written in the UI language) when it sent one.
+            // If it mentions an API key the ErrorCard swaps to the "Configure AI" CTA.
+            const serverMsg = chatHttpErrorMessage(response.status, errText);
+            // A 401 keeps its status so isApiKeyError still offers "Configure AI" (that card shows its own text).
+            const finalMsg = response.status === 401 ? `401 - ${serverMsg}` : serverMsg;
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === aiMsgId ? { ...m, errorText: finalMsg } : m,
@@ -2003,7 +2002,7 @@ export function FloatingChatPanel() {
           let currentEvent = '';
 
           while (true) {
-            const { done, value: chunk } = await reader.read();
+            const { done, value: chunk } = await readWithIdleTimeout(reader);
             if (done) break;
 
             buffer += decoder.decode(chunk, { stream: true });
@@ -2166,7 +2165,7 @@ export function FloatingChatPanel() {
           if (err instanceof DOMException && err.name === 'AbortError') {
             // user aborted — silent
           } else {
-            const errorMsg = err instanceof Error ? err.message : 'Connection failed';
+            const errorMsg = chatStreamFailureMessage(err);
             setMessages((prev) =>
               prev.map((m) =>
                 m.id === aiMsgId ? { ...m, errorText: errorMsg } : m,

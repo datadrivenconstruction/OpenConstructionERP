@@ -168,7 +168,7 @@ export default function MessageThread({ messages, isStreaming, aiConfigured, cos
         const showCursor = isLast && msg.role === 'assistant' && isStreaming;
         return (
           <div key={msg.id}>
-            <MessageBubble message={msg} isStreaming={showCursor} />
+            <MessageBubble message={msg} isStreaming={showCursor} onRetry={isLast && !isStreaming ? onPick : undefined} />
             {msg.role === 'assistant' && !showCursor && (
               <div className="ps-3.5">
                 <AnswerExtras

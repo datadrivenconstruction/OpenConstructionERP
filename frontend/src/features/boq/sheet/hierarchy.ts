@@ -68,6 +68,7 @@ const LEVEL_KEYS: Record<string, string[]> = {
   din276: ['boq.sheet.level_din276_1', 'boq.sheet.level_din276_2', 'boq.sheet.level_din276_3'],
   nrm: ['boq.sheet.level_nrm_group', 'boq.sheet.level_nrm_element', 'boq.sheet.level_nrm_sub_element'],
   masterformat: ['boq.sheet.level_mf_division', 'boq.sheet.level_mf_section', 'boq.sheet.level_mf_subsection'],
+  uniformat: ['boq.sheet.level_uniformat_1', 'boq.sheet.level_uniformat_2', 'boq.sheet.level_uniformat_3'],
 };
 
 export function standardFamily(standard: string | null | undefined): keyof typeof LEVEL_KEYS | 'generic' {
@@ -76,6 +77,7 @@ export function standardFamily(standard: string | null | undefined): keyof typeo
   if (s.startsWith('din276')) return 'din276';
   if (s.startsWith('nrm')) return 'nrm';
   if (s.startsWith('masterformat') || s.startsWith('csi')) return 'masterformat';
+  if (s.startsWith('uniformat')) return 'uniformat';
   return 'generic';
 }
 

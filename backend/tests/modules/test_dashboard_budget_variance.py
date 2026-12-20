@@ -122,3 +122,63 @@ async def test_a_project_within_budget_stays_off_the_card(session: AsyncSession)
 
     assert payload["over_budget_count"] == 0
     assert payload["top_over"] == []
+
+
+@pytest.mark.asyncio
+async def test_budget_lines_in_another_currency_are_converted_before_summing(session: AsyncSession) -> None:
+    """A USD line on a EUR project was added to the EUR lines unit for unit."""
+    project = Project(
+        name="Mixed currency",
+        currency="EUR",
+        owner_id=uuid.uuid4(),
+        fx_rates=[{"code": "USD", "rate": "0.5"}],
+    )
+    session.add(project)
+    await session.flush()
+    await _budget(session, project, revised="100.00", actual="90.00")
+    session.add(
+        ProjectBudget(
+            project_id=project.id,
+            currency_code="USD",
+            original_budget=D("0"),
+            revised_budget=D("100.00"),
+            committed=D("0"),
+            actual=D("140.00"),
+            forecast_final=D("0"),
+        )
+    )
+    await session.flush()
+
+    payload = await compute_budget_variance(session, [project])
+
+    # EUR: planned 100 + 100 * 0.5 = 150; outturn 90 + 140 * 0.5 = 160.
+    row = payload["top_over"][0]
+    assert row["currency"] == "EUR"
+    assert row["planned"] == "150.00"
+    assert row["outturn"] == "160.00"
+    assert row["variance"] == "10.00"
+    assert row["fx_missing"] == []
+
+
+@pytest.mark.asyncio
+async def test_amounts_keep_the_minor_units_of_the_project_currency(session: AsyncSession) -> None:
+    """A yen has no subunit; the card printed every currency with two places."""
+    project = Project(name="Yen job", currency="JPY", owner_id=uuid.uuid4())
+    session.add(project)
+    await session.flush()
+    session.add(
+        ProjectBudget(
+            project_id=project.id,
+            currency_code="JPY",
+            original_budget=D("0"),
+            revised_budget=D("1000"),
+            committed=D("0"),
+            actual=D("1234"),
+            forecast_final=D("0"),
+        )
+    )
+    await session.flush()
+
+    payload = await compute_budget_variance(session, [project])
+
+    assert payload["top_over"][0]["variance"] == "234"

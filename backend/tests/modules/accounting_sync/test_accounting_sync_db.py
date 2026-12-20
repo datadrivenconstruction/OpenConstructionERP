@@ -366,3 +366,49 @@ async def test_push_lets_the_project_owner_through(ctx) -> None:
     assert resp.status_code == 200, resp.text
     assert resp.json()["success"] == 1
     assert len(_posted(fake)) == 1
+
+
+@pytest.mark.asyncio
+async def test_preview_findings_and_export_hide_projects_the_caller_cannot_reach(ctx) -> None:
+    session, _svc, conn, *_ = ctx
+    outsider = await _outsider(session)
+    async with _push_client(session, outsider.id) as client:
+        preview = await client.get(f"/v1/accounting/connections/{conn.id}/documents")
+        found = await client.get(f"/v1/accounting/connections/{conn.id}/findings")
+        export = await client.get(
+            f"/v1/accounting/connections/{conn.id}/export",
+            params={"kind": "journal_csv", "date_from": "2026-01-01", "date_to": "2026-12-31"},
+        )
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["total"] == 0 and preview.json()["items"] == []
+    assert found.status_code == 200, found.text
+    assert not [f for f in found.json()["items"] if f["record_id"]]
+    assert export.status_code == 200, export.text
+    assert "AR-001" not in export.text and "SUB-17" not in export.text
+
+
+@pytest.mark.asyncio
+async def test_sync_log_and_retry_hide_entries_of_projects_the_caller_cannot_reach(ctx) -> None:
+    session, svc, conn, fake, ar, *_ = ctx
+    fake.fail_next = "Account code '8400' is not a valid code"
+    await svc.push(conn, record_ids={str(ar.id)})
+    entry = (await session.execute(select(SyncLogEntry).where(SyncLogEntry.status == "failed"))).scalar_one()
+    outsider = await _outsider(session)
+    async with _push_client(session, outsider.id) as client:
+        log = await client.get(f"/v1/accounting/connections/{conn.id}/log")
+        retry = await client.post(f"/v1/accounting/log/{entry.id}/retry")
+    assert log.status_code == 200, log.text
+    assert log.json()["total"] == 0
+    assert retry.status_code == 404, retry.text
+    assert len(_posted(fake)) == 1
+
+
+@pytest.mark.asyncio
+async def test_project_owner_still_sees_own_documents_in_preview(ctx) -> None:
+    session, _svc, conn, _fake, _ar, _ap, project = ctx
+    owner = await _outsider(session)
+    project.owner_id = owner.id
+    await session.flush()
+    async with _push_client(session, owner.id) as client:
+        preview = await client.get(f"/v1/accounting/connections/{conn.id}/documents")
+    assert {d["number"] for d in preview.json()["items"]} >= {"AR-001", "SUB-17"}

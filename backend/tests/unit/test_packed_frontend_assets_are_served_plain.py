@@ -180,3 +180,76 @@ def test_corrupt_packed_asset_is_a_clean_500_logged_once(
     assert sum("Could not expand packed frontend asset" in m for m in caplog.messages) == 1
     assert client.get("/assets/small-AB12CD34.js").status_code == 200
     assert cli_static.expand_all_packed(dist) == 0
+
+
+ES = ("export default " + repr({f"k{i}": f"valor numero {i}" for i in range(20_000)}) + ";\n").encode()
+ES_MX = ES.replace(b"valor numero 7", b"monto numero 7")
+
+
+@pytest.fixture
+def regional_dist(dist: Path) -> Path:
+    (dist / "assets" / "i18n-es-AB12CD34.js").write_bytes(ES)
+    (dist / "assets" / "i18n-es-MX-EF56gh-8.js").write_bytes(ES_MX)
+    return dist
+
+
+def test_regional_locale_chunks_pack_as_one_solid_stream(regional_dist: Path) -> None:
+    count, _, _ = _load_packer().pack(regional_dist)
+    assets = regional_dist / "assets"
+    assert count == 4
+    assert sorted(p.name for p in assets.glob("i18n-es*")) == ["i18n-es-AB12CD34.js.xzs"]
+    alone = len(lzma.compress(ES_MX, preset=_load_packer().XZ_PRESET))
+    solid = (assets / "i18n-es-AB12CD34.js.xzs").stat().st_size
+    assert solid < len(lzma.compress(ES, preset=_load_packer().XZ_PRESET)) + alone // 2
+
+
+@pytest.mark.parametrize("url", ["/assets/i18n-es-MX-EF56gh-8.js", "/assets/i18n-es-AB12CD34.js"])
+def test_member_of_a_solid_pack_is_served_with_original_bytes(regional_dist: Path, url: str) -> None:
+    _load_packer().pack(regional_dist)
+    client = _client()
+    for _ in range(2):
+        r = client.get(url)
+        assert r.status_code == 200
+        assert r.content == (ES_MX if "MX" in url else ES)
+        assert r.headers["cache-control"] == "public, max-age=31536000, immutable"
+
+
+def test_startup_expands_every_member_and_prunes_dropped_ones(regional_dist: Path) -> None:
+    _load_packer().pack(regional_dist)
+    assets = regional_dist / "assets"
+    assert cli_static.expand_all_packed(regional_dist) >= 2
+    assert (assets / "i18n-es-AB12CD34.js").read_bytes() == ES
+    assert (assets / "i18n-es-MX-EF56gh-8.js").read_bytes() == ES_MX
+    assert "assets/i18n-es-MX-EF56gh-8.js" in (regional_dist / ".xz-expanded").read_text(encoding="utf-8")
+    assert cli_static.expand_all_packed(regional_dist) == 0
+    (assets / "i18n-es-AB12CD34.js.xzs").unlink()
+    cli_static.expand_all_packed(regional_dist)
+    assert not (assets / "i18n-es-MX-EF56gh-8.js").exists()
+
+
+def test_solid_pack_in_read_only_dist_expands_into_cache_dir(
+    regional_dist: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _load_packer().pack(regional_dist)
+    monkeypatch.setattr(cli_static, "_dir_writable", lambda _d: False)
+    r = _client().get("/assets/i18n-es-MX-EF56gh-8.js")
+    assert r.status_code == 200
+    assert r.content == ES_MX
+    assert not (regional_dist / "assets" / "i18n-es-MX-EF56gh-8.js").exists()
+
+
+def test_truncated_solid_pack_is_a_clean_500(regional_dist: Path) -> None:
+    _load_packer().pack(regional_dist)
+    container = regional_dist / "assets" / "i18n-es-AB12CD34.js.xzs"
+    container.write_bytes(container.read_bytes()[:-200])
+    client = _client()
+    assert client.get("/assets/i18n-es-MX-EF56gh-8.js").status_code == 500
+    assert client.get("/assets/small-AB12CD34.js").status_code == 200
+
+
+def test_solid_member_name_cannot_leave_its_directory(dist: Path, tmp_path: Path) -> None:
+    bad = cli_static._SOLID_MAGIC + b'[["../../escape.js", 3]]\n' + lzma.compress(b"bad")
+    (dist / "assets" / "i18n-xx-AB12CD34.js.xzs").write_bytes(bad)
+    assert cli_static.expand_packed_asset(dist, "escape.js") is None
+    cli_static.expand_all_packed(dist)
+    assert not (tmp_path / "escape.js").exists()
