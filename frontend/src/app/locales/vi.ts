@@ -51817,6 +51817,7 @@ const resource = {
     "dashboard.sensor_alerts.open": "Cảm biến đang mở",
     "dashboard.sensor_alerts.open_alerts": "Cảnh báo đang mở",
     "dashboard.sensor_alerts.subtitle": "Ngưỡng, thời gian hoạt động và cường độ bê tông tại công trường",
+    "dashboard.budget_fx_missing": "Không có tỷ giá cho {{codes}}: các dòng ngân sách đó được cộng mà không quy đổi.",
     "cases.regional_pack_for_market": "Gói khu vực: {{names}}",
     "onboarding.ready_pack_other_markets": "Hoặc bắt đầu từ một mẫu thị trường có sẵn",
     "onboarding.ready_pack_set_up_here": "Thiết lập việc này giúp tôi",

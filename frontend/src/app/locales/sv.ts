@@ -52697,6 +52697,7 @@ const resource = {
     "dashboard.sensor_alerts.open": "Öppna sensorer",
     "dashboard.sensor_alerts.open_alerts": "Öppna larm",
     "dashboard.sensor_alerts.subtitle": "Gränser, tillgänglighet och betonghållfasthet på arbetsplatsen",
+    "dashboard.budget_fx_missing": "Ingen växelkurs för {{codes}}: de budgetraderna summeras utan omräkning.",
     "cases.regional_pack_for_market": "Regionpaket: {{names}}",
     "onboarding.ready_pack_other_markets": "Eller börja med en marknadsmall",
     "onboarding.ready_pack_set_up_here": "Ställ in det här åt mig",

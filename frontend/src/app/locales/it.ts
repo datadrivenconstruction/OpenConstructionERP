@@ -53159,6 +53159,7 @@ const resource = {
     "dashboard.sensor_alerts.open": "Sensori aperti",
     "dashboard.sensor_alerts.open_alerts": "Allarmi aperti",
     "dashboard.sensor_alerts.subtitle": "Limiti, disponibilità e resistenza del calcestruzzo in cantiere",
+    "dashboard.budget_fx_missing": "Nessun tasso di cambio per {{codes}}: quelle righe di budget sono sommate senza conversione.",
     "cases.regional_pack_for_market": "Pacchetto regionale: {{names}}",
     "onboarding.ready_pack_other_markets": "Oppure parti da un modello di mercato",
     "onboarding.ready_pack_set_up_here": "Configuralo per me",

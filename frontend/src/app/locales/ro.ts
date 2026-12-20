@@ -52364,6 +52364,7 @@ const resource = {
     "dashboard.sensor_alerts.open": "Senzori deschiși",
     "dashboard.sensor_alerts.open_alerts": "Alerte deschise",
     "dashboard.sensor_alerts.subtitle": "Limite, disponibilitate și rezistența betonului pe șantier",
+    "dashboard.budget_fx_missing": "Niciun curs de schimb pentru {{codes}}: aceste linii de buget se adună neconvertite.",
     "cases.regional_pack_for_market": "Pachet regional: {{names}}",
     "onboarding.ready_pack_other_markets": "Sau porniți de la un preset de piață",
     "onboarding.ready_pack_set_up_here": "Configurează asta pentru mine",
