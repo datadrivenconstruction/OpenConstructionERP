@@ -148,3 +148,17 @@ describe('invoice inbox approve', () => {
     );
   });
 });
+
+describe('invoice inbox review form', () => {
+  beforeEach(() => {
+    api.apiGet.mockReset();
+    api.apiPost.mockReset();
+  });
+
+  it('names each captured field by its label', async () => {
+    mount();
+    await openReview();
+    expect(screen.getByRole('textbox', { name: 'Invoice number' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Supplier tax ID' })).toBeInTheDocument();
+  });
+});
