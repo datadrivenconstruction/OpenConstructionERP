@@ -90,7 +90,9 @@ class ExcerptService:
 
         entries = normalise(items)
         meta = dict(package.metadata_ or {})
-        problems = lines_outside_scope(entries, _scope_position_ids(meta))
+        from app.modules.tendering.validators import excerpt_findings
+
+        problems = await excerpt_findings(entries, set(_scope_position_ids(meta)))
         if problems:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

@@ -219,21 +219,30 @@ def register_rate_rules() -> None:
 
 
 async def run_rate_rules(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """Every rate rule against one payload, as plain dicts (passed and failed)."""
-    context = ValidationContext(data=payload, metadata={})
+    """Every rule of the ``equipment_rates`` set against one payload, as plain dicts (passed and failed).
+
+    Runs through the validation engine, so a rule registered into the set by a pack runs too and a
+    crashing rule is reported instead of failing the request.
+    """
+    from app.core.i18n import get_locale  # noqa: PLC0415
+    from app.core.validation.engine import validation_engine  # noqa: PLC0415
+
+    register_rate_rules()
+    report = await validation_engine.validate(
+        data=payload, rule_sets=[RATE_RULE_SET], target_type="equipment_rate", metadata={"locale": get_locale()}
+    )
     out: list[dict[str, Any]] = []
-    for rule_cls in RATE_RULES:
-        for r in await rule_cls().validate(context):
-            out.append(
-                {
-                    "rule_id": r.rule_id,
-                    "passed": r.passed,
-                    "severity": str(getattr(r.severity, "value", r.severity)),
-                    "message": r.message,
-                    "element_ref": r.element_ref,
-                    "details": r.details,
-                }
-            )
+    for r in report.results:
+        out.append(
+            {
+                "rule_id": r.rule_id,
+                "passed": r.passed,
+                "severity": str(getattr(r.severity, "value", r.severity)),
+                "message": r.message,
+                "element_ref": r.element_ref,
+                "details": r.details,
+            }
+        )
     return out
 
 

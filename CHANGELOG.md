@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A validation report in which nothing could be checked shows no score instead of 0 %, and a rule that failed to run is reported as such instead of being listed as an Info finding.
 - Saving a record that would duplicate one that must be unique (a number, a month of an index, a code) now answers with a clear, translated conflict message instead of an internal server error. The notice that a deployment lacks a set of validation rules is translated too.
+- Plant rate and delay analysis checks, the DATEV and booking export checks, the single approved programme baseline and the tender excerpt scope check now run through the validation engine, so they answer in the user's language and include rules added by a country pack.
 - Validation runs its rules in a fixed order, so a report, its export and the error list handed to the NCR register come out the same on every run.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.

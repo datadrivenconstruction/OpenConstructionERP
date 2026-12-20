@@ -209,6 +209,8 @@ class ReminderPackageIsRemindable(_TenderFindingRule):
     def _findings(self, data: dict[str, Any]) -> list[dict[str, str]]:
         from app.modules.tendering.reminders import findings
 
+        if "package" not in data:  # another check of the set; nothing to remind about
+            return []
         return findings(data.get("package"), list(data.get("recipients") or []))
 
 
@@ -244,6 +246,31 @@ def register_tender_price_round_rules() -> None:
     """Register the price-round rules with the platform rule registry."""
     for rule in (ReminderPackageIsRemindable(), ExcerptsStayInScope(), SectionAwardIsConsistent()):
         rule_registry.register(rule, [PRICE_ROUND_RULE_SET])
+
+
+async def excerpt_findings(entries: list[dict[str, Any]], scope_ids: set[str]) -> list[dict[str, Any]]:
+    """Run the ``tendering_price_round`` set over a package's excerpts through the engine.
+
+    Returns one finding per problem in the shape of :func:`scope_excerpts.lines_outside_scope`,
+    plus ``message`` in the caller's language.
+    """
+    from app.core.i18n import get_locale  # noqa: PLC0415
+    from app.core.validation.engine import validation_engine  # noqa: PLC0415
+
+    register_tender_price_round_rules()
+    report = await validation_engine.validate(
+        data={"entries": entries, "scope_ids": sorted(scope_ids)},
+        rule_sets=[PRICE_ROUND_RULE_SET],
+        target_type="tender_excerpts",
+        metadata={"locale": get_locale()},
+    )
+    out: list[dict[str, Any]] = []
+    for r in report.results:
+        if r.passed or r.is_engine_error:
+            continue
+        details = dict(r.details or {})
+        out.append({"rule_id": details.pop("check", r.rule_id), **details, "message": r.message})
+    return out
 
 
 def register_tendering_validation_rules() -> None:
