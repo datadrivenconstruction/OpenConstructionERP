@@ -3234,7 +3234,10 @@
     "timesheet_changed_concurrently": "Ovu evidenciju radnog vremena upravo je promijenio netko drugi. Ponovno je učitajte da biste vidjeli trenutačni status.",
     "document_revision_archived": "Ovaj je dokument arhiviran. Arhiviranim dokumentima ne može se dodati nova revizija.",
     "attachment_too_large": "Privitak je prevelik (najviše {max_mb} MB).",
-    "transmittal_item_outside_project": "Stavka popratnice upućuje na dokument ili reviziju koji nisu u ovom projektu."
+    "transmittal_item_outside_project": "Stavka popratnice upućuje na dokument ili reviziju koji nisu u ovom projektu.",
+    "permit_window_ended": "Radno razdoblje ove dozvole je isteklo. Izdajte novu dozvolu za radove.",
+    "permit_self_approval": "Dozvolu ne može odobriti osoba koja ju je zatražila.",
+    "permit_jsa_other_project": "Povezana analiza sigurnosti rada pripada drugom projektu."
   },
   "product_specs": {
     "errors": {

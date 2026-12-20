@@ -3233,7 +3233,10 @@
     "timesheet_changed_concurrently": "Den här tidrapporten ändrades nyss av någon annan. Ladda om den för att se aktuell status.",
     "document_revision_archived": "Det här dokumentet är arkiverat. Arkiverade dokument kan inte få en ny revision.",
     "attachment_too_large": "Bilagan är för stor (högst {max_mb} MB).",
-    "transmittal_item_outside_project": "En rad i följesedeln hänvisar till ett dokument eller en revision som inte finns i detta projekt."
+    "transmittal_item_outside_project": "En rad i följesedeln hänvisar till ett dokument eller en revision som inte finns i detta projekt.",
+    "permit_window_ended": "Arbetsperioden för detta tillstånd har löpt ut. Utfärda ett nytt tillstånd för arbetet.",
+    "permit_self_approval": "Ett tillstånd kan inte godkännas av den som har ansökt om det.",
+    "permit_jsa_other_project": "Den länkade säkerhetsanalysen hör till ett annat projekt."
   },
   "product_specs": {
     "errors": {

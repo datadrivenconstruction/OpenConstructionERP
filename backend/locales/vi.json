@@ -3231,7 +3231,10 @@
     "timesheet_changed_concurrently": "Bảng chấm công này vừa được người khác thay đổi. Hãy tải lại để xem trạng thái hiện tại.",
     "document_revision_archived": "Tài liệu này đã được lưu trữ. Không thể thêm bản sửa đổi mới cho tài liệu đã lưu trữ.",
     "attachment_too_large": "Tệp đính kèm quá lớn (tối đa {max_mb} MB).",
-    "transmittal_item_outside_project": "Một mục của phiếu chuyển giao trỏ tới tài liệu hoặc bản sửa đổi không thuộc dự án này."
+    "transmittal_item_outside_project": "Một mục của phiếu chuyển giao trỏ tới tài liệu hoặc bản sửa đổi không thuộc dự án này.",
+    "permit_window_ended": "Thời gian làm việc của giấy phép này đã kết thúc. Hãy cấp giấy phép mới cho công việc.",
+    "permit_self_approval": "Người đã xin giấy phép không thể tự phê duyệt giấy phép đó.",
+    "permit_jsa_other_project": "Bản phân tích an toàn công việc được liên kết thuộc dự án khác."
   },
   "product_specs": {
     "errors": {

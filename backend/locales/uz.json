@@ -3233,7 +3233,10 @@
     "timesheet_changed_concurrently": "Bu tabelni hozirgina boshqa foydalanuvchi oʻzgartirdi. Joriy holatini koʻrish uchun uni qayta yuklang.",
     "document_revision_archived": "Bu hujjat arxivlangan. Arxivlangan hujjatlarga yangi reviziya qo‘shib bo‘lmaydi.",
     "attachment_too_large": "Ilova juda katta (ko‘pi bilan {max_mb} MB).",
-    "transmittal_item_outside_project": "Kuzatuv xatining bir bandi ushbu loyihada bo‘lmagan hujjat yoki reviziyaga ishora qiladi."
+    "transmittal_item_outside_project": "Kuzatuv xatining bir bandi ushbu loyihada bo‘lmagan hujjat yoki reviziyaga ishora qiladi.",
+    "permit_window_ended": "Ushbu ruxsatnomaning ish muddati tugagan. Ishlar uchun yangi ruxsatnoma rasmiylashtiring.",
+    "permit_self_approval": "Ruxsatnomani uni so'ragan shaxs tasdiqlay olmaydi.",
+    "permit_jsa_other_project": "Bog'langan ish xavfsizligi tahlili boshqa loyihaga tegishli."
   },
   "product_specs": {
     "errors": {

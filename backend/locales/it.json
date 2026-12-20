@@ -3205,7 +3205,10 @@
     "timesheet_changed_concurrently": "Questo foglio ore è appena stato modificato da qualcun altro. Ricaricalo per vederne lo stato attuale.",
     "document_revision_archived": "Questo documento è archiviato. I documenti archiviati non possono ricevere una nuova revisione.",
     "attachment_too_large": "L'allegato è troppo grande (massimo {max_mb} MB).",
-    "transmittal_item_outside_project": "Una voce della trasmissione indica un documento o una revisione che non appartiene a questo progetto."
+    "transmittal_item_outside_project": "Una voce della trasmissione indica un documento o una revisione che non appartiene a questo progetto.",
+    "permit_window_ended": "Il periodo di lavoro di questo permesso è terminato. Emettere un nuovo permesso per i lavori.",
+    "permit_self_approval": "Un permesso non può essere approvato dalla persona che lo ha richiesto.",
+    "permit_jsa_other_project": "L'analisi di sicurezza del lavoro collegata appartiene a un altro progetto."
   },
   "product_specs": {
     "errors": {

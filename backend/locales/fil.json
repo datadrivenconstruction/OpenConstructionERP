@@ -3245,7 +3245,10 @@
     "timesheet_changed_concurrently": "Binago lang ng ibang tao ang timesheet na ito. I-reload ito para makita ang kasalukuyang status nito.",
     "document_revision_archived": "Naka-archive ang dokumentong ito. Hindi maaaring magdagdag ng bagong rebisyon sa mga naka-archive na dokumento.",
     "attachment_too_large": "Masyadong malaki ang attachment (hanggang {max_mb} MB lamang).",
-    "transmittal_item_outside_project": "Ang isang item ng transmittal ay tumutukoy sa dokumento o rebisyon na wala sa proyektong ito."
+    "transmittal_item_outside_project": "Ang isang item ng transmittal ay tumutukoy sa dokumento o rebisyon na wala sa proyektong ito.",
+    "permit_window_ended": "Natapos na ang panahon ng trabaho ng permit na ito. Mag-isyu ng bagong permit para sa trabaho.",
+    "permit_self_approval": "Hindi maaaring aprubahan ang permit ng taong nag-apply para rito.",
+    "permit_jsa_other_project": "Ang naka-link na job safety analysis ay kabilang sa ibang proyekto."
   },
   "product_specs": {
     "errors": {

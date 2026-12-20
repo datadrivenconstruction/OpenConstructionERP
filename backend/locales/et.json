@@ -3235,7 +3235,10 @@
     "timesheet_changed_concurrently": "Keegi teine muutis just seda tööajatabelit. Laadige see uuesti, et näha selle praegust olekut.",
     "document_revision_archived": "See dokument on arhiveeritud. Arhiveeritud dokumentidele ei saa lisada uut revisjoni.",
     "attachment_too_large": "Manus on liiga suur (kuni {max_mb} MB).",
-    "transmittal_item_outside_project": "Saatekirja rida viitab dokumendile või revisjonile, mis ei kuulu sellesse projekti."
+    "transmittal_item_outside_project": "Saatekirja rida viitab dokumendile või revisjonile, mis ei kuulu sellesse projekti.",
+    "permit_window_ended": "Selle loa tööaeg on lõppenud. Koostage tööde jaoks uus luba.",
+    "permit_self_approval": "Luba ei saa kinnitada isik, kes seda taotles.",
+    "permit_jsa_other_project": "Seotud tööohutuse analüüs kuulub teise projekti."
   },
   "product_specs": {
     "errors": {

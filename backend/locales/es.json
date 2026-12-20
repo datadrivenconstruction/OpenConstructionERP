@@ -3215,7 +3215,10 @@
     "timesheet_changed_concurrently": "Otra persona acaba de modificar esta hoja de horas. Vuelva a cargarla para ver su estado actual.",
     "document_revision_archived": "Este documento está archivado. Los documentos archivados no admiten una nueva revisión.",
     "attachment_too_large": "El adjunto es demasiado grande (máximo {max_mb} MB).",
-    "transmittal_item_outside_project": "Un elemento de la remisión hace referencia a un documento o revisión que no pertenece a este proyecto."
+    "transmittal_item_outside_project": "Un elemento de la remisión hace referencia a un documento o revisión que no pertenece a este proyecto.",
+    "permit_window_ended": "El periodo de trabajo de este permiso ha terminado. Emita un nuevo permiso para los trabajos.",
+    "permit_self_approval": "Un permiso no puede ser aprobado por la persona que lo solicitó.",
+    "permit_jsa_other_project": "El análisis de seguridad del trabajo vinculado pertenece a otro proyecto."
   },
   "product_specs": {
     "errors": {

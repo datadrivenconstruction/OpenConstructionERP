@@ -3234,7 +3234,10 @@
     "timesheet_changed_concurrently": "이 근무표는 방금 다른 사용자가 변경했습니다. 현재 상태를 보려면 다시 불러오세요.",
     "document_revision_archived": "이 문서는 보관되었습니다. 보관된 문서에는 새 개정판을 추가할 수 없습니다.",
     "attachment_too_large": "첨부 파일이 너무 큽니다(최대 {max_mb}MB).",
-    "transmittal_item_outside_project": "송부서 항목이 이 프로젝트에 없는 문서 또는 개정판을 가리킵니다."
+    "transmittal_item_outside_project": "송부서 항목이 이 프로젝트에 없는 문서 또는 개정판을 가리킵니다.",
+    "permit_window_ended": "이 작업 허가의 작업 기간이 종료되었습니다. 작업을 위해 새 허가를 발급하십시오.",
+    "permit_self_approval": "작업 허가는 신청한 사람이 승인할 수 없습니다.",
+    "permit_jsa_other_project": "연결된 작업 안전 분석이 다른 프로젝트에 속해 있습니다."
   },
   "product_specs": {
     "errors": {

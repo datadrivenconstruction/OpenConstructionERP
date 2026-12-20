@@ -3236,7 +3236,10 @@
     "timesheet_changed_concurrently": "גיליון השעות הזה שונה זה עתה על ידי מישהו אחר. טען אותו מחדש כדי לראות את מצבו הנוכחי.",
     "document_revision_archived": "מסמך זה הועבר לארכיון. לא ניתן להוסיף מהדורה חדשה למסמכים בארכיון.",
     "attachment_too_large": "הקובץ המצורף גדול מדי (עד {max_mb} MB).",
-    "transmittal_item_outside_project": "פריט במכתב ההעברה מפנה למסמך או למהדורה שאינם בפרויקט זה."
+    "transmittal_item_outside_project": "פריט במכתב ההעברה מפנה למסמך או למהדורה שאינם בפרויקט זה.",
+    "permit_window_ended": "חלון העבודה של היתר זה הסתיים. הנפיקו היתר חדש לעבודה.",
+    "permit_self_approval": "לא ניתן לאשר היתר על ידי מי שביקש אותו.",
+    "permit_jsa_other_project": "ניתוח בטיחות העבודה המקושר שייך לפרויקט אחר."
   },
   "product_specs": {
     "errors": {

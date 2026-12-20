@@ -3210,7 +3210,10 @@
     "timesheet_changed_concurrently": "Dieser Stundenzettel wurde gerade von jemand anderem geändert. Laden Sie ihn neu, um den aktuellen Status zu sehen.",
     "document_revision_archived": "Dieses Dokument ist archiviert. Archivierte Dokumente können keinen neuen Revisionsstand erhalten.",
     "attachment_too_large": "Der Anhang ist zu groß (höchstens {max_mb} MB).",
-    "transmittal_item_outside_project": "Eine Position des Transmittals verweist auf ein Dokument oder einen Revisionsstand außerhalb dieses Projekts."
+    "transmittal_item_outside_project": "Eine Position des Transmittals verweist auf ein Dokument oder einen Revisionsstand außerhalb dieses Projekts.",
+    "permit_window_ended": "Das Arbeitsfenster dieser Genehmigung ist abgelaufen. Stellen Sie für die Arbeiten eine neue Genehmigung aus.",
+    "permit_self_approval": "Eine Genehmigung kann nicht von der Person freigegeben werden, die sie beantragt hat.",
+    "permit_jsa_other_project": "Die verknüpfte Gefährdungsbeurteilung gehört zu einem anderen Projekt."
   },
   "product_specs": {
     "errors": {

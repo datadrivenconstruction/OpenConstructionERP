@@ -3237,7 +3237,10 @@
     "timesheet_changed_concurrently": "Lembar waktu ini baru saja diubah oleh orang lain. Muat ulang untuk melihat statusnya saat ini.",
     "document_revision_archived": "Dokumen ini telah diarsipkan. Dokumen yang diarsipkan tidak dapat menerima revisi baru.",
     "attachment_too_large": "Lampiran terlalu besar (maksimum {max_mb} MB).",
-    "transmittal_item_outside_project": "Salah satu item transmittal merujuk dokumen atau revisi yang tidak ada di proyek ini."
+    "transmittal_item_outside_project": "Salah satu item transmittal merujuk dokumen atau revisi yang tidak ada di proyek ini.",
+    "permit_window_ended": "Periode kerja izin ini telah berakhir. Terbitkan izin baru untuk pekerjaan tersebut.",
+    "permit_self_approval": "Izin tidak dapat disetujui oleh orang yang mengajukannya.",
+    "permit_jsa_other_project": "Analisis keselamatan kerja yang ditautkan milik proyek lain."
   },
   "product_specs": {
     "errors": {

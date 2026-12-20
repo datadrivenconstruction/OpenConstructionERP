@@ -3252,7 +3252,10 @@
     "timesheet_changed_concurrently": "This timesheet was just changed by someone else. Reload it to see its current status.",
     "document_revision_archived": "This document is archived. Archived documents cannot take a new revision.",
     "attachment_too_large": "The attachment is too large (maximum {max_mb} MB).",
-    "transmittal_item_outside_project": "A transmittal item names a document or revision that is not in this project."
+    "transmittal_item_outside_project": "A transmittal item names a document or revision that is not in this project.",
+    "permit_window_ended": "The work window of this permit has ended. Raise a new permit for the work.",
+    "permit_self_approval": "A permit cannot be approved by the person who applied for it.",
+    "permit_jsa_other_project": "The linked job safety analysis belongs to another project."
   },
   "product_specs": {
     "errors": {

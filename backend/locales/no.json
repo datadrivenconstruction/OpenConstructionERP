@@ -3234,7 +3234,10 @@
     "timesheet_changed_concurrently": "Denne timelisten ble nettopp endret av noen andre. Last den inn på nytt for å se gjeldende status.",
     "document_revision_archived": "Dette dokumentet er arkivert. Arkiverte dokumenter kan ikke få en ny revisjon.",
     "attachment_too_large": "Vedlegget er for stort (maks {max_mb} MB).",
-    "transmittal_item_outside_project": "En linje i oversendelsen viser til et dokument eller en revisjon som ikke er i dette prosjektet."
+    "transmittal_item_outside_project": "En linje i oversendelsen viser til et dokument eller en revisjon som ikke er i dette prosjektet.",
+    "permit_window_ended": "Arbeidsperioden for denne tillatelsen er utløpt. Utsted en ny tillatelse for arbeidet.",
+    "permit_self_approval": "En tillatelse kan ikke godkjennes av den som har søkt om den.",
+    "permit_jsa_other_project": "Den koblede sikker jobb-analysen hører til et annet prosjekt."
   },
   "product_specs": {
     "errors": {

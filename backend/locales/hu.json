@@ -3233,7 +3233,10 @@
     "timesheet_changed_concurrently": "Ezt a munkaidő-kimutatást valaki más éppen módosította. Töltse be újra az aktuális állapot megtekintéséhez.",
     "document_revision_archived": "Ez a dokumentum archivált. Archivált dokumentumhoz nem adható új revízió.",
     "attachment_too_large": "A melléklet túl nagy (legfeljebb {max_mb} MB).",
-    "transmittal_item_outside_project": "A kísérőlap egyik tétele olyan dokumentumra vagy revízióra hivatkozik, amely nem ebben a projektben van."
+    "transmittal_item_outside_project": "A kísérőlap egyik tétele olyan dokumentumra vagy revízióra hivatkozik, amely nem ebben a projektben van.",
+    "permit_window_ended": "Az engedély munkavégzési időszaka lejárt. Állítson ki új engedélyt a munkára.",
+    "permit_self_approval": "Az engedélyt nem hagyhatja jóvá az, aki kérelmezte.",
+    "permit_jsa_other_project": "A kapcsolt munkabiztonsági elemzés egy másik projekthez tartozik."
   },
   "product_specs": {
     "errors": {

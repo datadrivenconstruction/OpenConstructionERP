@@ -3237,7 +3237,10 @@
     "timesheet_changed_concurrently": "Joku muu muutti juuri tätä tuntilistaa. Lataa se uudelleen nähdäksesi sen nykyisen tilan.",
     "document_revision_archived": "Tämä asiakirja on arkistoitu. Arkistoituihin asiakirjoihin ei voi lisätä uutta revisiota.",
     "attachment_too_large": "Liite on liian suuri (enintään {max_mb} Mt).",
-    "transmittal_item_outside_project": "Lähetteen rivi viittaa asiakirjaan tai revisioon, joka ei kuulu tähän projektiin."
+    "transmittal_item_outside_project": "Lähetteen rivi viittaa asiakirjaan tai revisioon, joka ei kuulu tähän projektiin.",
+    "permit_window_ended": "Tämän luvan työaika on päättynyt. Laadi työlle uusi lupa.",
+    "permit_self_approval": "Lupaa ei voi hyväksyä sen hakija.",
+    "permit_jsa_other_project": "Linkitetty työn turvallisuusanalyysi kuuluu toiseen projektiin."
   },
   "product_specs": {
     "errors": {

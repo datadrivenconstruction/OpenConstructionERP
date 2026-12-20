@@ -3238,7 +3238,10 @@
     "timesheet_changed_concurrently": "Tento výkaz práce právě změnil někdo jiný. Načtěte jej znovu, abyste viděli jeho aktuální stav.",
     "document_revision_archived": "Tento dokument je archivován. K archivovaným dokumentům nelze přidat novou revizi.",
     "attachment_too_large": "Příloha je příliš velká (nejvýše {max_mb} MB).",
-    "transmittal_item_outside_project": "Položka průvodního listu odkazuje na dokument nebo revizi, která není v tomto projektu."
+    "transmittal_item_outside_project": "Položka průvodního listu odkazuje na dokument nebo revizi, která není v tomto projektu.",
+    "permit_window_ended": "Pracovní okno tohoto povolení skončilo. Vystavte na práce nové povolení.",
+    "permit_self_approval": "Povolení nemůže schválit osoba, která o ně požádala.",
+    "permit_jsa_other_project": "Propojená analýza bezpečnosti práce patří k jinému projektu."
   },
   "product_specs": {
     "errors": {

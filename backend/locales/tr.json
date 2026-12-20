@@ -3195,7 +3195,10 @@
     "timesheet_changed_concurrently": "Bu puantaj az önce başka biri tarafından değiştirildi. Güncel durumunu görmek için yeniden yükleyin.",
     "document_revision_archived": "Bu belge arşivlendi. Arşivlenmiş belgelere yeni revizyon eklenemez.",
     "attachment_too_large": "Ek çok büyük (en fazla {max_mb} MB).",
-    "transmittal_item_outside_project": "İletim yazısındaki bir kalem bu projede olmayan bir belgeye veya revizyona işaret ediyor."
+    "transmittal_item_outside_project": "İletim yazısındaki bir kalem bu projede olmayan bir belgeye veya revizyona işaret ediyor.",
+    "permit_window_ended": "Bu iznin çalışma süresi sona erdi. İş için yeni bir izin düzenleyin.",
+    "permit_self_approval": "Bir izin, onu talep eden kişi tarafından onaylanamaz.",
+    "permit_jsa_other_project": "Bağlı iş güvenliği analizi başka bir projeye ait."
   },
   "product_specs": {
     "errors": {

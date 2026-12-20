@@ -3213,7 +3213,10 @@
     "timesheet_changed_concurrently": "Esta folha de horas acabou de ser alterada por outra pessoa. Recarregue-a para ver o estado atual.",
     "document_revision_archived": "Este documento está arquivado. Documentos arquivados não podem receber uma nova revisão.",
     "attachment_too_large": "O anexo é demasiado grande (máximo de {max_mb} MB).",
-    "transmittal_item_outside_project": "Um item da guia de remessa refere um documento ou revisão que não pertence a este projeto."
+    "transmittal_item_outside_project": "Um item da guia de remessa refere um documento ou revisão que não pertence a este projeto.",
+    "permit_window_ended": "O período de trabalho desta autorização terminou. Emita uma nova autorização para os trabalhos.",
+    "permit_self_approval": "Uma autorização não pode ser aprovada pela pessoa que a solicitou.",
+    "permit_jsa_other_project": "A análise de segurança do trabalho vinculada pertence a outro projeto."
   },
   "product_specs": {
     "errors": {

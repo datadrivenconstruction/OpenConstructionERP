@@ -3229,7 +3229,10 @@
     "timesheet_changed_concurrently": "このタイムシートは他のユーザーによって変更されたところです。再読み込みして現在のステータスを確認してください。",
     "document_revision_archived": "この文書はアーカイブ済みです。アーカイブ済みの文書に新しい版を追加することはできません。",
     "attachment_too_large": "添付ファイルが大きすぎます(最大 {max_mb} MB)。",
-    "transmittal_item_outside_project": "送付状の項目が、このプロジェクトにない文書または版を指しています。"
+    "transmittal_item_outside_project": "送付状の項目が、このプロジェクトにない文書または版を指しています。",
+    "permit_window_ended": "この作業許可の作業期間は終了しています。作業のために新しい許可を発行してください。",
+    "permit_self_approval": "作業許可は申請者本人が承認することはできません。",
+    "permit_jsa_other_project": "リンクされた作業安全分析は別のプロジェクトに属しています。"
   },
   "product_specs": {
     "errors": {

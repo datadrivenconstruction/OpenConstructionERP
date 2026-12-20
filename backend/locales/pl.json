@@ -3211,7 +3211,10 @@
     "timesheet_changed_concurrently": "Ta karta czasu pracy została właśnie zmieniona przez kogoś innego. Odśwież ją, aby zobaczyć bieżący status.",
     "document_revision_archived": "Ten dokument jest zarchiwizowany. Do zarchiwizowanych dokumentów nie można dodać nowej rewizji.",
     "attachment_too_large": "Załącznik jest za duży (maksymalnie {max_mb} MB).",
-    "transmittal_item_outside_project": "Pozycja pisma przewodniego wskazuje dokument lub rewizję spoza tego projektu."
+    "transmittal_item_outside_project": "Pozycja pisma przewodniego wskazuje dokument lub rewizję spoza tego projektu.",
+    "permit_window_ended": "Okres pracy tego pozwolenia upłynął. Wystaw nowe pozwolenie na te prace.",
+    "permit_self_approval": "Pozwolenia nie może zatwierdzić osoba, która o nie wnioskowała.",
+    "permit_jsa_other_project": "Powiązana analiza bezpieczeństwa pracy należy do innego projektu."
   },
   "product_specs": {
     "errors": {

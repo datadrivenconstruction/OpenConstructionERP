@@ -3234,7 +3234,10 @@
     "timesheet_changed_concurrently": "Această fișă de pontaj tocmai a fost modificată de altcineva. Reîncărcați-o pentru a vedea starea actuală.",
     "document_revision_archived": "Acest document este arhivat. Documentele arhivate nu pot primi o revizie nouă.",
     "attachment_too_large": "Atașamentul este prea mare (maximum {max_mb} MB).",
-    "transmittal_item_outside_project": "Un element al borderoului indică un document sau o revizie care nu se află în acest proiect."
+    "transmittal_item_outside_project": "Un element al borderoului indică un document sau o revizie care nu se află în acest proiect.",
+    "permit_window_ended": "Perioada de lucru a acestui permis s-a încheiat. Emiteți un permis nou pentru lucrări.",
+    "permit_self_approval": "Un permis nu poate fi aprobat de persoana care l-a solicitat.",
+    "permit_jsa_other_project": "Analiza de securitate a lucrării asociată aparține altui proiect."
   },
   "product_specs": {
     "errors": {
