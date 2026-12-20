@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Working-day calendars: UK bank holidays now move to the substitute weekday (Boxing Day 2026 on 28 December, Christmas 2027 on 27 and 28 December); a US New Year's Day on a Saturday is observed on 31 December of the year before; Holi 2027 is 23 March as in the central government list; the UAE counts Arafah Day and three days of Eid al-Adha (26 to 29 May 2026) as Cabinet Resolution 27 of 2024 sets them; Austria uses its own statutory holidays instead of Germany's.
+- Country packs: applying a pack again, or switching to another pack, no longer loses the record of the modules the first apply hid, so removing the pack restores them; switching packs releases the first pack's projects; a module already switched off before the apply stays off after removing the pack.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
 - RFIs can no longer be closed or marked answered by editing the status alone, and an RFI due today is no longer shown as overdue until the next day.
