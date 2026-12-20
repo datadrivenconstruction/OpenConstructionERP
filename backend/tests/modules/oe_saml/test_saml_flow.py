@@ -174,7 +174,7 @@ async def test_relay_state_cannot_redirect_off_site(env):
 
 
 async def test_existing_user_linked_scim_role_kept_and_deactivated_refused(env):
-    await _create_idp(env, allow_idp_initiated=True)
+    await _create_idp(env, allow_idp_initiated=True, link_verified_email_only=False)
     async with env["factory"]() as s:
         s.add(
             User(email="anna@corp.example", hashed_password="x", full_name="Anna", role="viewer", provisioned_by="scim")
@@ -199,7 +199,7 @@ async def test_existing_user_linked_scim_role_kept_and_deactivated_refused(env):
 
 
 async def test_role_follows_groups_but_last_admin_is_kept(env):
-    await _create_idp(env, allow_idp_initiated=True)
+    await _create_idp(env, allow_idp_initiated=True, link_verified_email_only=False)
     async with env["factory"]() as s:
         s.add(User(email="anna@corp.example", hashed_password="x", full_name="Anna", role="viewer"))
         await s.commit()
@@ -272,7 +272,7 @@ async def test_link_by_email_needs_domains(env):
     )
     assert r.status_code == 422, r.text
     # A row saved before the rule (no domains) still never links an existing account by email.
-    idp = await _create_idp(env, allow_idp_initiated=True)
+    idp = await _create_idp(env, allow_idp_initiated=True, link_verified_email_only=False)
     async with env["factory"]() as s:
         from app.modules.saml.models import SamlIdentityProvider
 
@@ -293,3 +293,80 @@ async def test_metadata_fetch_refuses_internal_address(env):
         with pytest.raises(p.SamlError) as exc:
             await SamlService(s, env["settings"])._fetch_metadata(idp)
     assert exc.value.code == "metadata_invalid"
+
+
+async def _anna(env):
+    async with env["factory"]() as s:
+        s.add(User(email="anna@corp.example", hashed_password="x", full_name="Anna", role="viewer"))
+        await s.commit()
+
+
+async def _anna_sub(env):
+    async with env["factory"]() as s:
+        return (await s.execute(select(SamlIdentity.user_id))).scalars().all()
+
+
+async def test_new_idp_links_existing_account_only_by_verified_email(env):
+    idp = await _create_idp(env, allow_idp_initiated=True)
+    assert idp["link_verified_email_only"] is True
+    assert idp["attribute_map"]["email_verified"] == "email_verified,emailVerified"
+    await _anna(env)
+    q = await _acs(env, f.signed_response(datetime.now(UTC), in_response_to=None))
+    assert q["error"] == ["email_not_verified"]
+    q = await _acs(
+        env,
+        f.signed_response(
+            datetime.now(UTC), in_response_to=None, assertion_id="_f", extra_attributes={"email_verified": "false"}
+        ),
+    )
+    assert q["error"] == ["email_not_verified"]
+    assert await _anna_sub(env) == []
+    q = await _acs(
+        env,
+        f.signed_response(
+            datetime.now(UTC), in_response_to=None, assertion_id="_t", extra_attributes={"email_verified": "true"}
+        ),
+    )
+    assert "code" in q and len(await _anna_sub(env)) == 1
+
+
+async def test_entra_idp_reads_xms_edov(env):
+    entra = "https://sts.windows.net/00000000-0000-0000-0000-000000000001/"
+    idp = await _create_idp(env, allow_idp_initiated=True, metadata_xml=f.idp_metadata(entity=entra))
+    assert idp["attribute_map"]["email_verified"].endswith(",xms_edov")
+    await _anna(env)
+    resp = f.signed_response(
+        datetime.now(UTC), in_response_to=None, issuer=entra, extra_attributes={"email_verified": "true"}
+    )
+    assert (await _acs(env, resp))["error"] == ["email_not_verified"]
+    resp = f.signed_response(
+        datetime.now(UTC),
+        in_response_to=None,
+        issuer=entra,
+        assertion_id="_x",
+        extra_attributes={"http://schemas.microsoft.com/identity/claims/xms_edov": "true"},
+    )
+    assert "code" in await _acs(env, resp)
+
+
+async def test_idp_saved_before_the_setting_keeps_linking_and_can_be_switched_on(env):
+    idp = await _create_idp(env, allow_idp_initiated=True)
+    async with env["factory"]() as s:
+        from app.modules.saml.models import SamlIdentityProvider
+
+        row = await s.get(SamlIdentityProvider, uuid.UUID(idp["id"]))
+        row.attribute_map = {}  # a row saved before the setting has no such key
+        await s.commit()
+    status = (await env["client"].get("/api/v1/saml/admin/status/", headers=env["auth"])).json()
+    assert status["idps"][0]["link_verified_email_only"] is False
+    assert status["oidc_link_verified_email_only"] is False
+    r = await env["client"].patch(
+        f"/api/v1/saml/admin/idps/{idp['id']}/", json={"display_name": "Corp"}, headers=env["auth"]
+    )
+    assert r.json()["link_verified_email_only"] is False
+    await _anna(env)
+    assert "code" in await _acs(env, f.signed_response(datetime.now(UTC), in_response_to=None))
+    r = await env["client"].patch(
+        f"/api/v1/saml/admin/idps/{idp['id']}/", json={"link_verified_email_only": True}, headers=env["auth"]
+    )
+    assert r.json()["link_verified_email_only"] is True

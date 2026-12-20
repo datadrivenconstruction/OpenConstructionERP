@@ -1095,13 +1095,18 @@ class UserService:
         role_from_groups: str | None = None,
         default_role: str = "viewer",
         email_verified: bool | None = None,
+        require_verified_email: bool = False,
+        provider_email_verified: bool | None = None,
     ) -> TokenResponse:
         """Authenticate via OIDC: find or create user by oidc_sub, issue tokens.
 
         An existing local account is linked by e-mail only when the provider
         does not state the address is unverified (``email_verified=false``):
         otherwise anyone who can register that address at the provider would
-        take over the local account, administrators included.
+        take over the local account, administrators included. With
+        *require_verified_email* (setting OIDC_LINK_VERIFIED_EMAIL_ONLY) the
+        provider must state it is verified (*provider_email_verified*: ``xms_edov``
+        for Entra ID, ``email_verified`` elsewhere); a missing claim refuses too.
 
         When *role_from_groups* is set (resolved from the OIDC_GROUP_ROLE_MAP
         configuration), it is applied to the user on every login so that group
@@ -1118,7 +1123,7 @@ class UserService:
             # Try matching by email
             user = await self.user_repo.get_by_email(email)
             if user is not None:
-                if email_verified is False:
+                if email_verified is False or (require_verified_email and provider_email_verified is not True):
                     raise HTTPException(
                         status_code=status.HTTP_403_FORBIDDEN,
                         detail={

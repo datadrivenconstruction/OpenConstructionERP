@@ -141,6 +141,34 @@ def claim_flag(value: Any) -> bool | None:
     return None
 
 
+# Microsoft Entra ID (public and sovereign clouds) never sends ``email_verified``; it can send the
+# optional claim ``xms_edov`` (e-mail domain owner verified) instead.
+ENTRA_HOSTS = (
+    "login.microsoftonline.com",
+    "login.microsoftonline.us",
+    "login.partner.microsoftonline.cn",
+    "sts.windows.net",
+)
+ENTRA_VERIFIED_CLAIM = "xms_edov"
+
+
+def is_entra(issuer_or_entity_id: str | None) -> bool:
+    """True when an OIDC issuer URL or SAML entity id belongs to Microsoft Entra ID."""
+    value = (issuer_or_entity_id or "").lower()
+    return any(f"://{host}/" in value or value.startswith(f"{host}/") for host in ENTRA_HOSTS)
+
+
+def verified_claim_name(issuer: str | None) -> str:
+    """The claim that states the e-mail is verified at this provider."""
+    return ENTRA_VERIFIED_CLAIM if is_entra(issuer) else "email_verified"
+
+
+def email_verified_by_provider(issuer: str | None, claims: dict[str, Any], userinfo: dict[str, Any]) -> bool | None:
+    """Provider verdict on the e-mail address: ``xms_edov`` for Entra, ``email_verified`` otherwise."""
+    name = verified_claim_name(issuer)
+    return claim_flag(claims.get(name, (userinfo or {}).get(name)))
+
+
 def _claim(source: dict[str, Any], path: str) -> Any:
     value: Any = source
     for part in path.split("."):

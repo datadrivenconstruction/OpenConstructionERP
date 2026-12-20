@@ -514,6 +514,10 @@ class Settings(BaseSettings):
     oidc_role_claims: str = "groups,roles"
     # Role for a new SSO user that matches no mapped group. Least privilege by default.
     oidc_default_role: Literal["admin", "manager", "editor", "viewer"] = "viewer"
+    # Link a first SSO login to an existing local account only when the provider states the e-mail
+    # is verified (Entra ID: optional claim xms_edov, others: email_verified). Unset means off so
+    # existing installs keep signing in; the shipped env templates set it to true for new installs.
+    oidc_link_verified_email_only: bool | None = None
     # SCIM 2.0 provisioning (module oe_scim). A group may map to the admin role only when
     # this is true; the IdP can never send a role itself, an admin sets it on the group.
     scim_allow_admin_groups: bool = False

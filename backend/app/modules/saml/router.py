@@ -200,7 +200,14 @@ async def admin_status(settings: SettingsDep, svc: SamlService = Svc) -> sch.Adm
     """Extra installed, clock skew and every configured IdP."""
     ok, reason = p.saml_available()
     idps = [svc.describe(i) for i in await svc.repo.list_idps()]
-    return sch.AdminStatus(available=ok, reason=reason, clock_skew_seconds=settings.saml_clock_skew_seconds, idps=idps)
+    return sch.AdminStatus(
+        available=ok,
+        reason=reason,
+        clock_skew_seconds=settings.saml_clock_skew_seconds,
+        idps=idps,
+        oidc_enabled=bool(settings.oidc_enabled and settings.oidc_issuer_url),
+        oidc_link_verified_email_only=settings.oidc_link_verified_email_only is True,
+    )
 
 
 @router.post("/admin/idps/", response_model=sch.IdpOut, status_code=201, dependencies=_ADMIN)

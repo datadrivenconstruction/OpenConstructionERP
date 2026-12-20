@@ -296,6 +296,74 @@ async def test_verified_or_unstated_email_still_links(verified):
     assert user.oidc_sub == kw["oidc_sub"]
 
 
+# ── OIDC_LINK_VERIFIED_EMAIL_ONLY: Entra xms_edov, email_verified elsewhere ─
+
+
+def test_provider_verdict_reads_xms_edov_for_entra_and_email_verified_elsewhere():
+    assert oidc.is_entra(ISSUER) and oidc.is_entra("https://sts.windows.net/t/")
+    assert not oidc.is_entra("https://kc.example/realms/x") and not oidc.is_entra(
+        "https://evil.example/login.microsoftonline.com/"
+    )
+    assert oidc.email_verified_by_provider(ISSUER, {"xms_edov": True, "email_verified": False}, {}) is True
+    assert oidc.email_verified_by_provider(ISSUER, {"email_verified": True}, {}) is None
+    assert oidc.email_verified_by_provider("https://kc.example/realms/x", {}, {"email_verified": "true"}) is True
+
+
+def _linked(user):
+    svc = _linking_service(user)
+
+    async def _tokens(u, **_kw):
+        return u
+
+    svc._issue_token_pair = _tokens
+    return svc
+
+
+@pytest.mark.asyncio
+async def test_entra_with_xms_edov_true_links_when_required():
+    from types import SimpleNamespace
+
+    user = SimpleNamespace(role="editor", is_active=True, oidc_sub=None, oidc_issuer=None)
+    kw = _login_kwargs(require_verified_email=True, provider_email_verified=True)
+    assert await _linked(user).oidc_login(**kw) is user
+    assert user.oidc_sub == kw["oidc_sub"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("edov", [False, None])
+async def test_entra_without_xms_edov_true_is_refused_when_required(edov):
+    from types import SimpleNamespace
+
+    admin = SimpleNamespace(role="admin", is_active=True, oidc_sub=None, oidc_issuer=None)
+    with pytest.raises(HTTPException) as exc:
+        await _linked(admin).oidc_login(**_login_kwargs(require_verified_email=True, provider_email_verified=edov))
+    assert exc.value.status_code == 403
+    assert exc.value.detail["message_key"] == "auth.oidc_errors.email_not_verified"
+    assert admin.oidc_sub is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("edov", [False, None])
+async def test_setting_off_keeps_linking_without_xms_edov(edov):
+    from types import SimpleNamespace
+
+    user = SimpleNamespace(role="editor", is_active=True, oidc_sub=None, oidc_issuer=None)
+    kw = _login_kwargs(require_verified_email=False, provider_email_verified=edov)
+    assert await _linked(user).oidc_login(**kw) is user
+
+
+def test_setting_is_off_when_unset_and_on_in_the_shipped_env_template():
+    from pathlib import Path
+
+    from app.config import Settings
+
+    assert Settings.model_fields["oidc_link_verified_email_only"].default is None
+    root = Path(__file__).resolve().parents[3]
+    for template in (root / ".env.example", root / "backend" / ".env.example"):
+        lines = template.read_text(encoding="utf-8").splitlines()
+        assert "OIDC_LINK_VERIFIED_EMAIL_ONLY=true" in lines, template
+
+
 # ── role sync from SSO groups ───────────────────────────────────────────────
 
 

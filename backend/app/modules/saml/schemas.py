@@ -48,6 +48,8 @@ class IdpBase(BaseModel):
     allow_admin_role: bool | None = None
     auto_create_users: bool | None = None
     link_by_email: bool | None = None
+    # Link an existing account only when the IdP states the e-mail is verified (Entra ID: xms_edov).
+    link_verified_email_only: bool | None = None
     allow_idp_initiated: bool | None = None
     require_signed_assertion: bool | None = None
     email_domains: list[str] | None = None
@@ -94,6 +96,7 @@ class IdpOut(BaseModel):
     allow_admin_role: bool
     auto_create_users: bool
     link_by_email: bool
+    link_verified_email_only: bool = False
     allow_idp_initiated: bool
     require_signed_assertion: bool
     email_domains: list[str]
@@ -111,6 +114,10 @@ class AdminStatus(BaseModel):
     reason: str | None
     clock_skew_seconds: int
     idps: list[IdpOut]
+    # The OpenID Connect provider comes from the environment (OIDC_*); shown so the admin sees
+    # whether it links existing accounts only by verified e-mail.
+    oidc_enabled: bool = False
+    oidc_link_verified_email_only: bool = False
 
 
 class ExchangeRequest(BaseModel):

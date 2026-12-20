@@ -111,6 +111,7 @@ def assertion_xml(
     groups: tuple[str, ...] = ("Estimators",),
     email: str | None = "anna@corp.example",
     placeholder: bool = True,
+    extra_attributes: dict[str, str] | None = None,
 ) -> str:
     nb = not_before or now - timedelta(minutes=1)
     nooa = not_on_or_after or now + timedelta(minutes=5)
@@ -120,6 +121,10 @@ def assertion_xml(
         f'<saml:Attribute Name="email"><saml:AttributeValue>{email}</saml:AttributeValue></saml:Attribute>'
         if email
         else ""
+    )
+    email_attr += "".join(
+        f'<saml:Attribute Name="{k}"><saml:AttributeValue>{v}</saml:AttributeValue></saml:Attribute>'
+        for k, v in (extra_attributes or {}).items()
     )
     return (
         f'<saml:Assertion xmlns:saml="{SAML}" ID="{assertion_id}" Version="2.0" IssueInstant="{_iso(now)}">'
@@ -173,6 +178,8 @@ def signed_response(now: datetime, *, label: str = "idp", **assertion_kw) -> str
     """A Success response whose assertion is signed by the test IdP; base64 encoded."""
     resp_kw = {k: assertion_kw.pop(k) for k in ("destination", "status") if k in assertion_kw}
     irt = assertion_kw.get("in_response_to", "_req1")
+    if "issuer" in assertion_kw:
+        resp_kw["issuer"] = assertion_kw["issuer"]
     return b64(
         response_xml(sign(assertion_xml(now=now, **assertion_kw), label), now=now, in_response_to=irt, **resp_kw)
     )

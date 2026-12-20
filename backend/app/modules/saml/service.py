@@ -35,7 +35,7 @@ from app.modules.saml.models import SamlIdentity, SamlIdentityProvider, SamlLogi
 from app.modules.saml.repository import SamlRepository
 from app.modules.saml.validators import RULE_SET, register_saml_rules
 from app.modules.users.models import User
-from app.modules.users.oidc import VALID_ROLES, resolve_role
+from app.modules.users.oidc import ENTRA_VERIFIED_CLAIM, VALID_ROLES, claim_flag, is_entra, resolve_role
 from app.modules.users.schemas import TokenResponse
 
 logger = logging.getLogger(__name__)
@@ -51,6 +51,24 @@ DEFAULT_ATTRIBUTES = {
     "last_name": "sn,surname,lastName,http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname,urn:oid:2.5.4.4",
     "groups": "groups,memberOf,role,roles",
 }
+# attribute_map key naming the attributes that state the e-mail is verified. Present means the IdP
+# links existing accounts only by verified e-mail; absent (IdPs created before the setting) means off.
+VERIFIED_KEY = "email_verified"
+ENTRA_VERIFIED_ATTRIBUTES = (
+    f"http://schemas.microsoft.com/identity/claims/{ENTRA_VERIFIED_CLAIM},{ENTRA_VERIFIED_CLAIM}"
+)
+
+
+def verified_attributes(entity_id: str | None) -> str:
+    """Attributes that state the e-mail is verified: ``xms_edov`` for Entra ID, ``email_verified`` otherwise."""
+    return ENTRA_VERIFIED_ATTRIBUTES if is_entra(entity_id) else "email_verified,emailVerified"
+
+
+def link_verified_email_only(idp: SamlIdentityProvider) -> bool:
+    """Whether this IdP links an existing account only when the e-mail is stated verified."""
+    return bool((idp.attribute_map or {}).get(VERIFIED_KEY))
+
+
 _EDITABLE = (
     "display_name",
     "enabled",
@@ -152,6 +170,7 @@ class SamlService:
             for name in sch.IdpOut.model_fields
             if name != "certificates" and hasattr(idp, name)
         }
+        columns["link_verified_email_only"] = link_verified_email_only(idp)
         return sch.IdpOut(
             **{
                 **columns,
@@ -204,6 +223,7 @@ class SamlService:
 
     async def _apply(self, idp: SamlIdentityProvider, data: sch.IdpBase) -> None:
         fields = data.model_dump(exclude_unset=True)
+        verified_attrs = (idp.attribute_map or {}).get(VERIFIED_KEY)
         for name in _EDITABLE:
             if name in fields and name != "metadata_xml":
                 setattr(idp, name, fields[name])
@@ -222,6 +242,15 @@ class SamlService:
                 await self._fetch_metadata(idp)
         except p.SamlError as exc:
             raise saml_error(422, exc.code, str(exc)) from exc
+        amap = {k: v for k, v in (idp.attribute_map or {}).items() if k != VERIFIED_KEY}
+        if fields.get("link_verified_email_only") is not None:
+            want = fields["link_verified_email_only"]
+            verified_attrs = (verified_attrs or verified_attributes(idp.entity_id)) if want else None
+        elif "attribute_map" in fields and (fields["attribute_map"] or {}).get(VERIFIED_KEY):
+            verified_attrs = fields["attribute_map"][VERIFIED_KEY]
+        if verified_attrs:
+            amap[VERIFIED_KEY] = verified_attrs
+        idp.attribute_map = amap
 
     async def create_idp(self, data: sch.IdpCreate, actor_id: str | None) -> SamlIdentityProvider:
         self._require_extra()
@@ -239,6 +268,8 @@ class SamlService:
             email_domains=[],
             default_role="viewer",
         )
+        if data.link_verified_email_only is None:
+            data = data.model_copy(update={"link_verified_email_only": True})
         await self._apply(idp, data)
         await self._validate_idp(idp)
         self.session.add(idp)
@@ -470,6 +501,12 @@ class SamlService:
             # Linking by email without a domain allow-list would let any IdP claim any local account.
             if user is not None and not (idp.link_by_email and idp.email_domains):
                 raise p.SamlError("account_not_linked", "An account with this email exists and linking is off.")
+            if user is not None and link_verified_email_only(idp):
+                flags = [claim_flag(v) for v in p.mapped_attribute(assertion, amap[VERIFIED_KEY])]
+                if True not in flags or False in flags:
+                    raise p.SamlError(
+                        "email_not_verified", "The IdP does not state this e-mail is verified, so it is not linked."
+                    )
             if user is None:
                 if not idp.auto_create_users:
                     raise p.SamlError("account_not_found", "No matching account and auto-creation is off.")

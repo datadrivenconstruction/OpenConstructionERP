@@ -584,6 +584,7 @@ async def oidc_callback(
     role_from_groups = oidc.resolve_role(groups, s.oidc_group_role_map)
     raw_verified = claims.get("email_verified", userinfo.get("email_verified"))
     email_verified = oidc.claim_flag(raw_verified)
+    link_verified = oidc.email_verified_by_provider(s.oidc_issuer_url, claims, userinfo)
 
     return await service.oidc_login(
         oidc_sub=sub,
@@ -594,6 +595,8 @@ async def oidc_callback(
         role_from_groups=role_from_groups,
         default_role=s.oidc_default_role,
         email_verified=email_verified,
+        require_verified_email=s.oidc_link_verified_email_only is True,
+        provider_email_verified=link_verified,
     )
 
 
