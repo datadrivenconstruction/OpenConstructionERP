@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from app.modules.clash import router as clash_router
-from app.modules.clash.schemas import ClashResultUpdate
+from app.modules.clash.schemas import ClashBulkResultUpdate, ClashResultUpdate
 
 
 class _Service:
@@ -20,6 +20,10 @@ class _Service:
     async def update_result(self, *_args: Any, **kwargs: Any) -> Any:
         self.kwargs = kwargs
         return None
+
+    async def bulk_update_results(self, *_args: Any, **kwargs: Any) -> int:
+        self.kwargs = kwargs
+        return 1
 
 
 async def _patch(monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]) -> dict[str, Any]:
@@ -53,3 +57,19 @@ async def test_omitted_fields_stay_untouched(monkeypatch):
     sent = await _patch(monkeypatch, {"status": "active"})
     assert sent["assigned_to"] is None
     assert sent["due_date"] is None
+
+
+@pytest.mark.asyncio
+async def test_bulk_explicit_null_unassigns_the_selection(monkeypatch):
+    async def _allow(*_a: Any, **_k: Any) -> None:
+        return None
+
+    monkeypatch.setattr(clash_router, "_require_project_access", _allow)
+    service = _Service()
+    body = ClashBulkResultUpdate.model_validate({"result_ids": [str(uuid.uuid4())], "assigned_to": None})
+    await clash_router.bulk_update_results(uuid.uuid4(), uuid.uuid4(), body, "user-1", None, service)
+    assert service.kwargs["assigned_to"] == ""
+
+    body = ClashBulkResultUpdate.model_validate({"result_ids": [str(uuid.uuid4())], "status": "resolved"})
+    await clash_router.bulk_update_results(uuid.uuid4(), uuid.uuid4(), body, "user-1", None, service)
+    assert service.kwargs["assigned_to"] is None
