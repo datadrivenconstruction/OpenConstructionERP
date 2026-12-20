@@ -372,5 +372,11 @@
       "after": "Situația {claim} este datată {on}, iar regimul de TVA {regime} s-a încheiat la {effective_to}; în vigoare în acea zi: {instead}",
       "suggestion": "Schimbați regimul de TVA al contractului într-unul aflat în vigoare la data situației sau corectați data situației"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Cererea de prelungire a termenului {number} este {status} și rămâne ca evidență a acestui rezultat; nu mai poate fi modificată.",
+      "not_draft_delete": "Cererea de prelungire a termenului {number} este {status}. Doar o ciornă poate fi ștearsă; o cerere depusă rămâne în evidență."
+    }
   }
 }

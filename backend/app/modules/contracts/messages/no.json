@@ -372,5 +372,11 @@
       "after": "Krav {claim} er datert {on}, og mva-ordningen {regime} utløp {effective_to}; gjeldende den dagen: {instead}",
       "suggestion": "Endre kontraktens mva-ordning til en som gjelder på kravets dato, eller korriger kravets dato"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Krav om fristforlengelse {number} er {status} og beholdes som registrering av dette utfallet; det kan ikke lenger endres.",
+      "not_draft_delete": "Krav om fristforlengelse {number} er {status}. Bare et utkast kan slettes; et innsendt krav forblir registrert."
+    }
   }
 }

@@ -372,5 +372,11 @@
       "after": "Situacija {claim} datirana je {on}, a PDV režim {regime} prestao je vrijediti {effective_to}; na taj dan važeći: {instead}",
       "suggestion": "Promijenite PDV režim ugovora u onaj koji vrijedi na datum situacije ili ispravite datum situacije"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Zahtjev za produljenje roka {number} je u statusu {status} i čuva se kao zapis te odluke; više se ne može mijenjati.",
+      "not_draft_delete": "Zahtjev za produljenje roka {number} je u statusu {status}. Može se izbrisati samo nacrt; podneseni zahtjev ostaje u evidenciji."
+    }
   }
 }

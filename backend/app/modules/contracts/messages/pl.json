@@ -372,5 +372,11 @@
       "after": "Wniosek {claim} jest datowany na {on}, a system VAT {regime} wygasł {effective_to}; obowiązujący tego dnia: {instead}",
       "suggestion": "Zmień system VAT kontraktu na taki, który obowiązuje w dniu wniosku, albo popraw datę wniosku"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Wniosek o przedłużenie terminu {number} ma status {status} i pozostaje zapisem tej decyzji; nie można go już zmienić.",
+      "not_draft_delete": "Wniosek o przedłużenie terminu {number} ma status {status}. Usunąć można tylko wersję roboczą; złożony wniosek pozostaje w rejestrze."
+    }
   }
 }

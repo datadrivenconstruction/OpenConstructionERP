@@ -372,5 +372,11 @@
       "after": "A medição {claim} tem data de {on}, e o regime de IVA {regime} terminou em {effective_to}; em vigor nesse dia: {instead}",
       "suggestion": "Altere o regime de IVA do contrato para um que esteja em vigor na data da medição, ou corrija a data da medição"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "O pedido de prorrogação de prazo {number} está {status} e fica como registo desse resultado; já não pode ser alterado.",
+      "not_draft_delete": "O pedido de prorrogação de prazo {number} está {status}. Só um rascunho pode ser eliminado; um pedido submetido fica registado."
+    }
   }
 }

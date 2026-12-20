@@ -372,5 +372,11 @@
       "after": "請求 {claim} の日付は {on} ですが、付加価値税の制度 {regime} は {effective_to} に終了しました。当日有効な制度: {instead}",
       "suggestion": "契約の付加価値税の制度を、請求日に有効なものに変更するか、請求日を修正してください"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "工期延長請求 {number} は {status} であり、その結果の記録として保持されます。これ以上変更できません。",
+      "not_draft_delete": "工期延長請求 {number} は {status} です。削除できるのは下書きのみで、提出済みの請求は記録として残ります。"
+    }
   }
 }

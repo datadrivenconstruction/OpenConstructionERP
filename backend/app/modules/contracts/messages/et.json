@@ -372,5 +372,11 @@
       "after": "Arve {claim} on dateeritud {on}, kuid käibemaksu režiim {regime} lõppes {effective_to}; sel päeval kehtis: {instead}",
       "suggestion": "Muutke lepingu käibemaksu režiim arve kuupäeval kehtivaks või parandage arve kuupäev"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Tähtaja pikendamise nõue {number} on olekus {status} ja jääb selle otsuse kirjeks; seda ei saa enam muuta.",
+      "not_draft_delete": "Tähtaja pikendamise nõue {number} on olekus {status}. Kustutada saab ainult mustandit; esitatud nõue jääb registrisse."
+    }
   }
 }

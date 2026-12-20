@@ -330,6 +330,10 @@ _EOT_DECISION_STATUSES: frozenset[str] = frozenset(
     {"granted", "partially_granted", "rejected"},
 )
 
+#: A decided or withdrawn EOT claim is the record of that outcome: the days it
+#: claimed are what the decision was made on, so they are not edited after.
+_EOT_CLOSED_STATUSES: frozenset[str] = _EOT_DECISION_STATUSES | {"withdrawn"}
+
 
 def allowed_contract_transitions(current: str) -> frozenset[str]:
     """Return the set of statuses a contract may transition to from ``current``."""
@@ -8446,10 +8450,32 @@ class ContractsService:
         # Status / days_granted / decision fields are FSM-driven (submit /
         # decide / withdraw), never free-edited here, so EOTClaimUpdate omits
         # them entirely.
+        if eot.status in _EOT_CLOSED_STATUSES:
+            self._refuse_eot_change(eot, "closed_not_editable", self._eot_message("closed", eot))
         return await self._apply_update(self.eot_repo, eot, data)
 
     async def delete_eot_claim(self, eot_id: uuid.UUID) -> None:
+        """Delete an EOT claim while it is a draft; once submitted it is part of the record."""
+        eot = await self._get_eot_or_404(eot_id)
+        if eot.status != "draft":
+            self._refuse_eot_change(eot, "not_draft_delete", self._eot_message("delete", eot))
         await self.eot_repo.delete(eot_id)
+
+    @staticmethod
+    def _eot_message(kind: str, eot: EOTClaim) -> str:
+        from app.modules.contracts.messages import translate as contracts_translate  # noqa: PLC0415
+
+        params = {"locale": get_locale(), "number": eot.eot_number or str(eot.id), "status": eot.status}
+        if kind == "closed":
+            return contracts_translate("eot.errors.closed_not_editable", **params)
+        return contracts_translate("eot.errors.not_draft_delete", **params)
+
+    @staticmethod
+    def _refuse_eot_change(eot: EOTClaim, error: str, message: str) -> None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"error": error, "message": message, "eot_status": eot.status},
+        )
 
     async def transition_eot_claim(
         self,

@@ -372,5 +372,11 @@
       "after": "Declaratie {claim} is gedateerd op {on}, en het btw-regime {regime} is beëindigd op {effective_to}; op die dag geldend: {instead}",
       "suggestion": "Wijzig het btw-regime van het contract in een regime dat op de datum van de declaratie geldt, of corrigeer de datum van de declaratie"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Termijnverlengingsclaim {number} is {status} en blijft bewaard als vastlegging van die uitkomst; deze kan niet meer worden gewijzigd.",
+      "not_draft_delete": "Termijnverlengingsclaim {number} is {status}. Alleen een concept kan worden verwijderd; een ingediende claim blijft vastgelegd."
+    }
   }
 }

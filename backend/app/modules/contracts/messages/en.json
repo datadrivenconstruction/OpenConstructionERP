@@ -372,5 +372,11 @@
       "after": "Claim {claim} is dated {on}, and VAT regime {regime} ended on {effective_to}; in force that day: {instead}",
       "suggestion": "Change the contract's VAT regime to one in force on the claim date, or correct the claim date"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Extension of time claim {number} is {status} and is kept as the record of that outcome; it can no longer be changed.",
+      "not_draft_delete": "Extension of time claim {number} is {status}. Only a draft can be deleted; a claim that has been submitted stays on record."
+    }
   }
 }

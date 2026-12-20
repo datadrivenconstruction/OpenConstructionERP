@@ -372,5 +372,11 @@
       "after": "Klaim {claim} bertanggal {on}, dan rezim PPN {regime} berakhir pada {effective_to}; yang berlaku pada hari itu: {instead}",
       "suggestion": "Ubah rezim PPN kontrak menjadi rezim yang berlaku pada tanggal klaim, atau koreksi tanggal klaim"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Klaim perpanjangan waktu {number} berstatus {status} dan disimpan sebagai catatan hasil tersebut; klaim ini tidak dapat diubah lagi.",
+      "not_draft_delete": "Klaim perpanjangan waktu {number} berstatus {status}. Hanya draf yang dapat dihapus; klaim yang sudah diajukan tetap tercatat."
+    }
   }
 }

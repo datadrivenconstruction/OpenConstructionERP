@@ -372,5 +372,11 @@
       "after": "Le décompte {claim} est daté du {on}, et le régime de TVA {regime} a pris fin le {effective_to} ; en vigueur ce jour-là : {instead}",
       "suggestion": "Changez le régime de TVA du contrat pour un régime en vigueur à la date du décompte, ou corrigez la date du décompte"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "La demande de prolongation de délai {number} est {status} et reste l'enregistrement de cette issue ; elle ne peut plus être modifiée.",
+      "not_draft_delete": "La demande de prolongation de délai {number} est {status}. Seul un brouillon peut être supprimé ; une demande soumise reste enregistrée."
+    }
   }
 }

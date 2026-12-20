@@ -372,5 +372,11 @@
       "after": "Žádost {claim} je datována {on}, ale režim DPH {regime} skončil {effective_to}; v ten den platilo: {instead}",
       "suggestion": "Změňte režim DPH smlouvy na ten, který platil k datu žádosti, nebo opravte datum žádosti"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Žádost o prodloužení lhůty {number} je ve stavu {status} a zůstává záznamem tohoto výsledku; již ji nelze změnit.",
+      "not_draft_delete": "Žádost o prodloužení lhůty {number} je ve stavu {status}. Smazat lze pouze koncept; podaná žádost zůstává v evidenci."
+    }
   }
 }
