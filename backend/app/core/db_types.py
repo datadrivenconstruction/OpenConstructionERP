@@ -35,18 +35,45 @@ raises at bind time, not in downstream code.
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from functools import cache
+from itertools import chain
 from typing import Any
 
-from sqlalchemy import Date, DateTime, Numeric, String, TypeDecorator
+from sqlalchemy import Date, DateTime, Numeric, String, TypeDecorator, event
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy.orm import Mapper, Session
 
 from app.core.calendar_day import calendar_day_utc
+from app.core.currency_registry import STORED_MONEY_SCALE, stored_quantum
+
+#: What a money column held before three-decimal currencies: amounts that do not
+#: name their currency still round here, exactly as NUMERIC(18, 2) rounded them.
+_LEGACY_QUANTUM = Decimal("0.01")
+_CURRENCY_ATTRS = ("currency", "currency_code")
+
+
+class ExactMinorUnits(Decimal):
+    """An amount already rounded to its own currency's minor units.
+
+    Only a marker: :class:`MoneyType` stores it as is instead of rounding it to two
+    decimals. Arithmetic on it returns a plain :class:`~decimal.Decimal`.
+    """
+
+    __slots__ = ()
 
 
 class MoneyType(TypeDecorator):
     """Money / signed-decimal column.
 
-    Stored as ``NUMERIC(precision, scale)`` (default 18, 2) on PostgreSQL.
+    ``MoneyType()`` with no arguments is a currency amount, stored as
+    ``NUMERIC(20, 4)``. An amount keeps the decimals its row's ``currency`` /
+    ``currency_code`` has (three for KWD, BHD, OMR, JOD, TND, LYD, IQD), never
+    fewer than two, so EUR and USD amounts store and read back as ``100.00``
+    exactly as they did in ``NUMERIC(18, 2)``. A row without a currency keeps two.
+
+    An explicit ``MoneyType(p, s)`` is a plain ``NUMERIC(p, s)`` (rates, factors,
+    hours) and is stored and read back unchanged.
 
     Always binds and returns :class:`decimal.Decimal`. Unparseable
     values raise :class:`ValueError` at bind time so bad writes never
@@ -59,13 +86,17 @@ class MoneyType(TypeDecorator):
 
     def __init__(
         self,
-        precision: int = 18,
-        scale: int = 2,
+        precision: int | None = None,
+        scale: int | None = None,
         *args: Any,
         **kwargs: Any,
     ) -> None:
-        self.precision = precision
-        self.scale = scale
+        self.currency_scaled = precision is None and scale is None
+        if self.currency_scaled:
+            self.precision, self.scale = 20, STORED_MONEY_SCALE
+        else:
+            self.precision = 18 if precision is None else precision
+            self.scale = 2 if scale is None else scale
         super().__init__(*args, **kwargs)
 
     def load_dialect_impl(self, dialect: Any) -> Any:
@@ -75,19 +106,77 @@ class MoneyType(TypeDecorator):
         if value is None:
             return None
         try:
-            return value if isinstance(value, Decimal) else Decimal(str(value))
+            dec = value if isinstance(value, Decimal) else Decimal(str(value))
         except (InvalidOperation, ValueError, TypeError) as exc:
             raise ValueError(f"MoneyType: cannot coerce {value!r} to Decimal") from exc
+        if isinstance(dec, ExactMinorUnits):
+            return Decimal(dec)
+        if self.currency_scaled and dec.is_finite() and dec.as_tuple().exponent < -2:  # type: ignore[operator]
+            return dec.quantize(_LEGACY_QUANTUM, rounding=ROUND_HALF_UP)
+        return dec
 
     def process_result_value(self, value: Decimal | str | None, dialect: Any) -> Decimal | None:
         if value is None:
             return None
         if isinstance(value, Decimal):
-            return value
-        try:
-            return Decimal(str(value))
-        except (InvalidOperation, ValueError) as exc:
-            raise ValueError(f"MoneyType: corrupt DB value {value!r}") from exc
+            dec = value
+        else:
+            try:
+                dec = Decimal(str(value))
+            except (InvalidOperation, ValueError) as exc:
+                raise ValueError(f"MoneyType: corrupt DB value {value!r}") from exc
+        if not self.currency_scaled or not dec.is_finite():
+            return dec
+        return _shortest_money(dec)
+
+
+def _shortest_money(dec: Decimal) -> Decimal:
+    """``100.0000`` -> ``100.00``, ``1250.1250`` -> ``1250.125``: the fewest decimals, never under two."""
+    for places in range(2, STORED_MONEY_SCALE + 1):
+        step = Decimal(1).scaleb(-places)
+        rounded = dec.quantize(step)
+        if rounded == dec:
+            return rounded if places == 2 else ExactMinorUnits(rounded)
+    return ExactMinorUnits(dec)
+
+
+@cache
+def _currency_scaled_keys(mapper: Mapper) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    money = tuple(
+        prop.key
+        for prop in mapper.column_attrs
+        if len(prop.columns) == 1 and getattr(prop.columns[0].type, "currency_scaled", False)
+    )
+    currency = tuple(a for a in _CURRENCY_ATTRS if a in mapper.attrs) if money else ()
+    return money, currency
+
+
+@event.listens_for(Session, "before_flush")
+def _round_money_to_its_currency(session: Session, _flush_context: Any, _instances: Any) -> None:
+    """Round each new or changed amount to its row's currency before it is written.
+
+    Only rows that name a currency with more than two minor units are touched; every
+    other amount is rounded to two decimals at bind time, as the column did before.
+    """
+    for obj in chain(session.new, session.dirty):
+        state = sa_inspect(obj)
+        money, currency_keys = _currency_scaled_keys(state.mapper)
+        if not currency_keys:
+            continue
+        values = state.dict
+        code = next((values[k] for k in currency_keys if isinstance(values.get(k), str) and values[k]), None)
+        quantum = stored_quantum(code)
+        if quantum >= _LEGACY_QUANTUM:
+            continue
+        for key in money:
+            amount = values.get(key)
+            if (
+                isinstance(amount, Decimal)
+                and not isinstance(amount, ExactMinorUnits)
+                and amount.is_finite()
+                and amount.as_tuple().exponent < -2  # type: ignore[operator]
+            ):
+                setattr(obj, key, ExactMinorUnits(amount.quantize(quantum, rounding=ROUND_HALF_UP)))
 
 
 class SafeDate(TypeDecorator):

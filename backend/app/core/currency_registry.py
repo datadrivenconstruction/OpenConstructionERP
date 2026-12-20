@@ -46,6 +46,8 @@ __all__ = [
     "minor_units",
     "money_quantum",
     "sentence_amount",
+    "stored_decimals",
+    "stored_quantum",
 ]
 
 # ── Currency registry ─────────────────────────────────────────────────────────
@@ -231,6 +233,28 @@ def money_quantum(currency_code: str | None) -> Decimal:
         The quantum, exact and free of scientific notation.
     """
     return Decimal(1).scaleb(-minor_units(currency_code))
+
+
+#: Money columns are NUMERIC(20, 4); every stored amount keeps at least the two
+#: decimals NUMERIC(18, 2) held before, so no existing amount changes shape.
+STORED_MONEY_SCALE = 4
+_STORED_FLOOR = 2
+
+
+def stored_decimals(currency_code: str | None) -> int:
+    """How many decimals a stored amount in ``currency_code`` keeps.
+
+    The currency's own minor units, never fewer than two (what every amount kept
+    before three-decimal currencies were stored exactly) and never more than the
+    column scale. A yen amount therefore still stores as ``100.00``; a dinar
+    amount keeps its fils.
+    """
+    return min(STORED_MONEY_SCALE, max(_STORED_FLOOR, minor_units(currency_code)))
+
+
+def stored_quantum(currency_code: str | None) -> Decimal:
+    """The rounding step of a stored amount in ``currency_code`` (see :func:`stored_decimals`)."""
+    return Decimal(1).scaleb(-stored_decimals(currency_code))
 
 
 # ── Writing an amount into a sentence ─────────────────────────────────────────

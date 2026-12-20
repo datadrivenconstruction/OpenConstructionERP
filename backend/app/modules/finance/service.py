@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency_registry import stored_quantum
 from app.core.events import event_bus
 from app.core.i18n import t as i18n_t
 from app.core.money import money_quantum
@@ -2772,7 +2773,7 @@ class FinanceService:
         contract_einvoice = dict((contract.metadata_ or {}).get("einvoice") or {})
         vat_rate = _safe_decimal(contract_einvoice.get("vat_rate"), Decimal("0"))
         tax_base = (
-            (gross_base * vat_rate / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            (gross_base * vat_rate / Decimal("100")).quantize(stored_quantum(invoice_currency), rounding=ROUND_HALF_UP)
             if vat_rate > 0
             else Decimal("0")
         )

@@ -19,7 +19,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.core.db_types import MoneyType, SafeDate
+from app.core.db_types import ExactMinorUnits, MoneyType, SafeDate
 
 
 class _PGDialect:
@@ -83,6 +83,98 @@ def test_money_precision_scale_reach_postgres_type() -> None:
     # Numeric exposes precision/scale as attributes.
     assert getattr(pg_type, "precision", None) == 20
     assert getattr(pg_type, "scale", None) == 4
+
+
+def test_bare_money_column_is_numeric_20_4() -> None:
+    """A bare MoneyType() widens to scale 4 so three-decimal currencies fit; explicit shapes stay."""
+    pg_type = MoneyType().load_dialect_impl(_PG)
+    assert (pg_type.precision, pg_type.scale) == (20, 4)
+    assert MoneyType().currency_scaled
+    explicit = MoneyType(18, 2)
+    assert (explicit.precision, explicit.scale, explicit.currency_scaled) == (18, 2, False)
+    assert (MoneyType(scale=4).precision, MoneyType(scale=4).scale) == (18, 4)
+
+
+@pytest.mark.parametrize(
+    ("stored", "read"),
+    [
+        ("100.0000", "100.00"),
+        ("100.5000", "100.50"),
+        ("0.0000", "0.00"),
+        ("-250.0000", "-250.00"),
+        ("1250.1250", "1250.125"),
+        ("0.0010", "0.001"),
+        ("12.3456", "12.3456"),
+    ],
+)
+def test_money_reads_back_with_its_own_decimals_never_under_two(stored: str, read: str) -> None:
+    """Two-decimal amounts read back byte-identical to NUMERIC(18, 2); a fils survives."""
+    out = MoneyType().process_result_value(Decimal(stored), _PG)
+    assert format(out, "f") == read
+
+
+def test_explicit_scale_money_reads_back_unchanged() -> None:
+    assert format(MoneyType(18, 4).process_result_value(Decimal("12.5000"), _PG), "f") == "12.5000"
+
+
+def test_money_without_a_currency_still_rounds_to_two_decimals() -> None:
+    """What NUMERIC(18, 2) did to 1.125 and 1.124, the bind now does."""
+    m = MoneyType()
+    assert format(m.process_bind_param(Decimal("1.125"), _PG), "f") == "1.13"
+    assert format(m.process_bind_param("-1.125", _PG), "f") == "-1.13"
+    assert format(m.process_bind_param("1.124", _PG), "f") == "1.12"
+    assert format(m.process_bind_param("100", _PG), "f") == "100"
+
+
+def test_money_rounded_to_its_currency_binds_exactly() -> None:
+    out = MoneyType().process_bind_param(ExactMinorUnits("1250.125"), _PG)
+    assert format(out, "f") == "1250.125"
+    assert type(out) is Decimal
+
+
+def test_each_row_keeps_the_decimals_of_its_currency() -> None:
+    """KWD keeps the fils, EUR/JPY/no currency round to two decimals as before."""
+    from sqlalchemy import Integer, String, create_engine
+    from sqlalchemy.orm import DeclarativeBase, Session, mapped_column
+
+    class _Base(DeclarativeBase):
+        pass
+
+    class _Row(_Base):
+        __tablename__ = "money_scale_probe"
+        id = mapped_column(Integer, primary_key=True)
+        currency = mapped_column(String(3), nullable=True)
+        amount = mapped_column(MoneyType())
+        rate = mapped_column(MoneyType(18, 4))
+
+    engine = create_engine("sqlite://")
+    _Base.metadata.create_all(engine)
+    cases = [
+        ("KWD", "1250.125", "1250.125"),
+        ("KWD", "1250.1254", "1250.125"),
+        ("BHD", "0.0005", "0.001"),
+        ("EUR", "1.125", "1.13"),
+        ("USD", "100", "100.00"),
+        ("JPY", "100.5", "100.50"),
+        (None, "1.125", "1.13"),
+    ]
+    with Session(engine) as session:
+        session.add_all(
+            _Row(id=i, currency=cur, amount=Decimal(v), rate=Decimal("1.2345")) for i, (cur, v, _) in enumerate(cases)
+        )
+        session.commit()
+        session.expire_all()
+        for i, (cur, _, expected) in enumerate(cases):
+            row = session.get(_Row, i)
+            assert format(row.amount, "f") == expected, cur
+            assert format(row.rate, "f") == "1.2345"
+        # A later change to a KWD amount keeps its fils too.
+        row = session.get(_Row, 0)
+        row.amount = Decimal("7.0005")
+        session.commit()
+        session.expire_all()
+        assert format(session.get(_Row, 0).amount, "f") == "7.001"
+    engine.dispose()
 
 
 # ── SafeDate ───────────────────────────────────────────────────────────────
