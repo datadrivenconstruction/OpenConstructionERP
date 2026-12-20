@@ -137,3 +137,11 @@ compilation as published here are AGPL-3.0, the same as OpenConstructionERP.
 That covers this project's own contribution only. It does not override the
 terms of the source publications listed above, and it does not apply to any
 base whose basis is still marked pending.
+
+## Where the files come from
+
+These files are not tracked in git. Regional catalogues
+(`regions/DDC_CWICR_<REGION>_Catalog.csv`) are downloaded on first use from
+the [DDC CWICR repository](https://github.com/datadrivenconstruction/OpenConstructionEstimate-DDC-CWICR)
+and cached; for an offline checkout, place the CSVs in `data/catalog/regions/`.
+The resource CSVs above are produced by `python -m app.scripts.export_full_catalog`.

@@ -62,22 +62,18 @@ def _router_at(package_root: Path) -> Path:
     return package_root / "app" / "modules" / "catalog" / "router.py"
 
 
-def test_the_repository_catalogue_directory_is_readable_at_all() -> None:
+def test_the_catalogue_directory_shape_check_accepts_a_real_layout(tmp_path: Path) -> None:
     """Guard the instrument before the comparisons that lean on it.
 
     Several assertions below are "this directory was accepted" and "that one was
     not", and a shape check that never accepts anything would satisfy half of
-    them while measuring nothing. Prove the real tree passes first.
+    them while measuring nothing. The repository no longer tracks the generated
+    catalogues, so the real file layout is planted here instead.
     """
-    repo_root = Path(__file__).resolve().parents[3]
-    real = repo_root / "data" / "catalog" / "regions"
-    csvs = sorted(real.glob("DDC_CWICR_*_Catalog.csv")) if real.is_dir() else []
-    print(f"\n{len(csvs)} catalogue CSV(s) under {real}")
-    assert _is_local_catalog_dir(real), (
-        f"{real} is not recognised as a catalogue directory. Either the repository stopped carrying "
-        f"the generated catalogues or the shape check no longer matches their file names, and every "
-        f"other assertion in this file would then be comparing empty against empty."
-    )
+    real = tmp_path / "data" / "catalog" / "regions"
+    assert not _is_local_catalog_dir(real)
+    _plant_catalog(real)
+    assert _is_local_catalog_dir(real), f"{real} with a DDC_CWICR_*_Catalog.csv is not recognised"
 
 
 def test_the_catalogue_dir_resolves_in_an_installed_layout(tmp_path: Path) -> None:
