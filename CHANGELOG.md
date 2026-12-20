@@ -148,6 +148,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - BCF issues: an over-long type, status, priority, stage or assignee, or a patch that empties the title, status or labels, is refused with a clear message instead of failing with a server error.
 - DWG takeoff: the rectangle tool now measures the area it encloses, shows it on the drawing and counts it in the totals, so a rectangle linked to a BOQ position carries a quantity.
 - BCF issues: an issue due today is no longer shown or counted as overdue until the day has passed.
+- Clash review: unassigning a selection from the bulk toolbar now clears the assignee instead of changing nothing.
+- Search: rebuilding a module's search index for a project now checks that the caller can open that project, and rebuilding it across every project is limited to administrators.
+- BCF import: a topic with values longer than the platform stores no longer fails the whole archive; long text is shortened, a topic, comment or viewpoint whose GUID cannot be stored is skipped, and the import report names each one.
 
 ### Removed
 
