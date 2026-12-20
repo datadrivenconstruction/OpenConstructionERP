@@ -831,7 +831,7 @@ export function createClaimLine(data: {
   progress_claim_id: string;
   contract_line_id: string;
   period_completed_qty?: number;
-  period_completed_value?: number;
+  period_completed_value?: string;
   period_completed_pct?: number;
   materials_stored_value?: string;
 }): Promise<ProgressClaimLine> {
@@ -842,7 +842,7 @@ export function updateClaimLine(
   lineId: string,
   data: {
     period_completed_qty?: number | string;
-    period_completed_value?: number;
+    period_completed_value?: string;
     period_completed_pct?: number;
     cumulative_completed_value?: number;
     materials_stored_value?: string;
