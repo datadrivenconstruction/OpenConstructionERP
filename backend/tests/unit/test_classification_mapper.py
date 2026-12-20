@@ -336,7 +336,7 @@ class TestCanonicalCategoryPairs:
             ("column", "330"),
             ("beam", "330"),
             ("door", "340"),
-            ("window", "340"),
+            ("window", "334"),  # Außentüren und -fenster
             ("stair", "340"),
         ],
     )
@@ -551,3 +551,30 @@ class TestModuleSurface:
         # Coarse tables are still exported.
         assert REVIT_TO_NRM["Walls"] == "2.5"
         assert REVIT_TO_MASTERFORMAT["Walls"] == "04 00 00"
+
+
+class TestServicesAndOpeningsCoarseCodes:
+    """Coarse codes must sit in the right group of each standard."""
+
+    @pytest.mark.parametrize(
+        ("category", "expected"),
+        [
+            ("Windows", "334"),  # exterior openings, not 340 interior walls
+            ("Curtain Walls", "337"),  # Elementierte Aussenwandkonstruktionen
+            ("Duct Segments", "430"),  # Lufttechnische Anlagen, not 420 heating
+            ("Fire Protection", "474"),  # Feuerlöschanlagen, not 450 telecom
+            ("Parking", "520"),  # Befestigte Flächen, 250 is Übergangsmaßnahmen
+        ],
+    )
+    def test_din276(self, category: str, expected: str) -> None:
+        assert map_category_to_standard(category, "din276") == expected
+
+    @pytest.mark.parametrize(
+        ("category", "expected"),
+        [
+            ("Plumbing Fixtures", "5.1"),  # Sanitary appliances
+            ("Mechanical Equipment", "5.6"),  # Space heating and air conditioning
+        ],
+    )
+    def test_nrm(self, category: str, expected: str) -> None:
+        assert map_category_to_standard(category, "nrm") == expected
