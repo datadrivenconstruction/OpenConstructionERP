@@ -1539,7 +1539,10 @@
         "footer": "Ce PDF intègre une facture électronique EN 16931 (Factur-X / ZUGFeRD). Le XML intégré fait foi.",
         "date_format": "%d/%m/%Y",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "AVOIR",
+        "vat_group": "TVA {category} {rate} % sur {basis}",
+        "vat_exemption": "Motif d'exonération de TVA : {value}"
       }
     },
     "report": {

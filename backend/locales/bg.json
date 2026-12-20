@@ -1539,7 +1539,10 @@
         "footer": "Този PDF съдържа вграден електронна фактура по EN 16931 (Factur-X / ZUGFeRD). Вграденият XML е официалният документ.",
         "date_format": "%d.%m.%Y",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "КРЕДИТНО ИЗВЕСТИЕ",
+        "vat_group": "ДДС {category} {rate}% върху {basis}",
+        "vat_exemption": "Основание за освобождаване от ДДС: {value}"
       }
     },
     "report": {

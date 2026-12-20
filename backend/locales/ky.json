@@ -1555,7 +1555,10 @@
         "footer": "Бул PDF EN 16931 стандартындагы электрондук эсеп-фактураны (Factur-X / ZUGFeRD) камтыйт. Киргизилген XML иш жүзүндөгү документ болуп саналат.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "КРЕДИТ-НОТА",
+        "vat_group": "VAT {category} {rate}% ({basis} суммасынан)",
+        "vat_exemption": "VAT бошотуунун негизи: {value}"
       }
     },
     "report": {

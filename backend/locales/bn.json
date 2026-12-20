@@ -1504,7 +1504,10 @@
         "footer": "এই পিডিএফে একটি এমবেডেড EN 16931 ই-চালান (Factur-X / ZUGFeRD) রয়েছে। এমবেডেড XML-ই কার্যকর দলিল।",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "ক্রেডিট নোট",
+        "vat_group": "ভ্যাট {category} {rate}% ({basis})",
+        "vat_exemption": "ভ্যাট অব্যাহতির কারণ: {value}"
       }
     },
     "report": {

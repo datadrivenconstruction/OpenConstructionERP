@@ -1539,7 +1539,10 @@
         "footer": "Denna PDF innehåller en inbäddad EN 16931-e-faktura (Factur-X / ZUGFeRD). Den inbäddade XML-filen är det gällande dokumentet.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "KREDITFAKTURA",
+        "vat_group": "Moms {category} {rate} % på {basis}",
+        "vat_exemption": "Skäl till momsbefrielse: {value}"
       }
     },
     "report": {

@@ -1609,7 +1609,10 @@
         "footer": "Этот PDF содержит встроенный электронный счёт по EN 16931 (Factur-X / ZUGFeRD). Действующим документом является встроенный XML.",
         "date_format": "%d.%m.%Y",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "КРЕДИТ-НОТА",
+        "vat_group": "НДС {category} {rate}% с {basis}",
+        "vat_exemption": "Основание освобождения от НДС: {value}"
       }
     },
     "furniture": {

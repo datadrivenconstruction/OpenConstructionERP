@@ -1539,7 +1539,10 @@
         "footer": "Ovaj PDF sadrži ugrađeni e-račun prema normi EN 16931 (Factur-X / ZUGFeRD). Mjerodavan je ugrađeni XML.",
         "date_format": "%d.%m.%Y.",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "KNJIŽNO ODOBRENJE",
+        "vat_group": "PDV {category} {rate} % na {basis}",
+        "vat_exemption": "Razlog oslobođenja od PDV-a: {value}"
       }
     },
     "report": {

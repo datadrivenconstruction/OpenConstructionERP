@@ -1539,7 +1539,10 @@
         "footer": "Este PDF contém uma fatura eletrónica EN 16931 incorporada (Factur-X / ZUGFeRD). O XML incorporado é o documento válido.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "NOTA DE CRÉDITO",
+        "vat_group": "IVA {category} {rate}% sobre {basis}",
+        "vat_exemption": "Motivo de isenção de IVA: {value}"
       }
     },
     "report": {

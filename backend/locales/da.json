@@ -1539,7 +1539,10 @@
         "footer": "Denne PDF indeholder en indlejret EN 16931-e-faktura (Factur-X / ZUGFeRD). Den indlejrede XML er det gældende dokument.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "KREDITNOTA",
+        "vat_group": "Moms {category} {rate} % af {basis}",
+        "vat_exemption": "Grundlag for momsfritagelse: {value}"
       }
     },
     "report": {

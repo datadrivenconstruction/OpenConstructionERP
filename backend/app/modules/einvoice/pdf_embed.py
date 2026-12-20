@@ -59,6 +59,7 @@ from app.modules.einvoice.pdf_translations import (
     tr,
 )
 from app.modules.einvoice.profiles import get_profile
+from app.modules.einvoice.ubl import is_credit_note
 
 # Factur-X / ZUGFeRD attachment filename (2.1 uses factur-x.xml for both).
 _ATTACHMENT_NAME = "factur-x.xml"
@@ -229,7 +230,9 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
         c.setFont(base, size)
         put(width - 20 * mm, y, text, base=base, size=size, align_right=True)
 
-    line(top, tr(locale, "doc_title"), size=16, bold=True)
+    # BT-3 decides the heading: a credit note printed as INVOICE reads as a demand for payment.
+    title_key = "doc_title_credit_note" if is_credit_note(inv.type_code) else "doc_title"
+    line(top, tr(locale, title_key), size=16, bold=True)
     right(top, f"{inv.invoice_number}", size=12, bold=True)
     y = top - 8 * mm
     right(y, tr(locale, "date", value=fmt_date(inv.issue_date, locale)))
@@ -348,8 +351,17 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
         ry -= 5 * mm
 
     # Totals, kept whole on one page and clear of the footer.
-    total_rows = 5 if inv.prepaid_amount else 4
-    needed = 7 * mm + total_rows * 5 * mm + (19 * mm if inv.payee_iban else 0)
+    # BG-23 is spelled out when the VAT total alone hides it: several groups,
+    # or a group that charges no VAT and must say why (BT-120).
+    reasons = list(dict.fromkeys(g.exemption_reason for g in inv.tax_subtotals if g.exemption_reason))
+    groups = inv.tax_subtotals if len(inv.tax_subtotals) > 1 or reasons else []
+    total_rows = (5 if inv.prepaid_amount else 4) + len(groups)
+    needed = (
+        7 * mm
+        + total_rows * 5 * mm
+        + (len(reasons) * 5 * mm + 4 * mm if reasons else 0)
+        + (19 * mm if inv.payee_iban else 0)
+    )
     if ry - needed < footer_y + 5 * mm:
         new_page()
         ry = top
@@ -367,11 +379,28 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
         ry -= 5 * mm
 
     total_row(tr(locale, "net_total"), inv.tax_basis_total)
+    for grp in groups:
+        label = tr(
+            locale,
+            "vat_group",
+            category=grp.category,
+            rate=fmt_number(grp.rate, locale),
+            basis=f"{fmt_money(grp.basis, inv.currency, locale)} {inv.currency}",
+        )
+        total_row(label, grp.tax_amount)
     total_row(tr(locale, "vat_total"), inv.tax_total)
     total_row(tr(locale, "grand_total"), inv.grand_total, bold=True)
     if inv.prepaid_amount:
         total_row(tr(locale, "retention_prepaid"), inv.prepaid_amount)
     total_row(tr(locale, "amount_due"), inv.due_payable, bold=True)
+
+    if reasons:
+        ry -= 4 * mm
+        c.setFont(_F_REG, 8)
+        for reason in reasons:
+            text = tr(locale, "vat_exemption", value=reason)
+            put(left, ry, fit(text, base=_F_REG, size=8, budget=(width - 20 * mm) - left), base=_F_REG, size=8)
+            ry -= 5 * mm
 
     # Where to pay. The embedded XML carries BT-84 for the buyer's software;
     # a person reading the page needs to see the same account.

@@ -1546,7 +1546,10 @@
         "footer": "קובץ PDF זה כולל חשבונית אלקטרונית לפי EN 16931 (Factur-X / ZUGFeRD). קובץ ה-XML המוטמע הוא המסמך המחייב.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "חשבונית זיכוי",
+        "vat_group": "מע\"מ {category} {rate}% על {basis}",
+        "vat_exemption": "סיבת פטור ממע\"מ: {value}"
       }
     },
     "report": {

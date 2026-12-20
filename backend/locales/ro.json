@@ -1539,7 +1539,10 @@
         "footer": "Acest PDF conține o factură electronică EN 16931 încorporată (Factur-X / ZUGFeRD). XML-ul încorporat este documentul oficial.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "FACTURĂ DE STORNARE",
+        "vat_group": "TVA {category} {rate}% la {basis}",
+        "vat_exemption": "Motivul scutirii de TVA: {value}"
       }
     },
     "report": {

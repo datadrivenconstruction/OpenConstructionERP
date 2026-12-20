@@ -1546,7 +1546,10 @@
         "footer": "یہ PDF EN 16931 ای-انوائس (Factur-X / ZUGFeRD) پر مشتمل ہے۔ شامل شدہ XML ہی قابل عمل دستاویز ہے۔",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "کریڈٹ نوٹ",
+        "vat_group": "VAT {category} {rate}% بر {basis}",
+        "vat_exemption": "VAT سے استثنیٰ کی وجہ: {value}"
       }
     },
     "report": {
