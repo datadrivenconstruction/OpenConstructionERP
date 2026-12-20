@@ -220,6 +220,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - UAE: the 2026 holidays follow the official announcements in both the engine and the work calendar: Ramadan day 30 on 19 March with Eid al-Fitr, the Hijri New Year on 15 June and the Prophet's Birthday on 28 August; Commemoration Day is no longer a separate holiday, as on the official list.
 - A project whose region is "UK" now resolves to the United Kingdom pack (GB) instead of falling back to the applied pack.
 - A tender award in yen or in a three-decimal currency such as the Kuwaiti dinar is rounded to that currency's minor unit, so the contract sum, its lines and the retention cap no longer carry half a yen or lose a fils.
+- Bill totals, markup amounts and section subtotals are rounded to the project currency's minor unit: whole yen, three decimals for the dinar, instead of always two decimals.
+- A contract drafted from a tender award carries the bill's classification codes on its lines, so a Japanese contract no longer fails its own sekisan compliance check on signing.
+- The contract API returns the original contract sum frozen at signing next to the revised sum.
+- A progress claim generated from completion or measurements bills whole minor units per line, so its gross equals the invoice raised from it.
+- The VAT on an invoice raised from a certified claim, and on draft invoices moved to a new VAT rate, is rounded to the invoice currency's minor unit.
 
 ### Removed
 
