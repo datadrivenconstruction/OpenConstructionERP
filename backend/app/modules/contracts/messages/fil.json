@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Hindi maisusumite ang aplikasyon sa pagbabayad hangga't hindi naaayos ang mga ito: {findings}",
       "rules_unavailable": "Hindi naka-load ang mga patakaran ng aplikasyon sa pagbabayad sa deployment na ito, kaya hindi masusuri ang claim na ito bago isumite.",
-      "later_claim_already_issued": "Ang claim {claims} ay sumusunod sa claim na ito at nailabas na. Ginawa ito habang draft pa ang claim na ito, kaya saklaw na nito ang gawaing ito. Burahin ang draft na ito, o ilipat ang panahon nito pagkatapos ng huling claim na nailabas"
+      "later_claim_already_issued": "Ang claim {claims} ay sumusunod sa claim na ito at nailabas na. Ginawa ito habang draft pa ang claim na ito, kaya saklaw na nito ang gawaing ito. Burahin ang draft na ito, o ilipat ang panahon nito pagkatapos ng huling claim na nailabas",
+      "claim_number_taken": "Ginagamit na ang numerong {number} sa kontratang ito. Pumili ng ibang numero, o iwanang blangko para awtomatikong mabigyan ng numero."
     },
     "totals_match_lines": {
       "fail": "Humihingi ng {gross} ang claim {claim}, pero ang mga linyang nasa likod nito ay nagdaragdag ng {lines_total}: hindi muling kinuwenta ang claim matapos magbago ang mga linya nito",

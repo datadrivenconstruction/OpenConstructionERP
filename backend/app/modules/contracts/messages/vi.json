@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Đề nghị thanh toán này không thể gửi cho đến khi giải quyết các mục sau: {findings}",
       "rules_unavailable": "Các quy tắc đề nghị thanh toán chưa được tải trên hệ thống này, nên đề nghị này không thể kiểm tra trước khi gửi.",
-      "later_claim_already_issued": "Đề nghị {claims} nằm sau đề nghị này và đã được phát hành. Nó được lập khi đề nghị này còn là bản nháp, nên đã áp dụng cho công việc này. Hãy xóa bản nháp này hoặc chuyển kỳ của nó sang sau đề nghị đã phát hành cuối cùng"
+      "later_claim_already_issued": "Đề nghị {claims} nằm sau đề nghị này và đã được phát hành. Nó được lập khi đề nghị này còn là bản nháp, nên đã áp dụng cho công việc này. Hãy xóa bản nháp này hoặc chuyển kỳ của nó sang sau đề nghị đã phát hành cuối cùng",
+      "claim_number_taken": "Số {number} đã được dùng trong hợp đồng này. Hãy chọn số khác hoặc để trống để đánh số tự động."
     },
     "totals_match_lines": {
       "fail": "Đề nghị {claim} yêu cầu {gross}, nhưng các hạng mục bên dưới cộng lại là {lines_total}: đề nghị chưa được tính lại sau khi các hạng mục thay đổi",

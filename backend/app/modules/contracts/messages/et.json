@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Seda maksetaotlust ei saa esitada, enne kui need on lahendatud: {findings}",
       "rules_unavailable": "Maksetaotluste reeglid ei ole selles paigalduses laaditud, seega seda arvet ei saa enne esitamist kontrollida.",
-      "later_claim_already_issued": "Arve {claims} tuleb pärast seda ja on juba välja saadetud. See koostati siis, kui see arve oli mustand, seega katab see juba sama töö. Kustutage see mustand või viige selle periood pärast viimast väljasaadetud arvet"
+      "later_claim_already_issued": "Arve {claims} tuleb pärast seda ja on juba välja saadetud. See koostati siis, kui see arve oli mustand, seega katab see juba sama töö. Kustutage see mustand või viige selle periood pärast viimast väljasaadetud arvet",
+      "claim_number_taken": "Number {number} on selles lepingus juba kasutusel. Valige teine number või jätke väli tühjaks automaatseks nummerdamiseks."
     },
     "totals_match_lines": {
       "fail": "Arve {claim} nõuab {gross}, kuid selle taga olevad read annavad kokku {lines_total}: arvet ei arvutatud pärast selle ridade muutmist uuesti",

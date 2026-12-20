@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Esta certificación no puede enviarse hasta que se resuelvan estos puntos: {findings}",
       "rules_unavailable": "Las reglas de certificaciones no están cargadas en esta instalación, así que esta certificación no puede comprobarse antes de enviarla.",
-      "later_claim_already_issued": "La certificación {claims} es posterior a esta y ya se ha emitido. Se generó mientras esta era un borrador, así que ya cubre ese mismo trabajo. Elimine este borrador o traslade su periodo después de la última certificación emitida"
+      "later_claim_already_issued": "La certificación {claims} es posterior a esta y ya se ha emitido. Se generó mientras esta era un borrador, así que ya cubre ese mismo trabajo. Elimine este borrador o traslade su periodo después de la última certificación emitida",
+      "claim_number_taken": "El número {number} ya se usa en este contrato. Elija otro número o deje el campo vacío para numerarlo automáticamente."
     },
     "totals_match_lines": {
       "fail": "La certificación {claim} pide {gross}, pero las partidas que la componen suman {lines_total}: no se recalculó tras cambiar sus partidas",

@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Tuto žádost o platbu nelze odeslat, dokud nebudou vyřešeny tyto body: {findings}",
       "rules_unavailable": "Pravidla pro žádosti o platbu nejsou v této instalaci načtena, takže tuto žádost nelze před odesláním zkontrolovat.",
-      "later_claim_already_issued": "Žádost {claims} následuje po této a již byla vydána. Vznikla, když tato žádost byla konceptem, takže se již vztahuje na stejné práce. Smažte tento koncept, nebo posuňte jeho období za poslední vydanou žádost"
+      "later_claim_already_issued": "Žádost {claims} následuje po této a již byla vydána. Vznikla, když tato žádost byla konceptem, takže se již vztahuje na stejné práce. Smažte tento koncept, nebo posuňte jeho období za poslední vydanou žádost",
+      "claim_number_taken": "Číslo {number} je v této smlouvě již použito. Zvolte jiné číslo nebo pole nechte prázdné pro automatické číslování."
     },
     "totals_match_lines": {
       "fail": "Žádost {claim} požaduje {gross}, ale položky, ze kterých se skládá, dávají dohromady {lines_total}: žádost nebyla přepočítána po změně jejích položek",

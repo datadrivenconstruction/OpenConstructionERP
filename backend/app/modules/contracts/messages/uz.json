@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Ushbu to'lov arizasini quyidagilar hal etilmaguncha yuborib bo'lmaydi: {findings}",
       "rules_unavailable": "Bu o'rnatishda to'lov arizasi qoidalari yuklanmagan, shuning uchun ushbu hisob-kitobni yuborishdan oldin tekshirib bo'lmaydi.",
-      "later_claim_already_issued": "{claims} hisob-kitobi bundan keyin keladi va allaqachon chiqarilgan. U bu hisob-kitob qoralama bo'lganida tuzilgan, shuning uchun bu ish uchun allaqachon qo'llaniladi. Ushbu qoralamani o'chiring yoki uning davrini so'nggi chiqarilgan hisob-kitobdan keyinga o'tkazing"
+      "later_claim_already_issued": "{claims} hisob-kitobi bundan keyin keladi va allaqachon chiqarilgan. U bu hisob-kitob qoralama bo'lganida tuzilgan, shuning uchun bu ish uchun allaqachon qo'llaniladi. Ushbu qoralamani o'chiring yoki uning davrini so'nggi chiqarilgan hisob-kitobdan keyinga o'tkazing",
+      "claim_number_taken": "{number} raqami ushbu shartnomada allaqachon ishlatilgan. Boshqa raqam tanlang yoki avtomatik raqamlash uchun maydonni bo'sh qoldiring."
     },
     "totals_match_lines": {
       "fail": "{claim} hisob-kitobi {gross} so'raydi, lekin uning ortidagi qatorlar jami {lines_total} ni tashkil etadi: qatorlar o'zgargandan keyin hisob-kitob qayta hisoblanmagan",

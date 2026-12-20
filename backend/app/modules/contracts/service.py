@@ -3401,6 +3401,8 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=translate("framework_agreement.direct_claim.fail", locale=get_locale()),
             )
+        if data.claim_number:
+            await self._refuse_claim_number_taken(contract.id, data.claim_number)
         claim_number = data.claim_number or await self.claim_repo.next_claim_number(
             contract.id,
         )
@@ -3423,6 +3425,30 @@ class ContractsService:
             status="draft",
         )
         return await self.claim_repo.create(claim)
+
+    async def _refuse_claim_number_taken(
+        self, contract_id: uuid.UUID, number: str, *, own_id: uuid.UUID | None = None
+    ) -> None:
+        """Two applications on one contract never carry the same number.
+
+        Raises:
+            HTTPException: 409 ``claim_number_taken``.
+        """
+        from app.modules.contracts.messages import translate as contracts_translate  # noqa: PLC0415
+
+        wanted = number.strip().casefold()
+        for other in await self.claim_repo.ordered_for_contract(contract_id):
+            if other.id != own_id and (other.claim_number or "").strip().casefold() == wanted:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={
+                        "error": "claim_number_taken",
+                        "message": contracts_translate(
+                            "pay_application.errors.claim_number_taken", locale=get_locale(), number=number.strip()
+                        ),
+                        "claim_number": number.strip(),
+                    },
+                )
 
     async def delete_progress_claim(self, claim_id: uuid.UUID) -> None:
         """Delete a claim while it is still a draft, and refuse it after.
@@ -3507,6 +3533,9 @@ class ContractsService:
             # reprint with a different line 7.
             frozen_prior = claim.metadata_[PRIOR_CLAIM_IDS_KEY]
             fields["metadata_"] = {**(fields["metadata_"] or {}), PRIOR_CLAIM_IDS_KEY: frozen_prior}
+        new_number = fields.get("claim_number")
+        if new_number and str(new_number).strip() != (claim.claim_number or "").strip():
+            await self._refuse_claim_number_taken(claim.contract_id, str(new_number), own_id=claim.id)
         fields = {**fields, **claim_dates_for_write(fields)}
         if fields:
             await self.claim_repo.update_fields(claim.id, **fields)

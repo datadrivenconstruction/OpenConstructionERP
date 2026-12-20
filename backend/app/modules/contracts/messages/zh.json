@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "在以下问题解决之前，本付款申请无法提交：{findings}",
       "rules_unavailable": "本部署未加载付款申请规则，因此本付款申请在提交前无法进行检查。",
-      "later_claim_already_issued": "付款申请 {claims} 排在本申请之后，并且已经发出。它是在本申请还是草稿时生成的，因此已经针对这部分工作计费。请删除本草稿，或将其期间移到最后一份已发出的付款申请之后"
+      "later_claim_already_issued": "付款申请 {claims} 排在本申请之后，并且已经发出。它是在本申请还是草稿时生成的，因此已经针对这部分工作计费。请删除本草稿，或将其期间移到最后一份已发出的付款申请之后",
+      "claim_number_taken": "编号 {number} 已在本合同中使用。请选择其他编号，或留空以自动编号。"
     },
     "totals_match_lines": {
       "fail": "付款申请 {claim} 申请 {gross}，但其下各明细项合计为 {lines_total}：明细项变更后，该申请没有重新计算",

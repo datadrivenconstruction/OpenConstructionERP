@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Ez a fizetési kérelem addig nem nyújtható be, amíg ezek nincsenek megoldva: {findings}",
       "rules_unavailable": "A fizetési kérelmek szabályai nincsenek betöltve ebben a telepítésben, ezért ez a számla benyújtás előtt nem ellenőrizhető.",
-      "later_claim_already_issued": "A(z) {claims} számla ez után következik, és már ki lett állítva. Akkor készült, amikor ez a számla még tervezet volt, így erre a munkára már vonatkozik. Törölje ezt a tervezetet, vagy helyezze az időszakát az utolsó kiállított számla után"
+      "later_claim_already_issued": "A(z) {claims} számla ez után következik, és már ki lett állítva. Akkor készült, amikor ez a számla még tervezet volt, így erre a munkára már vonatkozik. Törölje ezt a tervezetet, vagy helyezze az időszakát az utolsó kiállított számla után",
+      "claim_number_taken": "A(z) {number} szám már használatban van ennél a szerződésnél. Válasszon másik számot, vagy hagyja üresen az automatikus számozáshoz."
     },
     "totals_match_lines": {
       "fail": "A(z) {claim} számla {gross} összeget követel, de a mögötte álló tételek együtt {lines_total} összeget adnak: a számla a tételeinek módosítása után nem lett újraszámolva",

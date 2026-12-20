@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Ten wniosek o płatność nie może zostać przesłany, dopóki nie zostaną rozwiązane: {findings}",
       "rules_unavailable": "Reguły wniosków o płatność nie są załadowane w tej instalacji, więc tego wniosku nie można sprawdzić przed przesłaniem.",
-      "later_claim_already_issued": "Wniosek {claims} jest późniejszy niż ten i został już wystawiony. Powstał, gdy ten wniosek był w wersji roboczej, więc już uwzględnia tę pracę. Usuń tę wersję roboczą albo przesuń jej okres za ostatni wystawiony wniosek"
+      "later_claim_already_issued": "Wniosek {claims} jest późniejszy niż ten i został już wystawiony. Powstał, gdy ten wniosek był w wersji roboczej, więc już uwzględnia tę pracę. Usuń tę wersję roboczą albo przesuń jej okres za ostatni wystawiony wniosek",
+      "claim_number_taken": "Numer {number} jest już użyty w tej umowie. Wybierz inny numer lub zostaw pole puste, aby nadać numer automatycznie."
     },
     "totals_match_lines": {
       "fail": "Wniosek {claim} żąda {gross}, ale pozycje, na których się opiera, sumują się do {lines_total}: wniosek nie został przeliczony po zmianie pozycji",

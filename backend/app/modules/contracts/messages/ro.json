@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Această cerere de plată nu poate fi trimisă până când acestea nu sunt rezolvate: {findings}",
       "rules_unavailable": "Regulile pentru cererile de plată nu sunt încărcate pe această instalare, deci această situație nu poate fi verificată înainte de trimitere.",
-      "later_claim_already_issued": "Situația {claims} vine după aceasta și a fost deja emisă. A fost construită cât timp această situație era ciornă, deci deja se aplică pentru aceste lucrări. Ștergeți această ciornă sau mutați perioada ei după ultima situație emisă"
+      "later_claim_already_issued": "Situația {claims} vine după aceasta și a fost deja emisă. A fost construită cât timp această situație era ciornă, deci deja se aplică pentru aceste lucrări. Ștergeți această ciornă sau mutați perioada ei după ultima situație emisă",
+      "claim_number_taken": "Numărul {number} este deja folosit în acest contract. Alegeți alt număr sau lăsați câmpul gol pentru numerotare automată."
     },
     "totals_match_lines": {
       "fail": "Situația {claim} cere {gross}, dar liniile din spatele ei însumează {lines_total}: situația nu a fost recalculată după ce liniile ei s-au modificat",

@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Questa richiesta di pagamento non può essere presentata finché non vengono risolti questi problemi: {findings}",
       "rules_unavailable": "Le regole per le richieste di pagamento non sono caricate in questa installazione, quindi non è possibile verificare questa richiesta prima della presentazione.",
-      "later_claim_already_issued": "La richiesta {claims} è successiva a questa ed è già stata emessa. È stata predisposta mentre questa richiesta era in bozza, quindi include già il pagamento di questi lavori. Eliminare questa bozza oppure spostarne il periodo dopo l'ultima richiesta emessa"
+      "later_claim_already_issued": "La richiesta {claims} è successiva a questa ed è già stata emessa. È stata predisposta mentre questa richiesta era in bozza, quindi include già il pagamento di questi lavori. Eliminare questa bozza oppure spostarne il periodo dopo l'ultima richiesta emessa",
+      "claim_number_taken": "Il numero {number} è già usato in questo contratto. Scegli un altro numero o lascia il campo vuoto per la numerazione automatica."
     },
     "totals_match_lines": {
       "fail": "La richiesta di pagamento {claim} richiede {gross}, ma le voci che la compongono sommano a {lines_total}: la richiesta non è stata ricalcolata dopo la modifica delle voci",

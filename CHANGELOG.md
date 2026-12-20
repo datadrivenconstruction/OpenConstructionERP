@@ -100,6 +100,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The days granted on an extension of time claim can only be set by granting it; editing the claim no longer writes the decision, which let a user without the decide permission record granted days.
 - Change order lines and totals are rounded to the order's currency, so an order in won, dong or yen no longer carries half units into the contract sum.
 - A decided or withdrawn extension of time claim on a contract can no longer be edited, and only a draft can be deleted.
+- A payment application number typed by hand that another claim on the same contract already uses is refused with a clear message.
 
 ### Removed
 

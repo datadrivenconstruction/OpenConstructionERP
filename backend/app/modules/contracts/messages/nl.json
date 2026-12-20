@@ -39,7 +39,8 @@
     "errors": {
       "submission_blocked": "Deze betalingsaanvraag kan niet worden ingediend zolang het volgende niet is opgelost: {findings}",
       "rules_unavailable": "De regels voor betalingsaanvragen zijn op deze omgeving niet geladen, dus deze declaratie kan niet worden gecontroleerd voordat zij wordt ingediend.",
-      "later_claim_already_issued": "Declaratie {claims} komt na deze en is al verzonden. Zij is opgesteld terwijl deze declaratie een concept was, en past dus al toe voor dit werk. Verwijder dit concept, of verplaats de periode naar na de laatste verzonden declaratie"
+      "later_claim_already_issued": "Declaratie {claims} komt na deze en is al verzonden. Zij is opgesteld terwijl deze declaratie een concept was, en past dus al toe voor dit werk. Verwijder dit concept, of verplaats de periode naar na de laatste verzonden declaratie",
+      "claim_number_taken": "Nummer {number} wordt al gebruikt in dit contract. Kies een ander nummer of laat het veld leeg voor automatische nummering."
     },
     "totals_match_lines": {
       "fail": "Declaratie {claim} vraagt {gross}, maar de posten erachter tellen op tot {lines_total}: de declaratie is niet opnieuw berekend nadat de posten veranderden",
