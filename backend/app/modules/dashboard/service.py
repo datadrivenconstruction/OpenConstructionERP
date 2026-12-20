@@ -19,7 +19,7 @@ import logging
 import uuid
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from sqlalchemy import Numeric, and_, case, cast, func, not_, select
@@ -139,9 +139,11 @@ def _to_decimal(value: Any) -> Decimal:
         return Decimal("0")
 
 
-def _money(value: Decimal) -> str:
-    """Format a Decimal as a string with 2dp - JS-safe."""
-    return f"{value.quantize(Decimal('0.01'))}"
+def _money(value: Decimal, currency: str | None = None) -> str:
+    """Format a Decimal as a plain string in the currency's minor units (2dp when unknown)."""
+    from app.core.currency_registry import money_quantum  # noqa: PLC0415
+
+    return f"{value.quantize(money_quantum(currency), rounding=ROUND_HALF_UP)}"
 
 
 # BOQ Position money/quantity columns are String(50) (legacy SQLite-era
@@ -326,7 +328,7 @@ async def compute_boq_summary(
                 "project_id": str(p.id),
                 "project_name": p.name,
                 "boq_count": boq_count_by_project.get(p.id, 0),
-                "total_value": _money(bucket["total"]),
+                "total_value": _money(bucket["total"], currency),
                 "currency": currency,
                 "position_count": bucket["positions"],
                 "positions_missing_quantity": bucket["missing_qty"],
@@ -340,7 +342,7 @@ async def compute_boq_summary(
         overall_zero_price += bucket["zero_price"]
 
     by_currency = [
-        {"currency": cur, "total_value": _money(total)} for cur, total in sorted(totals_by_currency_map.items())
+        {"currency": cur, "total_value": _money(total, cur)} for cur, total in sorted(totals_by_currency_map.items())
     ]
     multi_currency = len(totals_by_currency_map) > 1
 
@@ -862,11 +864,9 @@ async def compute_budget_variance(
     if not project_ids:
         return {"over_budget_count": 0, "top_over": []}
 
-    project_name_by_id = {p.id: p.name for p in projects}
-    # Fall back to the owning project's real currency (never a hardcoded
-    # "EUR") when a budget row didn't stamp one; stays empty when the
-    # project itself has no currency so the UI renders without a symbol.
-    project_currency_by_id = {p.id: getattr(p, "currency", "") or "" for p in projects}
+    from app.modules.finance.service import _project_fx_map  # noqa: PLC0415
+
+    project_by_id = {p.id: p for p in projects}
 
     stmt = select(
         ProjectBudget.project_id,
@@ -886,26 +886,40 @@ async def compute_budget_variance(
             "actual": Decimal("0"),
             "outturn": Decimal("0"),
             "currency": "",
+            "fx_missing": [],
         },
     )
+    fx_by_project = {pid: _project_fx_map(p) for pid, p in project_by_id.items()}
     for project_id, currency, orig, rev, committed, actual, forecast in rows:
         bucket = per_project[project_id]
+        base = (getattr(project_by_id.get(project_id), "currency", "") or "").strip().upper()
+        code = (currency or "").strip().upper()
+        # Lines priced in another currency are converted with the project's own
+        # FX table, as the finance budget screen does, before they are summed.
+        rate = Decimal("1")
+        if code and base and code != base:
+            fx = _to_decimal(fx_by_project.get(project_id, {}).get(code))
+            if fx > 0:
+                rate = fx
+            elif code not in bucket["fx_missing"]:
+                bucket["fx_missing"].append(code)
         planned = _to_decimal(rev) if _to_decimal(rev) > 0 else _to_decimal(orig)
-        bucket["planned"] += planned
-        bucket["committed"] += _to_decimal(committed)
-        bucket["actual"] += _to_decimal(actual)
+        bucket["planned"] += planned * rate
+        bucket["committed"] += _to_decimal(committed) * rate
+        bucket["actual"] += _to_decimal(actual) * rate
         # Per line, not per project: one line under order and another one
         # invoiced are two different lines, and taking the larger of the two
         # project totals would drop whichever is smaller in its entirety.
-        bucket["outturn"] += expected_outturn(
-            forecast_final=_to_decimal(forecast),
-            committed=_to_decimal(committed),
-            actual=_to_decimal(actual),
+        bucket["outturn"] += (
+            expected_outturn(
+                forecast_final=_to_decimal(forecast),
+                committed=_to_decimal(committed),
+                actual=_to_decimal(actual),
+            )
+            * rate
         )
-        # Use the first non-empty currency code we encounter; fall back
-        # to the project's currency when the budget row didn't stamp one.
-        if not bucket["currency"] and currency:
-            bucket["currency"] = currency
+        if not bucket["currency"]:
+            bucket["currency"] = base or code
 
     enriched: list[dict[str, Any]] = []
     for project_id, bucket in per_project.items():
@@ -913,17 +927,19 @@ async def compute_budget_variance(
         if variance <= 0:
             continue
         pct = int(round(100 * variance / bucket["planned"])) if bucket["planned"] > 0 else 0
+        cur = bucket["currency"]
         enriched.append(
             {
                 "project_id": str(project_id),
-                "project_name": project_name_by_id.get(project_id, "-"),
-                "currency": bucket["currency"] or project_currency_by_id.get(project_id, ""),
-                "planned": _money(bucket["planned"]),
-                "committed": _money(bucket["committed"]),
-                "actual": _money(bucket["actual"]),
-                "outturn": _money(bucket["outturn"]),
-                "variance": _money(variance),
+                "project_name": getattr(project_by_id.get(project_id), "name", None) or "-",
+                "currency": cur,
+                "planned": _money(bucket["planned"], cur),
+                "committed": _money(bucket["committed"], cur),
+                "actual": _money(bucket["actual"], cur),
+                "outturn": _money(bucket["outturn"], cur),
+                "variance": _money(variance, cur),
                 "pct": pct,
+                "fx_missing": sorted(bucket["fx_missing"]),
             },
         )
 
@@ -998,7 +1014,7 @@ async def compute_change_orders(
         impact_by_currency[currency] += impact
 
     by_currency = [
-        {"currency": cur, "total_impact": _money(total)} for cur, total in sorted(impact_by_currency.items())
+        {"currency": cur, "total_impact": _money(total, cur)} for cur, total in sorted(impact_by_currency.items())
     ]
     multi_currency = len(impact_by_currency) > 1
 
