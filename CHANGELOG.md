@@ -159,6 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Model categories map to the right DIN 276 and NRM 1 groups: windows to 334, curtain walls to 337, ducts to 430, fire protection to 474, parking to 520, sanitary fittings to NRM 5.1, heating and air conditioning to 5.6; the classification country hint resolves DIN 276 sub-groups and maps conveying systems to 460.
 - GAEB items state the unit in at most four characters, the length the official GAEB DA XML schema gives QU (tgNormalizedString4); the bundled profile schemas allowed ten.
 - A GAEB file written from a bill whose OZ do not all share one depth (ungrouped lines beside 01.01.0010) keeps its nested sections instead of flattening them to 01_01; the lines the OZ mask cannot hold go into one extra category and the export report names each rewritten OZ.
+- Imported GAEB quantities and prices stay exact decimals up to the position, and a spreadsheet rate made of material and labour halves no longer carries float noise (12.10 + 7.20 was stored as 19.299999999999997).
 
 ### Removed
 
