@@ -85874,36 +85874,36 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Full Earned Value Management calculation result.\n\nAll standard EVM metrics computed from budget lines and schedule progress.",
+          "docstring": "Full Earned Value Management calculation result.\n\nAll standard EVM metrics computed from budget lines and schedule progress.\nAmounts are Decimals rounded to the project currency (strings in JSON);\nthe indices stay floats.",
           "fields": [
             {
               "name": "bac",
-              "type": "float",
+              "type": "Decimal",
               "description": "Budget At Completion - total planned budget"
             },
             {
               "name": "pv",
-              "type": "float",
+              "type": "Decimal",
               "description": "Planned Value - budget x time_elapsed%"
             },
             {
               "name": "ev",
-              "type": "float",
+              "type": "Decimal",
               "description": "Earned Value - budget x schedule_progress%"
             },
             {
               "name": "ac",
-              "type": "float",
-              "description": "Actual Cost - sum of actual costs"
+              "type": "Decimal | None",
+              "description": "Actual Cost - sum of the actual costs on the budget lines. ``null`` when the project has no budget lines, so no actual is recorded where EVM reads it (unavailable, not zero)."
             },
             {
               "name": "sv",
-              "type": "float",
+              "type": "Decimal",
               "description": "Schedule Variance - EV - PV"
             },
             {
               "name": "cv",
-              "type": "float",
+              "type": "Decimal",
               "description": "Cost Variance - EV - AC"
             },
             {
@@ -85918,17 +85918,17 @@
             },
             {
               "name": "eac",
-              "type": "float",
+              "type": "Decimal",
               "description": "Estimate At Completion - BAC / CPI"
             },
             {
               "name": "etc",
-              "type": "float",
+              "type": "Decimal",
               "description": "Estimate To Complete - EAC - AC"
             },
             {
               "name": "vac",
-              "type": "float",
+              "type": "Decimal",
               "description": "Variance At Completion - BAC - EAC"
             },
             {
@@ -367973,10 +367973,10 @@
     },
     {
       "name": "costmodel",
-      "ts_files": 36,
+      "ts_files": 37,
       "css_files": 0,
-      "test_files": 11,
-      "total_files": 36
+      "test_files": 12,
+      "total_files": 37
     },
     {
       "name": "costs",
@@ -371772,7 +371772,7 @@
     "total_schemas": 5612,
     "total_python_files": 4484,
     "frontend_features": 267,
-    "frontend_ts_files": 5226,
+    "frontend_ts_files": 5227,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {
