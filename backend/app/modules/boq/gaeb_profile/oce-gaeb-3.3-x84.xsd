@@ -106,6 +106,7 @@
     <xs:restriction base="xs:string">
       <xs:enumeration value="BoQLevel"/>
       <xs:enumeration value="Item"/>
+      <xs:enumeration value="Index"/>
     </xs:restriction>
   </xs:simpleType>
 

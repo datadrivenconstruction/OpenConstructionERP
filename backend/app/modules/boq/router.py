@@ -7468,17 +7468,22 @@ def build_gaeb_xml(
     # single root Itemlist.
     use_categories = bool(boq_data.sections)
 
-    from app.modules.boq.gaeb_common import is_excluded_from_total, plan_oz_layout, write_oz_body
+    from app.modules.boq.gaeb_common import append_bkdn, is_excluded_from_total, plan_oz_layout, write_oz_body
 
     all_items = [p for sec in boq_data.sections for p in sec.positions] + list(boq_data.positions)
-    tree_layout = plan_oz_layout(str(getattr(p, "ordinal", "") or "") for p in all_items) if all_items else None
-    use_tree = (
-        use_categories
-        and tree_layout is not None
-        and tree_layout.depth >= 2
-        and not tree_layout.rejected
-        and not tree_layout.index
+    # An Indexposition (01.0010.A) goes out as RNoPart 0010 + RNoIndex A, so the
+    # bid answers the OZ of the call for bids instead of a rewritten 0010_A.
+    index_of = {
+        str(getattr(p, "ordinal", "") or ""): str(_pos_meta(p).get("gaeb_rno_index") or "")
+        for p in all_items
+        if _pos_meta(p).get("gaeb_rno_index")
+    }
+    tree_layout = (
+        plan_oz_layout((str(getattr(p, "ordinal", "") or "") for p in all_items), index_of=index_of)
+        if all_items
+        else None
     )
+    use_tree = use_categories and tree_layout is not None and tree_layout.depth >= 2 and not tree_layout.rejected
     if use_tree:
         # Mirror the source LV: one BoQCtgy per OZ level, labels and IDs from
         # the section rows, and the mask widths the file declared (when known).
@@ -7496,11 +7501,7 @@ def build_gaeb_xml(
             tree_layout.lengths[level] = width
         for old in boq_info.findall("BoQBkdn"):
             boq_info.remove(old)
-        for level in range(tree_layout.depth):
-            bkdn = ET.SubElement(boq_info, "BoQBkdn")
-            ET.SubElement(bkdn, "Type").text = "Item" if level == tree_layout.depth - 1 else "BoQLevel"
-            ET.SubElement(bkdn, "Length").text = str(max(1, min(14, tree_layout.lengths[level])))
-            ET.SubElement(bkdn, "Num").text = "Yes" if tree_layout.numeric[level] else "No"
+        append_bkdn(boq_info, tree_layout)
 
         def _open_ctgy(ctgy: ET.Element, path: list[str], _under: list[Any]) -> None:
             sec = sections_by_oz.get(".".join(path))

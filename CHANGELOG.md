@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A GAEB file written from a bill with Indexpositionen (01.0010.A) states them as RNoPart 0010 with RNoIndex A and an Index level in the OZ mask, so a returned bid answers the OZ of the call for bids instead of 01.0010_A.
 - A cost price list whose rate column writes a decimal point ("1,250.50") reads a lone "1,250" as 1250 instead of 1.25.
 - A CSV or Excel bill exported from the platform and imported again no longer turns its markup lines, FX appendix and provenance line into empty sections.
 - A GAEB file written from a bill whose unit reads pauschal, Stück, Monat, Woche or Stunde carries psch, Stk, Mo, Wo or h instead of the word cut to four letters.
