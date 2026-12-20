@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Saving project settings with an empty status, name or currency (sent as null) keeps the stored value instead of failing with a server error.
 - Archiving a project through `DELETE /api/v1/projects/{id}` no longer erases its tasks, RFIs, meetings, punch items, inspections, NCRs, field reports and risks; a restored project comes back whole. Permanent deletion stays the separate typed-name step.
 - Project settings accept only 3-letter codes for the base currency and exchange rates, the only shape the server stores; a longer custom code used to enable Save and then fail.
 - Global search (`/api/v1/global-search`) returns tasks, RFIs, documents, BOQ positions, meetings, inspections and NCRs only from live projects you can open; a project filter on someone else's project answers 404.
