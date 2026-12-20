@@ -182,6 +182,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI agents: a run started from the Agents page now reads the project's rules, as scheduled and event-triggered runs already did.
 - AI agents: when proposed BOQ lines are skipped on apply, the reason (no currency, other currency, could not be added) is shown in the user's language, and the proposals' combined total is an exact sum of the lines in that currency only.
 - AI chat: a failed answer shows the server's message in the user's language instead of a raw status and body, a stream that stays silent for 90 seconds ends with a clear message instead of spinning forever, and the full-page chat offers "Try again" with the same question.
+- CRM: a deal can no longer be created already won or lost, or put into a won or lost stage by create, lead conversion or edit; closing goes through Win or Lose, which stamp the date and reason. The new-deal form no longer offers closing stages.
+- Client portal: invoices still waiting for internal approval (pending) no longer show to the client; only issued invoices do.
+- Client portal: inviting an existing user again retires the previous sign-in link, a suspended user is no longer re-invited, and the handover and suspension errors read in the user's language.
+- Notification digests: news of a project the reader cannot open is left out, following a project needs access to it, and the unsubscribe page reads in the reader's language.
 
 ### Removed
 
