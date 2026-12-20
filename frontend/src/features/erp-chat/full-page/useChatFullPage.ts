@@ -16,6 +16,14 @@ import {
 import { isProposalTool } from '../toolLabels';
 import { toolCallsFromPersisted, type PersistedChatMessage } from '../transcript';
 import type { ChatMessage, ChatSession, DataPanelEntry, ToolCallInfo } from '../types';
+import {
+  chatBadFormatMessage,
+  chatHttpErrorMessage,
+  chatLanguageHeaders,
+  chatServerErrorMessage,
+  chatStreamFailureMessage,
+  readWithIdleTimeout,
+} from '../streamErrors';
 import { assistantActionIds } from '@/shared/lib/actions/askAi';
 import { useModuleStore } from '@/stores/useModuleStore';
 
@@ -344,6 +352,7 @@ export function useChatFullPage({ advisor }: { advisor?: { region: string } } = 
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
+              ...chatLanguageHeaders(),
               ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
             body: JSON.stringify({
@@ -369,11 +378,10 @@ export function useChatFullPage({ advisor }: { advisor?: { region: string } } = 
           });
 
           if (!response.ok) {
-            const errText = await response.text().catch(() => 'Unknown error');
+            const errText = await response.text().catch(() => '');
+            const errorText = chatHttpErrorMessage(response.status, errText);
             setMessages((prev) =>
-              prev.map((m) =>
-                m.id === aiMsgId ? { ...m, content: `Error: ${response.status} - ${errText}` } : m,
-              ),
+              prev.map((m) => (m.id === aiMsgId ? { ...m, errorText, lastUserPrompt: trimmed } : m)),
             );
             setIsStreaming(false);
             return;
@@ -387,9 +395,7 @@ export function useChatFullPage({ advisor }: { advisor?: { region: string } } = 
           if (!contentType.includes('text/event-stream')) {
             setMessages((prev) =>
               prev.map((m) =>
-                m.id === aiMsgId
-                  ? { ...m, content: 'Error: unexpected response format from the AI service.' }
-                  : m,
+                m.id === aiMsgId ? { ...m, errorText: chatBadFormatMessage(), lastUserPrompt: trimmed } : m,
               ),
             );
             setIsStreaming(false);
@@ -415,7 +421,7 @@ export function useChatFullPage({ advisor }: { advisor?: { region: string } } = 
           const lastToolCallId = { id: '' };
 
           while (true) {
-            const { done, value } = await reader.read();
+            const { done, value } = await readWithIdleTimeout(reader);
             if (done) break;
 
             buffer += decoder.decode(value, { stream: true });
@@ -542,13 +548,14 @@ export function useChatFullPage({ advisor }: { advisor?: { region: string } } = 
                 }
 
                 case 'error': {
-                  const errMsg = (payload.message as string | undefined) ?? 'Unknown error';
+                  const errMsg = (payload.message as string | undefined) || chatServerErrorMessage();
                   setMessages((prev) =>
                     prev.map((m) =>
                       m.id === aiMsgId
                         ? {
                             ...m,
-                            content: m.content + `\n\n**Error:** ${errMsg}`,
+                            errorText: errMsg,
+                            lastUserPrompt: trimmed,
                             toolCalls: (m.toolCalls ?? []).map((tc) =>
                               tc.status === 'running'
                                 ? { ...tc, status: 'error' as const, durationMs: Date.now() - tc.startedAt }
@@ -582,13 +589,9 @@ export function useChatFullPage({ advisor }: { advisor?: { region: string } } = 
           if (err instanceof DOMException && err.name === 'AbortError') {
             // User-initiated abort
           } else {
-            const errorMsg = err instanceof Error ? err.message : 'Connection failed';
+            const errorText = chatStreamFailureMessage(err);
             setMessages((prev) =>
-              prev.map((m) =>
-                m.id === aiMsgId
-                  ? { ...m, content: m.content || `Error: ${errorMsg}` }
-                  : m,
-              ),
+              prev.map((m) => (m.id === aiMsgId ? { ...m, errorText, lastUserPrompt: trimmed } : m)),
             );
           }
         } finally {
