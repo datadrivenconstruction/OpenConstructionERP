@@ -194,6 +194,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The punch list register and its pin board show every item instead of the first 50 or 100, so search and the drawing pins cover the whole register near handover.
 - Punch photos are refused above the platform photo size with a translated message, photos taken in the app are shrunk before they upload over a site connection, field lists fall back to the last copy after 4 seconds on a slow link, and the field Today screen uses the phone's own date.
 - E-invoices: the seller identity check now follows the official EN 16931 rule, a VAT id or a registration number. A tax number alone no longer passes the check here and then fails at the receiver; the e-invoice settings report the gap too.
+- Changes made in the permission matrix (single permission or preset) are stored and re-applied on start; before, every module re-registered its default minimum role on restart and the edit was silently lost.
 
 ### Removed
 

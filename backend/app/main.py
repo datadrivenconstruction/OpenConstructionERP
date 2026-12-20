@@ -5189,6 +5189,13 @@ def create_app() -> FastAPI:
         except Exception:
             logger.exception("Built module code refresh failed; installed modules keep their code")
         await module_loader.load_all(app)
+        try:
+            from app.core.permission_overrides import apply_permission_overrides
+            from app.core.permissions import permission_registry
+
+            apply_permission_overrides(permission_registry)
+        except Exception:
+            logger.exception("Stored permission matrix overrides could not be applied")
 
         # Mount OpenCDE API at the spec-compliant prefix /api/v1/opencde
         # (module loader auto-mounts at /api/v1/opencde_api)
