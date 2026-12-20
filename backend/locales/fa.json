@@ -3217,7 +3217,8 @@
     "locale_unsupported": "زبان '{locale_code}' در دسترس نیست. یکی از زبان‌های موجود در تنظیمات را انتخاب کنید.",
     "timezone_unknown": "منطقه زمانی '{zone}' ناشناخته است. از نام IANA مانند Europe/Berlin استفاده کنید.",
     "duplicate_record": "این رکورد از قبل وجود دارد. مقداری را که باید یکتا باشد تغییر دهید یا رکورد موجود را ویرایش کنید.",
-    "validation_rules_not_loaded": "قواعد اعتبارسنجی '{rule_set}' در این نصب بارگذاری نشده‌اند."
+    "validation_rules_not_loaded": "قواعد اعتبارسنجی '{rule_set}' در این نصب بارگذاری نشده‌اند.",
+    "propdev_payment_on_cancelled_schedule": "برنامه پرداخت لغو شده است، بنابراین نمی‌توان پرداختی برای اقساط آن ثبت کرد."
   },
   "product_specs": {
     "errors": {

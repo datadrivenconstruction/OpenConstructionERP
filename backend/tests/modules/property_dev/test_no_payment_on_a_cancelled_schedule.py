@@ -37,7 +37,7 @@ async def _add(session: AsyncSession, obj: Any) -> Any:
     return obj
 
 
-async def _instalment(session: AsyncSession, *, schedule_status: str) -> Instalment:
+async def _instalment(session: AsyncSession, *, schedule_status: str, currency: str = "EUR") -> Instalment:
     development = await _add(session, Development(project_id=uuid.uuid4(), code=f"DEV-{uuid.uuid4().hex[:6]}"))
     plot = await _add(session, Plot(development_id=development.id, plot_number=f"P-{uuid.uuid4().hex[:4]}"))
     contract = await _add(
@@ -47,13 +47,13 @@ async def _instalment(session: AsyncSession, *, schedule_status: str) -> Instalm
             plot_id=plot.id,
             status="cancelled" if schedule_status == "cancelled" else "signed",
             total_value=Decimal("100000.00"),
-            currency="EUR",
+            currency=currency,
         ),
     )
     schedule = await _add(
         session,
         PaymentSchedule(
-            sales_contract_id=contract.id, currency="EUR", total_amount=Decimal("100000.00"), status=schedule_status
+            sales_contract_id=contract.id, currency=currency, total_amount=Decimal("100000.00"), status=schedule_status
         ),
     )
     return await _add(
@@ -76,3 +76,14 @@ async def test_a_payment_on_an_active_schedule_is_recorded(session: AsyncSession
     )
     assert updated.amount_paid == Decimal("1000.00")
     assert updated.status == "due"
+
+
+async def test_the_overpay_tolerance_is_one_minor_unit_of_the_schedule_currency(session: AsyncSession) -> None:
+    yen = await _instalment(session, schedule_status="active", currency="JPY")
+    paid = await PropertyDevService(session).mark_instalment_paid(yen.id, InstalmentMarkPaidRequest(amount="100000.50"))
+    assert paid.status == "paid"
+
+    euro = await _instalment(session, schedule_status="active", currency="EUR")
+    with pytest.raises(HTTPException) as exc:
+        await PropertyDevService(session).mark_instalment_paid(euro.id, InstalmentMarkPaidRequest(amount="100000.50"))
+    assert exc.value.status_code == 422

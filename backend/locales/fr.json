@@ -3192,7 +3192,8 @@
     "locale_unsupported": "La langue '{locale_code}' n'est pas disponible. Choisissez l'une des langues proposées dans les paramètres.",
     "timezone_unknown": "Le fuseau horaire '{zone}' est inconnu. Utilisez un nom IANA tel que Europe/Berlin.",
     "duplicate_record": "Cet enregistrement existe déjà. Modifiez la valeur qui doit être unique, ou modifiez l'enregistrement existant.",
-    "validation_rules_not_loaded": "Les règles de validation « {rule_set} » ne sont pas chargées sur cette installation."
+    "validation_rules_not_loaded": "Les règles de validation « {rule_set} » ne sont pas chargées sur cette installation.",
+    "propdev_payment_on_cancelled_schedule": "L'échéancier de paiement est annulé : aucun paiement ne peut être enregistré sur ses échéances."
   },
   "product_specs": {
     "errors": {

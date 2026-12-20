@@ -3220,7 +3220,8 @@
     "locale_unsupported": "زبان '{locale_code}' دستیاب نہیں ہے۔ ترتیبات میں دی گئی زبانوں میں سے ایک منتخب کریں۔",
     "timezone_unknown": "ٹائم زون '{zone}' نامعلوم ہے۔ Europe/Berlin جیسا IANA نام استعمال کریں۔",
     "duplicate_record": "یہ ریکارڈ پہلے سے موجود ہے۔ وہ قدر تبدیل کریں جو منفرد ہونی چاہیے، یا موجودہ ریکارڈ میں ترمیم کریں۔",
-    "validation_rules_not_loaded": "'{rule_set}' توثیقی قواعد اس تنصیب پر لوڈ نہیں ہیں۔"
+    "validation_rules_not_loaded": "'{rule_set}' توثیقی قواعد اس تنصیب پر لوڈ نہیں ہیں۔",
+    "propdev_payment_on_cancelled_schedule": "ادائیگی کا شیڈول منسوخ ہو چکا ہے، اس لیے اس کی اقساط پر کوئی ادائیگی درج نہیں کی جا سکتی۔"
   },
   "product_specs": {
     "errors": {

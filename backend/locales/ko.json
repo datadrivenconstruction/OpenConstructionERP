@@ -3216,7 +3216,8 @@
     "locale_unsupported": "'{locale_code}' 언어는 사용할 수 없습니다. 설정에서 제공되는 언어 중 하나를 선택하세요.",
     "timezone_unknown": "'{zone}' 시간대를 알 수 없습니다. Europe/Berlin과 같은 IANA 이름을 사용하세요.",
     "duplicate_record": "이 레코드는 이미 있습니다. 고유해야 하는 값을 변경하거나 기존 레코드를 수정하십시오.",
-    "validation_rules_not_loaded": "'{rule_set}' 검증 규칙이 이 설치에 로드되지 않았습니다."
+    "validation_rules_not_loaded": "'{rule_set}' 검증 규칙이 이 설치에 로드되지 않았습니다.",
+    "propdev_payment_on_cancelled_schedule": "지불 일정이 취소되어 해당 분할금에 대한 지불을 기록할 수 없습니다."
   },
   "product_specs": {
     "errors": {

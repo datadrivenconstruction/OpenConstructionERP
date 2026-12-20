@@ -3234,7 +3234,8 @@
     "locale_unsupported": "Language '{locale_code}' is not available. Choose one of the languages offered in Settings.",
     "timezone_unknown": "Time zone '{zone}' is unknown. Use an IANA name such as Europe/Berlin.",
     "duplicate_record": "This record already exists. Change the value that must be unique, or edit the existing record.",
-    "validation_rules_not_loaded": "The '{rule_set}' validation rules are not loaded on this deployment."
+    "validation_rules_not_loaded": "The '{rule_set}' validation rules are not loaded on this deployment.",
+    "propdev_payment_on_cancelled_schedule": "The payment schedule is cancelled, so no payment can be recorded against its instalments."
   },
   "product_specs": {
     "errors": {

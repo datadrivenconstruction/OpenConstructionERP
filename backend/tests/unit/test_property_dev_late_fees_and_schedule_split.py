@@ -26,8 +26,16 @@ class _FakeInstalments:
     def __init__(self, rows: list[SimpleNamespace]) -> None:
         self.rows = {r.id: r for r in rows}
 
-    async def list_overdue(self, *, today_iso: str) -> list[SimpleNamespace]:
-        return [r for r in self.rows.values() if r.status in {"due", "overdue"} and r.due_date < today_iso]
+    async def list_overdue(
+        self, *, today_iso: str, development_ids: list[uuid.UUID] | None = None
+    ) -> list[SimpleNamespace]:
+        return [
+            r
+            for r in self.rows.values()
+            if r.status in {"due", "overdue"}
+            and r.due_date < today_iso
+            and (development_ids is None or r.development_id in development_ids)
+        ]
 
     async def update_fields(self, row_id: uuid.UUID, **fields: Any) -> None:
         for key, value in fields.items():
@@ -57,6 +65,7 @@ def _row(status: str = "due", amount: str = "1000.00", due: str = "2026-03-01") 
     return SimpleNamespace(
         id=uuid.uuid4(),
         schedule_id=uuid.uuid4(),
+        development_id=uuid.uuid4(),
         status=status,
         due_date=due,
         amount=Decimal(amount),
@@ -91,7 +100,7 @@ async def test_a_pending_instalment_is_not_charged_or_made_overdue() -> None:
     row = _row(status="pending")
     svc = _service([row])
 
-    async def _every_row(*, today_iso: str) -> list[SimpleNamespace]:
+    async def _every_row(*, today_iso: str, development_ids: Any = None) -> list[SimpleNamespace]:
         return [row]
 
     svc.instalments.list_overdue = _every_row
@@ -156,3 +165,53 @@ def test_a_matrix_price_uses_the_exact_product_of_its_multipliers() -> None:
     # Rounding the multiplier to 4 dp first priced this unit 227.95 too high.
     assert out["final_price"] == exact.quantize(Decimal("0.01"))
     assert out["combined_multiplier"] == Decimal("1.0888")
+
+
+async def test_a_scoped_sweep_leaves_other_developments_alone() -> None:
+    mine, theirs = _row(), _row()
+    svc = _service([mine, theirs])
+    result = await svc.accrue_late_fees_daily(today=date(2026, 3, 11), development_ids=[mine.development_id])
+    assert result["touched_count"] == 1
+    assert mine.late_fee_accrued == Decimal("10.00")
+    assert theirs.late_fee_accrued == Decimal("0")
+
+
+def test_a_yen_deposit_forfeits_whole_yen() -> None:
+    from app.modules.property_dev.service import compute_deposit_forfeiture
+
+    out = compute_deposit_forfeiture(Decimal("3333333"), "", currency="JPY")
+    assert out["forfeited_amount"] == out["forfeited_amount"].to_integral_value()
+    assert out["forfeited_amount"] + out["refundable_amount"] == Decimal("3333333")
+
+
+def test_a_yen_commission_and_its_withholding_are_whole_yen() -> None:
+    from app.modules.property_dev.service import compute_commission_amount, compute_withholding
+
+    commission = compute_commission_amount(Decimal("33333333"), "percent", {"pct": "3"}, currency="JPY")
+    assert commission == Decimal("1000000")
+    withholding, net = compute_withholding(Decimal("999999"), Decimal("10.21"), currency="JPY")
+    assert withholding == Decimal("102100")
+    assert net == Decimal("897899")
+    # Euro keeps cents.
+    assert compute_withholding(Decimal("1000.05"), Decimal("10"), currency="EUR") == (
+        Decimal("100.01"),
+        Decimal("900.04"),
+    )
+
+
+def test_a_yen_pnl_is_whole_yen() -> None:
+    from app.modules.property_dev.service import compute_development_pnl_money
+
+    buyers = [
+        SimpleNamespace(
+            currency="JPY",
+            status="contracted",
+            contract_value=Decimal(v),
+            deposit_amount=Decimal("0"),
+            deposit_forfeited=Decimal("0"),
+        )
+        for v in ("10000000", "10000000", "10000001")
+    ]
+    out = compute_development_pnl_money(buyers, base_code="JPY", fx_map={})
+    assert out["avg_sale_price"] == Decimal("10000000")
+    assert out["revenue_contracted"] == Decimal("30000001")

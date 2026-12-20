@@ -3197,7 +3197,8 @@
     "locale_unsupported": "El idioma '{locale_code}' no está disponible. Elija uno de los idiomas ofrecidos en Configuración.",
     "timezone_unknown": "La zona horaria '{zone}' es desconocida. Use un nombre IANA como Europe/Berlin.",
     "duplicate_record": "Este registro ya existe. Cambie el valor que debe ser único o edite el registro existente.",
-    "validation_rules_not_loaded": "Las reglas de validación '{rule_set}' no están cargadas en esta instalación."
+    "validation_rules_not_loaded": "Las reglas de validación '{rule_set}' no están cargadas en esta instalación.",
+    "propdev_payment_on_cancelled_schedule": "El calendario de pagos está cancelado, por lo que no se pueden registrar pagos en sus cuotas."
   },
   "product_specs": {
     "errors": {
