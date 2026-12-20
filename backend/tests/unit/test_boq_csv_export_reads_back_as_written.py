@@ -103,9 +103,83 @@ def test_a_heading_without_ordinal_before_the_direct_cost_line_stays_a_section()
     imported = asyncio.run(ExcelImporter.parse(raw))
     assert [(p.description, p.is_section) for p in imported.positions] == [("Earthworks", True), ("Excavation", False)]
 
+
 def test_split_material_and_labour_rates_add_up_without_float_noise() -> None:
     raw = b"Pos.,Description,Unit,Quantity,Material rate,Labour rate\n1,Plaster,m2,100,12.10,7.20\n"
     line = asyncio.run(ExcelImporter.parse(raw)).positions[0]
     # 12.10 + 7.20 in float is 19.299999999999997, which a CSV export then wrote out as such.
     assert repr(line.unit_rate) == "19.3"
 
+
+def _markup(name: str, kind: str, pct: str, amount: str, category: str = "overhead") -> NS:
+    return NS(
+        name=name,
+        markup_type=kind,
+        percentage=Decimal(pct),
+        fixed_amount=Decimal(amount) if kind == "fixed" else Decimal("0"),
+        amount=Decimal(amount),
+        category=category,
+        apply_to="direct_cost",
+        is_active=True,
+    )
+
+
+class _MarkupService:
+    def __init__(self, existing: list[object]) -> None:
+        self.existing = existing
+        self.added: list[object] = []
+
+    async def list_markups(self, boq_id: object) -> list[object]:
+        return self.existing
+
+    async def add_markup(self, boq_id: object, data: object) -> None:
+        self.added.append(data)
+
+
+def _reimported_markups(existing: list[object]) -> list[object]:
+    from app.modules.boq.router import _persist_imported_markups
+
+    structured = _structured()
+    structured.markups = [
+        _markup("Site overhead 8%", "percentage", "8", "22.38"),
+        _markup("Insurance", "fixed", "0", "150.00"),
+        _markup("VAT 19%", "percentage", "19", "84.25", category="tax"),
+    ]
+    raw = _render_boq_csv(structured, "EUR", {"USD": "0.92"}).encode("utf-8-sig")
+    imported = asyncio.run(ExcelImporter.parse(raw))
+    service = _MarkupService(existing)
+    errors: list[dict[str, object]] = []
+    asyncio.run(_persist_imported_markups(None, imported, service=service, errors=errors))  # type: ignore[arg-type]
+    assert errors == []
+    return service.added
+
+
+def test_a_new_bill_gets_the_exported_markups_back_as_markups() -> None:
+    added = _reimported_markups([])
+    assert [(m.name, m.markup_type, m.percentage, m.fixed_amount, m.category) for m in added] == [
+        ("Site overhead 8%", "percentage", 8.0, Decimal("0"), "overhead"),
+        ("Insurance", "fixed", 0.0, Decimal("150"), "overhead"),
+        ("VAT 19%", "percentage", 19.0, Decimal("0"), "tax"),
+    ]
+
+
+def test_a_bill_that_has_markups_keeps_them_and_gets_no_second_stack() -> None:
+    assert _reimported_markups([object()]) == []
+
+
+def test_an_older_export_without_definitions_brings_the_amount_back_as_fixed() -> None:
+    from app.modules.boq.router import _persist_imported_markups
+
+    raw = (
+        b"Pos.,Description,Unit,Quantity,Unit Rate,Total\n"
+        b"1,Excavation,m3,10,7.25,72.5\n"
+        b",Direct Cost,,,,72.5\n"
+        b",  Overhead 10%,,,,7.25\n"
+        b",Grand Total,,,,79.75\n"
+    )
+    imported = asyncio.run(ExcelImporter.parse(raw))
+    service = _MarkupService([])
+    asyncio.run(_persist_imported_markups(None, imported, service=service, errors=[]))  # type: ignore[arg-type]
+    assert [(m.name, m.markup_type, m.fixed_amount) for m in service.added] == [
+        ("Overhead 10%", "fixed", Decimal("7.25"))
+    ]
