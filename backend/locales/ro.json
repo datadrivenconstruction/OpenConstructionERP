@@ -534,7 +534,18 @@
       "type_subcontractor": "Subcontractor",
       "type_kickoff": "Demarare",
       "type_closeout": "Recepție",
-      "type_commercial": "Comercial"
+      "type_commercial": "Comercial",
+      "meeting_status": "Stare:",
+      "col_name": "Nume",
+      "col_company": "Firmă",
+      "attendee_present": "Prezent",
+      "attendee_absent": "Absent",
+      "attendee_excused": "Motivat",
+      "meeting_status_draft": "Ciornă",
+      "meeting_status_scheduled": "Programată",
+      "meeting_status_in_progress": "În desfășurare",
+      "meeting_status_completed": "Finalizată",
+      "meeting_status_cancelled": "Anulată"
     }
   },
   "inspections": {

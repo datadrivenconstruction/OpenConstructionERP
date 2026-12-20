@@ -534,7 +534,18 @@
       "type_subcontractor": "ذیلی ٹھیکیدار",
       "type_kickoff": "آغاز",
       "type_closeout": "اختتام",
-      "type_commercial": "تجارتی"
+      "type_commercial": "تجارتی",
+      "meeting_status": "حیثیت:",
+      "col_name": "نام",
+      "col_company": "کمپنی",
+      "attendee_present": "حاضر",
+      "attendee_absent": "غیر حاضر",
+      "attendee_excused": "رخصت پر",
+      "meeting_status_draft": "مسودہ",
+      "meeting_status_scheduled": "طے شدہ",
+      "meeting_status_in_progress": "جاری",
+      "meeting_status_completed": "مکمل",
+      "meeting_status_cancelled": "منسوخ"
     }
   },
   "inspections": {

@@ -550,7 +550,18 @@
       "type_subcontractor": "Субподрядчик",
       "type_kickoff": "Баштоо",
       "type_closeout": "Аякташы",
-      "type_commercial": "Коммерциялык"
+      "type_commercial": "Коммерциялык",
+      "meeting_status": "Абалы:",
+      "col_name": "Аты",
+      "col_company": "Компания",
+      "attendee_present": "Катышты",
+      "attendee_absent": "Катышкан жок",
+      "attendee_excused": "Себептүү",
+      "meeting_status_draft": "Долбоор",
+      "meeting_status_scheduled": "Пландалган",
+      "meeting_status_in_progress": "Жүрүүдө",
+      "meeting_status_completed": "Аяктады",
+      "meeting_status_cancelled": "Жокко чыгарылды"
     }
   },
   "inspections": {

@@ -550,7 +550,18 @@
       "type_subcontractor": "Subpudratchi",
       "type_kickoff": "Boshlang'ich",
       "type_closeout": "Yakunlash",
-      "type_commercial": "Tijorat"
+      "type_commercial": "Tijorat",
+      "meeting_status": "Holati:",
+      "col_name": "Ism",
+      "col_company": "Kompaniya",
+      "attendee_present": "Qatnashdi",
+      "attendee_absent": "Qatnashmadi",
+      "attendee_excused": "Uzrli",
+      "meeting_status_draft": "Qoralama",
+      "meeting_status_scheduled": "Rejalashtirilgan",
+      "meeting_status_in_progress": "Davom etmoqda",
+      "meeting_status_completed": "Yakunlandi",
+      "meeting_status_cancelled": "Bekor qilindi"
     }
   },
   "inspections": {

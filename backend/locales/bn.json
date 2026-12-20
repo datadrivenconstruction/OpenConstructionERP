@@ -550,7 +550,18 @@
       "type_subcontractor": "সাবকন্ট্রাক্টর",
       "type_kickoff": "সূচনা",
       "type_closeout": "সমাপনী",
-      "type_commercial": "বাণিজ্যিক"
+      "type_commercial": "বাণিজ্যিক",
+      "meeting_status": "অবস্থা:",
+      "col_name": "নাম",
+      "col_company": "কোম্পানি",
+      "attendee_present": "উপস্থিত",
+      "attendee_absent": "অনুপস্থিত",
+      "attendee_excused": "ছুটিপ্রাপ্ত",
+      "meeting_status_draft": "খসড়া",
+      "meeting_status_scheduled": "নির্ধারিত",
+      "meeting_status_in_progress": "চলমান",
+      "meeting_status_completed": "সম্পন্ন",
+      "meeting_status_cancelled": "বাতিল"
     }
   },
   "inspections": {

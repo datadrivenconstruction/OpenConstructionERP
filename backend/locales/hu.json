@@ -534,7 +534,18 @@
       "type_subcontractor": "Alvállalkozó",
       "type_kickoff": "Nyitó",
       "type_closeout": "Lezárás",
-      "type_commercial": "Kereskedelmi"
+      "type_commercial": "Kereskedelmi",
+      "meeting_status": "Állapot:",
+      "col_name": "Név",
+      "col_company": "Cég",
+      "attendee_present": "Jelen",
+      "attendee_absent": "Távol",
+      "attendee_excused": "Kimentve",
+      "meeting_status_draft": "Piszkozat",
+      "meeting_status_scheduled": "Ütemezett",
+      "meeting_status_in_progress": "Folyamatban",
+      "meeting_status_completed": "Befejezett",
+      "meeting_status_cancelled": "Lemondva"
     }
   },
   "inspections": {

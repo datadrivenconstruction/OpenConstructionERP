@@ -534,7 +534,18 @@
       "type_subcontractor": "Подизпълнител",
       "type_kickoff": "Начално",
       "type_closeout": "Приключване",
-      "type_commercial": "Търговско"
+      "type_commercial": "Търговско",
+      "meeting_status": "Статус:",
+      "col_name": "Име",
+      "col_company": "Фирма",
+      "attendee_present": "Присъства",
+      "attendee_absent": "Отсъства",
+      "attendee_excused": "Извинен",
+      "meeting_status_draft": "Чернова",
+      "meeting_status_scheduled": "Насрочено",
+      "meeting_status_in_progress": "В процес",
+      "meeting_status_completed": "Завършено",
+      "meeting_status_cancelled": "Отменено"
     }
   },
   "inspections": {

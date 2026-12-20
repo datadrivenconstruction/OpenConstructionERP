@@ -132,6 +132,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A project member without access to a restricted document folder can no longer download its files, mint signed links to them or read their activity; creating or revoking a share link now needs write access to the folder.
 - Uploading a new revision of a shared or published document now returns it to work in progress and clears its suitability code, so unreviewed content is never shown as issued; archived documents refuse a new revision.
 - Correspondence attachments and document revisions are streamed to disk instead of being read whole into memory; an attachment over 500 MB is refused with a clear message.
+- The meeting PDF from the Meetings page prints its headings, meeting, attendee and action statuses in the interface language instead of English and raw codes.
 
 ### Removed
 

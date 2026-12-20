@@ -534,7 +534,18 @@
       "type_subcontractor": "Subkontraktor",
       "type_kickoff": "Rapat awal",
       "type_closeout": "Penutupan",
-      "type_commercial": "Komersial"
+      "type_commercial": "Komersial",
+      "meeting_status": "Status:",
+      "col_name": "Nama",
+      "col_company": "Perusahaan",
+      "attendee_present": "Hadir",
+      "attendee_absent": "Tidak hadir",
+      "attendee_excused": "Izin",
+      "meeting_status_draft": "Draf",
+      "meeting_status_scheduled": "Terjadwal",
+      "meeting_status_in_progress": "Berlangsung",
+      "meeting_status_completed": "Selesai",
+      "meeting_status_cancelled": "Dibatalkan"
     }
   },
   "inspections": {

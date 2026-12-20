@@ -534,7 +534,18 @@
       "type_subcontractor": "Nachunternehmer",
       "type_kickoff": "Auftakt",
       "type_closeout": "Abnahme",
-      "type_commercial": "Kaufmännisch"
+      "type_commercial": "Kaufmännisch",
+      "meeting_status": "Status:",
+      "col_name": "Name",
+      "col_company": "Firma",
+      "attendee_present": "Anwesend",
+      "attendee_absent": "Abwesend",
+      "attendee_excused": "Entschuldigt",
+      "meeting_status_draft": "Entwurf",
+      "meeting_status_scheduled": "Geplant",
+      "meeting_status_in_progress": "Läuft",
+      "meeting_status_completed": "Abgeschlossen",
+      "meeting_status_cancelled": "Abgesagt"
     }
   },
   "inspections": {

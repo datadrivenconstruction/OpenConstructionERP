@@ -534,7 +534,18 @@
       "type_subcontractor": "Onderaannemer",
       "type_kickoff": "Startvergadering",
       "type_closeout": "Oplevering",
-      "type_commercial": "Commercieel"
+      "type_commercial": "Commercieel",
+      "meeting_status": "Status:",
+      "col_name": "Naam",
+      "col_company": "Bedrijf",
+      "attendee_present": "Aanwezig",
+      "attendee_absent": "Afwezig",
+      "attendee_excused": "Afgemeld",
+      "meeting_status_draft": "Concept",
+      "meeting_status_scheduled": "Gepland",
+      "meeting_status_in_progress": "Bezig",
+      "meeting_status_completed": "Afgerond",
+      "meeting_status_cancelled": "Geannuleerd"
     }
   },
   "inspections": {

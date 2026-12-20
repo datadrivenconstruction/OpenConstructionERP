@@ -534,7 +534,18 @@
       "type_subcontractor": "Nhà thầu phụ",
       "type_kickoff": "Khởi công",
       "type_closeout": "Bàn giao",
-      "type_commercial": "Thương mại"
+      "type_commercial": "Thương mại",
+      "meeting_status": "Trạng thái:",
+      "col_name": "Tên",
+      "col_company": "Công ty",
+      "attendee_present": "Có mặt",
+      "attendee_absent": "Vắng mặt",
+      "attendee_excused": "Vắng có phép",
+      "meeting_status_draft": "Bản nháp",
+      "meeting_status_scheduled": "Đã lên lịch",
+      "meeting_status_in_progress": "Đang diễn ra",
+      "meeting_status_completed": "Hoàn thành",
+      "meeting_status_cancelled": "Đã hủy"
     }
   },
   "inspections": {

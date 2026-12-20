@@ -534,7 +534,18 @@
       "type_subcontractor": "Υπεργολάβος",
       "type_kickoff": "Έναρξη",
       "type_closeout": "Παράδοση",
-      "type_commercial": "Εμπορική"
+      "type_commercial": "Εμπορική",
+      "meeting_status": "Κατάσταση:",
+      "col_name": "Όνομα",
+      "col_company": "Εταιρεία",
+      "attendee_present": "Παρών",
+      "attendee_absent": "Απών",
+      "attendee_excused": "Δικαιολογημένος",
+      "meeting_status_draft": "Πρόχειρο",
+      "meeting_status_scheduled": "Προγραμματισμένη",
+      "meeting_status_in_progress": "Σε εξέλιξη",
+      "meeting_status_completed": "Ολοκληρώθηκε",
+      "meeting_status_cancelled": "Ακυρώθηκε"
     }
   },
   "inspections": {

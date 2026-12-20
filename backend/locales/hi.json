@@ -550,7 +550,18 @@
       "type_subcontractor": "उप-ठेकेदार",
       "type_kickoff": "आरंभ",
       "type_closeout": "समापन",
-      "type_commercial": "वाणिज्यिक"
+      "type_commercial": "वाणिज्यिक",
+      "meeting_status": "स्थिति:",
+      "col_name": "नाम",
+      "col_company": "कंपनी",
+      "attendee_present": "उपस्थित",
+      "attendee_absent": "अनुपस्थित",
+      "attendee_excused": "अवकाश पर",
+      "meeting_status_draft": "मसौदा",
+      "meeting_status_scheduled": "निर्धारित",
+      "meeting_status_in_progress": "जारी",
+      "meeting_status_completed": "पूर्ण",
+      "meeting_status_cancelled": "रद्द"
     }
   },
   "inspections": {

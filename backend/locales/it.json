@@ -534,7 +534,18 @@
       "type_subcontractor": "Subappaltatore",
       "type_kickoff": "Avvio",
       "type_closeout": "Chiusura lavori",
-      "type_commercial": "Commerciale"
+      "type_commercial": "Commerciale",
+      "meeting_status": "Stato:",
+      "col_name": "Nome",
+      "col_company": "Società",
+      "attendee_present": "Presente",
+      "attendee_absent": "Assente",
+      "attendee_excused": "Giustificato",
+      "meeting_status_draft": "Bozza",
+      "meeting_status_scheduled": "Programmata",
+      "meeting_status_in_progress": "In corso",
+      "meeting_status_completed": "Completata",
+      "meeting_status_cancelled": "Annullata"
     }
   },
   "inspections": {

@@ -534,7 +534,18 @@
       "type_subcontractor": "Subcontratista",
       "type_kickoff": "Inicio",
       "type_closeout": "Cierre",
-      "type_commercial": "Comercial"
+      "type_commercial": "Comercial",
+      "meeting_status": "Estado:",
+      "col_name": "Nombre",
+      "col_company": "Empresa",
+      "attendee_present": "Presente",
+      "attendee_absent": "Ausente",
+      "attendee_excused": "Excusado",
+      "meeting_status_draft": "Borrador",
+      "meeting_status_scheduled": "Programada",
+      "meeting_status_in_progress": "En curso",
+      "meeting_status_completed": "Completada",
+      "meeting_status_cancelled": "Cancelada"
     }
   },
   "inspections": {

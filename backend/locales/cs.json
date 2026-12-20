@@ -534,7 +534,18 @@
       "type_subcontractor": "Subdodavatel",
       "type_kickoff": "Zahajovací",
       "type_closeout": "Předání stavby",
-      "type_commercial": "Obchodní"
+      "type_commercial": "Obchodní",
+      "meeting_status": "Stav:",
+      "col_name": "Jméno",
+      "col_company": "Firma",
+      "attendee_present": "Přítomen",
+      "attendee_absent": "Nepřítomen",
+      "attendee_excused": "Omluven",
+      "meeting_status_draft": "Koncept",
+      "meeting_status_scheduled": "Naplánováno",
+      "meeting_status_in_progress": "Probíhá",
+      "meeting_status_completed": "Dokončeno",
+      "meeting_status_cancelled": "Zrušeno"
     }
   },
   "inspections": {

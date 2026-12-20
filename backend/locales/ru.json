@@ -534,7 +534,18 @@
       "type_subcontractor": "Субподрядчик",
       "type_kickoff": "Стартовое",
       "type_closeout": "Сдача объекта",
-      "type_commercial": "Коммерческое"
+      "type_commercial": "Коммерческое",
+      "meeting_status": "Статус:",
+      "col_name": "Имя",
+      "col_company": "Компания",
+      "attendee_present": "Присутствует",
+      "attendee_absent": "Отсутствует",
+      "attendee_excused": "Уважительная причина",
+      "meeting_status_draft": "Черновик",
+      "meeting_status_scheduled": "Запланировано",
+      "meeting_status_in_progress": "Идёт",
+      "meeting_status_completed": "Завершено",
+      "meeting_status_cancelled": "Отменено"
     }
   },
   "inspections": {

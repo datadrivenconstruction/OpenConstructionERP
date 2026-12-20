@@ -534,7 +534,18 @@
       "type_subcontractor": "Alltöövõtja",
       "type_kickoff": "Alustamine",
       "type_closeout": "Üleandmine",
-      "type_commercial": "Kommertsalane"
+      "type_commercial": "Kommertsalane",
+      "meeting_status": "Olek:",
+      "col_name": "Nimi",
+      "col_company": "Ettevõte",
+      "attendee_present": "Kohal",
+      "attendee_absent": "Puudub",
+      "attendee_excused": "Vabandatud",
+      "meeting_status_draft": "Mustand",
+      "meeting_status_scheduled": "Planeeritud",
+      "meeting_status_in_progress": "Käimas",
+      "meeting_status_completed": "Lõpetatud",
+      "meeting_status_cancelled": "Tühistatud"
     }
   },
   "inspections": {

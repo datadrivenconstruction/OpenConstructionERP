@@ -534,7 +534,18 @@
       "type_subcontractor": "Sous-traitant",
       "type_kickoff": "Lancement",
       "type_closeout": "Réception",
-      "type_commercial": "Commercial"
+      "type_commercial": "Commercial",
+      "meeting_status": "Statut :",
+      "col_name": "Nom",
+      "col_company": "Entreprise",
+      "attendee_present": "Présent",
+      "attendee_absent": "Absent",
+      "attendee_excused": "Excusé",
+      "meeting_status_draft": "Brouillon",
+      "meeting_status_scheduled": "Planifiée",
+      "meeting_status_in_progress": "En cours",
+      "meeting_status_completed": "Terminée",
+      "meeting_status_cancelled": "Annulée"
     }
   },
   "inspections": {

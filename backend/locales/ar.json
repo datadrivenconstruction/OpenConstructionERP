@@ -534,7 +534,18 @@
       "type_subcontractor": "مقاول الباطن",
       "type_kickoff": "الانطلاق",
       "type_closeout": "التسليم والإغلاق",
-      "type_commercial": "تجاري"
+      "type_commercial": "تجاري",
+      "meeting_status": "الحالة:",
+      "col_name": "الاسم",
+      "col_company": "الشركة",
+      "attendee_present": "حاضر",
+      "attendee_absent": "غائب",
+      "attendee_excused": "معتذر",
+      "meeting_status_draft": "مسودة",
+      "meeting_status_scheduled": "مجدول",
+      "meeting_status_in_progress": "قيد التنفيذ",
+      "meeting_status_completed": "مكتمل",
+      "meeting_status_cancelled": "ملغى"
     }
   },
   "inspections": {

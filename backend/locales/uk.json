@@ -534,7 +534,18 @@
       "type_subcontractor": "Субпідрядник",
       "type_kickoff": "Стартова",
       "type_closeout": "Здавання об'єкта",
-      "type_commercial": "Комерційна"
+      "type_commercial": "Комерційна",
+      "meeting_status": "Статус:",
+      "col_name": "Ім'я",
+      "col_company": "Компанія",
+      "attendee_present": "Присутній",
+      "attendee_absent": "Відсутній",
+      "attendee_excused": "З поважної причини",
+      "meeting_status_draft": "Чернетка",
+      "meeting_status_scheduled": "Заплановано",
+      "meeting_status_in_progress": "Триває",
+      "meeting_status_completed": "Завершено",
+      "meeting_status_cancelled": "Скасовано"
     }
   },
   "inspections": {

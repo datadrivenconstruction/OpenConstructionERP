@@ -534,7 +534,18 @@
       "type_subcontractor": "קבלן משנה",
       "type_kickoff": "פתיחה",
       "type_closeout": "סגירה",
-      "type_commercial": "מסחרי"
+      "type_commercial": "מסחרי",
+      "meeting_status": "סטטוס:",
+      "col_name": "שם",
+      "col_company": "חברה",
+      "attendee_present": "נוכח",
+      "attendee_absent": "נעדר",
+      "attendee_excused": "נעדר באישור",
+      "meeting_status_draft": "טיוטה",
+      "meeting_status_scheduled": "מתוזמן",
+      "meeting_status_in_progress": "בתהליך",
+      "meeting_status_completed": "הושלם",
+      "meeting_status_cancelled": "בוטל"
     }
   },
   "inspections": {

@@ -456,7 +456,18 @@
       "type_subcontractor": "Podizvođač",
       "type_kickoff": "Početni",
       "type_closeout": "Primopredaja",
-      "type_commercial": "Komercijalni"
+      "type_commercial": "Komercijalni",
+      "meeting_status": "Status:",
+      "col_name": "Ime",
+      "col_company": "Tvrtka",
+      "attendee_present": "Prisutan",
+      "attendee_absent": "Odsutan",
+      "attendee_excused": "Ispričan",
+      "meeting_status_draft": "Nacrt",
+      "meeting_status_scheduled": "Zakazano",
+      "meeting_status_in_progress": "U tijeku",
+      "meeting_status_completed": "Završeno",
+      "meeting_status_cancelled": "Otkazano"
     }
   },
   "modules": {
