@@ -411,7 +411,8 @@ async def _evm_snapshot_for_project(
         * BAC: project.budget OR Σ Task.planned_value (whichever is larger)
         * PV:  Σ Task.planned_value
         * EV:  Σ Task.earned_value (calculated upstream as % complete × BAC)
-        * AC:  Σ finance.Payment.amount + Σ procurement.PurchaseOrder.amount_total
+        * AC:  Σ finance.Payment.amount + Σ the unpaid part of each
+               procurement.PurchaseOrder.amount_total
                (every foreign-currency row converted into the project's base
                currency via ``Project.fx_rates`` before summing - no mixed-
                currency blending).
@@ -474,25 +475,31 @@ async def _evm_snapshot_for_project(
             baseline_source = "planned_value"
 
     # finance.Payment → AC (settled actual cost)
+    paid_against_po: dict[uuid.UUID, Decimal] = {}
     try:
         from app.modules.finance.models import Invoice, Payment  # type: ignore
 
         # Payment has no project_id - it hangs off the Invoice, so scope
         # via the parent invoice's project_id.
+        from app.modules.finance.po_link import invoice_po_link  # type: ignore
+
         stmt = (
-            select(Payment)
+            select(Payment, Invoice.purchase_order_id, Invoice.metadata_)
             .join(Invoice, Payment.invoice_id == Invoice.id)
             .where(
                 Invoice.project_id == project_id,
             )
         )
-        rows = (await session.execute(stmt)).scalars().all()
-        for row in rows:
+        for row, po_col, inv_meta in (await session.execute(stmt)).all():
             amt = _to_decimal(getattr(row, "amount", 0))
             code = str(getattr(row, "currency_code", "") or "")
             if code:
                 seen_codes.add(code.upper())
-            snap.ac += _amount_in_base(amt, code, fx_map, base_currency)
+            paid = _amount_in_base(amt, code, fx_map, base_currency)
+            snap.ac += paid
+            po_id = invoice_po_link(po_col, inv_meta)
+            if po_id is not None:
+                paid_against_po[po_id] = paid_against_po.get(po_id, Decimal("0")) + paid
             snap.record_count += 1
     except ImportError:
         pass
@@ -510,7 +517,10 @@ async def _evm_snapshot_for_project(
             code = str(getattr(row, "currency_code", "") or "")
             if code:
                 seen_codes.add(code.upper())
-            snap.ac += _amount_in_base(amt, code, fx_map, base_currency)
+            # Only the part of the order not yet paid: the payments on its
+            # invoices are already in AC above and would be counted twice.
+            ordered = _amount_in_base(amt, code, fx_map, base_currency)
+            snap.ac += max(ordered - paid_against_po.get(row.id, Decimal("0")), Decimal("0"))
             snap.record_count += 1
     except ImportError:
         pass
