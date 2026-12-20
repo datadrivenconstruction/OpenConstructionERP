@@ -16,6 +16,7 @@ import {
   fetchWithAuth,
   type Page,
 } from '@/shared/lib/api';
+import { fetchAllPages } from '@/shared/lib/apiHelpers';
 import { listRoster, type RosterMember } from '@/features/teams/api';
 import { roleHasPermission } from '@/shared/lib/permissionGates';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -157,6 +158,8 @@ export interface PunchFilters {
   location_id?: string | null;
   /** Rows per page. Server default 50, hard cap 100. */
   limit?: number;
+  /** Rows to skip, for reading the register page by page. */
+  offset?: number;
 }
 
 export interface CreatePunchPayload {
@@ -258,7 +261,26 @@ export async function fetchPunchItems(
   if (filters?.asset_ref) params.set('asset_ref', filters.asset_ref);
   if (filters?.location_id) params.set('location_id', filters.location_id);
   if (filters?.limit != null) params.set('limit', String(filters.limit));
+  if (filters?.offset != null) params.set('offset', String(filters.offset));
   return apiGet<Page<PunchItem>>(`/v1/punchlist/items/?${params.toString()}`);
+}
+
+/**
+ * Every punch item matching the filters, read page by page. Near handover a
+ * register runs to hundreds of snags, and a first page alone hid the rest from
+ * the list, its search and the pin board. The envelope keeps the server total,
+ * so a register past the ceiling still says it is partial.
+ */
+export async function fetchAllPunchItems(
+  projectId: string,
+  filters?: Omit<PunchFilters, 'limit' | 'offset'>,
+): Promise<Page<PunchItem>> {
+  if (!projectId) return { items: [], total: 0, offset: 0, limit: 0 };
+  const all = await fetchAllPages<PunchItem>(
+    (offset, limit) => fetchPunchItems(projectId, { ...filters, offset, limit }),
+    { pageSize: 100 },
+  );
+  return { items: all.items, total: all.total ?? all.items.length, offset: 0, limit: all.items.length };
 }
 
 export async function createPunchItem(data: CreatePunchPayload): Promise<PunchItem> {

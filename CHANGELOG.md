@@ -191,6 +191,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hourly and daily notification e-mails leave out entries of projects the reader can no longer open.
 - A field photo sent again after a lost response is attached to the punch item once, not twice. Field photos and photos attached to a diary entry are stored without their GPS block, like every other site photo.
 - Site captures queued offline are no longer deleted when the field session has expired, the server asks to slow down, or eight sync attempts fail in poor signal; they stay queued until they reach the server or are discarded by hand. Portrait photos keep their rotation, and opening the field app offline after an upgrade no longer loads a blank page.
+- The punch list register and its pin board show every item instead of the first 50 or 100, so search and the drawing pins cover the whole register near handover.
 
 ### Removed
 
