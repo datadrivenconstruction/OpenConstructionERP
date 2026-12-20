@@ -1167,7 +1167,9 @@
         "item_notes": "Notlar",
         "sig_issued": "Gönderen",
         "sig_received": "Teslim alan",
-        "register_filename": "iletim-yazilari-kayit-listesi"
+        "register_filename": "iletim-yazilari-kayit-listesi",
+        "item_document": "Belge",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3184,7 +3186,8 @@
     "bid_status_fixed_after_award": "Bu ihale paketinin durumu {status}; kazanan teklifin durumu artık değiştirilemez.",
     "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez.",
     "document_revision_archived": "Bu belge arşivlendi. Arşivlenmiş belgelere yeni revizyon eklenemez.",
-    "attachment_too_large": "Ek çok büyük (en fazla {max_mb} MB)."
+    "attachment_too_large": "Ek çok büyük (en fazla {max_mb} MB).",
+    "transmittal_item_outside_project": "İletim yazısındaki bir kalem bu projede olmayan bir belgeye veya revizyona işaret ediyor."
   },
   "product_specs": {
     "errors": {

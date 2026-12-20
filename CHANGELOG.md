@@ -25,6 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A transmittal can no longer list a document or revision of another project; its cover sheet now shows the document number and revision of every item, and editing the recipients keeps their names and e-mail addresses.
+- Correspondence attachments download under the name the file was sent with instead of a generated one.
+- A user who reaches a project through its legal entity can now open document details, not only download the file.
 - The meeting PDF from the Meetings page prints its headings, meeting, attendee and action statuses in the interface language instead of English and raw codes.
 - Correspondence attachments and document revisions are streamed to disk instead of being read whole into memory; an attachment over 500 MB is refused with a clear message.
 - Uploading a new revision of a shared or published document now returns it to work in progress and clears its suitability code, so unreviewed content is never shown as issued; archived documents refuse a new revision.

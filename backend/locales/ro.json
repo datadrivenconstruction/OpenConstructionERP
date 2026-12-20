@@ -1191,7 +1191,9 @@
         "item_notes": "Observații",
         "sig_issued": "Emis de",
         "sig_received": "Primit de",
-        "register_filename": "registru-transmitere-documente"
+        "register_filename": "registru-transmitere-documente",
+        "item_document": "Document",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3223,7 +3225,8 @@
     "bid_status_fixed_after_award": "Acest pachet de licitație are starea {status}, deci starea ofertei câștigătoare nu mai poate fi modificată.",
     "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită.",
     "document_revision_archived": "Acest document este arhivat. Documentele arhivate nu pot primi o revizie nouă.",
-    "attachment_too_large": "Atașamentul este prea mare (maximum {max_mb} MB)."
+    "attachment_too_large": "Atașamentul este prea mare (maximum {max_mb} MB).",
+    "transmittal_item_outside_project": "Un element al borderoului indică un document sau o revizie care nu se află în acest proiect."
   },
   "product_specs": {
     "errors": {

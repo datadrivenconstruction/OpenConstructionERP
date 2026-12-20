@@ -1191,7 +1191,9 @@
         "item_notes": "Примітки",
         "sig_issued": "Видача",
         "sig_received": "Отримання",
-        "register_filename": "reiestr-peredavalnykh-vidomostei"
+        "register_filename": "reiestr-peredavalnykh-vidomostei",
+        "item_document": "Документ",
+        "item_revision": "Зм."
       },
       "labels": {
         "status": {
@@ -3222,7 +3224,8 @@
     "bid_status_fixed_after_award": "Пакет тендера має статус {status}, тому статус переможної пропозиції більше не можна змінити.",
     "bid_has_no_price": "У цій пропозиції немає ціни, тому її не можна визначити переможцем.",
     "document_revision_archived": "Документ перебуває в архіві. До архівних документів не можна додати нову ревізію.",
-    "attachment_too_large": "Вкладення завелике (не більше {max_mb} МБ)."
+    "attachment_too_large": "Вкладення завелике (не більше {max_mb} МБ).",
+    "transmittal_item_outside_project": "Позиція трансміталу посилається на документ або ревізію не з цього проєкту."
   },
   "product_specs": {
     "errors": {

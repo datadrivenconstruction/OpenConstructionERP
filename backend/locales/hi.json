@@ -1207,7 +1207,9 @@
         "item_notes": "टिप्पणियाँ",
         "sig_issued": "जारीकर्ता",
         "sig_received": "प्राप्तकर्ता",
-        "register_filename": "transmittal-register"
+        "register_filename": "transmittal-register",
+        "item_document": "दस्तावेज़",
+        "item_revision": "संशोधन"
       },
       "labels": {
         "status": {
@@ -3228,7 +3230,8 @@
     "bid_status_fixed_after_award": "इस निविदा पैकेज की स्थिति {status} है, इसलिए विजेता बोली की स्थिति अब बदली नहीं जा सकती।",
     "bid_has_no_price": "इस बोली में कोई कीमत नहीं है और इसे स्वीकृत नहीं किया जा सकता।",
     "document_revision_archived": "यह दस्तावेज़ संग्रहीत है। संग्रहीत दस्तावेज़ों में नया संशोधन नहीं जोड़ा जा सकता।",
-    "attachment_too_large": "संलग्नक बहुत बड़ा है (अधिकतम {max_mb} MB)।"
+    "attachment_too_large": "संलग्नक बहुत बड़ा है (अधिकतम {max_mb} MB)।",
+    "transmittal_item_outside_project": "ट्रांसमिटल की एक मद ऐसे दस्तावेज़ या संशोधन को इंगित करती है जो इस परियोजना में नहीं है।"
   },
   "product_specs": {
     "errors": {

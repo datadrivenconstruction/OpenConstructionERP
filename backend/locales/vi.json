@@ -1032,7 +1032,9 @@
         "action_required": "Việc cần thực hiện",
         "no_cover_note": "Không có ghi chú kèm theo.",
         "register_filename": "so-theo-doi-phieu-chuyen-tai-lieu",
-        "sig_received": "Người nhận"
+        "sig_received": "Người nhận",
+        "item_document": "Tài liệu",
+        "item_revision": "Phiên bản"
       }
     },
     "furniture": {
@@ -3220,7 +3222,8 @@
     "bid_status_fixed_after_award": "Gói thầu này đang ở trạng thái {status} nên không thể đổi trạng thái của hồ sơ dự thầu trúng thầu nữa.",
     "bid_has_no_price": "Hồ sơ dự thầu này không có giá và không thể được trao thầu.",
     "document_revision_archived": "Tài liệu này đã được lưu trữ. Không thể thêm bản sửa đổi mới cho tài liệu đã lưu trữ.",
-    "attachment_too_large": "Tệp đính kèm quá lớn (tối đa {max_mb} MB)."
+    "attachment_too_large": "Tệp đính kèm quá lớn (tối đa {max_mb} MB).",
+    "transmittal_item_outside_project": "Một mục của phiếu chuyển giao trỏ tới tài liệu hoặc bản sửa đổi không thuộc dự án này."
   },
   "product_specs": {
     "errors": {

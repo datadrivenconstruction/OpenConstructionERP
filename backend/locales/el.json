@@ -1191,7 +1191,9 @@
         "item_notes": "Σημειώσεις",
         "sig_issued": "Έκδοση",
         "sig_received": "Παραλαβή",
-        "register_filename": "mitroo-diavivastikon"
+        "register_filename": "mitroo-diavivastikon",
+        "item_document": "Έγγραφο",
+        "item_revision": "Αναθ."
       },
       "labels": {
         "status": {
@@ -3224,7 +3226,8 @@
     "bid_status_fixed_after_award": "Αυτό το πακέτο διαγωνισμού έχει κατάσταση {status}, επομένως η κατάσταση της νικήτριας προσφοράς δεν μπορεί πλέον να αλλάξει.",
     "bid_has_no_price": "Αυτή η προσφορά δεν περιέχει τιμή και δεν μπορεί να κατακυρωθεί.",
     "document_revision_archived": "Αυτό το έγγραφο είναι αρχειοθετημένο. Τα αρχειοθετημένα έγγραφα δεν μπορούν να λάβουν νέα αναθεώρηση.",
-    "attachment_too_large": "Το συνημμένο είναι πολύ μεγάλο (μέγιστο {max_mb} MB)."
+    "attachment_too_large": "Το συνημμένο είναι πολύ μεγάλο (μέγιστο {max_mb} MB).",
+    "transmittal_item_outside_project": "Ένα στοιχείο της διαβιβαστικής αναφέρεται σε έγγραφο ή αναθεώρηση εκτός αυτού του έργου."
   },
   "product_specs": {
     "errors": {

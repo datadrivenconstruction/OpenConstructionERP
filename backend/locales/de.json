@@ -1274,7 +1274,9 @@
         "item_notes": "Anmerkungen",
         "sig_issued": "Ausgegeben",
         "sig_received": "Empfangen",
-        "register_filename": "transmittal-register"
+        "register_filename": "transmittal-register",
+        "item_document": "Dokument",
+        "item_revision": "Index"
       },
       "labels": {
         "status": {
@@ -3199,7 +3201,8 @@
     "bid_status_fixed_after_award": "Dieses Ausschreibungspaket hat den Status {status}; der Status des Zuschlagsangebots kann nicht mehr geändert werden.",
     "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden.",
     "document_revision_archived": "Dieses Dokument ist archiviert. Archivierte Dokumente können keinen neuen Revisionsstand erhalten.",
-    "attachment_too_large": "Der Anhang ist zu groß (höchstens {max_mb} MB)."
+    "attachment_too_large": "Der Anhang ist zu groß (höchstens {max_mb} MB).",
+    "transmittal_item_outside_project": "Eine Position des Transmittals verweist auf ein Dokument oder einen Revisionsstand außerhalb dieses Projekts."
   },
   "product_specs": {
     "errors": {

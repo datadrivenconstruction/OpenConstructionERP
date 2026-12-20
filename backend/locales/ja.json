@@ -1032,7 +1032,9 @@
         "action_required": "要対応事項",
         "no_cover_note": "添え状はありません。",
         "register_filename": "soufuhyou-ichiran",
-        "sig_received": "受領"
+        "sig_received": "受領",
+        "item_document": "文書",
+        "item_revision": "版"
       }
     },
     "furniture": {
@@ -3218,7 +3220,8 @@
     "bid_status_fixed_after_award": "この入札パッケージの状態は {status} のため、落札した入札の状態はこれ以上変更できません。",
     "bid_has_no_price": "この入札には価格がないため、落札できません。",
     "document_revision_archived": "この文書はアーカイブ済みです。アーカイブ済みの文書に新しい版を追加することはできません。",
-    "attachment_too_large": "添付ファイルが大きすぎます(最大 {max_mb} MB)。"
+    "attachment_too_large": "添付ファイルが大きすぎます(最大 {max_mb} MB)。",
+    "transmittal_item_outside_project": "送付状の項目が、このプロジェクトにない文書または版を指しています。"
   },
   "product_specs": {
     "errors": {

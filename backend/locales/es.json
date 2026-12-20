@@ -1191,7 +1191,9 @@
         "item_notes": "Observaciones",
         "sig_issued": "Emitido por",
         "sig_received": "Recibido por",
-        "register_filename": "registro-remisiones"
+        "register_filename": "registro-remisiones",
+        "item_document": "Documento",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3204,7 +3206,8 @@
     "bid_status_fixed_after_award": "Este paquete de licitación está en estado {status}; el estado de la oferta ganadora ya no puede cambiarse.",
     "bid_has_no_price": "Esta oferta no incluye ningún precio y no puede adjudicarse.",
     "document_revision_archived": "Este documento está archivado. Los documentos archivados no admiten una nueva revisión.",
-    "attachment_too_large": "El adjunto es demasiado grande (máximo {max_mb} MB)."
+    "attachment_too_large": "El adjunto es demasiado grande (máximo {max_mb} MB).",
+    "transmittal_item_outside_project": "Un elemento de la remisión hace referencia a un documento o revisión que no pertenece a este proyecto."
   },
   "product_specs": {
     "errors": {

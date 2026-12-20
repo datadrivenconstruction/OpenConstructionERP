@@ -1191,7 +1191,9 @@
         "item_notes": "Note",
         "sig_issued": "Emesso da",
         "sig_received": "Ricevuto da",
-        "register_filename": "registro-distinte-di-trasmissione"
+        "register_filename": "registro-distinte-di-trasmissione",
+        "item_document": "Documento",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3194,7 +3196,8 @@
     "bid_status_fixed_after_award": "Questo pacchetto di gara è nello stato {status}; lo stato dell'offerta vincitrice non può più essere modificato.",
     "bid_has_no_price": "Questa offerta non contiene alcun prezzo e non può essere aggiudicata.",
     "document_revision_archived": "Questo documento è archiviato. I documenti archiviati non possono ricevere una nuova revisione.",
-    "attachment_too_large": "L'allegato è troppo grande (massimo {max_mb} MB)."
+    "attachment_too_large": "L'allegato è troppo grande (massimo {max_mb} MB).",
+    "transmittal_item_outside_project": "Una voce della trasmissione indica un documento o una revisione che non appartiene a questo progetto."
   },
   "product_specs": {
     "errors": {

@@ -1191,7 +1191,9 @@
         "item_notes": "Huomautukset",
         "sig_issued": "Laadinta",
         "sig_received": "Vastaanotto",
-        "register_filename": "lahetterekisteri"
+        "register_filename": "lahetterekisteri",
+        "item_document": "Asiakirja",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3226,7 +3228,8 @@
     "bid_status_fixed_after_award": "Tämän tarjouspyyntöpaketin tila on {status}, joten voittaneen tarjouksen tilaa ei voi enää muuttaa.",
     "bid_has_no_price": "Tässä tarjouksessa ei ole hintaa, eikä sitä voi valita voittajaksi.",
     "document_revision_archived": "Tämä asiakirja on arkistoitu. Arkistoituihin asiakirjoihin ei voi lisätä uutta revisiota.",
-    "attachment_too_large": "Liite on liian suuri (enintään {max_mb} Mt)."
+    "attachment_too_large": "Liite on liian suuri (enintään {max_mb} Mt).",
+    "transmittal_item_outside_project": "Lähetteen rivi viittaa asiakirjaan tai revisioon, joka ei kuulu tähän projektiin."
   },
   "product_specs": {
     "errors": {

@@ -1032,7 +1032,9 @@
         "action_required": "需采取的行动",
         "no_cover_note": "无说明。",
         "register_filename": "wenjian-chuansong-taizhang",
-        "sig_received": "接收人"
+        "sig_received": "接收人",
+        "item_document": "文档",
+        "item_revision": "版次"
       }
     },
     "furniture": {
@@ -3217,7 +3219,8 @@
     "bid_status_fixed_after_award": "此招标包的状态为 {status}，因此中标报价的状态不能再更改。",
     "bid_has_no_price": "此报价没有价格，无法授标。",
     "document_revision_archived": "此文档已归档。已归档的文档不能添加新修订版。",
-    "attachment_too_large": "附件过大(最大 {max_mb} MB)。"
+    "attachment_too_large": "附件过大(最大 {max_mb} MB)。",
+    "transmittal_item_outside_project": "传送单中的某一项指向不属于本项目的文档或修订版。"
   },
   "product_specs": {
     "errors": {

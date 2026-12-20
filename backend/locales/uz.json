@@ -1207,7 +1207,9 @@
         "item_notes": "Izohlar",
         "sig_issued": "Bergan",
         "sig_received": "Qabul qilgan",
-        "register_filename": "yuboruv-xatlari-reyestri"
+        "register_filename": "yuboruv-xatlari-reyestri",
+        "item_document": "Hujjat",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3222,7 +3224,8 @@
     "bid_status_fixed_after_award": "Bu tender paketining holati {status}, shuning uchun g'olib taklifning holatini endi o'zgartirib bo'lmaydi.",
     "bid_has_no_price": "Bu taklifda narx yo'q va uni g'olib deb belgilab bo'lmaydi.",
     "document_revision_archived": "Bu hujjat arxivlangan. Arxivlangan hujjatlarga yangi reviziya qo‘shib bo‘lmaydi.",
-    "attachment_too_large": "Ilova juda katta (ko‘pi bilan {max_mb} MB)."
+    "attachment_too_large": "Ilova juda katta (ko‘pi bilan {max_mb} MB).",
+    "transmittal_item_outside_project": "Kuzatuv xatining bir bandi ushbu loyihada bo‘lmagan hujjat yoki reviziyaga ishora qiladi."
   },
   "product_specs": {
     "errors": {

@@ -2647,7 +2647,8 @@
     "bid_status_fixed_after_award": "এই দরপত্র প্যাকেজের অবস্থা {status}, তাই বিজয়ী দরের অবস্থা আর পরিবর্তন করা যাবে না।",
     "bid_has_no_price": "এই দরে কোনো মূল্য নেই এবং এটি প্রদান করা যাবে না।",
     "document_revision_archived": "এই নথিটি আর্কাইভ করা হয়েছে। আর্কাইভ করা নথিতে নতুন সংশোধন যোগ করা যায় না।",
-    "attachment_too_large": "সংযুক্তিটি খুব বড় (সর্বোচ্চ {max_mb} MB)।"
+    "attachment_too_large": "সংযুক্তিটি খুব বড় (সর্বোচ্চ {max_mb} MB)।",
+    "transmittal_item_outside_project": "ট্রান্সমিটালের একটি আইটেম এমন নথি বা সংশোধনকে নির্দেশ করে যা এই প্রকল্পে নেই।"
   },
   "product_specs": {
     "errors": {

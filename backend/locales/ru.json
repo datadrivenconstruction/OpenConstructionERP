@@ -1174,7 +1174,9 @@
         "item_notes": "Примечания",
         "sig_issued": "Выдано",
         "sig_received": "Получено",
-        "register_filename": "reestr-peredatochnyh-vedomostej"
+        "register_filename": "reestr-peredatochnyh-vedomostej",
+        "item_document": "Документ",
+        "item_revision": "Изм."
       },
       "labels": {
         "status": {
@@ -3194,7 +3196,8 @@
     "bid_status_fixed_after_award": "Пакет тендера имеет статус {status}, поэтому статус выигравшего предложения больше нельзя изменить.",
     "bid_has_no_price": "В этом предложении нет цены, поэтому его нельзя выбрать победителем.",
     "document_revision_archived": "Документ находится в архиве. К архивным документам нельзя добавить новую ревизию.",
-    "attachment_too_large": "Вложение слишком большое (не более {max_mb} МБ)."
+    "attachment_too_large": "Вложение слишком большое (не более {max_mb} МБ).",
+    "transmittal_item_outside_project": "Позиция трансмиттала ссылается на документ или ревизию не из этого проекта."
   },
   "product_specs": {
     "errors": {

@@ -1191,7 +1191,9 @@
         "item_notes": "Mga tala",
         "sig_issued": "Paglabas",
         "sig_received": "Pagtanggap",
-        "register_filename": "rehistro-ng-transmittal"
+        "register_filename": "rehistro-ng-transmittal",
+        "item_document": "Dokumento",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3234,7 +3236,8 @@
     "bid_status_fixed_after_award": "Ang status ng tender package na ito ay {status}, kaya hindi na mababago ang status ng nanalong bid.",
     "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad.",
     "document_revision_archived": "Naka-archive ang dokumentong ito. Hindi maaaring magdagdag ng bagong rebisyon sa mga naka-archive na dokumento.",
-    "attachment_too_large": "Masyadong malaki ang attachment (hanggang {max_mb} MB lamang)."
+    "attachment_too_large": "Masyadong malaki ang attachment (hanggang {max_mb} MB lamang).",
+    "transmittal_item_outside_project": "Ang isang item ng transmittal ay tumutukoy sa dokumento o rebisyon na wala sa proyektong ito."
   },
   "product_specs": {
     "errors": {

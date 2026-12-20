@@ -1198,7 +1198,9 @@
         "item_notes": "یادداشت‌ها",
         "sig_issued": "صدور",
         "sig_received": "دریافت",
-        "register_filename": "fehrest-transmittal"
+        "register_filename": "fehrest-transmittal",
+        "item_document": "سند",
+        "item_revision": "بازنگری"
       },
       "labels": {
         "status": {
@@ -3224,7 +3226,8 @@
     "bid_status_fixed_after_award": "وضعیت این بسته مناقصه {status} است، بنابراین وضعیت پیشنهاد برنده دیگر قابل تغییر نیست.",
     "bid_has_no_price": "این پیشنهاد قیمتی ندارد و نمی‌توان آن را برنده اعلام کرد.",
     "document_revision_archived": "این سند بایگانی شده است. نمی‌توان به اسناد بایگانی‌شده بازنگری جدید افزود.",
-    "attachment_too_large": "پیوست بیش از حد بزرگ است (حداکثر {max_mb} مگابایت)."
+    "attachment_too_large": "پیوست بیش از حد بزرگ است (حداکثر {max_mb} مگابایت).",
+    "transmittal_item_outside_project": "یکی از اقلام نامه ارسال به سند یا بازنگری‌ای اشاره دارد که در این پروژه نیست."
   },
   "product_specs": {
     "errors": {

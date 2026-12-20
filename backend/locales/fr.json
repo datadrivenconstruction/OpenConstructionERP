@@ -1191,7 +1191,9 @@
         "item_notes": "Remarques",
         "sig_issued": "Émis par",
         "sig_received": "Reçu par",
-        "register_filename": "registre-bordereaux-envoi"
+        "register_filename": "registre-bordereaux-envoi",
+        "item_document": "Document",
+        "item_revision": "Ind."
       },
       "labels": {
         "status": {
@@ -3199,7 +3201,8 @@
     "bid_status_fixed_after_award": "Ce lot d'appel d'offres est au statut {status} ; le statut de l'offre retenue ne peut plus être modifié.",
     "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée.",
     "document_revision_archived": "Ce document est archivé. Un document archivé ne peut pas recevoir de nouvelle révision.",
-    "attachment_too_large": "La pièce jointe est trop volumineuse (maximum {max_mb} Mo)."
+    "attachment_too_large": "La pièce jointe est trop volumineuse (maximum {max_mb} Mo).",
+    "transmittal_item_outside_project": "Un élément du bordereau désigne un document ou une révision qui n'appartient pas à ce projet."
   },
   "product_specs": {
     "errors": {

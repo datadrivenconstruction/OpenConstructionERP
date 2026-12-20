@@ -1191,7 +1191,9 @@
         "item_notes": "Opmerkingen",
         "sig_issued": "Verzonden door",
         "sig_received": "Ontvangen door",
-        "register_filename": "verzendregister"
+        "register_filename": "verzendregister",
+        "item_document": "Document",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3197,7 +3199,8 @@
     "bid_status_fixed_after_award": "Dit aanbestedingspakket heeft de status {status}; de status van het winnende bod kan niet meer worden gewijzigd.",
     "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund.",
     "document_revision_archived": "Dit document is gearchiveerd. Aan gearchiveerde documenten kan geen nieuwe revisie worden toegevoegd.",
-    "attachment_too_large": "De bijlage is te groot (maximaal {max_mb} MB)."
+    "attachment_too_large": "De bijlage is te groot (maximaal {max_mb} MB).",
+    "transmittal_item_outside_project": "Een regel van de transmittal verwijst naar een document of revisie buiten dit project."
   },
   "product_specs": {
     "errors": {

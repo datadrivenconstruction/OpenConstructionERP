@@ -1198,7 +1198,9 @@
         "item_notes": "نوٹس",
         "sig_issued": "اجرا",
         "sig_received": "وصولی",
-        "register_filename": "register-transmittal"
+        "register_filename": "register-transmittal",
+        "item_document": "دستاویز",
+        "item_revision": "نظرثانی"
       },
       "labels": {
         "status": {
@@ -3227,7 +3229,8 @@
     "bid_status_fixed_after_award": "اس ٹینڈر پیکیج کی حالت {status} ہے، اس لیے کامیاب بولی کی حالت اب تبدیل نہیں کی جا سکتی۔",
     "bid_has_no_price": "اس بولی میں کوئی قیمت نہیں ہے اور اسے منظور نہیں کیا جا سکتا۔",
     "document_revision_archived": "یہ دستاویز آرکائیو ہو چکی ہے۔ آرکائیو شدہ دستاویزات میں نئی نظرثانی شامل نہیں کی جا سکتی۔",
-    "attachment_too_large": "منسلکہ بہت بڑا ہے (زیادہ سے زیادہ {max_mb} MB)۔"
+    "attachment_too_large": "منسلکہ بہت بڑا ہے (زیادہ سے زیادہ {max_mb} MB)۔",
+    "transmittal_item_outside_project": "ٹرانسمیٹل کی ایک مد ایسی دستاویز یا نظرثانی کی طرف اشارہ کرتی ہے جو اس منصوبے میں نہیں۔"
   },
   "product_specs": {
     "errors": {

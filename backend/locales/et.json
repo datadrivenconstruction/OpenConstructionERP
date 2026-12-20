@@ -1191,7 +1191,9 @@
         "item_notes": "Märkused",
         "sig_issued": "Väljastaja",
         "sig_received": "Vastuvõtja",
-        "register_filename": "saatelehtede-register"
+        "register_filename": "saatelehtede-register",
+        "item_document": "Dokument",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3224,7 +3226,8 @@
     "bid_status_fixed_after_award": "Selle hankepaketi olek on {status}, seega võidupakkumise olekut ei saa enam muuta.",
     "bid_has_no_price": "Selles pakkumises ei ole hinda ja seda ei saa välja valida.",
     "document_revision_archived": "See dokument on arhiveeritud. Arhiveeritud dokumentidele ei saa lisada uut revisjoni.",
-    "attachment_too_large": "Manus on liiga suur (kuni {max_mb} MB)."
+    "attachment_too_large": "Manus on liiga suur (kuni {max_mb} MB).",
+    "transmittal_item_outside_project": "Saatekirja rida viitab dokumendile või revisjonile, mis ei kuulu sellesse projekti."
   },
   "product_specs": {
     "errors": {

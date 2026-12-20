@@ -1191,7 +1191,9 @@
         "item_notes": "Anteckningar",
         "sig_issued": "Utfärdande",
         "sig_received": "Mottagande",
-        "register_filename": "oversandningsregister"
+        "register_filename": "oversandningsregister",
+        "item_document": "Dokument",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3222,7 +3224,8 @@
     "bid_status_fixed_after_award": "Detta upphandlingspaket har status {status}, så den vinnande offertens status kan inte längre ändras.",
     "bid_has_no_price": "Den här offerten innehåller inget pris och kan inte tilldelas.",
     "document_revision_archived": "Det här dokumentet är arkiverat. Arkiverade dokument kan inte få en ny revision.",
-    "attachment_too_large": "Bilagan är för stor (högst {max_mb} MB)."
+    "attachment_too_large": "Bilagan är för stor (högst {max_mb} MB).",
+    "transmittal_item_outside_project": "En rad i följesedeln hänvisar till ett dokument eller en revision som inte finns i detta projekt."
   },
   "product_specs": {
     "errors": {

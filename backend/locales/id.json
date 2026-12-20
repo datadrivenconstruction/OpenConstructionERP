@@ -1191,7 +1191,9 @@
         "item_notes": "Catatan",
         "sig_issued": "Diterbitkan oleh",
         "sig_received": "Diterima oleh",
-        "register_filename": "daftar-transmittal"
+        "register_filename": "daftar-transmittal",
+        "item_document": "Dokumen",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3226,7 +3228,8 @@
     "bid_status_fixed_after_award": "Paket tender ini berstatus {status}, sehingga status penawaran pemenang tidak dapat diubah lagi.",
     "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan.",
     "document_revision_archived": "Dokumen ini telah diarsipkan. Dokumen yang diarsipkan tidak dapat menerima revisi baru.",
-    "attachment_too_large": "Lampiran terlalu besar (maksimum {max_mb} MB)."
+    "attachment_too_large": "Lampiran terlalu besar (maksimum {max_mb} MB).",
+    "transmittal_item_outside_project": "Salah satu item transmittal merujuk dokumen atau revisi yang tidak ada di proyek ini."
   },
   "product_specs": {
     "errors": {

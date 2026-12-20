@@ -1191,7 +1191,9 @@
         "item_notes": "Notas",
         "sig_issued": "Emitido por",
         "sig_received": "Recebido por",
-        "register_filename": "registo-guias-de-transmissao"
+        "register_filename": "registo-guias-de-transmissao",
+        "item_document": "Documento",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3202,7 +3204,8 @@
     "bid_status_fixed_after_award": "Este pacote de concorrência está no estado {status}; o estado da proposta vencedora já não pode ser alterado.",
     "bid_has_no_price": "Esta proposta não contém nenhum preço e não pode ser adjudicada.",
     "document_revision_archived": "Este documento está arquivado. Documentos arquivados não podem receber uma nova revisão.",
-    "attachment_too_large": "O anexo é demasiado grande (máximo de {max_mb} MB)."
+    "attachment_too_large": "O anexo é demasiado grande (máximo de {max_mb} MB).",
+    "transmittal_item_outside_project": "Um item da guia de remessa refere um documento ou revisão que não pertence a este projeto."
   },
   "product_specs": {
     "errors": {

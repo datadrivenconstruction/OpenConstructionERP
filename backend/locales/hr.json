@@ -1191,7 +1191,9 @@
         "item_notes": "Napomene",
         "sig_issued": "Izdavanje",
         "sig_received": "Primitak",
-        "register_filename": "evidencija-dostavnica"
+        "register_filename": "evidencija-dostavnica",
+        "item_document": "Dokument",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3223,7 +3225,8 @@
     "bid_status_fixed_after_award": "Ovaj paket natječaja ima status {status}, pa se status pobjedničke ponude više ne može mijenjati.",
     "bid_has_no_price": "Ova ponuda ne sadrži cijenu i ne može se dodijeliti.",
     "document_revision_archived": "Ovaj je dokument arhiviran. Arhiviranim dokumentima ne može se dodati nova revizija.",
-    "attachment_too_large": "Privitak je prevelik (najviše {max_mb} MB)."
+    "attachment_too_large": "Privitak je prevelik (najviše {max_mb} MB).",
+    "transmittal_item_outside_project": "Stavka popratnice upućuje na dokument ili reviziju koji nisu u ovom projektu."
   },
   "product_specs": {
     "errors": {

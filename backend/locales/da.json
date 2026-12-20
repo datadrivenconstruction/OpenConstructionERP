@@ -1191,7 +1191,9 @@
         "item_notes": "Bemærkninger",
         "sig_issued": "Udstedelse",
         "sig_received": "Modtagelse",
-        "register_filename": "fremsendelsesregister"
+        "register_filename": "fremsendelsesregister",
+        "item_document": "Dokument",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -3223,7 +3225,8 @@
     "bid_status_fixed_after_award": "Denne udbudspakke har status {status}, så status for det vindende tilbud kan ikke længere ændres.",
     "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles.",
     "document_revision_archived": "Dette dokument er arkiveret. Arkiverede dokumenter kan ikke få en ny revision.",
-    "attachment_too_large": "Vedhæftningen er for stor (højst {max_mb} MB)."
+    "attachment_too_large": "Vedhæftningen er for stor (højst {max_mb} MB).",
+    "transmittal_item_outside_project": "En linje i følgeskrivelsen henviser til et dokument eller en revision, der ikke er i dette projekt."
   },
   "product_specs": {
     "errors": {

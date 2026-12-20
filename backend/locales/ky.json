@@ -1207,7 +1207,9 @@
         "item_notes": "Эскертмелер",
         "sig_issued": "Берген",
         "sig_received": "Кабыл алган",
-        "register_filename": "koshtoo-kattar-reestri"
+        "register_filename": "koshtoo-kattar-reestri",
+        "item_document": "Документ",
+        "item_revision": "Рев."
       },
       "labels": {
         "status": {
@@ -3224,7 +3226,8 @@
     "bid_status_fixed_after_award": "Бул тендер пакетинин абалы {status}, ошондуктан жеңүүчү сунуштун абалын мындан ары өзгөртүүгө болбойт.",
     "bid_has_no_price": "Бул сунушта баа жок, ошондуктан аны жеңүүчү деп тануу мүмкүн эмес.",
     "document_revision_archived": "Бул документ архивделген. Архивделген документтерге жаңы ревизия кошууга болбойт.",
-    "attachment_too_large": "Тиркеме өтө чоң (эң көп {max_mb} МБ)."
+    "attachment_too_large": "Тиркеме өтө чоң (эң көп {max_mb} МБ).",
+    "transmittal_item_outside_project": "Коштомо каттын бир позициясы бул долбоордо жок документке же ревизияга шилтейт."
   },
   "product_specs": {
     "errors": {

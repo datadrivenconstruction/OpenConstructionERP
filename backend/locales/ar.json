@@ -1198,7 +1198,9 @@
         "item_notes": "ملاحظات",
         "sig_issued": "إصدار",
         "sig_received": "استلام",
-        "register_filename": "sijil-murasalat-naqila"
+        "register_filename": "sijil-murasalat-naqila",
+        "item_document": "المستند",
+        "item_revision": "المراجعة"
       },
       "labels": {
         "status": {
@@ -3226,7 +3228,8 @@
     "bid_status_fixed_after_award": "حالة حزمة المناقصة هذه هي {status}، لذا لا يمكن بعد الآن تغيير حالة العرض الفائز.",
     "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته.",
     "document_revision_archived": "هذا المستند مؤرشف. لا يمكن إضافة مراجعة جديدة إلى المستندات المؤرشفة.",
-    "attachment_too_large": "المرفق كبير جدًا (الحد الأقصى {max_mb} ميغابايت)."
+    "attachment_too_large": "المرفق كبير جدًا (الحد الأقصى {max_mb} ميغابايت).",
+    "transmittal_item_outside_project": "أحد بنود الإحالة يشير إلى مستند أو مراجعة ليست في هذا المشروع."
   },
   "product_specs": {
     "errors": {
