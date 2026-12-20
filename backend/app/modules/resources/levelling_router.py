@@ -59,6 +59,46 @@ async def _may_edit(session: Any, user_id: str, payload: dict[str, Any], project
     return allowed is None or projects <= allowed
 
 
+def _visible_preview(data: dict[str, Any], allowed: set[uuid.UUID] | None) -> dict[str, Any]:
+    """The preview without rows of projects the caller cannot reach; resource load stays whole."""
+    if allowed is None:
+        return data
+    keep = {str(p) for p in allowed}
+
+    def _ok(row: dict[str, Any]) -> bool:
+        pid = row.get("project_id")
+        return not pid or str(pid) in keep
+
+    return {
+        **data,
+        "moves": [m for m in data.get("moves", []) if _ok(m)],
+        "unresolved": [u for u in data.get("unresolved", []) if _ok(u)],
+        "affected_project_ids": [p for p in data.get("affected_project_ids", []) if str(p) in keep],
+    }
+
+
+def _scoped_to(row: Any) -> uuid.UUID | None:
+    pid = (row.params or {}).get("project_id")
+    return uuid.UUID(str(pid)) if pid else None
+
+
+async def _readable_scenario(svc: LevellingService, scenario_id: uuid.UUID, session: Any, user_id: str) -> Any:
+    """A scenario pinned to one project is 404 for a caller outside that project."""
+    try:
+        row = await svc.get_scenario(scenario_id)
+    except LevellingError as exc:
+        _raise(exc)
+    pid = _scoped_to(row)
+    if pid is not None:
+        try:
+            await verify_project_access(pid, user_id, session)
+        except HTTPException:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail={"code": "not_found", "message": "Scenario not found"}
+            ) from None
+    return row
+
+
 def _raise(exc: LevellingError) -> None:
     raise HTTPException(status_code=exc.status, detail={"code": exc.code, "message": str(exc)}) from exc
 
@@ -77,17 +117,20 @@ async def levelling_preview(
     data = await LevellingService(session).preview(_params(body))
     projects = {uuid.UUID(p) for p in data["affected_project_ids"]}
     data["can_apply"] = await _may_edit(session, user_id, payload, projects)
-    return LevellingPreview.model_validate(data)
+    return LevellingPreview.model_validate(_visible_preview(data, await accessible_project_ids(session, user_id)))
 
 
 @levelling_router.get("/portfolio/leveling/scenarios", response_model=LevellingScenarioListResponse)
 async def levelling_scenarios(
     session: SessionDep,
+    user_id: CurrentUserId,
     offset: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=500),
     _perm: None = Depends(RequirePermission("resources.read")),
 ) -> LevellingScenarioListResponse:
-    rows, total = await LevellingService(session).list_scenarios(offset=offset, limit=limit)
+    rows, total = await LevellingService(session).list_scenarios(
+        offset=offset, limit=limit, project_ids=await accessible_project_ids(session, user_id)
+    )
     items = [LevellingScenarioSummary.model_validate(r) for r in rows]
     return LevellingScenarioListResponse(items=items, total=total, offset=offset, limit=limit)
 
@@ -121,7 +164,9 @@ async def _detail(
         **base,
         stale=is_stale,
         can_apply=can and not is_stale,
-        preview=LevellingPreview.model_validate(row.result),
+        preview=LevellingPreview.model_validate(
+            _visible_preview(row.result or {}, await accessible_project_ids(session, user_id))
+        ),
         changed_rows=len(changes.get("activities", [])) + len(changes.get("assignments", [])),
     )
 
@@ -136,18 +181,12 @@ async def levelling_scenario_get(
 ) -> LevellingScenarioDetail:
     """The saved preview and whether the plan has changed since (``stale``)."""
     svc = LevellingService(session)
-    try:
-        row = await svc.get_scenario(scenario_id)
-    except LevellingError as exc:
-        _raise(exc)
+    row = await _readable_scenario(svc, scenario_id, session, user_id)
     return await _detail(svc, row, session, user_id, payload)
 
 
 async def _guard_edit(svc: LevellingService, scenario_id: uuid.UUID, session: Any, user_id: str, payload: dict) -> None:
-    try:
-        row = await svc.get_scenario(scenario_id)
-    except LevellingError as exc:
-        _raise(exc)
+    row = await _readable_scenario(svc, scenario_id, session, user_id)
     if not await _may_edit(session, user_id, payload, svc.affected_projects(row)):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -195,10 +234,19 @@ async def levelling_scenario_undo(
 async def levelling_scenario_delete(
     scenario_id: uuid.UUID,
     session: SessionDep,
+    user_id: CurrentUserId,
     _perm: None = Depends(RequirePermission("resources.update")),
 ) -> Response:
+    svc = LevellingService(session)
+    row = await _readable_scenario(svc, scenario_id, session, user_id)
+    allowed = await accessible_project_ids(session, user_id)
+    if allowed is not None and not svc.affected_projects(row) <= allowed:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "forbidden", "message": "You cannot edit the schedules of every affected project."},
+        )
     try:
-        await LevellingService(session).delete_scenario(scenario_id)
+        await svc.delete_scenario(scenario_id)
     except LevellingError as exc:
         _raise(exc)
     return Response(status_code=204)
