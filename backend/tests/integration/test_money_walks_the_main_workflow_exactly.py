@@ -1,13 +1,14 @@
 """One amount walks the main workflow and stays exact in yen and in dinar.
 
 Project -> bill with markups -> tender (bid, award) -> contract -> variation
-order -> progress claim -> invoice -> payment -> cost report, all
+order -> progress claim -> invoice -> payment -> cost report and EVM, all
 through the HTTP API. Every amount one module hands to the next is compared
 exactly, in a currency without a minor unit (JPY) and one with three (KWD):
 the award value is the contract sum, the contract sum plus the completed
 variation is the revised sum, the claim's gross less retention is its net due,
 the invoice carries that gross, its VAT and its retention, the payment settles
-the invoice net, and the finance cost report reads the same actual and cash.
+the invoice net and marks it paid, and the finance cost report and the EVM
+read the same actual.
 The dinar walk is expected to fail where variation and invoice amounts are
 stored in two-decimal columns; the marker flips once they keep three.
 """
@@ -228,6 +229,8 @@ async def test_one_amount_walks_the_main_workflow_exactly(client: AsyncClient, a
     book.same("bill overhead", bill["markups"][0]["amount"], q(overhead))
     book.same("bill profit", bill["markups"][1]["amount"], q(profit))
     book.same("bill net total", bill["net_total"], q(direct + overhead + profit))
+    lineage = await _ok(await client.get(f"/api/v1/boq/boqs/{boq['id']}/revisions/", headers=h))
+    book.same("bill total in its revision list", lineage["revisions"][0]["grand_total"], q(direct + overhead + profit))
 
     # ── Tender: package, bid, award ───────────────────────────────────────
     package = await _ok(
@@ -245,7 +248,6 @@ async def test_one_amount_walks_the_main_workflow_exactly(client: AsyncClient, a
                 "company_name": "Shell Builders",
                 "contact_email": "bids@shell-builders.test",
                 "total_amount": str(offer),
-                "currency": walk.currency,
                 "status": "submitted",
                 "line_items": [
                     {"position_id": p["id"], "description": ln[0], "unit": ln[1], "quantity": ln[2], "unit_rate": ln[4]}
@@ -255,6 +257,7 @@ async def test_one_amount_walks_the_main_workflow_exactly(client: AsyncClient, a
             headers=h,
         )
     )
+    assert bid["currency"] == walk.currency, "a bid without a currency is priced in the project's"
     await _ok(
         await client.post(
             f"/api/v1/tendering/packages/{package['id']}/apply-winner/", params={"bid_id": bid["id"]}, headers=h
@@ -352,6 +355,9 @@ async def test_one_amount_walks_the_main_workflow_exactly(client: AsyncClient, a
     invoice = await _ok(
         await client.post("/api/v1/finance/invoices/from-claim/", json={"claim_id": claim["id"]}, headers=h)
     )
+    # Certifying also raises the invoice from a handler; the two must meet on one invoice.
+    claim_invoices = await _ok(await client.get("/api/v1/finance/invoices/", params={"project_id": pid}, headers=h))
+    assert [i["id"] for i in claim_invoices["items"]] == [invoice["id"]], "one claim, one invoice"
     vat = q(gross * D(walk.vat_pct) / 100)
     assert invoice["currency_code"] == walk.currency
     book.same("invoice net", invoice["amount_subtotal"], gross, storage_limited=True)
@@ -367,8 +373,8 @@ async def test_one_amount_walks_the_main_workflow_exactly(client: AsyncClient, a
         )
     )
     book.same("payment", payment["amount"], gross + vat - retention, storage_limited=True)
-    # The payment settles the invoice (cash plus the retention held); paying it books the cost.
-    invoice = await _ok(await client.post(f"/api/v1/finance/{invoice['id']}/pay/", headers=h))
+    # Cash plus the retention held settles the invoice: it is paid, and paying it books the cost.
+    invoice = await _ok(await client.get(f"/api/v1/finance/{invoice['id']}", headers=h))
     assert invoice["status"] == "paid", invoice["status"]
 
     # ── The cost report reads the same actual and the same cash ───────────
@@ -377,4 +383,11 @@ async def test_one_amount_walks_the_main_workflow_exactly(client: AsyncClient, a
     book.same("cost report invoiced", report["total_invoiced"], gross, storage_limited=True)
     book.same("cost report actual", report["total_actual"], gross, storage_limited=True)
     book.same("cost report paid", report["total_paid"], gross + vat - retention, storage_limited=True)
+    book.same("cost report still payable", report["total_payable"], ZERO)
+
+    # ── EVM reads the actual the cost report reads ────────────────────────
+    evm = await _ok(await client.get(f"/api/v1/costmodel/projects/{pid}/5d/evm/", headers=h))
+    assert evm["currency"] == walk.currency
+    book.same("EVM actual cost", evm["ac"], D(report["total_actual"]))
+    book.same("EVM actual cost = claim gross", evm["ac"], gross, storage_limited=True)
     book.verdict()
