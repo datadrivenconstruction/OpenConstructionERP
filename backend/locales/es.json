@@ -2683,7 +2683,8 @@
       "total_development_cost": "Coste total de desarrollo",
       "residual_land_value": "Valor residual del suelo",
       "developer_profit": "Beneficio del promotor",
-      "profit_on_cost": "Beneficio sobre coste",
+      "profit_on_cost": "Beneficio sobre coste (sin suelo)",
+      "profit_on_cost_incl_land": "Beneficio sobre coste (con suelo)",
       "profit_on_gdv": "Beneficio sobre GDV",
       "construction_cost": "Coste de construcción",
       "professional_fees": "Honorarios profesionales",
@@ -2703,6 +2704,7 @@
       "residual_land_value": "Lo que queda para el suelo después de restar el coste total de desarrollo y el beneficio objetivo del promotor del valor bruto de desarrollo.",
       "developer_profit": "El beneficio que el promotor pretende conservar, fijado como porcentaje objetivo del valor bruto de desarrollo.",
       "profit_on_cost": "El beneficio del promotor dividido por el coste total de desarrollo, expresado como ratio.",
+      "profit_on_cost_incl_land": "Beneficio del promotor dividido entre el coste total de la promoción más el valor del suelo y los gastos de su adquisición, como ratio.",
       "profit_on_gdv": "El beneficio del promotor dividido por el valor bruto de desarrollo, expresado como ratio."
     }
   },

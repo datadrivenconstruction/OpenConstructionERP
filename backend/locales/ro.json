@@ -2695,7 +2695,8 @@
       "total_development_cost": "Costul total de dezvoltare",
       "residual_land_value": "Valoarea reziduală a terenului",
       "developer_profit": "Profitul dezvoltatorului",
-      "profit_on_cost": "Profit raportat la cost",
+      "profit_on_cost": "Profit raportat la cost (fără teren)",
+      "profit_on_cost_incl_land": "Profit raportat la cost (inclusiv terenul)",
       "profit_on_gdv": "Profit raportat la GDV",
       "construction_cost": "Costul construcției",
       "professional_fees": "Onorarii profesionale",
@@ -2715,6 +2716,7 @@
       "residual_land_value": "Ceea ce rămâne pentru teren după ce din valoarea brută de dezvoltare se scad costul total de dezvoltare și profitul țintă al dezvoltatorului.",
       "developer_profit": "Profitul pe care dezvoltatorul intenționează să-l păstreze, stabilit ca raport țintă din valoarea brută de dezvoltare.",
       "profit_on_cost": "Profitul dezvoltatorului împărțit la costul total de dezvoltare, exprimat ca raport.",
+      "profit_on_cost_incl_land": "Profitul dezvoltatorului împărțit la costul total de dezvoltare plus valoarea terenului și costurile de achiziție a terenului, ca raport.",
       "profit_on_gdv": "Profitul dezvoltatorului împărțit la valoarea brută de dezvoltare, exprimat ca raport."
     }
   },

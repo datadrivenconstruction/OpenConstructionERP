@@ -2666,7 +2666,8 @@
       "total_development_cost": "Costo totale di sviluppo",
       "residual_land_value": "Valore residuo del terreno",
       "developer_profit": "Utile dello sviluppatore",
-      "profit_on_cost": "Utile sul costo",
+      "profit_on_cost": "Utile sul costo (escluso il terreno)",
+      "profit_on_cost_incl_land": "Utile sul costo (incluso il terreno)",
       "profit_on_gdv": "Utile sul GDV",
       "construction_cost": "Costo di costruzione",
       "professional_fees": "Onorari professionali",
@@ -2686,6 +2687,7 @@
       "residual_land_value": "Quanto resta per il terreno dopo aver sottratto dal valore di sviluppo lordo il costo totale di sviluppo e l'utile obiettivo dello sviluppatore.",
       "developer_profit": "L'utile che lo sviluppatore intende trattenere, espresso come rapporto obiettivo sul valore di sviluppo lordo.",
       "profit_on_cost": "Utile dello sviluppatore diviso il costo totale di sviluppo, espresso come rapporto.",
+      "profit_on_cost_incl_land": "Utile del promotore diviso per il costo totale dell'intervento più il valore del terreno e i costi di acquisizione del terreno, espresso come rapporto.",
       "profit_on_gdv": "Utile dello sviluppatore diviso il valore di sviluppo lordo, espresso come rapporto."
     }
   },

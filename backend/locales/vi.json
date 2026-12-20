@@ -2692,7 +2692,8 @@
       "total_development_cost": "Tổng chi phí phát triển",
       "residual_land_value": "Giá trị đất còn lại",
       "developer_profit": "Lợi nhuận chủ đầu tư",
-      "profit_on_cost": "Lợi nhuận trên chi phí",
+      "profit_on_cost": "Lợi nhuận trên chi phí (không gồm đất)",
+      "profit_on_cost_incl_land": "Lợi nhuận trên chi phí (gồm cả đất)",
       "profit_on_gdv": "Lợi nhuận trên GDV",
       "construction_cost": "Chi phí xây dựng",
       "professional_fees": "Phí chuyên môn",
@@ -2712,6 +2713,7 @@
       "residual_land_value": "Phần còn lại dành cho đất sau khi trừ tổng chi phí phát triển và lợi nhuận mục tiêu của chủ đầu tư khỏi tổng giá trị phát triển.",
       "developer_profit": "Lợi nhuận chủ đầu tư muốn giữ lại, đặt làm tỷ lệ mục tiêu trên tổng giá trị phát triển.",
       "profit_on_cost": "Lợi nhuận chủ đầu tư chia cho tổng chi phí phát triển, biểu thị dưới dạng tỷ lệ.",
+      "profit_on_cost_incl_land": "Lợi nhuận của chủ đầu tư chia cho tổng chi phí phát triển cộng giá trị đất và chi phí mua đất, biểu thị dưới dạng tỷ lệ.",
       "profit_on_gdv": "Lợi nhuận chủ đầu tư chia cho tổng giá trị phát triển, biểu thị dưới dạng tỷ lệ."
     }
   },

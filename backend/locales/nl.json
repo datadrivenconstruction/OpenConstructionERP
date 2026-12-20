@@ -2669,7 +2669,8 @@
       "total_development_cost": "Totale ontwikkelkosten",
       "residual_land_value": "Residuele grondwaarde",
       "developer_profit": "Ontwikkelaarswinst",
-      "profit_on_cost": "Winst op kosten",
+      "profit_on_cost": "Winst op kosten (excl. grond)",
+      "profit_on_cost_incl_land": "Winst op kosten (incl. grond)",
       "profit_on_gdv": "Winst op GDV",
       "construction_cost": "Bouwkosten",
       "professional_fees": "Honoraria",
@@ -2689,6 +2690,7 @@
       "residual_land_value": "Wat na aftrek van de totale ontwikkelkosten en de beoogde ontwikkelaarswinst van de bruto ontwikkelwaarde overblijft voor de grond.",
       "developer_profit": "De winst die de ontwikkelaar wil behouden, uitgedrukt als doelpercentage van de bruto ontwikkelwaarde.",
       "profit_on_cost": "Ontwikkelaarswinst gedeeld door de totale ontwikkelkosten, uitgedrukt als verhouding.",
+      "profit_on_cost_incl_land": "Ontwikkelaarswinst gedeeld door de totale ontwikkelingskosten plus de grondwaarde en de verwervingskosten van de grond, als verhouding.",
       "profit_on_gdv": "Ontwikkelaarswinst gedeeld door de bruto ontwikkelwaarde, uitgedrukt als verhouding."
     }
   },

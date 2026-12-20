@@ -2713,7 +2713,8 @@
       "total_development_cost": "Total development cost",
       "residual_land_value": "Residual land value",
       "developer_profit": "Developer profit",
-      "profit_on_cost": "Profit on cost",
+      "profit_on_cost": "Profit on cost (excl. land)",
+      "profit_on_cost_incl_land": "Profit on cost (incl. land)",
       "profit_on_gdv": "Profit on GDV",
       "construction_cost": "Construction cost",
       "professional_fees": "Professional fees",
@@ -2733,6 +2734,7 @@
       "residual_land_value": "What is left for the land after the total development cost and the target developer profit are taken out of the gross development value.",
       "developer_profit": "The profit the developer aims to keep, set as a target ratio of the gross development value.",
       "profit_on_cost": "Developer profit divided by total development cost, carried as a ratio.",
+      "profit_on_cost_incl_land": "Developer profit divided by the total development cost plus the land value and the land acquisition costs, carried as a ratio.",
       "profit_on_gdv": "Developer profit divided by the gross development value, carried as a ratio."
     }
   },

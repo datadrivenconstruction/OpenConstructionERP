@@ -2678,7 +2678,8 @@
       "total_development_cost": "Coût total de développement",
       "residual_land_value": "Valeur résiduelle du terrain",
       "developer_profit": "Marge du promoteur",
-      "profit_on_cost": "Marge sur coût",
+      "profit_on_cost": "Marge sur coût (hors foncier)",
+      "profit_on_cost_incl_land": "Marge sur coût (foncier compris)",
       "profit_on_gdv": "Marge sur GDV",
       "construction_cost": "Coût de construction",
       "professional_fees": "Honoraires professionnels",
@@ -2698,6 +2699,7 @@
       "residual_land_value": "Ce qui reste pour le terrain après déduction du coût total de développement et de la marge cible du promoteur de la valeur brute de développement.",
       "developer_profit": "La marge que le promoteur vise à conserver, exprimée en ratio cible de la valeur brute de développement.",
       "profit_on_cost": "Marge du promoteur divisée par le coût total de développement, exprimée en ratio.",
+      "profit_on_cost_incl_land": "Bénéfice du promoteur divisé par le coût total de l'opération augmenté de la valeur du terrain et des frais d'acquisition du terrain, exprimé en ratio.",
       "profit_on_gdv": "Marge du promoteur divisée par la valeur brute de développement, exprimée en ratio."
     }
   },

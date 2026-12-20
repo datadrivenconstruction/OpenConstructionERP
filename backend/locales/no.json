@@ -2695,7 +2695,8 @@
       "total_development_cost": "Total utviklingskostnad",
       "residual_land_value": "Residualverdi for tomt",
       "developer_profit": "Utviklerfortjeneste",
-      "profit_on_cost": "Fortjeneste på kostnad",
+      "profit_on_cost": "Fortjeneste på kostnad (ekskl. tomt)",
+      "profit_on_cost_incl_land": "Fortjeneste på kostnad (inkl. tomt)",
       "profit_on_gdv": "Fortjeneste på GDV",
       "construction_cost": "Byggekostnad",
       "professional_fees": "Honorarer",
@@ -2715,6 +2716,7 @@
       "residual_land_value": "Det som gjenstår til tomten etter at total utviklingskostnad og målsatt utviklerfortjeneste er trukket fra brutto utviklingsverdi.",
       "developer_profit": "Fortjenesten utvikleren sikter på å beholde, satt som et målforhold av brutto utviklingsverdi.",
       "profit_on_cost": "Utviklerfortjeneste delt på total utviklingskostnad, oppgitt som et forhold.",
+      "profit_on_cost_incl_land": "Utbyggers fortjeneste delt på de samlede utviklingskostnadene pluss tomteverdien og kostnadene ved tomtekjøpet, som forholdstall.",
       "profit_on_gdv": "Utviklerfortjeneste delt på brutto utviklingsverdi, oppgitt som et forhold."
     }
   },

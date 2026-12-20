@@ -2695,7 +2695,8 @@
       "total_development_cost": "Ukupni trošak razvoja",
       "residual_land_value": "Preostala vrijednost zemljišta",
       "developer_profit": "Dobit investitora",
-      "profit_on_cost": "Dobit na trošak",
+      "profit_on_cost": "Dobit na trošak (bez zemljišta)",
+      "profit_on_cost_incl_land": "Dobit na trošak (uklj. zemljište)",
       "profit_on_gdv": "Dobit na GDV",
       "construction_cost": "Trošak gradnje",
       "professional_fees": "Honorari stručnjaka",
@@ -2715,6 +2716,7 @@
       "residual_land_value": "Ono što ostaje za zemljište nakon što se od bruto vrijednosti razvoja oduzmu ukupni trošak razvoja i ciljana dobit investitora.",
       "developer_profit": "Dobit koju investitor želi zadržati, zadana kao ciljani omjer bruto vrijednosti razvoja.",
       "profit_on_cost": "Dobit investitora podijeljena ukupnim troškom razvoja, izražena kao omjer.",
+      "profit_on_cost_incl_land": "Dobit investitora podijeljena s ukupnim troškom izgradnje uvećanim za vrijednost zemljišta i troškove njegova stjecanja, kao omjer.",
       "profit_on_gdv": "Dobit investitora podijeljena bruto vrijednošću razvoja, izražena kao omjer."
     }
   },

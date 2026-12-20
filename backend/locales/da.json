@@ -2695,7 +2695,8 @@
       "total_development_cost": "Samlede udviklingsomkostninger",
       "residual_land_value": "Residualværdi af grunden",
       "developer_profit": "Udviklerfortjeneste",
-      "profit_on_cost": "Fortjeneste i forhold til omkostninger",
+      "profit_on_cost": "Fortjeneste i forhold til omkostninger (ekskl. grund)",
+      "profit_on_cost_incl_land": "Fortjeneste i forhold til omkostninger (inkl. grund)",
       "profit_on_gdv": "Fortjeneste i forhold til GDV",
       "construction_cost": "Byggeomkostninger",
       "professional_fees": "Rådgiverhonorarer",
@@ -2715,6 +2716,7 @@
       "residual_land_value": "Det, der er tilbage til grunden, når de samlede udviklingsomkostninger og den målrettede udviklerfortjeneste trækkes fra bruttoudviklingsværdien.",
       "developer_profit": "Den fortjeneste udvikleren sigter efter at beholde, angivet som en målsats af bruttoudviklingsværdien.",
       "profit_on_cost": "Udviklerfortjeneste divideret med samlede udviklingsomkostninger, angivet som et forhold.",
+      "profit_on_cost_incl_land": "Bygherrens fortjeneste divideret med de samlede udviklingsomkostninger plus grundens værdi og omkostningerne ved købet af den, som forholdstal.",
       "profit_on_gdv": "Udviklerfortjeneste divideret med bruttoudviklingsværdien, angivet som et forhold."
     }
   },

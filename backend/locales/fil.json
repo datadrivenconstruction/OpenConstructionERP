@@ -2706,7 +2706,8 @@
       "total_development_cost": "Kabuuang gastos sa development",
       "residual_land_value": "Natitirang halaga ng lupa",
       "developer_profit": "Kita ng developer",
-      "profit_on_cost": "Kita sa gastos",
+      "profit_on_cost": "Kita sa gastos (hindi kasama ang lupa)",
+      "profit_on_cost_incl_land": "Kita sa gastos (kasama ang lupa)",
       "profit_on_gdv": "Kita sa GDV",
       "construction_cost": "Gastos sa konstruksyon",
       "professional_fees": "Propesyonal na bayarin",
@@ -2726,6 +2727,7 @@
       "residual_land_value": "Ang matitira para sa lupa matapos ibawas sa gross development value ang kabuuang gastos sa development at ang target na kita ng developer.",
       "developer_profit": "Ang kitang nais panatilihin ng developer, itinakda bilang target na ratio ng gross development value.",
       "profit_on_cost": "Kita ng developer na hinati sa kabuuang gastos sa development, ipinapakita bilang ratio.",
+      "profit_on_cost_incl_land": "Kita ng developer na hinati sa kabuuang gastos ng development kasama ang halaga ng lupa at ang gastos sa pagbili nito, bilang ratio.",
       "profit_on_gdv": "Kita ng developer na hinati sa gross development value, ipinapakita bilang ratio."
     }
   },

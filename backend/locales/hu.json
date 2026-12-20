@@ -2694,7 +2694,8 @@
       "total_development_cost": "Teljes fejlesztési költség",
       "residual_land_value": "Maradványérték (telek)",
       "developer_profit": "Fejlesztői haszon",
-      "profit_on_cost": "Haszon a költségen",
+      "profit_on_cost": "Haszon a költségen (telek nélkül)",
+      "profit_on_cost_incl_land": "Haszon a költségen (telekkel együtt)",
       "profit_on_gdv": "Haszon a GDV-n",
       "construction_cost": "Építési költség",
       "professional_fees": "Szakértői díjak",
@@ -2714,6 +2715,7 @@
       "residual_land_value": "A telekre jutó rész a bruttó fejlesztési értékből levont teljes fejlesztési költség és a célzott fejlesztői haszon után.",
       "developer_profit": "A fejlesztő által megtartani kívánt haszon, a bruttó fejlesztési érték céltényezőjeként meghatározva.",
       "profit_on_cost": "A fejlesztői haszon osztva a teljes fejlesztési költséggel, arányként megadva.",
+      "profit_on_cost_incl_land": "A fejlesztői nyereség osztva a teljes fejlesztési költség, a telek értéke és a telekszerzési költségek összegével, arányszámként.",
       "profit_on_gdv": "A fejlesztői haszon osztva a bruttó fejlesztési értékkel, arányként megadva."
     }
   },

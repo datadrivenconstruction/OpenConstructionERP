@@ -2690,7 +2690,8 @@
       "total_development_cost": "開発総コスト",
       "residual_land_value": "残余地価",
       "developer_profit": "開発者利益",
-      "profit_on_cost": "コスト利益率",
+      "profit_on_cost": "コスト利益率（土地を除く）",
+      "profit_on_cost_incl_land": "コスト利益率（土地を含む）",
       "profit_on_gdv": "GDV 利益率",
       "construction_cost": "建設費",
       "professional_fees": "専門家報酬",
@@ -2710,6 +2711,7 @@
       "residual_land_value": "開発総額から開発総コストと目標開発者利益を差し引いた後に土地に残る金額。",
       "developer_profit": "開発者が確保を目指す利益。開発総額に対する目標比率として設定します。",
       "profit_on_cost": "開発者利益を開発総コストで割った比率。",
+      "profit_on_cost_incl_land": "開発者利益を、総開発費に土地価格と土地取得費を加えた額で割った比率。",
       "profit_on_gdv": "開発者利益を開発総額（GDV）で割った比率。"
     }
   },

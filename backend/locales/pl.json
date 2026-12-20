@@ -2672,7 +2672,8 @@
       "total_development_cost": "Całkowity koszt inwestycji",
       "residual_land_value": "Wartość pozostała gruntu",
       "developer_profit": "Zysk dewelopera",
-      "profit_on_cost": "Zysk do kosztu",
+      "profit_on_cost": "Zysk do kosztu (bez gruntu)",
+      "profit_on_cost_incl_land": "Zysk do kosztu (z gruntem)",
       "profit_on_gdv": "Zysk do GDV",
       "construction_cost": "Koszt budowy",
       "professional_fees": "Honoraria zawodowe",
@@ -2692,6 +2693,7 @@
       "residual_land_value": "Kwota pozostająca na grunt po odjęciu od brutto wartości inwestycji całkowitego kosztu inwestycji i docelowego zysku dewelopera.",
       "developer_profit": "Zysk, który deweloper chce zatrzymać, określony jako docelowy stosunek do brutto wartości inwestycji.",
       "profit_on_cost": "Zysk dewelopera podzielony przez całkowity koszt inwestycji, wyrażony jako stosunek.",
+      "profit_on_cost_incl_land": "Zysk dewelopera podzielony przez całkowity koszt inwestycji powiększony o wartość gruntu i koszty jego nabycia, jako wskaźnik.",
       "profit_on_gdv": "Zysk dewelopera podzielony przez brutto wartość inwestycji, wyrażony jako stosunek."
     }
   },

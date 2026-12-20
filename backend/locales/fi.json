@@ -2698,7 +2698,8 @@
       "total_development_cost": "Kehityskustannukset yhteensä",
       "residual_land_value": "Maan jäännösarvo",
       "developer_profit": "Kehittäjän voitto",
-      "profit_on_cost": "Voitto kustannuksista",
+      "profit_on_cost": "Voitto kustannuksista (ilman maata)",
+      "profit_on_cost_incl_land": "Voitto kustannuksista (maa mukaan lukien)",
       "profit_on_gdv": "Voitto GDV:stä",
       "construction_cost": "Rakennuskustannus",
       "professional_fees": "Ammattipalkkiot",
@@ -2718,6 +2719,7 @@
       "residual_land_value": "Maalle jäävä osuus, kun kehityskustannukset ja kehittäjän tavoitevoitto on vähennetty bruttoarvosta.",
       "developer_profit": "Voitto, jonka kehittäjä tavoittelee jäävän itselleen, asetettuna tavoitesuhteena bruttoarvosta.",
       "profit_on_cost": "Kehittäjän voitto jaettuna kehityskustannuksilla yhteensä, suhdelukuna.",
+      "profit_on_cost_incl_land": "Rakennuttajan voitto jaettuna hankkeen kokonaiskustannuksilla, joihin on lisätty maan arvo ja maan hankintakulut, suhdelukuna.",
       "profit_on_gdv": "Kehittäjän voitto jaettuna bruttoarvolla, suhdelukuna."
     }
   },

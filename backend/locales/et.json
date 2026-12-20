@@ -2696,7 +2696,8 @@
       "total_development_cost": "Arenduse kogukulu",
       "residual_land_value": "Maa jääkväärtus",
       "developer_profit": "Arendaja kasum",
-      "profit_on_cost": "Kasum kulust",
+      "profit_on_cost": "Kasum kulust (ilma maata)",
+      "profit_on_cost_incl_land": "Kasum kulust (koos maaga)",
       "profit_on_gdv": "Kasum GDV-st",
       "construction_cost": "Ehituskulu",
       "professional_fees": "Erialaste konsultatsioonide tasud",
@@ -2716,6 +2717,7 @@
       "residual_land_value": "See, mis maale jääb, kui brutoarendusväärtusest on maha arvatud arenduse kogukulu ja arendaja sihtkasum.",
       "developer_profit": "Kasum, mida arendaja soovib alles jätta, määratud sihtmäärana brutoarendusväärtuse suhtes.",
       "profit_on_cost": "Arendaja kasum jagatuna arenduse kogukuluga, esitatud suhtarvuna.",
+      "profit_on_cost_incl_land": "Arendaja kasum jagatud arenduse kogukuluga, millele on lisatud maa väärtus ja maa omandamise kulud, suhtarvuna.",
       "profit_on_gdv": "Arendaja kasum jagatuna brutoarendusväärtusega, esitatud suhtarvuna."
     }
   },

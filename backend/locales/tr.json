@@ -2656,7 +2656,8 @@
       "total_development_cost": "Toplam Geliştirme Maliyeti",
       "residual_land_value": "Kalıntı Arsa Değeri",
       "developer_profit": "Geliştirici Kârı",
-      "profit_on_cost": "Maliyet Üzerinden Kâr",
+      "profit_on_cost": "Maliyet Üzerinden Kâr (arsa hariç)",
+      "profit_on_cost_incl_land": "Maliyet Üzerinden Kâr (arsa dahil)",
       "profit_on_gdv": "GDV Üzerinden Kâr",
       "construction_cost": "İnşaat Maliyeti",
       "professional_fees": "Profesyonel Ücretler",
@@ -2676,6 +2677,7 @@
       "residual_land_value": "Brüt geliştirme değerinden toplam geliştirme maliyeti ve hedef geliştirici kârı düşüldükten sonra arsaya kalan tutar.",
       "developer_profit": "Geliştiricinin elde tutmayı hedeflediği kâr; brüt geliştirme değerine göre hedef oran olarak belirlenir.",
       "profit_on_cost": "Geliştirici kârının toplam geliştirme maliyetine bölünmesiyle elde edilen oran.",
+      "profit_on_cost_incl_land": "Geliştirici kârının, toplam geliştirme maliyetine arsa değeri ve arsa edinim maliyetleri eklenerek bulunan tutara oranı.",
       "profit_on_gdv": "Geliştirici kârının brüt geliştirme değerine bölünmesiyle elde edilen oran."
     }
   },

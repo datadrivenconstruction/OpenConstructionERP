@@ -1174,6 +1174,7 @@ def compute_residual_appraisal(
     sales_costs_pct: Decimal | float | int | str = Decimal("3"),
     developer_profit_target_pct: Decimal | float | int | str = Decimal("20"),
     contingency_pct: Decimal | float | int | str = Decimal("5"),
+    land_acquisition_costs: Decimal | float | int | str = Decimal("0"),
 ) -> dict[str, Any]:
     """Run the residual-valuation method (RICS Red Book - Global, 2025).
 
@@ -1184,6 +1185,10 @@ def compute_residual_appraisal(
     "total development cost" is construction + fees + contingency +
     finance + sales costs (i.e. excluding the residual land value and
     excluding the profit line itself - the standard RICS denominator).
+    Profit on Cost incl. land = developer_profit / (total development cost +
+    residual land value + ``land_acquisition_costs``); a negative residual
+    counts as no land. ``land_acquisition_costs`` (transfer tax, legal and
+    agent fees on the purchase) only enters this ratio.
     Profit on GDV  = developer_profit / GDV.
 
     All inputs are coerced through ``Decimal`` so callers may pass floats
@@ -1201,6 +1206,7 @@ def compute_residual_appraisal(
     sc_pct = Decimal(str(sales_costs_pct or 0))
     prof_pct = Decimal(str(developer_profit_target_pct or 0))
     cont_pct = Decimal(str(contingency_pct or 0))
+    land_acq = Decimal(str(land_acquisition_costs or 0))
 
     professional_fees = cc * pf_pct / Decimal("100")
     contingency = cc * cont_pct / Decimal("100")
@@ -1216,6 +1222,8 @@ def compute_residual_appraisal(
     # Profit metrics use the developer-profit line as the numerator.
     profit_on_cost = (developer_profit / total_dev_cost) if total_dev_cost > 0 else Decimal("0")
     profit_on_gdv = (developer_profit / gdv) if gdv > 0 else Decimal("0")
+    cost_incl_land = total_dev_cost + max(residual_land_value, Decimal("0")) + land_acq
+    profit_on_cost_incl_land = (developer_profit / cost_incl_land) if cost_incl_land > 0 else Decimal("0")
 
     viable = residual_land_value >= 0
 
@@ -1229,7 +1237,9 @@ def compute_residual_appraisal(
         "developer_profit": developer_profit.quantize(q),
         "total_costs_excl_land": total_costs_excl_land.quantize(q),
         "residual_land_value": residual_land_value.quantize(q),
+        "land_acquisition_costs": land_acq.quantize(q),
         "profit_on_cost": profit_on_cost.quantize(pct_q),
+        "profit_on_cost_incl_land": profit_on_cost_incl_land.quantize(pct_q),
         "profit_on_gdv": profit_on_gdv.quantize(pct_q),
         "viable": viable,
         "method": "RICS Red Book Global 2025 - Residual Valuation",

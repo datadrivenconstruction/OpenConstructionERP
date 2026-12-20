@@ -2695,7 +2695,8 @@
       "total_development_cost": "총개발비",
       "residual_land_value": "잔여 토지가치",
       "developer_profit": "개발 이익",
-      "profit_on_cost": "원가 대비 이익률",
+      "profit_on_cost": "원가 대비 이익률 (토지 제외)",
+      "profit_on_cost_incl_land": "원가 대비 이익률 (토지 포함)",
       "profit_on_gdv": "GDV 대비 이익률",
       "construction_cost": "공사비",
       "professional_fees": "전문가 용역비",
@@ -2715,6 +2716,7 @@
       "residual_land_value": "총개발가치에서 총개발비와 목표 개발 이익을 뺀 뒤 토지에 남는 금액.",
       "developer_profit": "개발자가 확보하려는 이익으로, 총개발가치 대비 목표 비율로 설정합니다.",
       "profit_on_cost": "개발 이익을 총개발비로 나눈 비율.",
+      "profit_on_cost_incl_land": "개발 이익을 총개발비에 토지 가치와 토지 취득 비용을 더한 금액으로 나눈 비율입니다.",
       "profit_on_gdv": "개발 이익을 총개발가치로 나눈 비율."
     }
   },

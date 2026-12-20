@@ -2689,7 +2689,8 @@
       "total_development_cost": "开发总成本",
       "residual_land_value": "土地剩余价值",
       "developer_profit": "开发商利润",
-      "profit_on_cost": "成本利润率",
+      "profit_on_cost": "成本利润率（不含土地）",
+      "profit_on_cost_incl_land": "成本利润率（含土地）",
       "profit_on_gdv": "GDV 利润率",
       "construction_cost": "建安成本",
       "professional_fees": "专业费用",
@@ -2709,6 +2710,7 @@
       "residual_land_value": "从开发总价值中扣除开发总成本和目标开发商利润后，余下可用于土地的金额。",
       "developer_profit": "开发商希望保留的利润，以占开发总价值的目标比例设定。",
       "profit_on_cost": "开发商利润除以开发总成本，以比率表示。",
+      "profit_on_cost_incl_land": "开发商利润除以总开发成本加上土地价值及土地取得费用之和，以比率表示。",
       "profit_on_gdv": "开发商利润除以开发总价值，以比率表示。"
     }
   },

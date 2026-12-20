@@ -2674,7 +2674,8 @@
       "total_development_cost": "Custo total de desenvolvimento",
       "residual_land_value": "Valor residual do terreno",
       "developer_profit": "Lucro do incorporador",
-      "profit_on_cost": "Lucro sobre o custo",
+      "profit_on_cost": "Lucro sobre o custo (sem terreno)",
+      "profit_on_cost_incl_land": "Lucro sobre o custo (com terreno)",
       "profit_on_gdv": "Lucro sobre o GDV",
       "construction_cost": "Custo de construção",
       "professional_fees": "Honorários profissionais",
@@ -2694,6 +2695,7 @@
       "residual_land_value": "O que sobra para o terreno depois de subtrair do valor geral de vendas o custo total de desenvolvimento e o lucro-alvo do incorporador.",
       "developer_profit": "O lucro que o incorporador pretende manter, definido como razão-alvo do valor geral de vendas.",
       "profit_on_cost": "Lucro do incorporador dividido pelo custo total de desenvolvimento, expresso como razão.",
+      "profit_on_cost_incl_land": "Lucro do promotor dividido pelo custo total do empreendimento mais o valor do terreno e os custos de aquisição do terreno, como rácio.",
       "profit_on_gdv": "Lucro do incorporador dividido pelo valor geral de vendas, expresso como razão."
     }
   },

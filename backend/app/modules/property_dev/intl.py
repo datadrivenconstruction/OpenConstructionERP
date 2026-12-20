@@ -34,8 +34,10 @@ Concepts, one line each (see also ``explain_figure``):
   itself: construction, fees, contingency, finance and sales costs.
 * residual land value: what is left for the land after the total development
   cost and the target developer profit are taken out of the GDV.
-* profit on cost: developer profit divided by total development cost, as a
-  ratio.
+* profit on cost (excl. land): developer profit divided by total development
+  cost, as a ratio.
+* profit on cost (incl. land): developer profit divided by total development
+  cost plus the land value and the land acquisition costs, as a ratio.
 * profit on GDV: developer profit divided by the gross development value, as a
   ratio.
 """
@@ -82,7 +84,8 @@ def explain_figure(figure: str | None, locale: str | None = FALLBACK_LOCALE) -> 
     Args:
         figure: A figure key such as ``gross_development_value``,
             ``total_development_cost``, ``residual_land_value``,
-            ``profit_on_cost`` or ``profit_on_gdv`` (case-insensitive).
+            ``profit_on_cost``, ``profit_on_cost_incl_land`` or
+            ``profit_on_gdv`` (case-insensitive).
         locale: A locale tag; reduced via ``normalise_locale``.
 
     Returns:
@@ -344,6 +347,43 @@ def profit_on_cost(developer_profit_amount: Any, total_development_cost_amount: 
     return _guard_finite(profit / cost, field_name="profit on cost")
 
 
+def profit_on_cost_incl_land(
+    developer_profit_amount: Any,
+    total_development_cost_amount: Any,
+    land_value_amount: Any,
+    land_acquisition_costs_amount: Any = 0,
+) -> Decimal:
+    """Return profit on cost with the land in the denominator, as a ratio.
+
+    ``developer profit / (total development cost + land value + land
+    acquisition costs)``. ``profit_on_cost`` keeps the land out; both are
+    reported so a reader sees which base a target was set against. A negative
+    land value (an unviable scheme) counts as no land, and a zero denominator
+    returns ``Decimal("0")``.
+
+    Raises:
+        ValueError: On a missing / negative / non-numeric / non-finite profit,
+            cost or acquisition cost, or a non-numeric land value.
+    """
+    profit = _non_negative(
+        _to_decimal(developer_profit_amount, field_name="developer_profit"),
+        field_name="developer_profit",
+    )
+    cost = _non_negative(
+        _to_decimal(total_development_cost_amount, field_name="total_development_cost"),
+        field_name="total_development_cost",
+    )
+    land = max(_to_decimal(land_value_amount, field_name="land_value"), Decimal("0"))
+    acquisition = _non_negative(
+        _to_decimal(land_acquisition_costs_amount, field_name="land_acquisition_costs"),
+        field_name="land_acquisition_costs",
+    )
+    base = cost + land + acquisition
+    if base == 0:
+        return Decimal("0")
+    return _guard_finite(profit / base, field_name="profit on cost incl. land")
+
+
 def profit_on_gdv(developer_profit_amount: Any, gross_development_value_amount: Any) -> Decimal:
     """Return profit on GDV as a ratio: ``developer profit / GDV``.
 
@@ -395,6 +435,7 @@ def build_feasibility_summary(
     *,
     developer_profit_target_ratio: Any = DEFAULT_PROFIT_TARGET_RATIO,
     expected_currency: str | None = None,
+    land_acquisition_costs: Any = 0,
 ) -> dict[str, Any]:
     """Build a fully explained, single-currency feasibility summary.
 
@@ -411,8 +452,10 @@ def build_feasibility_summary(
         A dict with the resolved ``currency`` (may be ``None`` if no item stated
         one), the ``gross_development_value``, ``total_development_cost``,
         ``developer_profit_target_ratio``, ``developer_profit``,
-        ``residual_land_value``, ``profit_on_cost``, ``profit_on_gdv`` (both
-        ratios), and a ``viable`` flag (residual land value >= 0). All money is
+        ``residual_land_value``, ``land_acquisition_costs``, ``profit_on_cost``
+        (land excluded from the cost), ``profit_on_cost_incl_land`` (cost plus
+        residual land value plus ``land_acquisition_costs``), ``profit_on_gdv``
+        (all ratios), and a ``viable`` flag (residual land value >= 0). All money is
         exact Decimal.
 
     Raises:
@@ -436,6 +479,10 @@ def build_feasibility_summary(
     )
     developer_profit = _guard_finite(gdv * profit_ratio, field_name="developer profit")
     residual = residual_land_value(gdv, cost, developer_profit)
+    acquisition = _non_negative(
+        _to_decimal(land_acquisition_costs, field_name="land_acquisition_costs"),
+        field_name="land_acquisition_costs",
+    )
 
     return {
         "currency": currency,
@@ -444,7 +491,9 @@ def build_feasibility_summary(
         "developer_profit_target_ratio": profit_ratio,
         "developer_profit": developer_profit,
         "residual_land_value": residual,
+        "land_acquisition_costs": acquisition,
         "profit_on_cost": profit_on_cost(developer_profit, cost),
+        "profit_on_cost_incl_land": profit_on_cost_incl_land(developer_profit, cost, residual, acquisition),
         "profit_on_gdv": profit_on_gdv(developer_profit, gdv),
         "viable": residual >= 0,
     }

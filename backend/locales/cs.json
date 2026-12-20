@@ -2699,7 +2699,8 @@
       "total_development_cost": "Celkové náklady developmentu",
       "residual_land_value": "Zbytková hodnota pozemku",
       "developer_profit": "Zisk developera",
-      "profit_on_cost": "Zisk z nákladů",
+      "profit_on_cost": "Zisk z nákladů (bez pozemku)",
+      "profit_on_cost_incl_land": "Zisk z nákladů (vč. pozemku)",
       "profit_on_gdv": "Zisk z GDV",
       "construction_cost": "Náklady na stavbu",
       "professional_fees": "Honoráře odborníků",
@@ -2719,6 +2720,7 @@
       "residual_land_value": "Částka zbylá pro pozemek po odečtení celkových nákladů developmentu a cílového zisku developera od hrubé hodnoty developmentu.",
       "developer_profit": "Zisk, který si developer chce ponechat, nastavený jako cílový podíl hrubé hodnoty developmentu.",
       "profit_on_cost": "Zisk developera vydělený celkovými náklady developmentu, uvedený jako poměr.",
+      "profit_on_cost_incl_land": "Zisk developera vydělený celkovými náklady na výstavbu včetně hodnoty pozemku a nákladů na jeho pořízení, jako poměr.",
       "profit_on_gdv": "Zisk developera vydělený hrubou hodnotou developmentu, uvedený jako poměr."
     }
   },

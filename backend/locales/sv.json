@@ -2694,7 +2694,8 @@
       "total_development_cost": "Total utvecklingskostnad",
       "residual_land_value": "Restvärde för mark",
       "developer_profit": "Utvecklarvinst",
-      "profit_on_cost": "Vinst på kostnad",
+      "profit_on_cost": "Vinst på kostnad (exkl. mark)",
+      "profit_on_cost_incl_land": "Vinst på kostnad (inkl. mark)",
       "profit_on_gdv": "Vinst på GDV",
       "construction_cost": "Byggkostnad",
       "professional_fees": "Konsultarvoden",
@@ -2714,6 +2715,7 @@
       "residual_land_value": "Det som återstår till marken efter att total utvecklingskostnad och utvecklarens målvinst dragits från bruttoutvecklingsvärdet.",
       "developer_profit": "Vinsten utvecklaren vill behålla, uttryckt som ett målvärde av bruttoutvecklingsvärdet.",
       "profit_on_cost": "Utvecklarvinst delat med total utvecklingskostnad, uttryckt som kvot.",
+      "profit_on_cost_incl_land": "Exploatörens vinst delad med den totala projektkostnaden plus markvärdet och kostnaderna för markförvärvet, som kvot.",
       "profit_on_gdv": "Utvecklarvinst delat med bruttoutvecklingsvärdet, uttryckt som kvot."
     }
   },

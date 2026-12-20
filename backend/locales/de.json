@@ -2671,7 +2671,8 @@
       "total_development_cost": "Gesamtentwicklungskosten",
       "residual_land_value": "Residualer Grundstueckswert",
       "developer_profit": "Entwicklergewinn",
-      "profit_on_cost": "Gewinn auf Kosten",
+      "profit_on_cost": "Gewinn auf Kosten (ohne Grundstück)",
+      "profit_on_cost_incl_land": "Gewinn auf Kosten (inkl. Grundstück)",
       "profit_on_gdv": "Gewinn auf BEW",
       "construction_cost": "Baukosten",
       "professional_fees": "Honorare",
@@ -2691,6 +2692,7 @@
       "residual_land_value": "Was für das Grundstück übrig bleibt, wenn Gesamtentwicklungskosten und angestrebter Entwicklergewinn vom Bruttoentwicklungswert abgezogen sind.",
       "developer_profit": "Der Gewinn, den der Entwickler erzielen will, festgelegt als Zielquote des Bruttoentwicklungswerts.",
       "profit_on_cost": "Entwicklergewinn geteilt durch die Gesamtentwicklungskosten, als Verhältnis geführt.",
+      "profit_on_cost_incl_land": "Entwicklergewinn geteilt durch die Gesamtentwicklungskosten zuzüglich Grundstückswert und Erwerbsnebenkosten, als Verhältnis geführt.",
       "profit_on_gdv": "Entwicklergewinn geteilt durch den Bruttoentwicklungswert, als Verhältnis geführt."
     }
   },

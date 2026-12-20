@@ -2698,7 +2698,8 @@
       "total_development_cost": "Total Biaya Pengembangan",
       "residual_land_value": "Nilai Sisa Tanah",
       "developer_profit": "Laba Pengembang",
-      "profit_on_cost": "Laba atas Biaya",
+      "profit_on_cost": "Laba atas Biaya (tanpa lahan)",
+      "profit_on_cost_incl_land": "Laba atas Biaya (termasuk lahan)",
       "profit_on_gdv": "Laba atas GDV",
       "construction_cost": "Biaya Konstruksi",
       "professional_fees": "Biaya Profesional",
@@ -2718,6 +2719,7 @@
       "residual_land_value": "Sisa nilai untuk tanah setelah total biaya pengembangan dan laba target pengembang dikurangkan dari nilai pengembangan kotor.",
       "developer_profit": "Laba yang ingin dipertahankan pengembang, ditetapkan sebagai rasio target dari nilai pengembangan kotor.",
       "profit_on_cost": "Laba pengembang dibagi total biaya pengembangan, dinyatakan sebagai rasio.",
+      "profit_on_cost_incl_land": "Laba pengembang dibagi total biaya pengembangan ditambah nilai lahan dan biaya perolehan lahan, sebagai rasio.",
       "profit_on_gdv": "Laba pengembang dibagi nilai pengembangan kotor, dinyatakan sebagai rasio."
     }
   },

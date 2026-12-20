@@ -2710,7 +2710,8 @@
       "total_development_cost": "Ishlab chiqishning umumiy xarajati",
       "residual_land_value": "Yer uchastkasining qoldiq qiymati",
       "developer_profit": "Ishlab chiquvchi foydasi",
-      "profit_on_cost": "Xarajatga nisbatan foyda",
+      "profit_on_cost": "Xarajatga nisbatan foyda (yersiz)",
+      "profit_on_cost_incl_land": "Xarajatga nisbatan foyda (yer bilan)",
       "profit_on_gdv": "GDV ga nisbatan foyda",
       "construction_cost": "Qurilish xarajati",
       "professional_fees": "Professional xizmat haqi",
@@ -2730,6 +2731,7 @@
       "residual_land_value": "Yalpi ishlab chiqish qiymatidan umumiy ishlab chiqish xarajati va maqsadli foyda ayirilgandan keyin yer uchun qolgan qiymat.",
       "developer_profit": "Ishlab chiquvchi saqlab qolishni maqsad qilgan foyda, yalpi ishlab chiqish qiymatiga nisbatan maqsadli koeffitsiyent sifatida belgilanadi.",
       "profit_on_cost": "Ishlab chiquvchi foydasini umumiy ishlab chiqish xarajatiga bo'lingan nisbat.",
+      "profit_on_cost_incl_land": "Quruvchi foydasining umumiy loyiha xarajatiga yer qiymati va yerni sotib olish xarajatlari qo'shilgan summaga nisbati.",
       "profit_on_gdv": "Ishlab chiquvchi foydasini yalpi ishlab chiqish qiymatiga bo'lingan nisbat."
     }
   },
