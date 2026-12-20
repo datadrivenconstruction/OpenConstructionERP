@@ -378,6 +378,52 @@ async def test_diary_attachment_upload_size_limit(app_and_client, monkeypatch) -
 
 
 @pytest.mark.asyncio
+async def test_diary_photo_attachment_is_stored_without_gps(app_and_client, tmp_path, monkeypatch) -> None:
+    """A phone photo attached to a diary entry follows the GPS privacy default."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    from app.modules.field_diary import router as diary_router
+    from app.modules.field_diary.models import DiaryAttachment
+
+    monkeypatch.delenv("OE_PHOTO_KEEP_EXIF_GPS", raising=False)
+    monkeypatch.setattr(diary_router, "ATTACHMENTS_DIR", tmp_path)
+    _app, client, SessionFactory = app_and_client
+    _owner, project_id = await _seed_user_and_project(SessionFactory)
+    token, pin, _user_id = await _request_link_and_grant(client, SessionFactory, project_id=project_id)
+    session_token = await _open_session(client, token, pin)
+    headers = {"Authorization": f"Bearer {session_token}", "X-Field-PIN": pin}
+    r = await client.post(
+        "/v1/field-diary/entries/",
+        headers=headers,
+        json={"project_id": str(project_id), "entry_date": "2026-05-25", "notes_md": "Pour."},
+    )
+    assert r.status_code == 201
+    entry_id = r.json()["id"]
+
+    img = Image.new("RGB", (32, 24), (120, 140, 160))
+    exif = Image.Exif()
+    exif[0x8825] = {1: "N", 2: (52.0, 31.0, 12.0), 3: "E", 4: (13.0, 24.0, 18.0)}
+    buf = BytesIO()
+    img.save(buf, format="JPEG", exif=exif.tobytes(), quality=90)
+    r = await client.post(
+        f"/v1/field-diary/entries/{entry_id}/attachments/",
+        headers=headers,
+        files={"file": ("site.jpg", buf.getvalue(), "text/html")},
+    )
+    assert r.status_code == 201, r.text
+
+    stored = list(tmp_path.iterdir())
+    assert len(stored) == 1
+    with Image.open(BytesIO(stored[0].read_bytes())) as saved:
+        assert 0x8825 not in saved.getexif()
+    async with SessionFactory() as s:
+        row = await s.get(DiaryAttachment, uuid.UUID(r.json()["id"]))
+        assert row.mime_type == "image/jpeg"
+
+
+@pytest.mark.asyncio
 async def test_diary_endpoint_blocked_without_grant(app_and_client) -> None:
     """A valid session for a project the user has NO grant on returns 403."""
     _app, client, SessionFactory = app_and_client
