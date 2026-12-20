@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_KIND_FORM,
+  KIND_CODE,
   earlierInvoices,
   kindFromCode,
   metadataWithKind,
@@ -104,5 +105,18 @@ describe('writing the kind into metadata.einvoice', () => {
     expect(kindFromCode('326')).toBe('partial');
     expect(kindFromCode('875')).toBe('partial');
     expect(kindFromCode('')).toBe('invoice');
+  });
+});
+
+describe('final invoice type code (UNTDID 1001)', () => {
+  it('writes 877 (final construction invoice), not 876 (partial final)', () => {
+    expect(KIND_CODE.final).toBe('877');
+    const meta = metadataWithKind({}, { ...EMPTY_KIND_FORM, einvoice_kind: 'final', preceding_numbers: [] }, []);
+    expect((meta.einvoice as { type_code: string }).type_code).toBe('877');
+  });
+
+  it('still reads an invoice stored with 876 as final', () => {
+    expect(kindFromCode('876')).toBe('final');
+    expect(kindFromCode('877')).toBe('final');
   });
 });

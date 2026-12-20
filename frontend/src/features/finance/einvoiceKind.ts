@@ -10,11 +10,13 @@ export type EInvoiceKind = 'invoice' | 'partial' | 'final' | 'credit';
 /** BT-3 code per kind. A normal invoice stores no code: the engine defaults to 380. */
 export const KIND_CODE: Record<Exclude<EInvoiceKind, 'invoice'>, string> = {
   partial: '875',
-  final: '876',
+  final: '877',
   credit: '381',
 };
 
 const PARTIAL_CODES = new Set(['875', '326']);
+// 877 is the final construction invoice; 876 (partial final) was written before and still reads as final.
+const FINAL_CODES = new Set(['877', '876']);
 
 export interface EInvoiceKindForm {
   einvoice_kind: EInvoiceKind;
@@ -61,7 +63,7 @@ function text(value: unknown): string {
 
 export function kindFromCode(code: string): EInvoiceKind {
   if (code === '381') return 'credit';
-  if (code === '876') return 'final';
+  if (FINAL_CODES.has(code)) return 'final';
   if (PARTIAL_CODES.has(code)) return 'partial';
   return 'invoice';
 }
