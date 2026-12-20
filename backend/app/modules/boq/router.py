@@ -7465,6 +7465,7 @@ def build_gaeb_xml(
     all_items = [p for sec in boq_data.sections for p in sec.positions] + list(boq_data.positions)
     # An Indexposition (01.0010.A) goes out as RNoPart 0010 + RNoIndex A, so the
     # bid answers the OZ of the call for bids instead of a rewritten 0010_A.
+    pos_key: dict[int, str] = {}
     index_of = {
         str(getattr(p, "ordinal", "") or ""): str(_pos_meta(p).get("gaeb_rno_index") or "")
         for p in all_items
@@ -7475,7 +7476,38 @@ def build_gaeb_xml(
         if all_items
         else None
     )
-    use_tree = use_categories and tree_layout is not None and tree_layout.depth >= 2 and not tree_layout.rejected
+    use_tree = use_categories and tree_layout is not None and tree_layout.depth >= 2 and bool(tree_layout.accepted)
+    # Lines whose OZ the mask cannot hold (another depth, a duplicate, punctuation)
+    # go into one extra category at the bill's depth: the sections stay nested and
+    # the fidelity report names every rewritten OZ (changed_identifier).
+    rest_oz: dict[str, str] = {}
+    rest_top = ""
+    if use_tree and tree_layout.rejected:
+        rest_items = [p for p in all_items if str(getattr(p, "ordinal", "") or "").strip() not in tree_layout.accepted]
+        depth = tree_layout.depth
+        tops = {segs[0] for segs in tree_layout.accepted.values()}
+        if tree_layout.numeric[0]:
+            rest_top = str(max((int(t) for t in tops), default=0) + 1).zfill(tree_layout.lengths[0])
+        else:
+            rest_top = next(c for c in ("U", "X", "Y", "Z", "UU", "XX") if c not in tops)
+        tree_layout.lengths[0] = min(14, max(tree_layout.lengths[0], len(rest_top)))
+        prefix = [rest_top] + [
+            "1".zfill(tree_layout.lengths[lvl]) if tree_layout.numeric[lvl] else "A" for lvl in range(1, depth - 1)
+        ]
+        used_leaves: set[str] = set()
+        for n, pos in enumerate(rest_items, start=1):
+            raw = str(getattr(pos, "ordinal", "") or "").strip()
+            leaf = _rnopart(raw.rsplit(".", 1)[-1], depth) if raw else ""
+            if not leaf or leaf in used_leaves or (tree_layout.numeric[-1] and not leaf.isdigit()):
+                seq = n
+                while (leaf := str(seq).zfill(tree_layout.lengths[-1])) in used_leaves:
+                    seq += 1
+            used_leaves.add(leaf)
+            tree_layout.lengths[-1] = min(14, max(tree_layout.lengths[-1], len(leaf)))
+            key = f"\x00rest{n}"
+            tree_layout.accepted[key] = [*prefix, leaf]
+            rest_oz[key] = ".".join([*prefix, leaf])
+            pos_key[id(pos)] = key
     if use_tree:
         # Mirror the source LV: one BoQCtgy per OZ level, labels and IDs from
         # the section rows, and the mask widths the file declared (when known).
@@ -7501,6 +7533,8 @@ def build_gaeb_xml(
                 ctgy.set("ID", _source_id(_pos_meta(sec), "oeCtgy"))
             if full_text:
                 label = str(getattr(sec, "description", "") or "") if sec is not None else ""
+                if not label and rest_oz and path == [rest_top]:
+                    label = "Ungrouped Positions"
                 _set_ml_text(ctgy, "LblTx", label or ".".join(path))
 
         def _close_ctgy(ctgy: ET.Element, _path: list[str], under: list[Any]) -> None:
@@ -7513,12 +7547,13 @@ def build_gaeb_xml(
                 _emit_category_totals(ctgy, subtotal + _summed_delta(under))
 
         def _tree_item(itemlist: ET.Element, leaf: str, ordinal: str, pos: Any) -> None:
-            _emit_item(itemlist, pos, "", leaf_override=leaf, oz_override=ordinal)
+            _emit_item(itemlist, pos, "", leaf_override=leaf, oz_override=rest_oz.get(ordinal, ordinal))
 
+        placed = [(pos_key.get(id(p)) or str(getattr(p, "ordinal", "") or "").strip(), p) for p in all_items]
         write_oz_body(
             boq_body,
             tree_layout,
-            [(str(getattr(p, "ordinal", "") or ""), p) for p in all_items],
+            [pair for pair in placed if pair[0] not in rest_oz] + [pair for pair in placed if pair[0] in rest_oz],
             emit_item=_tree_item,
             open_category=_open_ctgy,
             close_category=_close_ctgy,

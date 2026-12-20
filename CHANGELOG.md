@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A GAEB file written from a bill whose OZ do not all share one depth (ungrouped lines beside 01.01.0010) keeps its nested sections instead of flattening them to 01_01; the lines the OZ mask cannot hold go into one extra category and the export report names each rewritten OZ.
 - GAEB items state the unit in at most four characters, the length the official GAEB DA XML schema gives QU (tgNormalizedString4); the bundled profile schemas allowed ten.
 - Model categories map to the right DIN 276 and NRM 1 groups: windows to 334, curtain walls to 337, ducts to 430, fire protection to 474, parking to 520, sanitary fittings to NRM 5.1, heating and air conditioning to 5.6; the classification country hint resolves DIN 276 sub-groups and maps conveying systems to 460.
 - A GAEB file written from a bill with Indexpositionen (01.0010.A) states them as RNoPart 0010 with RNoIndex A and an Index level in the OZ mask, so a returned bid answers the OZ of the call for bids instead of 01.0010_A.
