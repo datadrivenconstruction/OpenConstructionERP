@@ -20,7 +20,7 @@ or a huge "all good" number. These helpers therefore:
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 # Accepted fallback formats, ordered most- to least-specific. Only formats
 # whose field order is unambiguous are included - e.g. ``DD/MM/YYYY`` and
@@ -34,6 +34,17 @@ _FALLBACK_FORMATS: tuple[str, ...] = (
     "%Y.%m.%d",  # ISO order, dot separator - unambiguous
     "%Y%m%d",  # compact ISO basic
 )
+
+
+def incident_today(now: datetime | None = None) -> date:
+    """The calendar day safety counters run to: the UTC day, as projects carry no time zone.
+
+    Shared by the safety dashboard and the HSE KPI so "days without" agrees on both.
+    """
+    current = now or datetime.now(UTC)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=UTC)
+    return current.astimezone(UTC).date()
 
 
 def parse_incident_date(value: str | None) -> date | None:

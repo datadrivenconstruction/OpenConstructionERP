@@ -79,6 +79,7 @@ from app.modules.hse_advanced.schemas import (
     ToolboxTopicCreate,
     ToolboxTopicUpdate,
 )
+from app.modules.safety._dateutil import incident_today
 from app.modules.safety.models import HSECorrectiveAction, SafetyIncident
 
 logger = logging.getLogger(__name__)
@@ -400,7 +401,7 @@ def days_without_lti(incident_dates: list[date | str], today: date | None = None
     integer if no incidents are provided.
     """
     if today is None:
-        today = date.today()
+        today = incident_today()
     if not incident_dates:
         return 9999  # explicit "never had an LTI" sentinel
     parsed: list[date] = []

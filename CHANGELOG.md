@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- HSE: days without a lost-time injury now count to the same UTC calendar day as the safety dashboard instead of the server's local day, and the HSE registers, KPI and dashboards require the HSE read permission like the rest of the module.
 - Safety: the observations register and the safety charts now read every page instead of the first 50 records.
 - HSE: the permit, job safety analysis, toolbox talk, audit, investigation and corrective action registers now list every record instead of the first 50.
 - Toolbox talks: the attendance count no longer includes people recorded as absent.
