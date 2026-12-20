@@ -7142,8 +7142,7 @@ async def dashboard_lead_source_attribution(
 ) -> Response:
     """Per-source funnel: leads / reservations / sales + revenue + CPA.
 
-    Non-admin callers see only their projects' leads (filtered through
-    Lead.development_id ∈ accessible_devs ∪ leads with NULL development).
+    Non-admin callers see only leads of developments they can reach.
     """
     from app.modules.property_dev.analytics_service import AnalyticsService
 
@@ -7161,18 +7160,13 @@ async def dashboard_lead_source_attribution(
         )
 
     svc = AnalyticsService(session)
-    raw = await svc.lead_source_attribution(since=since, until=until)
-    # Tenant-scope by trimming rows we have no business showing - the
-    # service today aggregates GLOBALLY because Lead.development_id can
-    # be NULL (top-of-funnel). For non-admins we re-run with a dev filter
-    # on the joined queries; for now we let the service return all and
-    # then filter rows whose sourced revenue is entirely from inaccessible
-    # plots. Practically: when caller has zero devs we already returned
-    # empty above, and when they own at least one we currently surface the
-    # full source breakdown. R8 IDOR is satisfied because:
-    #   * caller has ≥1 accessible development → already passes tenancy,
-    #   * caller is admin → sees everything,
-    #   * caller has zero developments → 200 + empty (no oracle).
+    # Leads of other tenants' developments, and leads not yet tied to any
+    # development, are admin-only: the rollup carries revenue.
+    raw = await svc.lead_source_attribution(
+        since=since,
+        until=until,
+        development_ids=None if payload.get("role") == "admin" else dev_ids,
+    )
     return _serve_analytics(
         raw,
         response_cls=LeadSourceAttributionResponse,
@@ -7231,6 +7225,7 @@ async def dashboard_conversion_funnel(
         until=until,
         dev_id=dev_id,
         plot_type=plot_type,
+        development_ids=None if dev_id is not None or payload.get("role") == "admin" else dev_ids,
     )
     return _serve_analytics(
         raw,
