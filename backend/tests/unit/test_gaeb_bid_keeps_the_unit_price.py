@@ -101,7 +101,7 @@ def test_category_and_bill_totals_add_up_to_the_written_lines() -> None:
     assert _ctgy_totals(root)["01"] == "4575.55"
     # A Bedarfsposition ohne Gesamtbetrag is priced but never summed, ungrouped or not.
     assert _ctgy_totals(root)["02"] == "0.00"
-    assert _ctgy_totals(root)["U"] == "20.01"  # 2.001 x 10.00
+    assert _ctgy_totals(root)["03"] == "20.01"  # the ungrouped lines: 2.001 x 10.00
     assert root.findtext(f".//{_NS}BoQInfo/{_NS}Totals/{_NS}Total") == "4595.56"
     assert root.findtext(f".//{_NS}BoQInfo/{_NS}Totals/{_NS}TotalNet") == "4595.56"
 
