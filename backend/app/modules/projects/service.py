@@ -1785,7 +1785,7 @@ class ProjectService:
     # ── Restore (un-archive) ─────────────────────────────────────────────
 
     async def restore_project(self, project_id: uuid.UUID, *, changed_by: str | None = None) -> Project:
-        """Restore a previously archived project back to active status.
+        """Restore an archived project to the status it was archived from (``active`` if unknown).
 
         Raises 404 if project not found (including never-archived ones that
         don't exist). Raises 400 if project is already active.
@@ -1802,16 +1802,25 @@ class ProjectService:
 
         demo_id = demo_id_of(project.metadata_)
 
-        await self.repo.update_fields(project_id, status="active")
+        # Back to the status it was archived from: a finished or on-hold job
+        # must not come back as active and reappear in live workload views.
+        target_status = "active"
+        for row in await self.list_status_history(project_id):
+            if row.to_status == "archived":
+                if row.from_status and row.from_status != "archived":
+                    target_status = row.from_status
+                break
+
+        await self.repo.update_fields(project_id, status=target_status)
         # Bringing a demo project back is a person asking for the demo again.
         if demo_id:
             await restore_demo_id(self.session, demo_id)
 
-        # Status-history row for the restore transition (archived -> active).
+        # Status-history row for the restore transition (archived -> prior status).
         await self._record_status_change(
             project_id,
             from_status=prior_status,
-            to_status="active",
+            to_status=target_status,
             changed_by=changed_by,
         )
 
@@ -1836,7 +1845,7 @@ class ProjectService:
                 entity_id=str(project_id),
                 action="status_changed",
                 from_status="archived",
-                to_status="active",
+                to_status=target_status,
                 reason="Project restored via restore_project()",
             )
         except Exception:
