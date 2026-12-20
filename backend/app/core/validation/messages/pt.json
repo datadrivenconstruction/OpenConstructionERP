@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "O tipo de ficheiro não é permitido.",
     "unknown_role": "Função desconhecida {role}.",
     "menu_not_found": "A empresa ainda não tem menu.",
-    "menu_file_too_large": "O ficheiro é demasiado grande para ser um menu."
+    "menu_file_too_large": "O ficheiro é demasiado grande para ser um menu.",
+    "eot_decision_by_action": "Os dias concedidos e a decisão sobre um pedido de prorrogação de prazo são registados ao concedê-lo ou rejeitá-lo, não ao editar o pedido."
   },
   "variations": {
     "boq_lines_are_traced": {

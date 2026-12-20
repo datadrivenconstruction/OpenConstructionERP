@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Dit bestandstype is niet toegestaan.",
     "unknown_role": "Onbekende rol {role}.",
     "menu_not_found": "Het bedrijf heeft nog geen menu.",
-    "menu_file_too_large": "Het bestand is te groot voor een menu."
+    "menu_file_too_large": "Het bestand is te groot voor een menu.",
+    "eot_decision_by_action": "De toegekende dagen en het besluit over een termijnverlengingsclaim worden vastgelegd door de claim toe te kennen of af te wijzen, niet door deze te bewerken."
   },
   "variations": {
     "boq_lines_are_traced": {

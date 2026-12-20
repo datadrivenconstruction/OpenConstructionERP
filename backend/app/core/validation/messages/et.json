@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Failitüüp pole lubatud.",
     "unknown_role": "Tundmatu roll {role}.",
     "menu_not_found": "Ettevõttel pole veel menüüd.",
-    "menu_file_too_large": "Fail on menüü jaoks liiga suur."
+    "menu_file_too_large": "Fail on menüü jaoks liiga suur.",
+    "eot_decision_by_action": "Antud päevad ja otsus tähtaja pikendamise nõude kohta salvestatakse selle rahuldamise või tagasilükkamisega, mitte nõude muutmisega."
   },
   "variations": {
     "boq_lines_are_traced": {

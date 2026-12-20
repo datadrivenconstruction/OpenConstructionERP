@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Ce type de fichier n'est pas autorisé.",
     "unknown_role": "Rôle inconnu {role}.",
     "menu_not_found": "L'entreprise n'a pas encore de menu.",
-    "menu_file_too_large": "Le fichier est trop volumineux pour un menu."
+    "menu_file_too_large": "Le fichier est trop volumineux pour un menu.",
+    "eot_decision_by_action": "Les jours accordés et la décision sur une demande de prolongation de délai sont enregistrés en l'accordant ou en la rejetant, pas en modifiant la demande."
   },
   "variations": {
     "boq_lines_are_traced": {

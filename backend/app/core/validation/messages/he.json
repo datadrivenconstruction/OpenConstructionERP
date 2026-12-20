@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "סוג הקובץ אינו מותר.",
     "unknown_role": "תפקיד לא ידוע {role}.",
     "menu_not_found": "לחברה אין עדיין תפריט.",
-    "menu_file_too_large": "הקובץ גדול מדי בשביל תפריט."
+    "menu_file_too_large": "הקובץ גדול מדי בשביל תפריט.",
+    "eot_decision_by_action": "הימים שאושרו וההחלטה על תביעת הארכת מועד נרשמים באישור התביעה או בדחייתה, לא בעריכתה."
   },
   "variations": {
     "boq_lines_are_traced": {

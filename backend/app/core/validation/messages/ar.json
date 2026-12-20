@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "نوع الملف غير مسموح به.",
     "unknown_role": "دور غير معروف {role}.",
     "menu_not_found": "لا تملك الشركة قائمة بعد.",
-    "menu_file_too_large": "الملف كبير جدًا ليكون قائمة."
+    "menu_file_too_large": "الملف كبير جدًا ليكون قائمة.",
+    "eot_decision_by_action": "تُسجَّل الأيام الممنوحة والقرار بشأن مطالبة تمديد المدة بقبولها أو رفضها، وليس بتعديل المطالبة."
   },
   "variations": {
     "boq_lines_are_traced": {

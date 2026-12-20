@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Tiedostotyyppi ei ole sallittu.",
     "unknown_role": "Tuntematon rooli {role}.",
     "menu_not_found": "Yrityksellä ei ole vielä valikkoa.",
-    "menu_file_too_large": "Tiedosto on liian suuri valikoksi."
+    "menu_file_too_large": "Tiedosto on liian suuri valikoksi.",
+    "eot_decision_by_action": "Myönnetyt päivät ja päätös määräajan pidennysvaatimuksesta kirjataan myöntämällä tai hylkäämällä se, ei muokkaamalla vaatimusta."
   },
   "variations": {
     "boq_lines_are_traced": {

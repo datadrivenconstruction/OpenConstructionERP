@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Filtypen er ikke tillatt.",
     "unknown_role": "Ukjent rolle {role}.",
     "menu_not_found": "Selskapet har ingen meny ennå.",
-    "menu_file_too_large": "Filen er for stor til å være en meny."
+    "menu_file_too_large": "Filen er for stor til å være en meny.",
+    "eot_decision_by_action": "De innvilgede dagene og avgjørelsen om et krav om fristforlengelse registreres ved å innvilge eller avvise kravet, ikke ved å redigere det."
   },
   "variations": {
     "boq_lines_are_traced": {

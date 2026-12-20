@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Filtypen är inte tillåten.",
     "unknown_role": "Okänd roll {role}.",
     "menu_not_found": "Företaget har ingen meny ännu.",
-    "menu_file_too_large": "Filen är för stor för att vara en meny."
+    "menu_file_too_large": "Filen är för stor för att vara en meny.",
+    "eot_decision_by_action": "Beviljade dagar och beslutet om ett anspråk på tidsförlängning registreras genom att bevilja eller avslå det, inte genom att redigera anspråket."
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Loại tệp này không được phép.",
     "unknown_role": "Vai trò không xác định {role}.",
     "menu_not_found": "Công ty chưa có menu.",
-    "menu_file_too_large": "Tệp quá lớn để là menu."
+    "menu_file_too_large": "Tệp quá lớn để là menu.",
+    "eot_decision_by_action": "Số ngày được chấp thuận và quyết định đối với yêu cầu gia hạn thời gian được ghi nhận bằng cách chấp thuận hoặc từ chối, không phải bằng cách chỉnh sửa yêu cầu."
   },
   "variations": {
     "boq_lines_are_traced": {

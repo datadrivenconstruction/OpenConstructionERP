@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Tento typ souboru není povolen.",
     "unknown_role": "Neznámá role {role}.",
     "menu_not_found": "Firma zatím nemá menu.",
-    "menu_file_too_large": "Soubor je pro menu příliš velký."
+    "menu_file_too_large": "Soubor je pro menu příliš velký.",
+    "eot_decision_by_action": "Přiznané dny a rozhodnutí o žádosti o prodloužení lhůty se zaznamenávají jejím schválením nebo zamítnutím, ne úpravou žádosti."
   },
   "variations": {
     "boq_lines_are_traced": {

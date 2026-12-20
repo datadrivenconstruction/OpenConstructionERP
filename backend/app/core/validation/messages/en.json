@@ -1212,7 +1212,8 @@
     "file_type_not_allowed": "File type is not allowed.",
     "unknown_role": "Unknown role {role}.",
     "menu_not_found": "The company has no menu yet.",
-    "menu_file_too_large": "The file is too large to be a menu."
+    "menu_file_too_large": "The file is too large to be a menu.",
+    "eot_decision_by_action": "The days granted and the decision on an extension of time claim are recorded by granting or rejecting it, not by editing the claim."
   },
   "variations": {
     "boq_lines_are_traced": {

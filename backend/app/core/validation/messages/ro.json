@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Tipul de fișier nu este permis.",
     "unknown_role": "Rol necunoscut {role}.",
     "menu_not_found": "Compania nu are încă un meniu.",
-    "menu_file_too_large": "Fișierul este prea mare pentru un meniu."
+    "menu_file_too_large": "Fișierul este prea mare pentru un meniu.",
+    "eot_decision_by_action": "Zilele acordate și decizia privind o cerere de prelungire a termenului se înregistrează prin acordarea sau respingerea ei, nu prin editarea cererii."
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Jenis file tidak diizinkan.",
     "unknown_role": "Peran tidak dikenal {role}.",
     "menu_not_found": "Perusahaan belum memiliki menu.",
-    "menu_file_too_large": "File terlalu besar untuk menjadi menu."
+    "menu_file_too_large": "File terlalu besar untuk menjadi menu.",
+    "eot_decision_by_action": "Hari yang diberikan dan keputusan atas klaim perpanjangan waktu dicatat dengan menyetujui atau menolaknya, bukan dengan mengedit klaim."
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "不允许此文件类型。",
     "unknown_role": "未知角色 {role}。",
     "menu_not_found": "公司尚无菜单。",
-    "menu_file_too_large": "文件过大，不可能是菜单。"
+    "menu_file_too_large": "文件过大，不可能是菜单。",
+    "eot_decision_by_action": "工期延长索赔的批准天数和决定通过批准或拒绝该索赔来记录，而不是通过编辑索赔。"
   },
   "variations": {
     "boq_lines_are_traced": {
