@@ -55,6 +55,7 @@ from app.modules.einvoice.pdf_translations import (
     fmt_date,
     fmt_money,
     fmt_number,
+    fmt_price,
     normalize_pdf_locale,
     tr,
 )
@@ -335,7 +336,7 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
         put(
             left + 140 * mm,
             ry,
-            fmt_money(ln.net_unit_price, inv.currency, locale),
+            fmt_price(ln.net_unit_price, inv.currency, locale),
             base=_F_REG,
             size=8,
             align_right=True,

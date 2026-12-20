@@ -52,6 +52,7 @@ __all__ = [
     "fmt_date",
     "fmt_money",
     "fmt_number",
+    "fmt_price",
     "normalize_pdf_locale",
     "resolve_pdf_locale",
     "tr",
@@ -156,6 +157,26 @@ def fmt_money(value: Decimal, currency: str, locale: str) -> str:
     places = money_decimals(currency)
     quantized = value.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
     return _localize_separators(f"{quantized:,.{places}f}", locale)
+
+
+def fmt_price(value: Decimal, currency: str, locale: str) -> str:
+    """A net unit price (BT-146): the currency's decimals, more when the XML carries more.
+
+    The embedded document writes the price with up to four decimals, so a page
+    that rounded it to cents would state a different price from the XML.
+
+    Args:
+        value: The unit price.
+        currency: ISO 4217 code deciding the minimum decimal places.
+        locale: A supported PDF locale.
+
+    Returns:
+        The grouped price in the locale's separators, without a currency symbol.
+    """
+    q = value.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP).normalize()
+    exponent = q.as_tuple().exponent
+    places = max(money_decimals(currency), -exponent if isinstance(exponent, int) and exponent < 0 else 0)
+    return _localize_separators(f"{q:,.{places}f}", locale)
 
 
 def fmt_number(value: Decimal, locale: str) -> str:
