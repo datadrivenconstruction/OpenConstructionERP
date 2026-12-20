@@ -54,6 +54,7 @@ class LevellingMove(BaseModel):
 class LevellingUnresolved(BaseModel):
     task_id: str
     label: str
+    project_id: str | None = None
     project_name: str | None = None
     reason: str
     resource_id: str | None = None
