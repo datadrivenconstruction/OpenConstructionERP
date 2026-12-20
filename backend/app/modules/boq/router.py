@@ -3538,7 +3538,8 @@ async def delete_quantity_link(
     "/boqs/{boq_id}/quantity-links/refresh/",
     response_model=QuantityLinkRefreshResponse,
     summary="Re-pull bound quantities against the latest model version",
-    dependencies=[Depends(RequirePermission("boq.read"))],
+    # Refresh persists the stale flag on each link, so it is a write.
+    dependencies=[Depends(RequirePermission("boq.update"))],
 )
 async def refresh_quantity_links(
     boq_id: uuid.UUID,
@@ -3547,7 +3548,7 @@ async def refresh_quantity_links(
     session: SessionDep,
     service: BOQService = Depends(_get_service),
 ) -> QuantityLinkRefreshResponse:
-    """Probe every link against the latest model - flag stale, no writes.
+    """Probe every link against the latest model and flag stale links; positions are not changed.
 
     Returns a per-position review payload (old qty, new computed qty,
     delta, contributing elements). Applying the change is a separate,
