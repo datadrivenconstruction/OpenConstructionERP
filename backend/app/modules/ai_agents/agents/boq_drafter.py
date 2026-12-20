@@ -24,6 +24,7 @@ ground a "real" BOQ proposal on invented money or recipes.
 from __future__ import annotations
 
 import logging
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from app.modules.ai_agents.base import (
@@ -81,7 +82,7 @@ async def _tool_search_costs(q: str, region: str | None = None) -> dict[str, Any
                 "code": r.code,
                 "description": r.description,
                 "unit": r.unit,
-                "unit_rate": float(r.unit_rate),
+                "unit_rate": str(r.unit_rate),
                 "currency": r.currency,
                 "score": float(r.score),
             }
@@ -158,12 +159,21 @@ async def _tool_suggest_assembly(description: str) -> dict[str, Any]:
     }
 
 
+def _exact(value: Any) -> Decimal:
+    """A finite decimal from a model-supplied number or numeric string, else zero."""
+    try:
+        d = Decimal(str(value if value is not None else 0))
+    except (InvalidOperation, ValueError, TypeError):
+        return Decimal("0")
+    return d if d.is_finite() else Decimal("0")
+
+
 async def _tool_create_position(
     boq_id: str | None = None,
     description: str = "",
     unit: str = "m2",
-    qty: float = 0.0,
-    unit_rate: float = 0.0,
+    qty: float | str = 0.0,
+    unit_rate: float | str = 0.0,
     currency: str = "",
 ) -> dict[str, Any]:
     """Build a structured BOQ-position PROPOSAL - NEVER writes the DB.
@@ -176,26 +186,22 @@ async def _tool_create_position(
     a priced proposal without its currency is meaningless, and rates from
     different currencies must never be combined into one total).
     """
-    try:
-        qty_f = float(qty or 0.0)
-    except (TypeError, ValueError):
-        qty_f = 0.0
-    try:
-        rate_f = float(unit_rate or 0.0)
-    except (TypeError, ValueError):
-        rate_f = 0.0
+    qty_d = _exact(qty)
+    rate_d = _exact(unit_rate)
 
     currency_code = (currency or "").strip().upper()
 
-    total = round(qty_f * rate_f, 2)
+    # Money stays decimal: the catalogue rate is carried unrounded and the line
+    # total is rounded half-up to cents, exactly as the BOQ computes it on apply.
+    total = (qty_d * rate_d).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     proposal: dict[str, Any] = {
         "kind": "boq_position_proposal",
         "boq_id": boq_id,
         "description": (description or "").strip(),
         "unit": (unit or "m2").strip(),
-        "qty": round(qty_f, 4),
-        "unit_rate": round(rate_f, 4),
-        "total": total,
+        "qty": float(qty_d),
+        "unit_rate": str(rate_d),
+        "total": str(total),
         "currency": currency_code,
         # The frontend wires "Apply" to a confirmed POST - not done here.
         "confirmed": False,
