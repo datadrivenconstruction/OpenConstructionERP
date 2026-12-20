@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- GAEB bids (X84, X86) state the unit price as priced when a quantity has more than three decimals: the line total moves instead of the rate, and the category and bill totals add up to the written lines, Bedarfspositionen ohne Gesamtbetrag excluded also among ungrouped lines. A returned bid without quantities imports with a three-decimal quantity instead of values like 3.00003.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
 - RFIs can no longer be closed or marked answered by editing the status alone, and an RFI due today is no longer shown as overdue until the next day.
