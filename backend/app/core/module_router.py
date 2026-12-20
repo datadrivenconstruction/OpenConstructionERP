@@ -77,23 +77,16 @@ async def _sync_package_state(payload: dict[str, Any], module_name: str, enabled
 
 async def _audit_module_switch(payload: dict[str, Any], request: Request, module_name: str, action: str) -> None:
     """Record who switched a module on or off; best effort, the switch already happened."""
-    from app.core.audit import audit_log
-    from app.database import async_session_factory
+    from app.core.audit import audit_log_detached
 
-    try:
-        async with async_session_factory() as session:
-            await audit_log(
-                session,
-                action=action,
-                entity_type="module",
-                entity_id=module_name[:36],
-                user_id=str(payload["sub"]) if payload.get("sub") else None,
-                ip_address=request.client.host if request.client else None,
-                details={"module": module_name, "actor_role": payload.get("role")},
-            )
-            await session.commit()
-    except Exception:
-        logger.exception("Audit entry for module %s %s could not be written", module_name, action)
+    await audit_log_detached(
+        action=action,
+        entity_type="module",
+        entity_id=module_name[:36],
+        user_id=str(payload["sub"]) if payload.get("sub") else None,
+        ip_address=request.client.host if request.client else None,
+        details={"module": module_name, "actor_role": payload.get("role")},
+    )
 
 
 def apply_gate(modules: list[dict[str, Any]], metadata: dict[str, Any] | None) -> list[dict[str, Any]]:

@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Installing, upgrading and removing a module made with the module builder is written to the audit log, including whether its records were dropped.
 - Enabling or disabling a module on the Modules page is written to the audit log with who did it and from where.
 - Deactivating or reactivating a user is now written to the audit log, like a role change. Sending an explicit null for role, active state, name or language in the admin user update returns a clear 422 instead of a server error.
 - Changes made in the permission matrix (single permission or preset) are stored and re-applied on start; before, every module re-registered its default minimum role on restart and the edit was silently lost.
