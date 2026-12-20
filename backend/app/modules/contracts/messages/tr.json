@@ -372,5 +372,11 @@
       "after": "{claim} hakedişi {on} tarihli, {regime} KDV rejimi ise {effective_to} tarihinde sona erdi; o gün geçerli olanlar: {instead}",
       "suggestion": "Sözleşmenin KDV rejimini hakediş tarihinde geçerli olan bir rejimle değiştirin veya hakediş tarihini düzeltin"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Süre uzatımı talebi {number} {status} durumunda ve bu sonucun kaydı olarak saklanıyor; artık değiştirilemez.",
+      "not_draft_delete": "Süre uzatımı talebi {number} {status} durumunda. Yalnızca taslak silinebilir; sunulmuş bir talep kayıtta kalır."
+    }
   }
 }

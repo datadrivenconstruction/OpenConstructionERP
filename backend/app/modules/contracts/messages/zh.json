@@ -372,5 +372,11 @@
       "after": "付款申请 {claim} 日期为 {on}，而增值税制度 {regime} 已于 {effective_to} 终止；当日生效的是：{instead}",
       "suggestion": "将合同的增值税制度改为在付款申请日期生效的制度，或更正付款申请的日期"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "工期延长索赔 {number} 处于 {status} 状态，作为该结果的记录保留，不能再修改。",
+      "not_draft_delete": "工期延长索赔 {number} 处于 {status} 状态。只有草稿可以删除，已提交的索赔保留在记录中。"
+    }
   }
 }

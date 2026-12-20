@@ -372,5 +372,11 @@
       "after": "Lo stato d'avanzamento {claim} è datato {on}, e il regime IVA {regime} è terminato il {effective_to}; in vigore quel giorno: {instead}",
       "suggestion": "Cambia il regime IVA del contratto con uno in vigore alla data dello stato d'avanzamento oppure correggi la data"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "La richiesta di proroga {number} è {status} e resta come registrazione di tale esito; non può più essere modificata.",
+      "not_draft_delete": "La richiesta di proroga {number} è {status}. Si può eliminare solo una bozza; una richiesta presentata resta agli atti."
+    }
   }
 }

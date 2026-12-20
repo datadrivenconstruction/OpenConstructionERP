@@ -372,5 +372,11 @@
       "after": "청구 {claim}의 날짜는 {on}이지만, 부가가치세 제도 {regime}은(는) {effective_to}에 종료되었습니다. 그 날짜에 유효한 제도: {instead}",
       "suggestion": "계약의 부가가치세 제도를 청구일에 유효한 제도로 변경하거나, 청구일을 수정하십시오"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "공기 연장 청구 {number}은(는) {status} 상태이며 해당 결과의 기록으로 보관됩니다. 더 이상 변경할 수 없습니다.",
+      "not_draft_delete": "공기 연장 청구 {number}은(는) {status} 상태입니다. 초안만 삭제할 수 있으며, 제출된 청구는 기록으로 남습니다."
+    }
   }
 }

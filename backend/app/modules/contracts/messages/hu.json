@@ -372,5 +372,11 @@
       "after": "A(z) {claim} számla kelte {on}, a(z) {regime} ÁFA-rendszer pedig {effective_to} napján megszűnt; azon a napon érvényes: {instead}",
       "suggestion": "Módosítsa a szerződés ÁFA-rendszerét a számla keltének napján érvényes rendszerre, vagy javítsa a számla keltét"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "A(z) {number} határidő-hosszabbítási igény állapota {status}, és a döntés nyilvántartásaként megmarad; már nem módosítható.",
+      "not_draft_delete": "A(z) {number} határidő-hosszabbítási igény állapota {status}. Csak piszkozat törölhető; a benyújtott igény nyilvántartásban marad."
+    }
   }
 }

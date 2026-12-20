@@ -372,5 +372,11 @@
       "after": "Begäran {claim} är daterad {on}, och momsregimen {regime} upphörde {effective_to}; gällande den dagen: {instead}",
       "suggestion": "Ändra kontraktets momsregim till en som gäller på begärans datum eller rätta begärans datum"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Anspråk på tidsförlängning {number} är {status} och behålls som registrering av det utfallet; det kan inte längre ändras.",
+      "not_draft_delete": "Anspråk på tidsförlängning {number} är {status}. Endast ett utkast kan raderas; ett inlämnat anspråk finns kvar i registret."
+    }
   }
 }

@@ -372,5 +372,11 @@
       "after": "{claim} hisob-kitobi {on} sanasida, QQS rejimi {regime} {effective_to} da tugagan; o'sha kuni amalda: {instead}",
       "suggestion": "Shartnomaning QQS rejimini hisob-kitob sanasida amalda bo'lgan rejimga o'zgartiring yoki hisob-kitob sanasini to'g'rilang"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Muddatni uzaytirish talabi {number} {status} holatida va ushbu natijaning yozuvi sifatida saqlanadi; uni endi o'zgartirib bo'lmaydi.",
+      "not_draft_delete": "Muddatni uzaytirish talabi {number} {status} holatida. Faqat qoralamani o'chirish mumkin; topshirilgan talab hisobda qoladi."
+    }
   }
 }

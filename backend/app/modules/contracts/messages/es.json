@@ -372,5 +372,11 @@
       "after": "La certificación {claim} está fechada el {on}, y el régimen de IVA {regime} terminó el {effective_to}; vigente ese día: {instead}",
       "suggestion": "Cambie el régimen de IVA del contrato por uno vigente en la fecha de la certificación, o corrija la fecha de la certificación"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "La solicitud de ampliación de plazo {number} está {status} y se conserva como registro de ese resultado; ya no se puede modificar.",
+      "not_draft_delete": "La solicitud de ampliación de plazo {number} está {status}. Solo se puede eliminar un borrador; una solicitud presentada queda registrada."
+    }
   }
 }

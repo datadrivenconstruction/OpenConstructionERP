@@ -372,5 +372,11 @@
       "after": "Laskutuserä {claim} on päivätty {on}, ja arvonlisäverojärjestelmä {regime} päättyi {effective_to}; tuona päivänä voimassa oleva: {instead}",
       "suggestion": "Vaihda sopimuksen arvonlisäverojärjestelmä laskutuspäivänä voimassa olevaan järjestelmään tai korjaa laskutuspäivä"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Määräajan pidennysvaatimus {number} on tilassa {status} ja säilytetään tämän ratkaisun kirjauksena; sitä ei voi enää muuttaa.",
+      "not_draft_delete": "Määräajan pidennysvaatimus {number} on tilassa {status}. Vain luonnoksen voi poistaa; jätetty vaatimus säilyy kirjauksissa."
+    }
   }
 }

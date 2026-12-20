@@ -372,5 +372,11 @@
       "after": "Petsado ang claim {claim} sa {on}, at nagtapos ang VAT regime na {regime} noong {effective_to}; nakabisa sa araw na iyon: {instead}",
       "suggestion": "Palitan ang VAT regime ng kontrata sa isang nakabisa sa petsa ng claim, o itama ang petsa ng claim"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Ang claim sa extension of time na {number} ay {status} at itinatago bilang tala ng resultang iyon; hindi na ito mababago.",
+      "not_draft_delete": "Ang claim sa extension of time na {number} ay {status}. Draft lamang ang maaaring burahin; ang naisumiteng claim ay nananatili sa talaan."
+    }
   }
 }

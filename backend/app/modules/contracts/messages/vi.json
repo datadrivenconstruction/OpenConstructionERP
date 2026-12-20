@@ -372,5 +372,11 @@
       "after": "Đề nghị {claim} ghi ngày {on}, còn chế độ thuế GTGT {regime} đã hết hiệu lực vào {effective_to}; có hiệu lực vào ngày đó: {instead}",
       "suggestion": "Đổi chế độ thuế GTGT của hợp đồng sang chế độ có hiệu lực vào ngày đề nghị, hoặc sửa ngày của đề nghị"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Yêu cầu gia hạn thời gian {number} đang ở trạng thái {status} và được lưu làm hồ sơ của kết quả đó; không thể thay đổi nữa.",
+      "not_draft_delete": "Yêu cầu gia hạn thời gian {number} đang ở trạng thái {status}. Chỉ có thể xóa bản nháp; yêu cầu đã nộp vẫn được lưu trong hồ sơ."
+    }
   }
 }

@@ -54,6 +54,7 @@ TRANSLATED_LOCALES = [locale for locale in SHIPPED_LOCALES if locale != "en"]
 KEY_PREFIXES = (
     "aia.",
     "compliance_gate.",
+    "eot.",
     "hakedis.",
     "pay_application.",
     "public_works.",

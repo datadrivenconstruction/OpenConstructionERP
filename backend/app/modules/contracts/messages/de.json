@@ -372,5 +372,11 @@
       "after": "Abrechnung {claim} ist auf den {on} datiert, und die Umsatzsteuerregelung {regime} endete am {effective_to}; an diesem Tag gelten: {instead}",
       "suggestion": "Stellen Sie den Vertrag auf eine am Abrechnungsdatum geltende Umsatzsteuerregelung um oder korrigieren Sie das Datum"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Der Antrag auf Bauzeitverlängerung {number} ist {status} und bleibt als Nachweis dieses Ergebnisses erhalten; er kann nicht mehr geändert werden.",
+      "not_draft_delete": "Der Antrag auf Bauzeitverlängerung {number} ist {status}. Nur ein Entwurf kann gelöscht werden; ein eingereichter Antrag bleibt erhalten."
+    }
   }
 }

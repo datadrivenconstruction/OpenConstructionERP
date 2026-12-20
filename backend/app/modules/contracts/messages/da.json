@@ -372,5 +372,11 @@
       "after": "Faktura {claim} er dateret {on}, og momsordningen {regime} ophørte den {effective_to}; gældende den dag: {instead}",
       "suggestion": "Skift kontraktens momsordning til en, der gælder på fakturadatoen, eller ret fakturadatoen"
     }
+  },
+  "eot": {
+    "errors": {
+      "closed_not_editable": "Krav om fristforlængelse {number} er {status} og bevares som registrering af dette udfald; det kan ikke længere ændres.",
+      "not_draft_delete": "Krav om fristforlængelse {number} er {status}. Kun et udkast kan slettes; et indsendt krav forbliver registreret."
+    }
   }
 }
