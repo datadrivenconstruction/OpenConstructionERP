@@ -244,6 +244,16 @@ def allowed_final_account_transitions(current: str) -> list[str]:
     return list(FA_TRANSITIONS.get(current, []))
 
 
+def final_contract_value(original: Any, variations: Any, daywork: Any, claims: Any) -> Decimal:
+    """Pure: the final contract value, gross of retention.
+
+    Original contract value plus variations, signed daywork and agreed claims.
+    Retention is not deducted here: it changes what is payable, not what the
+    work is worth. ``FinalAccount.amount_due`` takes the retention still held off.
+    """
+    return _to_decimal(original) + _to_decimal(variations) + _to_decimal(daywork) + _to_decimal(claims)
+
+
 #: Statuses an edit may move a record to: the moves no action exists for.
 #: Every other status is reached through its action, which records the decision.
 _EDITABLE_STATUS_TARGETS: frozenset[str] = frozenset({"draft", "under_review"})
@@ -4175,6 +4185,8 @@ class VariationsService:
                 "project_id": str(fa.project_id),
                 "final_account_id": str(fa_id),
                 "final_value": str(fa.final_value),
+                "retention_held": str(fa.retention_held),
+                "amount_due": str(fa.amount_due),
                 "currency": fa.currency,
                 "signer_id": signer_id,
             },
@@ -4186,7 +4198,7 @@ class VariationsService:
         vo_id: uuid.UUID,
         final_account_id: uuid.UUID,
     ) -> FinalAccount:
-        """Add the VO total to ``variations_total`` and recompute ``final_value``.
+        """Add the VO total to ``variations_total`` and recompute ``final_value`` (gross).
 
         R5 audit:
           * Cross-project IDOR - caller could supply a VO and a Final Account
@@ -4230,14 +4242,7 @@ class VariationsService:
                 ),
             )
         new_variations = _to_decimal(fa.variations_total) + _to_decimal(vo.final_cost_impact)
-        new_final = (
-            _to_decimal(fa.original_contract_value)
-            + new_variations
-            + _to_decimal(fa.daywork_total)
-            + _to_decimal(fa.claims_total)
-            - _to_decimal(fa.retention_held)
-            + _to_decimal(fa.retention_released)
-        )
+        new_final = final_contract_value(fa.original_contract_value, new_variations, fa.daywork_total, fa.claims_total)
         await self.final_account_repo.update_fields(
             final_account_id,
             variations_total=new_variations,
@@ -4320,14 +4325,7 @@ class VariationsService:
         # EOT claims don't have a cost amount -- skip (EOT contributes time, not money).
         claims_total = disruption_total
 
-        final_value = (
-            _to_decimal(fa.original_contract_value)
-            + variations_total
-            + daywork_total
-            + claims_total
-            - _to_decimal(fa.retention_held)
-            + _to_decimal(fa.retention_released)
-        )
+        final_value = final_contract_value(fa.original_contract_value, variations_total, daywork_total, claims_total)
 
         await self.final_account_repo.update_fields(
             fa.id,

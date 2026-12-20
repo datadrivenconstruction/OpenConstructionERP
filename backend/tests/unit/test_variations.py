@@ -790,8 +790,10 @@ async def test_recompute_final_account_aggregates_vos_and_daywork() -> None:
     assert fa.variations_total == Decimal("35000")
     assert fa.daywork_total == Decimal("3000")
     assert fa.claims_total == Decimal("2000")
-    # final = 1_000_000 + 35_000 + 3_000 + 2_000 - 50_000 + 0 = 990_000
-    assert fa.final_value == Decimal("990000")
+    # final contract value (gross) = 1_000_000 + 35_000 + 3_000 + 2_000 = 1_040_000
+    assert fa.final_value == Decimal("1040000")
+    # amount due = 1_040_000 - 50_000 held + 0 released = 990_000
+    assert fa.amount_due == Decimal("990000")
 
 
 @pytest.mark.asyncio
