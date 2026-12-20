@@ -56,6 +56,7 @@ from app.dependencies import (
     SettingsDep,
 )
 from app.modules.users import validators as key_rules
+from app.modules.users.models import User
 from app.modules.users.schemas import (
     AdminUserCreate,
     APIKeyCreate,
@@ -69,6 +70,16 @@ from app.modules.users.schemas import (
     ForgotPasswordRequest,
     ForgotPasswordResponse,
     LoginRequest,
+    MfaChallengeResponse,
+    MfaCodeRequest,
+    MfaDisableRequest,
+    MfaEnrolCompleteResponse,
+    MfaEnrolStartRequest,
+    MfaPolicy,
+    MfaRecoveryCodesResponse,
+    MfaSetupResponse,
+    MfaStatusResponse,
+    MfaVerifyRequest,
     OnboardingRequest,
     OnboardingResponse,
     RefreshRequest,
@@ -443,13 +454,13 @@ async def put_demo_login_setting(body: DemoLoginSettingUpdate) -> DemoLoginSetti
     return _demo_login_setting_state()
 
 
-@router.post("/auth/login/", response_model=TokenResponse)
-@router.post("/auth/login", response_model=TokenResponse, include_in_schema=False)
+@router.post("/auth/login/", response_model=TokenResponse | MfaChallengeResponse)
+@router.post("/auth/login", response_model=TokenResponse | MfaChallengeResponse, include_in_schema=False)
 async def login(
     data: LoginRequest,
     request: Request,
     service: UserService = Depends(_get_service),
-) -> TokenResponse:
+) -> TokenResponse | MfaChallengeResponse:
     """Authenticate and receive JWT tokens.
 
     Rate-limited per source IP to slow down credential stuffing attacks.
@@ -473,6 +484,167 @@ async def refresh(
 ) -> TokenResponse:
     """Refresh access token using a refresh token."""
     return await service.refresh_tokens(data.refresh_token)
+
+
+# ── Second factor (TOTP) ───────────────────────────────────────────────────
+
+
+def _limit_by_ip(request: Request) -> None:
+    allowed, _remaining = login_limiter.is_allowed(client_identifier(request))
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many login attempts. Please wait a minute and try again.",
+            headers={"Retry-After": "60"},
+        )
+
+
+@router.post("/auth/mfa/verify/", response_model=TokenResponse)
+async def mfa_verify(
+    data: MfaVerifyRequest,
+    request: Request,
+    service: UserService = Depends(_get_service),
+) -> TokenResponse:
+    """Second sign-in step: a code from the authenticator app, or one unused recovery code."""
+    _limit_by_ip(request)
+    return await service.verify_mfa_login(data.mfa_token, data.code)
+
+
+@router.post("/auth/mfa/enrol/start/", response_model=MfaSetupResponse)
+async def mfa_enrol_start(
+    data: MfaEnrolStartRequest,
+    request: Request,
+    service: UserService = Depends(_get_service),
+) -> MfaSetupResponse:
+    """Sign-in for a role that must use MFA but has none yet: create the authenticator secret."""
+    _limit_by_ip(request)
+    return MfaSetupResponse(**await service.start_mfa_enrolment(data.mfa_token))
+
+
+@router.post("/auth/mfa/enrol/complete/", response_model=MfaEnrolCompleteResponse)
+async def mfa_enrol_complete(
+    data: MfaVerifyRequest,
+    request: Request,
+    service: UserService = Depends(_get_service),
+) -> MfaEnrolCompleteResponse:
+    """Confirm the first code, turn MFA on, sign in and hand out the recovery codes once."""
+    _limit_by_ip(request)
+    return await service.complete_mfa_enrolment(data.mfa_token, data.code)
+
+
+@router.get("/auth/mfa-policy/", response_model=MfaPolicy, dependencies=[Depends(RequireRole("admin"))])
+async def get_mfa_policy(settings: SettingsDep) -> MfaPolicy:
+    """Admin: which roles must use a second factor for password sign-in."""
+    from app.modules.users import mfa as _mfa
+
+    return MfaPolicy(required_roles=sorted(_mfa.required_roles(settings)))
+
+
+@router.put("/auth/mfa-policy/", response_model=MfaPolicy, dependencies=[Depends(RequireRole("admin"))])
+async def put_mfa_policy(body: MfaPolicy) -> MfaPolicy:
+    from app.modules.users import mfa as _mfa
+
+    return MfaPolicy(required_roles=sorted(_mfa.save_required_roles(list(body.required_roles))))
+
+
+@router.get("/me/mfa/", response_model=MfaStatusResponse)
+async def my_mfa_status(user_id: CurrentUserId, session: SessionDep, settings: SettingsDep) -> MfaStatusResponse:
+    from app.modules.users import mfa as _mfa
+
+    user = await session.get(User, uuid.UUID(user_id))
+    row = await _mfa.get_mfa(session, uuid.UUID(user_id))
+    locked = False
+    if row is not None:
+        try:
+            _mfa.assert_not_locked(row)
+        except HTTPException:
+            locked = True
+    return MfaStatusResponse(
+        totp_enabled=_mfa.is_enabled(row),
+        recovery_codes_left=len(row.recovery_code_hashes or []) if _mfa.is_enabled(row) else 0,
+        required=bool(user and user.role in _mfa.required_roles(settings)),
+        locked=locked,
+    )
+
+
+@router.post("/me/mfa/totp/setup/", response_model=MfaSetupResponse)
+async def my_mfa_setup(user_id: CurrentUserId, session: SessionDep) -> MfaSetupResponse:
+    """Create a new authenticator secret; it takes effect only after a code confirms it."""
+    from app.modules.users import mfa as _mfa
+
+    user = await session.get(User, uuid.UUID(user_id))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    if _mfa.is_enabled(await _mfa.get_mfa(session, user.id)):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "auth.mfa_already_enabled", "message": "Turn the authenticator off first."},
+        )
+    out = await _mfa.begin_totp_setup(session, user)
+    await session.commit()
+    return MfaSetupResponse(**out)
+
+
+@router.post("/me/mfa/totp/enable/", response_model=MfaRecoveryCodesResponse)
+async def my_mfa_enable(data: MfaCodeRequest, user_id: CurrentUserId, session: SessionDep) -> MfaRecoveryCodesResponse:
+    from app.modules.users import mfa as _mfa
+
+    user = await session.get(User, uuid.UUID(user_id))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    codes = await _mfa.confirm_totp_setup(session, user, data.code)
+    await session.commit()
+    return MfaRecoveryCodesResponse(recovery_codes=codes)
+
+
+@router.post("/me/mfa/totp/disable/", status_code=status.HTTP_204_NO_CONTENT)
+async def my_mfa_disable(data: MfaDisableRequest, user_id: CurrentUserId, session: SessionDep) -> Response:
+    """Turn the second factor off; needs the password and a current code (or recovery code)."""
+    from app.modules.users import mfa as _mfa
+    from app.modules.users.service import verify_password
+
+    user = await session.get(User, uuid.UUID(user_id))
+    row = await _mfa.get_mfa(session, uuid.UUID(user_id))
+    if user is None or not _mfa.is_enabled(row):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "auth.mfa_not_enabled"})
+    if not verify_password(data.password, user.hashed_password):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid password")
+    await _mfa.check_code(session, row, data.code)
+    await _mfa.disable(session, row)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/me/mfa/recovery-codes/", response_model=MfaRecoveryCodesResponse)
+async def my_mfa_recovery_codes(
+    data: MfaCodeRequest, user_id: CurrentUserId, session: SessionDep
+) -> MfaRecoveryCodesResponse:
+    """Replace every recovery code; the old ones stop working. Needs a current authenticator code."""
+    from app.modules.users import mfa as _mfa
+
+    row = await _mfa.get_mfa(session, uuid.UUID(user_id))
+    if not _mfa.is_enabled(row):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "auth.mfa_not_enabled"})
+    await _mfa.check_code(session, row, data.code, allow_recovery=False)
+    codes = await _mfa.regenerate_recovery_codes(session, row)
+    await session.commit()
+    return MfaRecoveryCodesResponse(recovery_codes=codes)
+
+
+@router.post(
+    "/{target_user_id}/mfa/reset/",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(RequireRole("admin"))],
+)
+async def admin_mfa_reset(target_user_id: uuid.UUID, session: SessionDep) -> Response:
+    """Admin: clear a user's second factor (lost phone and codes). Their next sign-in enrols again if required."""
+    from app.modules.users import mfa as _mfa
+
+    row = await _mfa.get_mfa(session, target_user_id)
+    if row is not None:
+        await _mfa.disable(session, row)
+        await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ── OIDC / Keycloak authentication ─────────────────────────────────────────
