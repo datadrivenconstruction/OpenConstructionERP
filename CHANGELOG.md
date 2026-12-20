@@ -152,6 +152,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Search: rebuilding a module's search index for a project now checks that the caller can open that project, and rebuilding it across every project is limited to administrators.
 - BCF import: a topic with values longer than the platform stores no longer fails the whole archive; long text is shortened, a topic, comment or viewpoint whose GUID cannot be stored is skipped, and the import report names each one.
 - GAEB bids (X84, X86) state the unit price as priced when a quantity has more than three decimals: the line total moves instead of the rate, and the category and bill totals add up to the written lines, Bedarfspositionen ohne Gesamtbetrag excluded also among ungrouped lines. A returned bid without quantities imports with a three-decimal quantity instead of values like 3.00003.
+- A GAEB file written from a bill whose unit reads pauschal, Stück, Monat, Woche or Stunde carries psch, Stk, Mo, Wo or h instead of the word cut to four letters.
 
 ### Removed
 
