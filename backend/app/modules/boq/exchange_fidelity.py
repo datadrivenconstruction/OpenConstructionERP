@@ -509,12 +509,18 @@ def analyze_gaeb_export(
             unit = str(getattr(pos, "unit", "") or "")
             qu = rec.get("qu")
             if qu is not None:
-                from app.modules.boq.units import to_gaeb_unit_code
+                from app.modules.boq.units import GAEB_QU_MAX_CHARS, to_gaeb_unit_code
 
                 code = to_gaeb_unit_code(unit)
                 if len(code) > len(qu):
                     report.add(
-                        "warning", "truncated_text", "unit", original=code, written=qu, params={"limit": 4}, **ref
+                        "warning",
+                        "truncated_text",
+                        "unit",
+                        original=code,
+                        written=qu,
+                        params={"limit": GAEB_QU_MAX_CHARS},
+                        **ref,
                     )
                 elif unit and not is_registry_unit(unit):
                     report.add("info", "unmapped_unit", "unit", original=unit, written=qu, **ref)

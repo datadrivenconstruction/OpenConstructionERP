@@ -520,9 +520,16 @@ GAEB_UNIT_CODES: Final[dict[str, str]] = {
     "m3/h": "m3/h",
 }
 
-# GAEB DA XML 3.3 carries the unit as a short code; our own profile schemas
-# (``boq/gaeb_profile/oce-gaeb-3.3-x8*.xsd``) cap it at 10 characters.
+# Cap of :func:`to_gaeb_unit_code` for the formats that take a longer unit text.
 GAEB_UNIT_MAX_CHARS: Final[int] = 10
+# The ``<QU>`` of a GAEB DA XML item is ``tgNormalizedString4`` in the official
+# schema: four characters, the width the unit has had since GAEB 90.
+GAEB_QU_MAX_CHARS: Final[int] = 4
+
+
+def to_gaeb_qu(unit: str | None) -> str:
+    """The ``<QU>`` text for an internal unit: its GAEB code, cut to the schema's four characters."""
+    return to_gaeb_unit_code(unit)[:GAEB_QU_MAX_CHARS]
 
 
 def to_gaeb_unit_code(unit: str | None) -> str:

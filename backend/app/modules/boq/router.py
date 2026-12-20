@@ -281,7 +281,7 @@ from app.modules.boq.template_schemas import (
 from app.modules.boq.template_service import TemplateService, row_to_detail
 from app.modules.boq.template_service import summary as tpl_summary
 from app.modules.boq.template_service import with_warnings as tpl_with_warnings
-from app.modules.boq.units import is_lump_sum_unit, to_gaeb_unit_code
+from app.modules.boq.units import GAEB_QU_MAX_CHARS, is_lump_sum_unit, to_gaeb_qu
 from app.modules.boq.user_templates import validate_template
 from app.modules.costs.repository import CostItemRepository
 from app.modules.costs.resource_type import resource_type_of
@@ -7177,14 +7177,6 @@ def build_gaeb_xml(
             p = ET.SubElement(text_outl, "p")
             ET.SubElement(p, "span").text = short
 
-    def _gaeb_unit(unit: str) -> str:
-        """Convert internal unit to GAEB-compatible unit code.
-
-        Falls back to the raw input when no mapping exists - preserves
-        user-custom units instead of silently dropping them.
-        """
-        return to_gaeb_unit_code(unit)
-
     def _unit_was_invented(pos: Any) -> bool:
         """True when this row's unit was guessed at import, not read from a file.
 
@@ -7272,8 +7264,8 @@ def build_gaeb_xml(
         """The ``QU`` to write: the file's own unit string while it still holds."""
         original = str(_pos_meta(pos).get("gaeb_unit_original") or "").strip()
         if original:
-            return original[:4]
-        return _gaeb_unit(pos.unit)[:4]
+            return original[:GAEB_QU_MAX_CHARS]
+        return to_gaeb_qu(pos.unit)
 
     def _emit_item(
         parent_list: ET.Element,
