@@ -27066,7 +27066,7 @@ const resource = {
     "agents.apply.title": "提案された内訳書ポジション",
     "agents.apply.skip.no_currency": "{{description}}: 通貨コードがありません",
     "agents.apply.skip.currency_mismatch": "{{description}}: 価格は {{currency}}、プロジェクトは {{project_currency}} です",
-    "agents.apply.skip.add_failed": "{{description}}: 数量明細書に追加できませんでした",
+    "agents.apply.skip.add_failed": "{{description}}: 内訳書に追加できませんでした",
     "agents.builder.loading_automation": "読み込み中…",
     "agents.builder.schedule_section": "スケジュール(自動実行)",
     "agents.builder.scheduled_badge": "オン",
