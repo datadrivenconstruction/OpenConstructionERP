@@ -99,7 +99,7 @@ class TestTcpi:
         # (1000-600)/(1000-700) = 400/300
         tcpi = compute_tcpi_bac(_d(1000), _d(600), _d(700))
         assert tcpi is not None
-        assert abs(tcpi - (400 / 300)) < 1e-9
+        assert abs(tcpi - Decimal(400) / Decimal(300)) < Decimal("1e-20")
 
     def test_tcpi_bac_none_when_budget_spent(self) -> None:
         assert compute_tcpi_bac(_d(1000), _d(600), _d(1000)) is None
@@ -107,7 +107,7 @@ class TestTcpi:
     def test_tcpi_eac_standard(self) -> None:
         tcpi = compute_tcpi_eac(_d(1000), _d(600), _d(700), _d(1100))
         assert tcpi is not None
-        assert abs(tcpi - (400 / 400)) < 1e-9
+        assert tcpi == Decimal(1)
 
     def test_tcpi_eac_none_when_eac_none(self) -> None:
         assert compute_tcpi_eac(_d(1000), _d(600), _d(700), None) is None
@@ -223,16 +223,17 @@ class TestInternationalRobustness:
         result = forecast(1000, 800, 600, 700, as_of="2026-01-31")
         assert result.as_of == "2026-01-31"
 
-    def test_money_stays_decimal_ratios_stay_float(self) -> None:
+    def test_money_and_ratios_stay_decimal(self) -> None:
         result = forecast(1000, 800, 600, 700)
         assert isinstance(result.eac, Decimal)
-        assert isinstance(result.cpi, float)
+        assert isinstance(result.cpi, Decimal)
+        assert result.cpi == Decimal(600) / Decimal(700)
 
     def test_to_dict_is_json_safe_money_as_string(self) -> None:
         payload = forecast(1000, 800, 600, 700, currency="EUR").to_dict()
         assert payload["inputs"]["bac"] == "1000"
         assert isinstance(payload["forecast"]["eac"], str)
-        assert isinstance(payload["performance"]["cpi"], float)
+        assert isinstance(payload["performance"]["cpi"], str)
         assert payload["currency"] == "EUR"
 
     def test_large_amounts_stay_exact(self) -> None:
