@@ -110,6 +110,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Procurement dates follow the viewer's calendar day: a new order's issue date, a delivery's receipt date and the delivery countdown no longer read the UTC day, which was a day off for users far from UTC.
 - A purchase order drafted from an RFQ award rounds its lines to the quote currency's minor unit and is taxed at the project's default VAT rate, like an order created by hand.
 - Renaming a purchase order to a number another request took a moment earlier returns the translated conflict instead of a server error, and an approved order compares its figures at the currency's minor unit, so a one-fils change to a dinar order is refused.
+- Register exports and the purchase order PDF print an amount with its currency's own decimals (none for yen, three for the Gulf dinars) instead of always two.
 
 ### Removed
 
