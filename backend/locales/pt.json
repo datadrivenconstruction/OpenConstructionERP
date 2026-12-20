@@ -3216,7 +3216,9 @@
     "transmittal_item_outside_project": "Um item da guia de remessa refere um documento ou revisão que não pertence a este projeto.",
     "permit_window_ended": "O período de trabalho desta autorização terminou. Emita uma nova autorização para os trabalhos.",
     "permit_self_approval": "Uma autorização não pode ser aprovada pela pessoa que a solicitou.",
-    "permit_jsa_other_project": "A análise de segurança do trabalho vinculada pertence a outro projeto."
+    "permit_jsa_other_project": "A análise de segurança do trabalho vinculada pertence a outro projeto.",
+    "gaeb_file_type_unsupported": "Tipo de arquivo não suportado. Envie um arquivo GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "O arquivo enviado está vazio."
   },
   "product_specs": {
     "errors": {

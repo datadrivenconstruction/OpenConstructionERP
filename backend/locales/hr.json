@@ -3237,7 +3237,9 @@
     "transmittal_item_outside_project": "Stavka popratnice upućuje na dokument ili reviziju koji nisu u ovom projektu.",
     "permit_window_ended": "Radno razdoblje ove dozvole je isteklo. Izdajte novu dozvolu za radove.",
     "permit_self_approval": "Dozvolu ne može odobriti osoba koja ju je zatražila.",
-    "permit_jsa_other_project": "Povezana analiza sigurnosti rada pripada drugom projektu."
+    "permit_jsa_other_project": "Povezana analiza sigurnosti rada pripada drugom projektu.",
+    "gaeb_file_type_unsupported": "Nepodržana vrsta datoteke. Učitajte GAEB XML datoteku (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Učitana datoteka je prazna."
   },
   "product_specs": {
     "errors": {

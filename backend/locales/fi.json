@@ -3240,7 +3240,9 @@
     "transmittal_item_outside_project": "Lähetteen rivi viittaa asiakirjaan tai revisioon, joka ei kuulu tähän projektiin.",
     "permit_window_ended": "Tämän luvan työaika on päättynyt. Laadi työlle uusi lupa.",
     "permit_self_approval": "Lupaa ei voi hyväksyä sen hakija.",
-    "permit_jsa_other_project": "Linkitetty työn turvallisuusanalyysi kuuluu toiseen projektiin."
+    "permit_jsa_other_project": "Linkitetty työn turvallisuusanalyysi kuuluu toiseen projektiin.",
+    "gaeb_file_type_unsupported": "Tiedostotyyppiä ei tueta. Lataa GAEB XML -tiedosto (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Ladattu tiedosto on tyhjä."
   },
   "product_specs": {
     "errors": {

@@ -3214,7 +3214,9 @@
     "transmittal_item_outside_project": "Pozycja pisma przewodniego wskazuje dokument lub rewizję spoza tego projektu.",
     "permit_window_ended": "Okres pracy tego pozwolenia upłynął. Wystaw nowe pozwolenie na te prace.",
     "permit_self_approval": "Pozwolenia nie może zatwierdzić osoba, która o nie wnioskowała.",
-    "permit_jsa_other_project": "Powiązana analiza bezpieczeństwa pracy należy do innego projektu."
+    "permit_jsa_other_project": "Powiązana analiza bezpieczeństwa pracy należy do innego projektu.",
+    "gaeb_file_type_unsupported": "Nieobsługiwany typ pliku. Prześlij plik GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Przesłany plik jest pusty."
   },
   "product_specs": {
     "errors": {

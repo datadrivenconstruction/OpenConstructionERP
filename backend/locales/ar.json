@@ -3240,7 +3240,9 @@
     "transmittal_item_outside_project": "أحد بنود الإحالة يشير إلى مستند أو مراجعة ليست في هذا المشروع.",
     "permit_window_ended": "انتهت فترة العمل المحددة في هذا التصريح. أصدر تصريحًا جديدًا للعمل.",
     "permit_self_approval": "لا يمكن اعتماد التصريح من قبل الشخص الذي طلبه.",
-    "permit_jsa_other_project": "تحليل سلامة العمل المرتبط يتبع مشروعًا آخر."
+    "permit_jsa_other_project": "تحليل سلامة العمل المرتبط يتبع مشروعًا آخر.",
+    "gaeb_file_type_unsupported": "نوع الملف غير مدعوم. ارفع ملف GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "الملف المرفوع فارغ."
   },
   "product_specs": {
     "errors": {

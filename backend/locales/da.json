@@ -3237,7 +3237,9 @@
     "transmittal_item_outside_project": "En linje i følgeskrivelsen henviser til et dokument eller en revision, der ikke er i dette projekt.",
     "permit_window_ended": "Arbejdsperioden for denne tilladelse er udløbet. Udsted en ny tilladelse til arbejdet.",
     "permit_self_approval": "En tilladelse kan ikke godkendes af den person, der har ansøgt om den.",
-    "permit_jsa_other_project": "Den tilknyttede sikkerhedsanalyse hører til et andet projekt."
+    "permit_jsa_other_project": "Den tilknyttede sikkerhedsanalyse hører til et andet projekt.",
+    "gaeb_file_type_unsupported": "Filtypen understøttes ikke. Upload en GAEB XML-fil (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Den uploadede fil er tom."
   },
   "product_specs": {
     "errors": {

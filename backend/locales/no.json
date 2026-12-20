@@ -3237,7 +3237,9 @@
     "transmittal_item_outside_project": "En linje i oversendelsen viser til et dokument eller en revisjon som ikke er i dette prosjektet.",
     "permit_window_ended": "Arbeidsperioden for denne tillatelsen er utløpt. Utsted en ny tillatelse for arbeidet.",
     "permit_self_approval": "En tillatelse kan ikke godkjennes av den som har søkt om den.",
-    "permit_jsa_other_project": "Den koblede sikker jobb-analysen hører til et annet prosjekt."
+    "permit_jsa_other_project": "Den koblede sikker jobb-analysen hører til et annet prosjekt.",
+    "gaeb_file_type_unsupported": "Filtypen støttes ikke. Last opp en GAEB XML-fil (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Den opplastede filen er tom."
   },
   "product_specs": {
     "errors": {

@@ -3213,7 +3213,9 @@
     "transmittal_item_outside_project": "Un élément du bordereau désigne un document ou une révision qui n'appartient pas à ce projet.",
     "permit_window_ended": "La période de travail de ce permis est terminée. Établissez un nouveau permis pour ces travaux.",
     "permit_self_approval": "Un permis ne peut pas être approuvé par la personne qui l'a demandé.",
-    "permit_jsa_other_project": "L'analyse de sécurité des tâches liée appartient à un autre projet."
+    "permit_jsa_other_project": "L'analyse de sécurité des tâches liée appartient à un autre projet.",
+    "gaeb_file_type_unsupported": "Type de fichier non pris en charge. Importez un fichier GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Le fichier importé est vide."
   },
   "product_specs": {
     "errors": {

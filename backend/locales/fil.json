@@ -3248,7 +3248,9 @@
     "transmittal_item_outside_project": "Ang isang item ng transmittal ay tumutukoy sa dokumento o rebisyon na wala sa proyektong ito.",
     "permit_window_ended": "Natapos na ang panahon ng trabaho ng permit na ito. Mag-isyu ng bagong permit para sa trabaho.",
     "permit_self_approval": "Hindi maaaring aprubahan ang permit ng taong nag-apply para rito.",
-    "permit_jsa_other_project": "Ang naka-link na job safety analysis ay kabilang sa ibang proyekto."
+    "permit_jsa_other_project": "Ang naka-link na job safety analysis ay kabilang sa ibang proyekto.",
+    "gaeb_file_type_unsupported": "Hindi suportadong uri ng file. Mag-upload ng GAEB XML file (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Walang laman ang na-upload na file."
   },
   "product_specs": {
     "errors": {

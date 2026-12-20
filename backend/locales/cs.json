@@ -3241,7 +3241,9 @@
     "transmittal_item_outside_project": "Položka průvodního listu odkazuje na dokument nebo revizi, která není v tomto projektu.",
     "permit_window_ended": "Pracovní okno tohoto povolení skončilo. Vystavte na práce nové povolení.",
     "permit_self_approval": "Povolení nemůže schválit osoba, která o ně požádala.",
-    "permit_jsa_other_project": "Propojená analýza bezpečnosti práce patří k jinému projektu."
+    "permit_jsa_other_project": "Propojená analýza bezpečnosti práce patří k jinému projektu.",
+    "gaeb_file_type_unsupported": "Nepodporovaný typ souboru. Nahrajte soubor GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Nahraný soubor je prázdný."
   },
   "product_specs": {
     "errors": {

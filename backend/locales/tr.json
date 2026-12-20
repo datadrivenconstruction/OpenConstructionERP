@@ -3198,7 +3198,9 @@
     "transmittal_item_outside_project": "İletim yazısındaki bir kalem bu projede olmayan bir belgeye veya revizyona işaret ediyor.",
     "permit_window_ended": "Bu iznin çalışma süresi sona erdi. İş için yeni bir izin düzenleyin.",
     "permit_self_approval": "Bir izin, onu talep eden kişi tarafından onaylanamaz.",
-    "permit_jsa_other_project": "Bağlı iş güvenliği analizi başka bir projeye ait."
+    "permit_jsa_other_project": "Bağlı iş güvenliği analizi başka bir projeye ait.",
+    "gaeb_file_type_unsupported": "Desteklenmeyen dosya türü. Bir GAEB XML dosyası yükleyin (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Yüklenen dosya boş."
   },
   "product_specs": {
     "errors": {

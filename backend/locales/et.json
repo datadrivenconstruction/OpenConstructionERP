@@ -3238,7 +3238,9 @@
     "transmittal_item_outside_project": "Saatekirja rida viitab dokumendile või revisjonile, mis ei kuulu sellesse projekti.",
     "permit_window_ended": "Selle loa tööaeg on lõppenud. Koostage tööde jaoks uus luba.",
     "permit_self_approval": "Luba ei saa kinnitada isik, kes seda taotles.",
-    "permit_jsa_other_project": "Seotud tööohutuse analüüs kuulub teise projekti."
+    "permit_jsa_other_project": "Seotud tööohutuse analüüs kuulub teise projekti.",
+    "gaeb_file_type_unsupported": "Failitüüpi ei toetata. Laadige üles GAEB XML-fail (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Üles laaditud fail on tühi."
   },
   "product_specs": {
     "errors": {

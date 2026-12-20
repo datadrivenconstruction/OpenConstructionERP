@@ -3234,7 +3234,9 @@
     "transmittal_item_outside_project": "Một mục của phiếu chuyển giao trỏ tới tài liệu hoặc bản sửa đổi không thuộc dự án này.",
     "permit_window_ended": "Thời gian làm việc của giấy phép này đã kết thúc. Hãy cấp giấy phép mới cho công việc.",
     "permit_self_approval": "Người đã xin giấy phép không thể tự phê duyệt giấy phép đó.",
-    "permit_jsa_other_project": "Bản phân tích an toàn công việc được liên kết thuộc dự án khác."
+    "permit_jsa_other_project": "Bản phân tích an toàn công việc được liên kết thuộc dự án khác.",
+    "gaeb_file_type_unsupported": "Loại tệp không được hỗ trợ. Hãy tải lên tệp GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Tệp đã tải lên trống."
   },
   "product_specs": {
     "errors": {

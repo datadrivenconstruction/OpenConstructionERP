@@ -3255,7 +3255,9 @@
     "transmittal_item_outside_project": "A transmittal item names a document or revision that is not in this project.",
     "permit_window_ended": "The work window of this permit has ended. Raise a new permit for the work.",
     "permit_self_approval": "A permit cannot be approved by the person who applied for it.",
-    "permit_jsa_other_project": "The linked job safety analysis belongs to another project."
+    "permit_jsa_other_project": "The linked job safety analysis belongs to another project.",
+    "gaeb_file_type_unsupported": "Unsupported file type. Upload a GAEB XML file (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "The uploaded file is empty."
   },
   "product_specs": {
     "errors": {

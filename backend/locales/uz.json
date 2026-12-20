@@ -3236,7 +3236,9 @@
     "transmittal_item_outside_project": "Kuzatuv xatining bir bandi ushbu loyihada bo‘lmagan hujjat yoki reviziyaga ishora qiladi.",
     "permit_window_ended": "Ushbu ruxsatnomaning ish muddati tugagan. Ishlar uchun yangi ruxsatnoma rasmiylashtiring.",
     "permit_self_approval": "Ruxsatnomani uni so'ragan shaxs tasdiqlay olmaydi.",
-    "permit_jsa_other_project": "Bog'langan ish xavfsizligi tahlili boshqa loyihaga tegishli."
+    "permit_jsa_other_project": "Bog'langan ish xavfsizligi tahlili boshqa loyihaga tegishli.",
+    "gaeb_file_type_unsupported": "Fayl turi qo‘llab-quvvatlanmaydi. GAEB XML faylini yuklang (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Yuklangan fayl bo‘sh."
   },
   "product_specs": {
     "errors": {

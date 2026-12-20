@@ -3237,7 +3237,9 @@
     "transmittal_item_outside_project": "송부서 항목이 이 프로젝트에 없는 문서 또는 개정판을 가리킵니다.",
     "permit_window_ended": "이 작업 허가의 작업 기간이 종료되었습니다. 작업을 위해 새 허가를 발급하십시오.",
     "permit_self_approval": "작업 허가는 신청한 사람이 승인할 수 없습니다.",
-    "permit_jsa_other_project": "연결된 작업 안전 분석이 다른 프로젝트에 속해 있습니다."
+    "permit_jsa_other_project": "연결된 작업 안전 분석이 다른 프로젝트에 속해 있습니다.",
+    "gaeb_file_type_unsupported": "지원되지 않는 파일 형식입니다. GAEB XML 파일을 업로드하세요 (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "업로드한 파일이 비어 있습니다."
   },
   "product_specs": {
     "errors": {

@@ -3231,7 +3231,9 @@
     "transmittal_item_outside_project": "传送单中的某一项指向不属于本项目的文档或修订版。",
     "permit_window_ended": "该作业许可的作业时段已结束。请为该作业重新开具许可。",
     "permit_self_approval": "作业许可不能由申请人本人批准。",
-    "permit_jsa_other_project": "关联的作业安全分析属于其他项目。"
+    "permit_jsa_other_project": "关联的作业安全分析属于其他项目。",
+    "gaeb_file_type_unsupported": "不支持的文件类型。请上传 GAEB XML 文件 (.x81, .x83, .x84, .x86, .xml)。",
+    "upload_empty": "上传的文件为空。"
   },
   "product_specs": {
     "errors": {

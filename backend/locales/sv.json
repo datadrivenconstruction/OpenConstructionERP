@@ -3236,7 +3236,9 @@
     "transmittal_item_outside_project": "En rad i följesedeln hänvisar till ett dokument eller en revision som inte finns i detta projekt.",
     "permit_window_ended": "Arbetsperioden för detta tillstånd har löpt ut. Utfärda ett nytt tillstånd för arbetet.",
     "permit_self_approval": "Ett tillstånd kan inte godkännas av den som har ansökt om det.",
-    "permit_jsa_other_project": "Den länkade säkerhetsanalysen hör till ett annat projekt."
+    "permit_jsa_other_project": "Den länkade säkerhetsanalysen hör till ett annat projekt.",
+    "gaeb_file_type_unsupported": "Filtypen stöds inte. Ladda upp en GAEB XML-fil (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Den uppladdade filen är tom."
   },
   "product_specs": {
     "errors": {

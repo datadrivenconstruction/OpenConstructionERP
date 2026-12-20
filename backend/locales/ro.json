@@ -3237,7 +3237,9 @@
     "transmittal_item_outside_project": "Un element al borderoului indică un document sau o revizie care nu se află în acest proiect.",
     "permit_window_ended": "Perioada de lucru a acestui permis s-a încheiat. Emiteți un permis nou pentru lucrări.",
     "permit_self_approval": "Un permis nu poate fi aprobat de persoana care l-a solicitat.",
-    "permit_jsa_other_project": "Analiza de securitate a lucrării asociată aparține altui proiect."
+    "permit_jsa_other_project": "Analiza de securitate a lucrării asociată aparține altui proiect.",
+    "gaeb_file_type_unsupported": "Tip de fișier neacceptat. Încărcați un fișier GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Fișierul încărcat este gol."
   },
   "product_specs": {
     "errors": {

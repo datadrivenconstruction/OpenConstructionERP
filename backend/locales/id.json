@@ -3240,7 +3240,9 @@
     "transmittal_item_outside_project": "Salah satu item transmittal merujuk dokumen atau revisi yang tidak ada di proyek ini.",
     "permit_window_ended": "Periode kerja izin ini telah berakhir. Terbitkan izin baru untuk pekerjaan tersebut.",
     "permit_self_approval": "Izin tidak dapat disetujui oleh orang yang mengajukannya.",
-    "permit_jsa_other_project": "Analisis keselamatan kerja yang ditautkan milik proyek lain."
+    "permit_jsa_other_project": "Analisis keselamatan kerja yang ditautkan milik proyek lain.",
+    "gaeb_file_type_unsupported": "Jenis file tidak didukung. Unggah file GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "File yang diunggah kosong."
   },
   "product_specs": {
     "errors": {

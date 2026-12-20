@@ -3211,7 +3211,9 @@
     "transmittal_item_outside_project": "Een regel van de transmittal verwijst naar een document of revisie buiten dit project.",
     "permit_window_ended": "Het werkvenster van deze vergunning is verstreken. Maak een nieuwe vergunning aan voor het werk.",
     "permit_self_approval": "Een vergunning kan niet worden goedgekeurd door degene die haar heeft aangevraagd.",
-    "permit_jsa_other_project": "De gekoppelde taakrisicoanalyse hoort bij een ander project."
+    "permit_jsa_other_project": "De gekoppelde taakrisicoanalyse hoort bij een ander project.",
+    "gaeb_file_type_unsupported": "Bestandstype wordt niet ondersteund. Upload een GAEB XML-bestand (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Het geüploade bestand is leeg."
   },
   "product_specs": {
     "errors": {

@@ -3208,7 +3208,9 @@
     "transmittal_item_outside_project": "Una voce della trasmissione indica un documento o una revisione che non appartiene a questo progetto.",
     "permit_window_ended": "Il periodo di lavoro di questo permesso è terminato. Emettere un nuovo permesso per i lavori.",
     "permit_self_approval": "Un permesso non può essere approvato dalla persona che lo ha richiesto.",
-    "permit_jsa_other_project": "L'analisi di sicurezza del lavoro collegata appartiene a un altro progetto."
+    "permit_jsa_other_project": "L'analisi di sicurezza del lavoro collegata appartiene a un altro progetto.",
+    "gaeb_file_type_unsupported": "Tipo di file non supportato. Carica un file GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Il file caricato è vuoto."
   },
   "product_specs": {
     "errors": {
