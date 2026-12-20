@@ -219,6 +219,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Country packs: applying a pack again, or switching to another pack, no longer loses the record of the modules the first apply hid, so removing the pack restores them; switching packs releases the first pack's projects; a module already switched off before the apply stays off after removing the pack.
 - UAE: the 2026 holidays follow the official announcements in both the engine and the work calendar: Ramadan day 30 on 19 March with Eid al-Fitr, the Hijri New Year on 15 June and the Prophet's Birthday on 28 August; Commemoration Day is no longer a separate holiday, as on the official list.
 - A project whose region is "UK" now resolves to the United Kingdom pack (GB) instead of falling back to the applied pack.
+- A tender award in yen or in a three-decimal currency such as the Kuwaiti dinar is rounded to that currency's minor unit, so the contract sum, its lines and the retention cap no longer carry half a yen or lose a fils.
 
 ### Removed
 
