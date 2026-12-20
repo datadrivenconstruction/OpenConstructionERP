@@ -96,6 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The list of saved levelling scenarios no longer loads each scenario's full preview, which could reach megabytes per scenario on a portfolio.
 - An install upgraded from 21.0 now gets the same product specification indexes and column defaults as a fresh install, and downgrading to 21.0 keeps each allowance's drawn total by turning a released amount back into a negative drawdown.
 - Deleting a variation request, variation order or notice no longer makes every later one in the project fail to save, and payment applications and extension of time claims no longer reuse the number of a deleted draft.
+- A new contract and a new payment application start on your own calendar day; in the evening west of Greenwich they used to start tomorrow.
 
 ### Removed
 
