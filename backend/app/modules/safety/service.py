@@ -45,6 +45,8 @@ logger = logging.getLogger(__name__)
 # Recordable treatment heuristic, shared by the stats and trend paths so the
 # TRIR numerator is computed identically everywhere.
 _RECORDABLE_TREATMENTS = frozenset({"medical", "hospital", "fatality"})
+# Nobody was hurt in these, so they never enter a TRIR or LTIFR numerator.
+_NON_INJURY_TYPES = frozenset({"near_miss", "property_damage", "environmental"})
 
 
 def _incident_man_hours(inc: object) -> float:
@@ -71,6 +73,8 @@ def _incident_man_hours(inc: object) -> float:
 
 def _is_recordable(inc: object) -> bool:
     """OSHA-300 recordability: explicit flag, else treatment-type heuristic."""
+    if getattr(inc, "incident_type", None) in _NON_INJURY_TYPES:
+        return False
     return bool(getattr(inc, "osha_recordable", False)) or (
         getattr(inc, "treatment_type", None) in _RECORDABLE_TREATMENTS
     )
@@ -78,6 +82,8 @@ def _is_recordable(inc: object) -> bool:
 
 def _is_lost_time(inc: object) -> bool:
     """Lost-time injury: at least one day lost, or a fatality (ILO / AS 1885.1)."""
+    if getattr(inc, "incident_type", None) in _NON_INJURY_TYPES:
+        return False
     days_lost = getattr(inc, "days_lost", 0) or 0
     return days_lost > 0 or getattr(inc, "treatment_type", None) == "fatality"
 
