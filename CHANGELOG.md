@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- BIM: the model coverage summary now checks that the caller can open the project, and a vector reindex across every project (optionally purging it) is limited to administrators.
 - Clash review: clearing a clash's assignee or due date now sticks instead of coming back after a refresh, a due date that is not a calendar day is refused, and resolved, approved or ignored clashes are no longer marked overdue.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
 - The dashboard width control, the cost escalation and regional adjustment pickers, the BOQ formula presets and the schedule percent-complete types now follow the interface language instead of showing English.
