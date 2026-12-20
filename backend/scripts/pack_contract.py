@@ -114,6 +114,8 @@ def check(m) -> dict:
     if is_country:
         missing += [] if res["number_style"] else ["COUNTRY_DEFAULTS row (date/number format)"]
         missing += [] if (res["vat"] or country in VAT_PENDING) else ["VAT rows in tax seed"]
+        missing += [] if res["working_week"] else ["working week / holiday calendar"]
+        missing += [] if m.onboarding_script_path else ["onboarding_script_path"]
     gaps = [k for k in ("vat", "number_style", "currency_decimals", "working_week") if res.get(k) is False]
     gaps += [f for f in ("validation_rule_sets", "onboarding_script_path") if not getattr(m, f, None)]
     if not m.demo_template_ids and m.slug not in _flagship_demos():
