@@ -80,3 +80,25 @@ def test_a_text_that_just_starts_with_an_apostrophe_is_kept() -> None:
     raw = b"Pos.,Description,Unit,Quantity,Unit Rate\n1,'Hand' work,m,1,1\n"
     imported = asyncio.run(ExcelImporter.parse(raw))
     assert imported.positions[0].description == "'Hand' work"
+
+
+def test_the_markup_lines_fx_appendix_and_footer_do_not_come_back_as_sections() -> None:
+    structured = _structured()
+    structured.markups = [NS(name="Overhead 10%", amount=Decimal("27.98")), NS(name="VAT 19%", amount=Decimal("58.48"))]
+    raw = _render_boq_csv(structured, "EUR", {"USD": "0.92"}).encode("utf-8-sig")
+    imported = asyncio.run(ExcelImporter.parse(raw))
+
+    assert [(p.ordinal, p.is_section) for p in imported.positions] == [
+        ("01", True),
+        ("01.001", False),
+        ("01.002", False),
+        ("01.003", False),
+        ("01.01", True),
+        ("01.01.001", False),
+    ]
+
+
+def test_a_heading_without_ordinal_before_the_direct_cost_line_stays_a_section() -> None:
+    raw = b"Pos.,Description,Unit,Quantity,Unit Rate\n,Earthworks,,,\n1,Excavation,m3,10,7.25\n"
+    imported = asyncio.run(ExcelImporter.parse(raw))
+    assert [(p.description, p.is_section) for p in imported.positions] == [("Earthworks", True), ("Excavation", False)]
