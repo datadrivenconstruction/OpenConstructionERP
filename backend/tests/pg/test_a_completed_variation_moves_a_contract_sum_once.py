@@ -7,8 +7,7 @@ completes against a contract. Exactly one subscriber owns the rollup into
 ``Contract.total_value``: ``_on_variation_completed`` in the wave-5
 cross-module subscribers. It keys redelivery on the variation, checks project
 and currency, dedupes against the mirrored change order and leaves a
-terminated or completed contract at its agreed value, the same statuses
-``apply_change_order_to_contract`` refuses.
+terminated or completed contract at its agreed value.
 
 A second subscriber on the same event, ``contracts.events._on_vo_contract_sum_updated``,
 used to be registered next to it. It read its argument as a dict while the
