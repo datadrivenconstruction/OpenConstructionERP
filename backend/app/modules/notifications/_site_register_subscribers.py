@@ -155,6 +155,7 @@ async def _deliver(
     action_url: str,
     metadata: dict[str, Any] | None,
     outbox: list[tuple[str, dict[str, Any]]],
+    project_id: uuid.UUID | None = None,
 ) -> None:
     """Write the in-app row and queue the e-mail for each recipient.
 
@@ -170,6 +171,8 @@ async def _deliver(
         "action_url": action_url,
         "entity_type": entity_type,
         "entity_id": entity_id,
+        # Lets a queued digest re-check, at send time, that the reader still has the project.
+        "project_id": str(project_id) if project_id else None,
     }
     inapp_payload = {**payload, "notification_type": notification_type, "metadata": metadata or {}}
     unmailable = await _non_mailbox_users(session, user_ids)
@@ -245,6 +248,7 @@ async def _on_variation_request_notice(event: Event) -> None:
                 entity_id=str(request_id),
                 action_url="/variations",
                 metadata={"status": to_status},
+                project_id=vr.project_id,
                 outbox=outbox,
             )
             await session.commit()
@@ -358,6 +362,7 @@ async def _on_change_order_awaiting_approval(event: Event) -> None:
                 entity_id=str(order_id),
                 action_url="/changeorders",
                 metadata={"submitted_at": order.submitted_at, "step": step},
+                project_id=order.project_id,
                 outbox=outbox,
             )
             await session.commit()
@@ -402,6 +407,7 @@ async def _on_change_order_decided(event: Event) -> None:
                 entity_id=str(order_id),
                 action_url="/changeorders",
                 metadata={"status": decision},
+                project_id=order.project_id,
                 outbox=outbox,
             )
             await session.commit()

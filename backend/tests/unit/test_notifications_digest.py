@@ -618,3 +618,32 @@ async def test_following_a_project_needs_access_to_it(ctx):
 
     saved = await put_digest_settings(DigestSettingRequest(enabled=True, project_ids=[project.id]), str(user.id), s)
     assert saved.project_ids == [str(project.id)]
+
+
+@pytest.mark.asyncio
+async def test_hourly_queue_flush_leaves_out_projects_the_reader_lost(ctx, monkeypatch):
+    from app.modules.notifications import service as notif_service
+
+    published: list[dict] = []
+
+    async def capture(name, data, source_module="oe_notifications"):
+        published.append(data)
+
+    monkeypatch.setattr(notif_service, "_safe_publish", capture)
+    s, user, other, project = ctx["s"], ctx["user"], ctx["other"], ctx["project"]
+    svc = NotificationService(s)
+    in_project = {"title_key": "t", "body_context": {}, "project_id": str(project.id)}
+    no_project = {"title_key": "t", "body_context": {}}
+    for uid in (user.id, other.id):
+        await svc.set_preference(uid, "rfi.assigned", "email", enabled=True, digest="hourly")
+        await svc.enqueue_or_dispatch("rfi.assigned", uid, in_project, channel="email")
+    await svc.enqueue_or_dispatch("rfi.assigned", other.id, no_project, channel="email")
+
+    await svc.flush_digest_queue("email", before=datetime.now(UTC) + timedelta(hours=2))
+
+    by_user = {d["user_id"]: d["payload"]["events"] for d in published}
+    assert [e["payload"].get("project_id") for e in by_user[str(user.id)]] == [str(project.id)]
+    # `other` is not on the project: only the project-free entry is mailed.
+    assert [e["payload"].get("project_id") for e in by_user[str(other.id)]] == [None]
+    pending = (await s.execute(select(NotificationDigestQueue).where(NotificationDigestQueue.sent_at.is_(None)))).all()
+    assert pending == []
