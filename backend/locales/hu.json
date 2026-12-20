@@ -3209,7 +3209,9 @@
     "diary_already_exists": "A(z) {project_id} projekt naplója a(z) {diary_date} napra már létezik.",
     "punch_reopen_reason_required": "Adja meg, miért nyitja újra ezt a tételt.",
     "bid_status_fixed_after_award": "Ez a pályázati csomag {status} állapotú, ezért a nyertes ajánlat állapota már nem módosítható.",
-    "bid_has_no_price": "Ez az ajánlat nem tartalmaz árat, ezért nem ítélhető oda."
+    "bid_has_no_price": "Ez az ajánlat nem tartalmaz árat, ezért nem ítélhető oda.",
+    "gaeb_file_type_unsupported": "Nem támogatott fájltípus. Töltsön fel egy GAEB XML-fájlt (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "A feltöltött fájl üres."
   },
   "product_specs": {
     "errors": {

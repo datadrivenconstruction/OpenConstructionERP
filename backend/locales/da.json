@@ -3210,7 +3210,9 @@
     "diary_already_exists": "Dagbogen for projekt {project_id} den {diary_date} findes allerede.",
     "punch_reopen_reason_required": "Angiv hvorfor dette punkt genåbnes.",
     "bid_status_fixed_after_award": "Denne udbudspakke har status {status}, så status for det vindende tilbud kan ikke længere ændres.",
-    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles."
+    "bid_has_no_price": "Dette tilbud indeholder ingen pris og kan ikke tildeles.",
+    "gaeb_file_type_unsupported": "Filtypen understøttes ikke. Upload en GAEB XML-fil (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Den uploadede fil er tom."
   },
   "product_specs": {
     "errors": {

@@ -3181,7 +3181,9 @@
     "diary_already_exists": "Il giornale di cantiere del progetto {project_id} del {diary_date} esiste già.",
     "punch_reopen_reason_required": "Indica perché questa voce viene riaperta.",
     "bid_status_fixed_after_award": "Questo pacchetto di gara è nello stato {status}; lo stato dell'offerta vincitrice non può più essere modificato.",
-    "bid_has_no_price": "Questa offerta non contiene alcun prezzo e non può essere aggiudicata."
+    "bid_has_no_price": "Questa offerta non contiene alcun prezzo e non può essere aggiudicata.",
+    "gaeb_file_type_unsupported": "Tipo di file non supportato. Carica un file GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Il file caricato è vuoto."
   },
   "product_specs": {
     "errors": {

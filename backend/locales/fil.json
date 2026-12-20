@@ -3221,7 +3221,9 @@
     "diary_already_exists": "Mayroon nang talaarawan ng proyektong {project_id} para sa {diary_date}.",
     "punch_reopen_reason_required": "Sabihin kung bakit muling binubuksan ang aytem na ito.",
     "bid_status_fixed_after_award": "Ang status ng tender package na ito ay {status}, kaya hindi na mababago ang status ng nanalong bid.",
-    "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad."
+    "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad.",
+    "gaeb_file_type_unsupported": "Hindi suportadong uri ng file. Mag-upload ng GAEB XML file (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Walang laman ang na-upload na file."
   },
   "product_specs": {
     "errors": {

@@ -3210,7 +3210,9 @@
     "diary_already_exists": "Jurnalul de șantier al proiectului {project_id} din {diary_date} există deja.",
     "punch_reopen_reason_required": "Indicați de ce acest element este redeschis.",
     "bid_status_fixed_after_award": "Acest pachet de licitație are starea {status}, deci starea ofertei câștigătoare nu mai poate fi modificată.",
-    "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită."
+    "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită.",
+    "gaeb_file_type_unsupported": "Tip de fișier neacceptat. Încărcați un fișier GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Fișierul încărcat este gol."
   },
   "product_specs": {
     "errors": {

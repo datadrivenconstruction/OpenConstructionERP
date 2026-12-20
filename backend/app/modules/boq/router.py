@@ -102,6 +102,7 @@ from app.core.content_disposition import attachment_disposition
 from app.core.csv_safety import neutralise_formula
 from app.core.file_signature import detect as detect_signature
 from app.core.i18n import get_locale
+from app.core.i18n import t as translate
 from app.core.regional_format import format_date, project_country, sheet_date_pattern
 from app.core.upload_guards import reject_if_xlsx_bomb
 from app.core.validation.messages import translate
@@ -9060,14 +9061,14 @@ async def import_boq_gaeb(
     if not filename.endswith((".x81", ".x82", ".x83", ".x84", ".x85", ".x86", ".xml")):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=("Unsupported file type. Please upload a GAEB XML file (.x81, .x83, .x84, or .xml)."),
+            detail=translate("api_errors.gaeb_file_type_unsupported"),
         )
 
     content = await file.read()
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file is empty.",
+            detail=translate("api_errors.upload_empty"),
         )
     # No upload size cap - per product policy.
 

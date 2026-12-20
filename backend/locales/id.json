@@ -3213,7 +3213,9 @@
     "diary_already_exists": "Buku harian proyek {project_id} untuk {diary_date} sudah ada.",
     "punch_reopen_reason_required": "Jelaskan mengapa item ini dibuka kembali.",
     "bid_status_fixed_after_award": "Paket tender ini berstatus {status}, sehingga status penawaran pemenang tidak dapat diubah lagi.",
-    "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan."
+    "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan.",
+    "gaeb_file_type_unsupported": "Jenis file tidak didukung. Unggah file GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "File yang diunggah kosong."
   },
   "product_specs": {
     "errors": {

@@ -3186,7 +3186,9 @@
     "diary_already_exists": "Das Bautagebuch für Projekt {project_id} am {diary_date} existiert bereits.",
     "punch_reopen_reason_required": "Geben Sie an, warum dieser Punkt wieder geöffnet wird.",
     "bid_status_fixed_after_award": "Dieses Ausschreibungspaket hat den Status {status}; der Status des Zuschlagsangebots kann nicht mehr geändert werden.",
-    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden."
+    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden.",
+    "gaeb_file_type_unsupported": "Dateityp nicht unterstützt. Laden Sie eine GAEB-XML-Datei hoch (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Die hochgeladene Datei ist leer."
   },
   "product_specs": {
     "errors": {

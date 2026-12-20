@@ -3171,7 +3171,9 @@
     "diary_already_exists": "{project_id} projesinin {diary_date} tarihli günlüğü zaten var.",
     "punch_reopen_reason_required": "Bu öğenin neden yeniden açıldığını belirtin.",
     "bid_status_fixed_after_award": "Bu ihale paketinin durumu {status}; kazanan teklifin durumu artık değiştirilemez.",
-    "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez."
+    "bid_has_no_price": "Bu teklifte fiyat yok ve ihale edilemez.",
+    "gaeb_file_type_unsupported": "Desteklenmeyen dosya türü. Bir GAEB XML dosyası yükleyin (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Yüklenen dosya boş."
   },
   "product_specs": {
     "errors": {

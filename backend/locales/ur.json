@@ -3214,7 +3214,9 @@
     "diary_already_exists": "پراجیکٹ {project_id} کی {diary_date} کی روزانہ ڈائری پہلے سے موجود ہے۔",
     "punch_reopen_reason_required": "بتائیں کہ یہ آئٹم دوبارہ کیوں کھولا جا رہا ہے۔",
     "bid_status_fixed_after_award": "اس ٹینڈر پیکیج کی حالت {status} ہے، اس لیے کامیاب بولی کی حالت اب تبدیل نہیں کی جا سکتی۔",
-    "bid_has_no_price": "اس بولی میں کوئی قیمت نہیں ہے اور اسے منظور نہیں کیا جا سکتا۔"
+    "bid_has_no_price": "اس بولی میں کوئی قیمت نہیں ہے اور اسے منظور نہیں کیا جا سکتا۔",
+    "gaeb_file_type_unsupported": "غیر معاون فائل کی قسم۔ GAEB XML فائل اپ لوڈ کریں (.x81, .x83, .x84, .x86, .xml)۔",
+    "upload_empty": "اپ لوڈ کی گئی فائل خالی ہے۔"
   },
   "product_specs": {
     "errors": {

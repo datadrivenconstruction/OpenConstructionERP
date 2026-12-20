@@ -3184,7 +3184,9 @@
     "diary_already_exists": "Het dagboek voor project {project_id} op {diary_date} bestaat al.",
     "punch_reopen_reason_required": "Geef aan waarom dit item opnieuw wordt geopend.",
     "bid_status_fixed_after_award": "Dit aanbestedingspakket heeft de status {status}; de status van het winnende bod kan niet meer worden gewijzigd.",
-    "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund."
+    "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund.",
+    "gaeb_file_type_unsupported": "Bestandstype wordt niet ondersteund. Upload een GAEB XML-bestand (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Het geüploade bestand is leeg."
   },
   "product_specs": {
     "errors": {
