@@ -76,6 +76,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refusing a negative percentage on a markup that is not a tender adjustment now answers in the reader's language.
 - A missing or unreadable date no longer shows "Invalid Date", and with a date format chosen in Settings it no longer crashes the page it sits on.
 - Global search (`/api/v1/global-search`) returns tasks, RFIs, documents, BOQ positions, meetings, inspections and NCRs only from live projects you can open; a project filter on someone else's project answers 404.
+- Project settings accept only 3-letter codes for the base currency and exchange rates, the only shape the server stores; a longer custom code used to enable Save and then fail.
 
 ### Removed
 
