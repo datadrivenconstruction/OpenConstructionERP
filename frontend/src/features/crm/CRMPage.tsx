@@ -3050,7 +3050,7 @@ function CreateModal({
     estimated_value: '0',
     currency: prefCurrency,
     probability_percent: '20',
-    stage_id: stages[0]?.id || '',
+    stage_id: stages.find((s) => !(s.is_final && (s.is_won || s.is_lost)))?.id || '',
     expected_close_date: '',
     primary_contact_id: '',
     project_id: '',
@@ -3263,11 +3263,13 @@ function CreateModal({
                 className={`oe-select ${inputCls}`}
               >
                 <option value="">—</option>
-                {stages.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
+                {stages
+                  .filter((s) => !(s.is_final && (s.is_won || s.is_lost)))
+                  .map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
               </select>
             </WideModalField>
             <WideModalField

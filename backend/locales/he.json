@@ -3192,6 +3192,12 @@
     "urgent_no_due": "לבעיה הדחופה '{title}' אין מועד יעד"
   },
   "api_errors": {
+    "crm_stage_not_found": "שלב צינור המכירות לא נמצא",
+    "crm_deal_created_closed": "עסקה נוצרת פתוחה. השתמש בזכייה או הפסד כדי לסגור אותה.",
+    "crm_closing_stage": "עסקה פתוחה אינה יכולה להיות בשלב זכייה או הפסד. השתמש בזכייה או הפסד.",
+    "portal_user_suspended": "משתמש הפורטל הזה מושעה. הפעל אותו מחדש תחילה.",
+    "portal_document_not_found": "המסמך לא נמצא",
+    "portal_handover_item_not_found": "פריט המסירה לא נמצא",
     "po_number_locked": "הזמנת רכש {number} במצב {status}; ניתן לשנות את מספרה רק כל עוד היא טיוטה.",
     "po_number_taken": "מספר הזמנת הרכש '{number}' כבר קיים בפרויקט זה.",
     "position_not_found": "הסעיף לא נמצא",

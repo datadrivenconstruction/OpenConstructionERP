@@ -20,6 +20,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
 from app.core.events import event_bus, publish_after_commit
+from app.core.i18n import t as _t
 from app.modules.crm.models import (
     Account,
     AccountContact,
@@ -1017,6 +1018,7 @@ class CrmService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid stage_id for new opportunity",
             )
+        _refuse_closing_stage(stage)
         if await self.account_repo.get_by_id(account_id) is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -1175,12 +1177,19 @@ class CrmService:
     # ── Opportunities ────────────────────────────────────────────────────
 
     async def create_opportunity(self, data: OpportunityCreate, user_id: str | None = None) -> Opportunity:
+        # A deal is born open; won and lost go through the win/lose endpoints,
+        # which stamp the date, the reason and fire the events downstream relies on.
+        if data.status in ("won", "lost"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=_t("api_errors.crm_deal_created_closed")
+            )
         stage = await self.stage_repo.get_by_id(data.stage_id)
         if stage is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid stage_id",
             )
+        _refuse_closing_stage(stage)
         if await self.account_repo.get_by_id(data.account_id) is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -1267,6 +1276,14 @@ class CrmService:
                         f"Cannot set status '{target_status}' via update - use the dedicated win/lose endpoint instead"
                     ),
                 )
+
+        if fields.get("stage_id") is not None and fields["stage_id"] != opp.stage_id:
+            new_stage = await self.stage_repo.get_by_id(fields["stage_id"])
+            if new_stage is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST, detail=_t("api_errors.crm_stage_not_found")
+                )
+            _refuse_closing_stage(new_stage)
 
         # Recompute weighted_value if value or probability changed
         if "estimated_value" in fields or "probability_percent" in fields:
@@ -1834,6 +1851,12 @@ class CrmService:
         stages_rows = await self.stage_repo.list_all()
         stages_by_id = {s.id: s for s in stages_rows}
         return compute_stage_weighted_forecast(opps_rows, stages_by_id)
+
+
+def _refuse_closing_stage(stage: Any) -> None:
+    """An open deal never sits in a won or lost stage; closing is the win/lose endpoints' job."""
+    if stage.is_final and (stage.is_won or stage.is_lost):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_t("api_errors.crm_closing_stage"))
 
 
 def _to_uuid_or_none(value: str | uuid.UUID | None) -> uuid.UUID | None:

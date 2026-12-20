@@ -3166,6 +3166,12 @@
     "urgent_no_due": "Dringender Vorgang '{title}' hat keinen Fälligkeitstermin"
   },
   "api_errors": {
+    "crm_stage_not_found": "Pipeline-Phase nicht gefunden",
+    "crm_deal_created_closed": "Ein Geschäft wird offen angelegt. Schließen Sie es mit Gewonnen oder Verloren ab.",
+    "crm_closing_stage": "Ein offenes Geschäft kann nicht in einer Gewonnen- oder Verloren-Phase stehen. Verwenden Sie Gewonnen oder Verloren.",
+    "portal_user_suspended": "Dieser Portalbenutzer ist gesperrt. Aktivieren Sie ihn zuerst wieder.",
+    "portal_document_not_found": "Dokument nicht gefunden",
+    "portal_handover_item_not_found": "Übergabeelement nicht gefunden",
     "po_number_locked": "Bestellung {number} hat den Status {status}; ihre Nummer lässt sich nur ändern, solange sie ein Entwurf ist.",
     "po_number_taken": "Die Bestellnummer '{number}' existiert in diesem Projekt bereits.",
     "position_not_found": "Position nicht gefunden",

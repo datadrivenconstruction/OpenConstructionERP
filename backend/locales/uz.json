@@ -3189,6 +3189,12 @@
     "urgent_no_due": "'{title}' shoshilinch muammosining muddati yo'q"
   },
   "api_errors": {
+    "crm_stage_not_found": "Voronka bosqichi topilmadi",
+    "crm_deal_created_closed": "Bitim ochiq holda yaratiladi. Uni yopish uchun Yutildi yoki Yutqazildi amalidan foydalaning.",
+    "crm_closing_stage": "Ochiq bitim yutilgan yoki yutqazilgan bosqichda turolmaydi. Yutildi yoki Yutqazildi amalidan foydalaning.",
+    "portal_user_suspended": "Ushbu portal foydalanuvchisi to'xtatilgan. Avval uni qayta faollashtiring.",
+    "portal_document_not_found": "Hujjat topilmadi",
+    "portal_handover_item_not_found": "Topshirish elementi topilmadi",
     "po_number_locked": "{number} buyurtma {status} holatida; uning raqamini faqat qoralama paytida o'zgartirish mumkin.",
     "po_number_taken": "'{number}' buyurtma raqami bu loyihada allaqachon mavjud.",
     "position_not_found": "Pozitsiya topilmadi",

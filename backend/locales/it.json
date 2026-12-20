@@ -3161,6 +3161,12 @@
     "urgent_no_due": "La segnalazione urgente '{title}' non ha una scadenza"
   },
   "api_errors": {
+    "crm_stage_not_found": "Fase della pipeline non trovata",
+    "crm_deal_created_closed": "Un'opportunità viene creata aperta. Usa Vinta o Persa per chiuderla.",
+    "crm_closing_stage": "Un'opportunità aperta non può stare in una fase vinta o persa. Usa Vinta o Persa.",
+    "portal_user_suspended": "Questo utente del portale è sospeso. Riattivalo prima.",
+    "portal_document_not_found": "Documento non trovato",
+    "portal_handover_item_not_found": "Elemento di consegna non trovato",
     "po_number_locked": "L'ordine {number} è in stato {status}; il suo numero si può cambiare solo finché è in bozza.",
     "po_number_taken": "Il numero d'ordine '{number}' esiste già in questo progetto.",
     "position_not_found": "Voce non trovata",

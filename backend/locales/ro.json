@@ -3190,6 +3190,12 @@
     "urgent_no_due": "Problema urgentă '{title}' nu are termen"
   },
   "api_errors": {
+    "crm_stage_not_found": "Etapa din pipeline nu a fost găsită",
+    "crm_deal_created_closed": "O oportunitate se creează deschisă. Folosiți Câștigată sau Pierdută pentru a o închide.",
+    "crm_closing_stage": "O oportunitate deschisă nu poate fi într-o etapă câștigată sau pierdută. Folosiți Câștigată sau Pierdută.",
+    "portal_user_suspended": "Acest utilizator al portalului este suspendat. Reactivați-l mai întâi.",
+    "portal_document_not_found": "Documentul nu a fost găsit",
+    "portal_handover_item_not_found": "Elementul de predare nu a fost găsit",
     "po_number_locked": "Comanda {number} are starea {status}; numărul ei poate fi schimbat doar cât timp este ciornă.",
     "po_number_taken": "Numărul de comandă '{number}' există deja în acest proiect.",
     "position_not_found": "Poziția nu a fost găsită",

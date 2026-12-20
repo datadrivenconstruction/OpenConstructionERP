@@ -738,6 +738,51 @@ async def test_transition_opportunity_stage_to_final_won_blocked() -> None:
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("flag", ["is_won", "is_lost"])
+async def test_an_open_deal_cannot_land_in_a_closing_stage_by_create_convert_or_patch(flag) -> None:
+    """Create, convert and PATCH used to put an open deal in Won/Lost, past the win/lose steps."""
+    svc = _make_service()
+    stage_open = await svc.create_stage(PipelineStageCreate(code="lead", name="Lead"))
+    closing = await svc.create_stage(PipelineStageCreate(code="end", name="End", is_final=True, **{flag: True}))
+    account = await svc.create_account(AccountCreate(name="Acme"))
+
+    with pytest.raises(HTTPException) as created:
+        await svc.create_opportunity(OpportunityCreate(account_id=account.id, title="X", stage_id=closing.id))
+    assert created.value.status_code == 400
+    assert len(svc.opportunity_repo.rows) == 0
+
+    opp = await svc.create_opportunity(OpportunityCreate(account_id=account.id, title="X", stage_id=stage_open.id))
+    with pytest.raises(HTTPException) as patched:
+        await svc.update_opportunity(opp.id, OpportunityUpdate(stage_id=closing.id))
+    assert patched.value.status_code == 400
+    assert opp.stage_id == stage_open.id
+
+    lead = await svc.create_lead(LeadCreate(contact_name="Jane"))
+    await svc.qualify_lead(lead.id, "step 1")
+    await svc.qualify_lead(lead.id, "step 2")
+    with pytest.raises(HTTPException) as converted:
+        await svc.convert_lead(
+            lead.id, LeadConvertRequest(title="From lead", account_id=account.id, stage_id=closing.id)
+        )
+    assert converted.value.status_code == 400
+    assert svc.lead_repo.rows[lead.id].status == "qualified"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("closed", ["won", "lost"])
+async def test_a_deal_cannot_be_created_already_won_or_lost(closed) -> None:
+    svc = _make_service()
+    stage = await svc.create_stage(PipelineStageCreate(code="lead", name="Lead"))
+    account = await svc.create_account(AccountCreate(name="Acme"))
+    with pytest.raises(HTTPException) as exc_info:
+        await svc.create_opportunity(
+            OpportunityCreate(account_id=account.id, title="X", stage_id=stage.id, status=closed)
+        )
+    assert exc_info.value.status_code == 400
+    assert len(svc.opportunity_repo.rows) == 0
+
+
+@pytest.mark.asyncio
 async def test_transition_opportunity_non_open_fails() -> None:
     svc = _make_service()
     stage_a = await svc.create_stage(PipelineStageCreate(code="lead", name="Lead"))

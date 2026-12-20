@@ -3166,6 +3166,12 @@
     "urgent_no_due": "Le problème urgent '{title}' n'a pas d'échéance"
   },
   "api_errors": {
+    "crm_stage_not_found": "Étape du pipeline introuvable",
+    "crm_deal_created_closed": "Une affaire est créée ouverte. Utilisez Gagnée ou Perdue pour la clôturer.",
+    "crm_closing_stage": "Une affaire ouverte ne peut pas être dans une étape gagnée ou perdue. Utilisez Gagnée ou Perdue.",
+    "portal_user_suspended": "Cet utilisateur du portail est suspendu. Réactivez-le d'abord.",
+    "portal_document_not_found": "Document introuvable",
+    "portal_handover_item_not_found": "Élément de remise introuvable",
     "po_number_locked": "La commande {number} est au statut {status} ; son numéro ne peut être modifié que tant qu'elle est un brouillon.",
     "po_number_taken": "Le numéro de commande '{number}' existe déjà dans ce projet.",
     "position_not_found": "Poste introuvable",
