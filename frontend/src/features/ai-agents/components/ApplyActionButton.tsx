@@ -16,6 +16,7 @@
 // nothing is ever written automatically, and currencies are never blended.
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -32,8 +33,9 @@ import clsx from 'clsx';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { copyToClipboard } from '@/shared/lib/browser';
-import { aiAgentsApi, type ApplyProposalsResult } from '../api';
-import { fmtFixed } from '@/shared/lib/formatters';
+import { aiAgentsApi, type ApplyProposalsResult, type SkippedProposal } from '../api';
+import { sumMoneyStrings } from '@/shared/lib/exactDecimal';
+import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { getErrorMessage } from '@/shared/lib/api';
 
 // ── Legacy client-side proposal parser ────────────────────────────────────────
@@ -97,6 +99,28 @@ export function extractPositionProposals(text: string): ParsedProposal[] {
       currency: String(c.currency ?? '').trim().toUpperCase(),
     };
   });
+}
+
+function skipReason(t: TFunction, s: SkippedProposal): string {
+  const vars = {
+    description: s.description,
+    currency: s.currency ?? '',
+    project_currency: s.project_currency ?? '',
+  };
+  switch (s.code) {
+    case 'no_currency':
+      return t('agents.apply.skip.no_currency', { defaultValue: '{{description}}: no currency code', ...vars });
+    case 'currency_mismatch':
+      return t('agents.apply.skip.currency_mismatch', {
+        defaultValue: '{{description}}: priced in {{currency}}, the project is in {{project_currency}}',
+        ...vars,
+      });
+    default:
+      return t('agents.apply.skip.add_failed', {
+        defaultValue: '{{description}}: could not be added to the BOQ',
+        ...vars,
+      });
+  }
 }
 
 interface ApplyActionButtonProps {
@@ -176,13 +200,21 @@ export function ApplyActionButton({ runId }: ApplyActionButtonProps): JSX.Elemen
 
   const proposals = proposalsQuery.data?.proposals ?? [];
 
+  // The server sends a code per skipped line; the sentence is written here in the user's language.
+  const skippedLines: string[] = result
+    ? result.skipped_items
+      ? result.skipped_items.map((s) => skipReason(t, s))
+      : result.skipped_reasons
+    : [];
+
   // Money rule: never blend currencies. Only show a combined total when every
   // proposal shares one currency; otherwise show the count only.
   const { singleCurrency, combinedTotal } = useMemo(() => {
     const currencies = new Set(proposals.map((p) => p.currency).filter(Boolean));
     const single = currencies.size === 1 ? [...currencies][0] : null;
+    // Exact decimal sum of the wire strings; a float sum drifts by cents on long lists.
     const total = single
-      ? proposals.reduce((sum, p) => sum + (Number(p.total) || 0), 0)
+      ? sumMoneyStrings(proposals.filter((p) => p.currency === single).map((p) => String(p.total)))
       : null;
     return { singleCurrency: single, combinedTotal: total };
   }, [proposals]);
@@ -234,7 +266,12 @@ export function ApplyActionButton({ runId }: ApplyActionButtonProps): JSX.Elemen
             <span className="min-w-0 truncate text-content-primary">{p.description || '—'}</span>
             <span className="shrink-0 text-content-tertiary">
               {p.qty} {p.unit}
-              {p.currency ? ` · ${fmtFixed(Number(p.total), 2)} ${p.currency}` : ''}
+              {p.currency ? (
+                <>
+                  {' · '}
+                  <MoneyDisplay amount={String(p.total)} currency={p.currency} showCode />
+                </>
+              ) : null}
             </span>
           </li>
         ))}
@@ -251,7 +288,7 @@ export function ApplyActionButton({ runId }: ApplyActionButtonProps): JSX.Elemen
       {combinedTotal !== null && singleCurrency && (
         <p className="mt-2 text-xs font-medium text-content-secondary">
           {t('agents.apply.combined_total', { defaultValue: 'Combined total' })}:{' '}
-          {fmtFixed(combinedTotal, 2)} {singleCurrency}
+          <MoneyDisplay amount={combinedTotal} currency={singleCurrency} showCode />
         </p>
       )}
 
@@ -276,9 +313,9 @@ export function ApplyActionButton({ runId }: ApplyActionButtonProps): JSX.Elemen
               skipped: result.skipped,
             })}
           </p>
-          {result.skipped_reasons.length > 0 && (
+          {skippedLines.length > 0 && (
             <ul className="mt-1 list-disc space-y-0.5 pl-4 text-content-tertiary">
-              {result.skipped_reasons.slice(0, 4).map((r, i) => (
+              {skippedLines.slice(0, 4).map((r, i) => (
                 <li key={i}>{r}</li>
               ))}
             </ul>

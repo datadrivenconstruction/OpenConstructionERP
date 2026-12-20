@@ -7,6 +7,8 @@
 //   1. After a successful apply into a BOQ the button stays disabled for that
 //      BOQ, so a second click cannot duplicate every line.
 //   2. A refused apply shows the server's reason in the error toast.
+//   3. Skipped lines are explained from the server's codes, in the UI language.
+//   4. The combined total is an exact sum of the lines in that currency only.
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
@@ -108,5 +110,48 @@ describe('ApplyActionButton', () => {
       type: 'error',
       message: 'These proposals were already applied to this BOQ.',
     });
+  });
+
+  it('explains skipped lines from their codes', async () => {
+    api.applyRunProposals.mockResolvedValue({
+      run_id: 'r1',
+      boq_id: 'b1',
+      created: 0,
+      skipped: 2,
+      currency: 'EUR',
+      created_ordinals: [],
+      skipped_reasons: ["'Imported pump' is in USD, project is EUR", "'Kerb' has no currency code"],
+      skipped_items: [
+        { code: 'currency_mismatch', description: 'Imported pump', currency: 'USD', project_currency: 'EUR' },
+        { code: 'no_currency', description: 'Kerb' },
+      ],
+    });
+    renderButton();
+    const button = (await screen.findByRole('button', { name: /Apply to BOQ/ })) as HTMLButtonElement;
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    expect(await screen.findByText('Imported pump: priced in USD, the project is in EUR')).toBeTruthy();
+    expect(screen.getByText('Kerb: no currency code')).toBeTruthy();
+    expect(screen.queryByText("'Kerb' has no currency code")).toBeNull();
+  });
+
+  it('sums only the lines priced in the shared currency, exactly', async () => {
+    api.getRunProposals.mockResolvedValue({
+      run_id: 'r1',
+      project_id: 'p1',
+      count: 3,
+      currencies: ['EUR'],
+      mixed_currency: false,
+      proposals: [
+        { description: 'Slab', unit: 'm3', qty: 1, unit_rate: '100.10', currency: 'EUR', total: '100.10' },
+        { description: 'Mesh', unit: 'm2', qty: 1, unit_rate: '0.20', currency: 'EUR', total: '0.20' },
+        { description: 'Unpriced', unit: 'm', qty: 1, unit_rate: '50.00', currency: '', total: '50.00' },
+      ],
+    });
+    renderButton();
+    const label = await screen.findByText(/Combined total/);
+    const text = label.textContent ?? '';
+    expect(text).toMatch(/100[.,]30/);
+    expect(text).not.toMatch(/150[.,]30/);
   });
 });

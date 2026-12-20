@@ -995,4 +995,5 @@ class AgentService:
             "currency": outcome.currency,
             "created_ordinals": outcome.created_ordinals,
             "skipped_reasons": outcome.skipped_reasons,
+            "skipped_items": outcome.skipped_items,
         }
