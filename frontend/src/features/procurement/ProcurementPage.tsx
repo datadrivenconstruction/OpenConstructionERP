@@ -50,7 +50,7 @@ import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
-import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
+import { useDialogFocus } from '@/shared/hooks/useDialogFocus';
 import { invalidateFinanceFigures } from '@/features/finance/financeQueryKeys';
 import { useAuthStore } from '@/stores/useAuthStore';
 import {
@@ -881,14 +881,7 @@ function PurchaseOrdersTab({
   // The order form is an inline overlay: keep Tab inside it, start focus in it,
   // and give focus back to the button that opened it.
   const poDialogRef = useRef<HTMLDivElement>(null);
-  const isPoDialogTopmost = useFocusTrap(poDialogRef, showCreate);
-  useEffect(() => {
-    if (!showCreate) return;
-    const first = poDialogRef.current?.querySelector<HTMLElement>(
-      'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
-    );
-    (first ?? poDialogRef.current)?.focus();
-  }, [showCreate]);
+  const isPoDialogTopmost = useDialogFocus(poDialogRef, showCreate);
 
   // Escape key handler
   useEffect(() => {
