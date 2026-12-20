@@ -1208,7 +1208,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Valoarea brută trebuie să fie egală cu valoarea netă plus TVA.",
     "einvoice.rule.BR-CO-16": "Suma datorată trebuie să fie valoarea brută minus orice sumă deja plătită sau reținută.",
     "einvoice.rule.BR-CO-17": "TVA pentru grupul de {{rate}} % trebuie să fie {{expected}}, adică {{basis}} înmulțit cu {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Adăugați codul de TVA al vânzătorului (BT-31) sau, dacă nu există, un cod fiscal (BT-32) în setările de factură electronică.",
+    "einvoice.rule.BR-CO-26": "Adăugați codul de TVA al vânzătorului (BT-31) sau, dacă nu există, numărul de înregistrare (BT-30) în setările facturii electronice. Doar un cod fiscal nu identifică vânzătorul.",
     "einvoice.rule.BR-DE-2": "Adăugați contactul vânzătorului — nume, număr de telefon și adresă de e-mail — în setările de factură electronică; XRechnung îl solicită.",
     "einvoice.rule.BR-DE-3": "Adăugați orașul vânzătorului (BT-37) în setările de factură electronică; XRechnung îl solicită.",
     "einvoice.rule.BR-DE-4": "Adăugați codul poștal al vânzătorului (BT-38) în setările de factură electronică; XRechnung îl solicită.",

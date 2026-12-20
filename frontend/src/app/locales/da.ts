@@ -1190,7 +1190,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Bruttobeløbet skal svare til nettobeløbet plus moms.",
     "einvoice.rule.BR-CO-16": "Det skyldige beløb skal være bruttobeløbet minus alt allerede betalt eller tilbageholdt.",
     "einvoice.rule.BR-CO-17": "Momsen for gruppen på {{rate}} % skal være {{expected}}, det vil sige {{basis}} gange {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Tilføj sælgerens momsnummer (BT-31) eller, hvis det ikke findes, et skattenummer (BT-32) i indstillingerne for elektronisk faktura.",
+    "einvoice.rule.BR-CO-26": "Tilføj sælgers momsnummer (BT-31) eller, hvis der ikke er et, registreringsnummeret (BT-30) i e-fakturaindstillingerne. Et skattenummer alene identificerer ikke sælgeren.",
     "einvoice.rule.BR-DE-2": "Tilføj sælgerens kontaktoplysninger — navn, telefonnummer og e-mailadresse — i indstillingerne for elektronisk faktura; XRechnung kræver det.",
     "einvoice.rule.BR-DE-3": "Tilføj sælgerens by (BT-37) i indstillingerne for elektronisk faktura; XRechnung kræver det.",
     "einvoice.rule.BR-DE-4": "Tilføj sælgerens postnummer (BT-38) i indstillingerne for elektronisk faktura; XRechnung kræver det.",

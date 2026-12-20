@@ -1208,7 +1208,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Le montant brut doit être égal au montant net plus la TVA.",
     "einvoice.rule.BR-CO-16": "Le montant dû doit être le montant brut diminué de tout montant déjà payé ou retenu.",
     "einvoice.rule.BR-CO-17": "La TVA du groupe à {{rate}} % doit être {{expected}}, soit {{basis}} fois {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Ajoutez le numéro de TVA du vendeur (BT-31) ou, à défaut, un numéro fiscal (BT-32) dans les paramètres de facturation électronique.",
+    "einvoice.rule.BR-CO-26": "Ajoutez le numéro de TVA du vendeur (BT-31) ou, à défaut, son numéro d'immatriculation (BT-30) dans les paramètres de facture électronique. Un numéro fiscal seul n'identifie pas le vendeur.",
     "einvoice.rule.BR-DE-2": "Ajoutez le contact du vendeur — nom, numéro de téléphone et adresse e-mail — dans les paramètres de facturation électronique ; XRechnung l'exige.",
     "einvoice.rule.BR-DE-3": "Ajoutez la ville du vendeur (BT-37) dans les paramètres de facturation électronique ; XRechnung l'exige.",
     "einvoice.rule.BR-DE-4": "Ajoutez le code postal du vendeur (BT-38) dans les paramètres de facturation électronique ; XRechnung l'exige.",

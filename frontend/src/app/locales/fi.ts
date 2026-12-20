@@ -916,7 +916,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Bruttosumman on vastattava nettosummaa lisättynä ALV:lla.",
     "einvoice.rule.BR-CO-16": "Maksettavan summan on oltava bruttosumma vähennettynä jo maksetulla tai pidätetyllä määrällä.",
     "einvoice.rule.BR-CO-17": "Ryhmän {{rate}} % ALV:n on oltava {{expected}}, eli {{basis}} kertaa {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Lisää myyjän ALV-tunniste (BT-31) tai, jos sitä ei ole, verotunniste (BT-32) sähköisen laskun asetuksissa.",
+    "einvoice.rule.BR-CO-26": "Lisää myyjän ALV-tunnus (BT-31) tai, jos sitä ei ole, rekisterinumero (BT-30) verkkolaskuasetuksiin. Pelkkä veronumero ei yksilöi myyjää.",
     "einvoice.rule.BR-DE-2": "Lisää myyjän yhteystiedot — nimi, puhelinnumero ja sähköpostiosoite — sähköisen laskun asetuksissa; XRechnung vaatii sitä.",
     "einvoice.rule.BR-DE-3": "Lisää myyjän kaupunki (BT-37) sähköisen laskun asetuksissa; XRechnung vaatii sitä.",
     "einvoice.rule.BR-DE-4": "Lisää myyjän postinumero (BT-38) sähköisen laskun asetuksissa; XRechnung vaatii sitä.",

@@ -1174,7 +1174,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Tổng gộp phải bằng tổng ròng cộng VAT.",
     "einvoice.rule.BR-CO-16": "Số tiền phải trả phải bằng tổng gộp trừ đi bất kỳ khoản nào đã thanh toán hoặc giữ lại.",
     "einvoice.rule.BR-CO-17": "VAT của nhóm {{rate}}% phải là {{expected}}, tức là {{basis}} nhân với {{rate}}%.",
-    "einvoice.rule.BR-CO-26": "Thêm mã số VAT của người bán (BT-31) hoặc, nếu không có, mã số thuế (BT-32) trong cài đặt hóa đơn điện tử.",
+    "einvoice.rule.BR-CO-26": "Thêm mã số VAT của người bán (BT-31) hoặc, nếu không có, số đăng ký (BT-30) trong cài đặt hóa đơn điện tử. Chỉ mã số thuế không đủ để xác định người bán.",
     "einvoice.rule.BR-DE-2": "Thêm thông tin liên hệ của người bán — tên, số điện thoại và địa chỉ email — trong cài đặt hóa đơn điện tử; XRechnung yêu cầu điều này.",
     "einvoice.rule.BR-DE-3": "Thêm thành phố của người bán (BT-37) trong cài đặt hóa đơn điện tử; XRechnung yêu cầu điều này.",
     "einvoice.rule.BR-DE-4": "Thêm mã bưu chính của người bán (BT-38) trong cài đặt hóa đơn điện tử; XRechnung yêu cầu điều này.",

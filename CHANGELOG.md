@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- E-invoices: the seller identity check now follows the official EN 16931 rule, a VAT id or a registration number. A tax number alone no longer passes the check here and then fails at the receiver; the e-invoice settings report the gap too.
 - UBL credit notes now carry the payment due date in the payment means, and UBL invoices write the bank identifier only when it is a BIC, as CII does.
 - CII e-invoices no longer write a buyer tax number as a tax registration; the buyer carries only its VAT id under scheme VA.
 - E-invoices: the VAT amount of each rate group is now checked with the one-unit tolerance of the official EN 16931 rule (inclusive for CII, exclusive for UBL), so a stored VAT amount a receiver accepts no longer blocks the export.

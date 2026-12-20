@@ -1174,7 +1174,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "총 합계는 순 합계와 VAT의 합과 같아야 합니다.",
     "einvoice.rule.BR-CO-16": "지불해야 할 금액은 총 합계에서 이미 지불했거나 유보한 금액을 뺀 것이어야 합니다.",
     "einvoice.rule.BR-CO-17": "{{rate}}% 그룹의 VAT는 {{expected}}이어야 하며, 이는 {{basis}}에 {{rate}}%를 곱한 값입니다.",
-    "einvoice.rule.BR-CO-26": "전자 인보이스 설정에서 판매자의 VAT ID(BT-31), 없는 경우 세금 번호(BT-32)를 추가하세요.",
+    "einvoice.rule.BR-CO-26": "전자 인보이스 설정에 판매자의 VAT 번호(BT-31) 또는, 없는 경우 등록 번호(BT-30)를 추가하세요. 세금 번호만으로는 판매자를 식별할 수 없습니다.",
     "einvoice.rule.BR-DE-2": "전자 인보이스 설정에서 판매자 연락처(이름, 전화번호, 이메일 주소)를 추가하세요. XRechnung에서 필수입니다.",
     "einvoice.rule.BR-DE-3": "전자 인보이스 설정에서 판매자 도시(BT-37)를 추가하세요. XRechnung에서 필수입니다.",
     "einvoice.rule.BR-DE-4": "전자 인보이스 설정에서 판매자 우편번호(BT-38)를 추가하세요. XRechnung에서 필수입니다.",

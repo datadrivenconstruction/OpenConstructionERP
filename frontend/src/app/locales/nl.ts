@@ -1190,7 +1190,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Het brutobedrag moet gelijk zijn aan het nettobedrag plus btw.",
     "einvoice.rule.BR-CO-16": "Het verschuldigde bedrag moet het brutobedrag zijn minus alles wat al betaald of ingehouden is.",
     "einvoice.rule.BR-CO-17": "De btw voor de groep van {{rate}} % moet {{expected}} zijn, dat is {{basis}} keer {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Voeg het btw-nummer van de verkoper (BT-31) toe of, als dat er niet is, een fiscaal nummer (BT-32), in de instellingen voor e-facturatie.",
+    "einvoice.rule.BR-CO-26": "Voeg het btw-nummer van de verkoper (BT-31) of, als dat er niet is, het registratienummer (BT-30) toe in de e-factuurinstellingen. Een fiscaal nummer alleen identificeert de verkoper niet.",
     "einvoice.rule.BR-DE-2": "Voeg het contact van de verkoper toe — naam, telefoonnummer en e-mailadres — in de instellingen voor e-facturatie; XRechnung vereist dit.",
     "einvoice.rule.BR-DE-3": "Voeg de plaats van de verkoper (BT-37) toe in de instellingen voor e-facturatie; XRechnung vereist dit.",
     "einvoice.rule.BR-DE-4": "Voeg de postcode van de verkoper (BT-38) toe in de instellingen voor e-facturatie; XRechnung vereist dit.",

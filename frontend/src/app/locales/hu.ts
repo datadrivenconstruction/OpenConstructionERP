@@ -1190,7 +1190,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "A bruttó végösszegnek a nettó végösszeg és az ÁFA összegének kell lennie.",
     "einvoice.rule.BR-CO-16": "A fizetendő összegnek a bruttó végösszeg mínusz a már kifizetett vagy visszatartott összeg kell, hogy legyen.",
     "einvoice.rule.BR-CO-17": "A(z) {{rate}}%-os csoport ÁFÁ-jának {{expected}} kell lennie, ami {{basis}} szorozva {{rate}}%-kal.",
-    "einvoice.rule.BR-CO-26": "Adja meg az eladó ÁFA-azonosítóját (BT-31), vagy ha az nincs, az adószámát (BT-32) az e-számla beállításokban.",
+    "einvoice.rule.BR-CO-26": "Adja meg az e-számla beállításaiban az eladó közösségi adószámát (BT-31), vagy ha nincs, a cégjegyzékszámát (BT-30). Önmagában az adószám nem azonosítja az eladót.",
     "einvoice.rule.BR-DE-2": "Adja meg az eladó kapcsolattartóját, nevet, telefonszámot és e-mail címet, az e-számla beállításokban; az XRechnung ezt megköveteli.",
     "einvoice.rule.BR-DE-3": "Adja meg az eladó városát (BT-37) az e-számla beállításokban; az XRechnung ezt megköveteli.",
     "einvoice.rule.BR-DE-4": "Adja meg az eladó irányítószámát (BT-38) az e-számla beállításokban; az XRechnung ezt megköveteli.",

@@ -1226,7 +1226,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Kwota brutto musi być równa kwocie netto powiększonej o VAT.",
     "einvoice.rule.BR-CO-16": "Kwota do zapłaty musi być kwotą brutto pomniejszoną o wszystko, co już zapłacono lub zatrzymano.",
     "einvoice.rule.BR-CO-17": "VAT dla grupy o stawce {{rate}} % musi wynosić {{expected}}, czyli {{basis}} razy {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Dodaj numer VAT sprzedawcy (BT-31) lub, jeśli go nie ma, numer podatkowy (BT-32) w ustawieniach faktury elektronicznej.",
+    "einvoice.rule.BR-CO-26": "Dodaj w ustawieniach e-faktur numer VAT UE sprzedawcy (BT-31) lub, jeśli go nie ma, numer rejestrowy (BT-30). Sam numer podatkowy nie identyfikuje sprzedawcy.",
     "einvoice.rule.BR-DE-2": "Dodaj kontakt sprzedawcy — imię i nazwisko, numer telefonu i adres e-mail — w ustawieniach faktury elektronicznej; XRechnung tego wymaga.",
     "einvoice.rule.BR-DE-3": "Dodaj miasto sprzedawcy (BT-37) w ustawieniach faktury elektronicznej; XRechnung tego wymaga.",
     "einvoice.rule.BR-DE-4": "Dodaj kod pocztowy sprzedawcy (BT-38) w ustawieniach faktury elektronicznej; XRechnung tego wymaga.",

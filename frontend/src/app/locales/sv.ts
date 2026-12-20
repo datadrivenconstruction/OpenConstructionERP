@@ -1190,7 +1190,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Bruttobeloppet måste motsvara nettobeloppet plus moms.",
     "einvoice.rule.BR-CO-16": "Beloppet att betala måste vara bruttobeloppet minus allt som redan betalats eller innehållits.",
     "einvoice.rule.BR-CO-17": "Momsen för gruppen på {{rate}} % måste vara {{expected}}, det vill säga {{basis}} gånger {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Lägg till säljarens momsnummer (BT-31) eller, om det saknas, ett skattenummer (BT-32) i inställningarna för elektronisk faktura.",
+    "einvoice.rule.BR-CO-26": "Lägg till säljarens momsregistreringsnummer (BT-31) eller, om det saknas, organisationsnumret (BT-30) i e-fakturainställningarna. Ett skattenummer ensamt identifierar inte säljaren.",
     "einvoice.rule.BR-DE-2": "Lägg till säljarens kontaktuppgifter — namn, telefonnummer och e-postadress — i inställningarna för elektronisk faktura; XRechnung kräver det.",
     "einvoice.rule.BR-DE-3": "Lägg till säljarens ort (BT-37) i inställningarna för elektronisk faktura; XRechnung kräver det.",
     "einvoice.rule.BR-DE-4": "Lägg till säljarens postnummer (BT-38) i inställningarna för elektronisk faktura; XRechnung kräver det.",

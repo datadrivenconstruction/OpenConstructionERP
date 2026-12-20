@@ -167,6 +167,8 @@ def test_seller_tax_number_without_vat_id_is_written_as_bt_32():
     seller = inv["metadata"]["einvoice"]["seller"]
     del seller["vat_id"]
     seller["tax_number"] = "201/113/40209"
+    # BR-CO-26 still needs BT-29/BT-30 when there is no VAT id.
+    seller["legal_id"] = "HRB 12345"
     _, _, xml = render_einvoice(invoice=inv, line_items=_lines(), profile="ubl")
     root = ET.fromstring(xml)
     pts = _find(root, "cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme")

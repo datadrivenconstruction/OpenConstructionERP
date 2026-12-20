@@ -1065,7 +1065,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "O total bruto deve ser igual ao total líquido mais o VAT.",
     "einvoice.rule.BR-CO-16": "O valor devido deve ser o total bruto menos qualquer valor já pago ou retido.",
     "einvoice.rule.BR-CO-17": "O VAT do grupo de {{rate}} % deve ser {{expected}}, ou seja, {{basis}} vezes {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Adicione o identificador de VAT do vendedor (BT-31) ou, se não houver, um número fiscal (BT-32) nas configurações de fatura eletrônica.",
+    "einvoice.rule.BR-CO-26": "Adicione o identificador de VAT do vendedor (BT-31) ou, se não houver, o número de registro (BT-30) nas configurações de fatura eletrônica. Um número fiscal sozinho não identifica o vendedor.",
     "einvoice.rule.BR-DE-2": "Adicione o contato do vendedor — nome, telefone e endereço de e-mail — nas configurações de fatura eletrônica; a XRechnung exige isso.",
     "einvoice.rule.BR-DE-3": "Adicione a cidade do vendedor (BT-37) nas configurações de fatura eletrônica; a XRechnung exige isso.",
     "einvoice.rule.BR-DE-4": "Adicione o CEP do vendedor (BT-38) nas configurações de fatura eletrônica; a XRechnung exige isso.",
