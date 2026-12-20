@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- CII e-invoices no longer write a buyer tax number as a tax registration; the buyer carries only its VAT id under scheme VA.
 - E-invoices: the VAT amount of each rate group is now checked with the one-unit tolerance of the official EN 16931 rule (inclusive for CII, exclusive for UBL), so a stored VAT amount a receiver accepts no longer blocks the export.
 - E-invoices: a deduction line entered with a negative unit price is exported as a negative quantity at a positive price, so it no longer blocks the export under BR-27.
 - The readable page of a hybrid e-invoice prints the unit price with the same decimals as the embedded XML instead of rounding it to cents.
