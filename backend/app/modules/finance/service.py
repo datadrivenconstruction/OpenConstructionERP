@@ -682,7 +682,7 @@ async def reapply_vat_rate_to_draft_invoices(
     draft, a line moves when it carries no rate or carries the previous
     default; a line at any other rate (reduced, zero-rated, reverse charge)
     was set on purpose and keeps it. The header tax is then the sum of the
-    line VAT, half-up to the cent per line, the way the lines are read by the
+    line VAT, half-up to the currency's minor unit per line, the way the lines are read by the
     e-invoice and the VAT return, and the total is subtotal plus tax.
 
     Returns how many invoices actually changed.
@@ -711,9 +711,12 @@ async def reapply_vat_rate_to_draft_invoices(
                 moved = True
         if not moved:
             continue
+        quantum = money_quantum(invoice.currency_code)
         tax = sum(
             (
-                _q2(_safe_decimal(line.amount) * _safe_decimal(line.vat_rate) / Decimal("100"))
+                (_safe_decimal(line.amount) * _safe_decimal(line.vat_rate) / Decimal("100")).quantize(
+                    quantum, rounding=ROUND_HALF_UP
+                )
                 for line in lines
                 if line.vat_rate is not None
             ),
@@ -2772,7 +2775,7 @@ class FinanceService:
         contract_einvoice = dict((contract.metadata_ or {}).get("einvoice") or {})
         vat_rate = _safe_decimal(contract_einvoice.get("vat_rate"), Decimal("0"))
         tax_base = (
-            (gross_base * vat_rate / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            (gross_base * vat_rate / Decimal("100")).quantize(money_quantum(invoice_currency), rounding=ROUND_HALF_UP)
             if vat_rate > 0
             else Decimal("0")
         )
