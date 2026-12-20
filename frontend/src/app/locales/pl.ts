@@ -48423,6 +48423,7 @@ const resource = {
   "validation.rs_label_norm_base": "Kody norm",
   "validation.rs_label_public_funding": "Limity finansowania publicznego",
   "validation.rs_label_vat_rate": "Stawka VAT",
+  "validation.engine_errors_notice": "Reguły, których nie udało się uruchomić: {{count}}. Nie są wliczane do wyniku.",
     "modules.tab_profiles": "Profile firmy",
     "modules.tab_packs": "Pakiety",
     "modules.tab_data_packages": "Pakiety danych",

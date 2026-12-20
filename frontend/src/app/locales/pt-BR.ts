@@ -46490,6 +46490,7 @@ const resource = {
   "validation.doctpl.locale_fallback": "Sem tradução: é impresso o texto em {{fallback}}.",
   "validation.doctpl.legal_data_missing": "{{field}} é obrigatório neste documento em {{country}} ({{source}}). Inclua-o em {{where}}.",
   "validation.doctpl.draft_unpublished": "Um rascunho ainda não foi publicado.",
+  "validation.engine_errors_notice": "Regras que não puderam ser executadas: {{count}}. Não contam na pontuação.",
     "modules.tab_profiles": "Perfis da empresa",
     "modules.tab_packs": "Pacotes",
     "modules.tab_data_packages": "Pacotes de dados",

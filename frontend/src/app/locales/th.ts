@@ -47247,6 +47247,7 @@ const resource = {
   "validation.rs_label_norm_base": "รหัสมาตรฐาน",
   "validation.rs_label_public_funding": "เพดานสำหรับเงินทุนภาครัฐ",
   "validation.rs_label_vat_rate": "อัตราภาษีมูลค่าเพิ่ม",
+  "validation.engine_errors_notice": "กฎที่ไม่สามารถทำงานได้: {{count}} ข้อ ไม่นำมานับในคะแนน",
     "modules.tab_profiles": "โปรไฟล์บริษัท",
     "modules.tab_packs": "แพ็ก",
     "modules.tab_data_packages": "แพ็กข้อมูล",

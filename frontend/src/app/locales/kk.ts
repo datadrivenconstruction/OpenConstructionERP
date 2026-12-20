@@ -47790,6 +47790,7 @@ const resource = {
     "validation.rs_label_norm_base": "Норма кодтары",
     "validation.rs_label_public_funding": "Мемлекеттік қаржыландыру шектері",
     "validation.rs_label_vat_rate": "ҚҚС мөлшерлемесі",
+    "validation.engine_errors_notice": "Орындалмаған ережелер: {{count}}. Олар бағалауға есептелмейді.",
     "cost_match.tier_exact": "Дәл сай",
     "cost_match.tier_high_confidence": "Сенімді",
     "cost_match.tier_needs_review": "Қарауды қажет етеді",

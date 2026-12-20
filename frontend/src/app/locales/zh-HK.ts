@@ -47297,6 +47297,7 @@ const resource = {
     "validation.rs_label_norm_base": "定額編號",
     "validation.rs_label_public_funding": "財政資金取費上限",
     "validation.rs_label_vat_rate": "增值税税率",
+    "validation.engine_errors_notice": "無法執行的規則：{{count}} 條。不計入評分。",
     "modules.tab_profiles": "公司檔案",
     "modules.tab_packs": "包",
     "modules.tab_data_packages": "數據包",

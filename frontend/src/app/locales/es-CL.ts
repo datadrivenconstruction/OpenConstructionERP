@@ -46412,6 +46412,7 @@ const resource = {
   "validation.doctpl.legal_data_missing": "Falta {{field}} en este documento de {{country}} ({{source}}). Añádalo en {{where}}.",
   "validation.doctpl.draft_unpublished": "Un borrador aún no está publicado.",
   "validation.rs_label_public_funding": "Topes de financiamiento pública",
+  "validation.engine_errors_notice": "Reglas que no se pudieron ejecutar: {{count}}. No se cuentan en la puntuación.",
     "modules.tab_profiles": "Perfiles de empresa",
     "modules.tab_packs": "Paquetes",
     "modules.tab_data_packages": "Paquetes de datos",

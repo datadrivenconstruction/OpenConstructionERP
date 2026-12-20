@@ -47488,6 +47488,7 @@ const resource = {
   "validation.rs_label_norm_base": "मानक कोड",
   "validation.rs_label_public_funding": "सार्वजनिक फ़ंडिंग सीमाएँ",
   "validation.rs_label_vat_rate": "VAT दर",
+  "validation.engine_errors_notice": "जो नियम नहीं चल सके: {{count}}। इन्हें स्कोर में नहीं गिना जाता।",
     "modules.tab_profiles": "कंपनी प्रोफ़ाइल",
     "modules.tab_packs": "पैक",
     "modules.tab_data_packages": "डेटा पैकेज",

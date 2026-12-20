@@ -47219,6 +47219,7 @@ const resource = {
     "validation.rs_label_norm_base": "Normakódok",
     "validation.rs_label_public_funding": "Közfinanszírozási felső határok",
     "validation.rs_label_vat_rate": "ÁFA-kulcs",
+    "validation.engine_errors_notice": "Nem futtatható szabályok: {{count}}. Ezek nem számítanak bele a pontszámba.",
     "modules.tab_profiles": "Cégprofilok",
     "modules.tab_packs": "Csomagok",
     "modules.tab_data_packages": "Adatcsomagok",

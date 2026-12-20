@@ -47874,6 +47874,7 @@ const resource = {
     "validation.rs_label_norm_base": "کدهای نُرم",
     "validation.rs_label_public_funding": "سقف‌های تأمین مالی دولتی",
     "validation.rs_label_vat_rate": "نرخ مالیات بر ارزش افزوده",
+    "validation.engine_errors_notice": "قواعدی که اجرا نشدند: {{count}}. در امتیاز محاسبه نمی‌شوند.",
     "cost_match.tier_exact": "دقیق",
     "cost_match.tier_high_confidence": "قابل‌اطمینان",
     "cost_match.tier_needs_review": "نیاز به بازبینی",

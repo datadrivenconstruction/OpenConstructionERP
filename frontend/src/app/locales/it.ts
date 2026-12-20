@@ -47779,6 +47779,7 @@ const resource = {
   "validation.rs_label_norm_base": "Codici di norma",
   "validation.rs_label_public_funding": "Limiti del finanziamento pubblico",
   "validation.rs_label_vat_rate": "Aliquota IVA",
+  "validation.engine_errors_notice": "Regole che non è stato possibile eseguire: {{count}}. Non sono conteggiate nel punteggio.",
     "modules.tab_profiles": "Profili aziendali",
     "modules.tab_packs": "Pacchetti",
     "modules.tab_data_packages": "Pacchetti di dati",

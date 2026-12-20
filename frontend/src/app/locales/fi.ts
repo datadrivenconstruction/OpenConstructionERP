@@ -47456,6 +47456,7 @@ const resource = {
   "validation.rs_label_norm_base": "Normikoodit",
   "validation.rs_label_public_funding": "Julkisen rahoituksen enimmäismäärät",
   "validation.rs_label_vat_rate": "ALV-kanta",
+  "validation.engine_errors_notice": "Säännöt, joita ei voitu suorittaa: {{count}}. Niitä ei lasketa pisteisiin.",
     "modules.tab_profiles": "Yritysprofiilit",
     "modules.tab_packs": "Paketit",
     "modules.tab_data_packages": "Datapaketit",

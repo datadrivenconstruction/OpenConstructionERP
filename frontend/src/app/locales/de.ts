@@ -47472,6 +47472,7 @@ const resource = {
   "validation.rs_label_norm_base": "Normnummern",
   "validation.rs_label_public_funding": "Obergrenzen öffentlicher Mittel",
   "validation.rs_label_vat_rate": "MwSt.-Satz",
+  "validation.engine_errors_notice": "Regeln, die nicht ausgeführt werden konnten: {{count}}. Sie zählen nicht zur Bewertung.",
     "modules.tab_profiles": "Firmenprofile",
     "modules.tab_packs": "Pakete",
     "modules.tab_data_packages": "Datenpakete",

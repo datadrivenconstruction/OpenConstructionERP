@@ -47483,6 +47483,7 @@ const resource = {
   "validation.rs_label_norm_base": "Normkoder",
   "validation.rs_label_public_funding": "Tak for offentlig finansiering",
   "validation.rs_label_vat_rate": "Mva-sats",
+  "validation.engine_errors_notice": "Regler som ikke kunne kjøres: {{count}}. De telles ikke med i poengsummen.",
     "modules.tab_profiles": "Firmaprofiler",
     "modules.tab_packs": "Pakker",
     "modules.tab_data_packages": "Datapakker",

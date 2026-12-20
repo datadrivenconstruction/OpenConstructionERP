@@ -47929,6 +47929,7 @@ const resource = {
   "validation.rs_label_norm_base": "Kódy norem",
   "validation.rs_label_public_funding": "Limity veřejného financování",
   "validation.rs_label_vat_rate": "Sazba DPH",
+  "validation.engine_errors_notice": "Pravidla, která nebylo možné spustit: {{count}}. Do skóre se nezapočítávají.",
     "modules.tab_profiles": "Firemní profily",
     "modules.tab_packs": "Balíčky",
     "modules.tab_data_packages": "Datové balíčky",
