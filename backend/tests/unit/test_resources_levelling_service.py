@@ -333,6 +333,7 @@ async def test_api_stranger_sees_no_rows_of_a_project_outside_their_reach(sessio
         preview = await c.post("/v1/resources/portfolio/leveling/preview", json=BODY)
         assert preview.status_code == 200, preview.text
         assert preview.json()["moves"] == [] and preview.json()["affected_project_ids"] == []
+        assert preview.json().get("projects", []) == []
         assert (await c.post("/v1/resources/portfolio/leveling/preview", json=pinned)).status_code == 404
         listed = (await c.get("/v1/resources/portfolio/leveling/scenarios")).json()
         assert [s["name"] for s in listed["items"]] == ["Wide"] and listed["total"] == 1
