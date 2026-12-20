@@ -18,6 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
+from app.core.i18n import t
 from app.modules.hse_advanced.models import (
     CorrectiveAction,
     HSEIncidentInvestigation,
@@ -521,6 +522,11 @@ def allowed_permit_transitions(current: str) -> list[str]:
         "cancelled": [],
     }
     return mapping.get(current, [])
+
+
+def _as_utc(value: datetime) -> datetime:
+    """Treat a naive datetime as UTC so request and stored values compare."""
+    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
 def allowed_audit_transitions(current: str) -> list[str]:
@@ -1090,6 +1096,8 @@ class HSEAdvancedService:
             data.model_dump(include={"permit_type", "work_start", "work_end"}),
             data.project_id,
         )
+        if data.jsa_id is not None:
+            await self._ensure_jsa_in_project(data.jsa_id, data.project_id)
         obj = PermitToWork(
             project_id=data.project_id,
             permit_number=data.permit_number,
@@ -1119,6 +1127,11 @@ class HSEAdvancedService:
         )
         return obj
 
+    async def _ensure_jsa_in_project(self, jsa_id: uuid.UUID, project_id: uuid.UUID) -> None:
+        jsa = await self.jsa_repo.get_by_id(jsa_id)
+        if jsa is None or jsa.project_id != project_id:
+            raise HTTPException(422, t("api_errors.permit_jsa_other_project"))
+
     async def get_permit(self, item_id: uuid.UUID) -> PermitToWork:
         obj = await self.permit_repo.get_by_id(item_id)
         if obj is None:
@@ -1145,8 +1158,14 @@ class HSEAdvancedService:
         # invariant that request_permit enforces at creation time.
         new_start = fields.get("work_start", obj.work_start)
         new_end = fields.get("work_end", obj.work_end)
-        if new_start is not None and new_end is not None and new_end <= new_start:
+        if new_start is not None and new_end is not None and _as_utc(new_end) <= _as_utc(new_start):
             raise HTTPException(422, "work_end must be after work_start")
+        if fields.get("jsa_id") is not None:
+            await self._ensure_jsa_in_project(fields["jsa_id"], obj.project_id)
+        # A change to what was authorised voids the authorisation: the permit
+        # goes back to the issuer before work may start or resume.
+        if fields and obj.status in ("approved", "suspended"):
+            fields.update(status="requested", approved_by=None, approved_at=None)
         if "work_start" in fields or "work_end" in fields:
             await self._check(
                 "permit",
@@ -1209,6 +1228,8 @@ class HSEAdvancedService:
                 status.HTTP_409_CONFLICT,
                 f"Invalid permit transition {obj.status} → approved",
             )
+        if approver_id is not None and approver_id == obj.applicant_id:
+            raise HTTPException(status.HTTP_409_CONFLICT, t("api_errors.permit_self_approval"))
         fields: dict[str, Any] = {
             "status": "approved",
             "approved_by": approver_id,
@@ -1235,6 +1256,8 @@ class HSEAdvancedService:
                 status.HTTP_409_CONFLICT,
                 f"Invalid permit transition {obj.status} → active",
             )
+        if obj.work_end is not None and datetime.now(UTC) > _as_utc(obj.work_end):
+            raise HTTPException(status.HTTP_409_CONFLICT, t("api_errors.permit_window_ended"))
         # Enforce prerequisite checklist per permit type.
         _met, missing = check_ptw_prerequisites(obj)
         if missing:

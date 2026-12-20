@@ -3214,7 +3214,10 @@
     "diary_already_exists": "Stavební deník projektu {project_id} ke dni {diary_date} již existuje.",
     "punch_reopen_reason_required": "Uveďte, proč se tato položka znovu otevírá.",
     "bid_status_fixed_after_award": "Tento balíček zakázky má stav {status}, proto již nelze změnit stav vítězné nabídky.",
-    "bid_has_no_price": "Tato nabídka neobsahuje žádnou cenu a nelze ji zadat."
+    "bid_has_no_price": "Tato nabídka neobsahuje žádnou cenu a nelze ji zadat.",
+    "permit_window_ended": "Pracovní okno tohoto povolení skončilo. Vystavte na práce nové povolení.",
+    "permit_self_approval": "Povolení nemůže schválit osoba, která o ně požádala.",
+    "permit_jsa_other_project": "Propojená analýza bezpečnosti práce patří k jinému projektu."
   },
   "product_specs": {
     "errors": {

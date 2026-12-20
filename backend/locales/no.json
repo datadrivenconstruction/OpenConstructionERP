@@ -3210,7 +3210,10 @@
     "diary_already_exists": "Dagboken for prosjekt {project_id} den {diary_date} finnes allerede.",
     "punch_reopen_reason_required": "Oppgi hvorfor dette punktet åpnes på nytt.",
     "bid_status_fixed_after_award": "Denne anbudspakken har status {status}, så statusen til det vinnende tilbudet kan ikke lenger endres.",
-    "bid_has_no_price": "Dette tilbudet inneholder ingen pris og kan ikke tildeles."
+    "bid_has_no_price": "Dette tilbudet inneholder ingen pris og kan ikke tildeles.",
+    "permit_window_ended": "Arbeidsperioden for denne tillatelsen er utløpt. Utsted en ny tillatelse for arbeidet.",
+    "permit_self_approval": "En tillatelse kan ikke godkjennes av den som har søkt om den.",
+    "permit_jsa_other_project": "Den koblede sikker jobb-analysen hører til et annet prosjekt."
   },
   "product_specs": {
     "errors": {

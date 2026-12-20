@@ -3209,7 +3209,10 @@
     "diary_already_exists": "A(z) {project_id} projekt naplója a(z) {diary_date} napra már létezik.",
     "punch_reopen_reason_required": "Adja meg, miért nyitja újra ezt a tételt.",
     "bid_status_fixed_after_award": "Ez a pályázati csomag {status} állapotú, ezért a nyertes ajánlat állapota már nem módosítható.",
-    "bid_has_no_price": "Ez az ajánlat nem tartalmaz árat, ezért nem ítélhető oda."
+    "bid_has_no_price": "Ez az ajánlat nem tartalmaz árat, ezért nem ítélhető oda.",
+    "permit_window_ended": "Az engedély munkavégzési időszaka lejárt. Állítson ki új engedélyt a munkára.",
+    "permit_self_approval": "Az engedélyt nem hagyhatja jóvá az, aki kérelmezte.",
+    "permit_jsa_other_project": "A kapcsolt munkabiztonsági elemzés egy másik projekthez tartozik."
   },
   "product_specs": {
     "errors": {

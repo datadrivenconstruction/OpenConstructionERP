@@ -3184,7 +3184,10 @@
     "diary_already_exists": "Het dagboek voor project {project_id} op {diary_date} bestaat al.",
     "punch_reopen_reason_required": "Geef aan waarom dit item opnieuw wordt geopend.",
     "bid_status_fixed_after_award": "Dit aanbestedingspakket heeft de status {status}; de status van het winnende bod kan niet meer worden gewijzigd.",
-    "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund."
+    "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund.",
+    "permit_window_ended": "Het werkvenster van deze vergunning is verstreken. Maak een nieuwe vergunning aan voor het werk.",
+    "permit_self_approval": "Een vergunning kan niet worden goedgekeurd door degene die haar heeft aangevraagd.",
+    "permit_jsa_other_project": "De gekoppelde taakrisicoanalyse hoort bij een ander project."
   },
   "product_specs": {
     "errors": {

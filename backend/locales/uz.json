@@ -3209,7 +3209,10 @@
     "diary_already_exists": "{project_id} loyihasining {diary_date} sanasidagi kundaligi allaqachon mavjud.",
     "punch_reopen_reason_required": "Bu band nima uchun qayta ochilayotganini yozing.",
     "bid_status_fixed_after_award": "Bu tender paketining holati {status}, shuning uchun g'olib taklifning holatini endi o'zgartirib bo'lmaydi.",
-    "bid_has_no_price": "Bu taklifda narx yo'q va uni g'olib deb belgilab bo'lmaydi."
+    "bid_has_no_price": "Bu taklifda narx yo'q va uni g'olib deb belgilab bo'lmaydi.",
+    "permit_window_ended": "Ushbu ruxsatnomaning ish muddati tugagan. Ishlar uchun yangi ruxsatnoma rasmiylashtiring.",
+    "permit_self_approval": "Ruxsatnomani uni so'ragan shaxs tasdiqlay olmaydi.",
+    "permit_jsa_other_project": "Bog'langan ish xavfsizligi tahlili boshqa loyihaga tegishli."
   },
   "product_specs": {
     "errors": {

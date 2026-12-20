@@ -3186,7 +3186,10 @@
     "diary_already_exists": "Le journal de chantier du projet {project_id} pour le {diary_date} existe déjà.",
     "punch_reopen_reason_required": "Indiquez pourquoi cet élément est rouvert.",
     "bid_status_fixed_after_award": "Ce lot d'appel d'offres est au statut {status} ; le statut de l'offre retenue ne peut plus être modifié.",
-    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée."
+    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée.",
+    "permit_window_ended": "La période de travail de ce permis est terminée. Établissez un nouveau permis pour ces travaux.",
+    "permit_self_approval": "Un permis ne peut pas être approuvé par la personne qui l'a demandé.",
+    "permit_jsa_other_project": "L'analyse de sécurité des tâches liée appartient à un autre projet."
   },
   "product_specs": {
     "errors": {

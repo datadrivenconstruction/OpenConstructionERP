@@ -3228,7 +3228,10 @@
     "diary_already_exists": "Daily diary for project {project_id} on {diary_date} already exists.",
     "punch_reopen_reason_required": "Say why this item is being reopened.",
     "bid_status_fixed_after_award": "This tender package is {status}, so the status of its winning bid can no longer be changed.",
-    "bid_has_no_price": "This bid carries no price and cannot be awarded."
+    "bid_has_no_price": "This bid carries no price and cannot be awarded.",
+    "permit_window_ended": "The work window of this permit has ended. Raise a new permit for the work.",
+    "permit_self_approval": "A permit cannot be approved by the person who applied for it.",
+    "permit_jsa_other_project": "The linked job safety analysis belongs to another project."
   },
   "product_specs": {
     "errors": {

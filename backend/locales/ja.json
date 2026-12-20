@@ -3205,7 +3205,10 @@
     "diary_already_exists": "プロジェクト {project_id} の {diary_date} の作業日報は既に存在します。",
     "punch_reopen_reason_required": "この項目を再オープンする理由を入力してください。",
     "bid_status_fixed_after_award": "この入札パッケージの状態は {status} のため、落札した入札の状態はこれ以上変更できません。",
-    "bid_has_no_price": "この入札には価格がないため、落札できません。"
+    "bid_has_no_price": "この入札には価格がないため、落札できません。",
+    "permit_window_ended": "この作業許可の作業期間は終了しています。作業のために新しい許可を発行してください。",
+    "permit_self_approval": "作業許可は申請者本人が承認することはできません。",
+    "permit_jsa_other_project": "リンクされた作業安全分析は別のプロジェクトに属しています。"
   },
   "product_specs": {
     "errors": {

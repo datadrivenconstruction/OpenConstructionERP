@@ -3181,7 +3181,10 @@
     "diary_already_exists": "Il giornale di cantiere del progetto {project_id} del {diary_date} esiste già.",
     "punch_reopen_reason_required": "Indica perché questa voce viene riaperta.",
     "bid_status_fixed_after_award": "Questo pacchetto di gara è nello stato {status}; lo stato dell'offerta vincitrice non può più essere modificato.",
-    "bid_has_no_price": "Questa offerta non contiene alcun prezzo e non può essere aggiudicata."
+    "bid_has_no_price": "Questa offerta non contiene alcun prezzo e non può essere aggiudicata.",
+    "permit_window_ended": "Il periodo di lavoro di questo permesso è terminato. Emettere un nuovo permesso per i lavori.",
+    "permit_self_approval": "Un permesso non può essere approvato dalla persona che lo ha richiesto.",
+    "permit_jsa_other_project": "L'analisi di sicurezza del lavoro collegata appartiene a un altro progetto."
   },
   "product_specs": {
     "errors": {

@@ -3187,7 +3187,10 @@
     "diary_already_exists": "Dziennik budowy projektu {project_id} z dnia {diary_date} już istnieje.",
     "punch_reopen_reason_required": "Podaj, dlaczego ta pozycja jest ponownie otwierana.",
     "bid_status_fixed_after_award": "Ten pakiet przetargowy ma status {status}, więc statusu zwycięskiej oferty nie można już zmienić.",
-    "bid_has_no_price": "Ta oferta nie zawiera ceny i nie może zostać wybrana."
+    "bid_has_no_price": "Ta oferta nie zawiera ceny i nie może zostać wybrana.",
+    "permit_window_ended": "Okres pracy tego pozwolenia upłynął. Wystaw nowe pozwolenie na te prace.",
+    "permit_self_approval": "Pozwolenia nie może zatwierdzić osoba, która o nie wnioskowała.",
+    "permit_jsa_other_project": "Powiązana analiza bezpieczeństwa pracy należy do innego projektu."
   },
   "product_specs": {
     "errors": {

@@ -3207,7 +3207,10 @@
     "diary_already_exists": "Nhật ký công trường của dự án {project_id} ngày {diary_date} đã tồn tại.",
     "punch_reopen_reason_required": "Hãy nêu lý do mở lại mục này.",
     "bid_status_fixed_after_award": "Gói thầu này đang ở trạng thái {status} nên không thể đổi trạng thái của hồ sơ dự thầu trúng thầu nữa.",
-    "bid_has_no_price": "Hồ sơ dự thầu này không có giá và không thể được trao thầu."
+    "bid_has_no_price": "Hồ sơ dự thầu này không có giá và không thể được trao thầu.",
+    "permit_window_ended": "Thời gian làm việc của giấy phép này đã kết thúc. Hãy cấp giấy phép mới cho công việc.",
+    "permit_self_approval": "Người đã xin giấy phép không thể tự phê duyệt giấy phép đó.",
+    "permit_jsa_other_project": "Bản phân tích an toàn công việc được liên kết thuộc dự án khác."
   },
   "product_specs": {
     "errors": {

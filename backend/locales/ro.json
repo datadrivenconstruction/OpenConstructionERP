@@ -3210,7 +3210,10 @@
     "diary_already_exists": "Jurnalul de șantier al proiectului {project_id} din {diary_date} există deja.",
     "punch_reopen_reason_required": "Indicați de ce acest element este redeschis.",
     "bid_status_fixed_after_award": "Acest pachet de licitație are starea {status}, deci starea ofertei câștigătoare nu mai poate fi modificată.",
-    "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită."
+    "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită.",
+    "permit_window_ended": "Perioada de lucru a acestui permis s-a încheiat. Emiteți un permis nou pentru lucrări.",
+    "permit_self_approval": "Un permis nu poate fi aprobat de persoana care l-a solicitat.",
+    "permit_jsa_other_project": "Analiza de securitate a lucrării asociată aparține altui proiect."
   },
   "product_specs": {
     "errors": {

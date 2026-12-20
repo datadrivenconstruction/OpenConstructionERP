@@ -3213,7 +3213,10 @@
     "diary_already_exists": "سجل الموقع اليومي للمشروع {project_id} بتاريخ {diary_date} موجود بالفعل.",
     "punch_reopen_reason_required": "اذكر سبب إعادة فتح هذا البند.",
     "bid_status_fixed_after_award": "حالة حزمة المناقصة هذه هي {status}، لذا لا يمكن بعد الآن تغيير حالة العرض الفائز.",
-    "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته."
+    "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته.",
+    "permit_window_ended": "انتهت فترة العمل المحددة في هذا التصريح. أصدر تصريحًا جديدًا للعمل.",
+    "permit_self_approval": "لا يمكن اعتماد التصريح من قبل الشخص الذي طلبه.",
+    "permit_jsa_other_project": "تحليل سلامة العمل المرتبط يتبع مشروعًا آخر."
   },
   "product_specs": {
     "errors": {

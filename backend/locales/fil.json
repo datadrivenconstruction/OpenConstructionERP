@@ -3221,7 +3221,10 @@
     "diary_already_exists": "Mayroon nang talaarawan ng proyektong {project_id} para sa {diary_date}.",
     "punch_reopen_reason_required": "Sabihin kung bakit muling binubuksan ang aytem na ito.",
     "bid_status_fixed_after_award": "Ang status ng tender package na ito ay {status}, kaya hindi na mababago ang status ng nanalong bid.",
-    "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad."
+    "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad.",
+    "permit_window_ended": "Natapos na ang panahon ng trabaho ng permit na ito. Mag-isyu ng bagong permit para sa trabaho.",
+    "permit_self_approval": "Hindi maaaring aprubahan ang permit ng taong nag-apply para rito.",
+    "permit_jsa_other_project": "Ang naka-link na job safety analysis ay kabilang sa ibang proyekto."
   },
   "product_specs": {
     "errors": {
