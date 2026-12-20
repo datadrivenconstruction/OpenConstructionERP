@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Creating an invoice from a purchase order twice no longer writes a second payable for the whole order under the same number.
 - Goods receipts refuse a line that rejects more units than it received, instead of storing it.
 - Purchase orders: tax and line amounts are rounded to the order currency's minor unit (whole yen, three decimals for the Gulf dinars), and the subtotal is the sum of the rounded lines, so the header always agrees with its lines.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.

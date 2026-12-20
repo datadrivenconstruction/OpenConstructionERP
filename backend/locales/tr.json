@@ -3153,6 +3153,7 @@
   "api_errors": {
     "po_number_locked": "{number} numaralı sipariş {status} durumunda; numarası yalnızca taslakken değiştirilebilir.",
     "po_number_taken": "'{number}' sipariş numarası bu projede zaten var.",
+    "po_invoice_already_created": "{number} numaralı fatura, {po_number} satın alma siparişinden zaten oluşturuldu. Yeniden oluşturmak yerine Finans bölümünde açın.",
     "position_not_found": "Kalem bulunamadı",
     "trade_template_unknown": "Bilinmeyen iş kalemi şablonu",
     "layout_not_found": "Düzen bulunamadı",

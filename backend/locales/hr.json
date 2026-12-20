@@ -3192,6 +3192,7 @@
   "api_errors": {
     "po_number_locked": "Narudžba {number} je u stanju {status}; njezin se broj može mijenjati samo dok je nacrt.",
     "po_number_taken": "Broj narudžbe '{number}' već postoji u ovom projektu.",
+    "po_invoice_already_created": "Račun {number} već je izrađen iz narudžbenice {po_number}. Otvorite ga u Financijama umjesto ponovne izrade.",
     "position_not_found": "Stavka nije pronađena",
     "trade_template_unknown": "Nepoznat predložak za struku",
     "layout_not_found": "Raspored nije pronađen",

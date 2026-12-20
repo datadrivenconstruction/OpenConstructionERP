@@ -3168,6 +3168,7 @@
   "api_errors": {
     "po_number_locked": "La commande {number} est au statut {status} ; son numéro ne peut être modifié que tant qu'elle est un brouillon.",
     "po_number_taken": "Le numéro de commande '{number}' existe déjà dans ce projet.",
+    "po_invoice_already_created": "La facture {number} a déjà été créée à partir du bon de commande {po_number}. Ouvrez-la dans Finances au lieu de la recréer.",
     "position_not_found": "Poste introuvable",
     "trade_template_unknown": "Modèle de corps d'état inconnu",
     "layout_not_found": "Mise en page introuvable",

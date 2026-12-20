@@ -3194,6 +3194,7 @@
   "api_errors": {
     "po_number_locked": "הזמנת רכש {number} במצב {status}; ניתן לשנות את מספרה רק כל עוד היא טיוטה.",
     "po_number_taken": "מספר הזמנת הרכש '{number}' כבר קיים בפרויקט זה.",
+    "po_invoice_already_created": "החשבונית {number} כבר נוצרה מהזמנת הרכש {po_number}. פתחו אותה בכספים במקום ליצור אותה שוב.",
     "position_not_found": "הסעיף לא נמצא",
     "trade_template_unknown": "תבנית מקצוע לא מוכרת",
     "layout_not_found": "התבנית לא נמצאה",

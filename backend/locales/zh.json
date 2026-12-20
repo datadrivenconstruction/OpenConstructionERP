@@ -3186,6 +3186,7 @@
   "api_errors": {
     "po_number_locked": "采购订单 {number} 当前状态为 {status}；仅在草稿状态下才能更改其编号。",
     "po_number_taken": "采购订单编号“{number}”在此项目中已存在。",
+    "po_invoice_already_created": "发票 {number} 已根据采购订单 {po_number} 创建。请在财务中打开它，而不是重新创建。",
     "position_not_found": "未找到清单项",
     "trade_template_unknown": "未知的工种模板",
     "layout_not_found": "未找到布局",

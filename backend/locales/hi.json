@@ -3197,6 +3197,7 @@
   "api_errors": {
     "po_number_locked": "खरीद ऑर्डर {number} {status} स्थिति में है; इसका क्रमांक केवल ड्राफ़्ट रहते हुए बदला जा सकता है।",
     "po_number_taken": "खरीद ऑर्डर क्रमांक '{number}' इस प्रोजेक्ट में पहले से मौजूद है।",
+    "po_invoice_already_created": "इनवॉइस {number} पहले ही क्रय आदेश {po_number} से बनाया जा चुका है। इसे फिर से बनाने के बजाय वित्त में खोलें।",
     "position_not_found": "मद नहीं मिला",
     "trade_template_unknown": "अज्ञात ट्रेड टेम्पलेट",
     "layout_not_found": "लेआउट नहीं मिला",

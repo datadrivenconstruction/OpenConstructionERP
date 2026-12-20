@@ -3192,6 +3192,7 @@
   "api_errors": {
     "po_number_locked": "Comanda {number} are starea {status}; numărul ei poate fi schimbat doar cât timp este ciornă.",
     "po_number_taken": "Numărul de comandă '{number}' există deja în acest proiect.",
+    "po_invoice_already_created": "Factura {number} a fost deja creată din comanda de achiziție {po_number}. Deschideți-o în Finanțe în loc să o creați din nou.",
     "position_not_found": "Poziția nu a fost găsită",
     "trade_template_unknown": "Șablon de lucrare necunoscut",
     "layout_not_found": "Layoutul nu a fost găsit",

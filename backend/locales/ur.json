@@ -3196,6 +3196,7 @@
   "api_errors": {
     "po_number_locked": "خریداری آرڈر {number} {status} حالت میں ہے؛ اس کا نمبر صرف مسودہ رہنے تک تبدیل ہو سکتا ہے۔",
     "po_number_taken": "خریداری آرڈر نمبر '{number}' اس پروجیکٹ میں پہلے سے موجود ہے۔",
+    "po_invoice_already_created": "انوائس {number} پہلے ہی پرچیز آرڈر {po_number} سے بنائی جا چکی ہے۔ اسے دوبارہ بنانے کے بجائے فنانس میں کھولیں۔",
     "position_not_found": "آئٹم نہیں ملا",
     "trade_template_unknown": "نامعلوم ٹریڈ ٹیمپلیٹ",
     "layout_not_found": "لے آؤٹ نہیں ملا",

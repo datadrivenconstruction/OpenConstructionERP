@@ -3194,6 +3194,7 @@
   "api_errors": {
     "po_number_locked": "{number} тапсырысы {status} күйінде; оның нөмірін тек жоба күйінде өзгертуге болады.",
     "po_number_taken": "'{number}' тапсырыс нөмірі бұл жобада бұрыннан бар.",
+    "po_invoice_already_created": "{number} шот-фактурасы {po_number} сатып алу тапсырысынан бұрыннан жасалған. Оны қайта жасамай, «Қаржы» бөлімінде ашыңыз.",
     "position_not_found": "Позиция табылмады",
     "trade_template_unknown": "Белгісіз жұмыс түрінің үлгісі",
     "layout_not_found": "Макет табылмады",

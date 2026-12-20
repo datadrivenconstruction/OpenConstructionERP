@@ -3191,6 +3191,7 @@
   "api_errors": {
     "po_number_locked": "{number} buyurtma {status} holatida; uning raqamini faqat qoralama paytida o'zgartirish mumkin.",
     "po_number_taken": "'{number}' buyurtma raqami bu loyihada allaqachon mavjud.",
+    "po_invoice_already_created": "{number} hisob-fakturasi {po_number} xarid buyurtmasidan allaqachon yaratilgan. Uni qayta yaratmasdan, Moliya bo'limida oching.",
     "position_not_found": "Pozitsiya topilmadi",
     "trade_template_unknown": "Noma'lum ish turi shabloni",
     "layout_not_found": "Maket topilmadi",

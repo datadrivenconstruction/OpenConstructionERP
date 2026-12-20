@@ -3195,6 +3195,7 @@
   "api_errors": {
     "po_number_locked": "أمر الشراء {number} في حالة {status}؛ لا يمكن تغيير رقمه إلا أثناء كونه مسودة.",
     "po_number_taken": "رقم أمر الشراء '{number}' موجود بالفعل في هذا المشروع.",
+    "po_invoice_already_created": "تم إنشاء الفاتورة {number} بالفعل من أمر الشراء {po_number}. افتحها في قسم المالية بدلاً من إنشائها مرة أخرى.",
     "position_not_found": "لم يتم العثور على البند",
     "trade_template_unknown": "قالب الأعمال غير معروف",
     "layout_not_found": "المخطط غير موجود",

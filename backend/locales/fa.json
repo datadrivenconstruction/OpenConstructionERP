@@ -3193,6 +3193,7 @@
   "api_errors": {
     "po_number_locked": "سفارش خرید {number} در وضعیت {status} است؛ شماره آن فقط تا زمانی که پیش‌نویس است قابل تغییر است.",
     "po_number_taken": "شماره سفارش خرید '{number}' از قبل در این پروژه وجود دارد.",
+    "po_invoice_already_created": "فاکتور {number} قبلاً از سفارش خرید {po_number} ایجاد شده است. به جای ایجاد دوباره، آن را در بخش مالی باز کنید.",
     "position_not_found": "ردیف یافت نشد",
     "trade_template_unknown": "الگوی حرفه ناشناخته است",
     "layout_not_found": "طرح‌بندی یافت نشد",
