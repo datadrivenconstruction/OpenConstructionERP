@@ -162,6 +162,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Imported GAEB quantities and prices stay exact decimals up to the position, and a spreadsheet rate made of material and labour halves no longer carries float noise (12.10 + 7.20 was stored as 19.299999999999997).
 - A CSV or Excel bill exported from the platform and imported into a new bill brings its markups back as markups: the export writes each markup's definition beside its amount, a percentage keeps following the bill, an older file restores the amount as a fixed markup, and a bill that already has markups keeps them.
 - The GAEB upload refusals (wrong file type, empty file) are shown in the user's language.
+- A failed GAEB export shows the reason the server gave instead of a fixed English message.
 
 ### Removed
 
