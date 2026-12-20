@@ -20,7 +20,7 @@ sys.path.insert(0, str(REPO / "backend"))
 # Fields every pack must declare. Country packs also need a country and a unit system.
 REQUIRED = ("slug", "pack_type", "default_locale", "default_currency", "description")
 # Countries whose VAT rate needs a person's decision (see test_every_pack_installs).
-VAT_PENDING = {"ID"}
+VAT_PENDING: set[str] = set()
 # Declared or resolved by core for the pack's country; reported, not yet required.
 RECOMMENDED = (
     "vat",

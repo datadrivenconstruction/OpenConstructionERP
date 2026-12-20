@@ -98,7 +98,7 @@ async def test_a_pack_carries_a_project_from_install_to_printed_bill(pack_dir: s
         await svc.apply_default_markups(boq.id)
         breakdown = await svc.get_cost_breakdown(boq.id)
         assert breakdown.direct_cost == Decimal("12") * Decimal("155.5")
-        if is_country and country not in (None, "XX", "ID"):
+        if is_country and country not in (None, "XX"):
             assert breakdown.grand_total > breakdown.direct_cost, f"{m.slug}: no tax/markup on the bill"
 
         data = await svc.get_boq_structured_for_export(boq.id, None)
