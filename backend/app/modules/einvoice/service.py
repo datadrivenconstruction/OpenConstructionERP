@@ -27,6 +27,7 @@ from app.modules.einvoice.cii import (
     EInvoiceLine,
     Party,
     PrecedingInvoice,
+    SupportingDocument,
     TaxSubtotal,
     build_cii_xml,
     validate_rules,
@@ -490,6 +491,51 @@ def build_einvoice(
         ),
         vat_declared=vat_declared,
         preceding_invoices=preceding,
+        supporting_documents=_supporting_documents(ei.get("supporting_documents")),
+    )
+
+
+def _supporting_documents(raw: Any) -> list[SupportingDocument]:
+    """BG-24 from ``metadata.einvoice.supporting_documents``.
+
+    Each entry: ``id`` (BT-122), ``description``, ``uri``, ``mime_code``,
+    ``filename`` and ``content_base64``. Content whose mime code EN 16931 does
+    not allow (a GAEB X31 is XML) is kept as a reference only.
+    """
+    import base64
+    import binascii
+
+    docs: list[SupportingDocument] = []
+    if not isinstance(raw, (list, tuple)):
+        return docs
+    for entry in raw:
+        if not isinstance(entry, Mapping) or not _clean(entry.get("id")):
+            continue
+        content: bytes | None = None
+        if entry.get("content_base64"):
+            try:
+                content = base64.b64decode(str(entry["content_base64"]), validate=True)
+            except (binascii.Error, ValueError):
+                content = None
+        docs.append(
+            SupportingDocument(
+                id=str(_clean(entry.get("id"))),
+                description=_clean(entry.get("description")),
+                uri=_clean(entry.get("uri")),
+                content=content,
+                mime_code=_clean(entry.get("mime_code")),
+                filename=_clean(entry.get("filename")),
+            )
+        )
+    return docs
+
+
+def gaeb_x31_document(
+    content: bytes, *, filename: str, description: str = "GAEB DA XML X31 Mengenermittlung"
+) -> SupportingDocument:
+    """A GAEB X31 quantity take-off as BG-24: referenced in the XML, embedded in the hybrid PDF."""
+    return SupportingDocument(
+        id=filename, description=description, content=content, mime_code="application/xml", filename=filename
     )
 
 

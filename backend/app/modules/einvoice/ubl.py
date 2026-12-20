@@ -14,6 +14,7 @@ stdlib ``xml.etree``, money kept as ``Decimal``, no new dependency.
 
 from __future__ import annotations
 
+import base64
 import threading
 from xml.etree import ElementTree as ET  # noqa: N817 - trusted, we build not parse
 
@@ -213,6 +214,21 @@ def build_ubl_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
         _sub(doc_ref, "cbc", "ID", prev.number)
         if prev.date:
             _sub(doc_ref, "cbc", "IssueDate", _iso_date(prev.date))
+    # BG-24 sits after the billing/contract references and before ProjectReference.
+    for doc in inv.supporting_documents:
+        add = _sub(root, "cac", "AdditionalDocumentReference")
+        _sub(add, "cbc", "ID", doc.id)
+        if doc.description:
+            _sub(add, "cbc", "DocumentDescription", doc.description)
+        if doc.embeds_content or doc.uri:
+            att = _sub(add, "cac", "Attachment")
+            if doc.embeds_content:
+                obj = _sub(att, "cbc", "EmbeddedDocumentBinaryObject", base64.b64encode(doc.content).decode("ascii"))
+                obj.set("mimeCode", doc.mime_code)
+                obj.set("filename", doc.filename or doc.id)
+            else:
+                ext = _sub(att, "cac", "ExternalReference")
+                _sub(ext, "cbc", "URI", doc.uri)
     # BT-11. A UBL CreditNote has no ProjectReference element; it is left off there.
     if inv.project_reference and not credit:
         pref = _sub(root, "cac", "ProjectReference")

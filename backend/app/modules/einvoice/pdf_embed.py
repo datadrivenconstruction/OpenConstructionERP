@@ -49,7 +49,7 @@ from app.core import pdf_fonts as _pdf_fonts
 from app.core.pdf_fonts import pdf_font_for_text, pdf_markup, pdf_shaping_for_text, pdf_style_for_text
 from app.core.validation.address import format_address_lines
 from app.modules.einvoice.bank import is_bic, is_iban
-from app.modules.einvoice.cii import EInvoice, Party, build_cii_xml
+from app.modules.einvoice.cii import EInvoice, Party, SupportingDocument, build_cii_xml
 from app.modules.einvoice.pdf_translations import (
     DEFAULT_PDF_LOCALE,
     fmt_date,
@@ -513,46 +513,74 @@ def _srgb_profile() -> bytes:
     return ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
 
 
-def _embed_cii(pdf_bytes: bytes, xml_bytes: bytes, profile_name: str) -> bytes:
-    """Embed the CII XML as a Factur-X associated file and add the XMP."""
-    name = _attachment_name(profile_name)
-    reader = PdfReader(io.BytesIO(pdf_bytes))
-    writer = PdfWriter()
-    writer.append(reader)
-
-    # Embedded file stream.
+def _add_file(writer: PdfWriter, name: str, data: bytes, subtype: str, relationship: str, desc: str):
+    """Add one embedded file + filespec; returns the filespec reference."""
     ef = DecodedStreamObject()
-    ef.set_data(xml_bytes)
+    ef.set_data(data)
     ef[NameObject("/Type")] = NameObject("/EmbeddedFile")
-    ef[NameObject("/Subtype")] = NameObject("/text/xml")
+    ef[NameObject("/Subtype")] = NameObject(subtype)
     ef_ref = writer._add_object(ef)
 
     filespec = DictionaryObject()
     filespec[NameObject("/Type")] = NameObject("/Filespec")
     filespec[NameObject("/F")] = create_string_object(name)
     filespec[NameObject("/UF")] = create_string_object(name)
+    filespec[NameObject("/AFRelationship")] = NameObject(relationship)
+    filespec[NameObject("/Desc")] = create_string_object(desc)
+    ef_dict = DictionaryObject()
+    ef_dict[NameObject("/F")] = ef_ref
+    ef_dict[NameObject("/UF")] = ef_ref
+    filespec[NameObject("/EF")] = ef_dict
+    return writer._add_object(filespec)
+
+
+def _pdf_mime_name(mime: str | None) -> str:
+    """A MIME type as a PDF name object (pypdf escapes the slash on write)."""
+    return "/" + (mime or "application/octet-stream")
+
+
+def _embed_cii(
+    pdf_bytes: bytes, xml_bytes: bytes, profile_name: str, supplements: list[SupportingDocument] | None = None
+) -> bytes:
+    """Embed the CII XML as a Factur-X associated file and add the XMP.
+
+    ``supplements`` (BG-24 documents with content, e.g. a GAEB X31) are
+    embedded beside it with /AFRelationship /Supplement, the relationship
+    Factur-X reserves for additional files that support the invoice.
+    """
+    name = _attachment_name(profile_name)
+    reader = PdfReader(io.BytesIO(pdf_bytes))
+    writer = PdfWriter()
+    writer.append(reader)
+
     # /Alternative, not /Data: Factur-X 1.08 and ZUGFeRD 2.4 both require it,
     # because the XML is another rendering of the same invoice rather than a
     # supplement to it. A receiver that selects associated files by
     # relationship finds nothing under /Data, and the failure is silent: the
     # attachment is still present, still named correctly, and still parses.
-    filespec[NameObject("/AFRelationship")] = NameObject("/Alternative")
-    filespec[NameObject("/Desc")] = create_string_object("Factur-X/ZUGFeRD invoice")
-    ef_dict = DictionaryObject()
-    ef_dict[NameObject("/F")] = ef_ref
-    ef_dict[NameObject("/UF")] = ef_ref
-    filespec[NameObject("/EF")] = ef_dict
-    filespec_ref = writer._add_object(filespec)
+    files = [(name, _add_file(writer, name, xml_bytes, "/text/xml", "/Alternative", "Factur-X/ZUGFeRD invoice"))]
+    for doc in supplements or []:
+        if not doc.content:
+            continue
+        fname = doc.filename or doc.id
+        if fname == name:
+            continue
+        ref = _add_file(
+            writer, fname, doc.content, _pdf_mime_name(doc.mime_code), "/Supplement", doc.description or fname
+        )
+        files.append((fname, ref))
 
-    # Catalog: /Names /EmbeddedFiles and /AF (associated files).
+    # Catalog: /Names /EmbeddedFiles (keys sorted, as a name tree requires) and /AF.
     root = writer._root_object
-    names_arr = ArrayObject([create_string_object(name), filespec_ref])
+    names_arr = ArrayObject()
+    for fname, ref in sorted(files, key=lambda item: item[0].encode("utf-8")):
+        names_arr.extend([create_string_object(fname), ref])
     ef_tree = DictionaryObject()
     ef_tree[NameObject("/Names")] = names_arr
     names_dict = DictionaryObject()
     names_dict[NameObject("/EmbeddedFiles")] = ef_tree
     root[NameObject("/Names")] = names_dict
-    root[NameObject("/AF")] = ArrayObject([filespec_ref])
+    root[NameObject("/AF")] = ArrayObject([ref for _, ref in files])
 
     # XMP metadata stream on the catalog.
     meta = StreamObject()
@@ -597,4 +625,4 @@ def build_facturx_pdf(inv: EInvoice, *, strict: bool = True, locale: str = DEFAU
         raise EInvoiceError(f"hybrid PDF needs a CII profile (zugferd/facturx/xrechnung/en16931), got {inv.profile!r}")
     xml_bytes = build_cii_xml(inv, strict=strict)
     pdf_bytes = _readable_pdf(inv, normalize_pdf_locale(locale))
-    return _embed_cii(pdf_bytes, xml_bytes, inv.profile)
+    return _embed_cii(pdf_bytes, xml_bytes, inv.profile, inv.supporting_documents)
