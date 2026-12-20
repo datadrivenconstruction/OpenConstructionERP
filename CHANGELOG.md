@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Enabling or disabling a module on the Modules page is written to the audit log with who did it and from where.
 - Deactivating or reactivating a user is now written to the audit log, like a role change. Sending an explicit null for role, active state, name or language in the admin user update returns a clear 422 instead of a server error.
 - Changes made in the permission matrix (single permission or preset) are stored and re-applied on start; before, every module re-registered its default minimum role on restart and the edit was silently lost.
 - UAE: the FTA late-payment penalty is 14 % a year from 14 April 2026 (Cabinet Decision 129 of 2025). The 2026 work calendar drops the Commemoration Day and covers the Eid al-Fitr break of 19 to 22 March; installed databases receive it through the reference data update.
