@@ -3656,7 +3656,9 @@ class FinanceService:
         # them to two places regardless of currency does not change how a
         # number looks, it changes what is stored.
         if cpi != 0:
-            eac = ac + (bac - ev) / cpi
+            # (BAC - EV) / CPI on the raw amounts: dividing by the 4-place
+            # CPI above moves a large EAC by whole currency units.
+            eac = ac + (bac - ev) * ac / ev
         else:
             eac = ac + (bac - ev)
         eac = eac.quantize(money_q)

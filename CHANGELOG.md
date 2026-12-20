@@ -113,6 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Register exports and the purchase order PDF print an amount with its currency's own decimals (none for yen, three for the Gulf dinars) instead of always two.
 - The purchase order form previews line amounts, tax and totals at the order currency's decimals, matching what the server stores.
 - Earned value forecasts divide by the exact cost and schedule indices instead of the four-place rounded ones, round to the project currency, no longer forecast a zero cost at completion when value is earned before any cost is booked, and the S-curve keeps every forecast instead of the newest 50.
+- Finance EVM snapshots compute the estimate at completion from the exact cost index, not the four-place one shown beside it.
 
 ### Removed
 
