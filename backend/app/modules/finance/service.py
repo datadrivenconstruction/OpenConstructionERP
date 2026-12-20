@@ -2667,6 +2667,14 @@ class FinanceService:
             )
 
         # ── Idempotency: one AR invoice per claim ────────────────────────────
+        # Certifying a claim raises its invoice from a detached handler while a
+        # person may press "invoice" at the same moment. Locking the claim row
+        # serialises the two, so the second sees the first's invoice.
+        from sqlalchemy import select as _lock_select
+
+        from app.modules.contracts.models import ProgressClaim as _LockClaim
+
+        await self.session.execute(_lock_select(_LockClaim.id).where(_LockClaim.id == claim_id).with_for_update())
         existing = await self.invoices.find_by_source_claim(claim_id)
         if existing is not None:
             return existing
@@ -3099,14 +3107,23 @@ class FinanceService:
             source_claim_id=invoice.source_claim_id,
             metadata_=data.metadata,
         )
+        project_id, direction, invoice_status = invoice.project_id, invoice.invoice_direction, invoice.status
         payment = await self.payments_repo.create(payment)
 
-        # Nothing here reaches the cost spine. A supplier invoice's cost gets
-        # there once, at its net with retention included, when it is marked
-        # paid (``_post_paid_invoices_to_spine``), and a payment on a client
-        # invoice is money received: income, not a cost actual.
-        if invoice.invoice_direction == "payable":
-            await self._sync_budget_quietly(invoice.project_id)
+        # Cash plus the retention held now covers the invoice: it is paid, and
+        # paying it is what posts a supplier invoice's cost to the spine.
+        settled_now, _held = await self._settled_on_invoice(invoice_id)
+        marked_paid = False
+        if settled_now >= inv_total > 0 and invoice_status in ("approved", "sent"):
+            try:
+                await self.pay_invoice(invoice_id, actor_id=actor_id, reason="Settled by its payments")
+                marked_paid = True
+            except HTTPException as exc:
+                # A payment release still pending keeps the invoice open; the payment stands.
+                logger.info("Settled invoice %s not marked paid: %s", invoice_id, exc.detail)
+        if not marked_paid and direction == "payable":
+            # A part payment reaches no cost actual; the budget still follows it.
+            await self._sync_budget_quietly(project_id)
 
         # Audit row - best-effort.
         try:
