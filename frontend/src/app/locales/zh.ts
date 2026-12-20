@@ -1187,7 +1187,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "含税总额必须等于净总额加上增值税。",
     "einvoice.rule.BR-CO-16": "应付金额必须是含税总额减去已支付或已扣留的任何金额。",
     "einvoice.rule.BR-CO-17": "税率为 {{rate}}% 的分组增值税应为 {{expected}}，即 {{basis}} 乘以 {{rate}}%。",
-    "einvoice.rule.BR-CO-26": "在电子发票设置中添加卖方的增值税识别号（BT-31），如果没有，则添加税号（BT-32）。",
+    "einvoice.rule.BR-CO-26": "请在电子发票设置中添加卖方增值税号（BT-31），如没有，则添加注册号（BT-30）。仅凭税号无法识别卖方。",
     "einvoice.rule.BR-DE-2": "在电子发票设置中添加卖方联系方式——姓名、电话号码和电子邮件地址；XRechnung 要求提供。",
     "einvoice.rule.BR-DE-3": "在电子发票设置中添加卖方城市（BT-37）；XRechnung 要求提供。",
     "einvoice.rule.BR-DE-4": "在电子发票设置中添加卖方邮政编码（BT-38）；XRechnung 要求提供。",

@@ -1174,7 +1174,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "総合計は、正味合計にVATを加えた額と一致する必要があります。",
     "einvoice.rule.BR-CO-16": "支払予定額は、総合計からすでに支払済みまたは留保された金額を差し引いた額でなければなりません。",
     "einvoice.rule.BR-CO-17": "{{rate}}%グループのVATは{{expected}}である必要があります。これは{{basis}}に{{rate}}%を掛けた値です。",
-    "einvoice.rule.BR-CO-26": "電子請求書の設定で売り手のVAT ID（BT-31）、なければ税番号（BT-32）を追加してください。",
+    "einvoice.rule.BR-CO-26": "電子請求書の設定で、売り手のVAT番号（BT-31）、ない場合は登録番号（BT-30）を追加してください。税番号だけでは売り手を特定できません。",
     "einvoice.rule.BR-DE-2": "電子請求書の設定で売り手の連絡先（氏名、電話番号、メールアドレス）を追加してください。XRechnungではこれが必須です。",
     "einvoice.rule.BR-DE-3": "電子請求書の設定で売り手の都市（BT-37）を追加してください。XRechnungではこれが必須です。",
     "einvoice.rule.BR-DE-4": "電子請求書の設定で売り手の郵便番号（BT-38）を追加してください。XRechnungではこれが必須です。",

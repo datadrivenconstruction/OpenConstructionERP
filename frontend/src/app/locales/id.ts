@@ -1174,7 +1174,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Total bruto harus sama dengan total neto ditambah PPN.",
     "einvoice.rule.BR-CO-16": "Jumlah yang harus dibayar harus berupa total bruto dikurangi jumlah yang sudah dibayar atau ditahan.",
     "einvoice.rule.BR-CO-17": "PPN untuk grup {{rate}}% harus sebesar {{expected}}, yaitu {{basis}} dikalikan {{rate}}%.",
-    "einvoice.rule.BR-CO-26": "Tambahkan NPWP/nomor PPN penjual (BT-31), atau jika tidak ada, nomor pajak (BT-32), di pengaturan faktur elektronik.",
+    "einvoice.rule.BR-CO-26": "Tambahkan ID PPN penjual (BT-31) atau, jika tidak ada, nomor registrasi (BT-30) di pengaturan faktur elektronik. Nomor pajak saja tidak mengidentifikasi penjual.",
     "einvoice.rule.BR-DE-2": "Tambahkan kontak penjual — nama, nomor telepon, dan alamat email — di pengaturan faktur elektronik; XRechnung mewajibkannya.",
     "einvoice.rule.BR-DE-3": "Tambahkan kota penjual (BT-37) di pengaturan faktur elektronik; XRechnung mewajibkannya.",
     "einvoice.rule.BR-DE-4": "Tambahkan kode pos penjual (BT-38) di pengaturan faktur elektronik; XRechnung mewajibkannya.",

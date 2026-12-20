@@ -1208,7 +1208,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Il totale lordo deve corrispondere al totale netto più l'IVA.",
     "einvoice.rule.BR-CO-16": "L'importo dovuto deve essere il totale lordo meno quanto già pagato o trattenuto.",
     "einvoice.rule.BR-CO-17": "L'IVA del gruppo al {{rate}} % deve essere {{expected}}, ovvero {{basis}} volte {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Aggiungere la partita IVA del venditore (BT-31) o, se assente, un codice fiscale (BT-32) nelle impostazioni di fatturazione elettronica.",
+    "einvoice.rule.BR-CO-26": "Aggiungi la partita IVA del venditore (BT-31) o, in mancanza, il numero di registrazione (BT-30) nelle impostazioni della fattura elettronica. Il solo codice fiscale non identifica il venditore.",
     "einvoice.rule.BR-DE-2": "Aggiungere il contatto del venditore — nome, numero di telefono e indirizzo email — nelle impostazioni di fatturazione elettronica; XRechnung lo richiede.",
     "einvoice.rule.BR-DE-3": "Aggiungere la città del venditore (BT-37) nelle impostazioni di fatturazione elettronica; XRechnung lo richiede.",
     "einvoice.rule.BR-DE-4": "Aggiungere il CAP del venditore (BT-38) nelle impostazioni di fatturazione elettronica; XRechnung lo richiede.",

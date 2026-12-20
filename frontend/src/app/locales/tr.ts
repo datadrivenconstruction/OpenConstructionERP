@@ -1190,7 +1190,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Brüt toplam, net toplam artı KDV'ye eşit olmalıdır.",
     "einvoice.rule.BR-CO-16": "Ödenecek tutar, brüt toplamdan daha önce ödenen veya alıkonan tutarlar çıkarılarak bulunmalıdır.",
     "einvoice.rule.BR-CO-17": "{{rate}}% oranındaki grup için KDV {{expected}} olmalıdır, yani {{basis}} çarpı {{rate}}%.",
-    "einvoice.rule.BR-CO-26": "Elektronik fatura ayarlarında satıcının KDV numarasını (BT-31) veya yoksa bir vergi numarasını (BT-32) ekleyin.",
+    "einvoice.rule.BR-CO-26": "E-fatura ayarlarına satıcının KDV numarasını (BT-31) veya yoksa sicil numarasını (BT-30) ekleyin. Tek başına vergi numarası satıcıyı tanımlamaz.",
     "einvoice.rule.BR-DE-2": "Elektronik fatura ayarlarında satıcı iletişim bilgilerini — ad, telefon numarası ve e-posta adresi — ekleyin; XRechnung bunu gerektirir.",
     "einvoice.rule.BR-DE-3": "Elektronik fatura ayarlarında satıcının şehrini (BT-37) ekleyin; XRechnung bunu gerektirir.",
     "einvoice.rule.BR-DE-4": "Elektronik fatura ayarlarında satıcının posta kodunu (BT-38) ekleyin; XRechnung bunu gerektirir.",

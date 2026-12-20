@@ -1208,7 +1208,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "O total bruto deve ser igual ao total líquido mais o IVA.",
     "einvoice.rule.BR-CO-16": "O montante em dívida deve ser o total bruto menos qualquer valor já pago ou retido.",
     "einvoice.rule.BR-CO-17": "O IVA do grupo de {{rate}} % deve ser {{expected}}, ou seja, {{basis}} vezes {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Adicione o número de IVA do vendedor (BT-31) ou, caso não exista, um número fiscal (BT-32) nas definições de fatura eletrónica.",
+    "einvoice.rule.BR-CO-26": "Adicione o NIF/IVA do vendedor (BT-31) ou, se não houver, o número de registo (BT-30) nas definições de fatura eletrónica. Um número fiscal por si só não identifica o vendedor.",
     "einvoice.rule.BR-DE-2": "Adicione o contacto do vendedor — nome, número de telefone e endereço de e-mail — nas definições de fatura eletrónica; a XRechnung exige-o.",
     "einvoice.rule.BR-DE-3": "Adicione a cidade do vendedor (BT-37) nas definições de fatura eletrónica; a XRechnung exige-o.",
     "einvoice.rule.BR-DE-4": "Adicione o código postal do vendedor (BT-38) nas definições de fatura eletrónica; a XRechnung exige-o.",

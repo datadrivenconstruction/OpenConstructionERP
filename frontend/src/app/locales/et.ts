@@ -917,7 +917,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Brutosumma peab võrduma netosumma pluss käibemaksuga.",
     "einvoice.rule.BR-CO-16": "Tasumisele kuuluv summa peab olema brutosumma miinus juba makstud või kinnipeetud summa.",
     "einvoice.rule.BR-CO-17": "Grupi {{rate}} % käibemaks peab olema {{expected}}, see tähendab {{basis}} korda {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Lisage müüja käibemaksukohustuslase number (BT-31) või, kui seda ei ole, maksukohustuslase number (BT-32) e-arve seadetes.",
+    "einvoice.rule.BR-CO-26": "Lisage e-arve seadetes müüja KMKR number (BT-31) või selle puudumisel registrikood (BT-30). Ainult maksunumber müüjat ei tuvasta.",
     "einvoice.rule.BR-DE-2": "Lisage müüja kontaktandmed — nimi, telefoninumber ja e-posti aadress — e-arve seadetes; XRechnung nõuab seda.",
     "einvoice.rule.BR-DE-3": "Lisage müüja linn (BT-37) e-arve seadetes; XRechnung nõuab seda.",
     "einvoice.rule.BR-DE-4": "Lisage müüja postiindeks (BT-38) e-arve seadetes; XRechnung nõuab seda.",

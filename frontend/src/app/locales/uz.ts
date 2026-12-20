@@ -1103,7 +1103,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Yalpi jami sof jami va QQS yigʻindisiga teng boʻlishi kerak.",
     "einvoice.rule.BR-CO-16": "Toʻlanishi kerak boʻlgan summa yalpi jamidan allaqachon toʻlangan yoki ushlab qolingan har qanday narsani ayirgandan keyingi qiymatga teng boʻlishi kerak.",
     "einvoice.rule.BR-CO-17": "{{rate}}% guruh uchun QQS {{expected}} boʻlishi kerak, bu {{basis}} ning {{rate}}% i.",
-    "einvoice.rule.BR-CO-26": "Elektron hisob-faktura sozlamalarida sotuvchi QQS identifikatorini (BT-31) yoki agar u boʻlmasa, soliq raqamini (BT-32) kiriting.",
+    "einvoice.rule.BR-CO-26": "Elektron hisob-faktura sozlamalariga sotuvchining QQS raqamini (BT-31) yoki u boʻlmasa roʻyxatdan oʻtish raqamini (BT-30) qoʻshing. Faqat soliq raqami sotuvchini aniqlamaydi.",
     "einvoice.rule.BR-DE-2": "Elektron hisob-faktura sozlamalarida sotuvchi kontaktini, ism, telefon raqami va elektron pochta manzilini kiriting; buni XRechnung talab qiladi.",
     "einvoice.rule.BR-DE-3": "Elektron hisob-faktura sozlamalarida sotuvchi shahrini (BT-37) kiriting; buni XRechnung talab qiladi.",
     "einvoice.rule.BR-DE-4": "Elektron hisob-faktura sozlamalarida sotuvchi pochta indeksini (BT-38) kiriting; buni XRechnung talab qiladi.",

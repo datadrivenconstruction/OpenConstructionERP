@@ -388,12 +388,15 @@ def _check_parties(inv: EInvoice) -> list[RuleViolation]:
     ):
         if not party.country_code:
             out.append(RuleViolation(rule_id, FATAL, f"Add the {where}.", term))
-    if not (inv.seller.vat_id or inv.seller.tax_number or inv.seller.legal_id):
+    # BR-CO-26 as the CEN schematron tests it: BT-29, BT-30 or BT-31. A tax
+    # number (BT-32) does not count, in either syntax binding.
+    if not (inv.seller.vat_id or inv.seller.legal_id):
         out.append(
             RuleViolation(
                 "BR-CO-26",
                 FATAL,
-                "Add the seller VAT id (BT-31) or, if there is none, a tax number (BT-32) in the e-invoice settings.",
+                "Add the seller VAT id (BT-31) or, if there is none, the registration number (BT-30) in the "
+                "e-invoice settings. A tax number alone does not identify the seller.",
                 "BT-31",
             )
         )

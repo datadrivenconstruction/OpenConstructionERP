@@ -1208,7 +1208,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Bruto iznos mora biti jednak neto iznosu uvećanom za PDV.",
     "einvoice.rule.BR-CO-16": "Dospjeli iznos mora biti bruto iznos umanjen za sve već plaćeno ili zadržano.",
     "einvoice.rule.BR-CO-17": "PDV za skupinu od {{rate}} % mora iznositi {{expected}}, odnosno {{basis}} puta {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Dodajte OIB/PDV broj prodavatelja (BT-31) ili, ako ga nema, porezni broj (BT-32) u postavkama elektroničkog računa.",
+    "einvoice.rule.BR-CO-26": "Dodajte PDV ID prodavatelja (BT-31) ili, ako ga nema, registarski broj (BT-30) u postavkama e-računa. Sam porezni broj ne identificira prodavatelja.",
     "einvoice.rule.BR-DE-2": "Dodajte kontakt prodavatelja — ime, telefonski broj i e-mail adresu — u postavkama elektroničkog računa; XRechnung to zahtijeva.",
     "einvoice.rule.BR-DE-3": "Dodajte grad prodavatelja (BT-37) u postavkama elektroničkog računa; XRechnung to zahtijeva.",
     "einvoice.rule.BR-DE-4": "Dodajte poštanski broj prodavatelja (BT-38) u postavkama elektroničkog računa; XRechnung to zahtijeva.",

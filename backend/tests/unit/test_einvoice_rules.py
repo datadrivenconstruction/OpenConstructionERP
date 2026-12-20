@@ -406,3 +406,16 @@ def test_br_co_17_tolerance_follows_the_cen_schematron_of_each_syntax(profile, t
 def test_br_co_17_a_rate_that_rounds_to_zero_needs_tax_that_rounds_to_zero(tax, accepted):
     found = violation_ids(check(_group_with_tax(tax, profile="zugferd", rate="0.4")))
     assert ("BR-CO-17" not in found) is accepted
+
+
+@pytest.mark.parametrize(
+    ("identity", "accepted"),
+    [
+        ({"vat_id": "DE123456789"}, True),  # BT-31
+        ({"legal_id": "HRB 12345"}, True),  # BT-29 / BT-30
+        ({"tax_number": "201/113/40209"}, False),  # BT-32 does not satisfy the CEN rule
+    ],
+)
+def test_br_co_26_counts_only_bt_29_bt_30_or_bt_31(identity, accepted):
+    seller = _party(**{"vat_id": None, "tax_number": None, "legal_id": None, **identity})
+    assert ("BR-CO-26" not in violation_ids(check(_invoice(seller=seller)))) is accepted

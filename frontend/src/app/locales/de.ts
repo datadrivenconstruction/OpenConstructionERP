@@ -1196,7 +1196,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Der Bruttobetrag muss dem Nettobetrag plus Umsatzsteuer entsprechen.",
     "einvoice.rule.BR-CO-16": "Der fällige Betrag muss dem Bruttobetrag abzüglich bereits gezahlter oder einbehaltener Beträge entsprechen.",
     "einvoice.rule.BR-CO-17": "Die Umsatzsteuer der Gruppe mit {{rate}} % muss {{expected}} betragen, also {{basis}} mal {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Ergänzen Sie die USt-IdNr. des Verkäufers (BT-31) oder ersatzweise eine Steuernummer (BT-32) in den E-Rechnungs-Einstellungen.",
+    "einvoice.rule.BR-CO-26": "Ergänzen Sie die USt-IdNr. des Verkäufers (BT-31) oder ersatzweise die Registernummer (BT-30) in den E-Rechnungs-Einstellungen. Eine Steuernummer allein identifiziert den Verkäufer nicht.",
     "einvoice.rule.BR-DE-2": "Ergänzen Sie den Verkäuferkontakt, also Name, Telefonnummer und E-Mail-Adresse, in den E-Rechnungs-Einstellungen; die XRechnung verlangt ihn.",
     "einvoice.rule.BR-DE-3": "Ergänzen Sie den Ort des Verkäufers (BT-37) in den E-Rechnungs-Einstellungen; die XRechnung verlangt ihn.",
     "einvoice.rule.BR-DE-4": "Ergänzen Sie die Postleitzahl des Verkäufers (BT-38) in den E-Rechnungs-Einstellungen; die XRechnung verlangt sie.",

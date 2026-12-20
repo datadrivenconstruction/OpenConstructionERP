@@ -1190,7 +1190,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Bruttobeløpet må tilsvare nettobeløpet pluss mva.",
     "einvoice.rule.BR-CO-16": "Beløpet som skal betales må være bruttobeløpet minus alt som allerede er betalt eller tilbakeholdt.",
     "einvoice.rule.BR-CO-17": "Mva-en for gruppen på {{rate}} % må være {{expected}}, det vil si {{basis}} ganger {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Legg til selgerens mva-nummer (BT-31) eller, hvis det ikke finnes, et skattenummer (BT-32) i innstillingene for elektronisk faktura.",
+    "einvoice.rule.BR-CO-26": "Legg til selgerens mva.-nummer (BT-31) eller, hvis det ikke finnes, organisasjonsnummeret (BT-30) i e-fakturainnstillingene. Et skattenummer alene identifiserer ikke selgeren.",
     "einvoice.rule.BR-DE-2": "Legg til selgerens kontaktinformasjon — navn, telefonnummer og e-postadresse — i innstillingene for elektronisk faktura; XRechnung krever det.",
     "einvoice.rule.BR-DE-3": "Legg til selgerens by (BT-37) i innstillingene for elektronisk faktura; XRechnung krever det.",
     "einvoice.rule.BR-DE-4": "Legg til selgerens postnummer (BT-38) i innstillingene for elektronisk faktura; XRechnung krever det.",

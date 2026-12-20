@@ -1226,7 +1226,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Celková částka s DPH se musí rovnat čisté částce plus DPH.",
     "einvoice.rule.BR-CO-16": "Splatná částka musí být celková částka s DPH minus vše již zaplacené nebo zadržené.",
     "einvoice.rule.BR-CO-17": "DPH pro skupinu se sazbou {{rate}} % musí být {{expected}}, tedy {{basis}} krát {{rate}} %.",
-    "einvoice.rule.BR-CO-26": "Doplňte DIČ prodejce (BT-31), nebo pokud jej nemá, daňové číslo (BT-32), v nastavení elektronické faktury.",
+    "einvoice.rule.BR-CO-26": "Doplňte v nastavení e-faktur DIČ prodávajícího (BT-31), nebo pokud je nemá, registrační číslo (BT-30). Samotné daňové číslo prodávajícího neidentifikuje.",
     "einvoice.rule.BR-DE-2": "Doplňte kontakt na prodejce – jméno, telefonní číslo a e-mailovou adresu – v nastavení elektronické faktury; XRechnung to vyžaduje.",
     "einvoice.rule.BR-DE-3": "Doplňte město prodejce (BT-37) v nastavení elektronické faktury; XRechnung to vyžaduje.",
     "einvoice.rule.BR-DE-4": "Doplňte PSČ prodejce (BT-38) v nastavení elektronické faktury; XRechnung to vyžaduje.",

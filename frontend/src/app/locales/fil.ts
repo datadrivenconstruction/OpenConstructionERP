@@ -48371,7 +48371,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "Ang gross total ay dapat kapareho ng net total kasama ang VAT.",
     "einvoice.rule.BR-CO-16": "Ang halagang dapat bayaran ay dapat ang gross total minus ang anumang nabayaran na o na-retain.",
     "einvoice.rule.BR-CO-17": "Ang VAT para sa grupong {{rate}}% ay dapat na {{expected}}, ibig sabihin {{basis}} na pinarami ng {{rate}}%.",
-    "einvoice.rule.BR-CO-26": "Idagdag ang VAT id ng nagbebenta (BT-31), o kung wala nito, isang tax number (BT-32), sa mga setting ng elektronikong invoice.",
+    "einvoice.rule.BR-CO-26": "Idagdag ang VAT ID ng nagbebenta (BT-31) o, kung wala, ang registration number (BT-30) sa mga setting ng e-invoice. Hindi sapat ang tax number lamang para makilala ang nagbebenta.",
     "einvoice.rule.BR-DE-2": "Idagdag ang contact ng nagbebenta, ang pangalan, numero ng telepono at email address, sa mga setting ng elektronikong invoice; kinakailangan ito ng XRechnung.",
     "einvoice.rule.BR-DE-3": "Idagdag ang lungsod ng nagbebenta (BT-37) sa mga setting ng elektronikong invoice; kinakailangan ito ng XRechnung.",
     "einvoice.rule.BR-DE-4": "Idagdag ang postal code ng nagbebenta (BT-38) sa mga setting ng elektronikong invoice; kinakailangan ito ng XRechnung.",

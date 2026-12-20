@@ -1199,7 +1199,7 @@ const resource = {
     "einvoice.rule.BR-CO-15": "The gross total must equal the net total plus VAT.",
     "einvoice.rule.BR-CO-16": "The amount due must be the gross total minus anything already paid or retained.",
     "einvoice.rule.BR-CO-17": "The VAT for the {{rate}}% group must be {{expected}}, which is {{basis}} times {{rate}}%.",
-    "einvoice.rule.BR-CO-26": "Add the seller VAT id (BT-31) or, if there is none, a tax number (BT-32) in the e-invoice settings.",
+    "einvoice.rule.BR-CO-26": "Add the seller VAT id (BT-31) or, if there is none, the registration number (BT-30) in the e-invoice settings. A tax number alone does not identify the seller.",
     "einvoice.rule.BR-DE-2": "Add the seller contact, a name, a telephone number and an email address, in the e-invoice settings; XRechnung requires it.",
     "einvoice.rule.BR-DE-3": "Add the seller city (BT-37) in the e-invoice settings; XRechnung requires it.",
     "einvoice.rule.BR-DE-4": "Add the seller post code (BT-38) in the e-invoice settings; XRechnung requires it.",
