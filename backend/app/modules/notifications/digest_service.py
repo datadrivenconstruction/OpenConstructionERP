@@ -288,7 +288,7 @@ class DigestService:
         # they win over the queued "just assigned" line for the same record.
         items = await collect_for_user(self.session, setting.user_id, today=now.date(), since=setting.last_sent_at)
         queued = await self._drop_decided_approvals(self._items_from_rows(rows))
-        items = dedupe(items + queued)
+        items = await self._drop_unreachable_projects(dedupe(items + queued), setting.user_id)
         await self._name_projects(items)
         digest = await self._render(
             items,
@@ -317,6 +317,22 @@ class DigestService:
         rows = (await self.session.execute(select(Instance.id, Instance.status).where(Instance.id.in_(ids)))).all()
         decided = {str(r[0]) for r in rows if r[1] != "pending"}
         return [i for i in items if not (i.category == "approval_waiting" and i.entity_id in decided)]
+
+    async def _drop_unreachable_projects(self, items: list[DigestItem], user_id: uuid.UUID) -> list[DigestItem]:
+        """Leave out items of projects the person cannot open (any more, or ever).
+
+        Rows are queued for followers and assignees at event time; access is
+        checked here, at send time, so a removed member gets no project news.
+        """
+        from app.dependencies import accessible_project_ids
+
+        if not any(i.project_id for i in items):
+            return items
+        allowed = await accessible_project_ids(self.session, str(user_id))
+        if allowed is None:
+            return items
+        reachable = {str(p) for p in allowed}
+        return [i for i in items if not i.project_id or str(i.project_id) in reachable]
 
     async def _name_projects(self, items: list[DigestItem]) -> None:
         cache: dict[str, str] = {}
@@ -371,6 +387,8 @@ class DigestService:
             return {"sent": False, "reason": "inactive_user", "count": 0, "channels": {}}
         digest, rows = await self.build_user_digest(setting, now=now, test=test)
         if digest.count == 0 and not test:
+            # Rows whose items were all dropped (decided, or out of reach) are spent.
+            await self._claim(rows, now)
             setting.last_sent_at = now
             await self.session.flush()
             return {"sent": False, "reason": "empty", "count": 0, "channels": {}}
@@ -534,12 +552,23 @@ class DigestService:
 
     # ── Unsubscribe ─────────────────────────────────────────────────────────
 
+    async def _setting_by_token(self, token: str) -> NotificationDigestSetting | None:
+        if not token or len(token) > 64:
+            return None
+        stmt = select(NotificationDigestSetting).where(NotificationDigestSetting.unsubscribe_token == token)
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def unsubscribe_locale(self, token: str) -> str:
+        """The language the token's owner reads their digest in, for the unsubscribe page."""
+        row = await self._setting_by_token(token)
+        if row is None:
+            return "en"
+        user_locale, _tz, _active = await self._profile(row.user_id)
+        return row.locale or user_locale or "en"
+
     async def unsubscribe(self, token: str) -> bool:
         """Switch the digest off for the setting that owns ``token``; ``False`` for an unknown token."""
-        if not token or len(token) > 64:
-            return False
-        stmt = select(NotificationDigestSetting).where(NotificationDigestSetting.unsubscribe_token == token)
-        row = (await self.session.execute(stmt)).scalar_one_or_none()
+        row = await self._setting_by_token(token)
         if row is None:
             return False
         row.enabled = False
