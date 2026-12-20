@@ -423,6 +423,14 @@ export const fetchToolboxTopics = () =>
 export const fetchPPEIssues = () =>
   apiGet<PPEIssue[] | { items: PPEIssue[] }>(`${BASE}/ppe-issues/`);
 
+/** "own": the caller sees only PPE and certifications about themselves and cannot edit them. */
+export interface PersonnelAccess {
+  scope: 'all' | 'own';
+}
+
+export const fetchPersonnelAccess = () =>
+  apiGet<PersonnelAccess>('/v1/hse-advanced/personnel-access');
+
 export const createPPEIssue = (payload: CreatePPEIssuePayload) =>
   apiPost<PPEIssue>(`${BASE}/ppe-issues/`, payload);
 

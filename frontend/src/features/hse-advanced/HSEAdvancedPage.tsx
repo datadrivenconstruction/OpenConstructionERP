@@ -62,6 +62,7 @@ import {
   fetchPermits,
   fetchToolboxTalks,
   fetchPPEIssues,
+  fetchPersonnelAccess,
   fetchAudits,
   fetchCAPAs,
   getKpi,
@@ -757,7 +758,8 @@ function SearchBar({
   value: string;
   onChange: (v: string) => void;
   placeholder: string;
-  onCreate: () => void;
+  /** Omitted when the reader may not create records here. */
+  onCreate?: () => void;
   createLabel: string;
 }) {
   return (
@@ -775,9 +777,11 @@ function SearchBar({
           className="oe-input oe-input-lg w-full ps-10 pe-3"
         />
       </div>
-      <Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={onCreate}>
-        {createLabel}
-      </Button>
+      {onCreate && (
+        <Button variant="primary" size="sm" icon={<Plus size={14} />} onClick={onCreate}>
+          {createLabel}
+        </Button>
+      )}
     </div>
   );
 }
@@ -3024,6 +3028,12 @@ function PPETab({ projectId }: { projectId: string }) {
     queryFn: () => fetchPPEIssues(),
     select: (d) => normalizeListResponse<PPEIssue>(d),
   });
+  const accessQ = useQuery({
+    queryKey: ['hse-personnel-access'],
+    queryFn: fetchPersonnelAccess,
+    staleTime: 5 * 60_000,
+  });
+  const ownOnly = accessQ.data?.scope === 'own';
 
   const createMut = useMutation({
     mutationFn: () =>
@@ -3097,7 +3107,7 @@ function PPETab({ projectId }: { projectId: string }) {
   if (!data || data.length === 0) {
     return (
       <>
-        <PPECompanyRegisterNote />
+        <PPECompanyRegisterNote ownOnly={ownOnly} />
         <EmptyState
           icon={<HardHat size={28} strokeWidth={1.5} />}
           title={t('hse_advanced.no_ppe', { defaultValue: 'No PPE issued yet' })}
@@ -3105,10 +3115,14 @@ function PPETab({ projectId }: { projectId: string }) {
             defaultValue:
               'Log PPE issued to workers - hard hats, harnesses, respirators, hearing protection. Tracks expiry, return-by dates and inventory.',
           })}
-          action={{
-            label: t('hse_advanced.new_ppe', { defaultValue: 'Issue PPE' }),
-            onClick: () => setShowCreate(true),
-          }}
+          action={
+            ownOnly
+              ? undefined
+              : {
+                  label: t('hse_advanced.new_ppe', { defaultValue: 'Issue PPE' }),
+                  onClick: () => setShowCreate(true),
+                }
+          }
         />
       </>
     );
@@ -3116,7 +3130,7 @@ function PPETab({ projectId }: { projectId: string }) {
 
   return (
     <>
-      <PPECompanyRegisterNote />
+      <PPECompanyRegisterNote ownOnly={ownOnly} />
       <div className="mb-4">
         <FilterChips<'all' | 'issued' | 'expiring'>
           value={filter}
@@ -3146,7 +3160,7 @@ function PPETab({ projectId }: { projectId: string }) {
           value={search}
           onChange={setSearch}
           placeholder={t('hse_advanced.search_ppe', { defaultValue: 'Search PPE...' })}
-          onCreate={() => setShowCreate(true)}
+          onCreate={ownOnly ? undefined : () => setShowCreate(true)}
           createLabel={t('hse_advanced.new_ppe', { defaultValue: 'Issue PPE' })}
         />
         <div className="overflow-x-auto">

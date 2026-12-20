@@ -6,10 +6,27 @@
 // tab reads like the project's own register, and a user who switches projects
 // wonders why the same hard hats follow them around.
 import { useTranslation } from 'react-i18next';
-import { Building2 } from 'lucide-react';
+import { Building2, Lock } from 'lucide-react';
 
-export function PPECompanyRegisterNote() {
+export function PPECompanyRegisterNote({ ownOnly = false }: { ownOnly?: boolean }) {
   const { t } = useTranslation();
+  if (ownOnly) {
+    // PPE records are personal data: without HSE access the server returns only the reader's own.
+    return (
+      <div
+        data-testid="ppe-own-records-note"
+        className="mb-4 flex items-start gap-2 rounded-lg border border-border-light bg-surface-secondary/50 px-3 py-2 text-xs text-content-secondary"
+      >
+        <Lock size={14} className="mt-0.5 shrink-0 text-content-tertiary" aria-hidden="true" />
+        <p>
+          {t('hse_advanced.ppe_own_records_only', {
+            defaultValue:
+              'You see only PPE issued to you. The full register holds personal data and is visible to HSE staff and managers.',
+          })}
+        </p>
+      </div>
+    );
+  }
   return (
     <div
       data-testid="ppe-company-register-note"
