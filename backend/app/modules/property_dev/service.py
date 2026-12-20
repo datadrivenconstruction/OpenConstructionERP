@@ -6188,12 +6188,12 @@ def compute_plot_price_breakdown(
                 }
             )
 
-    combined = combined.quantize(Decimal("0.0001"))
-    final = (base_price * combined).quantize(Decimal("0.01"))
+    # Price from the exact product; the 4 dp multiplier is for display only.
+    final = (base_price * combined).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return {
         "base_price": base_price,
         "applied_rules": applied,
-        "combined_multiplier": combined,
+        "combined_multiplier": combined.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
         "final_price": final,
     }
 
