@@ -42902,6 +42902,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Veksle detaljer for {{num}}",
     "transmittals.updated": "Sending oppdatert",
+    "transmittals.recipient_fallback": "Mottaker",
     "update.apply_now": "Bruk oppdatering",
     "update.runtime_blocked_disabled": "Oppdatering fra nettleseren er slått av på denne serveren. Slå den på ved å sette ALLOW_RUNTIME_UPGRADE=true i servermiljøet og starte serveren på nytt, eller kjør kommandoen nedenfor på serveren.",
     "update.runtime_blocked_demo": "Demokontoer kan ikke oppdatere installasjonen. Logg inn med din egen administratorkonto, eller kjør kommandoen nedenfor på serveren.",

@@ -42938,6 +42938,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Details voor {{num}} in-/uitschakelen",
     "transmittals.updated": "Transmittal bijgewerkt",
+    "transmittals.recipient_fallback": "Ontvanger",
     "update.apply_now": "Update toepassen",
     "update.runtime_blocked_disabled": "Bijwerken vanuit de browser is op deze server uitgeschakeld. Zet ALLOW_RUNTIME_UPGRADE=true in de serveromgeving en start de server opnieuw om het in te schakelen, of voer de onderstaande opdracht op de server uit.",
     "update.runtime_blocked_demo": "Demo-accounts kunnen de installatie niet bijwerken. Meld u aan met uw eigen beheerdersaccount of voer de onderstaande opdracht op de server uit.",

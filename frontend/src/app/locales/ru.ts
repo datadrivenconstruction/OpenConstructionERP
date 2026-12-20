@@ -43484,6 +43484,7 @@ const resource = {
     "transmittals.revision_prefix": "Редакция {{rev}}",
     "transmittals.toggle_row": "Переключить детали для {{num}}",
     "transmittals.updated": "Передача обновлена",
+    "transmittals.recipient_fallback": "Получатель",
     "update.apply_now": "Применить обновление",
     "update.runtime_blocked_disabled": "Обновление из браузера на этом сервере выключено. Чтобы включить его, задайте ALLOW_RUNTIME_UPGRADE=true в окружении сервера и перезапустите его, или выполните команду ниже на сервере.",
     "update.runtime_blocked_demo": "Демо-учётные записи не могут обновлять установку. Войдите под своей учётной записью администратора или выполните команду ниже на сервере.",

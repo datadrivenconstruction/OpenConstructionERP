@@ -42896,6 +42896,7 @@ const resource = {
     "transmittals.revision_prefix": "修訂 {{rev}}",
     "transmittals.toggle_row": "切換 {{num}} 的詳細資訊",
     "transmittals.updated": "交付單已更新",
+    "transmittals.recipient_fallback": "收件人",
     "update.apply_now": "應用更新",
     "update.runtime_blocked_disabled": "此伺服器已關閉從瀏覽器更新。如需開啓，請在伺服器環境中設定 ALLOW_RUNTIME_UPGRADE=true 並重啓伺服器，或在伺服器上運行下面的命令。",
     "update.runtime_blocked_demo": "演示帳戶無法更新此安裝。請使用您自己的管理員帳戶登入，或在伺服器上運行下面的命令。",

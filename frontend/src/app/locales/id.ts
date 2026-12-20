@@ -42662,6 +42662,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Beralih detail untuk {{num}}",
     "transmittals.updated": "Transmittal diperbarui",
+    "transmittals.recipient_fallback": "Penerima",
     "update.apply_now": "Terapkan pembaruan",
     "update.runtime_blocked_disabled": "Pembaruan dari browser dinonaktifkan di server ini. Untuk mengaktifkannya, setel ALLOW_RUNTIME_UPGRADE=true di lingkungan server lalu mulai ulang server, atau jalankan perintah di bawah ini di server.",
     "update.runtime_blocked_demo": "Akun demo tidak dapat memperbarui instalasi. Masuk dengan akun administrator Anda sendiri, atau jalankan perintah di bawah ini di server.",

@@ -42828,6 +42828,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Chuyển đổi chi tiết cho {{num}}",
     "transmittals.updated": "Bảng ghi đã cập nhật",
+    "transmittals.recipient_fallback": "Người nhận",
     "update.apply_now": "Áp dụng cập nhật",
     "update.runtime_blocked_disabled": "Cập nhật từ trình duyệt đang bị tắt trên máy chủ này. Để bật, hãy đặt ALLOW_RUNTIME_UPGRADE=true trong môi trường máy chủ rồi khởi động lại, hoặc chạy lệnh bên dưới trên máy chủ.",
     "update.runtime_blocked_demo": "Tài khoản demo không thể cập nhật bản cài đặt. Hãy đăng nhập bằng tài khoản quản trị của riêng bạn, hoặc chạy lệnh bên dưới trên máy chủ.",

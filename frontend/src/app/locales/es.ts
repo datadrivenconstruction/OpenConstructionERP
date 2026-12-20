@@ -43246,6 +43246,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "Alternar detalles para {{num}}",
     "transmittals.updated": "Transmital actualizado",
+    "transmittals.recipient_fallback": "Destinatario",
     "update.apply_now": "Aplicar actualización",
     "update.runtime_blocked_disabled": "La actualización desde el navegador está desactivada en este servidor. Para activarla, define ALLOW_RUNTIME_UPGRADE=true en el entorno del servidor y reinícialo, o ejecuta el comando de abajo en el servidor.",
     "update.runtime_blocked_demo": "Las cuentas de demostración no pueden actualizar la instalación. Inicia sesión con tu propia cuenta de administrador o ejecuta el comando de abajo en el servidor.",

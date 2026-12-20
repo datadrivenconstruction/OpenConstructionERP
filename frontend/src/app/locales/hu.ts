@@ -42805,6 +42805,7 @@ const resource = {
     "transmittals.revision_prefix": "{{rev}}. rev.",
     "transmittals.toggle_row": "{{num}} részleteinek be/kikapcsolása",
     "transmittals.updated": "Átadási jegyzék frissítve",
+    "transmittals.recipient_fallback": "Címzett",
     "update.apply_now": "Frissítés alkalmazása",
     "update.runtime_blocked_disabled": "A böngészőből történő frissítés ki van kapcsolva ezen a szerveren. A bekapcsoláshoz állítsa be a ALLOW_RUNTIME_UPGRADE=true értéket a szerver környezetében, és indítsa újra, vagy futtassa az alábbi parancsot a szerveren.",
     "update.runtime_blocked_demo": "A demófiókok nem frissíthetik a telepítést. Jelentkezzen be saját rendszergazdai fiókjával, vagy futtassa az alábbi parancsot a szerveren.",

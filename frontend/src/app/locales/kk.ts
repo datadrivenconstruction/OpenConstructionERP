@@ -41815,6 +41815,7 @@ const resource = {
     "transmittals.revision_prefix": "{{rev}}-түзету",
     "transmittals.toggle_row": "{{num}} үшін мәліметтерді ауыстыру",
     "transmittals.updated": "Тапсыру құжаты жаңартылды",
+    "transmittals.recipient_fallback": "Алушы",
     "update.apply_now": "Жаңартуды қолдану",
     "update.runtime_blocked_disabled": "Бұл серверде браузерден жаңарту өшірулі. Оны қосу үшін сервер ортасында ALLOW_RUNTIME_UPGRADE=true мәнін орнатып, серверді қайта іске қосыңыз немесе төмендегі команданы серверде орындаңыз.",
     "update.runtime_blocked_demo": "Демо тіркелгілер орнатуды жаңарта алмайды. Өз әкімші тіркелгіңізбен кіріңіз немесе төмендегі команданы серверде орындаңыз.",

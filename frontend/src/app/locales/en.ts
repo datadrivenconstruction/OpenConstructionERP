@@ -38939,6 +38939,7 @@ const resource = {
     "transmittals.confirm_delete_msg": "This permanently removes the draft \"{{subject}}\". Issued transmittals cannot be deleted.",
     "transmittals.load_failed": "Could not load transmittals",
     "transmittals.load_failed_hint": "Something went wrong fetching the transmittals log. Please try again.",
+    "transmittals.recipient_fallback": "Recipient",
     "users.access_saved": "Access settings saved",
     "users.module_access": "Module Access",
     "users.custom_role": "Custom Role Name",

@@ -43932,6 +43932,7 @@ const resource = {
     "transmittals.revision_prefix": "التنقيح {{rev}}",
     "transmittals.toggle_row": "تبديل التفاصيل لـ {{num}}",
     "transmittals.updated": "تم تحديث الإرسال",
+    "transmittals.recipient_fallback": "المستلم",
     "update.apply_now": "تطبيق التحديث",
     "update.runtime_blocked_disabled": "التحديث من المتصفح متوقف على هذا الخادم. لتشغيله، اضبط ALLOW_RUNTIME_UPGRADE=true في بيئة الخادم ثم أعد تشغيله، أو نفّذ الأمر أدناه على الخادم.",
     "update.runtime_blocked_demo": "لا يمكن للحسابات التجريبية تحديث التثبيت. سجّل الدخول بحساب المسؤول الخاص بك، أو نفّذ الأمر أدناه على الخادم.",

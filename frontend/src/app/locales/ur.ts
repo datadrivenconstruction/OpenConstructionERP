@@ -41965,6 +41965,7 @@ const resource = {
     "transmittals.revision_prefix": "نظرثانی {{rev}}",
     "transmittals.toggle_row": "{{num}} کی تفصیلات ٹوگل کریں",
     "transmittals.updated": "Transmittal اپ ڈیٹ ہو گیا",
+    "transmittals.recipient_fallback": "وصول کنندہ",
     "update.apply_now": "اپ ڈیٹ لاگو کریں",
     "update.runtime_blocked_disabled": "اس سرور پر براؤزر سے اپ ڈیٹ کرنا بند ہے۔ اسے آن کرنے کے لیے سرور کے ماحول میں ALLOW_RUNTIME_UPGRADE=true سیٹ کریں اور سرور دوبارہ شروع کریں، یا نیچے دی گئی کمانڈ سرور پر چلائیں۔",
     "update.runtime_blocked_demo": "ڈیمو اکاؤنٹس انسٹالیشن کو اپ ڈیٹ نہیں کر سکتے۔ اپنے ایڈمنسٹریٹر اکاؤنٹ سے سائن ان کریں، یا نیچے دی گئی کمانڈ سرور پر چلائیں۔",

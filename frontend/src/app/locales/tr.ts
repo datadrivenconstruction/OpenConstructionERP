@@ -43460,6 +43460,7 @@ const resource = {
     "transmittals.revision_prefix": "Rev {{rev}}",
     "transmittals.toggle_row": "{{num}} için ayrıntıları değiştir",
     "transmittals.updated": "İletim yazısı güncellendi",
+    "transmittals.recipient_fallback": "Alıcı",
     "update.apply_now": "Güncellemeyi Uygula",
     "update.runtime_blocked_disabled": "Tarayıcıdan güncelleme bu sunucuda kapalı. Açmak için sunucu ortamında ALLOW_RUNTIME_UPGRADE=true ayarlayıp sunucuyu yeniden başlatın veya aşağıdaki komutu sunucuda çalıştırın.",
     "update.runtime_blocked_demo": "Demo hesaplar kurulumu güncelleyemez. Kendi yönetici hesabınızla oturum açın veya aşağıdaki komutu sunucuda çalıştırın.",
