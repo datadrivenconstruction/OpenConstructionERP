@@ -44,6 +44,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useFocusTrap } from '@/shared/hooks/useFocusTrap';
 import { Input } from './Input';
+import { labelTargetOf } from './labelTarget';
 
 export type WideModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
 
@@ -364,19 +365,11 @@ export function WideModalField({
   const hasMessage = Boolean(error || hint);
   // Without htmlFor the <label> named nothing, so raw controls had no accessible
   // name. Native controls and the shared Input forward `id`; anything else is left alone.
-  const first = Children.toArray(children)[0];
-  const firstProps =
-    isValidElement(first) ? (first.props as Record<string, unknown>) : null;
-  const associable =
-    firstProps !== null &&
-    isValidElement(first) &&
-    (first.type === 'input' ||
-      first.type === 'select' ||
-      first.type === 'textarea' ||
-      first.type === Input);
+  const target = labelTargetOf(children, [Input]);
+  const associable = target !== null;
   const controlId =
     htmlFor ??
-    (associable ? ((firstProps?.id as string | undefined) ?? autoId) : undefined);
+    (target ? ((target.props as { id?: string }).id ?? autoId) : undefined);
   const needsClone = required || hasError || associable;
   const enhancedChildren = needsClone
     ? Children.map(children, (child, idx) => {

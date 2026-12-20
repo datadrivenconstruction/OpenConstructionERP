@@ -209,6 +209,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The purchase order form now takes keyboard focus when it opens, keeps Tab inside it, and gives focus back to the button that opened it when closed with Escape.
 - The schedule grid reads who is booked on its activities in one request per 500 bookings instead of one request per activity, so large programmes open without hundreds of parallel calls.
 - Schedule cards, the schedule project picker, tender package cards and the dashboard project cards can now be reached with Tab and opened with Enter or Space.
+- The invoice inbox review form names each captured field by its label for screen readers.
 
 ### Removed
 
