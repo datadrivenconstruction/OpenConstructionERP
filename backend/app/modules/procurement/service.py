@@ -400,7 +400,12 @@ async def reapply_vat_rate_to_draft_pos(
         tax = _po_tax_from_rate(po.amount_subtotal or "0", rate_pct, po.currency_code)
         total = _compute_po_total(po.amount_subtotal or "0", tax)
         same_rate = po.tax_rate_pct is not None and _to_decimal(po.tax_rate_pct) == _to_decimal(rate_pct)
-        if same_rate and _cents(po.tax_amount) == _cents(tax) and _cents(po.amount_total) == _cents(total):
+        ccy = po.currency_code
+        if (
+            same_rate
+            and _cents(po.tax_amount, ccy) == _cents(tax, ccy)
+            and _cents(po.amount_total, ccy) == _cents(total, ccy)
+        ):
             continue
         po.tax_rate_pct = rate_pct
         po.tax_amount = tax
@@ -531,9 +536,9 @@ def _accepted_qty(gr_item: object) -> Decimal:
 _accepted_qty_sql = accepted_quantity_sql
 
 
-def _cents(value: object) -> Decimal:
-    """A money figure rounded to the cent, so ``"1800"`` and ``"1800.00"`` compare equal."""
-    return _to_decimal(value).quantize(Decimal("0.01"))
+def _cents(value: object, currency_code: str | None = None) -> Decimal:
+    """A money figure at its currency's minor unit, so ``"1800"`` and ``"1800.00"`` compare equal."""
+    return _to_decimal(value).quantize(money_quantum(currency_code), rounding=ROUND_HALF_UP)
 
 
 def _plain(value: object) -> str:
@@ -550,6 +555,7 @@ def _po_line_signature(
     cost_line_id: object,
     wbs_id: object,
     cost_category: object,
+    currency_code: str | None = None,
 ) -> tuple[str, ...]:
     """Everything a purchase order line commits to, in a form that compares by value.
 
@@ -564,7 +570,7 @@ def _po_line_signature(
         str(unit or "").strip(),
         _plain(quantity),
         _plain(unit_rate),
-        str(_cents(effective)),
+        str(_cents(effective, currency_code)),
         str(cost_line_id or ""),
         str(wbs_id or ""),
         str(cost_category or ""),
@@ -585,7 +591,7 @@ def _frozen_po_changes(
     """
     changed: list[str] = []
     if any(
-        name in fields and _cents(fields[name]) != _cents(getattr(po, name, None))
+        name in fields and _cents(fields[name], po.currency_code) != _cents(getattr(po, name, None), po.currency_code)
         for name in ("amount_subtotal", "tax_amount", "amount_total")
     ):
         changed.append("amounts")
@@ -614,6 +620,7 @@ def _frozen_po_changes(
                 it.cost_line_id,
                 it.wbs_id,
                 it.cost_category,
+                po.currency_code,
             )
             for it in (po.items or [])
         )
@@ -627,6 +634,7 @@ def _frozen_po_changes(
                 cost_line_id,
                 it.wbs_id,
                 it.cost_category,
+                po.currency_code,
             )
             for it, cost_line_id in zip(new_items, new_item_cost_line_ids, strict=True)
         )
@@ -1337,7 +1345,17 @@ class ProcurementService:
             )
 
         if fields:
-            await self.po_repo.update(po_id, **fields)
+            try:
+                await self.po_repo.update(po_id, **fields)
+            except IntegrityError as exc:
+                # A concurrent rename took the number after the check above.
+                if "po_number" not in fields:
+                    raise
+                await self.session.rollback()
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=t("api_errors.po_number_taken", number=fields["po_number"]),
+                ) from exc
 
         # A requisition's delivery date is a copy of its order's date. Keep the
         # copy in step on the write that moves the date, not at the next boot.
