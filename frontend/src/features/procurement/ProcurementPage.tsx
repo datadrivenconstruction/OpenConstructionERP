@@ -42,6 +42,7 @@ import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { PoInvoiceDialog, type PoInvoiceDetails } from './PoInvoiceDialog';
 import { apiGet, apiPost, apiPatch, type Page } from '@/shared/lib/api';
+import { fetchAllPages } from '@/shared/lib/apiHelpers';
 import { useRoleReason, usePermissionReason } from '@/shared/lib/permissionReason';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
@@ -154,15 +155,28 @@ function poRowId(poId: string): string {
  */
 type POPage = Page<PurchaseOrder & { vendor_contact_id?: string | null }>;
 
-async function fetchPOPage(projectId: string): Promise<POPage> {
-  const page = await apiGet<POPage>(`/v1/procurement/?project_id=${projectId}`);
-  return {
-    ...page,
-    items: page.items.map((po) => ({
-      ...po,
-      vendor_name: po.vendor_name ?? po.vendor_contact_id ?? '',
-    })),
-  };
+export async function fetchPOPage(projectId: string): Promise<POPage> {
+  // Every page, not the first: the list and the insights totals cover the
+  // whole project. `total` stays the server's count, so a read stopped by the
+  // ceiling still shows the truncation notice.
+  const read = await fetchAllPages((offset, limit) =>
+    apiGet<POPage>(`/v1/procurement/?project_id=${projectId}&offset=${offset}&limit=${limit}`),
+  );
+  const items = read.items.map((po) => ({
+    ...po,
+    vendor_name: po.vendor_name ?? po.vendor_contact_id ?? '',
+  }));
+  return { items, total: read.total ?? items.length, offset: 0, limit: items.length };
+}
+
+/** Every goods receipt of a project, in the same envelope as one page. */
+export async function fetchGoodsReceiptPage(projectId: string): Promise<Page<GoodsReceipt>> {
+  const read = await fetchAllPages((offset, limit) =>
+    apiGet<Page<GoodsReceipt>>(
+      `/v1/procurement/goods-receipts/?project_id=${projectId}&offset=${offset}&limit=${limit}`,
+    ),
+  );
+  return { items: read.items, total: read.total ?? read.items.length, offset: 0, limit: read.items.length };
 }
 
 interface POItemResponse {
@@ -514,12 +528,7 @@ export function ProcurementPage() {
   // dashboard query. These hooks sit with the other top-level hooks, above any
   // conditional render, so the hook order stays stable.
   //
-  // Known limit, stated rather than papered over: the list endpoint returns 50
-  // orders by default and caps at 100, so on a project past that the totals
-  // this panel reduces out of `insightOrders` describe a page, not a project.
-  // A TruncationNotice next to a wrong number would read as coverage. The real
-  // fix is server-side aggregates, and /v1/procurement/stats/ already computes
-  // some of them for the reporting page - backend scope, not this wave.
+  // fetchPOPage reads every page, so these totals describe the project.
   const { data: insightPage } = useQuery({
     queryKey: ['procurement-po', projectId],
     queryFn: () => fetchPOPage(projectId!),
@@ -2427,10 +2436,7 @@ function GoodsReceiptsTab({
 
   const { data: receiptsPage, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['procurement-gr', projectId],
-    queryFn: () =>
-      apiGet<Page<GoodsReceipt>>(
-        `/v1/procurement/goods-receipts/?project_id=${projectId}`,
-      ),
+    queryFn: () => fetchGoodsReceiptPage(projectId),
   });
   const receipts = receiptsPage?.items;
 
