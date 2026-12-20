@@ -2143,6 +2143,14 @@ def _is_blank_cell(value: Any) -> bool:
     return value in (0, 0.0)
 
 
+def _is_exported_markup_row(row: dict[str, Any]) -> bool:
+    """A markup line of our own export ("VAT 19%" too): it carries its definition in Metadata JSON."""
+    raw = row.get("metadata_json")
+    return (
+        isinstance(raw, str) and raw.lstrip().startswith('{"markup"') and not str(row.get("ordinal", "") or "").strip()
+    )
+
+
 def partition_summary_rows(
     rows: list[dict[str, Any]],
     *,
@@ -2190,7 +2198,7 @@ def partition_summary_rows(
             and _is_blank_cell(row.get("quantity"))
             and _is_blank_cell(row.get("unit_rate"))
         )
-        if not description or not unpriced:
+        if not description or not unpriced or _is_exported_markup_row(row):
             if not unpriced:
                 in_recap = False
             kept.append((number, row))
@@ -2563,6 +2571,30 @@ def _exported_blobs(
     return out[0], out[1]
 
 
+def _exported_markup(
+    row: dict[str, Any], name: str, dot_thousands: bool, comma_thousands: bool
+) -> dict[str, Any] | None:
+    """One markup line of our own export, read back as a markup to recreate.
+
+    The export states the amount in the Total column and, since this version,
+    the markup's definition in the Metadata JSON column; an older file gives the
+    amount only, which is recreated as a fixed amount.
+    """
+    amount, error = parse_numeric_cell(row.get("total"), dot_thousands=dot_thousands, comma_thousands=comma_thousands)
+    if error is not None or amount is None:
+        return None
+    spec: dict[str, Any] = {}
+    raw = row.get("metadata_json")
+    if isinstance(raw, str) and raw.strip().startswith("{") and len(raw) <= _MAX_BLOB_CHARS:
+        try:
+            parsed = json.loads(raw)
+        except ValueError:
+            parsed = None
+        if isinstance(parsed, dict) and isinstance(parsed.get("markup"), dict):
+            spec = parsed["markup"]
+    return {"source": "sheet_export", "name": name[:255], "it": str(Decimal(repr(amount))), "markup": spec}
+
+
 def _rows_to_positions(
     rows: list[dict[str, Any]],
     *,
@@ -2636,6 +2668,7 @@ def _rows_to_positions(
     # Our own export closes the bill with "Direct Cost", one line per markup, the
     # grand total, the FX appendix and a provenance line: none of them is work.
     export_tail_sheet: object = None
+    in_fx_appendix = False  # the rows after "FX Rates (frozen at export)" are rates, not markups
     for row_idx, row in _naming_the_sheet(kept_rows, result):
         try:
             description = str(row.get("description", "")).strip()
@@ -2647,6 +2680,7 @@ def _rows_to_positions(
             if desc_lower in _TOTAL_ROW_DESCRIPTIONS:
                 if desc_lower == "direct cost":
                     export_tail_sheet = row.get("_sheet") or ""
+                    in_fx_appendix = False
                 result.skipped += 1
                 continue
             if (
@@ -2657,6 +2691,12 @@ def _rows_to_positions(
                 and _is_blank_value(row.get("quantity"))
                 and _is_blank_value(row.get("unit_rate"))
             ):
+                if desc_lower.startswith("fx rates"):
+                    in_fx_appendix = True
+                elif not in_fx_appendix and not _is_blank_value(row.get("total")):
+                    markup = _exported_markup(row, description, dot_thousands, comma_thousands)
+                    if markup is not None:
+                        result.metadata.setdefault("markup_items", []).append(markup)
                 result.skipped += 1
                 continue
             if desc_lower.startswith("subtotal:") or desc_lower.startswith("zwischensumme:"):

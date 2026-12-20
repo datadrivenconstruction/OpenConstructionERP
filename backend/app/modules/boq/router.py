@@ -5101,6 +5101,24 @@ class _ExtraColumnWriter:
         self._writer.writerow(row if len(row) > 14 else [*row, ""])
 
 
+def _markup_export_meta(markup: Any) -> str:
+    """The Metadata JSON of a markup line, so a re-import recreates the markup and not only its amount."""
+    import json as _json
+
+    kind = str(getattr(markup, "markup_type", "") or "")
+    if kind not in ("percentage", "fixed"):
+        return ""
+    spec = {
+        "markup_type": kind,
+        "percentage": _fmt_number(getattr(markup, "percentage", 0) or 0),
+        "fixed_amount": _fmt_number(getattr(markup, "fixed_amount", 0) or 0),
+        "category": str(getattr(markup, "category", "") or ""),
+        "apply_to": str(getattr(markup, "apply_to", "") or ""),
+        "is_active": bool(getattr(markup, "is_active", True)),
+    }
+    return _json.dumps({"markup": spec}, ensure_ascii=False)
+
+
 def _render_boq_csv(
     structured: Any,
     base_ccy: str,
@@ -5208,7 +5226,7 @@ def _render_boq_csv(
 
     # Aggregate rows are stated in the project BASE currency (foreign-priced
     # positions were converted via the frozen FX table below - Issue #111).
-    def _total_row(label: str, amount: Any) -> list[str]:
+    def _total_row(label: str, amount: Any, meta: str = "") -> list[str]:
         return [
             "",
             label,
@@ -5223,7 +5241,7 @@ def _render_boq_csv(
             "",
             "",
             "",
-            "",
+            meta,
         ]
 
     # Direct cost subtotal
@@ -5231,7 +5249,7 @@ def _render_boq_csv(
 
     # Markup rows - markup.name is user-controlled.
     for markup in structured.markups:
-        writer.writerow(_total_row(neutralise_formula(f"  {markup.name}"), markup.amount))
+        writer.writerow(_total_row(neutralise_formula(f"  {markup.name}"), markup.amount, _markup_export_meta(markup)))
 
     # Grand total row (includes markups)
     writer.writerow(_total_row("Grand Total", structured.grand_total))
@@ -5906,18 +5924,20 @@ def _render_boq_xlsx(
     # Mirror the CSV exporter: without these the Grand Total below is larger
     # than the sum of the Total column by the markup delta, with nothing on the
     # sheet explaining the gap (markups silently vanish from the deliverable).
-    def _write_money_row(row_idx: int, label: str, amount: Any) -> int:
+    def _write_money_row(row_idx: int, label: str, amount: Any, meta: str = "") -> int:
         lbl = ws.cell(row=row_idx, column=2, value=_xl_text(label))
         lbl.font = bold_font
         amt = ws.cell(row=row_idx, column=6, value=amount)
         amt.number_format = number_format
         amt.alignment = right_align
         ws.cell(row=row_idx, column=7, value=_xl_text(base_ccy or ""))
+        if meta:
+            ws.cell(row=row_idx, column=standard_headers.index("Metadata JSON") + 1, value=meta)
         return row_idx + 1
 
     current_row = _write_money_row(current_row, "Direct Cost", structured_data.direct_cost)
     for markup in structured_data.markups:
-        current_row = _write_money_row(current_row, f"  {markup.name}", markup.amount)
+        current_row = _write_money_row(current_row, f"  {markup.name}", markup.amount, _markup_export_meta(markup))
 
     # ── Grand total row (bold, larger font, top border) ──────────────────
     total_row = current_row
@@ -9379,6 +9399,13 @@ async def _persist_imported_markups(
     markup_items = meta.get("markup_items") if isinstance(meta, dict) else None
     if not isinstance(markup_items, list) or not markup_items:
         return
+    sheet_items = [mk for mk in markup_items if isinstance(mk, dict) and mk.get("source") == "sheet_export"]
+    if sheet_items:
+        # Our own CSV / Excel export read back: a new bill gets its markups again,
+        # a bill that already has markups keeps them (a re-import is no second stack).
+        if not await service.list_markups(boq_id):
+            await _persist_sheet_markups(boq_id, sheet_items, service=service, errors=errors)
+        markup_items = [mk for mk in markup_items if mk not in sheet_items]
 
     def _dec_or_none(raw: Any) -> Decimal | None:
         if raw is None or (isinstance(raw, str) and not raw.strip()):
@@ -9457,6 +9484,53 @@ async def _persist_imported_markups(
                 ordinal,
                 exc,
             )
+
+
+async def _persist_sheet_markups(
+    boq_id: uuid.UUID,
+    items: list[dict[str, Any]],
+    *,
+    service: BOQService,
+    errors: list[dict[str, Any]],
+) -> None:
+    """Recreate the markups an export of this application wrote under its Direct Cost line.
+
+    A line with its definition (Metadata JSON) comes back as that markup, so a
+    percentage keeps following the bill; an older file states only the amount,
+    which comes back as a fixed amount so the bill total still agrees.
+    """
+    from app.modules.boq.schemas import MarkupCreate
+
+    for order, mk in enumerate(items):
+        name = str(mk.get("name") or "").strip() or "Markup"
+        spec = mk.get("markup") if isinstance(mk.get("markup"), dict) else {}
+        try:
+            amount = Decimal(str(mk.get("it") or "0"))
+            kind = str(spec.get("markup_type") or "")
+            common = {
+                "name": name,
+                "category": str(spec.get("category") or "overhead"),
+                "apply_to": str(spec.get("apply_to") or "direct_cost"),
+                "is_active": bool(spec.get("is_active", True)),
+                "sort_order": order,
+                "metadata": {"source": "sheet_import", "exported_amount": str(amount)},
+            }
+            if kind == "percentage":
+                data = MarkupCreate(
+                    markup_type="percentage", percentage=float(Decimal(str(spec.get("percentage") or "0"))), **common
+                )
+            elif kind == "fixed":
+                data = MarkupCreate(
+                    markup_type="fixed", fixed_amount=Decimal(str(spec.get("fixed_amount") or "0")), **common
+                )
+            elif amount >= 0:
+                data = MarkupCreate(markup_type="fixed", fixed_amount=amount, **{**common, "apply_to": "direct_cost"})
+            else:
+                continue
+            await service.add_markup(boq_id, data)
+        except Exception as exc:  # noqa: BLE001 - never abort an import on a markup
+            errors.append({"ordinal": name, "error": f"Markup persistence failed: {exc}"})
+            logger.warning("Sheet markup persistence error (BOQ %s, %s): %s", boq_id, name, exc)
 
 
 @router.post(
