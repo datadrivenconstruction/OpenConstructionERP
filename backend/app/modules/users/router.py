@@ -2050,5 +2050,24 @@ async def set_user_module_access(
     metadata = _unblock_granted(metadata, granted)
     if data.custom_role_name is not None:
         metadata["custom_role_name"] = data.custom_role_name
+    previous_access = (user.metadata_ if hasattr(user, "metadata_") else (user.metadata or {})).get("module_access", {})
     await service.update_profile(user_id, metadata_=metadata)
+    if previous_access != access_data:
+        try:
+            from app.core.audit_log import log_activity
+
+            await log_activity(
+                service.session,
+                actor_id=None,
+                entity_type="user",
+                entity_id=str(user_id),
+                action="module_access_changed",
+                module="users",
+                before_state={"module_access": previous_access},
+                after_state={"module_access": access_data, "custom_role_name": metadata.get("custom_role_name")},
+            )
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).exception("Audit entry for module access change could not be written")
     return data

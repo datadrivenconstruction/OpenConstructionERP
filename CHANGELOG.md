@@ -201,6 +201,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - SSO sign-in no longer links an existing account by e-mail when the identity provider marks that address as unverified (`email_verified=false`). Before, anyone able to register the address at the provider could take over the local account, administrators included.
 - Restoring a backup brings back rows with date, time and exact decimal columns (permits, contracts, schedules, payment clocks and about fifty other modules). Before, the dates came back as text, the database refused those rows and the restore reported them as skipped.
 - Exporting a full backup and restoring one are written to the audit log with record counts.
+- Changing which modules a user may see or edit is written to the audit log with the access before and after.
 
 ### Removed
 
