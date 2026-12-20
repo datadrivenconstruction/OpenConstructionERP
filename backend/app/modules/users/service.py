@@ -1134,7 +1134,7 @@ class UserService:
                 user.oidc_sub = oidc_sub
                 user.oidc_issuer = oidc_issuer
                 if role_from_groups:
-                    user.role = role_from_groups
+                    await self._sync_sso_role(user, role_from_groups)
                 await self.session.flush()
             elif auto_create:
                 # Create new user from OIDC claims
@@ -1163,7 +1163,7 @@ class UserService:
                 )
         elif role_from_groups and user.role != role_from_groups:
             # Existing OIDC user: sync role from groups on every login
-            user.role = role_from_groups
+            await self._sync_sso_role(user, role_from_groups)
             await self.session.flush()
 
         if not user.is_active:
@@ -1173,6 +1173,38 @@ class UserService:
             )
 
         return await self._issue_token_pair(user)
+
+    async def _sync_sso_role(self, user: User, new_role: str) -> None:
+        """Apply the role an SSO group mapping resolved, audited; never demote the last active admin."""
+        old_role = user.role
+        if old_role == new_role:
+            return
+        action = "role_changed"
+        reason = "sso_group_sync"
+        if old_role == "admin" and user.is_active and await self.user_repo.count_active_admins(exclude_id=user.id) == 0:
+            logger.warning("SSO group sync would demote the last active admin %s to %s; role kept", user.id, new_role)
+            action = "role_sync_refused"
+            reason = "last_active_admin"
+        else:
+            user.role = new_role
+        try:
+            from app.core.audit_log import log_activity as _log_activity
+
+            await _log_activity(
+                self.session,
+                actor_id=None,
+                entity_type="user",
+                entity_id=str(user.id),
+                action=action,
+                from_status=old_role,
+                to_status=user.role,
+                reason=reason,
+                module="users",
+                before_state={"role": old_role},
+                after_state={"role": user.role, "requested_role": new_role, "email": user.email},
+            )
+        except Exception:  # noqa: BLE001
+            logger.debug("audit log skipped for SSO role sync (non-fatal)")
 
     async def refresh_tokens(self, refresh_token: str) -> TokenResponse:
         """Issue new token pair from a valid refresh token.
