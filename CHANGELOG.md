@@ -94,6 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Plant rate and delay analysis checks, the DATEV and booking export checks, the single approved programme baseline and the tender excerpt scope check now run through the validation engine, so they answer in the user's language and include rules added by a country pack.
 - AI agent triggers keep only a bounded sample of each event in memory: a bulk BOQ import no longer holds every position id until the batch runs, and the per-agent run counters forget agents idle for an hour.
 - The list of saved levelling scenarios no longer loads each scenario's full preview, which could reach megabytes per scenario on a portfolio.
+- An install upgraded from 21.0 now gets the same product specification indexes and column defaults as a fresh install, and downgrading to 21.0 keeps each allowance's drawn total by turning a released amount back into a negative drawdown.
 
 ### Removed
 
