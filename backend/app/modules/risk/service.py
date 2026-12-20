@@ -22,6 +22,7 @@ from app.core.currency_registry import money_quantum
 from app.core.events import event_bus
 from app.core.json_merge import merge_metadata
 from app.modules.risk.contingency import (
+    CLOSED_STATUS,
     MATERIALISED_STATUS,
     ContingencyLine,
     DrawdownRecord,
@@ -517,7 +518,9 @@ class RiskService:
             try:
                 score = _compute_risk_score(float(item.probability), item.impact_severity or "medium")
                 risk_scores.append(score)
-                scored_items.append((item.title, score))
+                # A closed risk carries no exposure; it is not a top risk.
+                if (item.status or "").strip().lower() != CLOSED_STATUS:
+                    scored_items.append((item.title, score))
             except (ValueError, TypeError):
                 pass
 
