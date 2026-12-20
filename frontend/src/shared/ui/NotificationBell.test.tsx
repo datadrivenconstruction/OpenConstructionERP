@@ -56,6 +56,7 @@ vi.mock('@/stores/useAuthStore', () => ({
 }));
 
 import { apiGet, apiPost, apiDelete } from '@/shared/lib/api';
+import { useToastStore } from '@/stores/useToastStore';
 import { NotificationBell } from './NotificationBell';
 
 function renderWithProviders() {
@@ -150,6 +151,43 @@ describe('NotificationBell (Epic B / B12 white-screen regression)', () => {
     await waitFor(() => {
       // Empty state copy from the NotificationBell empty branch.
       expect(screen.getByText(/all caught up/i)).toBeTruthy();
+    });
+  });
+
+  it('tells the reader when deleting a notification fails', async () => {
+    (apiGet as ReturnType<typeof vi.fn>).mockImplementation((path: string) => {
+      if (path.includes('/unread-count')) return Promise.resolve({ count: 1 });
+      return Promise.resolve({
+        items: [
+          {
+            id: 'n1',
+            notification_type: 'info',
+            icon_category: 'info',
+            title_key: null,
+            title_default: 'Delivery arrived',
+            body_key: null,
+            body_default: null,
+            body_context: {},
+            action_url: null,
+            is_read: false,
+            created_at: new Date().toISOString(),
+          },
+        ],
+        total: 1,
+        unread_count: 1,
+      });
+    });
+    (apiDelete as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('Server unavailable'));
+    useToastStore.setState({ toasts: [] });
+
+    renderWithProviders();
+    fireEvent.click(screen.getAllByRole('button')[0]);
+    await waitFor(() => expect(screen.getByText('Delivery arrived')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /delete/i }));
+
+    await waitFor(() => {
+      const toasts = useToastStore.getState().toasts;
+      expect(toasts.some((x) => x.type === 'error' && x.message === 'Server unavailable')).toBe(true);
     });
   });
 });

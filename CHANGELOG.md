@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The notification bell shows an error when deleting a notification or marking all as read fails, instead of appearing to succeed until the next refresh.
 - Restoring an archived project puts it back in the status it was archived from (finished, on hold) instead of always making it active.
 - Saving project settings with an empty status, name or currency (sent as null) keeps the stored value instead of failing with a server error.
 - Archiving a project through `DELETE /api/v1/projects/{id}` no longer erases its tasks, RFIs, meetings, punch items, inspections, NCRs, field reports and risks; a restored project comes back whole. Permanent deletion stays the separate typed-name step.

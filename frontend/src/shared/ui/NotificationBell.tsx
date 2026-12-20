@@ -35,6 +35,7 @@ import clsx from 'clsx';
 import { apiGet, apiPost, apiDelete, ApiError, type Page } from '@/shared/lib/api';
 import { normalizeActionUrl } from '@/shared/lib/notificationActionUrl';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
+import { useToastStore } from '@/stores/useToastStore';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -155,6 +156,7 @@ export function NotificationBell() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const addToast = useToastStore((s) => s.addToast);
 
   /* Polling cadence — 30s in the background, refetch on tab focus so the
      bell never lags more than one tab-switch behind. retry:false because
@@ -226,7 +228,12 @@ export function NotificationBell() {
       queryClient.invalidateQueries({ queryKey: ['notifications-list'] });
     },
     onError: (err: Error) => {
-      console.warn('Failed to mark all notifications as read:', err.message);
+      // The click looked like it worked until the next poll put everything back.
+      addToast({
+        type: 'error',
+        title: t('common.operation_failed', { defaultValue: 'Operation failed' }),
+        message: err.message,
+      });
     },
   });
 
@@ -239,7 +246,11 @@ export function NotificationBell() {
       queryClient.invalidateQueries({ queryKey: ['notifications-list'] });
     },
     onError: (err: Error) => {
-      console.warn('Failed to delete notification:', err.message);
+      addToast({
+        type: 'error',
+        title: t('common.operation_failed', { defaultValue: 'Operation failed' }),
+        message: err.message,
+      });
     },
   });
 
