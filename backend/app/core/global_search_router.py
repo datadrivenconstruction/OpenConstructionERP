@@ -13,12 +13,13 @@ are now distinct so that class of bug can't slip past code review.
 """
 
 import logging
+import uuid
 from typing import Any
 
 from fastapi import APIRouter, Query
 
 from app.core.global_search import global_search
-from app.dependencies import CurrentUserId, SessionDep
+from app.dependencies import CurrentUserId, SessionDep, accessible_project_ids, verify_project_access
 
 router = APIRouter(prefix="/api/v1/global-search", tags=["Search"])
 logger = logging.getLogger(__name__)
@@ -27,17 +28,27 @@ logger = logging.getLogger(__name__)
 @router.get("", response_model=list[dict[str, Any]])
 async def search(
     session: SessionDep,
-    _user_id: CurrentUserId,
+    user_id: CurrentUserId,
     q: str = Query(default="", description="Search query string"),
-    project_id: str | None = Query(default=None, description="Limit search to a specific project"),
+    project_id: uuid.UUID | None = Query(default=None, description="Limit search to a specific project"),
     limit: int = Query(default=50, ge=1, le=500, description="Maximum results to return"),
 ) -> list[dict[str, Any]]:
     """Search across all modules - BOQ positions, contacts, documents, RFIs,
     tasks, cost items, meetings, inspections, and NCRs.
 
     Results are ranked by relevance score. Each result includes:
-    module, type, id, title, subtitle, url, score.
+    module, type, id, title, subtitle, url, score. Project records come only
+    from live projects the caller owns or is a member of (admins: all live).
     """
     if not q.strip():
         return []
-    return await global_search(session, query=q, project_id=project_id, limit=limit)
+    if project_id is not None:
+        await verify_project_access(project_id, user_id, session)
+    allowed = await accessible_project_ids(session, user_id, live_only=True)
+    return await global_search(
+        session,
+        query=q,
+        project_id=str(project_id) if project_id else None,
+        limit=limit,
+        allowed_project_ids=allowed,
+    )
