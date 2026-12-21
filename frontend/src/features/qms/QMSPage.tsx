@@ -50,6 +50,7 @@ import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { SectionIntro } from '@/features/validation';
 import { getAuthToken, getErrorMessage, triggerDownload } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
+import { fmtList } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
 import { ProjectPeopleSelect } from '@/shared/ui/ProjectPeopleSelect';
@@ -585,7 +586,7 @@ export function QMSPage() {
                 <p className="mt-1 text-content-tertiary">
                   {t('qms.ncr_unconverted', {
                     defaultValue: 'Not in the total above, no exchange rate set: {{codes}}',
-                    codes: (copqQ.data.ncr_unconverted_currencies ?? []).join(', '),
+                    codes: fmtList(copqQ.data.ncr_unconverted_currencies ?? []),
                   })}
                 </p>
               )}
