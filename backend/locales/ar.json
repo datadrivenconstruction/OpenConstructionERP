@@ -3258,7 +3258,10 @@
     "upload_empty": "الملف المرفوع فارغ.",
     "ai_agents_project_halted": "جميع الوكلاء متوقفون في هذا المشروع. لا يمكن بدء أي تشغيل.",
     "ai_agents_run_already_applied": "تم تطبيق هذه المقترحات بالفعل على جدول الكميات هذا. سيؤدي تطبيقها مرة أخرى إلى تكرار كل بند.",
-    "photo_too_large": "الصورة كبيرة جدًا (الحد الأقصى {max_mb} ميغابايت). صغّر الصورة أو ارفعها بدقة أقل."
+    "photo_too_large": "الصورة كبيرة جدًا (الحد الأقصى {max_mb} ميغابايت). صغّر الصورة أو ارفعها بدقة أقل.",
+    "user_not_found": "المستخدم غير موجود",
+    "form_template_archived": "لا يمكن ملء قالب مؤرشف.",
+    "calibration_tenant_write_required": "تغيير معايرة على مستوى المؤسسة يتطلب الصلاحية qms.calibration.tenant_write (مدير فأعلى)."
   },
   "product_specs": {
     "errors": {

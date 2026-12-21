@@ -14,6 +14,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.content_disposition import attachment_disposition
+from app.core.i18n import t
 from app.core.json_merge import merge_metadata
 from app.modules.forms.conditional import evaluate_visibility
 from app.modules.forms.formula import compute_formulas
@@ -158,9 +159,7 @@ class FormsService:
         """
         template = await self.get_template(data.template_id)
         if template.status == "archived":
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT, detail="An archived template cannot be filled in."
-            )
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api_errors.form_template_archived"))
 
         submission = FormSubmission(
             project_id=data.project_id,

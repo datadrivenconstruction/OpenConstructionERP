@@ -28,6 +28,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 
+from app.core.i18n import t
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -139,7 +140,7 @@ async def set_manager(target_id: uuid.UUID, body: ManagerIn, session: SessionDep
 
     target = await session.get(User, target_id)
     if target is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api_errors.user_not_found"))
     metadata = dict(target.metadata_ or {})
     if body.is_manager:
         metadata[DOC_MANAGER_KEY] = True

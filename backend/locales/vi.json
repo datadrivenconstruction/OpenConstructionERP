@@ -3252,7 +3252,10 @@
     "upload_empty": "Tệp đã tải lên trống.",
     "ai_agents_project_halted": "Tất cả tác tử đã bị dừng trong dự án này. Không thể bắt đầu lần chạy nào.",
     "ai_agents_run_already_applied": "Các đề xuất này đã được áp dụng vào BOQ này. Áp dụng lại sẽ nhân đôi mọi dòng.",
-    "photo_too_large": "Ảnh quá lớn (tối đa {max_mb} MB). Hãy thu nhỏ ảnh hoặc tải lên với độ phân giải thấp hơn."
+    "photo_too_large": "Ảnh quá lớn (tối đa {max_mb} MB). Hãy thu nhỏ ảnh hoặc tải lên với độ phân giải thấp hơn.",
+    "user_not_found": "Không tìm thấy người dùng",
+    "form_template_archived": "Không thể điền mẫu đã lưu trữ.",
+    "calibration_tenant_write_required": "Thay đổi hiệu chuẩn cấp toàn tổ chức cần quyền qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

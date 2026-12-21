@@ -35,6 +35,7 @@ from app.core.file_signature import (
 from app.core.file_signature import (
     require as require_signature,
 )
+from app.core.i18n import t
 from app.core.permissions import permission_registry
 from app.core.storage import module_uploads_dir
 from app.dependencies import (
@@ -1732,7 +1733,7 @@ async def update_calibration(
     elif not _may_write_tenant_calibration(payload):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Changing a tenant-wide calibration requires qms.calibration.tenant_write (MANAGER+)",
+            detail=t("api_errors.calibration_tenant_write_required"),
         )
     try:
         cal = await service.update_calibration(cal_id, data)
@@ -1758,7 +1759,7 @@ async def delete_calibration(
     elif not _may_write_tenant_calibration(payload):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Changing a tenant-wide calibration requires qms.calibration.tenant_write (MANAGER+)",
+            detail=t("api_errors.calibration_tenant_write_required"),
         )
     try:
         await service.delete_calibration(cal_id)

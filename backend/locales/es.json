@@ -3236,7 +3236,10 @@
     "upload_empty": "El archivo subido está vacío.",
     "ai_agents_project_halted": "Todos los agentes están detenidos en este proyecto. No se puede iniciar ninguna ejecución.",
     "ai_agents_run_already_applied": "Estas propuestas ya se aplicaron a este presupuesto. Aplicarlas de nuevo duplicaría cada partida.",
-    "photo_too_large": "Foto demasiado grande (máx. {max_mb} MB). Reduzca la imagen o súbala con una resolución menor."
+    "photo_too_large": "Foto demasiado grande (máx. {max_mb} MB). Reduzca la imagen o súbala con una resolución menor.",
+    "user_not_found": "Usuario no encontrado",
+    "form_template_archived": "No se puede rellenar una plantilla archivada.",
+    "calibration_tenant_write_required": "Cambiar una calibración de toda la organización requiere qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

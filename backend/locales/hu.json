@@ -3254,7 +3254,10 @@
     "upload_empty": "A feltöltött fájl üres.",
     "ai_agents_project_halted": "Ebben a projektben minden ügynök le van állítva. Nem indítható futás.",
     "ai_agents_run_already_applied": "Ezeket a javaslatokat már alkalmazták erre a költségvetésre. Újbóli alkalmazásuk minden tételt megkettőzne.",
-    "photo_too_large": "A fénykép túl nagy (max. {max_mb} MB). Kicsinyítse le a képet, vagy töltse fel kisebb felbontásban."
+    "photo_too_large": "A fénykép túl nagy (max. {max_mb} MB). Kicsinyítse le a képet, vagy töltse fel kisebb felbontásban.",
+    "user_not_found": "A felhasználó nem található",
+    "form_template_archived": "Archivált sablont nem lehet kitölteni.",
+    "calibration_tenant_write_required": "A szervezet egészére érvényes kalibrálás módosításához qms.calibration.tenant_write (MANAGER+) szükséges."
   },
   "product_specs": {
     "errors": {
