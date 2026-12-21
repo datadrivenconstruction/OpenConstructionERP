@@ -248,7 +248,7 @@ describe('a workspace row and the modules behind it', () => {
   it('reads the three sources it is about to compare', () => {
     expect(routeModule.size).toBeGreaterThan(60);
     expect(routeModule.get('/contracts')).toBe('oe_contracts');
-    expect(hiddenModules.length).toBe(24);
+    expect(hiddenModules.length).toBe(25);
     expect(core.has('projects')).toBe(true);
     expect(presetModules('mep_contractor').has('submittals')).toBe(true);
     expect(presetModules('site_records').has('daily_diary')).toBe(true);

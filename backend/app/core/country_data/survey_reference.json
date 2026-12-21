@@ -3374,6 +3374,27 @@
    "angle_unit": "dms",
    "linear_unit": "m",
    "source": "EPSG Geodetic Parameter Dataset (epsg.org)"
+  },
+  "PR": {
+   "name": "Puerto Rico",
+   "horizontal": [
+    {
+     "epsg": 32161,
+     "role": "primary",
+     "token": "NAD83",
+     "note": "NAD83 / Puerto Rico & Virgin Islands (m)"
+    }
+   ],
+   "vertical": [
+    {
+     "epsg": 6641,
+     "token": "PRVD02"
+    }
+   ],
+   "geoid": null,
+   "angle_unit": "dms",
+   "linear_unit": "m",
+   "source": "EPSG Geodetic Parameter Dataset (epsg.org)"
   }
  }
 }
