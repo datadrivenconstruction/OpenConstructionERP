@@ -2833,6 +2833,11 @@ def create_app() -> FastAPI:
 
     app.include_router(search_router)
 
+    # RFC 9116 vulnerability-reporting contact; the EU CRA asks for one public point of contact
+    from app.core.security_txt import router as security_txt_router
+
+    app.include_router(security_txt_router)
+
     # Activity feed API (cross-module)
     from app.core.activity_feed_router import router as activity_router
 
