@@ -295,4 +295,4 @@ async def test_the_estimators_correction_reaches_the_exported_file(session) -> N
         got[el.get("RNoPart") or ""] = None if qu is None else (qu.text or "")
 
     assert got["001"] == "m3", "the estimator's stated unit must reach the file"
-    assert got["002"] is None, "an untouched guess must still not be stated"
+    assert got["002"] == "", "an untouched guess must still not be stated (the required QU stays empty)"

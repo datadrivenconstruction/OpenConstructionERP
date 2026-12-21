@@ -6,9 +6,14 @@ know can find out without asking us.
 
 ## What we ship
 
-- A reader for GAEB DA XML exchange phases X83 (Angebotsaufforderung) and
-  X84 (Angebotsabgabe), in `backend/app/modules/boq/importers/gaeb_xml.py`.
-- A writer for the same two phases, in `backend/app/modules/boq/router.py`.
+- A reader for the GAEB DA XML bill-of-quantities phases X81-X86, in
+  `backend/app/modules/boq/importers/gaeb_xml.py`.
+- A writer for X81-X86, in `backend/app/modules/boq/router.py`, and for
+  X31 (Mengenermittlung) and X89 (Rechnung), in
+  `backend/app/modules/boq/gaeb_x31.py` and `gaeb_x89.py`.
+- A conformance job, `.github/workflows/gaeb-conformance.yml`, that fetches
+  the published 3.3 schemas at run time and validates every phase we write,
+  including each fixture re-exported in every phase.
 - A profile schema, `backend/app/modules/boq/gaeb_profile/`, in two files,
   one per exchange phase.
 - Validation rules for GAEB documents, in
