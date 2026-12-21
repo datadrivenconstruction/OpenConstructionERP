@@ -6,16 +6,39 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.decimal_types import Decimal7_4, Decimal8_4, Decimal18_2, Decimal18_4, FiniteDecimal
 from app.modules.supplier_catalogs.models import COST_STATE_UNKNOWN
 from app.modules.supplier_catalogs.validators import discount_out_of_range, url_problem
 
 ATTACHMENT_KINDS: tuple[str, ...] = ("datasheet", "drawing", "certificate", "other")
+
+
+def _currency_code(value: str | None) -> str | None:
+    """Upper-case ISO 4217 shape. ``None`` (omitted) means "take it from the project or vendor"; a blank
+    stays blank, which is how a document is recorded as unlabelled."""
+    if value is None:
+        return None
+    code = value.strip().upper()
+    if not code:
+        return ""
+    if len(code) != 3 or not code.isalpha():
+        raise ValueError("currency must be a three-letter ISO 4217 code")
+    return code
+
+
+def _reject_null(model: BaseModel, fields: tuple[str, ...]) -> None:
+    """An explicit null for a required column is a client error, not a database failure."""
+    for name in fields:
+        if name in model.model_fields_set and getattr(model, name) is None:
+            raise ValueError(f"{name} cannot be null")
+
+
+CurrencyOpt = Annotated[str | None, AfterValidator(_currency_code)]
 
 
 def _checked_url(value: str | None) -> str | None:
@@ -65,7 +88,7 @@ class VendorCreate(BaseModel):
     legal_name: str | None = Field(default=None, max_length=255)
     tax_id: str | None = Field(default=None, max_length=100)
     contact_id: str | None = Field(default=None, max_length=36)
-    currency: str = Field(default="EUR", max_length=10)
+    currency: CurrencyOpt = None
     payment_terms_days: int = Field(default=30, ge=0, le=365)
     country_code: str | None = Field(default=None, max_length=8)
     region: str | None = Field(default=None, max_length=64)
@@ -85,7 +108,7 @@ class VendorUpdate(BaseModel):
     legal_name: str | None = Field(default=None, max_length=255)
     tax_id: str | None = Field(default=None, max_length=100)
     contact_id: str | None = Field(default=None, max_length=36)
-    currency: str | None = Field(default=None, max_length=10)
+    currency: CurrencyOpt = None
     payment_terms_days: int | None = Field(default=None, ge=0, le=365)
     country_code: str | None = Field(default=None, max_length=8)
     region: str | None = Field(default=None, max_length=64)
@@ -94,6 +117,11 @@ class VendorUpdate(BaseModel):
     contacts: list[VendorContactSchema] | None = None
     notes: str | None = Field(default=None, max_length=4000)
     tolerance_profile_name: str | None = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def _required_stay_set(self) -> VendorUpdate:
+        _reject_null(self, ("name", "currency", "payment_terms_days", "tolerance_profile_name"))
+        return self
 
 
 class VendorResponse(BaseModel):
@@ -181,7 +209,7 @@ class CatalogItemCreate(BaseModel):
     spec: dict[str, Any] = Field(default_factory=dict)
     hazard_class: str | None = Field(default=None, max_length=50)
     shelf_life_days: int | None = Field(default=None, ge=0)
-    reorder_point: Decimal18_4 = Field(default=Decimal("0"))
+    reorder_point: Decimal18_4 = Field(default=Decimal("0"), ge=0)
     gtin: str | None = Field(default=None, max_length=20)
     commodity_code: str | None = Field(default=None, max_length=32)
     commodity_scheme: str = Field(default="unspsc", max_length=16)
@@ -225,6 +253,11 @@ class CatalogItemUpdate(BaseModel):
     @classmethod
     def _url(cls, v: str | None) -> str | None:
         return _checked_url(v)
+
+    @model_validator(mode="after")
+    def _required_stay_set(self) -> CatalogItemUpdate:
+        _reject_null(self, ("name", "unit_of_measure", "reorder_point", "commodity_scheme", "active"))
+        return self
 
 
 class CatalogItemResponse(BaseModel):
@@ -288,8 +321,18 @@ class PriceListCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=255)
     valid_from: str | None = None
     valid_to: str | None = None
-    currency: str = Field(default="EUR", max_length=10)
+    currency: CurrencyOpt = None
     entries: list[CatalogEntryCreate] = Field(default_factory=list)
+
+    @field_validator("valid_from", "valid_to")
+    @classmethod
+    def _iso_day(cls, v: str | None) -> str | None:
+        if v is None or not v.strip():
+            return None
+        try:
+            return date.fromisoformat(v.strip()[:10]).isoformat()
+        except ValueError as exc:
+            raise ValueError("expected a YYYY-MM-DD date") from exc
 
 
 class PriceListResponse(BaseModel):
@@ -453,6 +496,11 @@ class DiscountAgreementUpdate(BaseModel):
     def _pct(cls, v: Decimal | None) -> Decimal | None:
         return _pct_checked(v)
 
+    @model_validator(mode="after")
+    def _required_stay_set(self) -> DiscountAgreementUpdate:
+        _reject_null(self, ("name", "active"))
+        return self
+
 
 class DiscountAgreementResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -546,7 +594,7 @@ class PRCreate(BaseModel):
     project_id: UUID
     needed_by: str | None = None
     notes: str | None = Field(default=None, max_length=4000)
-    currency: str = Field(default="EUR", max_length=10)
+    currency: CurrencyOpt = None
     approval_chain: list[str] = Field(default_factory=list)
     lines: list[PRLineCreate] = Field(default_factory=list)
 
@@ -606,7 +654,7 @@ class POCreateExt(BaseModel):
     pr_id: UUID | None = None
     order_date: str | None = None
     expected_delivery: str | None = None
-    currency: str = Field(default="EUR", max_length=10)
+    currency: CurrencyOpt = None
     tax: Decimal18_2 = Field(default=Decimal("0"), ge=0)
     terms: str | None = Field(default=None, max_length=4000)
     lines: list[POLineCreate] = Field(default_factory=list)
@@ -723,7 +771,7 @@ class VendorInvoiceCreate(BaseModel):
     po_id: UUID | None = None
     invoice_date: str | None = None
     due_date: str | None = None
-    currency: str = Field(default="EUR", max_length=10)
+    currency: CurrencyOpt = None
     subtotal: Decimal18_2 = Field(..., ge=0)
     tax: Decimal18_2 = Field(default=Decimal("0"), ge=0)
 
@@ -852,6 +900,11 @@ class WarehouseUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=255)
     address: str | None = Field(default=None, max_length=1000)
     manager_user_id: str | None = Field(default=None, max_length=36)
+
+    @model_validator(mode="after")
+    def _required_stay_set(self) -> WarehouseUpdate:
+        _reject_null(self, ("name",))
+        return self
 
 
 class WarehouseResponse(BaseModel):
@@ -1012,6 +1065,22 @@ class TolerianceProfileUpdate(BaseModel):
     period_tolerance_days: int | None = Field(default=None, ge=0, le=365)
     require_gr: bool | None = None
     is_default: bool | None = None
+
+    @model_validator(mode="after")
+    def _required_stay_set(self) -> TolerianceProfileUpdate:
+        _reject_null(
+            self,
+            (
+                "name",
+                "price_tolerance_pct",
+                "price_tolerance_abs",
+                "qty_tolerance_pct",
+                "period_tolerance_days",
+                "require_gr",
+                "is_default",
+            ),
+        )
+        return self
 
     # No validator here on purpose. This is a partial update, so the pair that
     # has to be legal is the one the row ends up with, not the one the caller

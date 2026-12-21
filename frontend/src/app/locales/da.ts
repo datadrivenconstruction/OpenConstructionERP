@@ -65325,6 +65325,7 @@ const resource = {
     "guarantees.source_progress_claim": "Acontoopgørelse",
     "guarantees.source_manual": "Manuel",
     "guarantees.source_alert": "Udløbsadvarsel",
+    "guarantees.load_failed": "Garantierne kunne ikke indlæses",
     "field_clock.add_corners": "Tilføj hjørner på kortet",
     "field_clock.approvals_empty": "Intet venter på godkendelse.",
     "field_clock.approve": "Godkend",

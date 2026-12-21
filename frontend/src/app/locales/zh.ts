@@ -67946,6 +67946,7 @@ const resource = {
     "guarantees.source_progress_claim": "进度款申请",
     "guarantees.source_manual": "手动",
     "guarantees.source_alert": "到期提醒",
+    "guarantees.load_failed": "无法加载保函",
     "field_clock.add_corners": "在地图上添加顶点",
     "field_clock.approvals_empty": "没有待审批的内容。",
     "field_clock.approve": "批准",

@@ -65312,6 +65312,7 @@ const resource = {
     "guarantees.source_progress_claim": "Явцын нэхэмжлэх",
     "guarantees.source_manual": "Гар аргаар",
     "guarantees.source_alert": "Хугацааны анхааруулга",
+    "guarantees.load_failed": "Баталгааг ачаалж чадсангүй",
     "field_clock.add_corners": "Газрын зураг дээр өнцөг нэмэх",
     "field_clock.approvals_empty": "Батлахыг хүлээж буй зүйл алга.",
     "field_clock.approve": "Батлах",

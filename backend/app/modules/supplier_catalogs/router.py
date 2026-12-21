@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from app.core.i18n import get_locale
 from app.core.validation.engine import ValidationContext
 from app.core.validation.messages import translate
-from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
 from app.modules.supplier_catalogs import validators as sc_rules
 from app.modules.supplier_catalogs.price_import import PRESETS
 from app.modules.supplier_catalogs.schemas import (
@@ -96,9 +96,10 @@ def _svc(session: SessionDep) -> SupplierCatalogsService:
 async def create_vendor(
     data: VendorCreate,
     user_id: CurrentUserId,
+    token_payload: CurrentUserPayload,
     service: SupplierCatalogsService = Depends(_svc),
 ) -> VendorResponse:
-    vendor = await service.create_vendor(data, user_id=user_id)
+    vendor = await service.create_vendor(data, user_id=user_id, token_payload=token_payload)
     return VendorResponse.model_validate(vendor)
 
 
@@ -399,15 +400,15 @@ async def import_price_list(
     user_id: CurrentUserId,
     file: UploadFile = File(...),
     name: str = Query(default="Imported price list"),
-    currency: str = Query(default="EUR"),
+    currency: str | None = Query(default=None, description="Defaults to the vendor's currency."),
     service: SupplierCatalogsService = Depends(_svc),
 ) -> PriceListImportResult:
-    raw = await file.read()
+    raw = await _read_upload(file)
     return await service.import_price_list(
         vendor_id,
         raw,
         name=name,
-        currency=currency,
+        currency=_currency_param(currency),
         user_id=user_id,
     )
 
@@ -426,6 +427,16 @@ def _mapping_from_form(raw: str | None) -> dict[str, str] | None:
     if not isinstance(data, dict):
         raise HTTPException(status_code=422, detail="mapping must be a JSON object")
     return {str(k): str(v) for k, v in data.items() if v}
+
+
+def _currency_param(value: str | None) -> str | None:
+    """A currency given as a query or form value: three letters, upper-cased, blank means unset."""
+    code = (value or "").strip().upper()
+    if not code:
+        return None
+    if len(code) != 3 or not code.isalpha():
+        raise HTTPException(status_code=422, detail="currency must be a three-letter ISO 4217 code")
+    return code
 
 
 async def _read_upload(file: UploadFile) -> bytes:
@@ -469,7 +480,7 @@ async def preview_price_list_import(
         mapping=_mapping_from_form(mapping),
         preset=preset,
         price_list_id=price_list_id,
-        currency=currency,
+        currency=_currency_param(currency),
     )
 
 
@@ -502,7 +513,7 @@ async def commit_price_list_import(
         preset=preset,
         price_list_id=price_list_id,
         name=name,
-        currency=currency,
+        currency=_currency_param(currency),
         valid_from=valid_from or None,
         valid_to=valid_to or None,
         user_id=user_id,
@@ -981,7 +992,7 @@ async def ingest_peppol_invoice(
     ``PurchaseOrder.number``. Line-level match is run when ``auto_match``
     is true (default) and a PO link exists.
     """
-    raw = await file.read()
+    raw = await _read_upload(file)
     return await service.ingest_peppol_invoice(
         raw,
         user_id=user_id,

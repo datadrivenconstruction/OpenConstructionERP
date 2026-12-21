@@ -12,6 +12,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { stripCurrencySigns, toDecimalPayloadString } from '@/shared/lib/parseDecimal';
 
 /* -- Vocabularies (in lock-step with the backend module) ------------------- */
 
@@ -321,6 +322,11 @@ export interface GuaranteeDefaults {
 /* -- Pure helpers ------------------------------------------------------------ */
 
 /** Tailwind classes per alert band: 14 error, 30 orange, 60 warning. */
+/** Typed amount (any locale grammar: "1.234,56", "1 234,56", "250,000") as the dotted decimal string the API takes. */
+export function normaliseDecimal(raw: string): string {
+  return toDecimalPayloadString(stripCurrencySigns(raw), '');
+}
+
 export function alertBandClass(band: AlertBand | null): string {
   if (band === 14) return 'bg-semantic-error-bg text-semantic-error';
   if (band === 30) return 'bg-orange-100 text-orange-700';

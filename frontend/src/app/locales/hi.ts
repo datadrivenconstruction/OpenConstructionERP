@@ -65328,6 +65328,7 @@ const resource = {
     "guarantees.source_progress_claim": "प्रगति बिल",
     "guarantees.source_manual": "मैनुअल",
     "guarantees.source_alert": "समाप्ति अलर्ट",
+    "guarantees.load_failed": "गारंटियाँ लोड नहीं हो सकीं",
     "field_clock.add_corners": "नक्शे पर कोने जोड़ें",
     "field_clock.approvals_empty": "मंज़ूरी के लिए कुछ लंबित नहीं है।",
     "field_clock.approve": "मंज़ूर करें",

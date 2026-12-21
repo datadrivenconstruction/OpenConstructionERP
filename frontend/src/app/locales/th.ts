@@ -65071,6 +65071,7 @@ const resource = {
     "guarantees.source_progress_claim": "ใบเรียกเก็บเงินงวด",
     "guarantees.source_manual": "กรอกเอง",
     "guarantees.source_alert": "การแจ้งเตือนวันหมดอายุ",
+    "guarantees.load_failed": "ไม่สามารถโหลดหนังสือค้ำประกันได้",
     "field_clock.add_corners": "เพิ่มมุมบนแผนที่",
     "field_clock.approvals_empty": "ไม่มีรายการรออนุมัติ",
     "field_clock.approve": "อนุมัติ",
