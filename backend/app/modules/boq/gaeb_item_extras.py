@@ -323,3 +323,33 @@ def write_up_comp_info(boq_info: ET.Element, info: UpCompInfo | None, phase: str
         label.set("Type", kind)
     for offset, child in enumerate(list(block)):
         boq_info.insert(insert_at + offset, child)
+
+
+#: Catalogue id of the BIM catalogue the exporter declares in ``BoQInfo``.
+BIM_CTLG_ID = "oeBIM"
+#: An IFC GlobalId: 22 characters of the IFC base-64 alphabet.
+_IFC_GLOBAL_ID = re.compile(r"^[0-9A-Za-z_$]{22}$")
+
+
+def ifc_global_ids(ids: Any) -> list[str]:
+    """The IFC GlobalIds among a position's linked element ids, in order, once each.
+
+    Other ids (database UUIDs, native CAD ids) mean nothing outside this
+    installation, so they are not written into an exchange file.
+    """
+    out: list[str] = []
+    for raw in ids or []:
+        text = str(raw or "").strip()
+        if _IFC_GLOBAL_ID.match(text) and text not in out:
+            out.append(text)
+    return out
+
+
+def append_bim_catalogue(boq_info: ET.Element) -> None:
+    """Declare the BIM catalogue the items' ``CtlgAssign`` refer to (after Totals, before QtyDetermInfo)."""
+    ctlg = ET.Element("Ctlg")
+    ET.SubElement(ctlg, "CtlgID").text = BIM_CTLG_ID
+    ET.SubElement(ctlg, "CtlgType").text = "BIM"
+    ET.SubElement(ctlg, "CtlgName").text = "IFC GlobalId"
+    at = next((i for i, el in enumerate(boq_info) if el.tag == "QtyDetermInfo"), len(boq_info))
+    boq_info.insert(at, ctlg)
