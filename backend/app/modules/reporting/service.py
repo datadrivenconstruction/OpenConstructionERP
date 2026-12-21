@@ -528,6 +528,7 @@ class ReportingService:
         self,
         data: GenerateReportRequest,
         user_id: str | None = None,
+        token_payload: dict[str, Any] | None = None,
     ) -> GeneratedReport:
         """Generate a new report.
 
@@ -544,7 +545,7 @@ class ReportingService:
         call. This matches the cron-worker contract (a failed render
         should not lose the audit trail of "we tried to render").
         """
-        # ── Resolve the report currency (override > project > EUR) ──
+        # ── Resolve the report currency (override > project > tenant market > EUR) ──
         # Worldwide currency parameterisation (Wave 23). The resolved code
         # is stamped onto the row *and* into the data_snapshot so every
         # money figure in the report reads in a single, explicit currency.
@@ -555,6 +556,8 @@ class ReportingService:
             session=self.session,
             project_id=data.project_id,
             override_currency=data.override_currency,
+            payload=token_payload,
+            user_id=user_id,
         )
 
         # If the caller did not supply a data snapshot, assemble one
