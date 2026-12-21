@@ -1268,6 +1268,7 @@
         "postings.py",
         "providers/__init__.py",
         "providers/base.py",
+        "providers/intacct.py",
         "providers/qbo.py",
         "providers/xero.py",
         "repository.py",
@@ -1736,6 +1737,11 @@
           "handler": "export",
           "response_model": "None",
           "request_schema": "date | None"
+        },
+        {
+          "method": "GET",
+          "path": "/connections/{connection_id}/reconciliation",
+          "handler": "reconciliation"
         },
         {
           "method": "GET",
@@ -2387,11 +2393,13 @@
         }
       ],
       "import_dependencies": [
+        "changeorders",
         "contacts",
         "finance",
         "guarantees",
         "notifications",
         "payroll",
+        "procurement",
         "projects"
       ]
     },
@@ -369727,11 +369735,13 @@
       "users"
     ],
     "accounting_sync": [
+      "changeorders",
       "contacts",
       "finance",
       "guarantees",
       "notifications",
       "payroll",
+      "procurement",
       "projects"
     ],
     "admin": [
@@ -372072,9 +372082,9 @@
     "total_models": 1051,
     "total_columns": 12317,
     "total_relationships": 274,
-    "total_routes": 5958,
+    "total_routes": 5959,
     "total_schemas": 5622,
-    "total_python_files": 4485,
+    "total_python_files": 4486,
     "frontend_features": 267,
     "frontend_ts_files": 5231,
     "frontend_backend_mapped": 236

@@ -15,17 +15,17 @@ import { API_BASE, apiDelete, apiGet, apiPatch, apiPost, apiPut, downloadWithAut
 
 /* -- Vocabularies (in lock-step with the backend module) ------------------- */
 
-export type Provider = 'xero' | 'qbo' | 'datev' | 'journal' | 'saft';
-export const PROVIDERS: Provider[] = ['xero', 'qbo', 'datev', 'journal', 'saft'];
+export type Provider = 'xero' | 'qbo' | 'intacct' | 'datev' | 'journal' | 'saft';
+export const PROVIDERS: Provider[] = ['xero', 'qbo', 'intacct', 'datev', 'journal', 'saft'];
 /** Live providers authorise through OAuth; the others only produce files. */
-export const LIVE_PROVIDERS: Provider[] = ['xero', 'qbo'];
+export const LIVE_PROVIDERS: Provider[] = ['xero', 'qbo', 'intacct'];
 
 export type ExportKind = 'datev_postings' | 'datev_master' | 'journal_csv' | 'journal_xlsx' | 'saft';
 
 export type LogStatus = 'success' | 'failed' | 'skipped';
 export type LogAction = 'push' | 'pull' | 'export' | 'connect';
-export type DocumentRecordType = 'ar_invoice' | 'ap_bill';
-export type DocumentSource = 'invoice' | 'interim_payment' | 'subcontractor' | 'procurement' | 'guarantee_fee' | 'payroll';
+export type DocumentRecordType = 'ar_invoice' | 'ap_bill' | 'commitment' | 'change_order';
+export type DocumentSource = 'invoice' | 'interim_payment' | 'subcontractor' | 'procurement' | 'guarantee_fee' | 'payroll' | 'purchase_order' | 'change_order';
 export type TaxDirection = 'sales' | 'purchase';
 
 export const RULE_IDS = [
