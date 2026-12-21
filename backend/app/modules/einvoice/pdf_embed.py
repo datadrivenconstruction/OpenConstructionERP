@@ -55,10 +55,12 @@ from app.modules.einvoice.pdf_translations import (
     fmt_date,
     fmt_money,
     fmt_number,
+    fmt_price,
     normalize_pdf_locale,
     tr,
 )
 from app.modules.einvoice.profiles import get_profile
+from app.modules.einvoice.ubl import is_credit_note
 
 # Factur-X / ZUGFeRD attachment filename (2.1 uses factur-x.xml for both).
 _ATTACHMENT_NAME = "factur-x.xml"
@@ -229,7 +231,9 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
         c.setFont(base, size)
         put(width - 20 * mm, y, text, base=base, size=size, align_right=True)
 
-    line(top, tr(locale, "doc_title"), size=16, bold=True)
+    # BT-3 decides the heading: a credit note printed as INVOICE reads as a demand for payment.
+    title_key = "doc_title_credit_note" if is_credit_note(inv.type_code) else "doc_title"
+    line(top, tr(locale, title_key), size=16, bold=True)
     right(top, f"{inv.invoice_number}", size=12, bold=True)
     y = top - 8 * mm
     right(y, tr(locale, "date", value=fmt_date(inv.issue_date, locale)))
@@ -284,25 +288,42 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
     # or one line under the deeper of the two blocks. A party that answers what
     # it answered before puts the header back exactly where it was.
     ty = min(y - 30 * mm, min(sy, by) - 5 * mm)
-    c.setFont(_F_BOLD, 8)
-    put(left, ty, tr(locale, "th_description"), base=_F_BOLD, size=8)
-    put(left + 95 * mm, ty, tr(locale, "th_qty"), base=_F_BOLD, size=8, align_right=True)
-    put(left + 100 * mm, ty, tr(locale, "th_unit"), base=_F_BOLD, size=8)
-    put(left + 140 * mm, ty, tr(locale, "th_unit_price"), base=_F_BOLD, size=8, align_right=True)
-    put(
-        width - 20 * mm,
-        ty,
-        tr(locale, "th_net", currency=inv.currency),
-        base=_F_BOLD,
-        size=8,
-        align_right=True,
-    )
-    c.setLineWidth(0.4)
-    c.line(left, ty - 2 * mm, width - 20 * mm, ty - 2 * mm)
+    footer_y = 20 * mm
 
-    c.setFont(_F_REG, 8)
+    def new_page() -> None:
+        """Close the page under the footer and start the next one at the top."""
+        c.setFont(_F_REG, 7)
+        c.setFillColor(colors.grey)
+        put(left, footer_y, tr(locale, "footer"), base=_F_REG, size=7)
+        c.showPage()
+
+    def table_header(ty: float) -> None:
+        c.setFont(_F_BOLD, 8)
+        put(left, ty, tr(locale, "th_description"), base=_F_BOLD, size=8)
+        put(left + 95 * mm, ty, tr(locale, "th_qty"), base=_F_BOLD, size=8, align_right=True)
+        put(left + 100 * mm, ty, tr(locale, "th_unit"), base=_F_BOLD, size=8)
+        put(left + 140 * mm, ty, tr(locale, "th_unit_price"), base=_F_BOLD, size=8, align_right=True)
+        put(
+            width - 20 * mm,
+            ty,
+            tr(locale, "th_net", currency=inv.currency),
+            base=_F_BOLD,
+            size=8,
+            align_right=True,
+        )
+        c.setLineWidth(0.4)
+        c.line(left, ty - 2 * mm, width - 20 * mm, ty - 2 * mm)
+        c.setFont(_F_REG, 8)
+
+    table_header(ty)
     ry = ty - 7 * mm
     for ln in inv.lines:
+        # Every line the XML carries is printed: a page that stopped early
+        # stated a net total its own rows did not add up to.
+        if ry < 30 * mm:
+            new_page()
+            table_header(top)
+            ry = top - 7 * mm
         put(
             left,
             ry,
@@ -315,7 +336,7 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
         put(
             left + 140 * mm,
             ry,
-            fmt_money(ln.net_unit_price, inv.currency, locale),
+            fmt_price(ln.net_unit_price, inv.currency, locale),
             base=_F_REG,
             size=8,
             align_right=True,
@@ -329,10 +350,22 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
             align_right=True,
         )
         ry -= 5 * mm
-        if ry < 40 * mm:  # keep it one page for the v1 layout
-            break
 
-    # Totals
+    # Totals, kept whole on one page and clear of the footer.
+    # BG-23 is spelled out when the VAT total alone hides it: several groups,
+    # or a group that charges no VAT and must say why (BT-120).
+    reasons = list(dict.fromkeys(g.exemption_reason for g in inv.tax_subtotals if g.exemption_reason))
+    groups = inv.tax_subtotals if len(inv.tax_subtotals) > 1 or reasons else []
+    total_rows = (5 if inv.prepaid_amount else 4) + len(groups)
+    needed = (
+        7 * mm
+        + total_rows * 5 * mm
+        + (len(reasons) * 5 * mm + 4 * mm if reasons else 0)
+        + (19 * mm if inv.payee_iban else 0)
+    )
+    if ry - needed < footer_y + 5 * mm:
+        new_page()
+        ry = top
     c.setLineWidth(0.4)
     c.line(left + 100 * mm, ry - 1 * mm, width - 20 * mm, ry - 1 * mm)
     ry -= 6 * mm
@@ -347,11 +380,28 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
         ry -= 5 * mm
 
     total_row(tr(locale, "net_total"), inv.tax_basis_total)
+    for grp in groups:
+        label = tr(
+            locale,
+            "vat_group",
+            category=grp.category,
+            rate=fmt_number(grp.rate, locale),
+            basis=f"{fmt_money(grp.basis, inv.currency, locale)} {inv.currency}",
+        )
+        total_row(label, grp.tax_amount)
     total_row(tr(locale, "vat_total"), inv.tax_total)
     total_row(tr(locale, "grand_total"), inv.grand_total, bold=True)
     if inv.prepaid_amount:
         total_row(tr(locale, "retention_prepaid"), inv.prepaid_amount)
     total_row(tr(locale, "amount_due"), inv.due_payable, bold=True)
+
+    if reasons:
+        ry -= 4 * mm
+        c.setFont(_F_REG, 8)
+        for reason in reasons:
+            text = tr(locale, "vat_exemption", value=reason)
+            put(left, ry, fit(text, base=_F_REG, size=8, budget=(width - 20 * mm) - left), base=_F_REG, size=8)
+            ry -= 5 * mm
 
     # Where to pay. The embedded XML carries BT-84 for the buyer's software;
     # a person reading the page needs to see the same account.
@@ -390,10 +440,7 @@ def _readable_pdf(inv: EInvoice, locale: str = DEFAULT_PDF_LOCALE) -> bytes:
                 size=8,
             )
 
-    c.setFont(_F_REG, 7)
-    c.setFillColor(colors.grey)
-    put(left, 20 * mm, tr(locale, "footer"), base=_F_REG, size=7)
-    c.showPage()
+    new_page()
     c.save()
     return buf.getvalue()
 

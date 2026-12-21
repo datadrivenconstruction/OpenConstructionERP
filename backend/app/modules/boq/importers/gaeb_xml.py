@@ -43,7 +43,7 @@ from __future__ import annotations
 import logging
 import re
 import xml.etree.ElementTree as ET
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any, ClassVar
 
 from app.modules.boq.ai_provenance import AI_MARK_TEXT_PREFIX
@@ -843,23 +843,26 @@ class GAEBXMLImporter:
             # X83/X81 carry Qty(+optionally UP). X84/X86 carry UP and IT but
             # no Qty - the binding total is IT. Reconstruct an exact quantity
             # so quantity * unit_rate == IT to the cent (FA-GAEB-001).
-            quantity: float
+            quantity: Decimal
             unit_rate_dec: Decimal
             if qty_dec is not None:
-                quantity = float(qty_dec)
+                quantity = qty_dec
                 unit_rate_dec = up_dec if up_dec is not None else Decimal("0")
             elif it_dec is not None and up_dec is not None and up_dec != 0:
-                ratio = it_dec / up_dec
-                # Exact iff (ratio quantised back through UP) reproduces IT.
-                if (ratio * up_dec).quantize(Decimal("0.01")) == it_dec.quantize(Decimal("0.01")):
-                    quantity = float(ratio)
+                # The quantity at the GAEB Qty precision (3 dp): the unrounded ratio
+                # always reproduces IT, so testing it proved nothing and stored 3.00003.
+                ratio = (it_dec / up_dec).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+                if ratio > 0 and (ratio * up_dec).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == it_dec.quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                ):
+                    quantity = ratio
                     unit_rate_dec = up_dec
                     derived_qty += 1
                 else:
                     # Cannot reconcile UP*Qty to IT exactly: keep the binding
                     # total lossless by carrying it as a lump (qty 1 x IT) and
                     # warn so the value is never silently distorted.
-                    quantity = 1.0
+                    quantity = Decimal("1")
                     unit_rate_dec = it_dec
                     result.warnings.append(
                         {
@@ -873,18 +876,18 @@ class GAEBXMLImporter:
             elif it_dec is not None:
                 # IT present but no usable UP - store the binding total as a
                 # lump-sum (qty 1) so no money is lost.
-                quantity = 1.0
+                quantity = Decimal("1")
                 unit_rate_dec = it_dec
                 derived_qty += 1
             elif up_dec is not None and up_dec != 0 and priced_phase:
                 # X84 item with UP but no Qty and no IT: the position carries a
                 # unit price only. Infer Qty=1 so the item is not lost; the
                 # total equals the unit price (IT = UP * 1).
-                quantity = 1.0
+                quantity = Decimal("1")
                 unit_rate_dec = up_dec
                 derived_qty += 1
             else:
-                quantity = float(qty_dec) if qty_dec is not None else 0.0
+                quantity = qty_dec if qty_dec is not None else Decimal("0")
                 unit_rate_dec = up_dec if up_dec is not None else Decimal("0")
                 if it_dec is None and up_dec is None and qty_dec is None and priced_phase:
                     unmapped_money += 1
@@ -898,7 +901,7 @@ class GAEBXMLImporter:
                 result.skipped += 1
                 return
 
-            if not (0 <= quantity <= 1e9):
+            if not (Decimal("0") <= quantity <= Decimal("1e9")):
                 result.errors.append({"ordinal": ordinal, "error": f"Quantity out of range: {quantity}"})
                 return
             if not (Decimal("0") <= unit_rate_dec <= Decimal("1e8")):
@@ -975,7 +978,7 @@ class GAEBXMLImporter:
                     ordinal=ordinal,
                     unit=unit,
                     quantity=quantity,
-                    unit_rate=float(unit_rate_dec),
+                    unit_rate=unit_rate_dec,
                     classification=classification,
                     source="gaeb_import",
                     metadata=metadata,

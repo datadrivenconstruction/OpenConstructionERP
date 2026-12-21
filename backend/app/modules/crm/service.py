@@ -20,6 +20,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 
 from app.core.events import event_bus, publish_after_commit
+from app.core.i18n import t as _t
 from app.modules.crm.models import (
     Account,
     AccountContact,
@@ -1017,10 +1018,17 @@ class CrmService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid stage_id for new opportunity",
             )
+        _refuse_closing_stage(stage)
         if await self.account_repo.get_by_id(account_id) is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid account_id for new opportunity",
+            )
+        # Claim the lead first: of two conversions racing (a double click), only
+        # the one whose UPDATE still finds it qualified creates a deal.
+        if not await self.lead_repo.claim_status(lead_id, from_status="qualified", to_status="converted"):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail=_t("api_errors.crm_lead_already_converted")
             )
 
         opp = Opportunity(
@@ -1175,12 +1183,19 @@ class CrmService:
     # ── Opportunities ────────────────────────────────────────────────────
 
     async def create_opportunity(self, data: OpportunityCreate, user_id: str | None = None) -> Opportunity:
+        # A deal is born open; won and lost go through the win/lose endpoints,
+        # which stamp the date, the reason and fire the events downstream relies on.
+        if data.status in ("won", "lost"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=_t("api_errors.crm_deal_created_closed")
+            )
         stage = await self.stage_repo.get_by_id(data.stage_id)
         if stage is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid stage_id",
             )
+        _refuse_closing_stage(stage)
         if await self.account_repo.get_by_id(data.account_id) is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -1225,7 +1240,9 @@ class CrmService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Opportunity not found")
         return opp
 
-    async def update_opportunity(self, opportunity_id: uuid.UUID, data: OpportunityUpdate) -> Opportunity:
+    async def update_opportunity(
+        self, opportunity_id: uuid.UUID, data: OpportunityUpdate, user_id: str | None = None
+    ) -> Opportunity:
         opp = await self.get_opportunity(opportunity_id)
         fields = data.model_dump(exclude_unset=True)
 
@@ -1268,6 +1285,16 @@ class CrmService:
                     ),
                 )
 
+        from_stage_id = opp.stage_id
+        stage_moved = fields.get("stage_id") is not None and fields["stage_id"] != from_stage_id
+        if stage_moved:
+            new_stage = await self.stage_repo.get_by_id(fields["stage_id"])
+            if new_stage is None:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST, detail=_t("api_errors.crm_stage_not_found")
+                )
+            _refuse_closing_stage(new_stage)
+
         # Recompute weighted_value if value or probability changed
         if "estimated_value" in fields or "probability_percent" in fields:
             value = fields.get("estimated_value", opp.estimated_value)
@@ -1276,6 +1303,8 @@ class CrmService:
 
         if fields:
             await self.opportunity_repo.update_fields(opportunity_id, **fields)
+            if stage_moved:
+                await self._record_stage_change(opportunity_id, from_stage_id, fields["stage_id"], user_id)
             await self.session.refresh(opp)
         return opp
 
@@ -1329,40 +1358,46 @@ class CrmService:
             else new_stage.default_probability_percent
         )
 
-        # Compute duration in previous stage
         from_stage_id = opp.stage_id
-        prev_change_ts: int | None = None
-        try:
-            history = await self.history_repo.list_for_opportunity(opportunity_id)
-            if history:
-                last = history[-1]
-                last_dt = last.created_at
-                if isinstance(last_dt, datetime):
-                    prev_change_ts = int(last_dt.timestamp())
-        except Exception:  # noqa: BLE001
-            prev_change_ts = None
-        duration = int(datetime.now(UTC).timestamp()) - prev_change_ts if prev_change_ts is not None else None
-
-        now_iso = datetime.now(UTC).isoformat()
         fields: dict[str, Any] = {
             "stage_id": to_stage_id,
             "probability_percent": new_prob,
             "weighted_value": compute_weighted_value(opp.estimated_value, new_prob),
         }
         await self.opportunity_repo.update_fields(opportunity_id, **fields)
+        await self._record_stage_change(opportunity_id, from_stage_id, to_stage_id, user_id)
+        await self.session.refresh(opp)
+        return opp
+
+    async def _record_stage_change(
+        self,
+        opportunity_id: uuid.UUID,
+        from_stage_id: uuid.UUID | None,
+        to_stage_id: uuid.UUID,
+        user_id: str | None,
+    ) -> None:
+        """History row (with time spent in the previous stage) and the stage-changed event."""
+        prev_change_ts: int | None = None
+        try:
+            history = await self.history_repo.list_for_opportunity(opportunity_id)
+            if history:
+                last_dt = history[-1].created_at
+                if isinstance(last_dt, datetime):
+                    prev_change_ts = int(last_dt.timestamp())
+        except Exception:  # noqa: BLE001
+            prev_change_ts = None
+        duration = int(datetime.now(UTC).timestamp()) - prev_change_ts if prev_change_ts is not None else None
 
         await self.history_repo.create(
             OpportunityStageHistory(
                 opportunity_id=opportunity_id,
                 from_stage_id=from_stage_id,
                 to_stage_id=to_stage_id,
-                changed_at=now_iso,
+                changed_at=datetime.now(UTC).isoformat(),
                 changed_by=_to_uuid_or_none(user_id),
                 duration_in_previous_seconds=duration,
             )
         )
-        await self.session.refresh(opp)
-
         event_bus.publish_detached(
             "crm.opportunity.stage_changed",
             data={
@@ -1373,7 +1408,6 @@ class CrmService:
             },
             source_module="crm",
         )
-        return opp
 
     async def win_opportunity(
         self,
@@ -1834,6 +1868,12 @@ class CrmService:
         stages_rows = await self.stage_repo.list_all()
         stages_by_id = {s.id: s for s in stages_rows}
         return compute_stage_weighted_forecast(opps_rows, stages_by_id)
+
+
+def _refuse_closing_stage(stage: Any) -> None:
+    """An open deal never sits in a won or lost stage; closing is the win/lose endpoints' job."""
+    if stage.is_final and (stage.is_won or stage.is_lost):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=_t("api_errors.crm_closing_stage"))
 
 
 def _to_uuid_or_none(value: str | uuid.UUID | None) -> uuid.UUID | None:

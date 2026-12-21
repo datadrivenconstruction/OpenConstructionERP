@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Ez a fájltípus nem engedélyezett.",
     "unknown_role": "Ismeretlen szerepkör: {role}.",
     "menu_not_found": "A cégnek még nincs menüje.",
-    "menu_file_too_large": "A fájl túl nagy ahhoz, hogy menü legyen."
+    "menu_file_too_large": "A fájl túl nagy ahhoz, hogy menü legyen.",
+    "eot_decision_by_action": "A határidő-hosszabbítási igényre megadott napokat és a döntést az igény jóváhagyása vagy elutasítása rögzíti, nem az igény szerkesztése."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -1193,6 +1194,62 @@
       "removed_needs_contract_line": "A(z) {line}. sor elhagyott munkaként van jelölve, de nem vezethető vissza értékütemezési sorra, így nincs elhagyható szerződéses tétel",
       "modified_needs_contract_line": "A(z) {line}. sor módosított munkaként van jelölve, de nem vezethető vissza értékütemezési sorra, így nincs módosítható szerződéses tétel",
       "suggestion": "Javítsa a sor visszakövetési adataiban a módosítás típusát vagy a mennyiséget, vagy nevezze meg az érintett szerződéses sort"
+    },
+    "api_errors": {
+      "status_cannot_be_changed_from_current": "Az állapot szerkesztéssel nem módosítható {current} állapotból {requested} állapotba; használja a rekord műveletét.",
+      "variation_amount_exceeds_the_high_value": "A módosítás összege meghaladja a nagy összegek jóváhagyási küszöbét; a 'variations.approve_high_value' jogosultság szükséges.",
+      "daywork_sheet_is_status_and_is": "A közvetlen elszámolású munkalap állapota: {status}, és már nem szerkeszthető",
+      "site_measurement_is_agreed_with_the": "A helyszíni felmérés a megrendelővel egyeztetett, és már nem szerkeszthető",
+      "disruption_claim_is_agreed_and_is": "A zavarásból eredő igény egyeztetett, és már nem szerkeszthető",
+      "extension_of_time_claim_is_granted": "A határidő-hosszabbítási kérelem elfogadásra került, és már nem szerkeszthető",
+      "source_id_is_required_for_this": "A source_id kötelező ehhez a forrástípushoz",
+      "field_event_not_found_in_this": "A helyszíni esemény nem található ebben a projektben",
+      "notice_not_found": "Az értesítés nem található",
+      "cannot_transition_notice_from_status_to": "Az értesítés nem válthat {status} állapotból {to_status} állapotba",
+      "variation_request_not_found": "A módosítási kérelem nem található",
+      "variation_request_is_status_and_can": "A módosítási kérelem állapota: {status}, így már nem szerkeszthető; helyette hozzon létre új kérelmet",
+      "cannot_transition_vr_from_status_to": "A MK nem válthat {status} állapotból {to_status} állapotba",
+      "variation_request_is_status_and_is": "A módosítási kérelem állapota: {status}, és ennek a döntésnek a nyilvántartásaként marad meg",
+      "no_variation_boq": "Ennek a módosítási kérelemnek még nincs BOQ-ja.",
+      "source_position_not_in_project": "Ezek a tételek a projekt egyik becslési költségvetésében sem szerepelnek, ezért ebben a projektben lévő módosítás nem vehet át belőlük terjedelmet. Egy másik módosítás saját BOQ-ja nem becslési terjedelem.",
+      "contract_line_not_in_project": "Ezek az értéktábla-tételek a projekt egyetlen szerződéséhez sem tartoznak, ezért ebben a projektben lévő módosítás nem hozható létre rájuk.",
+      "variation_boq_exists": "Ennek a módosítási kérelemnek már van BOQ-ja. Ezt a BOQ-t módosítsa, ne nyisson másodikat.",
+      "line_not_in_variation_boq": "Ez a tétel nem része ennek a módosítási kérelemnek a BOQ-jának, ezért az eredete itt nem rögzíthető.",
+      "variation_request_decided": "Erről a módosítási kérelemről már döntöttek, ezért az összeg, amelyre a döntés alapult, nem cserélhető le.",
+      "mixed_currency_boq": "Ez a BOQ többféle pénznemet tartalmaz, ezért az összesített értéke nem használható a kérelemben. Előbb hozza a tételeket egyetlen pénznemre.",
+      "variation_order_not_found": "A módosítási megrendelés nem található",
+      "variation_order_is_status_and_is": "A módosítási megrendelés állapota: {status}, és már nem szerkeszthető",
+      "cannot_transition_vo_from_status_to": "A MM nem válthat {status} állapotból {to_status} állapotba",
+      "variation_order_is_status_and_is_2": "A módosítási megrendelés állapota: {status}, és lezárt nyilvántartásként marad meg",
+      "only_approved_vrs_can_be_converted": "Csak jóváhagyott MK-k alakíthatók át (jelenlegi: {status})",
+      "variation_request_was_concurrently_converted_current": "A módosítási kérelmet közben átalakították (jelenlegi: {current_status}). Jóváhagyott MK-nként csak egy MM hozható létre.",
+      "cannot_create_a_change_order_for": "Érvénytelenített módosítási megrendeléshez nem hozható létre változtatási megrendelés.",
+      "cost_impact_line_not_found": "A költséghatás-tétel nem található",
+      "bulk_payload_exceeds_bulk_lines_max": "A tömeges kérés meghaladja a(z) {bulk_lines_max} tételt",
+      "schedule_impact_line_not_found": "Az ütemezési hatás tétele nem található",
+      "daywork_sheet_not_found": "A közvetlen elszámolású munkalap nem található",
+      "cannot_sign_daywork_in_status_status": "A(z) {status} állapotú közvetlen elszámolású munkalap nem írható alá",
+      "cannot_transition_daywork_from_status_to": "A közvetlen elszámolású munkalap nem válthat {status} állapotból {to_status} állapotba",
+      "daywork_line_not_found": "A közvetlen elszámolású tétel nem található",
+      "disruption_claim_not_found": "A zavarásból eredő igény nem található",
+      "cannot_transition_disruption_claim_from_status": "A zavarásból eredő igény nem válthat {status} állapotból {to_status} állapotba",
+      "eot_claim_not_found": "A határidő-hosszabbítási kérelem nem található",
+      "cannot_transition_eot_claim_from_status": "A határidő-hosszabbítási kérelem nem válthat {status} állapotból {to_status} állapotba",
+      "final_account_already_exists_for_this": "Ehhez a projekthez már létezik végszámla",
+      "the_final_account_is_closed_and": "A végszámla le van zárva, és azon az összegen marad, amelyen lezárták.",
+      "cannot_close_final_account_from_status": "A végszámla nem zárható le a(z) {status} állapotából",
+      "the_amount_being_approved_differs_from": "A jóváhagyandó összeg eltér a beküldött árállapottól, ezért a jóváhagyáshoz indoklás szükséges. Küldje el az agreed_variance_note mezőt a tárgyalt pontok megjelölésével.",
+      "contracts_module_unavailable": "A szerződések értéktáblájának tételei nem olvashatók: a szerződések modul nincs telepítve.",
+      "key_does_not_belong_to_this": "A(z) {field} nem tartozik ehhez a projekthez.",
+      "status_cannot_be_changed_by_editing": "Az állapot szerkesztéssel nem módosítható; használja az indítás, befejezés vagy érvénytelenítés műveletet.",
+      "a_reason_is_required_to_void": "A módosítási megrendelés érvénytelenítéséhez indoklás szükséges.",
+      "failed_to_mirror_variation_order_into": "A módosítási megrendelést nem sikerült átvezetni a változtatási megrendelések moduljába; az előléptetés visszavonásra került.",
+      "this_variation_order_already_has_a": "Ehhez a módosítási megrendeléshez már tartozik kapcsolt változtatási megrendelés.",
+      "failed_to_create_linked_change_order": "A kapcsolt változtatási megrendelést nem sikerült létrehozni; a művelet visszavonásra került.",
+      "a_final_account_is_closed_through": "A végszámlát a lezárás művelettel lehet lezárni, nem az állapotának szerkesztésével.",
+      "cannot_move_a_final_account_from": "A végszámla nem helyezhető át a(z) {status} állapotból ide: {target}. Engedélyezett: {detail}.",
+      "the_variation_request_belongs_to_another": "A módosítási kérelem egy másik projekthez tartozik.",
+      "a_new_variation_order_starts_as": "Az új módosítási megrendelés kiadott állapotban indul; használja az indítás, befejezés vagy érvénytelenítés műveletet."
     }
   },
   "cases": {
@@ -3283,6 +3340,44 @@
     "no_reason": {
       "fail": "{ordinal}. tétel: a {factor} mennyiségi szorzóhoz nincs indoklás",
       "suggestion": "Adjon meg megjegyzést az okkal: hulladék, fellazulás, átfedés vagy túlfejtés"
+    }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "A lehívott {drawn} több, mint a visszatartott {held} összeg.",
+      "suggestion": "Növelje a visszatartott összeget, ha a feladat valóban bővült, vagy vigye át a többletet másik tartalékra vagy pótmunkára."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Több lett visszaadva, mint amennyit lehívtak: a lehívott összeg {drawn}.",
+      "suggestion": "Törölje a visszaadást, vagy előbb rögzítse a lehívást, amelyet visszaad."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Az idő alapú tétel ({label}) nullára van árazva: periódusonkénti díj és periódusszám is kell hozzá.",
+      "suggestion": "Adja meg a díjat és a periódusok számát, vagy törölje a tételt, ha nincs rá szükség."
+    },
+    "fixed_ignores_rate": {
+      "fail": "A(z) {label} tétel átalány, ezért a díja és a periódusai nem számítanak.",
+      "suggestion": "Állítsa idő alapú tétellé, vagy törölje a díjat és a periódusokat."
+    },
+    "time_ignores_fixed": {
+      "fail": "A(z) {label} tétel idő alapú, ezért az átalányösszege ({amount}) nem számít.",
+      "suggestion": "Állítsa átalánytétellé, vagy törölje az átalányösszeget."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "A sorozatban már van érték erre: {period}.",
+      "suggestion": "A második felvétele helyett szerkessze a hónap meglévő értékét."
+    },
+    "period_gap": {
+      "fail": "A sorozatból hiányzik az érték erre: {periods}; az ezekre a hónapokra vagy ezekről történő árkorrekció nem számítható.",
+      "suggestion": "Adja meg a közzétett indexértéket minden hiányzó hónapra."
+    },
+    "factor_jump": {
+      "fail": "Az index {previous} értékről ({previous_period}) {factor} értékre ({period}) változik, ez {change} % változás.",
+      "suggestion": "Vesse össze az értéket a közzétett indexszel; általában elcsúszott tizedesvessző az oka."
     }
   }
 }

@@ -211,3 +211,18 @@ def test_zero_tax_uses_category_z():
     assert ei.tax_subtotals[0].rate == Decimal("0")
     assert ei.grand_total == Decimal("1000.00")
     assert validate(ei) == []
+
+
+def test_buyer_tax_registration_is_only_ever_its_vat_id_under_scheme_va():
+    """BT-48 is the buyer's one tax term; a buyer tax number has no EN 16931 home."""
+    inv = _invoice()
+    buyer = inv["metadata"]["einvoice"]["buyer"]
+    buyer["tax_number"] = "201/113/40209"
+    _, _, xml = render_einvoice(invoice=inv, line_items=_lines(), profile="en16931")
+    party = _find(ET.fromstring(xml), ".//ram:BuyerTradeParty")
+    assert party.findall("ram:SpecifiedTaxRegistration", NS) == []
+    buyer["vat_id"] = "DE987654321"
+    _, _, xml = render_einvoice(invoice=inv, line_items=_lines(), profile="en16931")
+    party = _find(ET.fromstring(xml), ".//ram:BuyerTradeParty")
+    ids = party.findall("ram:SpecifiedTaxRegistration/ram:ID", NS)
+    assert [(el.text, el.attrib["schemeID"]) for el in ids] == [("DE987654321", "VA")]

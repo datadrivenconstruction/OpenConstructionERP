@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Filtypen er ikke tilladt.",
     "unknown_role": "Ukendt rolle {role}.",
     "menu_not_found": "Virksomheden har endnu ingen menu.",
-    "menu_file_too_large": "Filen er for stor til at være en menu."
+    "menu_file_too_large": "Filen er for stor til at være en menu.",
+    "eot_decision_by_action": "De bevilgede dage og afgørelsen om et krav om fristforlængelse registreres ved at bevilge eller afvise kravet, ikke ved at redigere det."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -1193,6 +1194,62 @@
       "removed_needs_contract_line": "Linje {line} er markeret som udgående arbejde, men henviser ikke til nogen værdifordelingslinje, så der ikke er nogen kontraktpost at fjerne",
       "modified_needs_contract_line": "Linje {line} er markeret som ændret arbejde, men henviser ikke til nogen værdifordelingslinje, så der ikke er nogen kontraktpost at ændre",
       "suggestion": "Ret ændringstypen eller mængden i linjens sporbarhed, eller angiv den kontraktlinje, ændringen påvirker"
+    },
+    "api_errors": {
+      "status_cannot_be_changed_from_current": "Status kan ikke ændres fra {current} til {requested} ved redigering; brug handlingen på posten.",
+      "variation_amount_exceeds_the_high_value": "Ændringsbeløbet overstiger godkendelsesgrænsen for høje beløb; tilladelsen 'variations.approve_high_value' er påkrævet.",
+      "daywork_sheet_is_status_and_is": "Regningsarbejdsseddelen er {status} og kan ikke længere redigeres",
+      "site_measurement_is_agreed_with_the": "Opmålingen på pladsen er aftalt med bygherren og kan ikke længere redigeres",
+      "disruption_claim_is_agreed_and_is": "Kravet om forstyrrelser er aftalt og kan ikke længere redigeres",
+      "extension_of_time_claim_is_granted": "Kravet om fristforlængelse er imødekommet og kan ikke længere redigeres",
+      "source_id_is_required_for_this": "source_id er påkrævet for denne kildetype",
+      "field_event_not_found_in_this": "Hændelsen på pladsen blev ikke fundet i dette projekt",
+      "notice_not_found": "Varslet blev ikke fundet",
+      "cannot_transition_notice_from_status_to": "Varslet kan ikke gå fra {status} til {to_status}",
+      "variation_request_not_found": "Ændringsanmodningen blev ikke fundet",
+      "variation_request_is_status_and_can": "Ændringsanmodningen er {status} og kan ikke længere redigeres; opret en ny anmodning i stedet",
+      "cannot_transition_vr_from_status_to": "VR kan ikke gå fra {status} til {to_status}",
+      "variation_request_is_status_and_is": "Ændringsanmodningen er {status} og gemmes som protokol over denne beslutning",
+      "no_variation_boq": "Denne ændringsanmodning har endnu ingen mængdefortegnelse.",
+      "source_position_not_in_project": "Disse positioner står ikke på nogen overslagsfortegnelse for projektet, så en ændring i dette projekt kan ikke hente omfang fra dem. En anden ændrings egen fortegnelse tæller ikke som overslagsomfang.",
+      "contract_line_not_in_project": "Disse linjer i mængde- og prisfortegnelsen hører ikke til nogen kontrakt i dette projekt, så der kan ikke oprettes en ændring på dem.",
+      "variation_boq_exists": "Denne ændringsanmodning har allerede en mængdefortegnelse. Revidér den i stedet for at åbne en ny.",
+      "line_not_in_variation_boq": "Denne linje indgår ikke i denne ændringsanmodnings mængdefortegnelse, så dens herkomst kan ikke registreres her.",
+      "variation_request_decided": "Denne ændringsanmodning er allerede besluttet, så det beløb, den blev besluttet på, kan ikke erstattes.",
+      "mixed_currency_boq": "Denne fortegnelse blander valutaer, så dens sum kan ikke bæres af anmodningen. Omregn linjerne til én valuta først.",
+      "variation_order_not_found": "Ændringsordren blev ikke fundet",
+      "variation_order_is_status_and_is": "Ændringsordren er {status} og kan ikke længere redigeres",
+      "cannot_transition_vo_from_status_to": "VO kan ikke gå fra {status} til {to_status}",
+      "variation_order_is_status_and_is_2": "Ændringsordren er {status} og gemmes som en lukket protokol",
+      "only_approved_vrs_can_be_converted": "Kun godkendte VR'er kan konverteres (nu: {status})",
+      "variation_request_was_concurrently_converted_current": "Ændringsanmodningen blev konverteret samtidig (nu: {current_status}). Der kan kun oprettes én VO pr. godkendt VR.",
+      "cannot_create_a_change_order_for": "Der kan ikke oprettes en ændringsordre for en annulleret ændringsordre.",
+      "cost_impact_line_not_found": "Linjen for omkostningspåvirkning blev ikke fundet",
+      "bulk_payload_exceeds_bulk_lines_max": "Bulkindholdet overstiger {bulk_lines_max} linjer",
+      "schedule_impact_line_not_found": "Linjen for tidsplanpåvirkning blev ikke fundet",
+      "daywork_sheet_not_found": "Regningsarbejdsseddelen blev ikke fundet",
+      "cannot_sign_daywork_in_status_status": "Regningsarbejde kan ikke underskrives i status {status}",
+      "cannot_transition_daywork_from_status_to": "Regningsarbejde kan ikke gå fra {status} til {to_status}",
+      "daywork_line_not_found": "Linjen for regningsarbejde blev ikke fundet",
+      "disruption_claim_not_found": "Kravet om forstyrrelser blev ikke fundet",
+      "cannot_transition_disruption_claim_from_status": "Kravet om forstyrrelser kan ikke gå fra {status} til {to_status}",
+      "eot_claim_not_found": "Krav om fristforlængelse (EOT) blev ikke fundet",
+      "cannot_transition_eot_claim_from_status": "EOT-kravet kan ikke gå fra {status} til {to_status}",
+      "final_account_already_exists_for_this": "Der findes allerede en slutopgørelse for dette projekt",
+      "the_final_account_is_closed_and": "Slutopgørelsen er lukket og fastholdes på den værdi, den blev lukket til.",
+      "cannot_close_final_account_from_status": "Slutopgørelsen kan ikke lukkes fra status {status}",
+      "the_amount_being_approved_differs_from": "Det beløb, der godkendes, afviger fra prisgrundlaget, der blev indsendt, så godkendelsen kræver en begrundelse. Send agreed_variance_note med en beskrivelse af det, der blev forhandlet.",
+      "contracts_module_unavailable": "Linjer i kontraktens mængde- og prisfortegnelse kan ikke læses: kontraktmodulet er ikke installeret.",
+      "key_does_not_belong_to_this": "{field} hører ikke til dette projekt.",
+      "status_cannot_be_changed_by_editing": "Status kan ikke ændres ved redigering; brug handlingen start, afslut eller annuller.",
+      "a_reason_is_required_to_void": "Der kræves en begrundelse for at annullere en ændringsordre.",
+      "failed_to_mirror_variation_order_into": "Ændringsordren kunne ikke overføres til modulet for kontraktændringer; forfremmelsen er rullet tilbage.",
+      "this_variation_order_already_has_a": "Denne ændringsordre har allerede en tilknyttet kontraktændring.",
+      "failed_to_create_linked_change_order": "Den tilknyttede kontraktændring kunne ikke oprettes; handlingen er rullet tilbage.",
+      "a_final_account_is_closed_through": "En slutopgørelse lukkes med handlingen luk, ikke ved at redigere dens status.",
+      "cannot_move_a_final_account_from": "Slutopgørelsen kan ikke flyttes fra {status} til {target}. Tilladt: {detail}.",
+      "the_variation_request_belongs_to_another": "Ændringsanmodningen hører til et andet projekt.",
+      "a_new_variation_order_starts_as": "En ny ændringsordre starter som udstedt; brug handlingen start, afslut eller annuller."
     }
   },
   "cases": {
@@ -3283,6 +3340,44 @@
     "no_reason": {
       "fail": "Post {ordinal}: mængdefaktor {factor} har ingen begrundelse",
       "suggestion": "Tilføj en note om årsagen: spild, opfyldning, overlæg eller merudgravning"
+    }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Trukket {drawn} er mere end det afsatte beløb {held}.",
+      "suggestion": "Hæv det afsatte beløb, hvis omfanget virkelig er vokset, eller før overskridelsen over på en anden pulje eller et tillæg."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Der er tilbageført mere, end der er trukket: den trukne sum er {drawn}.",
+      "suggestion": "Fjern tilbageførslen, eller registrer først den træk, den tilbagefører."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Den tidsbaserede linje {label} er prissat til nul: den kræver både en sats pr. periode og et antal perioder.",
+      "suggestion": "Angiv satsen og antallet af perioder, eller slet linjen, hvis den ikke skal bruges."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Linjen {label} er et fast beløb, så dens sats og perioder tælles ikke med.",
+      "suggestion": "Gør den til en tidsbaseret linje, eller ryd satsen og perioderne."
+    },
+    "time_ignores_fixed": {
+      "fail": "Linjen {label} er tidsbaseret, så dens faste beløb {amount} tælles ikke med.",
+      "suggestion": "Gør den til et fast beløb, eller ryd det faste beløb."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Serien har allerede en værdi for {period}.",
+      "suggestion": "Redigér den eksisterende værdi for den måned i stedet for at tilføje en ny."
+    },
+    "period_gap": {
+      "fail": "Serien mangler værdi for {periods}; regulering til eller fra disse måneder kan ikke beregnes.",
+      "suggestion": "Tilføj den offentliggjorte indeksværdi for hver manglende måned."
+    },
+    "factor_jump": {
+      "fail": "Indekset ændrer sig fra {previous} i {previous_period} til {factor} i {period}, en ændring på {change} %.",
+      "suggestion": "Kontrollér tallet mod det offentliggjorte indeks; en forskudt decimal er den sædvanlige årsag."
     }
   }
 }

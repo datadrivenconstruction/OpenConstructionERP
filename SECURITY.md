@@ -33,17 +33,35 @@ We follow coordinated disclosure:
 |-----------------------|----------------------------------------------------------|
 | Acknowledgement       | 24 hours                                                 |
 | Triage and severity   | 5 business days (we tell you if we cannot reproduce it)  |
-| Fix development       | 14 business days (critical: 72 hours)                    |
+| Fix: critical (CVSS 9.0+) | 72 hours                                             |
+| Fix: high (CVSS 7.0-8.9)  | 14 business days                                     |
+| Fix: medium and low   | Next regular release, at the latest 90 days              |
 | Public disclosure     | After a fix is released; at the latest 120 days from report |
 
 For actively exploited vulnerabilities, we shorten all stages and
 publish a mitigation advisory as soon as one is available.
 
+### Coordinated Disclosure
+
+Please keep a finding private until the advisory is published or 120
+days have passed, whichever comes first; we keep you informed at every
+step. If a fix needs longer, we agree a new date with you rather than
+letting the deadline pass in silence. We will not pursue legal action
+over research done in good faith within this policy: testing your own
+installation, touching no data that is not yours beyond what is needed
+to show the issue, not degrading services operated by others, and
+reporting privately to us.
+
 ### How We Handle a Confirmed Vulnerability
 
-1. We confirm and rate it, and open a private GitHub Security Advisory
-   so the reporter, the fix and the discussion stay in one place.
-2. We write the fix ourselves, test it and ship it in a patch release.
+1. We confirm and rate it (CVSS 3.1, agreed with the reporter), and open
+   a private GitHub Security Advisory so the reporter, the fix and the
+   discussion stay in one place. An e-mailed report is copied into such
+   an advisory, so every case has exactly one record. Any sign of
+   exploitation moves the case to the regulatory track below at once.
+2. We write the fix ourselves in the advisory's private fork, with a
+   regression test that fails on the vulnerable code, and ship it in a
+   patch release.
    Security updates are free for every supported version.
 3. We publish the advisory with the fixed version and request a CVE
    through GitHub, so scanners can see it. The reporter is credited
@@ -166,7 +184,11 @@ that is being actively exploited we:
 - send a final report within 14 days after a corrective measure is
   available,
 
-all through the ENISA single reporting platform, to the CSIRT
+For a severe incident having an impact on the security of the product
+the same platform receives an early warning within 24 hours, an
+incident notification within 72 hours and a final report within one
+month after that notification. Both are
+sent through the ENISA single reporting platform, to the CSIRT
 designated as coordinator (in Germany the Federal Office for
 Information Security, BSI). We also tell affected users how to
 mitigate it, without waiting for the final report.
@@ -188,6 +210,8 @@ anonymity is requested.
 ## Contact
 
 All security communication: `info@datadrivenconstruction.io`.
+Every installation also publishes this contact in machine-readable
+form at `/.well-known/security.txt` (RFC 9116).
 Where GitHub Security Advisories are available, please use that
 channel for reports that include sensitive proof-of-concept
 material.

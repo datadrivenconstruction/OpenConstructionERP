@@ -550,7 +550,18 @@
       "type_subcontractor": "Мердігер",
       "type_kickoff": "Бастапқы",
       "type_closeout": "Аяқтау",
-      "type_commercial": "Коммерциялық"
+      "type_commercial": "Коммерциялық",
+      "meeting_status": "Күйі:",
+      "col_name": "Аты",
+      "col_company": "Компания",
+      "attendee_present": "Қатысты",
+      "attendee_absent": "Қатыспады",
+      "attendee_excused": "Себепті",
+      "meeting_status_draft": "Жоба",
+      "meeting_status_scheduled": "Жоспарланған",
+      "meeting_status_in_progress": "Жүруде",
+      "meeting_status_completed": "Аяқталды",
+      "meeting_status_cancelled": "Болдырылмады"
     }
   },
   "inspections": {
@@ -1196,7 +1207,9 @@
         "item_notes": "Ескертпелер",
         "sig_issued": "Берген",
         "sig_received": "Қабылдаған",
-        "register_filename": "zholdama-hattar-tizilimi"
+        "register_filename": "zholdama-hattar-tizilimi",
+        "item_document": "Құжат",
+        "item_revision": "Рев."
       },
       "labels": {
         "status": {
@@ -1555,7 +1568,10 @@
         "footer": "Бұл PDF құжатына EN 16931 стандартына сәйкес е-шот-фактура (Factur-X / ZUGFeRD) енгізілген. Енгізілген XML құжаты ресми болып табылады.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "КРЕДИТ-НОТА",
+        "vat_group": "ҚҚС {category} {rate}% ({basis} сомасынан)",
+        "vat_exemption": "ҚҚС-тан босату негізі: {value}"
       }
     },
     "report": {
@@ -3192,8 +3208,19 @@
     "urgent_no_due": "'{title}' шұғыл мәселесінің мерзімі жоқ"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Бұл лид бұрын түрлендірілген.",
+    "portal_document_no_access": "Бұл құжатқа қолжетімділігіңіз жоқ.",
+    "portal_document_file_missing": "Бұл файл енді жоқ.",
+    "portal_document_file_gone": "Бұл файл енді серверде сақталмайды.",
+    "crm_stage_not_found": "Воронка кезеңі табылмады",
+    "crm_deal_created_closed": "Мәміле ашық күйде жасалады. Оны жабу үшін Ұтылды немесе Жеңілді әрекетін қолданыңыз.",
+    "crm_closing_stage": "Ашық мәміле ұтылған не жеңілген кезеңде тұра алмайды. Ұтылды немесе Жеңілді әрекетін қолданыңыз.",
+    "portal_user_suspended": "Бұл портал пайдаланушысы бұғатталған. Алдымен оны қайта белсендіріңіз.",
+    "portal_document_not_found": "Құжат табылмады",
+    "portal_handover_item_not_found": "Тапсыру элементі табылмады",
     "po_number_locked": "{number} тапсырысы {status} күйінде; оның нөмірін тек жоба күйінде өзгертуге болады.",
     "po_number_taken": "'{number}' тапсырыс нөмірі бұл жобада бұрыннан бар.",
+    "po_invoice_already_created": "{number} шот-фактурасы {po_number} сатып алу тапсырысынан бұрыннан жасалған. Оны қайта жасамай, «Қаржы» бөлімінде ашыңыз.",
     "position_not_found": "Позиция табылмады",
     "trade_template_unknown": "Белгісіз жұмыс түрінің үлгісі",
     "layout_not_found": "Макет табылмады",
@@ -3212,7 +3239,25 @@
     "diary_already_exists": "{project_id} жобасының {diary_date} күніне арналған күнделігі бұрыннан бар.",
     "punch_reopen_reason_required": "Бұл тармақтың неге қайта ашылатынын көрсетіңіз.",
     "bid_status_fixed_after_award": "Бұл тендер пакетінің күйі {status}, сондықтан жеңімпаз ұсыныстың күйін енді өзгертуге болмайды.",
-    "bid_has_no_price": "Бұл ұсыныста баға жоқ, сондықтан оны жеңімпаз деп тануға болмайды."
+    "bid_has_no_price": "Бұл ұсыныста баға жоқ, сондықтан оны жеңімпаз деп тануға болмайды.",
+    "change_order_link_other_project": "Байланыстырылған сатып алу тапсырысы немесе RFI басқа жобаға тиесілі.",
+    "locale_unsupported": "'{locale_code}' тілі қолжетімсіз. Баптаулардағы тілдердің бірін таңдаңыз.",
+    "timezone_unknown": "'{zone}' уақыт белдеуі белгісіз. Europe/Berlin сияқты IANA атауын пайдаланыңыз.",
+    "duplicate_record": "Мұндай жазба бар. Бірегей болуы тиіс мәнді өзгертіңіз немесе бар жазбаны өңдеңіз.",
+    "validation_rules_not_loaded": "'{rule_set}' тексеру ережелері бұл орнатуда жүктелмеген.",
+    "propdev_payment_on_cancelled_schedule": "Төлем кестесі күшін жойған, сондықтан оның жарналары бойынша төлемді тіркеуге болмайды.",
+    "timesheet_changed_concurrently": "Бұл табельді жаңа ғана басқа пайдаланушы өзгертті. Ағымдағы күйін көру үшін оны қайта жүктеңіз.",
+    "document_revision_archived": "Бұл құжат мұрағатталған. Мұрағатталған құжаттарға жаңа ревизия қосуға болмайды.",
+    "attachment_too_large": "Тіркеме тым үлкен (ең көбі {max_mb} МБ).",
+    "transmittal_item_outside_project": "Ілеспе хаттың бір позициясы осы жобада жоқ құжатқа немесе ревизияға сілтейді.",
+    "permit_window_ended": "Осы рұқсат-нарядтың жұмыс мерзімі аяқталды. Жұмыстарға жаңа рұқсат-наряд ресімдеңіз.",
+    "permit_self_approval": "Рұқсат-нарядты оны сұраған адам бекіте алмайды.",
+    "permit_jsa_other_project": "Байланысты жұмыс қауіпсіздігін талдау басқа жобаға жатады.",
+    "gaeb_file_type_unsupported": "Файл түріне қолдау көрсетілмейді. GAEB XML файлын жүктеңіз (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Жүктелген файл бос.",
+    "ai_agents_project_halted": "Бұл жобада барлық агенттер тоқтатылған. Ешбір іске қосу басталмайды.",
+    "ai_agents_run_already_applied": "Бұл ұсыныстар осы көлемдер ведомосіне бұрыннан қолданылған. Қайта қолдану әр жолды қайталайды.",
+    "photo_too_large": "Фото тым үлкен (ең көбі {max_mb} МБ). Суретті кішірейтіңіз немесе төменірек ажыратымдылықта жүктеңіз."
   },
   "product_specs": {
     "errors": {

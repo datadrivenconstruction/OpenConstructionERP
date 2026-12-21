@@ -32,8 +32,9 @@ from app.modules.full_evm.service import EVMService
 class _StubSession:
     """Minimal AsyncSession stub: ``calculate_forecast`` issues one query."""
 
-    def __init__(self, snapshot: Any | None) -> None:
+    def __init__(self, snapshot: Any | None, project: Any | None = None) -> None:
         self._snapshot = snapshot
+        self._project = project
 
     async def execute(self, _stmt: Any) -> Any:
         snap = self._snapshot
@@ -43,6 +44,9 @@ class _StubSession:
                 return snap
 
         return _Result()
+
+    async def get(self, _model: Any, _pk: Any) -> Any:
+        return self._project
 
 
 class _StubForecastRepo:
@@ -63,13 +67,13 @@ def _make_service(snapshot: Any | None) -> EVMService:
     return service
 
 
-def _snapshot(*, cpi: str = "0.9615", spi: str = "0.95") -> Any:
+def _snapshot(*, cpi: str = "0.9615", spi: str = "0.95", ev: str = "500000", pv: str = "550000") -> Any:
     return SimpleNamespace(
         id=uuid.uuid4(),
         snapshot_date="2026-04-01",
         bac="1000000",
-        pv="550000",
-        ev="500000",
+        pv=pv,
+        ev=ev,
         ac="520000",
         cpi=cpi,
         spi=spi,
@@ -123,22 +127,22 @@ async def test_a_zero_cpi_records_the_fallback_instead_of_claiming_the_cost_tren
     The regression: the row previously said ``cpi`` while the number came from
     ``remaining``, and the two give different answers.
     """
-    service = _make_service(_snapshot(cpi="0", spi="0"))
+    service = _make_service(_snapshot(cpi="0", spi="0", ev="0"))
 
     forecast = await service.calculate_forecast(uuid.uuid4(), forecast_method="cpi")
 
     assert forecast.metadata_["requested_method"] == "cpi"
     assert forecast.metadata_["effective_method"] == "remaining"
     assert "requested 'cpi'" in forecast.notes
-    # Arithmetic is unchanged: ETC = BAC - EV = 500000, EAC = AC + ETC.
-    assert Decimal(forecast.etc_) == Decimal("500000")
-    assert Decimal(forecast.eac) == Decimal("1020000")
+    # ETC = BAC - EV = 1000000, EAC = AC + ETC.
+    assert Decimal(forecast.etc_) == Decimal("1000000")
+    assert Decimal(forecast.eac) == Decimal("1520000")
 
 
 @pytest.mark.asyncio
 async def test_a_zero_spi_degrades_combined_to_the_cost_trend_not_to_remaining() -> None:
     """The walk goes down one rung at a time, never past a formula that can run."""
-    service = _make_service(_snapshot(cpi="0.9615", spi="0"))
+    service = _make_service(_snapshot(cpi="0.9615", spi="0", pv="0"))
 
     forecast = await service.calculate_forecast(uuid.uuid4(), forecast_method="combined")
 
@@ -175,3 +179,62 @@ async def test_a_forecast_that_used_the_requested_formula_says_nothing_extra() -
 
     assert forecast.metadata_["effective_method"] == "cpi"
     assert "requested" not in forecast.notes
+
+
+# ── Exact arithmetic ─────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_the_cost_trend_eac_divides_by_the_exact_cpi_not_the_rounded_one() -> None:
+    """CPI is stored to 4 places; dividing a large budget by it moved EAC by whole units.
+
+    EV / AC = 1000000 / 1234567 = 0.81000... The stored 0.8100 gave
+    ETC = 9000000 / 0.81 = 11111111.11; the exact ratio gives 11111103.00.
+    """
+    snap = SimpleNamespace(
+        id=uuid.uuid4(),
+        snapshot_date="2026-04-01",
+        bac="10000000",
+        pv="1000000",
+        ev="1000000",
+        ac="1234567",
+        cpi="0.8100",
+        spi="1.0000",
+    )
+    service = _make_service(snap)
+
+    forecast = await service.calculate_forecast(uuid.uuid4(), forecast_method="cpi")
+
+    assert Decimal(forecast.eac) == Decimal("12345670.00")
+    assert Decimal(forecast.etc_) == Decimal("11111103.00")
+    assert Decimal(forecast.vac) == Decimal("-2345670.00")
+
+
+@pytest.mark.asyncio
+async def test_amounts_are_rounded_to_the_project_currency() -> None:
+    """A yen project has no subunit; a dinar project keeps three places."""
+    snap = _snapshot()
+    yen = _make_service(snap)
+    yen.session._project = SimpleNamespace(currency="JPY")  # type: ignore[attr-defined]
+    dinar = _make_service(snap)
+    dinar.session._project = SimpleNamespace(currency="KWD")  # type: ignore[attr-defined]
+
+    jpy = await yen.calculate_forecast(uuid.uuid4(), forecast_method="cpi")
+    kwd = await dinar.calculate_forecast(uuid.uuid4(), forecast_method="cpi")
+
+    # EAC = BAC * AC / EV = 1000000 * 520000 / 500000 = 1040000 exactly.
+    assert jpy.eac == "1040000"
+    assert kwd.eac == "1040000.000"
+
+
+@pytest.mark.asyncio
+async def test_value_earned_with_no_cost_booked_does_not_forecast_a_zero_eac() -> None:
+    """With AC = 0 the cost index is undefined; BAC * AC / EV would claim EAC = 0."""
+    snap = _snapshot(cpi="0", spi="0.9091")
+    snap.ac = "0"
+    service = _make_service(snap)
+
+    forecast = await service.calculate_forecast(uuid.uuid4(), forecast_method="auto")
+
+    assert forecast.metadata_["effective_method"] == "remaining"
+    assert Decimal(forecast.eac) == Decimal("500000")

@@ -59,6 +59,7 @@ def _to_response(item: PrelimItem) -> PrelimItemResponse:
         line_total=line_total,
         created_at=item.created_at,
         updated_at=item.updated_at,
+        validation_warnings=list(getattr(item, "validation_warnings", None) or []),
     )
 
 

@@ -143,6 +143,7 @@ def transmittal_record(
     locale: str = DEFAULT_PDF_LOCALE,
     generated: str = "",
     sender_name: str | None = None,
+    references: Mapping[Any, tuple[str, str]] | None = None,
 ) -> RecordDocument:
     """Describe the printable cover sheet of one transmittal.
 
@@ -152,6 +153,7 @@ def transmittal_record(
         project: The owning project.
         people: Display names keyed by ``str(id)``.
         sender_name: The sending organisation's name; falls back to the name stored at creation.
+        references: ``(document number, revision)`` keyed by item id, for the items table.
         locale: Document language; unsupported values fall back to English.
         generated: The timestamp printed in the footer.
 
@@ -215,11 +217,23 @@ def transmittal_record(
         )
     items = sorted(getattr(transmittal, "items", None) or [], key=lambda item: getattr(item, "item_number", 0) or 0)
     if items:
-        rows = [[tr(locale, "item_no"), tr(locale, "item_description"), tr(locale, "item_notes")]]
+        refs = references or {}
+        rows = [
+            [
+                tr(locale, "item_no"),
+                tr(locale, "item_document"),
+                tr(locale, "item_revision"),
+                tr(locale, "item_description"),
+                tr(locale, "item_notes"),
+            ]
+        ]
         for item in items:
+            number, revision = refs.get(getattr(item, "id", None), ("", ""))
             rows.append(
                 [
                     str(getattr(item, "item_number", "") or ""),
+                    number or EMPTY,
+                    revision or EMPTY,
                     str(getattr(item, "description", None) or EMPTY),
                     str(getattr(item, "notes", None) or EMPTY),
                 ]
@@ -229,8 +243,8 @@ def transmittal_record(
                 tr(locale, "items"),
                 kind="table",
                 rows=rows,
-                weights=[0.8, 3.6, 2.6],
-                keep_together=[True, False, False],
+                weights=[0.6, 1.8, 0.7, 2.6, 1.8],
+                keep_together=[True, True, True, False, False],
             )
         )
     blocks.append(

@@ -25,6 +25,7 @@ const RAW_MEASURED_TYPES: ReadonlySet<DwgAnnotation['type']> = new Set([
   'polyline',
   'line',
   'circle',
+  'rectangle',
 ]);
 
 export interface CalibrationScale {

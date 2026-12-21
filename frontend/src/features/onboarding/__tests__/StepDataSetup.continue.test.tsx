@@ -37,6 +37,7 @@ vi.mock('@/features/costs/baseCatalog', async (importOriginal) => {
 });
 
 import { StepDataSetup } from '../OnboardingWizard';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 
 let accountCurrency = '';
@@ -57,6 +58,10 @@ const currencyPatches = () =>
   api.apiPatch.mock.calls.filter(([p, body]) => p === '/v1/users/me/preferences/' && body?.currency_code);
 
 beforeEach(() => {
+
+  // Cost bases and samples are offered to admins only.
+
+  useAuthStore.setState({ userRole: 'admin' } as never);
   localStorage.clear();
   accountCurrency = '';
   usePreferencesStore.getState().resetPreferences();

@@ -444,6 +444,7 @@ class AnalyticsService:
         *,
         since: str | None = None,
         until: str | None = None,
+        development_ids: list[uuid.UUID] | None = None,
     ) -> dict[str, Any]:
         """Per lead-source: count, conv-to-res%, conv-to-sale%, revenue, CPA.
 
@@ -472,6 +473,8 @@ class AnalyticsService:
                     tzinfo=UTC,
                 )
             )
+        if development_ids is not None:
+            q1 = q1.where(Lead.development_id.in_(development_ids))
         q1 = q1.group_by(Lead.source)
         per_source: dict[str, dict[str, Any]] = {}
         for src, lead_count, total_cost in (await self.session.execute(q1)).all():
@@ -493,6 +496,8 @@ class AnalyticsService:
             .join(Reservation, Reservation.lead_id == Lead.id)
             .group_by(Lead.source)
         )
+        if development_ids is not None:
+            q2 = q2.where(Lead.development_id.in_(development_ids))
         if since_d is not None:
             q2 = q2.where(Lead.created_at >= datetime.combine(since_d, datetime.min.time(), tzinfo=UTC))
         if until_d is not None:
@@ -532,6 +537,8 @@ class AnalyticsService:
             .where(SalesContract.status.in_(_CLOSED_SPA_STATES))
             .group_by(Lead.source, SalesContract.currency)
         )
+        if development_ids is not None:
+            q3 = q3.where(Lead.development_id.in_(development_ids))
         if since_d is not None:
             q3 = q3.where(Lead.created_at >= datetime.combine(since_d, datetime.min.time(), tzinfo=UTC))
         if until_d is not None:
@@ -633,6 +640,7 @@ class AnalyticsService:
         until: str | None = None,
         dev_id: uuid.UUID | None = None,
         plot_type: str | None = None,
+        development_ids: list[uuid.UUID] | None = None,
     ) -> dict[str, Any]:
         """5-step funnel scoped by date window + optional development + plot type.
 
@@ -651,6 +659,8 @@ class AnalyticsService:
         base = _select(Lead.id).select_from(Lead)
         if dev_id is not None:
             base = base.where(Lead.development_id == dev_id)
+        if development_ids is not None:
+            base = base.where(Lead.development_id.in_(development_ids))
         if since_d is not None:
             base = base.where(Lead.created_at >= datetime.combine(since_d, datetime.min.time(), tzinfo=UTC))
         if until_d is not None:

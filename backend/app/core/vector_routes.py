@@ -71,7 +71,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import Select, select
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -81,7 +81,14 @@ from app.core.vector_index import (
     collection_status,
     reindex_collection,
 )
-from app.dependencies import CurrentUserId, RequirePermission, SessionDep
+from app.dependencies import (
+    CurrentUserId,
+    RequirePermission,
+    RequireRole,
+    SessionDep,
+    accessible_project_ids,
+    verify_project_access,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -286,6 +293,14 @@ async def reindex_statement_in_pages(
     }
 
 
+async def _authorize_reindex(session: AsyncSession, user_id: str, project_id: uuid.UUID | None) -> None:
+    """Gate a reindex: the caller's own project, or every project for an admin."""
+    if project_id is not None:
+        await verify_project_access(project_id, user_id, session)
+    elif await accessible_project_ids(session, user_id) is not None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=RequireRole("admin")._detail())  # noqa: SLF001
+
+
 def create_vector_routes(
     *,
     collection: str,
@@ -378,7 +393,12 @@ def create_vector_routes(
         one page instead of the collection.  A collection larger than
         ``_REINDEX_MAX_ROWS`` is indexed up to that ceiling and the response
         says so: ``scanned`` next to ``cap`` and ``truncated``.
+
+        A ``project_id`` must be one the caller can open (404 otherwise).
+        Without it the pass spans every project, and ``purge_first`` wipes
+        them all, so that case is for administrators only.
         """
+        await _authorize_reindex(session, _user_id, project_id)
         if statement_factory is not None:
             stmt = await statement_factory(session, project_id)
         else:

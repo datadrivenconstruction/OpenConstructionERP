@@ -550,7 +550,18 @@
       "type_subcontractor": "Subpudratchi",
       "type_kickoff": "Boshlang'ich",
       "type_closeout": "Yakunlash",
-      "type_commercial": "Tijorat"
+      "type_commercial": "Tijorat",
+      "meeting_status": "Holati:",
+      "col_name": "Ism",
+      "col_company": "Kompaniya",
+      "attendee_present": "Qatnashdi",
+      "attendee_absent": "Qatnashmadi",
+      "attendee_excused": "Uzrli",
+      "meeting_status_draft": "Qoralama",
+      "meeting_status_scheduled": "Rejalashtirilgan",
+      "meeting_status_in_progress": "Davom etmoqda",
+      "meeting_status_completed": "Yakunlandi",
+      "meeting_status_cancelled": "Bekor qilindi"
     }
   },
   "inspections": {
@@ -1196,7 +1207,9 @@
         "item_notes": "Izohlar",
         "sig_issued": "Bergan",
         "sig_received": "Qabul qilgan",
-        "register_filename": "yuboruv-xatlari-reyestri"
+        "register_filename": "yuboruv-xatlari-reyestri",
+        "item_document": "Hujjat",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -1555,7 +1568,10 @@
         "footer": "Ushbu PDF tarkibida EN 16931 elektron hisob-fakturasi (Factur-X / ZUGFeRD) mavjud. Ichki XML hujjatning asosiy shaklidir.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "KREDIT-NOTA",
+        "vat_group": "QQS {category} {rate}% ({basis} dan)",
+        "vat_exemption": "QQSdan ozod qilish asosi: {value}"
       }
     },
     "report": {
@@ -3189,8 +3205,19 @@
     "urgent_no_due": "'{title}' shoshilinch muammosining muddati yo'q"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Bu lid allaqachon aylantirilgan.",
+    "portal_document_no_access": "Bu hujjatga kirish huquqingiz yo'q.",
+    "portal_document_file_missing": "Bu fayl endi mavjud emas.",
+    "portal_document_file_gone": "Bu fayl endi serverda saqlanmaydi.",
+    "crm_stage_not_found": "Voronka bosqichi topilmadi",
+    "crm_deal_created_closed": "Bitim ochiq holda yaratiladi. Uni yopish uchun Yutildi yoki Yutqazildi amalidan foydalaning.",
+    "crm_closing_stage": "Ochiq bitim yutilgan yoki yutqazilgan bosqichda turolmaydi. Yutildi yoki Yutqazildi amalidan foydalaning.",
+    "portal_user_suspended": "Ushbu portal foydalanuvchisi to'xtatilgan. Avval uni qayta faollashtiring.",
+    "portal_document_not_found": "Hujjat topilmadi",
+    "portal_handover_item_not_found": "Topshirish elementi topilmadi",
     "po_number_locked": "{number} buyurtma {status} holatida; uning raqamini faqat qoralama paytida o'zgartirish mumkin.",
     "po_number_taken": "'{number}' buyurtma raqami bu loyihada allaqachon mavjud.",
+    "po_invoice_already_created": "{number} hisob-fakturasi {po_number} xarid buyurtmasidan allaqachon yaratilgan. Uni qayta yaratmasdan, Moliya bo'limida oching.",
     "position_not_found": "Pozitsiya topilmadi",
     "trade_template_unknown": "Noma'lum ish turi shabloni",
     "layout_not_found": "Maket topilmadi",
@@ -3209,7 +3236,25 @@
     "diary_already_exists": "{project_id} loyihasining {diary_date} sanasidagi kundaligi allaqachon mavjud.",
     "punch_reopen_reason_required": "Bu band nima uchun qayta ochilayotganini yozing.",
     "bid_status_fixed_after_award": "Bu tender paketining holati {status}, shuning uchun g'olib taklifning holatini endi o'zgartirib bo'lmaydi.",
-    "bid_has_no_price": "Bu taklifda narx yo'q va uni g'olib deb belgilab bo'lmaydi."
+    "bid_has_no_price": "Bu taklifda narx yo'q va uni g'olib deb belgilab bo'lmaydi.",
+    "change_order_link_other_project": "Bog'langan xarid buyurtmasi yoki RFI boshqa loyihaga tegishli.",
+    "locale_unsupported": "'{locale_code}' tili mavjud emas. Sozlamalarda taklif qilingan tillardan birini tanlang.",
+    "timezone_unknown": "'{zone}' vaqt mintaqasi noma'lum. Europe/Berlin kabi IANA nomidan foydalaning.",
+    "duplicate_record": "Bu yozuv allaqachon mavjud. Noyob bo'lishi kerak bo'lgan qiymatni o'zgartiring yoki mavjud yozuvni tahrirlang.",
+    "validation_rules_not_loaded": "'{rule_set}' tekshiruv qoidalari ushbu o'rnatishda yuklanmagan.",
+    "propdev_payment_on_cancelled_schedule": "To'lov jadvali bekor qilingan, shuning uchun uning bo'laklari bo'yicha to'lovni qayd etib bo'lmaydi.",
+    "timesheet_changed_concurrently": "Bu tabelni hozirgina boshqa foydalanuvchi oʻzgartirdi. Joriy holatini koʻrish uchun uni qayta yuklang.",
+    "document_revision_archived": "Bu hujjat arxivlangan. Arxivlangan hujjatlarga yangi reviziya qo‘shib bo‘lmaydi.",
+    "attachment_too_large": "Ilova juda katta (ko‘pi bilan {max_mb} MB).",
+    "transmittal_item_outside_project": "Kuzatuv xatining bir bandi ushbu loyihada bo‘lmagan hujjat yoki reviziyaga ishora qiladi.",
+    "permit_window_ended": "Ushbu ruxsatnomaning ish muddati tugagan. Ishlar uchun yangi ruxsatnoma rasmiylashtiring.",
+    "permit_self_approval": "Ruxsatnomani uni so'ragan shaxs tasdiqlay olmaydi.",
+    "permit_jsa_other_project": "Bog'langan ish xavfsizligi tahlili boshqa loyihaga tegishli.",
+    "gaeb_file_type_unsupported": "Fayl turi qo‘llab-quvvatlanmaydi. GAEB XML faylini yuklang (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Yuklangan fayl bo‘sh.",
+    "ai_agents_project_halted": "Ushbu loyihada barcha agentlar to‘xtatilgan. Hech qanday ishga tushirish boshlanmaydi.",
+    "ai_agents_run_already_applied": "Bu takliflar ushbu smetaga allaqachon qo‘llangan. Qayta qo‘llash har bir qatorni takrorlaydi.",
+    "photo_too_large": "Rasm juda katta (ko'pi bilan {max_mb} MB). Rasmni kichiklashtiring yoki pastroq aniqlikda yuklang."
   },
   "product_specs": {
     "errors": {

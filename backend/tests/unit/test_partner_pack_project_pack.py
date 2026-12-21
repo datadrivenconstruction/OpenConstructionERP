@@ -181,12 +181,21 @@ async def test_current_endpoint_answers_with_the_project_pack(monkeypatch: pytes
         ("", "Middle East", None),
         (None, "DACH", None),
         (None, None, None),
+        (None, "UK", "GB"),
+        ("uk", None, "GB"),
+        ("GB", "UK", "GB"),
     ],
 )
 def test_project_country_keys_on_country_code_then_a_coded_region(
     country_code: str | None, region: str | None, expected: str | None
 ) -> None:
     assert project_country(country_code, region) == expected
+
+
+def test_a_project_filed_under_uk_gets_the_gb_pack_not_the_applied_one() -> None:
+    packs = [*PACKS, _Pack("uk-jct", "GB")]
+    pack, source = pick_project_pack(packs, country=project_country(None, "UK"), active=HU)
+    assert (pack.slug, source) == ("uk-jct", "project")
 
 
 def test_every_demo_template_names_its_country() -> None:

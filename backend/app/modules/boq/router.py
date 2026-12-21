@@ -102,6 +102,7 @@ from app.core.content_disposition import attachment_disposition
 from app.core.csv_safety import neutralise_formula
 from app.core.file_signature import detect as detect_signature
 from app.core.i18n import get_locale
+from app.core.i18n import t as translate
 from app.core.regional_format import format_date, project_country, sheet_date_pattern
 from app.core.upload_guards import reject_if_xlsx_bomb
 from app.core.validation.messages import translate
@@ -281,7 +282,7 @@ from app.modules.boq.template_schemas import (
 from app.modules.boq.template_service import TemplateService, row_to_detail
 from app.modules.boq.template_service import summary as tpl_summary
 from app.modules.boq.template_service import with_warnings as tpl_with_warnings
-from app.modules.boq.units import is_lump_sum_unit, to_gaeb_unit_code
+from app.modules.boq.units import GAEB_QU_MAX_CHARS, is_lump_sum_unit, to_gaeb_qu
 from app.modules.boq.user_templates import validate_template
 from app.modules.costs.repository import CostItemRepository
 from app.modules.costs.resource_type import resource_type_of
@@ -3538,7 +3539,8 @@ async def delete_quantity_link(
     "/boqs/{boq_id}/quantity-links/refresh/",
     response_model=QuantityLinkRefreshResponse,
     summary="Re-pull bound quantities against the latest model version",
-    dependencies=[Depends(RequirePermission("boq.read"))],
+    # Refresh persists the stale flag on each link, so it is a write.
+    dependencies=[Depends(RequirePermission("boq.update"))],
 )
 async def refresh_quantity_links(
     boq_id: uuid.UUID,
@@ -3547,7 +3549,7 @@ async def refresh_quantity_links(
     session: SessionDep,
     service: BOQService = Depends(_get_service),
 ) -> QuantityLinkRefreshResponse:
-    """Probe every link against the latest model - flag stale, no writes.
+    """Probe every link against the latest model and flag stale links; positions are not changed.
 
     Returns a per-position review payload (old qty, new computed qty,
     delta, contributing elements). Applying the change is a separate,
@@ -5101,6 +5103,24 @@ class _ExtraColumnWriter:
         self._writer.writerow(row if len(row) > 14 else [*row, ""])
 
 
+def _markup_export_meta(markup: Any) -> str:
+    """The Metadata JSON of a markup line, so a re-import recreates the markup and not only its amount."""
+    import json as _json
+
+    kind = str(getattr(markup, "markup_type", "") or "")
+    if kind not in ("percentage", "fixed"):
+        return ""
+    spec = {
+        "markup_type": kind,
+        "percentage": _fmt_number(getattr(markup, "percentage", 0) or 0),
+        "fixed_amount": _fmt_number(getattr(markup, "fixed_amount", 0) or 0),
+        "category": str(getattr(markup, "category", "") or ""),
+        "apply_to": str(getattr(markup, "apply_to", "") or ""),
+        "is_active": bool(getattr(markup, "is_active", True)),
+    }
+    return _json.dumps({"markup": spec}, ensure_ascii=False)
+
+
 def _render_boq_csv(
     structured: Any,
     base_ccy: str,
@@ -5208,7 +5228,7 @@ def _render_boq_csv(
 
     # Aggregate rows are stated in the project BASE currency (foreign-priced
     # positions were converted via the frozen FX table below - Issue #111).
-    def _total_row(label: str, amount: Any) -> list[str]:
+    def _total_row(label: str, amount: Any, meta: str = "") -> list[str]:
         return [
             "",
             label,
@@ -5223,7 +5243,7 @@ def _render_boq_csv(
             "",
             "",
             "",
-            "",
+            meta,
         ]
 
     # Direct cost subtotal
@@ -5231,7 +5251,7 @@ def _render_boq_csv(
 
     # Markup rows - markup.name is user-controlled.
     for markup in structured.markups:
-        writer.writerow(_total_row(neutralise_formula(f"  {markup.name}"), markup.amount))
+        writer.writerow(_total_row(neutralise_formula(f"  {markup.name}"), markup.amount, _markup_export_meta(markup)))
 
     # Grand total row (includes markups)
     writer.writerow(_total_row("Grand Total", structured.grand_total))
@@ -5906,18 +5926,20 @@ def _render_boq_xlsx(
     # Mirror the CSV exporter: without these the Grand Total below is larger
     # than the sum of the Total column by the markup delta, with nothing on the
     # sheet explaining the gap (markups silently vanish from the deliverable).
-    def _write_money_row(row_idx: int, label: str, amount: Any) -> int:
+    def _write_money_row(row_idx: int, label: str, amount: Any, meta: str = "") -> int:
         lbl = ws.cell(row=row_idx, column=2, value=_xl_text(label))
         lbl.font = bold_font
         amt = ws.cell(row=row_idx, column=6, value=amount)
         amt.number_format = number_format
         amt.alignment = right_align
         ws.cell(row=row_idx, column=7, value=_xl_text(base_ccy or ""))
+        if meta:
+            ws.cell(row=row_idx, column=standard_headers.index("Metadata JSON") + 1, value=meta)
         return row_idx + 1
 
     current_row = _write_money_row(current_row, "Direct Cost", structured_data.direct_cost)
     for markup in structured_data.markups:
-        current_row = _write_money_row(current_row, f"  {markup.name}", markup.amount)
+        current_row = _write_money_row(current_row, f"  {markup.name}", markup.amount, _markup_export_meta(markup))
 
     # ── Grand total row (bold, larger font, top border) ──────────────────
     total_row = current_row
@@ -7042,11 +7064,13 @@ def build_gaeb_xml(
         ``Qty x UP`` lands exactly on the declared ``IT``.
 
         Strategy: round ``Qty`` to 3 dp first (the value we actually write),
-        derive ``UP`` from ``IT / Qty`` at 3 dp, then recompute
-        ``IT = round(Qty_3dp x UP_3dp, 2)``. The three returned strings are
-        therefore mutually consistent and round-trip to the cent. When
-        ``Qty`` is zero/absent we keep the stored unit rate and total (no
-        division possible) so no value is invented.
+        write the stored unit rate as ``UP`` at 3 dp, then recompute
+        ``IT = round(Qty_3dp x UP_3dp, 2)``. The unit price is the binding
+        figure of a bid (VOB/A 16c: it governs when it and the total disagree),
+        so a quantity measured to more than 3 dp moves the line total, never
+        the rate. ``UP`` is derived from ``IT / Qty`` only when no rate is
+        stored. When ``Qty`` is zero/absent we keep the stored unit rate and
+        total (no division possible) so no value is invented.
         """
         from decimal import ROUND_HALF_UP, Decimal
 
@@ -7059,10 +7083,10 @@ def build_gaeb_xml(
 
         if q is not None and q != 0:
             q_emit = q.quantize(q3, rounding=ROUND_HALF_UP)
-            if q_emit != 0 and it_stored is not None:
-                up = (it_stored / q_emit).quantize(q3, rounding=ROUND_HALF_UP)
-            elif ur is not None:
+            if ur is not None:
                 up = ur.quantize(q3, rounding=ROUND_HALF_UP)
+            elif q_emit != 0 and it_stored is not None:
+                up = (it_stored / q_emit).quantize(q3, rounding=ROUND_HALF_UP)
             else:
                 up = Decimal("0.000")
             it = (q_emit * up).quantize(c2, rounding=ROUND_HALF_UP)
@@ -7179,14 +7203,6 @@ def build_gaeb_xml(
             p = ET.SubElement(text_outl, "p")
             ET.SubElement(p, "span").text = short
 
-    def _gaeb_unit(unit: str) -> str:
-        """Convert internal unit to GAEB-compatible unit code.
-
-        Falls back to the raw input when no mapping exists - preserves
-        user-custom units instead of silently dropping them.
-        """
-        return to_gaeb_unit_code(unit)
-
     def _unit_was_invented(pos: Any) -> bool:
         """True when this row's unit was guessed at import, not read from a file.
 
@@ -7251,6 +7267,14 @@ def build_gaeb_xml(
         return meta if isinstance(meta, dict) else {}
 
     used_ids: set[str] = set()
+    # Written IT minus the stored total per line: the Totals of the file must add
+    # up to the ITs it states, which move when a quantity is rounded to 3 dp.
+    it_delta: dict[int, Decimal] = {}
+
+    def _summed_delta(positions: Sequence[Any]) -> Decimal:
+        return sum(
+            (it_delta.get(id(p), Decimal("0")) for p in positions if not is_excluded_from_total(p)), Decimal("0")
+        )
 
     def _source_id(meta: dict[str, Any], prefix: str) -> str:
         """The element ID the source file used, when still a free valid xs:ID."""
@@ -7266,8 +7290,8 @@ def build_gaeb_xml(
         """The ``QU`` to write: the file's own unit string while it still holds."""
         original = str(_pos_meta(pos).get("gaeb_unit_original") or "").strip()
         if original:
-            return original[:4]
-        return _gaeb_unit(pos.unit)[:4]
+            return original[:GAEB_QU_MAX_CHARS]
+        return to_gaeb_qu(pos.unit)
 
     def _emit_item(
         parent_list: ET.Element,
@@ -7308,6 +7332,7 @@ def build_gaeb_xml(
         extras = ItemExtras()
         write_flags(item, meta, dp_code, extras, provis=provis if provis in ("WithTotal", "WithoutTotal") else "")
         qty_s, up_s, it_s = _gaeb_line_prices(pos.quantity, pos.unit_rate, pos.total)
+        it_delta[id(pos)] = Decimal(it_s) - (_to_dec(pos.total) or Decimal("0"))
         qty_open = write_quantity_marker(item, meta, dp_code, extras)
         if not (qty_open and dp_code == "83"):
             ET.SubElement(item, "Qty").text = qty_s
@@ -7471,21 +7496,56 @@ def build_gaeb_xml(
     # single root Itemlist.
     use_categories = bool(boq_data.sections)
 
-    from app.modules.boq.gaeb_common import is_excluded_from_total, plan_oz_layout, write_oz_body
+    from app.modules.boq.gaeb_common import append_bkdn, is_excluded_from_total, plan_oz_layout, write_oz_body
 
     all_items = [p for sec in boq_data.sections for p in sec.positions] + list(boq_data.positions)
-    tree_layout = plan_oz_layout(str(getattr(p, "ordinal", "") or "") for p in all_items) if all_items else None
-    use_tree = (
-        use_categories
-        and tree_layout is not None
-        and tree_layout.depth >= 2
-        and not tree_layout.rejected
-        and not tree_layout.index
+    # An Indexposition (01.0010.A) goes out as RNoPart 0010 + RNoIndex A, so the
+    # bid answers the OZ of the call for bids instead of a rewritten 0010_A.
+    pos_key: dict[int, str] = {}
+    index_of = {
+        str(getattr(p, "ordinal", "") or ""): str(_pos_meta(p).get("gaeb_rno_index") or "")
+        for p in all_items
+        if _pos_meta(p).get("gaeb_rno_index")
+    }
+    tree_layout = (
+        plan_oz_layout((str(getattr(p, "ordinal", "") or "") for p in all_items), index_of=index_of)
+        if all_items
+        else None
     )
+    use_tree = use_categories and tree_layout is not None and tree_layout.depth >= 2 and bool(tree_layout.accepted)
+    # Lines whose OZ the mask cannot hold (another depth, a duplicate, punctuation)
+    # go into one extra category at the bill's depth: the sections stay nested and
+    # the fidelity report names every rewritten OZ (changed_identifier).
+    rest_oz: dict[str, str] = {}
+    rest_top = ""
+    if use_tree and tree_layout.rejected:
+        rest_items = [p for p in all_items if str(getattr(p, "ordinal", "") or "").strip() not in tree_layout.accepted]
+        depth = tree_layout.depth
+        tops = {segs[0] for segs in tree_layout.accepted.values()}
+        if tree_layout.numeric[0]:
+            rest_top = str(max((int(t) for t in tops), default=0) + 1).zfill(tree_layout.lengths[0])
+        else:
+            rest_top = next(c for c in ("U", "X", "Y", "Z", "UU", "XX") if c not in tops)
+        tree_layout.lengths[0] = min(14, max(tree_layout.lengths[0], len(rest_top)))
+        prefix = [rest_top] + [
+            "1".zfill(tree_layout.lengths[lvl]) if tree_layout.numeric[lvl] else "A" for lvl in range(1, depth - 1)
+        ]
+        used_leaves: set[str] = set()
+        for n, pos in enumerate(rest_items, start=1):
+            raw = str(getattr(pos, "ordinal", "") or "").strip()
+            leaf = _rnopart(raw.rsplit(".", 1)[-1], depth) if raw else ""
+            if not leaf or leaf in used_leaves or (tree_layout.numeric[-1] and not leaf.isdigit()):
+                seq = n
+                while (leaf := str(seq).zfill(tree_layout.lengths[-1])) in used_leaves:
+                    seq += 1
+            used_leaves.add(leaf)
+            tree_layout.lengths[-1] = min(14, max(tree_layout.lengths[-1], len(leaf)))
+            key = f"\x00rest{n}"
+            tree_layout.accepted[key] = [*prefix, leaf]
+            rest_oz[key] = ".".join([*prefix, leaf])
+            pos_key[id(pos)] = key
     if use_tree:
-        # Mirror the source LV: one BoQCtgy per OZ level, labels and IDs from
-        # the section rows, and the mask widths the file declared (when known).
-        sections_by_oz = {str(getattr(sec, "ordinal", "") or ""): sec for sec in boq_data.sections}
+        # The mask widths the source file declared (when known) win over narrower ones.
         source_mask: list[int] = []
         for pos in all_items:
             mask = _pos_meta(pos).get("gaeb_oz_mask")
@@ -7497,13 +7557,30 @@ def build_gaeb_xml(
             if level < len(source_mask):
                 width = max(width, source_mask[level])
             tree_layout.lengths[level] = width
+        # GAEB DA XML 3.3 (rules for BoQBkdn / BoQInfo): every part of the OZ
+        # together at most 14 characters, an index exactly 1, at most 5 levels
+        # above the item. A mask that breaks them is not written; the bill goes
+        # out in flat categories and the fidelity report says why.
+        mask_total = sum(tree_layout.lengths) + tree_layout.index_length
+        mask_problem: dict[str, Any] | None = None
+        if tree_layout.index and tree_layout.index_length != 1:
+            mask_problem = {"rule": "index_length", "limit": "1", "written": str(tree_layout.index_length)}
+        elif mask_total > 14:
+            mask_problem = {"rule": "total_length", "limit": "14", "written": str(mask_total)}
+        elif tree_layout.depth - 1 > 5:
+            mask_problem = {"rule": "levels", "limit": "5", "written": str(tree_layout.depth - 1)}
+        if mask_problem is not None:
+            use_tree = False
+            rest_oz.clear()
+            if trace is not None:
+                trace.append({"type": "oz_mask", **mask_problem})
+    if use_tree:
+        # Mirror the source LV: one BoQCtgy per OZ level, labels and IDs from
+        # the section rows.
+        sections_by_oz = {str(getattr(sec, "ordinal", "") or ""): sec for sec in boq_data.sections}
         for old in boq_info.findall("BoQBkdn"):
             boq_info.remove(old)
-        for level in range(tree_layout.depth):
-            bkdn = ET.SubElement(boq_info, "BoQBkdn")
-            ET.SubElement(bkdn, "Type").text = "Item" if level == tree_layout.depth - 1 else "BoQLevel"
-            ET.SubElement(bkdn, "Length").text = str(max(1, min(14, tree_layout.lengths[level])))
-            ET.SubElement(bkdn, "Num").text = "Yes" if tree_layout.numeric[level] else "No"
+        append_bkdn(boq_info, tree_layout)
 
         def _open_ctgy(ctgy: ET.Element, path: list[str], _under: list[Any]) -> None:
             sec = sections_by_oz.get(".".join(path))
@@ -7511,6 +7588,8 @@ def build_gaeb_xml(
                 ctgy.set("ID", _source_id(_pos_meta(sec), "oeCtgy"))
             if full_text:
                 label = str(getattr(sec, "description", "") or "") if sec is not None else ""
+                if not label and rest_oz and path == [rest_top]:
+                    label = "Ungrouped Positions"
                 _set_ml_text(ctgy, "LblTx", label or ".".join(path))
 
         def _close_ctgy(ctgy: ET.Element, _path: list[str], under: list[Any]) -> None:
@@ -7520,15 +7599,16 @@ def build_gaeb_xml(
                     (_to_dec(getattr(p, "total", 0)) or Decimal("0") for p in under if not is_excluded_from_total(p)),
                     Decimal("0"),
                 )
-                _emit_category_totals(ctgy, subtotal)
+                _emit_category_totals(ctgy, subtotal + _summed_delta(under))
 
         def _tree_item(itemlist: ET.Element, leaf: str, ordinal: str, pos: Any) -> None:
-            _emit_item(itemlist, pos, "", leaf_override=leaf, oz_override=ordinal)
+            _emit_item(itemlist, pos, "", leaf_override=leaf, oz_override=rest_oz.get(ordinal, ordinal))
 
+        placed = [(pos_key.get(id(p)) or str(getattr(p, "ordinal", "") or "").strip(), p) for p in all_items]
         write_oz_body(
             boq_body,
             tree_layout,
-            [(str(getattr(p, "ordinal", "") or ""), p) for p in all_items],
+            [pair for pair in placed if pair[0] not in rest_oz] + [pair for pair in placed if pair[0] in rest_oz],
             emit_item=_tree_item,
             open_category=_open_ctgy,
             close_category=_close_ctgy,
@@ -7577,7 +7657,7 @@ def build_gaeb_xml(
                         ),
                         Decimal("0"),
                     )
-                _emit_category_totals(ctgy, subtotal)
+                _emit_category_totals(ctgy, subtotal + _summed_delta(section.positions))
 
         # Ungrouped positions → their own category (so the root stays a pure
         # category list). Kept distinct from sections; no label needed.
@@ -7591,9 +7671,13 @@ def build_gaeb_xml(
                 _emit_item(ung_list, pos, "", "U")
             if is_priced:
                 ung_sub = sum(
-                    (_to_dec(getattr(p, "total", 0)) or Decimal("0") for p in boq_data.positions),
+                    (
+                        _to_dec(getattr(p, "total", 0)) or Decimal("0")
+                        for p in boq_data.positions
+                        if not is_excluded_from_total(p)
+                    ),
                     Decimal("0"),
-                )
+                ) + _summed_delta(boq_data.positions)
                 _emit_category_totals(ung, ung_sub)
 
         # Markups → their own category (priced phase only).
@@ -7652,9 +7736,12 @@ def build_gaeb_xml(
         from app.modules.boq.pdf_export import _tax_split
 
         _, _, subtotal_excluding_tax, _ = _tax_split(boq_data)
+        line_delta = _summed_delta(all_items)
         totals_el = ET.SubElement(boq_info, "Totals")
-        ET.SubElement(totals_el, "Total").text = _fmt_price(boq_data.direct_cost)
-        ET.SubElement(totals_el, "TotalNet").text = _fmt_price(subtotal_excluding_tax)
+        ET.SubElement(totals_el, "Total").text = _fmt_price(
+            (_to_dec(boq_data.direct_cost) or Decimal("0")) + line_delta
+        )
+        ET.SubElement(totals_el, "TotalNet").text = _fmt_price(subtotal_excluding_tax + line_delta)
 
     if bim_linked[0]:
         append_bim_catalogue(boq_info)
@@ -9011,14 +9098,14 @@ async def import_boq_gaeb(
     if not filename.endswith((".x81", ".x82", ".x83", ".x84", ".x85", ".x86", ".xml")):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=("Unsupported file type. Please upload a GAEB XML file (.x81, .x83, .x84, or .xml)."),
+            detail=translate("api_errors.gaeb_file_type_unsupported"),
         )
 
     content = await file.read()
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file is empty.",
+            detail=translate("api_errors.upload_empty"),
         )
     # No upload size cap - per product policy.
 
@@ -9350,6 +9437,13 @@ async def _persist_imported_markups(
     markup_items = meta.get("markup_items") if isinstance(meta, dict) else None
     if not isinstance(markup_items, list) or not markup_items:
         return
+    sheet_items = [mk for mk in markup_items if isinstance(mk, dict) and mk.get("source") == "sheet_export"]
+    if sheet_items:
+        # Our own CSV / Excel export read back: a new bill gets its markups again,
+        # a bill that already has markups keeps them (a re-import is no second stack).
+        if not await service.list_markups(boq_id):
+            await _persist_sheet_markups(boq_id, sheet_items, service=service, errors=errors)
+        markup_items = [mk for mk in markup_items if mk not in sheet_items]
 
     def _dec_or_none(raw: Any) -> Decimal | None:
         if raw is None or (isinstance(raw, str) and not raw.strip()):
@@ -9428,6 +9522,53 @@ async def _persist_imported_markups(
                 ordinal,
                 exc,
             )
+
+
+async def _persist_sheet_markups(
+    boq_id: uuid.UUID,
+    items: list[dict[str, Any]],
+    *,
+    service: BOQService,
+    errors: list[dict[str, Any]],
+) -> None:
+    """Recreate the markups an export of this application wrote under its Direct Cost line.
+
+    A line with its definition (Metadata JSON) comes back as that markup, so a
+    percentage keeps following the bill; an older file states only the amount,
+    which comes back as a fixed amount so the bill total still agrees.
+    """
+    from app.modules.boq.schemas import MarkupCreate
+
+    for order, mk in enumerate(items):
+        name = str(mk.get("name") or "").strip() or "Markup"
+        spec = mk.get("markup") if isinstance(mk.get("markup"), dict) else {}
+        try:
+            amount = Decimal(str(mk.get("it") or "0"))
+            kind = str(spec.get("markup_type") or "")
+            common = {
+                "name": name,
+                "category": str(spec.get("category") or "overhead"),
+                "apply_to": str(spec.get("apply_to") or "direct_cost"),
+                "is_active": bool(spec.get("is_active", True)),
+                "sort_order": order,
+                "metadata": {"source": "sheet_import", "exported_amount": str(amount)},
+            }
+            if kind == "percentage":
+                data = MarkupCreate(
+                    markup_type="percentage", percentage=float(Decimal(str(spec.get("percentage") or "0"))), **common
+                )
+            elif kind == "fixed":
+                data = MarkupCreate(
+                    markup_type="fixed", fixed_amount=Decimal(str(spec.get("fixed_amount") or "0")), **common
+                )
+            elif amount >= 0:
+                data = MarkupCreate(markup_type="fixed", fixed_amount=amount, **{**common, "apply_to": "direct_cost"})
+            else:
+                continue
+            await service.add_markup(boq_id, data)
+        except Exception as exc:  # noqa: BLE001 - never abort an import on a markup
+            errors.append({"ordinal": name, "error": f"Markup persistence failed: {exc}"})
+            logger.warning("Sheet markup persistence error (BOQ %s, %s): %s", boq_id, name, exc)
 
 
 @router.post(

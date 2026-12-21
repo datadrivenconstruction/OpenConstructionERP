@@ -534,7 +534,18 @@
       "type_subcontractor": "Alltöövõtja",
       "type_kickoff": "Alustamine",
       "type_closeout": "Üleandmine",
-      "type_commercial": "Kommertsalane"
+      "type_commercial": "Kommertsalane",
+      "meeting_status": "Olek:",
+      "col_name": "Nimi",
+      "col_company": "Ettevõte",
+      "attendee_present": "Kohal",
+      "attendee_absent": "Puudub",
+      "attendee_excused": "Vabandatud",
+      "meeting_status_draft": "Mustand",
+      "meeting_status_scheduled": "Planeeritud",
+      "meeting_status_in_progress": "Käimas",
+      "meeting_status_completed": "Lõpetatud",
+      "meeting_status_cancelled": "Tühistatud"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Märkused",
         "sig_issued": "Väljastaja",
         "sig_received": "Vastuvõtja",
-        "register_filename": "saatelehtede-register"
+        "register_filename": "saatelehtede-register",
+        "item_document": "Dokument",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "See PDF sisaldab manustatud EN 16931 e-arvet (Factur-X / ZUGFeRD). Kehtiv dokument on manustatud XML.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "KREEDITARVE",
+        "vat_group": "Käibemaks {category} {rate}% summalt {basis}",
+        "vat_exemption": "Käibemaksust vabastamise alus: {value}"
       }
     },
     "report": {
@@ -3191,8 +3207,19 @@
     "urgent_no_due": "Kiireloomulisel probleemil '{title}' puudub tähtaeg"
   },
   "api_errors": {
+    "crm_lead_already_converted": "See müügivihje on juba teisendatud.",
+    "portal_document_no_access": "Teil puudub juurdepääs sellele dokumendile.",
+    "portal_document_file_missing": "Seda faili enam ei ole.",
+    "portal_document_file_gone": "Seda faili ei hoita enam serveris.",
+    "crm_stage_not_found": "Müügitoru etappi ei leitud",
+    "crm_deal_created_closed": "Tehing luuakse avatuna. Sulgege see valikuga Võidetud või Kaotatud.",
+    "crm_closing_stage": "Avatud tehing ei saa olla võidetud ega kaotatud etapis. Kasutage valikut Võidetud või Kaotatud.",
+    "portal_user_suspended": "See portaali kasutaja on peatatud. Aktiveerige ta esmalt uuesti.",
+    "portal_document_not_found": "Dokumenti ei leitud",
+    "portal_handover_item_not_found": "Üleandmise üksust ei leitud",
     "po_number_locked": "Tellimus {number} on olekus {status}; selle numbrit saab muuta ainult mustandina.",
     "po_number_taken": "Tellimuse number '{number}' on selles projektis juba olemas.",
+    "po_invoice_already_created": "Arve {number} on ostutellimusest {po_number} juba loodud. Avage see jaotises Rahandus, selle asemel et seda uuesti luua.",
     "position_not_found": "Positsiooni ei leitud",
     "trade_template_unknown": "Tundmatu töövaldkonna mall",
     "layout_not_found": "Paigutust ei leitud",
@@ -3211,7 +3238,25 @@
     "diary_already_exists": "Projekti {project_id} päevik kuupäevaks {diary_date} on juba olemas.",
     "punch_reopen_reason_required": "Märkige, miks see kirje uuesti avatakse.",
     "bid_status_fixed_after_award": "Selle hankepaketi olek on {status}, seega võidupakkumise olekut ei saa enam muuta.",
-    "bid_has_no_price": "Selles pakkumises ei ole hinda ja seda ei saa välja valida."
+    "bid_has_no_price": "Selles pakkumises ei ole hinda ja seda ei saa välja valida.",
+    "change_order_link_other_project": "Seotud ostutellimus või RFI kuulub teise projekti.",
+    "locale_unsupported": "Keel '{locale_code}' pole saadaval. Valige üks seadetes pakutud keeltest.",
+    "timezone_unknown": "Ajavöönd '{zone}' on tundmatu. Kasutage IANA nime, näiteks Europe/Berlin.",
+    "duplicate_record": "See kirje on juba olemas. Muutke väärtust, mis peab olema kordumatu, või muutke olemasolevat kirjet.",
+    "validation_rules_not_loaded": "Valideerimisreegleid '{rule_set}' pole selles paigalduses laaditud.",
+    "propdev_payment_on_cancelled_schedule": "Maksegraafik on tühistatud, seega selle osamaksetele ei saa makset registreerida.",
+    "timesheet_changed_concurrently": "Keegi teine muutis just seda tööajatabelit. Laadige see uuesti, et näha selle praegust olekut.",
+    "document_revision_archived": "See dokument on arhiveeritud. Arhiveeritud dokumentidele ei saa lisada uut revisjoni.",
+    "attachment_too_large": "Manus on liiga suur (kuni {max_mb} MB).",
+    "transmittal_item_outside_project": "Saatekirja rida viitab dokumendile või revisjonile, mis ei kuulu sellesse projekti.",
+    "permit_window_ended": "Selle loa tööaeg on lõppenud. Koostage tööde jaoks uus luba.",
+    "permit_self_approval": "Luba ei saa kinnitada isik, kes seda taotles.",
+    "permit_jsa_other_project": "Seotud tööohutuse analüüs kuulub teise projekti.",
+    "gaeb_file_type_unsupported": "Failitüüpi ei toetata. Laadige üles GAEB XML-fail (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Üles laaditud fail on tühi.",
+    "ai_agents_project_halted": "Kõik agendid on selles projektis peatatud. Ühtegi käivitust ei saa alustada.",
+    "ai_agents_run_already_applied": "Need ettepanekud on sellele mahuloendile juba rakendatud. Uuesti rakendamine dubleeriks iga rea.",
+    "photo_too_large": "Foto on liiga suur (max {max_mb} MB). Vähendage pilti või laadige see üles väiksema eraldusvõimega."
   },
   "product_specs": {
     "errors": {

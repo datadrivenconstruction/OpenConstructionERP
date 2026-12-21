@@ -319,6 +319,7 @@ async def install(
         # stays as the fallback. Every other refusal keeps its plain string.
         detail: Any = {"code": exc.code, "message": str(exc), "params": exc.params} if exc.code else str(exc)
         raise HTTPException(status.HTTP_409_CONFLICT, detail=detail) from exc
+    await _audit(request, current_user_id, "install", payload.spec.key, {"version": result.version})
     return _read(result)
 
 
@@ -377,6 +378,7 @@ async def upgrade_module(
         outcome = await upgrade.upgrade(key, payload.spec, request.app)
     except upgrade.UpgradeRefused as exc:
         raise _refused(exc) from exc
+    await _audit(request, current_user_id, "upgrade", key, {"changes": [c.as_dict() for c in outcome.changes]})
     return UpgradeResponse(
         key=key,
         module_name=payload.spec.module_name,
@@ -415,6 +417,7 @@ async def list_installed(
 async def uninstall(
     key: str,
     request: Request,
+    current_user_id: CurrentUserId,
     drop_data: bool = False,
     _perm: None = Depends(RequirePermission("module_builder.uninstall")),
 ) -> UninstallResponse:
@@ -428,7 +431,22 @@ async def uninstall(
         result = await service.uninstall(key, request.app, drop_data=drop_data)
     except service.InstallRefused as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    await _audit(request, current_user_id, "uninstall", key, {"drop_data": drop_data})
     return UninstallResponse(**result)
+
+
+async def _audit(request: Request, user_id: str, action: str, key: str, details: dict[str, Any]) -> None:
+    """Installing, upgrading or removing server code is recorded with who did it."""
+    from app.core.audit import audit_log_detached
+
+    await audit_log_detached(
+        action=action,
+        entity_type="built_module",
+        entity_id=key[:36],
+        user_id=user_id,
+        ip_address=request.client.host if request.client else None,
+        details={"key": key, **details},
+    )
 
 
 def _read(module: service.InstalledModule) -> InstalledModuleRead:

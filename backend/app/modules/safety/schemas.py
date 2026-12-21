@@ -335,11 +335,11 @@ class SafetyTrendsExtendedResponse(BaseModel):
     entries: list[SafetyTrendEntryExtended] = Field(default_factory=list)
     rolling_12_month_ltifr: float | None = Field(
         default=None,
-        description="Mean LTIFR across the trailing window of periods with a usable rate",
+        description="LTIFR over the trailing 12 months (52 weeks): lost-time incidents x 1e6 / hours",
     )
     rolling_12_month_trir: float | None = Field(
         default=None,
-        description="Mean TRIR across the trailing window of periods with a usable rate",
+        description="TRIR over the trailing 12 months (52 weeks): recordables x 2e5 / hours",
     )
     current_period_ltifr: float | None = Field(
         default=None,

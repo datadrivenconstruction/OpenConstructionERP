@@ -224,7 +224,7 @@ async def enforce_money_rules(
     """
     from fastapi import HTTPException  # noqa: PLC0415
 
-    from app.core.i18n import get_locale  # noqa: PLC0415
+    from app.core.i18n import get_locale, t  # noqa: PLC0415
     from app.core.validation.engine import validation_engine  # noqa: PLC0415
 
     async def run(payload: dict[str, Any]) -> Any:
@@ -241,7 +241,7 @@ async def enforce_money_rules(
     if rule_set in report.unsupported_rule_sets:
         raise HTTPException(
             status_code=503,
-            detail=f"The {rule_set} validation rules are not loaded on this deployment.",
+            detail=t("api_errors.validation_rules_not_loaded", rule_set=rule_set),
         )
 
     async def stored() -> Any:
@@ -267,7 +267,7 @@ async def enforce_rule_set(
     """
     from fastapi import HTTPException, status  # noqa: PLC0415
 
-    from app.core.i18n import get_locale  # noqa: PLC0415
+    from app.core.i18n import get_locale, t  # noqa: PLC0415
     from app.core.validation.engine import validation_engine  # noqa: PLC0415
 
     report = await validation_engine.validate(
@@ -280,7 +280,7 @@ async def enforce_rule_set(
     if rule_set in report.unsupported_rule_sets:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"The '{rule_set}' validation rules are not loaded on this deployment.",
+            detail=t("api_errors.validation_rules_not_loaded", rule_set=rule_set),
         )
     raise_rule_failure(report, error=error_code)
     return [finding(r) for r in report.warnings]

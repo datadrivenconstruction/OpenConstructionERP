@@ -21,15 +21,13 @@ interface Props {
   status: string;
 }
 
-function diffDaysUtc(isoYmd: string): number | null {
-  // Parse the YYYY-MM-DD string as UTC midnight to avoid local TZ skew -
-  // a 2 AM EU run must not count a "today" delivery as +1 because the
-  // browser midnight is offset from UTC.
+export function daysUntilDelivery(isoYmd: string, now: Date = new Date()): number | null {
+  // A delivery date is a calendar day on site, so "today" is the viewer's
+  // local day; both sides go through Date.UTC only to count whole days.
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoYmd);
   if (!m) return null;
   const target = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  const now = new Date();
-  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((target - today) / 86_400_000);
 }
 
@@ -40,7 +38,7 @@ export function DeliveryCountdownBadge({ deliveryDate, status }: Props) {
 
   if (!deliveryDate || TERMINAL.has(status)) return null;
 
-  const days = diffDaysUtc(deliveryDate);
+  const days = daysUntilDelivery(deliveryDate);
   if (days === null) return null;
 
   if (days < 0) {

@@ -56,6 +56,7 @@ import {
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { parseDecimalInput, toDecimalPayloadString } from '@/shared/lib/parseDecimal';
 import { useDismiss } from '@/shared/hooks/useDismiss';
+import { isValidCurrencyCode } from './currencyGroups';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -140,7 +141,8 @@ function FxRateModal({
   if (!open) return null;
 
   const effectiveCode = code === '__custom__' ? customCode.trim().toUpperCase() : code;
-  const codeLooksValid = /^[A-Z0-9]{3,10}$/.test(effectiveCode);
+  // The server stores only a 3-letter code; a longer one passed here and came back as a 422.
+  const codeLooksValid = isValidCurrencyCode(effectiveCode);
   const codeIsTaken =
     !!effectiveCode &&
     takenCodes.includes(effectiveCode) &&
@@ -235,7 +237,7 @@ function FxRateModal({
                 placeholder={t('project.settings.fx.custom_code_placeholder', {
                   defaultValue: 'e.g. XAF',
                 })}
-                maxLength={10}
+                maxLength={3}
                 className="oe-input oe-input-lg uppercase"
               />
             )}
@@ -707,7 +709,7 @@ export function ProjectSettingsPage() {
     baseCurrencyDraft === '__custom__'
       ? baseCurrencyCustom.trim().toUpperCase()
       : baseCurrencyDraft;
-  const baseDraftValid = /^[A-Z0-9]{3,10}$/.test(effectiveBaseDraft);
+  const baseDraftValid = isValidCurrencyCode(effectiveBaseDraft);
   const baseDraftConflict = fxRates.some((r) => r.code === effectiveBaseDraft);
   const canSaveBaseCurrency =
     baseDraftValid &&
@@ -852,7 +854,7 @@ export function ProjectSettingsPage() {
           <Button
             variant="ghost"
             size="sm"
-            icon={<ArrowLeft size={14} />}
+            icon={<ArrowLeft size={14} className="rtl:rotate-180" />}
             onClick={() => navigate(`/projects/${project.id}`)}
           >
             {t('common.back_to_project', { defaultValue: 'Back to project' })}
@@ -1011,7 +1013,7 @@ export function ProjectSettingsPage() {
                 placeholder={t('project.settings.base_currency.custom_placeholder', {
                   defaultValue: 'e.g. CHF',
                 })}
-                maxLength={10}
+                maxLength={3}
                 className="w-28"
                 aria-label={t('project.settings.fx.custom_code', {
                   defaultValue: 'Custom code...',

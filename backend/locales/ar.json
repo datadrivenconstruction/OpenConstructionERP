@@ -534,7 +534,18 @@
       "type_subcontractor": "مقاول الباطن",
       "type_kickoff": "الانطلاق",
       "type_closeout": "التسليم والإغلاق",
-      "type_commercial": "تجاري"
+      "type_commercial": "تجاري",
+      "meeting_status": "الحالة:",
+      "col_name": "الاسم",
+      "col_company": "الشركة",
+      "attendee_present": "حاضر",
+      "attendee_absent": "غائب",
+      "attendee_excused": "معتذر",
+      "meeting_status_draft": "مسودة",
+      "meeting_status_scheduled": "مجدول",
+      "meeting_status_in_progress": "قيد التنفيذ",
+      "meeting_status_completed": "مكتمل",
+      "meeting_status_cancelled": "ملغى"
     }
   },
   "inspections": {
@@ -1187,7 +1198,9 @@
         "item_notes": "ملاحظات",
         "sig_issued": "إصدار",
         "sig_received": "استلام",
-        "register_filename": "sijil-murasalat-naqila"
+        "register_filename": "sijil-murasalat-naqila",
+        "item_document": "المستند",
+        "item_revision": "المراجعة"
       },
       "labels": {
         "status": {
@@ -1546,7 +1559,10 @@
         "footer": "يتضمن ملف PDF هذا فاتورة إلكترونية وفق المعيار EN 16931 (Factur-X / ZUGFeRD). ملف XML المضمّن هو المستند المعتمد.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "إشعار دائن",
+        "vat_group": "ضريبة القيمة المضافة {category} {rate}% على {basis}",
+        "vat_exemption": "سبب الإعفاء من الضريبة: {value}"
       }
     },
     "report": {
@@ -3193,8 +3209,19 @@
     "urgent_no_due": "المشكلة العاجلة '{title}' بدون تاريخ استحقاق"
   },
   "api_errors": {
+    "crm_lead_already_converted": "تم تحويل هذا العميل المحتمل بالفعل.",
+    "portal_document_no_access": "ليس لديك صلاحية الوصول إلى هذا المستند.",
+    "portal_document_file_missing": "هذا الملف لم يعد موجوداً.",
+    "portal_document_file_gone": "هذا الملف لم يعد مخزناً على الخادم.",
+    "crm_stage_not_found": "مرحلة مسار المبيعات غير موجودة",
+    "crm_deal_created_closed": "تُنشأ الصفقة مفتوحة. استخدم فوز أو خسارة لإغلاقها.",
+    "crm_closing_stage": "لا يمكن أن تكون صفقة مفتوحة في مرحلة فوز أو خسارة. استخدم فوز أو خسارة.",
+    "portal_user_suspended": "مستخدم البوابة هذا موقوف. أعد تفعيله أولاً.",
+    "portal_document_not_found": "المستند غير موجود",
+    "portal_handover_item_not_found": "عنصر التسليم غير موجود",
     "po_number_locked": "أمر الشراء {number} في حالة {status}؛ لا يمكن تغيير رقمه إلا أثناء كونه مسودة.",
     "po_number_taken": "رقم أمر الشراء '{number}' موجود بالفعل في هذا المشروع.",
+    "po_invoice_already_created": "تم إنشاء الفاتورة {number} بالفعل من أمر الشراء {po_number}. افتحها في قسم المالية بدلاً من إنشائها مرة أخرى.",
     "position_not_found": "لم يتم العثور على البند",
     "trade_template_unknown": "قالب الأعمال غير معروف",
     "layout_not_found": "المخطط غير موجود",
@@ -3213,7 +3240,25 @@
     "diary_already_exists": "سجل الموقع اليومي للمشروع {project_id} بتاريخ {diary_date} موجود بالفعل.",
     "punch_reopen_reason_required": "اذكر سبب إعادة فتح هذا البند.",
     "bid_status_fixed_after_award": "حالة حزمة المناقصة هذه هي {status}، لذا لا يمكن بعد الآن تغيير حالة العرض الفائز.",
-    "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته."
+    "bid_has_no_price": "لا يتضمن هذا العرض أي سعر ولا يمكن ترسيته.",
+    "change_order_link_other_project": "أمر شراء أو طلب معلومات مرتبط ينتمي إلى مشروع آخر.",
+    "locale_unsupported": "اللغة '{locale_code}' غير متاحة. اختر إحدى اللغات المعروضة في الإعدادات.",
+    "timezone_unknown": "المنطقة الزمنية '{zone}' غير معروفة. استخدم اسم IANA مثل Europe/Berlin.",
+    "duplicate_record": "هذا السجل موجود بالفعل. غيّر القيمة التي يجب أن تكون فريدة، أو عدّل السجل الموجود.",
+    "validation_rules_not_loaded": "قواعد التحقق '{rule_set}' غير محمّلة في هذا التثبيت.",
+    "propdev_payment_on_cancelled_schedule": "تم إلغاء جدول الدفعات، لذلك لا يمكن تسجيل أي دفعة على أقساطه.",
+    "timesheet_changed_concurrently": "قام شخص آخر بتغيير ورقة الدوام هذه للتو. أعد تحميلها لرؤية حالتها الحالية.",
+    "document_revision_archived": "هذا المستند مؤرشف. لا يمكن إضافة مراجعة جديدة إلى المستندات المؤرشفة.",
+    "attachment_too_large": "المرفق كبير جدًا (الحد الأقصى {max_mb} ميغابايت).",
+    "transmittal_item_outside_project": "أحد بنود الإحالة يشير إلى مستند أو مراجعة ليست في هذا المشروع.",
+    "permit_window_ended": "انتهت فترة العمل المحددة في هذا التصريح. أصدر تصريحًا جديدًا للعمل.",
+    "permit_self_approval": "لا يمكن اعتماد التصريح من قبل الشخص الذي طلبه.",
+    "permit_jsa_other_project": "تحليل سلامة العمل المرتبط يتبع مشروعًا آخر.",
+    "gaeb_file_type_unsupported": "نوع الملف غير مدعوم. ارفع ملف GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "الملف المرفوع فارغ.",
+    "ai_agents_project_halted": "جميع الوكلاء متوقفون في هذا المشروع. لا يمكن بدء أي تشغيل.",
+    "ai_agents_run_already_applied": "تم تطبيق هذه المقترحات بالفعل على جدول الكميات هذا. سيؤدي تطبيقها مرة أخرى إلى تكرار كل بند.",
+    "photo_too_large": "الصورة كبيرة جدًا (الحد الأقصى {max_mb} ميغابايت). صغّر الصورة أو ارفعها بدقة أقل."
   },
   "product_specs": {
     "errors": {

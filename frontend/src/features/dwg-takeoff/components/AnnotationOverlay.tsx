@@ -154,7 +154,7 @@ export function renderAnnotations(
         renderArrow(ctx, ann, vp, color, isSelected, width);
         break;
       case 'rectangle':
-        renderRectangle(ctx, ann, vp, color, isSelected, width);
+        renderRectangle(ctx, ann, vp, color, isSelected, width, drawingScale, calibration);
         break;
       case 'distance':
       case 'line':
@@ -444,6 +444,8 @@ function renderRectangle(
   color: string,
   isSelected: boolean,
   width = 1.5,
+  drawingScale = 1,
+  calibration?: CalibrationOverride,
 ): void {
   if (ann.points.length < 2) return;
   const rPt0 = ann.points[0]!;
@@ -464,6 +466,19 @@ function renderRectangle(
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.strokeRect(x, y, w, h);
+
+  const label = measurementLabel(ann, drawingScale, calibration, 'm\u00B2');
+  if (label && ann.measurement_value != null) {
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    const tw = ctx.measureText(label).width + 10;
+    const th = 18;
+    ctx.fillRect(x + w / 2 - tw / 2, y + h / 2 - th / 2, tw, th);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(label, x + w / 2, y + h / 2 + 1);
+  }
 
   // Drag handles when selected
   if (isSelected) {

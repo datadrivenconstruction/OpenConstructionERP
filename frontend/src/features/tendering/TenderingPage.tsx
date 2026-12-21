@@ -865,10 +865,11 @@ function PackageCard({
     <Card
       hoverable
       padding="none"
-      className={`cursor-pointer transition-all ${
+      className={`transition-all ${
         isSelected ? 'ring-2 ring-oe-blue/40 border-oe-blue/40' : ''
       }`}
-      onClick={onClick}
+      aria-pressed={isSelected}
+      onActivate={onClick}
     >
       <div className="flex items-center gap-3 px-5 py-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-oe-blue-subtle text-oe-blue-text">

@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.preliminaries import prelim_math
 from app.modules.preliminaries.models import PrelimItem
 from app.modules.preliminaries.schemas import PrelimItemCreate, PrelimItemUpdate
+from app.modules.preliminaries.validators import enforce_prelim_rules, prelim_payload
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,23 @@ class PreliminariesService:
     # ── Create ───────────────────────────────────────────────────────────────
 
     async def create_item(self, data: PrelimItemCreate) -> PrelimItem:
-        """Create a preliminaries item on a project."""
+        """Create a preliminaries item on a project (the ``preliminaries`` rules run first)."""
+        warnings = await enforce_prelim_rules(
+            prelim_payload(
+                {
+                    "id": "",
+                    "label": data.label or "",
+                    "item_type": prelim_math.normalize_item_type(data.item_type),
+                    "rate_per_period": data.rate_per_period,
+                    "periods": data.periods,
+                    "fixed_amount": data.fixed_amount,
+                },
+                data.project_id,
+            ),
+            target_id="",
+            project_id=str(data.project_id),
+            operation="create",
+        )
         item = PrelimItem(
             project_id=data.project_id,
             label=data.label or "",
@@ -53,6 +70,7 @@ class PreliminariesService:
         await self.session.flush()
         await self.session.refresh(item)
         logger.info("Preliminaries item created: %s for project %s", item.id, data.project_id)
+        item.validation_warnings = warnings
         return item
 
     # ── Read ─────────────────────────────────────────────────────────────────
@@ -92,11 +110,21 @@ class PreliminariesService:
             fields["category"] = prelim_math.normalize_category(fields["category"])
         if "item_type" in fields and fields["item_type"] is not None:
             fields["item_type"] = prelim_math.normalize_item_type(fields["item_type"])
+        before = self.to_mapping(item)
+        after = {**before, **{k: v for k, v in fields.items() if v is not None}}
+        warnings = await enforce_prelim_rules(
+            prelim_payload(after, item.project_id),
+            target_id=str(item_id),
+            project_id=str(item.project_id),
+            operation="update",
+            before=prelim_payload(before, item.project_id),
+        )
         for key, value in fields.items():
             if value is not None:
                 setattr(item, key, value)
         await self.session.flush()
         await self.session.refresh(item)
+        item.validation_warnings = warnings
         return item
 
     # ── Delete ───────────────────────────────────────────────────────────────

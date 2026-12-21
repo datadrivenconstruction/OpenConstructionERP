@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
 from app.core.validation.engine import ValidationReport, validation_engine
 
@@ -75,6 +75,12 @@ _DRAFT = "draft"
 _SUBMITTED = "submitted"
 _APPROVED = "approved"
 _REVERSED = "reversed"
+
+
+def _changed_concurrently() -> HTTPException:
+    """409 for a lifecycle step another request completed first."""
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api_errors.timesheet_changed_concurrently"))
+
 
 # How an offline field-time entry is filed in the shared field sync ledger. The
 # op kind groups a worker's replayed ops beside the diary's; the result types
@@ -268,6 +274,9 @@ class FieldTimeService:
         labour = Decimal("0")
         plant = Decimal("0")
         overtime = Decimal("0")
+        # A worker split across two crews' sheets on one day works one day, so
+        # overtime is judged on the day's lines from every sheet, not per sheet.
+        worker_days: dict[tuple[date, Decimal], list[dict[str, Any]]] = {}
         for ts in timesheets:
             if ts.status != _APPROVED or ts.reverses_id is not None:
                 continue
@@ -277,7 +286,9 @@ class FieldTimeService:
             labour += roll.labour_hours
             plant += roll.plant_hours
             if config.overtime_daily_threshold is not None:
-                overtime += ft.daily_overtime(lines, daily_threshold=config.overtime_daily_threshold)
+                worker_days.setdefault((ts.date, config.overtime_daily_threshold), []).extend(lines)
+        for (_day, threshold), lines in worker_days.items():
+            overtime += ft.daily_overtime(lines, daily_threshold=threshold)
         return {
             "total": sum(counts.values()),
             "by_status": counts,
@@ -612,12 +623,15 @@ class FieldTimeService:
             )
         await self._validate_or_raise(timesheet, operation="submit")
 
-        await self.repo.update_fields(
+        claimed = await self.repo.claim_status(
             timesheet_id,
+            _DRAFT,
             status=_SUBMITTED,
             submitted_by=_as_uuid(user_id),
             submitted_at=_utcnow(),
         )
+        if not claimed:
+            raise _changed_concurrently()
         await self.session.refresh(timesheet)
         self._publish_submitted(timesheet, user_id)
         logger.info("Field timesheet submitted: %s", timesheet_id)
@@ -650,16 +664,21 @@ class FieldTimeService:
         plant_rates = await self._plant_rates(line_dicts, timesheet.project_id)
         currency = await self._project_base_currency(timesheet.project_id)
 
-        # Mirror daywork lines onto signed daywork sheets (best-effort - the
-        # hours actuals must post even if the daywork write-through hiccups).
-        await self._write_through_daywork(timesheet, labour_rates, plant_rates, currency, user_id)
-
-        await self.repo.update_fields(
+        # Claim the transition before any side effect, so a double-clicked or
+        # concurrent approval cannot mint the daywork and post the hours twice.
+        claimed = await self.repo.claim_status(
             timesheet_id,
+            _SUBMITTED,
             status=_APPROVED,
             approved_by=_as_uuid(user_id),
             approved_at=_utcnow(),
         )
+        if not claimed:
+            raise _changed_concurrently()
+
+        # Mirror daywork lines onto signed daywork sheets (best-effort - the
+        # hours actuals must post even if the daywork write-through hiccups).
+        await self._write_through_daywork(timesheet, labour_rates, plant_rates, currency, user_id)
         await self.session.refresh(timesheet)
         await self._audit(timesheet, prior=_SUBMITTED, new=_APPROVED, user_id=user_id)
 
@@ -693,6 +712,10 @@ class FieldTimeService:
             )
 
         mirrored = ft.reverse_lines(self._line_dicts(original))
+        # Claimed first: two concurrent reversals would otherwise both write a
+        # netting sheet and credit the hours twice.
+        if not await self.repo.claim_status(timesheet_id, _APPROVED, status=_REVERSED):
+            raise _changed_concurrently()
         reference = await self.repo.next_reference(original.project_id)
         now = _utcnow()
         actor = _as_uuid(user_id)
@@ -736,7 +759,6 @@ class FieldTimeService:
                 ),
             )
 
-        await self.repo.update_fields(timesheet_id, status=_REVERSED)
         await self.session.refresh(reversal)
         await self._audit(original, prior=_APPROVED, new=_REVERSED, user_id=user_id)
 

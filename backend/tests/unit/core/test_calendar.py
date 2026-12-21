@@ -37,13 +37,13 @@ from app.core.calendar import (
 @pytest.mark.parametrize(
     ("year", "eid_al_fitr_start", "eid_al_adha_start"),
     [
-        (2026, date(2026, 3, 20), date(2026, 5, 27)),
-        (2027, date(2027, 3, 9), date(2027, 5, 16)),
-        (2028, date(2028, 2, 26), date(2028, 5, 5)),
+        (2026, date(2026, 3, 20), date(2026, 5, 26)),
+        (2027, date(2027, 3, 9), date(2027, 5, 15)),
+        (2028, date(2028, 2, 26), date(2028, 5, 4)),
     ],
 )
 def test_eid_dates_multi_year(year: int, eid_al_fitr_start: date, eid_al_adha_start: date) -> None:
-    """Eid al-Fitr (3 days) and Eid al-Adha (4 days) land on the Hijri dates."""
+    """Eid al-Fitr (3 days) and Arafah plus Eid al-Adha (4 days) land on the Hijri dates."""
     holidays = _get_holidays("AE", year)
     ordinals = {d.toordinal() for d in holidays}
 
@@ -51,7 +51,7 @@ def test_eid_dates_multi_year(year: int, eid_al_fitr_start: date, eid_al_adha_st
     for offset in range(3):
         assert (eid_al_fitr_start.toordinal() + offset) in ordinals, f"Eid al-Fitr day {offset} missing for {year}"
 
-    # Eid al-Adha spans 4 days from 10 Dhu al-Hijjah.
+    # Arafah Day (9 Dhu al-Hijjah) and Eid al-Adha (10-12) make four days.
     for offset in range(4):
         assert (eid_al_adha_start.toordinal() + offset) in ordinals, f"Eid al-Adha day {offset} missing for {year}"
 
@@ -178,7 +178,7 @@ def test_japan_equinox_holidays_present(year: int, spring: date, autumn: date) -
     ("year", "holi", "diwali"),
     [
         (2026, date(2026, 3, 4), date(2026, 11, 8)),
-        (2027, date(2027, 3, 22), date(2027, 10, 29)),
+        (2027, date(2027, 3, 23), date(2027, 10, 29)),
         (2028, date(2028, 3, 11), date(2028, 10, 17)),
     ],
 )
@@ -361,16 +361,11 @@ def test_uae_holidays_still_reach_the_public_api_on_a_working_day() -> None:
     alone, which would hide a broken holiday set. National Day, 2 December 2026, is
     a Wednesday.
 
-    The working-day control was 1 December until the per-country split, which is
-    the point: this test was written when the shared set had never heard of
-    Commemoration Day, so it picked a real UAE holiday as its example of an
-    ordinary day and nothing could tell it otherwise. The control is now 30
-    November, a Monday, which is also where Commemoration Day sat before it moved
-    in 2019.
+    Commemoration Day is not on the official list (u.ae, Cabinet Resolution No.
+    27 of 2024), so 1 December is an ordinary Tuesday and serves as the control.
     """
     assert is_working_day(date(2026, 12, 2), "AE") is False  # National Day, a Wednesday
-    assert is_working_day(date(2026, 12, 1), "AE") is False  # Commemoration Day, the Tuesday before
-    assert is_working_day(date(2026, 11, 30), "AE") is True  # the Monday before that
+    assert is_working_day(date(2026, 12, 1), "AE") is True  # the Tuesday before
 
 
 # ── Per-country Gulf holiday sets ────────────────────────────────────────────
@@ -447,7 +442,7 @@ def test_saudi_arabia_does_not_observe_gregorian_new_year() -> None:
 @pytest.mark.parametrize(
     ("country", "day", "label"),
     [
-        ("AE", date(2026, 12, 1), "Commemoration Day"),
+        ("AE", date(2026, 12, 3), "National Day (2nd day)"),
         ("AE", date(2026, 12, 2), "National Day"),
         ("SA", date(2026, 2, 22), "Founding Day"),
         ("SA", date(2026, 9, 23), "National Day"),

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from app.core.currency_registry import sentence_amount
+from app.core.currency_registry import money_quantum, sentence_amount
 from app.core.validation.engine import RuleResult, Severity, ValidationContext, rule_registry
 from app.core.validation.money_rules import (
     MAX_SANE_AMOUNT,
@@ -51,6 +51,9 @@ class ChangeOrderTotalMatchesItemsRule(MoneyRule):
         ref = str(co.get("id", ""))
         currency = currency_of(co)
         out: list[RuleResult] = []
+        # One minor unit of the order's currency: lines are rounded to it, so
+        # a won order may differ from qty x rate by up to half a won per line.
+        slack = max(MONEY_TOLERANCE, money_quantum(currency))
         total = Decimal("0")
         for item in items:
             delta = to_dec(item.get("cost_delta"))
@@ -62,13 +65,13 @@ class ChangeOrderTotalMatchesItemsRule(MoneyRule):
                 continue
             oq, nq, orate, nrate = parts
             bad = self.total_mismatch(
-                context, str(item.get("id", ref)), "item", delta, nq * nrate - oq * orate, currency
+                context, str(item.get("id", ref)), "item", delta, nq * nrate - oq * orate, currency, slack
             )
             if bad:
                 out.append(bad)
         stated = to_dec(co.get("cost_impact"))
         if stated is not None and items:
-            bad = self.total_mismatch(context, ref, "change order", stated, total, currency)
+            bad = self.total_mismatch(context, ref, "change order", stated, total, currency, slack)
             if bad:
                 out.append(bad)
         return out or [self.ok(ref)]

@@ -74,3 +74,18 @@ describe('summariseBacklog bytes', () => {
     expect(s.bytes).toBeGreaterThan(JSON.stringify(body).length);
   });
 });
+
+describe('downscalePhoto orientation', () => {
+  it('decodes with the EXIF rotation applied, since the re-encoded copy has no EXIF', async () => {
+    const { vi } = await import('vitest');
+    const { downscalePhoto } = await import('./storageQuota');
+    const bitmap = vi.fn(async () => ({ width: 4000, height: 3000, close: () => undefined }));
+    vi.stubGlobal('createImageBitmap', bitmap);
+    try {
+      await downscalePhoto(new Blob([new Uint8Array(10)], { type: 'image/jpeg' }));
+      expect(bitmap).toHaveBeenCalledWith(expect.any(Blob), { imageOrientation: 'from-image' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

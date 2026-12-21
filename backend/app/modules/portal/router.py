@@ -55,7 +55,13 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 
 from app.core.i18n import t
 from app.core.rate_limiter import client_identifier, registration_limiter, upload_limiter
-from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.dependencies import (
+    CurrentUserId,
+    RequirePermission,
+    SessionDep,
+    accessible_project_ids,
+    verify_project_access,
+)
 from app.modules.bim_hub import file_storage as bim_file_storage
 from app.modules.bim_hub.models import NON_3D_MODEL_FORMATS, BIMModel
 from app.modules.bim_hub.schemas import BIMElementListResponse, BIMElementResponse
@@ -129,6 +135,61 @@ from app.modules.portal.service import PortalService, now_utc
 
 router = APIRouter(tags=["portal"])
 logger = logging.getLogger(__name__)
+
+
+# Portal resource types that carry a project, by the model that owns the id.
+_RESOURCE_MODELS: dict[str, tuple[str, str]] = {
+    "document": ("app.modules.documents.models", "Document"),
+    "bim": ("app.modules.bim_hub.models", "BIMModel"),
+    "invoice": ("app.modules.finance.models", "Invoice"),
+    "contract": ("app.modules.contracts.models", "Contract"),
+    "agreement": ("app.modules.subcontractors.models", "SubcontractAgreement"),
+    "service_contract": ("app.modules.service.models", "ServiceContract"),
+    "po": ("app.modules.procurement.models", "PurchaseOrder"),
+}
+
+
+async def _verify_resource_access(session: Any, resource_type: str, resource_id: uuid.UUID, user_id: str) -> None:
+    """Refuse to share a resource of a project the internal caller cannot open (404, as everywhere)."""
+    import importlib
+
+    if resource_type == "project":
+        await verify_project_access(resource_id, user_id, session)
+        return
+    spec = _RESOURCE_MODELS.get(resource_type)
+    if spec is None:
+        return
+    model = getattr(importlib.import_module(spec[0]), spec[1])
+    row = await session.get(model, resource_id)
+    project_id = getattr(row, "project_id", None) if row is not None else None
+    if project_id is not None:
+        await verify_project_access(uuid.UUID(str(project_id)), user_id, session)
+
+
+async def _rule_projects(session: Any, rules: list[Any]) -> dict[uuid.UUID, uuid.UUID | None]:
+    """Project of each rule's resource, ``None`` where the type or row cannot be resolved."""
+    import importlib
+
+    from sqlalchemy import select
+
+    out: dict[uuid.UUID, uuid.UUID | None] = {}
+    by_type: dict[str, list[Any]] = {}
+    for rule in rules:
+        if rule.resource_type == "project":
+            out[rule.id] = rule.resource_id
+        else:
+            by_type.setdefault(rule.resource_type, []).append(rule)
+    for kind, group in by_type.items():
+        spec = _RESOURCE_MODELS.get(kind)
+        found: dict[str, Any] = {}
+        if spec is not None:
+            model = getattr(importlib.import_module(spec[0]), spec[1])
+            stmt = select(model.id, model.project_id).where(model.id.in_([r.resource_id for r in group]))
+            found = {str(rid): pid for rid, pid in (await session.execute(stmt)).all()}
+        for rule in group:
+            pid = found.get(str(rule.resource_id))
+            out[rule.id] = uuid.UUID(str(pid)) if pid is not None else None
+    return out
 
 
 def _get_service(session: SessionDep) -> PortalService:
@@ -272,7 +333,7 @@ async def admin_resend_invite(
     """
     user = await service.get_portal_user(portal_user_id)
     if user.status == "suspended":
-        raise HTTPException(status.HTTP_409_CONFLICT, "This portal user is suspended. Reactivate them first.")
+        raise HTTPException(status.HTTP_409_CONFLICT, t("api_errors.portal_user_suspended"))
     user, plain, expires_at = await service.invite_portal_user(
         email=user.email,
         role=user.portal_role,
@@ -305,6 +366,7 @@ async def admin_grant_access(
     service: PortalService = Depends(_get_service),
 ) -> AccessRuleResponse:
     """Idempotently grant a portal user access to a resource."""
+    await _verify_resource_access(service.session, data.resource_type, data.resource_id, str(user_id))
     rule = await service.grant_access(
         portal_user_id=data.portal_user_id,
         resource_type=data.resource_type,
@@ -318,6 +380,7 @@ async def admin_grant_access(
 
 @router.get("/admin/access-rules", response_model=AccessRuleList)
 async def admin_list_access_rules(
+    user_id: CurrentUserId,
     _perm: None = Depends(
         RequirePermission("portal.admin.access_rules.manage"),
     ),
@@ -332,7 +395,21 @@ async def admin_list_access_rules(
     Without this, the admin UI could only display grants made in the
     current browser session - every rule vanished from the table on reload
     and seeded/previously-granted rules were never visible at all.
+
+    A non-admin sees only rules on resources of projects they can open; a rule
+    whose project cannot be resolved is shown to admins only.
     """
+    allowed = await accessible_project_ids(service.session, str(user_id))
+    if allowed is not None:
+        rules, _ = await service.list_access_rules(
+            portal_user_id=portal_user_id, resource_type=resource_type, offset=0, limit=1_000_000
+        )
+        projects = await _rule_projects(service.session, rules)
+        visible = [r for r in rules if projects.get(r.id) in allowed]
+        return AccessRuleList(
+            items=[AccessRuleResponse.model_validate(r) for r in visible[offset : offset + limit]],
+            total=len(visible),
+        )
     items, total = await service.list_access_rules(
         portal_user_id=portal_user_id,
         resource_type=resource_type,
@@ -348,12 +425,18 @@ async def admin_list_access_rules(
 @router.delete("/admin/access-rules/{rule_id}", status_code=204)
 async def admin_revoke_access(
     rule_id: uuid.UUID,
+    user_id: CurrentUserId,
     _perm: None = Depends(
         RequirePermission("portal.admin.access_rules.manage"),
     ),
     service: PortalService = Depends(_get_service),
 ) -> None:
     """Revoke a specific access rule by its ID."""
+    from app.modules.portal.models import PortalAccessRule
+
+    rule = await service.session.get(PortalAccessRule, rule_id)
+    if rule is not None:
+        await _verify_resource_access(service.session, rule.resource_type, rule.resource_id, str(user_id))
     await service.revoke_access_rule(rule_id)
 
 
@@ -479,7 +562,7 @@ async def admin_publish_handover(
         )
     except LookupError:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=t("portal.errors.document_not_found")
+            status_code=status.HTTP_404_NOT_FOUND, detail=t("api_errors.portal_document_not_found")
         ) from None
     return HandoverPublishResult(**result)
 
@@ -494,7 +577,9 @@ async def admin_unpublish_handover(
 ) -> None:
     await verify_project_access(project_id, str(user_id), session)
     if not await handover_svc.unpublish_item(session, project_id, document_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("portal.errors.handover_item_not_found"))
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=t("api_errors.portal_handover_item_not_found")
+        )
 
 
 @router.get("/me/projects/{project_id}/handover", response_model=HandoverList)
@@ -604,7 +689,7 @@ async def portal_me_document_access(
 
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="No access to this document",
+            detail=t("api_errors.portal_document_no_access"),
         )
     entry = await service.record_document_access(
         portal_user_id=user.id,
@@ -658,15 +743,15 @@ async def portal_me_document_content(
     if not await service.enforce_rls(user.id, "document", document_id, required="view"):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="No access to this document",
+            detail=t("api_errors.portal_document_no_access"),
         )
 
     row = (await service.session.execute(select(Document).where(Document.id == document_id))).scalar_one_or_none()
     if row is None:
-        raise HTTPException(status_code=404, detail="File no longer exists")
+        raise HTTPException(status_code=404, detail=t("api_errors.portal_document_file_missing"))
     path = row.file_path
     if not path or not os.path.exists(path):
-        raise HTTPException(status_code=410, detail="File is no longer on disk")
+        raise HTTPException(status_code=410, detail=t("api_errors.portal_document_file_gone"))
 
     await service.record_document_access(
         portal_user_id=user.id,
@@ -704,7 +789,7 @@ async def portal_me_document_link(
     from app.modules.file_links.service import signed_url
 
     if not await service.enforce_rls(user.id, "document", document_id, required="view"):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No access to this document")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=t("api_errors.portal_document_no_access"))
     await service.record_document_access(
         portal_user_id=user.id,
         document_type="document",
@@ -988,7 +1073,7 @@ async def portal_list_invoices(
     base = (
         _select(_Invoice)
         .where(_Invoice.invoice_direction == "receivable")
-        .where(_Invoice.status != "draft")
+        .where(_Invoice.status.notin_(_UNISSUED_INVOICE_STATUSES))
         .where(scope_predicate)
     )
     if project_id is not None:
@@ -1018,6 +1103,10 @@ async def portal_list_invoices(
     ]
     return PortalInvoiceList(items=items, total=total)
 
+
+#: Invoice states still being prepared in-house: a ``pending`` invoice waits for
+#: internal approval and can still be edited or sent back to draft.
+_UNISSUED_INVOICE_STATUSES = ("draft", "pending")
 
 #: Invoice states that owe nothing, so a past due date is not overdue.
 #: Statuses in which the client still owes the invoice. ``pending`` has not

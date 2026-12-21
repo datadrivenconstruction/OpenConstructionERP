@@ -1043,9 +1043,12 @@ class ProjectService:
         project = await self.get_project(project_id)
 
         fields = data.model_dump(exclude_unset=True)
-        for non_null in ("component_tax_enabled", "component_tax_treatment"):
-            if fields.get(non_null, "") is None:
-                fields.pop(non_null)
+        # An explicit null on a NOT NULL column (a form sending back an empty
+        # status or name) means "unchanged", not an IntegrityError and a 500.
+        columns = Project.__mapper__.columns
+        for key in [k for k, v in fields.items() if v is None]:
+            if key in columns and not columns[key].nullable:
+                fields.pop(key)
 
         # A client that sends back what it read may carry the owning entity
         # unchanged, which is harmless. A real change goes through the legal
@@ -1536,95 +1539,23 @@ class ProjectService:
     async def delete_project(self, project_id: uuid.UUID, *, changed_by: str | None = None) -> None:
         """Soft-delete a project by setting status to 'archived'.
 
-        Also hard-deletes child records (tasks, RFIs, etc.) that reference
-        the project so they don't remain accessible after the project is
-        archived.  The DB FK constraints use ``ondelete=CASCADE`` for real
-        deletes, but since the project row itself is kept (soft-delete) those
-        cascades never trigger - we do it explicitly here.
+        Every child record is kept, so ``restore_project`` brings the project
+        back whole; ``purge_project`` is the path that removes data.
 
         Raises 404 if not found. Idempotent - re-archiving an archived
         project is a no-op (returns 204) so the user gets a clean delete UX.
         """
-        from sqlalchemy import delete as sa_delete
-
         project = await self.get_project(project_id, include_archived=True)
         if project.status == "archived":
             return  # Already archived - silently succeed
-        # Snapshot fields now, while `project` is still fresh - the
-        # cascade-delete loop below tears down the rows around it, and reading
-        # anything back off `project` afterwards raises MissingGreenlet. The
-        # event emitted at the end reports the project as it was archived.
+        # Snapshot fields now: ``update_fields`` expires ``project`` and a later
+        # attribute read would raise MissingGreenlet.
         owner_id = str(project.owner_id)
         project_name = project.name
         prior_status = project.status
         from app.core.demo_marker import demo_id_of
 
         demo_id = demo_id_of(project.metadata_)
-
-        # Cascade-delete child records that belong to this project.
-        # These models all have project_id FK with ondelete=CASCADE, but
-        # since we only soft-delete the project row the DB cascade never
-        # fires.  Delete them explicitly so they don't remain accessible.
-        child_models: list[type] = []
-        try:
-            from app.modules.tasks.models import Task
-
-            child_models.append(Task)
-        except ImportError:
-            pass
-        try:
-            from app.modules.rfi.models import RFI
-
-            child_models.append(RFI)
-        except ImportError:
-            pass
-        try:
-            from app.modules.meetings.models import Meeting
-
-            child_models.append(Meeting)
-        except ImportError:
-            pass
-        try:
-            from app.modules.punchlist.models import PunchItem
-
-            child_models.append(PunchItem)
-        except ImportError:
-            pass
-        try:
-            from app.modules.inspections.models import QualityInspection
-
-            child_models.append(QualityInspection)
-        except ImportError:
-            pass
-        try:
-            from app.modules.ncr.models import NCR
-
-            child_models.append(NCR)
-        except ImportError:
-            pass
-        try:
-            from app.modules.fieldreports.models import FieldReport
-
-            child_models.append(FieldReport)
-        except ImportError:
-            pass
-        try:
-            from app.modules.risk.models import RiskItem
-
-            child_models.append(RiskItem)
-        except ImportError:
-            pass
-
-        for model in child_models:
-            try:
-                stmt = sa_delete(model).where(model.project_id == project_id)  # type: ignore[attr-defined]
-                await self.session.execute(stmt)
-            except Exception as exc:
-                logger.debug(
-                    "Cascade delete for %s skipped: %s",
-                    model.__tablename__,  # type: ignore[attr-defined]
-                    exc,
-                )
 
         await self.repo.update_fields(project_id, status="archived")
 
@@ -1854,7 +1785,7 @@ class ProjectService:
     # ── Restore (un-archive) ─────────────────────────────────────────────
 
     async def restore_project(self, project_id: uuid.UUID, *, changed_by: str | None = None) -> Project:
-        """Restore a previously archived project back to active status.
+        """Restore an archived project to the status it was archived from (``active`` if unknown).
 
         Raises 404 if project not found (including never-archived ones that
         don't exist). Raises 400 if project is already active.
@@ -1871,16 +1802,25 @@ class ProjectService:
 
         demo_id = demo_id_of(project.metadata_)
 
-        await self.repo.update_fields(project_id, status="active")
+        # Back to the status it was archived from: a finished or on-hold job
+        # must not come back as active and reappear in live workload views.
+        target_status = "active"
+        for row in await self.list_status_history(project_id):
+            if row.to_status == "archived":
+                if row.from_status and row.from_status != "archived":
+                    target_status = row.from_status
+                break
+
+        await self.repo.update_fields(project_id, status=target_status)
         # Bringing a demo project back is a person asking for the demo again.
         if demo_id:
             await restore_demo_id(self.session, demo_id)
 
-        # Status-history row for the restore transition (archived -> active).
+        # Status-history row for the restore transition (archived -> prior status).
         await self._record_status_change(
             project_id,
             from_status=prior_status,
-            to_status="active",
+            to_status=target_status,
             changed_by=changed_by,
         )
 
@@ -1905,7 +1845,7 @@ class ProjectService:
                 entity_id=str(project_id),
                 action="status_changed",
                 from_status="archived",
-                to_status="active",
+                to_status=target_status,
                 reason="Project restored via restore_project()",
             )
         except Exception:

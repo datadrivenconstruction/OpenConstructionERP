@@ -20,6 +20,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency_registry import money_quantum
 from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import with_response_language
 from app.core.json_merge import merge_metadata
@@ -85,6 +86,15 @@ def _dec(value: object) -> Decimal:
 def _round2(value: Decimal) -> Decimal:
     """Round a money ``Decimal`` to 2 dp (HALF_UP) at the persist boundary."""
     return value.quantize(_CENTS, rounding=ROUND_HALF_UP)
+
+
+def _round_money(value: Decimal, currency: str | None) -> Decimal:
+    """Round an amount of the order's own currency to that currency's minor units.
+
+    A yen has no sub-unit and a dinar has three; rounding both to cents gave
+    the yen precision it cannot express and cut a fils off the dinar.
+    """
+    return value.quantize(money_quantum(currency), rounding=ROUND_HALF_UP)
 
 
 def _boq_delta_lines(item: Any) -> list[tuple[str, Decimal, Decimal]]:
@@ -683,7 +693,7 @@ class ChangeOrderService:
         self, order: ChangeOrder, items: list[dict[str, Any]], operation: str
     ) -> list[dict[str, Any]]:
         """Gate the item list an add or edit would leave behind, before it is written."""
-        total = _round2(sum((_dec(i["cost_delta"]) for i in items), Decimal("0")))
+        total = _round_money(sum((_dec(i["cost_delta"]) for i in items), Decimal("0")), order.currency)
         header = {
             "project_id": str(order.project_id),
             "code": order.code,
@@ -1302,6 +1312,25 @@ class ChangeOrderService:
 
     # ── Update ────────────────────────────────────────────────────────────
 
+    async def _require_links_in_project(self, project_id: uuid.UUID, fields: dict[str, Any]) -> None:
+        """422 when a linked purchase order or RFI is not one of this project's own."""
+        from sqlalchemy import func, select
+
+        from app.core.i18n import t
+        from app.modules.procurement.models import PurchaseOrder
+        from app.modules.rfi.models import RFI
+
+        for key, model in (("linked_po_ids", PurchaseOrder), ("linked_rfi_ids", RFI)):
+            ids = {uuid.UUID(str(x)) for x in fields.get(key) or []}
+            if not ids:
+                continue
+            stmt = select(func.count()).select_from(model).where(model.id.in_(ids), model.project_id == project_id)
+            if (await self.session.execute(stmt)).scalar_one() != len(ids):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=t("api_errors.change_order_link_other_project"),
+                )
+
     async def update_order(
         self,
         order_id: uuid.UUID,
@@ -1334,6 +1363,7 @@ class ChangeOrderService:
                 if isinstance(_incoming, dict)
                 else _incoming
             )
+        await self._require_links_in_project(order.project_id, fields)
         # T3: coerce UUID lists to plain str lists so the JSON column
         # stores stable hex strings on both Postgres and SQLite (which
         # serializes JSON via stdlib ``json.dumps`` that refuses UUID).
@@ -2709,7 +2739,7 @@ class ChangeOrderService:
                     "new_quantity": data.new_quantity,
                     "original_rate": data.original_rate,
                     "new_rate": data.new_rate,
-                    "cost_delta": _round2(cost_delta),
+                    "cost_delta": _round_money(cost_delta, order.currency),
                 }
             ],
             "add_item",
@@ -2723,7 +2753,7 @@ class ChangeOrderService:
             new_quantity=str(data.new_quantity),
             original_rate=str(data.original_rate),
             new_rate=str(data.new_rate),
-            cost_delta=str(_round2(cost_delta)),
+            cost_delta=str(_round_money(cost_delta, order.currency)),
             unit=data.unit,
             sort_order=data.sort_order,
             metadata_=data.metadata,
@@ -2817,7 +2847,7 @@ class ChangeOrderService:
 
         if any(k in fields for k in ("original_quantity", "new_quantity", "original_rate", "new_rate")):
             cost_delta = (new_qty * new_rate) - (orig_qty * orig_rate)
-            fields["cost_delta"] = str(_round2(cost_delta))
+            fields["cost_delta"] = str(_round_money(cost_delta, order.currency))
 
         # Convert float fields to strings for storage
         for key in ("original_quantity", "new_quantity", "original_rate", "new_rate"):
@@ -2890,16 +2920,17 @@ class ChangeOrderService:
         change is rolled back so a retry cannot double-count.
         """
         items = await self.repo.list_items_for_order(order_id)
-        total = _round2(sum((_dec(item.cost_delta) for item in items), Decimal("0")))
+        order = await self.repo.get_by_id(order_id)
+        currency = order.currency if order is not None else None
+        total = _round_money(sum((_dec(item.cost_delta) for item in items), Decimal("0")), currency)
         expected = str(total)
 
-        order = await self.repo.get_by_id(order_id)
         current = (order.cost_impact if order is not None else None) or "0"
         # Compare on rounded Decimal so a "12.30" vs "12.3" representation
         # difference does not trigger a spurious write. When the stored value
         # already equals the recomputed total this is a no-op, which keeps a
         # concurrent retry from re-running the budget writeback downstream.
-        if _round2(_dec(current)) == total:
+        if _round_money(_dec(current), currency) == total:
             return
 
         try:

@@ -185,6 +185,8 @@ export interface BudgetByProject {
   outturn: string;
   variance: string;
   pct: number;
+  /** Budget-line currencies with no exchange rate on the project, summed unconverted. */
+  fx_missing?: string[];
 }
 
 export interface BudgetVariancePayload {

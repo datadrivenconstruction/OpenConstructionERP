@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Ten typ pliku jest niedozwolony.",
     "unknown_role": "Nieznana rola {role}.",
     "menu_not_found": "Firma nie ma jeszcze menu.",
-    "menu_file_too_large": "Plik jest za duży, aby był menu."
+    "menu_file_too_large": "Plik jest za duży, aby był menu.",
+    "eot_decision_by_action": "Przyznane dni i decyzja w sprawie wniosku o przedłużenie terminu są zapisywane przez jego przyznanie lub odrzucenie, a nie przez edycję wniosku."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -1193,6 +1194,62 @@
       "removed_needs_contract_line": "Wiersz {line} oznaczono jako zakres usunięty, ale nie powiązano go z pozycją zestawienia wartości, więc nie ma pozycji umowy do usunięcia",
       "modified_needs_contract_line": "Wiersz {line} oznaczono jako zakres zmieniony, ale nie powiązano go z pozycją zestawienia wartości, więc nie ma pozycji umowy do zmiany",
       "suggestion": "Popraw rodzaj zmiany lub ilość w powiązaniu źródłowym wiersza albo wskaż pozycję umowy, której dotyczy zmiana"
+    },
+    "api_errors": {
+      "status_cannot_be_changed_from_current": "Statusu nie można zmienić z {current} na {requested} przez edycję; użyj akcji dla tego rekordu.",
+      "variation_amount_exceeds_the_high_value": "Kwota zmiany przekracza próg zatwierdzania wysokich kwot; wymagane jest uprawnienie 'variations.approve_high_value'.",
+      "daywork_sheet_is_status_and_is": "Karta robót dodatkowych ma status {status} i nie można jej już edytować",
+      "site_measurement_is_agreed_with_the": "Pomiar na budowie jest uzgodniony z inwestorem i nie można go już edytować",
+      "disruption_claim_is_agreed_and_is": "Roszczenie z tytułu zakłóceń jest uzgodnione i nie można go już edytować",
+      "extension_of_time_claim_is_granted": "Wniosek o przedłużenie terminu został uwzględniony i nie można go już edytować",
+      "source_id_is_required_for_this": "source_id jest wymagany dla tego typu źródła",
+      "field_event_not_found_in_this": "Nie znaleziono zdarzenia terenowego w tym projekcie",
+      "notice_not_found": "Nie znaleziono zawiadomienia",
+      "cannot_transition_notice_from_status_to": "Nie można zmienić statusu zawiadomienia z {status} na {to_status}",
+      "variation_request_not_found": "Nie znaleziono wniosku o zmianę",
+      "variation_request_is_status_and_can": "Wniosek o zmianę ma status {status} i nie można go już edytować; utwórz zamiast tego nowy wniosek",
+      "cannot_transition_vr_from_status_to": "Nie można zmienić statusu WZ z {status} na {to_status}",
+      "variation_request_is_status_and_is": "Wniosek o zmianę ma status {status} i pozostaje jako zapis tej decyzji",
+      "no_variation_boq": "Ten wniosek o zmianę nie ma jeszcze kosztorysu (BOQ).",
+      "source_position_not_in_project": "Te pozycje nie występują w żadnym kosztorysie szacunkowym tego projektu, więc zmiana w tym projekcie nie może przejąć z nich zakresu. Kosztorys (BOQ) innej zmiany nie jest zakresem szacunkowym.",
+      "contract_line_not_in_project": "Te pozycje harmonogramu wartości nie należą do żadnej umowy w tym projekcie, więc zmiany w tym projekcie nie można do nich zgłosić.",
+      "variation_boq_exists": "Ten wniosek o zmianę ma już kosztorys (BOQ). Zmień ten kosztorys zamiast otwierać drugi.",
+      "line_not_in_variation_boq": "Ta pozycja nie należy do kosztorysu (BOQ) tego wniosku o zmianę, więc jej pochodzenia nie można tu zapisać.",
+      "variation_request_decided": "O tym wniosku o zmianę już zdecydowano, więc kwoty, na podstawie której podjęto decyzję, nie można zastąpić.",
+      "mixed_currency_boq": "Ten kosztorys łączy waluty, więc jego suma nie nadaje się do wniosku. Najpierw sprowadź pozycje do jednej waluty.",
+      "variation_order_not_found": "Nie znaleziono zlecenia zmiany",
+      "variation_order_is_status_and_is": "Zlecenie zmiany ma status {status} i nie można go już edytować",
+      "cannot_transition_vo_from_status_to": "Nie można zmienić statusu ZZ z {status} na {to_status}",
+      "variation_order_is_status_and_is_2": "Zlecenie zmiany ma status {status} i pozostaje jako zamknięty zapis",
+      "only_approved_vrs_can_be_converted": "Przekształcić można tylko zatwierdzone WZ (aktualnie: {status})",
+      "variation_request_was_concurrently_converted_current": "Wniosek o zmianę został w międzyczasie przekształcony (aktualnie: {current_status}). Dla jednego zatwierdzonego WZ można utworzyć tylko jedno ZZ.",
+      "cannot_create_a_change_order_for": "Nie można utworzyć zlecenia zmiany dla unieważnionego zlecenia zmiany.",
+      "cost_impact_line_not_found": "Nie znaleziono pozycji wpływu na koszty",
+      "bulk_payload_exceeds_bulk_lines_max": "Żądanie zbiorcze przekracza {bulk_lines_max} pozycji",
+      "schedule_impact_line_not_found": "Nie znaleziono pozycji wpływu na harmonogram",
+      "daywork_sheet_not_found": "Nie znaleziono karty robót dodatkowych",
+      "cannot_sign_daywork_in_status_status": "Nie można podpisać karty robót dodatkowych o statusie {status}",
+      "cannot_transition_daywork_from_status_to": "Nie można zmienić statusu karty robót dodatkowych z {status} na {to_status}",
+      "daywork_line_not_found": "Nie znaleziono pozycji robót dodatkowych",
+      "disruption_claim_not_found": "Nie znaleziono roszczenia z tytułu zakłóceń",
+      "cannot_transition_disruption_claim_from_status": "Nie można zmienić statusu roszczenia z tytułu zakłóceń z {status} na {to_status}",
+      "eot_claim_not_found": "Nie znaleziono wniosku o przedłużenie terminu",
+      "cannot_transition_eot_claim_from_status": "Nie można zmienić statusu wniosku o przedłużenie terminu z {status} na {to_status}",
+      "final_account_already_exists_for_this": "Rozliczenie końcowe dla tego projektu już istnieje",
+      "the_final_account_is_closed_and": "Rozliczenie końcowe jest zamknięte i pozostaje na kwocie, na jakiej je zamknięto.",
+      "cannot_close_final_account_from_status": "Nie można zamknąć rozliczenia końcowego ze statusu {status}",
+      "the_amount_being_approved_differs_from": "Kwota do zatwierdzenia różni się od przesłanego stanu cen, więc zatwierdzenie wymaga uzasadnienia. Wyślij agreed_variance_note z opisem, co zostało wynegocjowane.",
+      "contracts_module_unavailable": "Nie można odczytać pozycji harmonogramu wartości: moduł umów nie jest zainstalowany.",
+      "key_does_not_belong_to_this": "{field} nie należy do tego projektu.",
+      "status_cannot_be_changed_by_editing": "Statusu nie można zmienić przez edycję; użyj akcji rozpocznij, zakończ lub unieważnij.",
+      "a_reason_is_required_to_void": "Do unieważnienia zlecenia zmiany wymagane jest uzasadnienie.",
+      "failed_to_mirror_variation_order_into": "Nie udało się odzwierciedlić zlecenia zmiany w module zleceń zmian; awans został cofnięty.",
+      "this_variation_order_already_has_a": "To zlecenie zmiany ma już powiązane zlecenie zmiany w module zmian.",
+      "failed_to_create_linked_change_order": "Nie udało się utworzyć powiązanego zlecenia zmiany; operacja została cofnięta.",
+      "a_final_account_is_closed_through": "Rozliczenie końcowe zamyka się akcją zamknięcia, a nie przez edycję statusu.",
+      "cannot_move_a_final_account_from": "Nie można przenieść rozliczenia końcowego z {status} na {target}. Dozwolone: {detail}.",
+      "the_variation_request_belongs_to_another": "Wniosek o zmianę należy do innego projektu.",
+      "a_new_variation_order_starts_as": "Nowe zlecenie zmiany zaczyna się jako wystawione; użyj akcji rozpocznij, zakończ lub unieważnij."
     }
   },
   "cases": {
@@ -3283,6 +3340,44 @@
     "no_reason": {
       "fail": "Pozycja {ordinal}: współczynnik ilości {factor} nie ma uzasadnienia",
       "suggestion": "Dodaj notatkę z powodem: odpady, spulchnienie, zakłady lub nadwyłom"
+    }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Pobrana kwota {drawn} jest większa niż zarezerwowana {held}.",
+      "suggestion": "Zwiększ zarezerwowaną kwotę, jeśli zakres rzeczywiście wzrósł, albo ujmij nadwyżkę w innej rezerwie lub w robotach dodatkowych."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Zwrócono więcej, niż pobrano: suma pobrana wynosi {drawn}.",
+      "suggestion": "Usuń zwrot albo najpierw zapisz pobranie, które on zwraca."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Pozycja czasowa {label} ma wycenę zero: potrzebna jest zarówno stawka za okres, jak i liczba okresów.",
+      "suggestion": "Wpisz stawkę i liczbę okresów albo usuń pozycję, jeśli nie jest potrzebna."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Pozycja {label} jest kwotą ryczałtową, więc jej stawka i okresy nie są liczone.",
+      "suggestion": "Zmień ją na pozycję czasową albo wyczyść stawkę i okresy."
+    },
+    "time_ignores_fixed": {
+      "fail": "Pozycja {label} jest czasowa, więc jej kwota ryczałtowa {amount} nie jest liczona.",
+      "suggestion": "Zmień ją na kwotę ryczałtową albo wyczyść kwotę ryczałtową."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Szereg ma już wartość dla {period}.",
+      "suggestion": "Edytuj istniejącą wartość dla tego miesiąca zamiast dodawać drugą."
+    },
+    "period_gap": {
+      "fail": "W szeregu brakuje wartości dla {periods}; waloryzacji do tych miesięcy lub od nich nie można obliczyć.",
+      "suggestion": "Dodaj opublikowaną wartość wskaźnika dla każdego brakującego miesiąca."
+    },
+    "factor_jump": {
+      "fail": "Wskaźnik zmienia się z {previous} w {previous_period} na {factor} w {period}, czyli o {change} %.",
+      "suggestion": "Sprawdź wartość z opublikowanym wskaźnikiem; zwykle przyczyną jest przesunięty przecinek."
     }
   }
 }

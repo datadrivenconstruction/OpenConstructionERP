@@ -86,6 +86,7 @@ def _allowance_out(allowance: Allowance) -> AllowanceResponse:
         created_by=allowance.created_by,
         created_at=allowance.created_at,
         updated_at=allowance.updated_at,
+        validation_warnings=list(getattr(allowance, "validation_warnings", None) or []),
     )
 
 

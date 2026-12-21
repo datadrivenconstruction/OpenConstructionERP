@@ -26,6 +26,7 @@ import pytest
 from app.core.i18n import SUPPORTED_LOCALES
 from app.modules.contracts import hakedis_rules as contracts_hakedis_rules
 from app.modules.contracts import messages as message_bundle
+from app.modules.contracts import router as contracts_router
 from app.modules.contracts import service as contracts_service
 from app.modules.contracts import validators as contracts_validators
 from app.modules.contracts import vat_regime_rules as contracts_vat_regime_rules
@@ -35,6 +36,7 @@ MESSAGES_DIR = pathlib.Path(str(message_bundle.__file__)).parent
 SOURCES = [
     pathlib.Path(str(contracts_validators.__file__)),
     pathlib.Path(str(contracts_service.__file__)),
+    pathlib.Path(str(contracts_router.__file__)),
     pathlib.Path(str(contracts_hakedis_rules.__file__)),
     pathlib.Path(str(contracts_vat_regime_rules.__file__)),
 ]
@@ -54,6 +56,8 @@ TRANSLATED_LOCALES = [locale for locale in SHIPPED_LOCALES if locale != "en"]
 KEY_PREFIXES = (
     "aia.",
     "compliance_gate.",
+    "api.",
+    "eot.",
     "hakedis.",
     "pay_application.",
     "public_works.",

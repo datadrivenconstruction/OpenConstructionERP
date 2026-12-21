@@ -134,7 +134,7 @@ export function CompactProjectCard({
       padding="none"
       className="group cursor-pointer relative animate-card-in overflow-hidden rounded-xl bg-gradient-to-b from-surface-elevated to-surface-primary hover:shadow-lg hover:border-oe-blue/40 focus-within:ring-2 focus-within:ring-oe-blue/30 motion-safe:transition-all"
       style={style}
-      onClick={() => navigate(`/projects/${id}`)}
+      onActivate={() => navigate(`/projects/${id}`)}
     >
       <div className="p-3">
         <div className="flex items-start justify-between gap-2">

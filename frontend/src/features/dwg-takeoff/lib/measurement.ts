@@ -20,6 +20,14 @@ export function calculateDistance(
   return Math.sqrt(dx * dx + dy * dy);
 }
 
+/** Area of the axis-aligned rectangle spanned by two opposite corners. */
+export function rectangleArea(
+  p1: { x: number; y: number },
+  p2: { x: number; y: number },
+): number {
+  return Math.abs((p2.x - p1.x) * (p2.y - p1.y));
+}
+
 /** Convert a DXF $INSUNITS label to a "native unit → metres" factor.
  *
  *  Most architectural DWGs are authored in millimetres even though the
