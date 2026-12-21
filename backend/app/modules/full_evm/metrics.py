@@ -205,11 +205,13 @@ def eac_variants(
     remaining = ac + (bac - ev)
 
     # EAC = BAC / CPI with CPI = EV / AC. Rewritten so no rounded index is
-    # ever divided by. Undefined when nothing has been earned yet.
-    eac_cpi = None if ev == ZERO else bac * ac / ev
+    # ever divided by. Undefined when nothing has been earned yet, and when
+    # nothing has been spent (CPI undefined): BAC * 0 / EV would claim EAC = 0.
+    no_cost_trend = ev == ZERO or ac == ZERO
+    eac_cpi = None if no_cost_trend else bac * ac / ev
 
     # EAC = AC + (BAC - EV) / (CPI * SPI) with CPI = EV / AC and SPI = EV / PV.
-    eac_combined = None if ev == ZERO or pv == ZERO else ac + (bac - ev) * ac * pv / (ev * ev)
+    eac_combined = None if no_cost_trend or pv == ZERO else ac + (bac - ev) * ac * pv / (ev * ev)
 
     return {
         "remaining": quantize_money(remaining, quantum),

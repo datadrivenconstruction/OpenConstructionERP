@@ -358,6 +358,41 @@ async def test_lead_source_attribution_empty_tenant_200(
     assert body["total_leads"] == 0
 
 
+@pytest.mark.tenant_isolation
+@pytest.mark.asyncio
+async def test_lead_source_attribution_omits_other_tenants_leads(
+    client: AsyncClient,
+    analytics_tenant_a,
+    analytics_tenant_b,
+):
+    """Owning one development must not open every tenant's lead and revenue rollup."""
+    res = await client.get(
+        "/api/v1/property-dev/dashboards/lead-source-attribution/",
+        headers=analytics_tenant_b["headers"],
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["total_leads"] == 0
+    assert body["rows"] == []
+
+
+@pytest.mark.tenant_isolation
+@pytest.mark.asyncio
+async def test_conversion_funnel_without_dev_id_omits_other_tenants_leads(
+    client: AsyncClient,
+    analytics_tenant_a,
+    analytics_tenant_b,
+):
+    res = await client.get(
+        "/api/v1/property-dev/dashboards/conversion-funnel/",
+        headers=analytics_tenant_b["headers"],
+    )
+    assert res.status_code == 200, res.text
+    steps = {step["code"]: step["count"] for step in res.json()["steps"]}
+    assert steps["leads"] == 0
+    assert steps["sale"] == 0
+
+
 @pytest.mark.asyncio
 async def test_lead_source_attribution_bad_since_422(
     client: AsyncClient,

@@ -26,6 +26,7 @@ never redefines the source of truth.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -252,7 +253,18 @@ def count_by_status(items: Iterable[Any]) -> dict[str, int]:
 # ── Latest-revision selection ──────────────────────────────────────────────
 
 
-def _revision_sort_key(item: Any) -> tuple[int, str, int, str]:
+_REVISION_CHUNK = re.compile(r"\d+|[A-Za-z]+")
+
+
+def _revision_code_key(code: str) -> tuple[tuple[int, int, str], ...]:
+    """Natural order of a revision code: numbers by value ("9" < "10"), letters as they roll over (Z < AA)."""
+    chunks = []
+    for chunk in _REVISION_CHUNK.findall(code.upper()):
+        chunks.append((0, int(chunk), "") if chunk.isdigit() else (1, len(chunk), chunk))
+    return tuple(chunks)
+
+
+def _revision_sort_key(item: Any) -> tuple[int, tuple[tuple[int, int, str], ...], int, str]:
     """Deterministic ordering key: newest revision sorts highest.
 
     Preference order: the flagged current revision, then the highest
@@ -265,7 +277,7 @@ def _revision_sort_key(item: Any) -> tuple[int, str, int, str]:
     version = _get_field(item, "version")
     version_int = version if isinstance(version, int) and not isinstance(version, bool) else 0
     created = to_iso8601(_get_field(item, "created_at")) or ""
-    return (is_current, revision_code, version_int, created)
+    return (is_current, _revision_code_key(revision_code), version_int, created)
 
 
 def latest_revision(revisions: Iterable[Any]) -> Any:

@@ -92,3 +92,25 @@ def test_a_unit_price_award_without_discount_keeps_its_lines() -> None:
 def test_a_spread_over_zero_lines_puts_the_sum_on_the_last() -> None:
     assert spread_pro_rata([D("0"), D("0")], D("10")) == [D("0"), D("10.00")]
     assert spread_pro_rata([], D("10")) == []
+
+
+def test_a_yen_award_is_whole_yen_and_its_lines_add_up() -> None:
+    lines = (
+        OfferLine(quantity=D("125"), unit_rate=D("18000")),
+        OfferLine(quantity=D("340.5"), unit_rate=D("3199")),
+        OfferLine(quantity=D("8.2"), unit_rate=D("150500")),
+    )
+    figures = compute_award(AwardInputs(lines=lines, currency="JPY", retention_cap_percent=D("5")))
+    assert figures.lines_total == figures.contract_sum == D("4573360")
+    assert figures.line_totals == [D("2250000"), D("1089260"), D("1234100")]
+    assert sum(figures.line_totals) == figures.contract_sum
+    assert figures.retention_cap_amount == D("228668")
+
+
+def test_a_dinar_award_keeps_its_fils() -> None:
+    lines = (OfferLine(quantity=D("125"), unit_rate=D("42.375")), OfferLine(quantity=D("340.5"), unit_rate=D("6.125")))
+    figures = compute_award(AwardInputs(lines=lines, currency="KWD", discount_percent=D("2.5")))
+    assert figures.offer_total == D("7382.438")
+    assert figures.contract_sum == D("7197.877")
+    assert sum(figures.line_totals) == figures.contract_sum
+    assert all(t == t.quantize(D("0.001")) for t in figures.line_totals)

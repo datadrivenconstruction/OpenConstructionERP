@@ -402,6 +402,15 @@ class AssignmentResponse(BaseModel):
         return 3 if v is None else v
 
 
+class AssignmentListResponse(BaseModel):
+    """A page of one project's assignments, and how many there are in all."""
+
+    items: list[AssignmentResponse]
+    total: int
+    offset: int = 0
+    limit: int = 500
+
+
 class AssignmentProposeRequest(BaseModel):
     """Request to propose an assignment with conflict + skill checks."""
 

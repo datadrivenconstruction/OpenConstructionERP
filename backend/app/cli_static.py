@@ -13,6 +13,7 @@ Frontend is found in two locations (checked in order):
 import contextlib
 import hashlib
 import importlib.metadata
+import json
 import logging
 import lzma
 import mimetypes
@@ -212,11 +213,16 @@ class PackedAssetError(RuntimeError):
 # Vite's content hash: ``name-AB12cd_-.js``. Only these may be cached as immutable.
 _HASHED_ASSET = re.compile(r"-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$")
 _EXPANDED_LIST = ".xz-expanded"
+# Several sibling assets in one xz stream (scripts/pack_frontend_dist.py): magic, a JSON
+# line of [name, size] pairs, then the members' bytes in that order.
+_SOLID_SUFFIX = ".xzs"
+_SOLID_MAGIC = b"OEXZS1\n"
 
 _locks_guard = threading.Lock()
 _expand_locks: dict[Path, threading.Lock] = {}
 _failed_packed: set[Path] = set()
 _expansion_roots: dict[Path, Path] = {}
+_solid_indexes: dict[Path, dict[Path, Path]] = {}
 
 
 def _dir_writable(directory: Path) -> bool:
@@ -261,7 +267,72 @@ def _lock_for(target: Path) -> threading.Lock:
         return _expand_locks.setdefault(target, threading.Lock())
 
 
+def _solid_header(container: Path) -> tuple[list[tuple[str, int]], int]:
+    """Members of a solid pack and the offset of its xz stream; ValueError when malformed."""
+    with container.open("rb") as f:
+        if f.read(len(_SOLID_MAGIC)) != _SOLID_MAGIC:
+            raise ValueError(f"{container} is not a solid pack")
+        line = f.readline(1 << 16)
+        members = [(str(name), int(size)) for name, size in json.loads(line)]
+    if any(not name or "/" in name or "\\" in name or name in (".", "..") for name, _ in members):
+        raise ValueError(f"{container} names a member outside its directory")
+    return members, len(_SOLID_MAGIC) + len(line)
+
+
+def _scan_solid(root: Path) -> dict[Path, Path]:
+    index: dict[Path, Path] = {}
+    for container in sorted(root.rglob(f"*{_SOLID_SUFFIX}")):
+        try:
+            members, _ = _solid_header(container)
+        except (OSError, ValueError, TypeError) as exc:
+            logger.error("Could not read packed frontend asset %s: %s", container, exc)
+            continue
+        for name, _size in members:
+            index[container.parent / name] = container
+    return index
+
+
+def _solid_index(root: Path, *, refresh: bool = False) -> dict[Path, Path]:
+    """Plain path -> solid pack that carries it, for every ``.xzs`` under ``root``."""
+    with _locks_guard:
+        known = None if refresh else _solid_indexes.get(root)
+    if known is not None:
+        return known
+    index = _scan_solid(root)
+    with _locks_guard:
+        _solid_indexes[root] = index
+    return index
+
+
+def _decompress_solid(container: Path, out_dir: Path) -> None:
+    members, offset = _solid_header(container)
+    with container.open("rb") as raw:
+        raw.seek(offset)
+        data = lzma.decompress(raw.read(), format=lzma.FORMAT_XZ)
+    if len(data) != sum(size for _, size in members):
+        raise ValueError(f"{container} expands to {len(data)} bytes, its header says otherwise")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    start = 0
+    for name, size in members:
+        target = out_dir / name
+        tmp = target.with_name(f".{name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        try:
+            tmp.write_bytes(data[start : start + size])
+            try:
+                os.replace(tmp, target)
+            except PermissionError:
+                if not target.is_file():
+                    raise
+        finally:
+            with contextlib.suppress(OSError):
+                tmp.unlink()
+        start += size
+
+
 def _decompress(packed: Path, target: Path) -> None:
+    if packed.suffix == _SOLID_SUFFIX:
+        _decompress_solid(packed, target.parent)
+        return
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(f".{target.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     try:
@@ -283,9 +354,15 @@ def _packed_and_target(base: Path, relative: str) -> tuple[Path, Path] | None:
         return None
     root = base.resolve()
     packed = (root / f"{relative}.xz").resolve()
-    if os.path.commonpath([packed, root]) != str(root) or not packed.is_file():
+    if os.path.commonpath([packed, root]) != str(root):
         return None
-    return packed, _expansion_root(root) / packed.relative_to(root).with_suffix("")
+    if packed.is_file():
+        return packed, _expansion_root(root) / packed.relative_to(root).with_suffix("")
+    plain = packed.with_suffix("")
+    container = _solid_index(root).get(plain)
+    if container is None:
+        return None
+    return container, _expansion_root(root) / plain.relative_to(root)
 
 
 def expand_packed_asset(base: Path, relative: str) -> Path | None:
@@ -314,14 +391,15 @@ def expand_packed_asset(base: Path, relative: str) -> Path | None:
     packed, target = found
     if target.is_file():
         return target
-    with _lock_for(target):
+    # One lock per solid pack: its members all come out of the same decompression.
+    with _lock_for(packed if packed.suffix == _SOLID_SUFFIX else target):
         if target.is_file():
             return target
         if packed in _failed_packed:
             raise PackedAssetError(str(packed))
         try:
             _decompress(packed, target)
-        except (OSError, lzma.LZMAError, EOFError) as exc:
+        except (OSError, lzma.LZMAError, EOFError, ValueError) as exc:
             # Remembered so a broken file costs one failed decompression, not one per request.
             _failed_packed.add(packed)
             logger.error("Could not expand packed frontend asset %s: %s", packed, exc)
@@ -339,22 +417,23 @@ def expand_all_packed(dist: Path) -> int:
         Number of files expanded by this call.
     """
     root = dist.resolve()
-    packed_files = sorted(root.rglob("*.xz"))
-    if not packed_files:
+    shipped = sorted(
+        {p.relative_to(root).as_posix()[:-3] for p in root.rglob("*.xz")}
+        | {p.relative_to(root).as_posix() for p in _solid_index(root, refresh=True)}
+    )
+    if not shipped:
         # Plain dist (Docker, desktop, tests): nothing to expand, so never probe it for write access.
         return 0
     out = _expansion_root(root)
     listing = out / _EXPANDED_LIST
+    shipped_set = set(shipped)
     with contextlib.suppress(OSError):
         for rel in listing.read_text(encoding="utf-8").splitlines():
-            if rel and not (root / f"{rel}.xz").is_file():
+            if rel and rel not in shipped_set:
                 with contextlib.suppress(OSError):
                     (out / rel).unlink()
     expanded = 0
-    shipped: list[str] = []
-    for packed in packed_files:
-        rel = packed.relative_to(root).as_posix()[:-3]
-        shipped.append(rel)
+    for rel in shipped:
         if (out / rel).is_file():
             continue
         try:

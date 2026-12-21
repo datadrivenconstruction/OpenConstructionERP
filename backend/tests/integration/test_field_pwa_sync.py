@@ -317,3 +317,59 @@ async def test_capture_requires_pin(app_and_client) -> None:
         headers={"Authorization": headers["Authorization"]},  # PIN omitted
     )
     assert r.status_code == 401
+
+
+def _gps_jpeg() -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    img = Image.new("RGB", (32, 24), (120, 140, 160))
+    exif = Image.Exif()
+    exif[0x8825] = {1: "N", 2: (52.0, 31.0, 12.0), 3: "E", 4: (13.0, 24.0, 18.0)}
+    out = BytesIO()
+    img.save(out, format="JPEG", exif=exif.tobytes(), quality=90)
+    return out.getvalue()
+
+
+@pytest.mark.asyncio
+async def test_photo_capture_replay_attaches_once_and_strips_gps(app_and_client, tmp_path, monkeypatch) -> None:
+    """A re-sent field photo attaches once, and the stored file carries no GPS block."""
+    from io import BytesIO
+
+    from PIL import Image
+
+    from app.modules.punchlist import router as punch_router
+
+    monkeypatch.delenv("OE_PHOTO_KEEP_EXIF_GPS", raising=False)
+    monkeypatch.setattr(punch_router, "PHOTOS_DIR", tmp_path)
+    _app, client, SessionFactory = app_and_client
+    project_id = await _seed_project(SessionFactory)
+    headers = await _session_for(client, SessionFactory, project_id, "+491700000006")
+
+    async with SessionFactory() as s:
+        item = PunchItem(project_id=project_id, title="Cracked tile", status="open", description="")
+        s.add(item)
+        await s.flush()
+        item_id = item.id
+        await s.commit()
+
+    photo = _gps_jpeg()
+    send_headers = {**headers, "X-Punch-Item-Id": str(item_id), "X-Client-Op-Id": str(uuid.uuid4())}
+    first = await client.post(
+        "/v1/field-diary/capture/photo/", headers=send_headers, files={"file": ("p.jpg", photo, "image/jpeg")}
+    )
+    assert first.status_code == 201, first.text
+    replay = await client.post(
+        "/v1/field-diary/capture/photo/", headers=send_headers, files={"file": ("p.jpg", photo, "image/jpeg")}
+    )
+    assert replay.status_code == 200, replay.text
+
+    async with SessionFactory() as s:
+        stored = await s.get(PunchItem, item_id)
+        assert len(stored.photos) == 1
+        assert stored.photos[0] in (stored.metadata_ or {}).get("photo_evidence", {})
+    files = list(tmp_path.iterdir())
+    assert len(files) == 1
+    with Image.open(BytesIO(files[0].read_bytes())) as img:
+        assert 0x8825 not in img.getexif()

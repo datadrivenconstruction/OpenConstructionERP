@@ -534,7 +534,18 @@
       "type_subcontractor": "Subkontraktor",
       "type_kickoff": "Rapat awal",
       "type_closeout": "Penutupan",
-      "type_commercial": "Komersial"
+      "type_commercial": "Komersial",
+      "meeting_status": "Status:",
+      "col_name": "Nama",
+      "col_company": "Perusahaan",
+      "attendee_present": "Hadir",
+      "attendee_absent": "Tidak hadir",
+      "attendee_excused": "Izin",
+      "meeting_status_draft": "Draf",
+      "meeting_status_scheduled": "Terjadwal",
+      "meeting_status_in_progress": "Berlangsung",
+      "meeting_status_completed": "Selesai",
+      "meeting_status_cancelled": "Dibatalkan"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Catatan",
         "sig_issued": "Diterbitkan oleh",
         "sig_received": "Diterima oleh",
-        "register_filename": "daftar-transmittal"
+        "register_filename": "daftar-transmittal",
+        "item_document": "Dokumen",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "PDF ini memuat e-faktur EN 16931 (Factur-X / ZUGFeRD). XML yang disematkan merupakan dokumen yang berlaku.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "NOTA KREDIT",
+        "vat_group": "PPN {category} {rate}% atas {basis}",
+        "vat_exemption": "Alasan pembebasan PPN: {value}"
       }
     },
     "report": {
@@ -3193,8 +3209,19 @@
     "urgent_no_due": "Isu mendesak '{title}' tidak memiliki tanggal jatuh tempo"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Prospek ini sudah dikonversi.",
+    "portal_document_no_access": "Anda tidak memiliki akses ke dokumen ini.",
+    "portal_document_file_missing": "File ini sudah tidak ada.",
+    "portal_document_file_gone": "File ini tidak lagi tersimpan di server.",
+    "crm_stage_not_found": "Tahap pipeline tidak ditemukan",
+    "crm_deal_created_closed": "Peluang dibuat dalam keadaan terbuka. Gunakan Menang atau Kalah untuk menutupnya.",
+    "crm_closing_stage": "Peluang terbuka tidak boleh berada di tahap menang atau kalah. Gunakan Menang atau Kalah.",
+    "portal_user_suspended": "Pengguna portal ini ditangguhkan. Aktifkan kembali terlebih dahulu.",
+    "portal_document_not_found": "Dokumen tidak ditemukan",
+    "portal_handover_item_not_found": "Item serah terima tidak ditemukan",
     "po_number_locked": "Pesanan pembelian {number} berstatus {status}; nomornya hanya dapat diubah selama masih draf.",
     "po_number_taken": "Nomor pesanan pembelian '{number}' sudah ada di proyek ini.",
+    "po_invoice_already_created": "Faktur {number} sudah dibuat dari pesanan pembelian {po_number}. Buka di Keuangan alih-alih membuatnya lagi.",
     "position_not_found": "Posisi tidak ditemukan",
     "trade_template_unknown": "Templat pekerjaan tidak dikenal",
     "layout_not_found": "Tata letak tidak ditemukan",
@@ -3213,7 +3240,25 @@
     "diary_already_exists": "Buku harian proyek {project_id} untuk {diary_date} sudah ada.",
     "punch_reopen_reason_required": "Jelaskan mengapa item ini dibuka kembali.",
     "bid_status_fixed_after_award": "Paket tender ini berstatus {status}, sehingga status penawaran pemenang tidak dapat diubah lagi.",
-    "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan."
+    "bid_has_no_price": "Penawaran ini tidak memuat harga dan tidak dapat diberikan.",
+    "change_order_link_other_project": "Pesanan pembelian atau RFI yang ditautkan milik proyek lain.",
+    "locale_unsupported": "Bahasa '{locale_code}' tidak tersedia. Pilih salah satu bahasa yang ditawarkan di Pengaturan.",
+    "timezone_unknown": "Zona waktu '{zone}' tidak dikenal. Gunakan nama IANA seperti Europe/Berlin.",
+    "duplicate_record": "Catatan ini sudah ada. Ubah nilai yang harus unik, atau sunting catatan yang ada.",
+    "validation_rules_not_loaded": "Aturan validasi '{rule_set}' tidak dimuat pada instalasi ini.",
+    "propdev_payment_on_cancelled_schedule": "Jadwal pembayaran telah dibatalkan, sehingga pembayaran tidak dapat dicatat untuk angsurannya.",
+    "timesheet_changed_concurrently": "Lembar waktu ini baru saja diubah oleh orang lain. Muat ulang untuk melihat statusnya saat ini.",
+    "document_revision_archived": "Dokumen ini telah diarsipkan. Dokumen yang diarsipkan tidak dapat menerima revisi baru.",
+    "attachment_too_large": "Lampiran terlalu besar (maksimum {max_mb} MB).",
+    "transmittal_item_outside_project": "Salah satu item transmittal merujuk dokumen atau revisi yang tidak ada di proyek ini.",
+    "permit_window_ended": "Periode kerja izin ini telah berakhir. Terbitkan izin baru untuk pekerjaan tersebut.",
+    "permit_self_approval": "Izin tidak dapat disetujui oleh orang yang mengajukannya.",
+    "permit_jsa_other_project": "Analisis keselamatan kerja yang ditautkan milik proyek lain.",
+    "gaeb_file_type_unsupported": "Jenis file tidak didukung. Unggah file GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "File yang diunggah kosong.",
+    "ai_agents_project_halted": "Semua agen dihentikan di proyek ini. Tidak ada eksekusi yang dapat dimulai.",
+    "ai_agents_run_already_applied": "Usulan ini sudah diterapkan ke BOQ ini. Menerapkannya lagi akan menggandakan setiap baris.",
+    "photo_too_large": "Foto terlalu besar (maks. {max_mb} MB). Perkecil gambar atau unggah dengan resolusi lebih rendah."
   },
   "product_specs": {
     "errors": {

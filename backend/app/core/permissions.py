@@ -23,6 +23,7 @@ Usage:
 """
 
 import logging
+from collections.abc import Callable
 from enum import StrEnum
 
 logger = logging.getLogger(__name__)
@@ -111,6 +112,16 @@ class PermissionRegistry:
         self._permissions: dict[str, Role] = {}
         # module_name → list of permission names
         self._module_permissions: dict[str, list[str]] = {}
+        # Called before every read so stored matrix edits made by another worker are picked up.
+        self.refresh_hook: Callable[[PermissionRegistry], None] | None = None
+
+    def _refresh(self) -> None:
+        hook = self.refresh_hook
+        if hook is not None:
+            try:
+                hook(self)
+            except Exception:
+                logger.exception("Permission override refresh failed; keeping the current matrix")
 
     def register(self, permission: str, min_role: Role = Role.EDITOR) -> None:
         """Register a single permission with its minimum required role."""
@@ -171,6 +182,7 @@ class PermissionRegistry:
         Other roles are checked against the hierarchy.
         Accepts canonical roles and legacy aliases (e.g. "estimator").
         """
+        self._refresh()
         resolved = _resolve_role(role)
         if resolved is None:
             return False
@@ -189,6 +201,7 @@ class PermissionRegistry:
 
     def get_role_permissions(self, role: Role | str) -> list[str]:
         """Get all permissions available to a role."""
+        self._refresh()
         resolved = _resolve_role(role)
         if resolved is None:
             return []
@@ -204,6 +217,7 @@ class PermissionRegistry:
 
     def list_all(self) -> dict[str, str]:
         """List all registered permissions with their minimum role."""
+        self._refresh()
         return {perm: role.value for perm, role in sorted(self._permissions.items())}
 
     def list_modules(self) -> dict[str, list[str]]:

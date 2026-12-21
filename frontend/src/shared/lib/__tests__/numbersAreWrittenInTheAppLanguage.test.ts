@@ -389,17 +389,17 @@ const FIXED_ALLOWED: ReadonlyArray<{ file: string; snippet: string; why: string 
   },
   {
     file: 'features/procurement/ProcurementPage.tsx',
-    snippet: 'amount_subtotal: String(poSubtotal.toFixed(2)),',
+    snippet: 'amount_subtotal: String(poSubtotal.toFixed(poDigits)),',
     why: 'Body of the purchase order POST, read by the server rather than by a person.',
   },
   {
     file: 'features/procurement/ProcurementPage.tsx',
-    snippet: 'amount_total: String(poTotal.toFixed(2)),',
+    snippet: 'amount_total: String(poTotal.toFixed(poDigits)),',
     why: 'Body of the purchase order POST, read by the server rather than by a person.',
   },
   {
     file: 'features/procurement/ProcurementPage.tsx',
-    snippet: 'updated.amount = (qty * rate).toFixed(2);',
+    snippet: 'updated.amount = roundToCurrency(qty * rate, digits).toFixed(digits);',
     why: 'Recalculates the amount field of the line being edited, which is submitted as typed.',
   },
   {
@@ -710,9 +710,9 @@ describe('every number and date is written in the language the reader picked', (
     // with. A list long enough to skim is a list nobody reads.
     expect(FIXED_ALLOWED.map((a) => `${a.file} :: ${a.snippet}`)).toEqual([
       "features/finance/invoiceLines.ts :: return Number.isFinite(value) ? value.toFixed(decimals) : '';",
-      'features/procurement/ProcurementPage.tsx :: amount_subtotal: String(poSubtotal.toFixed(2)),',
-      'features/procurement/ProcurementPage.tsx :: amount_total: String(poTotal.toFixed(2)),',
-      'features/procurement/ProcurementPage.tsx :: updated.amount = (qty * rate).toFixed(2);',
+      'features/procurement/ProcurementPage.tsx :: amount_subtotal: String(poSubtotal.toFixed(poDigits)),',
+      'features/procurement/ProcurementPage.tsx :: amount_total: String(poTotal.toFixed(poDigits)),',
+      'features/procurement/ProcurementPage.tsx :: updated.amount = roundToCurrency(qty * rate, digits).toFixed(digits);',
       'features/property-dev/PropertyDevPage.tsx :: amount: String(outstanding.toFixed(2)),',
       'features/bim/AddToBOQModal.tsx :: setQuantity(quantitySuggestion.value.toFixed(3));',
       'features/bim/AddToBOQModal.tsx :: setQuantity(d.quantity.toFixed(3));',

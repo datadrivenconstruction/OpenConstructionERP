@@ -682,7 +682,7 @@ async def reapply_vat_rate_to_draft_invoices(
     draft, a line moves when it carries no rate or carries the previous
     default; a line at any other rate (reduced, zero-rated, reverse charge)
     was set on purpose and keeps it. The header tax is then the sum of the
-    line VAT, half-up to the cent per line, the way the lines are read by the
+    line VAT, half-up to the currency's minor unit per line, the way the lines are read by the
     e-invoice and the VAT return, and the total is subtotal plus tax.
 
     Returns how many invoices actually changed.
@@ -711,9 +711,12 @@ async def reapply_vat_rate_to_draft_invoices(
                 moved = True
         if not moved:
             continue
+        quantum = money_quantum(invoice.currency_code)
         tax = sum(
             (
-                _q2(_safe_decimal(line.amount) * _safe_decimal(line.vat_rate) / Decimal("100"))
+                (_safe_decimal(line.amount) * _safe_decimal(line.vat_rate) / Decimal("100")).quantize(
+                    quantum, rounding=ROUND_HALF_UP
+                )
                 for line in lines
                 if line.vat_rate is not None
             ),
@@ -2664,6 +2667,14 @@ class FinanceService:
             )
 
         # ── Idempotency: one AR invoice per claim ────────────────────────────
+        # Certifying a claim raises its invoice from a detached handler while a
+        # person may press "invoice" at the same moment. Locking the claim row
+        # serialises the two, so the second sees the first's invoice.
+        from sqlalchemy import select as _lock_select
+
+        from app.modules.contracts.models import ProgressClaim as _LockClaim
+
+        await self.session.execute(_lock_select(_LockClaim.id).where(_LockClaim.id == claim_id).with_for_update())
         existing = await self.invoices.find_by_source_claim(claim_id)
         if existing is not None:
             return existing
@@ -2772,7 +2783,7 @@ class FinanceService:
         contract_einvoice = dict((contract.metadata_ or {}).get("einvoice") or {})
         vat_rate = _safe_decimal(contract_einvoice.get("vat_rate"), Decimal("0"))
         tax_base = (
-            (gross_base * vat_rate / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            (gross_base * vat_rate / Decimal("100")).quantize(money_quantum(invoice_currency), rounding=ROUND_HALF_UP)
             if vat_rate > 0
             else Decimal("0")
         )
@@ -3096,14 +3107,23 @@ class FinanceService:
             source_claim_id=invoice.source_claim_id,
             metadata_=data.metadata,
         )
+        project_id, direction, invoice_status = invoice.project_id, invoice.invoice_direction, invoice.status
         payment = await self.payments_repo.create(payment)
 
-        # Nothing here reaches the cost spine. A supplier invoice's cost gets
-        # there once, at its net with retention included, when it is marked
-        # paid (``_post_paid_invoices_to_spine``), and a payment on a client
-        # invoice is money received: income, not a cost actual.
-        if invoice.invoice_direction == "payable":
-            await self._sync_budget_quietly(invoice.project_id)
+        # Cash plus the retention held now covers the invoice: it is paid, and
+        # paying it is what posts a supplier invoice's cost to the spine.
+        settled_now, _held = await self._settled_on_invoice(invoice_id)
+        marked_paid = False
+        if settled_now >= inv_total > 0 and invoice_status in ("approved", "sent"):
+            try:
+                await self.pay_invoice(invoice_id, actor_id=actor_id, reason="Settled by its payments")
+                marked_paid = True
+            except HTTPException as exc:
+                # A payment release still pending keeps the invoice open; the payment stands.
+                logger.info("Settled invoice %s not marked paid: %s", invoice_id, exc.detail)
+        if not marked_paid and direction == "payable":
+            # A part payment reaches no cost actual; the budget still follows it.
+            await self._sync_budget_quietly(project_id)
 
         # Audit row - best-effort.
         try:
@@ -3656,7 +3676,9 @@ class FinanceService:
         # them to two places regardless of currency does not change how a
         # number looks, it changes what is stored.
         if cpi != 0:
-            eac = ac + (bac - ev) / cpi
+            # (BAC - EV) / CPI on the raw amounts: dividing by the 4-place
+            # CPI above moves a large EAC by whole currency units.
+            eac = ac + (bac - ev) * ac / ev
         else:
             eac = ac + (bac - ev)
         eac = eac.quantize(money_q)
@@ -3670,17 +3692,19 @@ class FinanceService:
         # doesn't render a misleading negative figure.
         etc = max(eac - ac, Decimal("0")).quantize(money_q)
 
-        # TCPI: performance needed on remaining work to stay within BAC.
-        # Clamp when over budget (bac - ac <= 0): the index is undefined
-        # because no remaining budget exists, and a negative denominator
-        # would flip the sign and report misleading positive performance.
+        # TCPI = (BAC - EV) / (BAC - AC), the same rule as the full_evm forecast:
+        # negative once the budget is overspent (no efficiency can recover it),
+        # "inf" when it is exactly used up with work left, 0 when nothing is left.
+        # It used to be clamped to 0 here, which the screen read as on track.
         remaining_budget = bac - ac
-        if remaining_budget > 0:
-            # No .normalize() - see spi/cpi note above; it would render
-            # integer-magnitude indices in scientific notation via str().
-            tcpi = ((bac - ev) / remaining_budget).quantize(Decimal("0.0001"))
+        remaining_work = bac - ev
+        if remaining_budget != 0:
+            # No .normalize() - see spi/cpi note above.
+            tcpi_text = str((remaining_work / remaining_budget).quantize(Decimal("0.0001")))
+        elif remaining_work > 0:
+            tcpi_text = "inf"
         else:
-            tcpi = Decimal("0")
+            tcpi_text = "0"
 
         # One figure per project per day. A snapshot a person records replaces
         # the automatic one the schedule progress subscriber wrote for the same
@@ -3703,7 +3727,7 @@ class FinanceService:
             eac=str(eac),
             vac=str(vac),
             etc=str(etc),
-            tcpi=str(tcpi),
+            tcpi=tcpi_text,
             metadata_=data.metadata,
         )
         snapshot = await self.evm.create(snapshot)

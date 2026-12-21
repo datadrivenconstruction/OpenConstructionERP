@@ -534,7 +534,18 @@
       "type_subcontractor": "Underentreprenør",
       "type_kickoff": "Oppstart",
       "type_closeout": "Overlevering",
-      "type_commercial": "Kommersielt"
+      "type_commercial": "Kommersielt",
+      "meeting_status": "Status:",
+      "col_name": "Navn",
+      "col_company": "Firma",
+      "attendee_present": "Til stede",
+      "attendee_absent": "Fraværende",
+      "attendee_excused": "Meldt forfall",
+      "meeting_status_draft": "Utkast",
+      "meeting_status_scheduled": "Planlagt",
+      "meeting_status_in_progress": "Pågår",
+      "meeting_status_completed": "Fullført",
+      "meeting_status_cancelled": "Avlyst"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Merknader",
         "sig_issued": "Utstedelse",
         "sig_received": "Mottak",
-        "register_filename": "oversendelsesregister"
+        "register_filename": "oversendelsesregister",
+        "item_document": "Dokument",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "Denne PDF-filen inneholder en innebygd EN 16931-e-faktura (Factur-X / ZUGFeRD). Den innebygde XML-filen er det gjeldende dokumentet.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "KREDITNOTA",
+        "vat_group": "Mva. {category} {rate} % av {basis}",
+        "vat_exemption": "Grunnlag for mva.-fritak: {value}"
       }
     },
     "report": {
@@ -3190,8 +3206,19 @@
     "urgent_no_due": "Hastesaken '{title}' har ingen frist"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Dette leadet er allerede konvertert.",
+    "portal_document_no_access": "Du har ikke tilgang til dette dokumentet.",
+    "portal_document_file_missing": "Filen finnes ikke lenger.",
+    "portal_document_file_gone": "Filen er ikke lenger lagret på serveren.",
+    "crm_stage_not_found": "Fant ikke pipelinefasen",
+    "crm_deal_created_closed": "En avtale opprettes åpen. Bruk Vunnet eller Tapt for å lukke den.",
+    "crm_closing_stage": "En åpen avtale kan ikke stå i en vunnet eller tapt fase. Bruk Vunnet eller Tapt.",
+    "portal_user_suspended": "Denne portalbrukeren er suspendert. Aktiver brukeren på nytt først.",
+    "portal_document_not_found": "Fant ikke dokumentet",
+    "portal_handover_item_not_found": "Fant ikke overleveringselementet",
     "po_number_locked": "Bestilling {number} har status {status}; nummeret kan bare endres mens den er et utkast.",
     "po_number_taken": "Bestillingsnummer '{number}' finnes allerede i dette prosjektet.",
+    "po_invoice_already_created": "Faktura {number} er allerede opprettet fra innkjøpsordre {po_number}. Åpne den i Økonomi i stedet for å opprette den på nytt.",
     "position_not_found": "Posten ble ikke funnet",
     "trade_template_unknown": "Ukjent fagmal",
     "layout_not_found": "Oppsettet ble ikke funnet",
@@ -3210,7 +3237,25 @@
     "diary_already_exists": "Dagboken for prosjekt {project_id} den {diary_date} finnes allerede.",
     "punch_reopen_reason_required": "Oppgi hvorfor dette punktet åpnes på nytt.",
     "bid_status_fixed_after_award": "Denne anbudspakken har status {status}, så statusen til det vinnende tilbudet kan ikke lenger endres.",
-    "bid_has_no_price": "Dette tilbudet inneholder ingen pris og kan ikke tildeles."
+    "bid_has_no_price": "Dette tilbudet inneholder ingen pris og kan ikke tildeles.",
+    "change_order_link_other_project": "En koblet innkjøpsordre eller RFI tilhører et annet prosjekt.",
+    "locale_unsupported": "Språket '{locale_code}' er ikke tilgjengelig. Velg et av språkene i Innstillinger.",
+    "timezone_unknown": "Tidssonen '{zone}' er ukjent. Bruk et IANA-navn som Europe/Berlin.",
+    "duplicate_record": "Posten finnes allerede. Endre verdien som må være unik, eller rediger den eksisterende posten.",
+    "validation_rules_not_loaded": "Valideringsreglene '{rule_set}' er ikke lastet i denne installasjonen.",
+    "propdev_payment_on_cancelled_schedule": "Betalingsplanen er kansellert, så det kan ikke registreres betalinger på avdragene.",
+    "timesheet_changed_concurrently": "Denne timelisten ble nettopp endret av noen andre. Last den inn på nytt for å se gjeldende status.",
+    "document_revision_archived": "Dette dokumentet er arkivert. Arkiverte dokumenter kan ikke få en ny revisjon.",
+    "attachment_too_large": "Vedlegget er for stort (maks {max_mb} MB).",
+    "transmittal_item_outside_project": "En linje i oversendelsen viser til et dokument eller en revisjon som ikke er i dette prosjektet.",
+    "permit_window_ended": "Arbeidsperioden for denne tillatelsen er utløpt. Utsted en ny tillatelse for arbeidet.",
+    "permit_self_approval": "En tillatelse kan ikke godkjennes av den som har søkt om den.",
+    "permit_jsa_other_project": "Den koblede sikker jobb-analysen hører til et annet prosjekt.",
+    "gaeb_file_type_unsupported": "Filtypen støttes ikke. Last opp en GAEB XML-fil (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Den opplastede filen er tom.",
+    "ai_agents_project_halted": "Alle agenter er stoppet i dette prosjektet. Ingen kjøring kan starte.",
+    "ai_agents_run_already_applied": "Disse forslagene er allerede brukt på denne mengdebeskrivelsen. Å bruke dem igjen ville duplisert hver linje.",
+    "photo_too_large": "Bildet er for stort (maks. {max_mb} MB). Gjør bildet mindre eller last det opp i lavere oppløsning."
   },
   "product_specs": {
     "errors": {

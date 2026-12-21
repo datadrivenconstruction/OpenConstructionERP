@@ -169,6 +169,34 @@ def test_a_reverse_charged_line_sits_beside_a_taxed_one():
     assert [v for v in check(ei) if v.severity == FATAL] == []
 
 
+def test_a_line_category_alone_splits_the_breakdown_and_implies_zero_rate():
+    """A subcontract line marked AE with no rate typed, beside untagged own works.
+
+    The header VAT belongs to the own works only, so the derived rate is 19%,
+    the AE line is at 0% by its category, and each category gets its own group.
+    """
+    lines = [
+        {"description": "Own works", "unit": "m2", "quantity": Decimal("1"), "amount": Decimal("1000.00")},
+        {
+            "description": "Subcontract, reverse charge",
+            "unit": "LS",
+            "quantity": Decimal("1"),
+            "amount": Decimal("500.00"),
+            "vat_category": "AE",
+        },
+    ]
+    inv = _invoice(amount_subtotal=Decimal("1500.00"), tax_amount=Decimal("190.00"))
+    inv["metadata"]["einvoice"]["vat_exemption_reason"] = "Reverse charge"
+    ei = build_einvoice(invoice=inv, line_items=lines, profile="xrechnung")
+    assert [(ln.vat_category, ln.vat_rate) for ln in ei.lines] == [("S", Decimal("19.00")), ("AE", Decimal("0"))]
+    assert {(g.category, g.basis, g.tax_amount) for g in ei.tax_subtotals} == {
+        ("S", Decimal("1000.00"), Decimal("190.00")),
+        ("AE", Decimal("500.00"), Decimal("0.00")),
+    }
+    assert ei.tax_total == Decimal("190.00")
+    assert [v for v in check(ei) if v.severity == FATAL] == []
+
+
 # ── the fallback keeps old invoices identical ─────────────────────────────────
 
 
@@ -301,3 +329,27 @@ def test_both_vat_totals_are_written_each_with_its_own_currency():
     text = xml.decode("utf-8")
     assert '<ram:TaxTotalAmount currencyID="EUR">225.00</ram:TaxTotalAmount>' in text
     assert '<ram:TaxTotalAmount currencyID="USD">243.00</ram:TaxTotalAmount>' in text
+
+
+def test_a_deduction_typed_as_a_negative_price_moves_the_sign_to_the_quantity():
+    """BR-27 forbids a negative net price; the same line with -1 of a positive price is valid."""
+    lines = [
+        *_single_lines(),
+        {
+            "description": "Less agreed discount",
+            "unit": "LS",
+            "quantity": Decimal("1"),
+            "unit_rate": Decimal("-100"),
+            "amount": Decimal("-100.00"),
+        },
+    ]
+    inv = _invoice(amount_subtotal=Decimal("1400.00"), tax_amount=Decimal("266.00"))
+    ei = build_einvoice(invoice=inv, line_items=lines, profile="xrechnung")
+    deduction = ei.lines[1]
+    assert (deduction.quantity, deduction.net_unit_price, deduction.line_net_amount) == (
+        Decimal("-1"),
+        Decimal("100"),
+        Decimal("-100.00"),
+    )
+    assert "BR-27" not in violation_ids(check(ei))
+    assert ei.line_total == Decimal("1400.00")

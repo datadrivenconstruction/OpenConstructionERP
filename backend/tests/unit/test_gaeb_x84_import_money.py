@@ -47,9 +47,9 @@ _REF_GRAND_TOTAL = Decimal("2000000.00")
 _REF_ITEM_COUNT = 27
 
 
-def _line_total(quantity: float, unit_rate: float) -> Decimal:
+def _line_total(quantity: Decimal | float, unit_rate: Decimal | float) -> Decimal:
     """Reproduce the service's quantity * unit_rate rounding (4dp -> 2dp)."""
-    return (Decimal(repr(quantity)) * Decimal(repr(unit_rate))).quantize(Decimal("0.01"))
+    return (Decimal(str(quantity)) * Decimal(str(unit_rate))).quantize(Decimal("0.01"))
 
 
 @pytest.mark.skipif(not _X84.exists(), reason="X84 conformance fixture not present")

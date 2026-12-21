@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -272,7 +273,7 @@ async def test_update_po_replace_items_allowed_without_gr() -> None:
     assert len(items) == 1
     assert items[0].description == "Cement"
     # Header re-aggregated from the new line: 10 * 50 = 500.
-    assert updated.amount_subtotal == "500"
+    assert Decimal(updated.amount_subtotal) == Decimal("500")
 
 
 @pytest.mark.asyncio

@@ -32,9 +32,12 @@ export type FieldHeadersProvider = () => Record<string, string>;
  *
  *  - 2xx               -> applied (read `result_id` from the body when present)
  *  - 409               -> conflict (server already has an equivalent row)
- *  - 4xx (not 409)     -> rejected (permanent; stop retrying)
+ *  - 401 / 408 / 429   -> retry (expired session, timeout, rate limit: the capture is fine)
+ *  - 4xx (other)       -> rejected (permanent; stop retrying)
  *  - 5xx / network     -> retry (transient)
  */
+const TRANSIENT_4XX = new Set([401, 408, 429]);
+
 async function outcomeFromResponse(res: Response): Promise<ReplayOutcome> {
   if (res.ok) {
     let resultId: string | null = null;
@@ -61,7 +64,7 @@ async function outcomeFromResponse(res: Response): Promise<ReplayOutcome> {
   if (res.status === 403 && (await isOwnerMismatch(res))) {
     return { kind: 'held', httpStatus: res.status, detail: 'queue_owner_mismatch' };
   }
-  if (res.status >= 400 && res.status < 500) {
+  if (res.status >= 400 && res.status < 500 && !TRANSIENT_4XX.has(res.status)) {
     return { kind: 'rejected', httpStatus: res.status, detail: await safeDetail(res) };
   }
   // 5xx and anything else: transient.
@@ -156,6 +159,9 @@ export function getFieldQueue(getHeaders: FieldHeadersProvider): MutationQueue {
       owner: fieldSessionOwner,
       ownerKey: 'field',
       priorUser: () => priorFieldUser,
+      // Drains run only on capture, reconnect or a tap, so never dropping an op costs nothing;
+      // a capture made in poor signal must not vanish after a few failed attempts.
+      maxRetries: Number.POSITIVE_INFINITY,
     });
   }
   return singleton;

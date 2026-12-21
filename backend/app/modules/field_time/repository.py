@@ -84,6 +84,27 @@ class FieldTimeRepository:
         if computed:
             self.session.expire(instance, computed)
 
+    async def claim_status(self, timesheet_id: uuid.UUID, expected: str, **fields: object) -> bool:
+        """Move a timesheet out of ``expected`` only if it is still there; False when another request won.
+
+        The status test is in the UPDATE itself, so two requests that both read
+        ``expected`` cannot both apply the transition and its side effects.
+        """
+        stmt = (
+            update(FieldTimesheet)
+            .where(FieldTimesheet.id == timesheet_id, FieldTimesheet.status == expected)
+            .values(**fields)
+        )
+        result = await self.session.execute(stmt)
+        if result.rowcount != 1:
+            return False
+        await self.session.flush()
+        instance = self.session.identity_map.get(identity_key(FieldTimesheet, timesheet_id))
+        if instance is not None:
+            for name, value in fields.items():
+                set_committed_value(instance, name, value)
+        return True
+
     async def delete(self, timesheet_id: uuid.UUID) -> None:
         """Hard delete a timesheet (cascades to its lines)."""
         timesheet = await self.get_by_id(timesheet_id)

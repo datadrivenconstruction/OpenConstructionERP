@@ -369,6 +369,23 @@ async def test_unsubscribe_token_switches_the_digest_off(ctx):
 
 
 @pytest.mark.asyncio
+async def test_unsubscribe_page_speaks_the_readers_language(ctx):
+    from app.modules.notifications.digest_router import unsubscribe, unsubscribe_page
+
+    s, user = ctx["s"], ctx["user"]
+    user.locale = "de"
+    await s.flush()
+    setting = await DigestService(s).upsert_setting(user.id, enabled=True)
+
+    page = (await unsubscribe_page(s, setting.unsubscribe_token)).body.decode()
+    done = (await unsubscribe(s, setting.unsubscribe_token)).body.decode()
+
+    assert "Diese Zusammenfassung abbestellen" in page and "Unsubscribe" not in page
+    assert "Diese Zusammenfassung abbestellen" in done
+    assert "Unsubscribe from this digest" in (await unsubscribe_page(s, "unknown-token")).body.decode()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["telegram", "slack"])
 async def test_per_event_preference_supports_messenger_channels(ctx, sent, kind):
     s, user = ctx["s"], ctx["user"]
@@ -512,7 +529,7 @@ async def test_unsubscribe_endpoint_needs_a_valid_token(ctx):
 
     s, user = ctx["s"], ctx["user"]
     setting = await DigestService(s).upsert_setting(user.id, enabled=True)
-    page = await digest_router.unsubscribe_page(token=setting.unsubscribe_token)
+    page = await digest_router.unsubscribe_page(s, token=setting.unsubscribe_token)
     assert b"<form" in page.body and setting.enabled is True  # a GET changes nothing
     with pytest.raises(HTTPException) as err:
         await digest_router.unsubscribe(s, token="does-not-exist")
@@ -551,3 +568,82 @@ async def test_validation_rules_flag_unreachable_digests(ctx):
     await _connector(s, user, "telegram")
     good = await build_digest_payload(s, project_id=None, user_id=user.id)
     assert (await UserDigestChannelsReachable().validate(ValidationContext(data=good)))[0].passed
+
+
+# ── Project reach ───────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_digest_leaves_out_projects_the_reader_cannot_open(ctx, sent):
+    # A row queued for someone outside the project (a stale follower, a member
+    # removed since) must not mail that project's news.
+    s, user, other, project = ctx["s"], ctx["user"], ctx["other"], ctx["project"]
+    svc = DigestService(s)
+    setting = await svc.upsert_setting(other.id, enabled=True, channels=["email"])
+    await svc.enqueue_event(event_type="x", item=_approval(project), recipient_ids=[other.id])
+
+    result = await svc.deliver_user(setting, now=NOW)
+
+    assert result["reason"] == "empty" and sent == []
+    pending = (
+        (
+            await s.execute(
+                select(NotificationDigestQueue).where(
+                    NotificationDigestQueue.user_id == other.id, NotificationDigestQueue.sent_at.is_(None)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert pending == []  # spent, not re-read on every run
+
+    owner_setting = await svc.upsert_setting(user.id, enabled=True, channels=["email"])
+    await svc.enqueue_event(event_type="x", item=_approval(project), recipient_ids=[user.id])
+    assert (await svc.deliver_user(owner_setting, now=NOW))["sent"] is True
+
+
+@pytest.mark.asyncio
+async def test_following_a_project_needs_access_to_it(ctx):
+    from fastapi import HTTPException
+
+    from app.modules.notifications.digest_router import put_digest_settings
+    from app.modules.notifications.schemas import DigestSettingRequest
+
+    s, user, other, project = ctx["s"], ctx["user"], ctx["other"], ctx["project"]
+    with pytest.raises(HTTPException) as denied:
+        await put_digest_settings(DigestSettingRequest(enabled=True, project_ids=[project.id]), str(other.id), s)
+    assert denied.value.status_code == 404
+    assert await DigestService(s).get_setting(other.id) is None
+
+    saved = await put_digest_settings(DigestSettingRequest(enabled=True, project_ids=[project.id]), str(user.id), s)
+    assert saved.project_ids == [str(project.id)]
+
+
+@pytest.mark.asyncio
+async def test_hourly_queue_flush_leaves_out_projects_the_reader_lost(ctx, monkeypatch):
+    from app.modules.notifications import service as notif_service
+
+    published: list[dict] = []
+
+    async def capture(name, data, source_module="oe_notifications"):
+        published.append(data)
+
+    monkeypatch.setattr(notif_service, "_safe_publish", capture)
+    s, user, other, project = ctx["s"], ctx["user"], ctx["other"], ctx["project"]
+    svc = NotificationService(s)
+    in_project = {"title_key": "t", "body_context": {}, "project_id": str(project.id)}
+    no_project = {"title_key": "t", "body_context": {}}
+    for uid in (user.id, other.id):
+        await svc.set_preference(uid, "rfi.assigned", "email", enabled=True, digest="hourly")
+        await svc.enqueue_or_dispatch("rfi.assigned", uid, in_project, channel="email")
+    await svc.enqueue_or_dispatch("rfi.assigned", other.id, no_project, channel="email")
+
+    await svc.flush_digest_queue("email", before=datetime.now(UTC) + timedelta(hours=2))
+
+    by_user = {d["user_id"]: d["payload"]["events"] for d in published}
+    assert [e["payload"].get("project_id") for e in by_user[str(user.id)]] == [str(project.id)]
+    # `other` is not on the project: only the project-free entry is mailed.
+    assert [e["payload"].get("project_id") for e in by_user[str(other.id)]] == [None]
+    pending = (await s.execute(select(NotificationDigestQueue).where(NotificationDigestQueue.sent_at.is_(None)))).all()
+    assert pending == []

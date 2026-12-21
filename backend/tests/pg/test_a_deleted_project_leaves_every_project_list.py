@@ -140,15 +140,22 @@ async def test_the_active_projects_kpi_rows_leave_out_a_deleted_project(pg_sessi
 @pytest.mark.asyncio
 async def test_the_portal_project_picker_leaves_out_a_deleted_project(pg_session, monkeypatch) -> None:
     """A portal user keeps an access rule to a project after it is deleted."""
+    from types import SimpleNamespace
+
     from app.modules.portal.service import PortalService
 
     _owner_row, live, deleted = await _live_and_deleted(pg_session)
     service = PortalService(pg_session)
 
-    async def _both_rules(_portal_user_id, _resource_type):
-        return [live.id, deleted.id]
+    async def _both_rules(_portal_user_id, resource_type):
+        if resource_type != "project":
+            return []
+        return [
+            SimpleNamespace(resource_id=live.id, expires_at=None),
+            SimpleNamespace(resource_id=deleted.id, expires_at=None),
+        ]
 
-    monkeypatch.setattr(service, "list_accessible_resources", _both_rules)
+    monkeypatch.setattr(service.rule_repo, "list_for_user", _both_rules)
 
     ids = {p.id for p in await service.list_accessible_projects(uuid.uuid4())}
     assert ids == {live.id}

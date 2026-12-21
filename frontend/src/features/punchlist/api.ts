@@ -16,6 +16,8 @@ import {
   fetchWithAuth,
   type Page,
 } from '@/shared/lib/api';
+import { fetchAllPages } from '@/shared/lib/apiHelpers';
+import { downscalePhoto } from '@/shared/lib/offline/storageQuota';
 import { listRoster, type RosterMember } from '@/features/teams/api';
 import { roleHasPermission } from '@/shared/lib/permissionGates';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -157,6 +159,8 @@ export interface PunchFilters {
   location_id?: string | null;
   /** Rows per page. Server default 50, hard cap 100. */
   limit?: number;
+  /** Rows to skip, for reading the register page by page. */
+  offset?: number;
 }
 
 export interface CreatePunchPayload {
@@ -258,7 +262,26 @@ export async function fetchPunchItems(
   if (filters?.asset_ref) params.set('asset_ref', filters.asset_ref);
   if (filters?.location_id) params.set('location_id', filters.location_id);
   if (filters?.limit != null) params.set('limit', String(filters.limit));
+  if (filters?.offset != null) params.set('offset', String(filters.offset));
   return apiGet<Page<PunchItem>>(`/v1/punchlist/items/?${params.toString()}`);
+}
+
+/**
+ * Every punch item matching the filters, read page by page. Near handover a
+ * register runs to hundreds of snags, and a first page alone hid the rest from
+ * the list, its search and the pin board. The envelope keeps the server total,
+ * so a register past the ceiling still says it is partial.
+ */
+export async function fetchAllPunchItems(
+  projectId: string,
+  filters?: Omit<PunchFilters, 'limit' | 'offset'>,
+): Promise<Page<PunchItem>> {
+  if (!projectId) return { items: [], total: 0, offset: 0, limit: 0 };
+  const all = await fetchAllPages<PunchItem>(
+    (offset, limit) => fetchPunchItems(projectId, { ...filters, offset, limit }),
+    { pageSize: 100 },
+  );
+  return { items: all.items, total: all.total ?? all.items.length, offset: 0, limit: all.items.length };
 }
 
 export async function createPunchItem(data: CreatePunchPayload): Promise<PunchItem> {
@@ -319,7 +342,11 @@ export async function uploadPunchPhoto(
   capture?: DeviceCapture | null,
 ): Promise<PunchItem> {
   const formData = new FormData();
-  formData.append('file', file);
+  // A shot just taken in the app carries its evidence in `capture`, so it can be
+  // shrunk for a site connection. A picked file keeps its original bytes: its EXIF
+  // time and position are the only evidence it has, and re-encoding drops them.
+  const body = capture ? await shrinkForUpload(file) : file;
+  formData.append('file', body);
   appendCaptureFields(formData, capture);
   // The session token lives in the auth store, not under a fixed storage key; fetchWithAuth
   // also refreshes an expired token once, which a raw fetch never did (the 401 on upload).
@@ -328,8 +355,24 @@ export async function uploadPunchPhoto(
     headers: { 'X-DDC-Client': 'OE/1.0' },
     body: formData,
   });
-  if (!res.ok) throw new Error(`Upload failed: ${res.statusText}`);
+  if (!res.ok) {
+    // The server's message (e.g. the size cap) is translated; show it, not the status line.
+    let detail: string | undefined;
+    try {
+      const data = (await res.json()) as { detail?: unknown };
+      if (typeof data?.detail === 'string') detail = data.detail;
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new Error(detail ?? `Upload failed: ${res.statusText}`);
+  }
   return res.json();
+}
+
+async function shrinkForUpload(file: File): Promise<File> {
+  const small = await downscalePhoto(file);
+  if (small === file) return file;
+  return new File([small], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
 }
 
 /** Remove a photo from a punch item by its index in the photos array. */

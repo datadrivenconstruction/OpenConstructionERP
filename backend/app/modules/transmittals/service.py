@@ -12,12 +12,14 @@ import logging
 import uuid
 from datetime import UTC, datetime
 from types import SimpleNamespace
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
+from app.core.i18n import t
 from app.core.json_merge import merge_metadata
 from app.core.validation.gate import run_gate
 from app.modules.transmittals.logic import (
@@ -104,6 +106,66 @@ def _resolve_response_due_date(
     return resolved
 
 
+async def check_item_scope(session: AsyncSession, project_id: uuid.UUID, items: Any) -> None:
+    """422 when an item names a document or a CDE revision that is not in the transmittal's project."""
+    from sqlalchemy import select
+
+    from app.modules.cde.models import DocumentContainer, DocumentRevision
+    from app.modules.documents.models import Document
+
+    doc_ids = {i.document_id for i in items if getattr(i, "document_id", None)}
+    rev_ids = {i.revision_id for i in items if getattr(i, "revision_id", None)}
+    found_docs: set[uuid.UUID] = set()
+    found_revs: set[uuid.UUID] = set()
+    if doc_ids:
+        stmt = select(Document.id).where(Document.id.in_(doc_ids), Document.project_id == project_id)
+        found_docs = set((await session.execute(stmt)).scalars().all())
+    if rev_ids:
+        stmt = (
+            select(DocumentRevision.id)
+            .join(DocumentContainer, DocumentContainer.id == DocumentRevision.container_id)
+            .where(DocumentRevision.id.in_(rev_ids), DocumentContainer.project_id == project_id)
+        )
+        found_revs = set((await session.execute(stmt)).scalars().all())
+    if doc_ids - found_docs or rev_ids - found_revs:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=t("api_errors.transmittal_item_outside_project"),
+        )
+
+
+async def item_references(session: AsyncSession, items: Any) -> dict[uuid.UUID, tuple[str, str]]:
+    """``item id -> (document number, revision)`` for the cover sheet; a CDE revision wins over a document."""
+    from sqlalchemy import select
+
+    from app.modules.cde.models import DocumentContainer, DocumentRevision
+    from app.modules.documents.models import Document
+
+    items = list(items or [])
+    rev_ids = {i.revision_id for i in items if getattr(i, "revision_id", None)}
+    doc_ids = {i.document_id for i in items if getattr(i, "document_id", None)}
+    revs: dict[uuid.UUID, tuple[str, str]] = {}
+    docs: dict[uuid.UUID, tuple[str, str]] = {}
+    if rev_ids:
+        stmt = (
+            select(DocumentRevision.id, DocumentContainer.container_code, DocumentRevision.revision_code)
+            .join(DocumentContainer, DocumentContainer.id == DocumentRevision.container_id)
+            .where(DocumentRevision.id.in_(rev_ids))
+        )
+        revs = {row[0]: (row[1] or "", row[2] or "") for row in (await session.execute(stmt)).all()}
+    if doc_ids:
+        stmt = select(Document.id, Document.drawing_number, Document.name, Document.revision_code).where(
+            Document.id.in_(doc_ids)
+        )
+        docs = {row[0]: (row[1] or row[2] or "", row[3] or "") for row in (await session.execute(stmt)).all()}
+    refs: dict[uuid.UUID, tuple[str, str]] = {}
+    for item in items:
+        ref = revs.get(getattr(item, "revision_id", None)) or docs.get(getattr(item, "document_id", None))
+        if ref is not None:
+            refs[item.id] = ref
+    return refs
+
+
 async def _safe_publish(name: str, data: dict, source_module: str = "oe_transmittals") -> None:
     try:
         event_bus.publish_detached(name, data, source_module=source_module)
@@ -144,6 +206,7 @@ class TransmittalService:
             data.response_due_date,
             metadata,
         )
+        await check_item_scope(self.session, data.project_id, data.items)
         self.findings = await run_gate(
             snapshot(
                 SimpleNamespace(id="", response_due_date=response_due_date), data.recipients, data.items, issuing=False
@@ -297,6 +360,8 @@ class TransmittalService:
                 detail=date_error,
             )
 
+        if data.items is not None:
+            await check_item_scope(self.session, transmittal.project_id, data.items)
         self.findings = await run_gate(
             snapshot(
                 transmittal,
@@ -321,6 +386,8 @@ class TransmittalService:
                     transmittal_id=transmittal_id,
                     recipient_org_id=r.recipient_org_id,
                     recipient_user_id=r.recipient_user_id,
+                    recipient_name=r.recipient_name,
+                    recipient_email=r.recipient_email,
                     action_required=r.action_required,
                 )
                 await self.repo.add_recipient(recipient)
@@ -339,6 +406,9 @@ class TransmittalService:
                 )
                 await self.repo.add_item(item)
 
+        if data.recipients is not None or data.items is not None:
+            # The replaced rows are still in the loaded collections; reload them.
+            self.session.expire(transmittal, ["recipients", "items"])
         updated = await self.repo.get(transmittal_id)
         logger.info("Transmittal updated: %s", transmittal_id)
         return updated  # type: ignore[return-value]

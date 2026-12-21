@@ -43,7 +43,12 @@ from app.core.offline_merge import (
     stamp_client_op_id,
 )
 from app.core.optimistic_lock import bump, check_version, resolve_expected_version
-from app.core.photo_evidence import build_evidence_record, parse_device_capture, prepare_stored_photo
+from app.core.photo_evidence import (
+    build_evidence_record,
+    parse_device_capture,
+    prepare_stored_photo,
+    read_photo_upload,
+)
 from app.core.storage import module_uploads_dir
 from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
 from app.modules.punchlist.models import PunchItem
@@ -558,7 +563,9 @@ async def upload_photo(
     existing = await service.get_item(item_id)
     await verify_project_access(existing.project_id, str(user_id), session)
     try:
-        content = await file.read()
+        content = await read_photo_upload(file)
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Unable to read photo upload for punch item %s", item_id)
         raise HTTPException(

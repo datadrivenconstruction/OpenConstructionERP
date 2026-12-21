@@ -50,15 +50,17 @@ class ProductSpec(Base):
     code: Mapped[str] = mapped_column(String(64), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     classification_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    spec_type: Mapped[str] = mapped_column(String(30), nullable=False, default="performance")
+    spec_type: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="performance", server_default="performance"
+    )
     unit: Mapped[str] = mapped_column(String(20), nullable=False, default="pcs")
     required_params: Mapped[list] = mapped_column(  # type: ignore[assignment]
         JSON, nullable=False, default=list, server_default="[]"
     )
     benchmark_unit_rate: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
-    currency: Mapped[str] = mapped_column(String(10), nullable=False, default="")
+    currency: Mapped[str] = mapped_column(String(10), nullable=False, default="", server_default="")
     rate_source: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    status: Mapped[str] = mapped_column(String(20), nullable=False, default="placeholder")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="placeholder", server_default="placeholder")
     approved_item_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID(), ForeignKey("oe_supplier_catalogs_catalog_item.id", ondelete="SET NULL"), nullable=True
     )
@@ -115,16 +117,16 @@ class ProductSpecCandidate(Base):
     catalog_item_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID(), ForeignKey("oe_supplier_catalogs_catalog_item.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    item_sku: Mapped[str] = mapped_column(String(100), nullable=False, default="")
-    item_name: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    item_sku: Mapped[str] = mapped_column(String(100), nullable=False, default="", server_default="")
+    item_name: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
     unit_rate: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
-    currency: Mapped[str] = mapped_column(String(10), nullable=False, default="")
+    currency: Mapped[str] = mapped_column(String(10), nullable=False, default="", server_default="")
     compliance: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         JSON, nullable=False, default=dict, server_default="{}"
     )
     confidence: Mapped[Decimal | None] = mapped_column(Numeric(4, 3), nullable=True)
     added_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
-    decision: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    decision: Mapped[str] = mapped_column(String(20), nullable=False, default="pending", server_default="pending")
     decision_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     decided_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -147,7 +149,7 @@ class ProductSpecEvidence(Base):
         GUID(), ForeignKey("oe_product_specs_candidate.id", ondelete="CASCADE"), nullable=False, index=True
     )
     evidence_type: Mapped[str] = mapped_column(String(40), nullable=False)
-    ref: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    ref: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
     issuer: Mapped[str | None] = mapped_column(String(255), nullable=True)
     valid_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     attachment_id: Mapped[uuid.UUID | None] = mapped_column(

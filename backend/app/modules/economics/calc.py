@@ -62,7 +62,8 @@ def yearly(line: FlowLine) -> dict[int, Decimal]:
     with localcontext() as ctx:
         ctx.prec = 40
         for index, year in enumerate(years):
-            out[year] = line.amount * factor**index
+            # Decimal refuses 0 ** 0, which a -100 % escalation reaches in the first year.
+            out[year] = line.amount * factor**index if index else line.amount
     return out
 
 
@@ -139,6 +140,9 @@ def key_figures(lines: Sequence[FlowLine], horizon: int, rate_pct: Decimal | Non
         return sum((sum(yearly(ln).values(), ZERO) for ln in lines if ln.kind in kinds), ZERO)
 
     investment, revenue, opex, residual = (total(k) for k in KINDS)
+    # A rate of -100 % or below has no discount factor (1 + r is zero or negative).
+    if rate_pct is not None and rate_pct <= -HUNDRED:
+        rate_pct = None
     pv_in = pv_out = ZERO
     if rate_pct is not None:
         rate = rate_pct / HUNDRED

@@ -103,6 +103,10 @@ async def _seed(session: Any) -> tuple[uuid.UUID, list[str]]:
     return project.id, ids
 
 
+async def _admin_may_reindex(*_args: Any) -> None:
+    """Walk tests run as an admin; access is pinned in tests/unit/test_vector_reindex_access.py."""
+
+
 def _handler(**kwargs: Any) -> Any:
     router = vector_routes.create_vector_routes(
         collection=COLLECTION,
@@ -124,6 +128,7 @@ async def test_the_joined_scope_is_walked_once_end_to_end_and_released(
     indexer = _Indexer(pg_session)
     monkeypatch.setattr(vector_routes, "reindex_collection", indexer)
     monkeypatch.setattr(vector_routes, "_REINDEX_PAGE_ROWS", PAGE, raising=False)
+    monkeypatch.setattr(vector_routes, "_authorize_reindex", _admin_may_reindex)
 
     handler = _handler(statement_factory=_requirements_statement)
     result = await handler(pg_session, None, project_id, False)
@@ -159,6 +164,7 @@ async def test_an_unfiltered_walk_sees_the_same_rows_as_a_project_scoped_one(
 
     project_id, ids = await _seed(pg_session)
     monkeypatch.setattr(vector_routes, "_REINDEX_PAGE_ROWS", PAGE, raising=False)
+    monkeypatch.setattr(vector_routes, "_authorize_reindex", _admin_may_reindex)
     handler = _handler(statement_factory=_requirements_statement)
 
     scoped = _Indexer(pg_session)

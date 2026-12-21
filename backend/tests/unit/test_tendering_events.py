@@ -73,9 +73,13 @@ class _StubRepo:
                 setattr(b, k, v)
 
 
+async def _no_row(*_a: Any) -> None:
+    return None
+
+
 def _make_service() -> TenderingService:
     svc = TenderingService.__new__(TenderingService)
-    svc.session = SimpleNamespace()
+    svc.session = SimpleNamespace(get=_no_row)
     svc.repo = _StubRepo()
     return svc
 

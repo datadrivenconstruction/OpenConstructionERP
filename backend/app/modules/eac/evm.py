@@ -8,7 +8,7 @@ standard, open EVM forecasting maths in one place so any country, currency
 or unit system can reuse it. There is nothing here that depends on a
 database, an HTTP request, a locale, a calendar convention or a specific
 currency. Money stays exact through :class:`decimal.Decimal`; dimensionless
-ratios (CPI, SPI, TCPI) are plain ``float``.
+ratios (CPI, SPI, TCPI) are ``Decimal`` too.
 
 International robustness
 ------------------------
@@ -60,8 +60,9 @@ Two layers, on purpose:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
 from decimal import Decimal, InvalidOperation
+
+from app.core.calendar_day import utc_today
 
 # Default money rounding step: two decimal places (most currencies). Override
 # per call for zero-decimal (Decimal("1")) or three-decimal (Decimal("0.001"))
@@ -94,10 +95,10 @@ def _round_money(value: Decimal, quantum: Decimal) -> Decimal:
     return value.quantize(quantum)
 
 
-# ── Performance indices (dimensionless floats, guarded) ──────────────────
+# ── Performance indices (dimensionless Decimals, guarded) ──────────────────
 
 
-def compute_cpi(ev: Decimal, ac: Decimal) -> float | None:
+def compute_cpi(ev: Decimal, ac: Decimal) -> Decimal | None:
     """Cost Performance Index = EV / AC (value earned for each unit spent).
 
     Above 1.0 means under budget, below 1.0 means over budget. Returns
@@ -107,10 +108,10 @@ def compute_cpi(ev: Decimal, ac: Decimal) -> float | None:
     """
     if ac == 0:
         return None
-    return float(ev / ac)
+    return ev / ac
 
 
-def compute_spi(ev: Decimal, pv: Decimal) -> float | None:
+def compute_spi(ev: Decimal, pv: Decimal) -> Decimal | None:
     """Schedule Performance Index = EV / PV (progress against the plan).
 
     Above 1.0 means ahead of schedule, below 1.0 means behind. Returns
@@ -118,7 +119,7 @@ def compute_spi(ev: Decimal, pv: Decimal) -> float | None:
     """
     if pv == 0:
         return None
-    return float(ev / pv)
+    return ev / pv
 
 
 def compute_sv(ev: Decimal, pv: Decimal) -> Decimal:
@@ -145,7 +146,7 @@ def compute_eac_remaining(ac: Decimal, bac: Decimal, ev: Decimal) -> Decimal:
 
 def compute_eac_cpi(
     bac: Decimal,
-    cpi: float | None,
+    cpi: Decimal | None,
     *,
     quantum: Decimal = CENTS,
 ) -> Decimal | None:
@@ -155,17 +156,17 @@ def compute_eac_cpi(
     rest of the project. Returns ``None`` when CPI is undefined (AC=0) or
     exactly zero (no value earned yet), never infinity.
     """
-    if cpi is None or cpi == 0.0:
+    if cpi is None or cpi == 0:
         return None
-    return _round_money(bac / Decimal(str(cpi)), quantum)
+    return _round_money(bac / cpi, quantum)
 
 
 def compute_eac_combined(
     ac: Decimal,
     bac: Decimal,
     ev: Decimal,
-    cpi: float | None,
-    spi: float | None,
+    cpi: Decimal | None,
+    spi: Decimal | None,
     *,
     quantum: Decimal = CENTS,
 ) -> Decimal | None:
@@ -178,9 +179,9 @@ def compute_eac_combined(
     if cpi is None or spi is None:
         return None
     product = cpi * spi
-    if product == 0.0:
+    if product == 0:
         return None
-    return _round_money(ac + (bac - ev) / Decimal(str(product)), quantum)
+    return _round_money(ac + (bac - ev) / product, quantum)
 
 
 def compute_etc(eac: Decimal | None, ac: Decimal) -> Decimal | None:
@@ -206,7 +207,7 @@ def compute_vac(bac: Decimal, eac: Decimal | None) -> Decimal | None:
 # ── To Complete Performance Index (TCPI) ─────────────────────────────────
 
 
-def compute_tcpi_bac(bac: Decimal, ev: Decimal, ac: Decimal) -> float | None:
+def compute_tcpi_bac(bac: Decimal, ev: Decimal, ac: Decimal) -> Decimal | None:
     """TCPI to BAC = (BAC - EV) / (BAC - AC).
 
     The cost efficiency the remaining work must reach to still finish inside
@@ -217,7 +218,7 @@ def compute_tcpi_bac(bac: Decimal, ev: Decimal, ac: Decimal) -> float | None:
     denominator = bac - ac
     if denominator == 0:
         return None
-    return float((bac - ev) / denominator)
+    return (bac - ev) / denominator
 
 
 def compute_tcpi_eac(
@@ -225,7 +226,7 @@ def compute_tcpi_eac(
     ev: Decimal,
     ac: Decimal,
     eac: Decimal | None,
-) -> float | None:
+) -> Decimal | None:
     """TCPI to EAC = (BAC - EV) / (EAC - AC).
 
     The cost efficiency the remaining work must reach to finish at the
@@ -237,7 +238,7 @@ def compute_tcpi_eac(
     denominator = eac - ac
     if denominator == 0:
         return None
-    return float((bac - ev) / denominator)
+    return (bac - ev) / denominator
 
 
 # ── Plain-language glossary (label the cryptic codes) ────────────────────
@@ -334,8 +335,8 @@ EAC_METHODS: tuple[str, ...] = ("auto", "remaining", "cpi", "combined")
 class EvmForecast:
     """A complete, self-describing EVM forecast.
 
-    Every money field is a :class:`Decimal`. Every ratio is a ``float`` or
-    ``None``. ``currency`` and ``units`` make each number's meaning explicit
+    Every money field and every ratio is a :class:`Decimal` (a ratio may be
+    ``None``); no figure passes through a binary float. ``currency`` and ``units`` make each number's meaning explicit
     so a value is never ambiguous across regions. ``drivers`` explains, in
     plain language, why the forecast came out the way it did, so a user can
     trust and check it.
@@ -348,8 +349,8 @@ class EvmForecast:
     ac: Decimal
 
     # Performance to date.
-    cpi: float | None
-    spi: float | None
+    cpi: Decimal | None
+    spi: Decimal | None
     sv: Decimal
     cv: Decimal
 
@@ -358,8 +359,8 @@ class EvmForecast:
     eac: Decimal | None
     etc: Decimal | None
     vac: Decimal | None
-    tcpi_bac: float | None
-    tcpi_eac: float | None
+    tcpi_bac: Decimal | None
+    tcpi_eac: Decimal | None
 
     # All EAC variants side by side, so the choice is transparent.
     eac_variants: dict[str, Decimal | None]
@@ -373,8 +374,8 @@ class EvmForecast:
     def to_dict(self) -> dict[str, object]:
         """Render as a JSON-serialisable dict (Decimals become strings).
 
-        Money is emitted as a string to preserve exact precision on the way
-        to JSON; ratios stay as numbers. This is safe for any currency.
+        Money and ratios are emitted as decimal strings to keep exact precision
+        on the way to JSON. This is safe for any currency.
         """
 
         def money(value: Decimal | None) -> str | None:
@@ -391,8 +392,8 @@ class EvmForecast:
                 "ac": money(self.ac),
             },
             "performance": {
-                "cpi": self.cpi,
-                "spi": self.spi,
+                "cpi": money(self.cpi),
+                "spi": money(self.spi),
                 "sv": money(self.sv),
                 "cv": money(self.cv),
             },
@@ -401,8 +402,8 @@ class EvmForecast:
                 "eac": money(self.eac),
                 "etc": money(self.etc),
                 "vac": money(self.vac),
-                "tcpi_bac": self.tcpi_bac,
-                "tcpi_eac": self.tcpi_eac,
+                "tcpi_bac": money(self.tcpi_bac),
+                "tcpi_eac": money(self.tcpi_eac),
             },
             "eac_variants": {k: money(v) for k, v in self.eac_variants.items()},
             "drivers": list(self.drivers),
@@ -418,8 +419,8 @@ def _validate_non_negative_money(name: str, value: Decimal) -> None:
 
 def _build_drivers(
     *,
-    cpi: float | None,
-    spi: float | None,
+    cpi: Decimal | None,
+    spi: Decimal | None,
     vac: Decimal | None,
     currency: str | None,
 ) -> list[str]:
@@ -566,7 +567,7 @@ def forecast(
         tcpi_eac=tcpi_eac,
         eac_variants=variants,
         currency=currency,
-        as_of=as_of if as_of is not None else date.today().isoformat(),
+        as_of=as_of if as_of is not None else utc_today().isoformat(),
         drivers=drivers,
     )
 

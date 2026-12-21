@@ -212,6 +212,9 @@ class BudgetByProject(BaseModel):
     outturn: str
     variance: str
     pct: int  # percent over (positive) / under (negative)
+    # Budget-line currencies with no FX rate on the project: summed in their
+    # own units, so the figures above are not fully in ``currency``.
+    fx_missing: list[str] = []
 
 
 class BudgetVariancePayload(_Widget):

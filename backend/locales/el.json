@@ -534,7 +534,18 @@
       "type_subcontractor": "Υπεργολάβος",
       "type_kickoff": "Έναρξη",
       "type_closeout": "Παράδοση",
-      "type_commercial": "Εμπορική"
+      "type_commercial": "Εμπορική",
+      "meeting_status": "Κατάσταση:",
+      "col_name": "Όνομα",
+      "col_company": "Εταιρεία",
+      "attendee_present": "Παρών",
+      "attendee_absent": "Απών",
+      "attendee_excused": "Δικαιολογημένος",
+      "meeting_status_draft": "Πρόχειρο",
+      "meeting_status_scheduled": "Προγραμματισμένη",
+      "meeting_status_in_progress": "Σε εξέλιξη",
+      "meeting_status_completed": "Ολοκληρώθηκε",
+      "meeting_status_cancelled": "Ακυρώθηκε"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Σημειώσεις",
         "sig_issued": "Έκδοση",
         "sig_received": "Παραλαβή",
-        "register_filename": "mitroo-diavivastikon"
+        "register_filename": "mitroo-diavivastikon",
+        "item_document": "Έγγραφο",
+        "item_revision": "Αναθ."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "Το παρόν PDF φέρει ενσωματωμένο ηλεκτρονικό τιμολόγιο EN 16931 (Factur-X / ZUGFeRD). Το ενσωματωμένο XML είναι το ισχύον έγγραφο.",
         "date_format": "%d-%m-%Y",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "ΠΙΣΤΩΤΙΚΟ ΤΙΜΟΛΟΓΙΟ",
+        "vat_group": "ΦΠΑ {category} {rate}% επί {basis}",
+        "vat_exemption": "Αιτία απαλλαγής ΦΠΑ: {value}"
       }
     },
     "report": {
@@ -3191,8 +3207,19 @@
     "urgent_no_due": "Το επείγον θέμα '{title}' δεν έχει προθεσμία"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Αυτός ο υποψήφιος πελάτης έχει ήδη μετατραπεί.",
+    "portal_document_no_access": "Δεν έχετε πρόσβαση σε αυτό το έγγραφο.",
+    "portal_document_file_missing": "Αυτό το αρχείο δεν υπάρχει πλέον.",
+    "portal_document_file_gone": "Αυτό το αρχείο δεν είναι πλέον αποθηκευμένο στον διακομιστή.",
+    "crm_stage_not_found": "Το στάδιο της διοχέτευσης δεν βρέθηκε",
+    "crm_deal_created_closed": "Μια ευκαιρία δημιουργείται ανοιχτή. Χρησιμοποιήστε Κερδήθηκε ή Χάθηκε για να την κλείσετε.",
+    "crm_closing_stage": "Μια ανοιχτή ευκαιρία δεν μπορεί να βρίσκεται σε στάδιο κερδισμένο ή χαμένο. Χρησιμοποιήστε Κερδήθηκε ή Χάθηκε.",
+    "portal_user_suspended": "Αυτός ο χρήστης της πύλης έχει ανασταλεί. Ενεργοποιήστε τον ξανά πρώτα.",
+    "portal_document_not_found": "Το έγγραφο δεν βρέθηκε",
+    "portal_handover_item_not_found": "Το στοιχείο παράδοσης δεν βρέθηκε",
     "po_number_locked": "Η παραγγελία {number} είναι σε κατάσταση {status}· ο αριθμός της αλλάζει μόνο όσο είναι πρόχειρη.",
     "po_number_taken": "Ο αριθμός παραγγελίας '{number}' υπάρχει ήδη σε αυτό το έργο.",
+    "po_invoice_already_created": "Το τιμολόγιο {number} έχει ήδη δημιουργηθεί από την παραγγελία αγοράς {po_number}. Ανοίξτε το στα Οικονομικά αντί να το δημιουργήσετε ξανά.",
     "position_not_found": "Η θέση δεν βρέθηκε",
     "trade_template_unknown": "Άγνωστο πρότυπο ειδικότητας",
     "layout_not_found": "Η διάταξη δεν βρέθηκε",
@@ -3211,7 +3238,25 @@
     "diary_already_exists": "Το ημερολόγιο του έργου {project_id} για τις {diary_date} υπάρχει ήδη.",
     "punch_reopen_reason_required": "Αναφέρετε γιατί ανοίγει ξανά αυτό το στοιχείο.",
     "bid_status_fixed_after_award": "Αυτό το πακέτο διαγωνισμού έχει κατάσταση {status}, επομένως η κατάσταση της νικήτριας προσφοράς δεν μπορεί πλέον να αλλάξει.",
-    "bid_has_no_price": "Αυτή η προσφορά δεν περιέχει τιμή και δεν μπορεί να κατακυρωθεί."
+    "bid_has_no_price": "Αυτή η προσφορά δεν περιέχει τιμή και δεν μπορεί να κατακυρωθεί.",
+    "change_order_link_other_project": "Μια συνδεδεμένη εντολή αγοράς ή RFI ανήκει σε άλλο έργο.",
+    "locale_unsupported": "Η γλώσσα '{locale_code}' δεν είναι διαθέσιμη. Επιλέξτε μία από τις γλώσσες στις Ρυθμίσεις.",
+    "timezone_unknown": "Η ζώνη ώρας '{zone}' είναι άγνωστη. Χρησιμοποιήστε όνομα IANA όπως Europe/Berlin.",
+    "duplicate_record": "Η εγγραφή υπάρχει ήδη. Αλλάξτε την τιμή που πρέπει να είναι μοναδική ή επεξεργαστείτε την υπάρχουσα εγγραφή.",
+    "validation_rules_not_loaded": "Οι κανόνες επικύρωσης '{rule_set}' δεν έχουν φορτωθεί σε αυτή την εγκατάσταση.",
+    "propdev_payment_on_cancelled_schedule": "Το χρονοδιάγραμμα πληρωμών έχει ακυρωθεί, οπότε δεν μπορεί να καταχωριστεί πληρωμή στις δόσεις του.",
+    "timesheet_changed_concurrently": "Αυτό το φύλλο ωρών μόλις τροποποιήθηκε από κάποιον άλλο. Φορτώστε το ξανά για να δείτε την τρέχουσα κατάστασή του.",
+    "document_revision_archived": "Αυτό το έγγραφο είναι αρχειοθετημένο. Τα αρχειοθετημένα έγγραφα δεν μπορούν να λάβουν νέα αναθεώρηση.",
+    "attachment_too_large": "Το συνημμένο είναι πολύ μεγάλο (μέγιστο {max_mb} MB).",
+    "transmittal_item_outside_project": "Ένα στοιχείο της διαβιβαστικής αναφέρεται σε έγγραφο ή αναθεώρηση εκτός αυτού του έργου.",
+    "permit_window_ended": "Το χρονικό διάστημα εργασιών αυτής της άδειας έχει λήξει. Εκδώστε νέα άδεια για τις εργασίες.",
+    "permit_self_approval": "Μια άδεια δεν μπορεί να εγκριθεί από το άτομο που την αιτήθηκε.",
+    "permit_jsa_other_project": "Η συνδεδεμένη ανάλυση ασφάλειας εργασίας ανήκει σε άλλο έργο.",
+    "gaeb_file_type_unsupported": "Μη υποστηριζόμενος τύπος αρχείου. Ανεβάστε ένα αρχείο GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Το αρχείο που ανέβηκε είναι κενό.",
+    "ai_agents_project_halted": "Όλοι οι πράκτορες έχουν διακοπεί σε αυτό το έργο. Δεν μπορεί να ξεκινήσει καμία εκτέλεση.",
+    "ai_agents_run_already_applied": "Αυτές οι προτάσεις έχουν ήδη εφαρμοστεί σε αυτό το προμετρητικό. Νέα εφαρμογή θα διπλασίαζε κάθε γραμμή.",
+    "photo_too_large": "Η φωτογραφία είναι πολύ μεγάλη (μέγ. {max_mb} MB). Μικρύνετε την εικόνα ή ανεβάστε τη σε χαμηλότερη ανάλυση."
   },
   "product_specs": {
     "errors": {

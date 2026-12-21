@@ -2,12 +2,12 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, RotateCcw, GitBranch, Diamond, Minus, Users, Trash2, ChevronRight, ChevronDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { Button, Badge, Card } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { listCalendars } from '@/features/schedule-advanced/api';
-import { listAssignmentsForActivity, listResources } from '@/features/resources/api';
+import { listAssignmentsForProject, listResources, type Assignment } from '@/features/resources/api';
 import { AssigneePicker, type AssigneeValue } from '@/features/contacts/AssigneePicker';
 import { scheduleApi, type Activity, type ActivityMoveRequest } from './api';
 import { siblingMoves } from './activityMove';
@@ -186,33 +186,24 @@ export function ActivityGrid({
   });
 
 
-  // Who is booked on each activity, fanned out through ``useQueries``.
-  //
-  // One request per activity in the list this grid was handed, which is the
-  // whole filtered schedule and not a page of it: a six-hundred-activity
-  // schedule issues six hundred requests, six at a time through the browser's
-  // per-host cap. That is the cost, stated plainly rather than hidden behind
-  // the word "visible".
-  //
-  // It is still the honest read. The only project-wide assignment list the API
-  // offers is the dispatcher board, and the board is keyed by resource: it
-  // lists resources whose home project is this one or none, capped at 500, so
-  // a crew homed on another project but booked here vanishes from it entirely,
-  // and it is bounded by a date window an assignment can legitimately fall
-  // outside of (the backend ships a validation rule for exactly that case). A
-  // column that silently omits the rows it exists to show is worse than N
-  // requests. The shared React Query cache dedupes in-flight duplicates and
-  // keeps a revisit warm; the change that would collapse this to one call is a
-  // project-scoped by-activity list on the backend, which does not exist yet.
-  const assignmentQueries = useQueries({
-    queries: projectId
-      ? activities.map((a) => ({
-          queryKey: ['resources', 'by-activity', a.id, projectId],
-          queryFn: () => listAssignmentsForActivity(a.id, { project_id: projectId }),
-          staleTime: 60_000,
-        }))
-      : [],
+  // Who is booked on each activity: one project-scoped read, grouped here.
+  // Asking per activity cost one request per row on a large programme.
+  const assignmentsQuery = useQuery({
+    queryKey: ['resources', 'by-activity', 'project', projectId],
+    queryFn: () => listAssignmentsForProject(projectId!),
+    enabled: !!projectId,
+    staleTime: 60_000,
   });
+  const assignmentsByActivity = useMemo(() => {
+    const map = new Map<string, Assignment[]>();
+    for (const as of assignmentsQuery.data ?? []) {
+      if (!as.activity_id) continue;
+      const list = map.get(as.activity_id);
+      if (list) list.push(as);
+      else map.set(as.activity_id, [as]);
+    }
+    return map;
+  }, [assignmentsQuery.data]);
 
   // An assignment carries a resource_id and no resource name - no endpoint
   // resolves one - so the register is read once and indexed here.
@@ -513,18 +504,18 @@ export function ActivityGrid({
                 </td>
               </tr>
             ) : (
-              activities.map((a, rowIdx) => {
+              activities.map((a) => {
                 const isCritical = criticalActivityIds?.has(a.id) ?? false;
                 const depCount = a.dependencies?.length ?? 0;
                 const isMilestone = a.activity_type === 'milestone';
                 const isSummary = a.activity_type === 'summary';
-                const assignQuery = assignmentQueries[rowIdx];
+
                 const moves = siblingMoves(a.id, outline);
                 const moveChoices = sectionOptions.filter((sec) => !subtreeOf(a.id).has(sec.id) && sec.id !== a.parent_id);
                 // Cancelled bookings staff nothing, so they are not shown. An
                 // id the register did not return still counts: dropping it
                 // would under-report the row rather than admit the gap.
-                const assignedNames = (assignQuery?.data ?? [])
+                const assignedNames = (assignmentsByActivity.get(a.id) ?? [])
                   .filter((as) => as.status !== 'cancelled')
                   .map(
                     (as) =>
@@ -747,7 +738,7 @@ export function ActivityGrid({
                     >
                       {/* No project scope means nothing was asked, so the cell
                           claims nothing rather than reading as "none". */}
-                      {!assignQuery ? null : assignQuery.isPending ? (
+                      {!projectId ? null : assignmentsQuery.isPending ? (
                         <span className="inline-block h-3 w-16 animate-pulse rounded bg-surface-secondary" />
                       ) : assignedNames.length === 0 ? (
                         <span className="text-content-tertiary">-</span>

@@ -50,3 +50,34 @@ def foreign_key_conflict(exc: BaseException) -> dict[str, str | None] | None:
                 return {"detail": detail, "code": "fk_conflict", "blocked_by": blocked_by}
         current = current.__cause__ or current.__context__
     return None
+
+
+# PostgreSQL / SQLite wording of a unique-constraint violation. Only the fact is read;
+# the constraint and column names stay server-side.
+_PG_UNIQUE = "duplicate key value violates unique constraint"
+_SQLITE_UNIQUE = "UNIQUE constraint failed"
+
+
+def unique_conflict(exc: BaseException, locale: str | None = None) -> dict[str, str] | None:
+    """Return a 409 body when ``exc`` (or its cause chain) is a unique-constraint violation.
+
+    Args:
+        exc: Any exception raised while handling a request.
+        locale: Language of the detail; the request locale when omitted.
+
+    Returns:
+        ``{"detail", "code"}`` with a translated detail that names no constraint,
+        table or column, else ``None``.
+    """
+    from app.core.i18n import t  # noqa: PLC0415
+
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, IntegrityError):
+            text = str(current.orig) if current.orig is not None else str(current)
+            if _PG_UNIQUE in text or _SQLITE_UNIQUE in text:
+                return {"detail": t("api_errors.duplicate_record", locale=locale), "code": "unique_conflict"}
+        current = current.__cause__ or current.__context__
+    return None

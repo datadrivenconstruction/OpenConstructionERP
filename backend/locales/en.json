@@ -534,7 +534,18 @@
       "type_subcontractor": "Subcontractor",
       "type_kickoff": "Kickoff",
       "type_closeout": "Closeout",
-      "type_commercial": "Commercial"
+      "type_commercial": "Commercial",
+      "meeting_status": "Status:",
+      "col_name": "Name",
+      "col_company": "Company",
+      "attendee_present": "Present",
+      "attendee_absent": "Absent",
+      "attendee_excused": "Excused",
+      "meeting_status_draft": "Draft",
+      "meeting_status_scheduled": "Scheduled",
+      "meeting_status_in_progress": "In progress",
+      "meeting_status_completed": "Completed",
+      "meeting_status_cancelled": "Cancelled"
     }
   },
   "inspections": {
@@ -1187,7 +1198,9 @@
         "item_notes": "Notes",
         "sig_issued": "Issued by",
         "sig_received": "Received by",
-        "register_filename": "transmittal-register"
+        "register_filename": "transmittal-register",
+        "item_document": "Document",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -1633,7 +1646,10 @@
         "footer": "This PDF carries an embedded EN 16931 e-invoice (Factur-X / ZUGFeRD). The embedded XML is the operative document.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "CREDIT NOTE",
+        "vat_group": "VAT {category} {rate}% on {basis}",
+        "vat_exemption": "VAT exemption reason: {value}"
       }
     },
     "site_sensors_evidence": {
@@ -3208,8 +3224,19 @@
     "urgent_no_due": "Urgent issue '{title}' has no due date"
   },
   "api_errors": {
+    "crm_lead_already_converted": "This lead has already been converted.",
+    "portal_document_no_access": "You have no access to this document.",
+    "portal_document_file_missing": "This file no longer exists.",
+    "portal_document_file_gone": "This file is no longer stored on the server.",
+    "crm_stage_not_found": "Pipeline stage not found",
+    "crm_deal_created_closed": "A deal is created open. Use Win or Lose to close it.",
+    "crm_closing_stage": "An open deal cannot sit in a won or lost stage. Use Win or Lose instead.",
+    "portal_user_suspended": "This portal user is suspended. Reactivate them first.",
+    "portal_document_not_found": "Document not found",
+    "portal_handover_item_not_found": "Handover item not found",
     "po_number_locked": "Purchase order {number} is {status}; its number can only be changed while it is a draft.",
     "po_number_taken": "Purchase order number '{number}' already exists for this project.",
+    "po_invoice_already_created": "Invoice {number} was already created from purchase order {po_number}. Open it in Finance instead of creating it again.",
     "position_not_found": "Position not found",
     "trade_template_unknown": "Unknown trade template",
     "layout_not_found": "Layout not found",
@@ -3228,7 +3255,25 @@
     "diary_already_exists": "Daily diary for project {project_id} on {diary_date} already exists.",
     "punch_reopen_reason_required": "Say why this item is being reopened.",
     "bid_status_fixed_after_award": "This tender package is {status}, so the status of its winning bid can no longer be changed.",
-    "bid_has_no_price": "This bid carries no price and cannot be awarded."
+    "bid_has_no_price": "This bid carries no price and cannot be awarded.",
+    "change_order_link_other_project": "A linked purchase order or RFI belongs to another project.",
+    "locale_unsupported": "Language '{locale_code}' is not available. Choose one of the languages offered in Settings.",
+    "timezone_unknown": "Time zone '{zone}' is unknown. Use an IANA name such as Europe/Berlin.",
+    "duplicate_record": "This record already exists. Change the value that must be unique, or edit the existing record.",
+    "validation_rules_not_loaded": "The '{rule_set}' validation rules are not loaded on this deployment.",
+    "propdev_payment_on_cancelled_schedule": "The payment schedule is cancelled, so no payment can be recorded against its instalments.",
+    "timesheet_changed_concurrently": "This timesheet was just changed by someone else. Reload it to see its current status.",
+    "document_revision_archived": "This document is archived. Archived documents cannot take a new revision.",
+    "attachment_too_large": "The attachment is too large (maximum {max_mb} MB).",
+    "transmittal_item_outside_project": "A transmittal item names a document or revision that is not in this project.",
+    "permit_window_ended": "The work window of this permit has ended. Raise a new permit for the work.",
+    "permit_self_approval": "A permit cannot be approved by the person who applied for it.",
+    "permit_jsa_other_project": "The linked job safety analysis belongs to another project.",
+    "gaeb_file_type_unsupported": "Unsupported file type. Upload a GAEB XML file (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "The uploaded file is empty.",
+    "ai_agents_project_halted": "All agents are stopped on this project. No run can start.",
+    "ai_agents_run_already_applied": "These proposals were already applied to this BOQ. Applying them again would duplicate every line.",
+    "photo_too_large": "Photo too large (max {max_mb} MB). Resize the image or upload it at a lower resolution."
   },
   "product_specs": {
     "errors": {

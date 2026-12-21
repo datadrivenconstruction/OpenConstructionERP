@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import func, select
@@ -41,6 +42,7 @@ from app.modules.price_index.schemas import (
     LocationFactorCreate,
     LocationFactorUpdate,
 )
+from app.modules.price_index.validators import enforce_price_index_rules, series_payload
 from app.modules.projects.models import Project
 
 
@@ -118,14 +120,28 @@ class PriceIndexService:
 
     # ── Points ───────────────────────────────────────────────────────────
 
+    async def _points_of(self, series_id: uuid.UUID) -> list[CostIndexPoint]:
+        stmt = select(CostIndexPoint).where(CostIndexPoint.series_id == series_id).order_by(CostIndexPoint.period)
+        return list((await self.session.execute(stmt)).scalars().all())
+
     async def add_point(
         self,
         series_id: uuid.UUID,
         data: CostIndexPointCreate,
     ) -> CostIndexPoint:
+        """Add a point; the ``price_index`` rules run first (a second value for a month is a 422)."""
+        existing = await self._points_of(series_id)
+        new = SimpleNamespace(id="", period=data.period, factor=data.factor)
+        warnings = await enforce_price_index_rules(
+            series_payload(series_id, [*existing, new]),
+            target_id=str(series_id),
+            operation="add_point",
+            before=series_payload(series_id, existing),
+        )
         obj = CostIndexPoint(series_id=series_id, period=data.period, factor=data.factor)
         self.session.add(obj)
         await self.session.flush()
+        obj.validation_warnings = warnings
         return obj
 
     async def get_point(self, point_id: uuid.UUID) -> CostIndexPoint | None:
@@ -139,10 +155,24 @@ class PriceIndexService:
         obj = await self.get_point(point_id)
         if obj is None:
             return None
-        for key, value in data.model_dump(exclude_unset=True).items():
-            if value is not None:
-                setattr(obj, key, value)
+        changes = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
+        existing = await self._points_of(obj.series_id)
+        edited = [
+            SimpleNamespace(id=p.id, period=changes.get("period", p.period), factor=changes.get("factor", p.factor))
+            if p.id == obj.id
+            else p
+            for p in existing
+        ]
+        warnings = await enforce_price_index_rules(
+            series_payload(obj.series_id, edited),
+            target_id=str(obj.series_id),
+            operation="update_point",
+            before=series_payload(obj.series_id, existing),
+        )
+        for key, value in changes.items():
+            setattr(obj, key, value)
         await self.session.flush()
+        obj.validation_warnings = warnings
         return obj
 
     async def delete_point(self, point_id: uuid.UUID) -> bool:

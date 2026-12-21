@@ -17,6 +17,7 @@ from __future__ import annotations
 import threading
 from xml.etree import ElementTree as ET  # noqa: N817 - trusted, we build not parse
 
+from app.modules.einvoice.bank import is_bic
 from app.modules.einvoice.cii import (
     EInvoice,
     EInvoiceError,
@@ -98,7 +99,7 @@ def _iso_date(iso: str) -> str:
     return d
 
 
-def _party(parent: ET.Element, wrapper_local: str, p: Party) -> None:
+def _party(parent: ET.Element, wrapper_local: str, p: Party, *, seller: bool = False) -> None:
     wrap = _sub(parent, "cac", wrapper_local)
     party = _sub(wrap, "cac", "Party")
     if p.electronic_address:
@@ -126,6 +127,13 @@ def _party(parent: ET.Element, wrapper_local: str, p: Party) -> None:
         _sub(pts, "cbc", "CompanyID", p.vat_id)
         scheme = _sub(pts, "cac", "TaxScheme")
         _sub(scheme, "cbc", "ID", "VAT")
+    elif seller and p.tax_number:
+        # BT-32, the seller's tax number when it has no VAT id, under a scheme
+        # other than VAT, as the CII writer does with schemeID FC.
+        pts = _sub(party, "cac", "PartyTaxScheme")
+        _sub(pts, "cbc", "CompanyID", p.tax_number)
+        scheme = _sub(pts, "cac", "TaxScheme")
+        _sub(scheme, "cbc", "ID", "FC")
     legal = _sub(party, "cac", "PartyLegalEntity")
     _sub(legal, "cbc", "RegistrationName", p.name)
     if p.legal_id:
@@ -183,6 +191,10 @@ def build_ubl_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     if inv.note:
         _sub(root, "cbc", "Note", inv.note)
     _sub(root, "cbc", "DocumentCurrencyCode", cur)
+    # BT-6. Without it the second TaxTotal below is a VAT total in a currency
+    # the document never declared (BR-53, PEPPOL-EN16931-R054).
+    if inv.tax_currency:
+        _sub(root, "cbc", "TaxCurrencyCode", inv.tax_currency)
     if inv.buyer_reference:
         _sub(root, "cbc", "BuyerReference", inv.buyer_reference)
     if inv.period_start or inv.period_end:
@@ -206,7 +218,7 @@ def build_ubl_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
         pref = _sub(root, "cac", "ProjectReference")
         _sub(pref, "cbc", "ID", inv.project_reference)
 
-    _party(root, "AccountingSupplierParty", inv.seller)
+    _party(root, "AccountingSupplierParty", inv.seller, seller=True)
     _party(root, "AccountingCustomerParty", inv.buyer)
 
     site = _delivery_address(inv)
@@ -228,6 +240,10 @@ def build_ubl_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     if inv.payment_means_code:
         pm = _sub(root, "cac", "PaymentMeans")
         _sub(pm, "cbc", "PaymentMeansCode", inv.payment_means_code)
+        # BT-9 on a credit note: the CreditNote root has no DueDate, so the
+        # binding places it here.
+        if credit and inv.due_date:
+            _sub(pm, "cbc", "PaymentDueDate", _iso_date(inv.due_date))
         # BG-17 credit transfer: BT-84 is the account to pay into, and BR-61
         # makes it mandatory whenever the means code claims a credit transfer.
         if inv.payee_iban:
@@ -235,7 +251,9 @@ def build_ubl_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
             _sub(acct, "cbc", "ID", inv.payee_iban)
             if inv.payee_account_name:
                 _sub(acct, "cbc", "Name", inv.payee_account_name)
-            if inv.payee_bic:
+            # BT-86 only when it is a BIC, as in the CII writer: a national bank
+            # code is not a payment service provider identifier.
+            if inv.payee_bic and is_bic(inv.payee_bic):
                 branch = _sub(acct, "cac", "FinancialInstitutionBranch")
                 _sub(branch, "cbc", "ID", inv.payee_bic)
     if inv.payment_terms:

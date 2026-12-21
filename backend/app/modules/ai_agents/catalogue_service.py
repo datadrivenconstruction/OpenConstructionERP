@@ -85,6 +85,14 @@ def register_draft_applier(draft_kind: str, fn: DraftApplier) -> None:
     _APPLIERS[draft_kind] = fn
 
 
+async def project_agents_halted(session: AsyncSession, project_id: uuid.UUID | None) -> bool:
+    """Whether the project's kill switch stops every agent run on ``project_id``."""
+    if project_id is None:
+        return False
+    stmt = select(ProjectAgentGuard.halted).where(ProjectAgentGuard.project_id == project_id)
+    return bool((await session.execute(stmt)).scalar_one_or_none())
+
+
 def register_catalogue_runner(agent_name: str, fn: CatalogueRunner) -> None:
     """Run ``agent_name`` with ``fn`` once the guards passed (kill switch, enabled, inputs)."""
     _RUNNERS[agent_name] = fn

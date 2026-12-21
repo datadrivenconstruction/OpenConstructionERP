@@ -103,8 +103,8 @@ def check_lines(
             continue
         meta = getattr(row, "metadata", None) or {}
         ordinal = str(meta.get("gaeb_ordinal") or getattr(row, "ordinal", "") or "")
-        rate = _decimal(meta.get("gaeb_up")) if meta.get("gaeb_up") else _decimal(repr(getattr(row, "unit_rate", 0)))
-        file_qty = _decimal(repr(getattr(row, "quantity", 0)))
+        rate = _decimal(meta.get("gaeb_up")) if meta.get("gaeb_up") else _decimal(getattr(row, "unit_rate", 0))
+        file_qty = _decimal(getattr(row, "quantity", 0))
         check = X84LineCheck(
             ordinal=ordinal,
             description=str(getattr(row, "description", "") or ""),

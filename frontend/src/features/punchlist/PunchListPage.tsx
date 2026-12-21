@@ -64,7 +64,7 @@ import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import {
-  fetchPunchItems,
+  fetchAllPunchItems,
   fetchPunchSummary,
   fetchTeamMembers,
   fetchPunchDrawings,
@@ -330,9 +330,6 @@ function PunchSourceBadge({
 
 /** Stable empty list, so an absent page does not re-run every memo below. */
 const EMPTY_ITEMS: PunchItem[] = [];
-
-/** Rows the pin board asks for. 100 is the server's hard cap on this route. */
-const PIN_BOARD_LIMIT = 100;
 
 interface PunchKpiActions {
   /** Show only the given statuses in the list below. */
@@ -1161,7 +1158,7 @@ export function PunchListPage() {
   const { data: punchPage, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['punchlist', projectId, filterPriority, filterStatus, filterCategory, filterAssignee, filterArea, filterAsset, filterLocation],
     queryFn: () =>
-      fetchPunchItems(projectId, {
+      fetchAllPunchItems(projectId, {
         priority: filterPriority || undefined,
         status: filterStatus || undefined,
         category: filterCategory || undefined,
@@ -1188,12 +1185,11 @@ export function PunchListPage() {
   // Unfiltered rows for the pin board, which draws every pinned item over
   // its drawing sheet and so cannot work from the filtered list. The KPI
   // band no longer reads this - it reads the server summary - but the pin
-  // board still needs actual rows, and one page of them is all it gets.
-  // Hence the notice above the board: past a page, pins are missing from
-  // the sheet and nothing else on screen would say so.
+  // board still needs actual rows, all of them. The notice above the board
+  // only shows if the register outgrows the paging ceiling.
   const { data: pinPage } = useQuery({
     queryKey: ['punchlist-pins', projectId],
-    queryFn: () => fetchPunchItems(projectId, { limit: PIN_BOARD_LIMIT }),
+    queryFn: () => fetchAllPunchItems(projectId),
     // Only when the board is on screen. Everything it feeds - the board, its
     // truncation notice - lives inside the pins branch, so on the register
     // view this was a second hundred-row fetch of the same endpoint nobody

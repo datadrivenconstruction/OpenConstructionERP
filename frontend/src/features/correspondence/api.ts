@@ -281,7 +281,10 @@ export async function downloadCorrespondenceAttachment(
  */
 export function attachmentDisplayName(path: string): string {
   const parts = path.split('/');
-  return parts[parts.length - 1] || path;
+  const stored = parts[parts.length - 1] || path;
+  // Stored as `{correspondence id}_{8 hex}__{sender's file name}`; older uploads have no name tail.
+  const kept = /^[0-9a-fA-F-]{36}_[0-9a-f]{8}__(.+)$/.exec(stored);
+  return kept?.[1] ?? stored;
 }
 
 /* ── Printed documents ─────────────────────────────────────────────────── */

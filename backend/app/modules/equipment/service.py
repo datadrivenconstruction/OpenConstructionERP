@@ -244,9 +244,9 @@ def depreciation_value_at(
         for _ in range(int(elapsed_years_int)):
             depreciation_this_year = nbv * rate
             new_nbv = nbv - depreciation_this_year
-            if new_nbv < residual:
-                new_nbv = residual
-                break
+            if new_nbv <= residual:
+                # Fully written down: stay on the residual, never roll back to last year's value.
+                return residual.quantize(Decimal("0.0001"))
             nbv = new_nbv
 
         # Final-year switch: if we're in the last year of life, linearly
@@ -555,13 +555,9 @@ class EquipmentService:
             if not due_now:
                 continue
 
-            # Don't duplicate if there's already an open WO for this schedule.
-            existing_q = await self.workorder_repo.list_(
-                equipment_id=schedule.equipment_id,
-                status="scheduled",
-            )
-            already_open = any(wo.schedule_id == schedule.id for wo in existing_q[0])
-            if already_open:
+            # Don't duplicate an open WO for this schedule: one being worked on
+            # is still open, and a machine's older orders may sit past any page.
+            if schedule.id in await self.workorder_repo.open_schedule_ids(schedule.equipment_id):
                 continue
             due.append((schedule, scheduled_for))
         return due

@@ -13188,7 +13188,22 @@ async def install_demo_project(
         existing_demo = [p for p in existing_demo if str(p.owner_id) == str(owner_id)]
 
     if existing_demo and not force_reinstall:
-        proj = existing_demo[0]
+        live = [p for p in existing_demo if p.status != "archived"]
+        proj = (live or existing_demo)[0]
+        if proj.status == "archived":
+            # A person asking again for a sample they archived gets that one back,
+            # with whatever they changed in it: no duplicate, no id collision.
+            from app.config import get_settings
+            from app.modules.projects.service import ProjectService
+
+            restored = await ProjectService(session, get_settings()).restore_project(proj.id)
+            logger.info("Demo '%s' was archived as project %s - restored it", demo_id, restored.id)
+            return {
+                "project_id": str(restored.id),
+                "project_name": restored.name,
+                "already_installed": True,
+                "restored": True,
+            }
         # Re-tag the existing demo for the pack so re-activation scopes it too.
         if partner_pack:
             md = dict(proj.metadata_ or {})
