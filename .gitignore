@@ -542,3 +542,10 @@ email-delivery-failures*.jsonl
 *.tb.out
 *.tf.out
 *.kr.out
+
+# Generated cost catalogues and runtime leftovers. Regions are fetched on demand from the
+# CWICR repository (app/modules/catalog/router.py); export_full_catalog.py writes the rest.
+data/catalog/*
+!data/catalog/README.md
+data/dashboards/
+data/geo_hub/

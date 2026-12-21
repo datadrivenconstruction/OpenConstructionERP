@@ -26,7 +26,13 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.responses import HTMLResponse, Response
 
 from app.core.content_disposition import attachment_disposition
-from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.dependencies import (
+    CurrentUserId,
+    RequirePermission,
+    SessionDep,
+    get_current_user_payload,
+    verify_project_access,
+)
 from app.modules.reporting.report_translations import resolve_report_locale
 from app.modules.reporting.schemas import (
     GeneratedReportResponse,
@@ -335,10 +341,11 @@ async def generate_report(
     session: SessionDep,
     _perm: None = Depends(RequirePermission("reporting.create")),
     service: ReportingService = Depends(_get_service),
+    token_payload: dict = Depends(get_current_user_payload),
 ) -> GeneratedReportResponse:
     """Generate a new report for a project."""
     await verify_project_access(data.project_id, user_id, session)
-    report = await service.generate_report(data, user_id=user_id)
+    report = await service.generate_report(data, user_id=user_id, token_payload=token_payload)
     return GeneratedReportResponse.model_validate(report)
 
 
