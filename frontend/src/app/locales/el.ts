@@ -43502,6 +43502,8 @@ const resource = {
     "forms.ncr_created": "Το NCR δημιουργήθηκε",
     "forms.ncr_exists": "Το NCR είναι ήδη συνδεδεμένο",
     "forms.ncr_linked": "NCR συνδεδεμένο",
+    "forms.no_templates_match": "Δεν βρέθηκαν πρότυπα",
+    "forms.no_templates_match_desc": "Δοκιμάστε διαφορετική αναζήτηση ή καθαρίστε το φίλτρο κατηγορίας.",
     "geo_hub.hud.north_short": "Β",
     "geo_hub.overlay_sidebar.expand": "Εμφάνιση επικαλύψεων + tilesets",
     "howto.sort.label": "Ταξινόμηση",

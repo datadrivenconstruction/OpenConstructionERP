@@ -45624,6 +45624,8 @@ const resource = {
     "forms.ncr_created": "تم إنشاء NCR",
     "forms.ncr_exists": "NCR مرتبط بالفعل",
     "forms.ncr_linked": "NCR مرتبط",
+    "forms.no_templates_match": "لا توجد قوالب مطابقة",
+    "forms.no_templates_match_desc": "جرّب بحثًا مختلفًا أو أزل عامل تصفية الفئة.",
     "geo_hub.hud.north_short": "ش",
     "geo_hub.overlay_sidebar.expand": "إظهار التراكبات + مجموعات البلاط",
     "howto.sort.label": "فرز",

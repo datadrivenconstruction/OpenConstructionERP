@@ -507,13 +507,15 @@ export function QMSPage() {
       <HowQmsWork />
 
       <div className="border-b border-border-light">
-        <nav className="flex gap-1 -mb-px overflow-x-auto">
+        <nav role="tablist" className="flex gap-1 -mb-px overflow-x-auto">
           {tabsDef(t).map((it) => {
             const Icon = it.icon;
             return (
               <button
                 key={it.id}
                 type="button"
+                role="tab"
+                aria-selected={tab === it.id}
                 onClick={() => {
                   setTab(it.id);
                   clearFilters();

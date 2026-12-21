@@ -44687,6 +44687,8 @@ const resource = {
     "forms.ncr_created": "NCR oprettet",
     "forms.ncr_exists": "NCR allerede knyttet",
     "forms.ncr_linked": "NCR knyttet",
+    "forms.no_templates_match": "Ingen matchende skabeloner",
+    "forms.no_templates_match_desc": "Prøv en anden søgning, eller ryd kategorifilteret.",
     "geo_hub.hud.north_short": "N",
     "howto.sort.label": "Sortér",
     "howto.sort.aria": "Sorter sektionerne",

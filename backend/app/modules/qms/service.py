@@ -67,6 +67,15 @@ from app.modules.qms.schemas import (
 logger = logging.getLogger(__name__)
 
 
+class QMSNotFoundError(ValueError):
+    """A referenced record does not exist in the caller's project.
+
+    Subclasses :class:`ValueError` so generic handlers still see a client
+    error; routers catch it first and answer 404 (a foreign id must look
+    exactly like a missing one).
+    """
+
+
 class QMSConflictError(ValueError):
     """A write lost a uniqueness/idempotency race.
 
@@ -265,6 +274,7 @@ class QMSService:
                 raise ValueError(
                     "predecessor_itp_item_id must reference an item in the same ITP plan",
                 )
+        await self._reject_foreign_boq_position(data.boq_position_id, plan.project_id)
         item = ITPItem(
             itp_plan_id=plan_id,
             sequence=data.sequence,
@@ -308,6 +318,8 @@ class QMSService:
                 f"Cannot relink an item of ITP plan in status '{plan.status}'",
             )
         fields: dict[str, Any] = data.model_dump(exclude_unset=True)
+        if plan is not None:
+            await self._reject_foreign_boq_position(fields.get("boq_position_id"), plan.project_id)
         pred_id = fields.get("predecessor_itp_item_id")
         if pred_id is not None:
             if pred_id == itp_item_id:
@@ -354,6 +366,78 @@ class QMSService:
         )
         return plan
 
+    # ── Cross-record reference guards ──────────────────────────────────
+
+    async def _require_itp_item_in_project(
+        self,
+        item_id: uuid.UUID | None,
+        project_id: uuid.UUID,
+    ) -> None:
+        if item_id is None:
+            return
+        item = await self.repo.get_itp_item(item_id)
+        plan = await self.repo.get_itp_plan(item.itp_plan_id) if item is not None else None
+        if plan is None or plan.project_id != project_id:
+            raise QMSNotFoundError("ITP item not found")
+
+    async def _reject_foreign_boq_position(
+        self,
+        position_id: uuid.UUID | None,
+        project_id: uuid.UUID,
+    ) -> None:
+        """A BOQ position is a soft reference; one that exists in another project is refused."""
+        if position_id is None:
+            return
+        from app.modules.boq.models import BOQ, Position
+
+        owner = (
+            await self.session.execute(
+                select(BOQ.project_id).join(Position, Position.boq_id == BOQ.id).where(Position.id == position_id)
+            )
+        ).scalar_one_or_none()
+        if owner is not None and owner != project_id:
+            raise QMSNotFoundError("BOQ position not found")
+
+    async def _reject_foreign_document(
+        self,
+        document_id: uuid.UUID,
+        project_id: uuid.UUID,
+    ) -> None:
+        from app.modules.documents.models import Document
+
+        owner = (
+            await self.session.execute(select(Document.project_id).where(Document.id == document_id))
+        ).scalar_one_or_none()
+        if owner is not None and owner != project_id:
+            raise QMSNotFoundError("Document not found")
+
+    async def _require_variation_in_project(
+        self,
+        variation_id: uuid.UUID | None,
+        project_id: uuid.UUID,
+    ) -> None:
+        if variation_id is None:
+            return
+        try:
+            from app.modules.variations.repository import VariationOrderRepository
+
+            variation = await VariationOrderRepository(self.session).get_by_id(variation_id)
+        except ImportError:
+            variation = None
+        if variation is None or getattr(variation, "project_id", None) != project_id:
+            raise QMSNotFoundError("Variation not found")
+
+    async def _require_inspection_in_project(
+        self,
+        inspection_id: uuid.UUID | None,
+        project_id: uuid.UUID,
+    ) -> None:
+        if inspection_id is None:
+            return
+        inspection = await self.repo.get_inspection(inspection_id)
+        if inspection is None or inspection.project_id != project_id:
+            raise QMSNotFoundError("Inspection not found")
+
     # ── Inspection ─────────────────────────────────────────────────────
 
     async def schedule_inspection(
@@ -363,6 +447,7 @@ class QMSService:
         user_id: str | None = None,
     ) -> QMSInspection:
         del user_id  # accepted for symmetry; field stored as inspector_user_id
+        await self._require_itp_item_in_project(data.itp_item_id, data.project_id)
         inspection = QMSInspection(
             itp_item_id=data.itp_item_id,
             project_id=data.project_id,
@@ -806,6 +891,7 @@ class QMSService:
         inspection = await self.repo.get_inspection(inspection_id)
         if inspection is None:
             raise ValueError(f"Inspection {inspection_id} not found")
+        await self._reject_foreign_document(data.document_id, inspection.project_id)
         # Idempotency: a document can be linked to an inspection only once.
         existing = await self.repo.list_inspection_attachments(inspection_id)
         if any(a.document_id == data.document_id for a in existing):
@@ -1181,6 +1267,8 @@ class QMSService:
                 "cost_impact_currency is required when cost_impact_amount is provided",
             )
 
+        await self._require_inspection_in_project(data.linked_inspection_id, data.project_id)
+
         ncr = QMSNCR(
             project_id=data.project_id,
             raised_by=raised_by_uuid,
@@ -1245,6 +1333,8 @@ class QMSService:
                 f"Cannot edit an NCR in status '{ncr.status}'",
             )
         fields: dict[str, Any] = data.model_dump(exclude_unset=True)
+        await self._require_inspection_in_project(fields.get("linked_inspection_id"), ncr.project_id)
+        await self._require_variation_in_project(fields.get("linked_variation_id"), ncr.project_id)
         new_status = fields.get("status")
         prior_status = ncr.status
         if new_status is not None and new_status != ncr.status:
@@ -2511,6 +2601,10 @@ class QMSService:
         if cal is None:
             raise ValueError(f"Calibration {cal_id} not found")
         fields: dict[str, Any] = data.model_dump(exclude_unset=True)
+        start = fields.get("calibration_date", cal.calibration_date)
+        end = fields.get("valid_until", cal.valid_until)
+        if start is not None and end is not None and end <= start:
+            raise ValueError("valid_until must be after calibration_date")
         if fields:
             await self.repo.update_calibration_fields(cal_id, **fields)
             await self.session.refresh(cal)

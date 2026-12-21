@@ -44676,6 +44676,8 @@ const resource = {
     "forms.ncr_created": "NCR е създаден",
     "forms.ncr_exists": "NCR вече е свързан",
     "forms.ncr_linked": "NCR е свързан",
+    "forms.no_templates_match": "Няма съответстващи шаблони",
+    "forms.no_templates_match_desc": "Опитайте с друго търсене или изчистете филтъра за категория.",
     "geo_hub.hud.north_short": "С",
     "geo_hub.overlay_sidebar.expand": "Покажи наслагвания + плочки",
     "howto.sort.label": "Сортиране",

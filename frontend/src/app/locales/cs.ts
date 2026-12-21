@@ -45076,6 +45076,8 @@ const resource = {
     "forms.ncr_created": "NCR vytvořeno",
     "forms.ncr_exists": "NCR je již propojeno",
     "forms.ncr_linked": "NCR propojeno",
+    "forms.no_templates_match": "Žádné odpovídající šablony",
+    "forms.no_templates_match_desc": "Zkuste jiné hledání nebo zrušte filtr kategorie.",
     "geo_hub.hud.north_short": "S",
     "howto.sort.label": "Seřadit",
     "howto.sort.aria": "Seřadit sekce",

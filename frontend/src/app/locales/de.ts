@@ -44672,6 +44672,8 @@ const resource = {
     "forms.ncr_created": "NCR erstellt",
     "forms.ncr_exists": "NCR bereits verknüpft",
     "forms.ncr_linked": "NCR verknüpft",
+    "forms.no_templates_match": "Keine passenden Vorlagen",
+    "forms.no_templates_match_desc": "Versuchen Sie eine andere Suche oder entfernen Sie den Kategoriefilter.",
     "geo_hub.hud.north_short": "N",
     "howto.sort.label": "Sortieren",
     "howto.sort.aria": "Abschnitte ordnen",

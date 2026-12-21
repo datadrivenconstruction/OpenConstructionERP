@@ -43500,6 +43500,8 @@ const resource = {
     "forms.ncr_created": "NCR তৈরি হয়েছে",
     "forms.ncr_exists": "NCR ইতিমধ্যে যুক্ত",
     "forms.ncr_linked": "NCR যুক্ত",
+    "forms.no_templates_match": "কোনো মিলে যাওয়া টেমপ্লেট নেই",
+    "forms.no_templates_match_desc": "অন্য অনুসন্ধান করুন বা বিভাগের ফিল্টার মুছে দিন।",
     "geo_hub.hud.north_short": "উ",
     "geo_hub.overlay_sidebar.expand": "ওভারলে + টাইলসেট দেখান",
     "howto.sort.label": "সাজান",

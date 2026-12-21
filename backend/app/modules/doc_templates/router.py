@@ -135,8 +135,11 @@ async def list_managers(
 async def set_manager(target_id: uuid.UUID, body: ManagerIn, session: SessionDep, user_id: CurrentUserId) -> ManagerOut:
     """Grant or revoke the Document manager role. Admins hold it implicitly."""
     from app.core.audit import audit_log
+    from app.modules.users.models import User
 
-    target = await _user(session, str(target_id))
+    target = await session.get(User, target_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     metadata = dict(target.metadata_ or {})
     if body.is_manager:
         metadata[DOC_MANAGER_KEY] = True
