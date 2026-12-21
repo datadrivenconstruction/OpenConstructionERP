@@ -230,3 +230,31 @@ class UserSession(Base):
     def __repr__(self) -> str:
         state = "revoked" if self.revoked_at else "active"
         return f"<UserSession {self.sid[:8]}... ({state})>"
+
+
+class UserMfa(Base):
+    """Second factor of one user: TOTP secret, recovery codes and the lockout counter.
+
+    Kept off ``oe_users_user`` so no user serialiser can ever carry a secret by accident.
+    """
+
+    __tablename__ = "oe_users_mfa"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_users_user.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+        index=True,
+    )
+    # Fernet-encrypted base32 secrets (app.core.crypto); pending until the first code proves the app has it.
+    totp_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_pending_secret: Mapped[str | None] = mapped_column(Text, nullable=True)
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Last accepted 30 s time step: a code is accepted once, never replayed inside its window.
+    totp_last_step: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    recovery_code_hashes: Mapped[list] = mapped_column(  # type: ignore[assignment]
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+    failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

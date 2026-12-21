@@ -57,6 +57,8 @@ from app.modules.users.schemas import (
     ForgotPasswordRequest,
     ForgotPasswordResponse,
     LoginRequest,
+    MfaChallengeResponse,
+    MfaEnrolCompleteResponse,
     ResetPasswordRequest,
     ResetPasswordResponse,
     TokenResponse,
@@ -766,7 +768,7 @@ class UserService:
 
     # ── Authentication ─────────────────────────────────────────────────
 
-    async def login(self, data: LoginRequest) -> TokenResponse:
+    async def login(self, data: LoginRequest) -> TokenResponse | MfaChallengeResponse:
         """Authenticate user and return JWT tokens.
 
         Raises HTTPException 401 on invalid credentials.
@@ -831,6 +833,77 @@ class UserService:
                 detail="Invalid email or password",
             )
 
+        challenge = await self._mfa_challenge(user)
+        if challenge is not None:
+            return challenge
+        return await self._finish_password_login(user)
+
+    async def _mfa_challenge(self, user: User) -> MfaChallengeResponse | None:
+        """A second-factor step for this password sign-in, or None when the password is enough."""
+        from app.modules.users import mfa as _mfa
+
+        row = await _mfa.get_mfa(self.session, user.id)
+        if _mfa.is_enabled(row):
+            _mfa.assert_not_locked(row)
+            step = "verify"
+            methods = ["totp", *(["recovery"] if row.recovery_code_hashes else [])]
+        elif user.role in _mfa.required_roles(self.settings):
+            # Enrol at sign-in rather than lock out: the password alone opens only the setup.
+            step, methods = "enrol", ["totp"]
+        else:
+            return None
+        return MfaChallengeResponse(
+            mfa_token=_mfa.create_challenge_token(user, self.settings, purpose=step),
+            step=step,
+            methods=methods,
+            expires_in=_mfa.CHALLENGE_MINUTES * 60,
+        )
+
+    async def verify_mfa_login(self, mfa_token: str, code: str) -> TokenResponse:
+        """Second step of a password sign-in: a TOTP or recovery code for the challenge token."""
+        from app.modules.users import mfa as _mfa
+
+        user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="verify")
+        row = await _mfa.get_mfa(self.session, user.id)
+        if not _mfa.is_enabled(row):
+            raise _mfa._invalid_challenge()  # noqa: SLF001
+        method = await _mfa.check_code(self.session, row, code)
+        await self._audit_mfa(user, "mfa_verified", {"method": method})
+        return await self._finish_password_login(user)
+
+    async def start_mfa_enrolment(self, mfa_token: str) -> dict[str, str]:
+        from app.modules.users import mfa as _mfa
+
+        user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="enrol")
+        return await _mfa.begin_totp_setup(self.session, user)
+
+    async def complete_mfa_enrolment(self, mfa_token: str, code: str) -> MfaEnrolCompleteResponse:
+        from app.modules.users import mfa as _mfa
+
+        user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="enrol")
+        codes = await _mfa.confirm_totp_setup(self.session, user, code)
+        await self._audit_mfa(user, "mfa_enabled", {"at": "login"})
+        tokens = await self._finish_password_login(user)
+        return MfaEnrolCompleteResponse(**tokens.model_dump(), recovery_codes=codes)
+
+    async def _audit_mfa(self, user: User, action: str, after: dict[str, Any]) -> None:
+        try:
+            from app.core.audit_log import log_activity as _log_activity
+
+            await _log_activity(
+                self.session,
+                actor_id=str(user.id),
+                entity_type="user",
+                entity_id=str(user.id),
+                action=action,
+                module="users",
+                after_state=after,
+            )
+        except Exception:  # noqa: BLE001
+            logger.debug("audit log skipped for %s (non-fatal)", action)
+
+    async def _finish_password_login(self, user: User) -> TokenResponse:
+        """Everything a sign-in does once every factor is proven: last-login, session, audit, event."""
         # Eagerly read the fields the token and event below need, before the
         # last-login write
         user_id = user.id

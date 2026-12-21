@@ -651,3 +651,59 @@ class OnboardingResponse(BaseModel):
     company_size: str | None = None
     enabled_modules: list[str] = Field(default_factory=list)
     interface_mode: str | None = None
+
+
+# ── Second factor (TOTP) ──────────────────────────────────────────────────
+
+
+class MfaChallengeResponse(BaseModel):
+    """Password accepted; a second factor (or its enrolment) is required before tokens are issued."""
+
+    mfa_required: bool = True
+    mfa_token: str
+    # "verify": enter a code from the app or a recovery code; "enrol": the role requires MFA, set it up now.
+    step: Literal["verify", "enrol"]
+    methods: list[str] = Field(default_factory=list)
+    expires_in: int
+
+
+class MfaVerifyRequest(BaseModel):
+    mfa_token: str = Field(..., min_length=10, max_length=4096)
+    code: str = Field(..., min_length=6, max_length=32)
+
+
+class MfaEnrolStartRequest(BaseModel):
+    mfa_token: str = Field(..., min_length=10, max_length=4096)
+
+
+class MfaCodeRequest(BaseModel):
+    code: str = Field(..., min_length=6, max_length=32)
+
+
+class MfaDisableRequest(BaseModel):
+    password: str = Field(..., min_length=1, max_length=256)
+    code: str = Field(..., min_length=6, max_length=32)
+
+
+class MfaSetupResponse(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class MfaRecoveryCodesResponse(BaseModel):
+    recovery_codes: list[str]
+
+
+class MfaEnrolCompleteResponse(TokenResponse):
+    recovery_codes: list[str]
+
+
+class MfaStatusResponse(BaseModel):
+    totp_enabled: bool
+    recovery_codes_left: int
+    required: bool
+    locked: bool = False
+
+
+class MfaPolicy(BaseModel):
+    required_roles: list[Literal["admin", "manager", "editor", "viewer"]] = Field(default_factory=list)

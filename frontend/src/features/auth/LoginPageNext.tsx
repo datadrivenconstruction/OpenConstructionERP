@@ -32,6 +32,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Button, Input, Logo, CountryFlag } from '@/shared/ui';
 import { safeNextPath } from './nextPath';
 import { readRememberChoice, saveRememberChoice, useAuthStore } from '@/stores/useAuthStore';
+import { MfaLoginStep, isMfaChallenge, type MfaChallenge } from './MfaLoginStep';
 import { extractErrorMessageFromBody } from '@/shared/lib/api';
 import { loginFailureKindFromResponse } from './loginError';
 import { AuthBackground } from './AuthBackground';
@@ -72,6 +73,7 @@ export function LoginPageNext() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
   // Checked unless the user unchecked it last time they signed in here.
   const [rememberMe, setRememberMe] = useState(readRememberChoice);
   const [langOpen, setLangOpen] = useState(false);
@@ -165,6 +167,10 @@ export function LoginPageNext() {
       }
       const data = await res.json();
       saveRememberChoice(rememberMe);
+      if (isMfaChallenge(data)) {
+        setMfaChallenge(data);
+        return;
+      }
       setTokens(data.access_token, data.refresh_token, rememberMe, email);
       navigate(nextPath, { replace: true });
     } catch {
@@ -619,6 +625,16 @@ export function LoginPageNext() {
                 </p>
               </div>
 
+              {mfaChallenge ? (
+                <MfaLoginStep
+                  challenge={mfaChallenge}
+                  onCancel={() => setMfaChallenge(null)}
+                  onSuccess={(tok) => {
+                    setTokens(tok.access_token, tok.refresh_token, rememberMe, email);
+                    navigate(nextPath, { replace: true });
+                  }}
+                />
+              ) : (
               <form
                 onSubmit={handleSubmit}
                 className="mt-7 space-y-3 animate-stagger-in"
@@ -708,6 +724,7 @@ export function LoginPageNext() {
                   {t('auth.login', 'Sign in')}
                 </Button>
               </form>
+              )}
 
               {/* Demo accounts - shown only when the server confirms demo
                   accounts exist (SEED_DEMO on). Production installs hide it. */}
