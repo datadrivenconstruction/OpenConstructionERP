@@ -4,6 +4,8 @@ name: Architecture manifest
 # held to "no new drift" in repo-hygiene.yml; this keeps the file itself honest.
 # When it is red, run `python scripts/generate_architecture_manifest.py` and
 # commit the result, or download the regenerated file from this run's artifact.
+# The artifact also carries architecture_stats.json: the counters that are
+# deliberately not committed because every merge moved them.
 
 on:
   schedule:
@@ -30,14 +32,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           mkdir -p regenerated
-          python scripts/generate_architecture_manifest.py --root . >/dev/null
+          python scripts/generate_architecture_manifest.py --root . --stats-out regenerated/architecture_stats.json >/dev/null
           cp frontend/src/features/architecture/architecture_manifest.json regenerated/
           git checkout -- frontend/src/features/architecture/architecture_manifest.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: ${{ !cancelled() }}
         with:
           name: architecture-manifest
-          path: regenerated/architecture_manifest.json
+          path: |
+            regenerated/architecture_manifest.json
+            regenerated/architecture_stats.json
           retention-days: 7
       - name: Check the architecture manifest against the tree it describes
         if: ${{ !cancelled() }}

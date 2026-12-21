@@ -127,6 +127,29 @@ _EMPTY_MANIFEST: dict[str, Any] = {
 _EDGE_TYPE = "import"
 
 
+def _derive_statistics(manifest: dict[str, Any]) -> dict[str, int]:
+    """Totals the page and /stats show, derived from the committed structure.
+
+    The committed manifest carries no counters (they moved on every merge), so
+    they are computed here from the modules it does carry.
+    """
+    modules = [m for m in manifest.get("modules") or [] if isinstance(m, dict)]
+    models = [mod for m in modules for mod in m.get("models") or []]
+    mapping = manifest.get("frontend_backend_mapping") or {}
+    return {
+        "backend_modules": len(modules),
+        "modules_with_manifests": sum(1 for m in modules if m.get("manifest")),
+        "total_models": len(models),
+        "total_columns": sum(len(m.get("columns") or []) for m in models),
+        "total_relationships": sum(len(m.get("relationships") or []) for m in models),
+        "total_routes": sum(len(m.get("routes") or []) for m in modules),
+        "total_schemas": sum(len(m.get("schemas") or []) for m in modules),
+        "total_python_files": sum(len(m.get("files") or []) for m in modules),
+        "frontend_features": len(manifest.get("frontend_features") or []),
+        "frontend_backend_mapped": sum(1 for v in mapping.values() if v is not None),
+    }
+
+
 def _load_manifest(force: bool = False) -> dict[str, Any]:
     """Load the architecture manifest from disk, with in-memory caching.
 
@@ -150,6 +173,7 @@ def _load_manifest(force: bool = False) -> dict[str, Any]:
     try:
         raw = _MANIFEST_PATH.read_text(encoding="utf-8")
         data = json.loads(raw)
+        data["statistics"] = _derive_statistics(data)
         _cached_manifest = data
         logger.info("Loaded architecture manifest from %s", _MANIFEST_PATH)
         return _cached_manifest
@@ -452,10 +476,9 @@ async def get_stats(
     """Return aggregate statistics about the architecture.
 
     The counters are computed from the manifest's own sections. The
-    generator also ships a ``statistics`` block of its own, covering
-    totals this endpoint cannot derive such as column and route counts,
-    and it is passed through under ``manifest_statistics`` rather than
-    recomputed, so the two can never disagree.
+    The column, route and schema totals are derived from the manifest's
+    modules on load (the file carries no counters) and returned under
+    ``manifest_statistics``.
 
     ``modules_by_layer`` and ``total_layers`` were removed along with the
     rest of the layer concept: the manifest has no layers, so both were

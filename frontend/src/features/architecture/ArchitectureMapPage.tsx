@@ -128,8 +128,8 @@ interface ArchitectureManifest {
   _meta: ManifestMeta;
   modules: ManifestModule[];
   dependency_graph: Record<string, string[]>;
-  statistics: ManifestStatistics;
-  frontend_features: Array<{ name: string; ts_files: number; css_files: number; test_files: number; total_files: number }>;
+  statistics?: ManifestStatistics;
+  frontend_features: Array<{ name: string }>;
   frontend_backend_mapping: Record<string, string | null>;
 }
 
@@ -1506,11 +1506,11 @@ export function ArchitectureMapPage() {
           style={{ background: '#f8fafc', border: '1px solid #334155', color: NODE_TEXT_DIM }}
         >
           <Info size={12} />
-          <span>{manifest.statistics.backend_modules} modules</span>
+          <span>{manifest.modules.length} modules</span>
           <span style={{ color: '#e2e8f0' }}>|</span>
-          <span>{manifest.statistics.total_models} models</span>
+          <span>{manifest.modules.reduce((n, m) => n + (m.models?.length ?? 0), 0)} models</span>
           <span style={{ color: '#e2e8f0' }}>|</span>
-          <span>{manifest.statistics.total_routes} routes</span>
+          <span>{manifest.modules.reduce((n, m) => n + (m.routes?.length ?? 0), 0)} routes</span>
         </div>
 
         {/* How it works guide */}
