@@ -269436,6 +269436,19 @@
               "name": "rework_currency_mixed",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "ncr_by_currency",
+              "type": "dict[str, FiniteDecimal]"
+            },
+            {
+              "name": "ncr_unconverted_currencies",
+              "type": "list[str]"
+            },
+            {
+              "name": "ncr_currency_mixed",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -270369,6 +270382,8 @@
       ],
       "import_dependencies": [
         "approval_routes",
+        "boq",
+        "documents",
         "hse_advanced",
         "projects",
         "punchlist",
@@ -368716,10 +368731,10 @@
     },
     {
       "name": "forms",
-      "ts_files": 10,
+      "ts_files": 13,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 10
+      "test_files": 4,
+      "total_files": 13
     },
     {
       "name": "formwork",
@@ -369031,10 +369046,10 @@
     },
     {
       "name": "ncr",
-      "ts_files": 7,
+      "ts_files": 8,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 7
+      "test_files": 2,
+      "total_files": 8
     },
     {
       "name": "norm-expansion",
@@ -369304,10 +369319,10 @@
     },
     {
       "name": "qms",
-      "ts_files": 11,
+      "ts_files": 12,
       "css_files": 0,
-      "test_files": 3,
-      "total_files": 11
+      "test_files": 4,
+      "total_files": 12
     },
     {
       "name": "quality_concept",
@@ -371602,6 +371617,8 @@
     ],
     "qms": [
       "approval_routes",
+      "boq",
+      "documents",
       "hse_advanced",
       "projects",
       "punchlist",
@@ -372149,7 +372166,7 @@
     "total_schemas": 5622,
     "total_python_files": 4494,
     "frontend_features": 267,
-    "frontend_ts_files": 5231,
+    "frontend_ts_files": 5236,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {
