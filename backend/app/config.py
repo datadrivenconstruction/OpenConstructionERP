@@ -774,6 +774,10 @@ class Settings(BaseSettings):
     qbo_sandbox_api_host: str = ""
     qbo_oauth_scope: str = ""
 
+    # Live Intacct accounting sync (REST). Hosts are supplied by the deployment; empty = not configured.
+    intacct_api_host: str = ""
+    intacct_sandbox_api_host: str = ""
+
     # ── Rate Limiting ────────────────────────────────────────────────────
     api_rate_limit: int = Field(
         default=200,

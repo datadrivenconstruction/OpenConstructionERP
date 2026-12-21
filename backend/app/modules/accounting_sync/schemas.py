@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
 
 Money = Annotated[Decimal | None, PlainSerializer(lambda v: None if v is None else str(v), return_type=str | None)]
-Provider = Literal["xero", "qbo", "datev", "journal", "saft"]
+Provider = Literal["xero", "qbo", "intacct", "datev", "journal", "saft"]
 
 
 class ConnectionCreate(BaseModel):

@@ -1268,6 +1268,7 @@
         "postings.py",
         "providers/__init__.py",
         "providers/base.py",
+        "providers/intacct.py",
         "providers/qbo.py",
         "providers/xero.py",
         "repository.py",
@@ -1736,6 +1737,11 @@
           "handler": "export",
           "response_model": "None",
           "request_schema": "date | None"
+        },
+        {
+          "method": "GET",
+          "path": "/connections/{connection_id}/reconciliation",
+          "handler": "reconciliation"
         },
         {
           "method": "GET",
@@ -2387,11 +2393,13 @@
         }
       ],
       "import_dependencies": [
+        "changeorders",
         "contacts",
         "finance",
         "guarantees",
         "notifications",
         "payroll",
+        "procurement",
         "projects"
       ]
     },
@@ -276954,7 +276962,6 @@
       "module_category": "core",
       "files": [
         "__init__.py",
-        "boq_source.py",
         "data_paths.py",
         "errors.py",
         "manifest.py",
@@ -277413,12 +277420,6 @@
         },
         {
           "method": "POST",
-          "path": "/projects/{project_id}/sources/parse-boq",
-          "handler": "parse_boq_source",
-          "request_schema": "BoqSource"
-        },
-        {
-          "method": "POST",
           "path": "/projects/{project_id}/sources/check",
           "handler": "check_source",
           "request_schema": "SourceCheck"
@@ -277598,19 +277599,6 @@
               "name": "dry_run",
               "type": "bool",
               "default": "False"
-            }
-          ]
-        },
-        {
-          "class_name": "BoqSource",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "boq_id",
-              "type": "uuid.UUID"
             }
           ]
         },
@@ -277832,7 +277820,6 @@
         }
       ],
       "import_dependencies": [
-        "boq",
         "engineering_brief",
         "requirements"
       ]
@@ -369749,11 +369736,13 @@
       "users"
     ],
     "accounting_sync": [
+      "changeorders",
       "contacts",
       "finance",
       "guarantees",
       "notifications",
       "payroll",
+      "procurement",
       "projects"
     ],
     "admin": [
@@ -371638,7 +371627,6 @@
       "users"
     ],
     "requirement_spec": [
-      "boq",
       "engineering_brief",
       "projects",
       "requirements",
@@ -372096,8 +372084,8 @@
     "total_columns": 12317,
     "total_relationships": 274,
     "total_routes": 5959,
-    "total_schemas": 5623,
-    "total_python_files": 4487,
+    "total_schemas": 5622,
+    "total_python_files": 4486,
     "frontend_features": 267,
     "frontend_ts_files": 5231,
     "frontend_backend_mapped": 236
