@@ -6871,7 +6871,10 @@ def build_gaeb_xml(
 
     from app.modules.boq.drawing_refs import export_text as drawing_export_text
     from app.modules.boq.gaeb_item_extras import (
+        BIM_CTLG_ID,
         ItemExtras,
+        append_bim_catalogue,
+        ifc_global_ids,
         unwritten_kept_tags,
         up_comp_info,
         write_discount,
@@ -6921,6 +6924,7 @@ def build_gaeb_xml(
     # The award restates the bill as the call for bids did (texts, labels);
     # only the bid return is the restricted, text-less priced set.
     full_text = dp_code != "84"
+    bim_linked = [False]
 
     # ── PrjInfo. The X84 schema restricts PrjInfo to NamePrj + LblPrj only;
     # the X83 schema uses the full base type (which also allows Cur). Emit the
@@ -7342,6 +7346,16 @@ def build_gaeb_xml(
             elif unit_text:
                 qu_written = unit_text
                 ET.SubElement(item, "QU").text = qu_written
+        if qu_written is None and dp_code != "84":
+            # Every phase but the bid requires QU; an empty one is valid and states no unit.
+            ET.SubElement(item, "QU")
+        if dp_code != "84":
+            # GAEB 3.3 links an item to model elements through a catalogue of type BIM.
+            for guid in ifc_global_ids(getattr(pos, "cad_element_ids", None)):
+                assign = ET.SubElement(item, "CtlgAssign")
+                ET.SubElement(assign, "CtlgID").text = BIM_CTLG_ID
+                ET.SubElement(assign, "CtlgCode").text = guid
+                bim_linked[0] = True
         if is_priced:
             ET.SubElement(item, "UP").text = up_s
             write_unit_price_components(item, meta, up_s, extras)
@@ -7728,6 +7742,9 @@ def build_gaeb_xml(
             (_to_dec(boq_data.direct_cost) or Decimal("0")) + line_delta
         )
         ET.SubElement(totals_el, "TotalNet").text = _fmt_price(subtotal_excluding_tax + line_delta)
+
+    if bim_linked[0]:
+        append_bim_catalogue(boq_info)
 
     # ── Serialize to XML string ───────────────────────────────────────────
     # The provenance line is an XML COMMENT - every conformant parser (and

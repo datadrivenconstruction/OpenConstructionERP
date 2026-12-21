@@ -1527,6 +1527,7 @@ const resource = {
     "element_info.link_to_boq": "Link to Bid Schedule",
     "catalogue_install.indicator_title": "Catalog installs",
     "auth.company_placeholder": "Your company or organization",
+    "auth.mfa_enrol_hint": "Your organization requires a second factor. Add this key to an authenticator app, then enter the 6-digit code it shows.",
     "catalogues.install_aria": "Install catalog {{region}}",
     "catalogues.install_progress": "Installing catalog…",
     "catalogues.install_success_title": "Catalog installed",

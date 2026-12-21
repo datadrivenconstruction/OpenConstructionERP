@@ -521,6 +521,10 @@ class Settings(BaseSettings):
     # and password reset answer 403 auth.sso_required. An admin with metadata.break_glass
     # set to true is exempt, so a broken IdP cannot lock everybody out.
     sso_enforced_domains: str = ""
+    # Comma separated roles that must use a second factor (TOTP) for password sign-in, e.g.
+    # "admin,manager". An admin can override it at runtime (data-dir mfa_policy.json).
+    # SSO sign-ins are exempt: the identity provider owns the second factor there.
+    mfa_required_roles: str = ""
     # SAML 2.0 (module oe_saml, optional extra ``[saml]``). IdPs are configured in the admin UI;
     # these bound the clock drift tolerated on NotBefore / NotOnOrAfter and request lifetimes.
     saml_clock_skew_seconds: int = Field(default=120, ge=0, le=600)

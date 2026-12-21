@@ -559,6 +559,15 @@ def _is_din276_catalogue(name: str) -> bool:
     return compact.startswith("din276")
 
 
+def bim_element_ids(assignments: list[dict[str, str]]) -> list[str]:
+    """Element ids (IFC GlobalIds) an item names through a catalogue of type ``BIM``."""
+    out: list[str] = []
+    for entry in assignments:
+        if entry.get("type", "").strip().upper() == "BIM" and entry["code"] not in out:
+            out.append(entry["code"])
+    return out
+
+
 def _catalogue_assignments(node: ET.Element, table: dict[str, dict[str, str]]) -> list[dict[str, str]]:
     """The ``CtlgAssign`` children of an item or category, resolved by name."""
     out: list[dict[str, str]] = []
@@ -973,6 +982,7 @@ class GAEBXMLImporter:
                     classification=classification,
                     source="gaeb_import",
                     metadata=metadata,
+                    cad_element_ids=bim_element_ids(assignments),
                 )
             )
 

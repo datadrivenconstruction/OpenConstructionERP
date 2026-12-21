@@ -357144,6 +357144,7 @@
         "avatar.py",
         "data_paths.py",
         "manifest.py",
+        "mfa.py",
         "models.py",
         "oidc.py",
         "permissions.py",
@@ -357451,6 +357452,64 @@
             }
           ],
           "relationships": []
+        },
+        {
+          "class_name": "UserMfa",
+          "tablename": "oe_users_mfa",
+          "docstring": "Second factor of one user: TOTP secret, recovery codes and the lockout counter.\n\nKept off ``oe_users_user`` so no user serialiser can ever carry a secret by accident.",
+          "columns": [
+            {
+              "name": "user_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_users_user.id"
+            },
+            {
+              "name": "totp_secret",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            },
+            {
+              "name": "totp_pending_secret",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            },
+            {
+              "name": "totp_enabled",
+              "annotation": "Mapped[bool]",
+              "sql_type": "Boolean",
+              "nullable": false
+            },
+            {
+              "name": "totp_last_step",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "recovery_code_hashes",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "failed_attempts",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "locked_until",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            }
+          ],
+          "relationships": []
         }
       ],
       "routes": [
@@ -357485,7 +357544,7 @@
           "method": "POST",
           "path": "/auth/login/",
           "handler": "login",
-          "response_model": "TokenResponse",
+          "response_model": "TokenResponse | MfaChallengeResponse",
           "request_schema": "LoginRequest"
         },
         {
@@ -357494,6 +357553,79 @@
           "handler": "refresh",
           "response_model": "TokenResponse",
           "request_schema": "RefreshRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/auth/mfa/verify/",
+          "handler": "mfa_verify",
+          "response_model": "TokenResponse",
+          "request_schema": "MfaVerifyRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/auth/mfa/enrol/start/",
+          "handler": "mfa_enrol_start",
+          "response_model": "MfaSetupResponse",
+          "request_schema": "MfaEnrolStartRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/auth/mfa/enrol/complete/",
+          "handler": "mfa_enrol_complete",
+          "response_model": "MfaEnrolCompleteResponse",
+          "request_schema": "MfaVerifyRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/auth/mfa-policy/",
+          "handler": "get_mfa_policy",
+          "response_model": "MfaPolicy",
+          "request_schema": "SettingsDep"
+        },
+        {
+          "method": "PUT",
+          "path": "/auth/mfa-policy/",
+          "handler": "put_mfa_policy",
+          "response_model": "MfaPolicy",
+          "request_schema": "MfaPolicy"
+        },
+        {
+          "method": "GET",
+          "path": "/me/mfa/",
+          "handler": "my_mfa_status",
+          "response_model": "MfaStatusResponse",
+          "request_schema": "SettingsDep"
+        },
+        {
+          "method": "POST",
+          "path": "/me/mfa/totp/setup/",
+          "handler": "my_mfa_setup",
+          "response_model": "MfaSetupResponse"
+        },
+        {
+          "method": "POST",
+          "path": "/me/mfa/totp/enable/",
+          "handler": "my_mfa_enable",
+          "response_model": "MfaRecoveryCodesResponse",
+          "request_schema": "MfaCodeRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/me/mfa/totp/disable/",
+          "handler": "my_mfa_disable",
+          "request_schema": "MfaDisableRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/me/mfa/recovery-codes/",
+          "handler": "my_mfa_recovery_codes",
+          "response_model": "MfaRecoveryCodesResponse",
+          "request_schema": "MfaCodeRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/{target_user_id}/mfa/reset/",
+          "handler": "admin_mfa_reset"
         },
         {
           "method": "GET",
@@ -358678,6 +358810,178 @@
               "name": "interface_mode",
               "type": "str | None",
               "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaChallengeResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Password accepted; a second factor (or its enrolment) is required before tokens are issued.",
+          "fields": [
+            {
+              "name": "mfa_required",
+              "type": "bool",
+              "default": "True"
+            },
+            {
+              "name": "mfa_token",
+              "type": "str"
+            },
+            {
+              "name": "step",
+              "type": "Literal['verify', 'enrol']"
+            },
+            {
+              "name": "methods",
+              "type": "list[str]"
+            },
+            {
+              "name": "expires_in",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaVerifyRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "mfa_token",
+              "type": "str"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaEnrolStartRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "mfa_token",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaCodeRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaDisableRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "password",
+              "type": "str"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaSetupResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "secret",
+              "type": "str"
+            },
+            {
+              "name": "otpauth_uri",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaRecoveryCodesResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "recovery_codes",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaEnrolCompleteResponse",
+          "bases": [
+            "TokenResponse"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "recovery_codes",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaStatusResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "totp_enabled",
+              "type": "bool"
+            },
+            {
+              "name": "recovery_codes_left",
+              "type": "int"
+            },
+            {
+              "name": "required",
+              "type": "bool"
+            },
+            {
+              "name": "locked",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaPolicy",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "required_roles",
+              "type": "list[Literal['admin', 'manager', 'editor', 'viewer']]"
             }
           ]
         }
@@ -367651,10 +367955,10 @@
     },
     {
       "name": "auth",
-      "ts_files": 26,
+      "ts_files": 27,
       "css_files": 0,
       "test_files": 9,
-      "total_files": 26
+      "total_files": 27
     },
     {
       "name": "authority-submission",
@@ -367735,10 +368039,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 363,
+      "ts_files": 365,
       "css_files": 0,
-      "test_files": 177,
-      "total_files": 363
+      "test_files": 178,
+      "total_files": 365
     },
     {
       "name": "buyer-portal",
@@ -369121,10 +369425,10 @@
     },
     {
       "name": "settings",
-      "ts_files": 76,
+      "ts_files": 77,
       "css_files": 0,
       "test_files": 27,
-      "total_files": 76
+      "total_files": 77
     },
     {
       "name": "setup",
@@ -371765,14 +372069,14 @@
   "statistics": {
     "backend_modules": 275,
     "modules_with_manifests": 275,
-    "total_models": 1050,
-    "total_columns": 12309,
+    "total_models": 1051,
+    "total_columns": 12317,
     "total_relationships": 274,
-    "total_routes": 5947,
-    "total_schemas": 5612,
-    "total_python_files": 4484,
+    "total_routes": 5958,
+    "total_schemas": 5622,
+    "total_python_files": 4485,
     "frontend_features": 267,
-    "frontend_ts_files": 5227,
+    "frontend_ts_files": 5231,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {
