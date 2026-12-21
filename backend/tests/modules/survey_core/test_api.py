@@ -249,3 +249,25 @@ async def _add_member(client: AsyncClient, owner: dict, project_id: str, member:
         f"/api/v1/projects/{project_id}/members", json={"user_id": me.json()["id"], "role": "member"}, headers=owner
     )
     assert response.status_code in (200, 201), response.text
+
+
+async def test_pack_crs_default_is_offered_only_while_no_crs_is_set(
+    app_instance, client: AsyncClient, header: dict, project_id: str
+) -> None:
+    from app.core.active_markets import resolve_active_markets
+
+    url = f"{BASE}/projects/{project_id}/crs"
+    markets: list[str] = ["PR"]
+    app_instance.dependency_overrides[resolve_active_markets] = lambda: markets
+    try:
+        assert (await client.get(url, headers=header)).json()["default_epsg"] == 32161
+        markets[:] = ["DE"]
+        assert (await client.get(url, headers=header)).json()["default_epsg"] is None
+        markets[:] = ["US", "PR"]
+        assert (await client.get(url, headers=header)).json()["default_epsg"] == 32161
+        await _set_crs(client, header, project_id)
+        state = (await client.get(url, headers=header)).json()
+        assert state["default_epsg"] is None
+        assert state["crs"]["horizontal_epsg"] == 32633
+    finally:
+        app_instance.dependency_overrides.pop(resolve_active_markets, None)

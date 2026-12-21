@@ -198,6 +198,7 @@ MANIFEST = _derive(
         "oe_sa_pack",
         "oe_uk_pack",
         "oe_us_ca_pack",
+        "oe_us_pr_pack",
         "oe_us_tx_pack",
         "oe_us_pack",
     ],

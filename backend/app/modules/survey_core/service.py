@@ -290,7 +290,13 @@ class SurveyService:
             suggestions.append(geo)
         seen: set[int] = set()
         unique = [s for s in suggestions if not (s.epsg in seen or seen.add(s.epsg))]
-        return ProjectCrsState(crs=_crs_out(row) if row else None, suggestions=unique, point_count=total)
+        preset = None if row else crs_lib.pack_default_epsg(markets)
+        return ProjectCrsState(
+            crs=_crs_out(row) if row else None,
+            suggestions=unique,
+            point_count=total,
+            default_epsg=preset[0] if preset else None,
+        )
 
     async def set_crs(
         self, project_id: uuid.UUID, data: ProjectCrsSet, user_id: str, may_confirm: bool
