@@ -4,13 +4,13 @@
 // Tests for <DeliveryCountdownBadge>.
 //
 // Pins the system clock so the date arithmetic is deterministic. The
-// badge does its math in UTC (Date.UTC + getUTCFullYear, ...), so
+// badge counts from the local day, and the suite runs in UTC, so
 // freezing UTC midnight is enough - no need to spoof timezones.
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render } from '@testing-library/react';
 
-import { DeliveryCountdownBadge } from './DeliveryCountdownBadge';
+import { DeliveryCountdownBadge, daysUntilDelivery } from './DeliveryCountdownBadge';
 
 const FIXED_NOW = new Date('2026-05-25T00:00:00Z');
 
@@ -82,5 +82,23 @@ describe('<DeliveryCountdownBadge>', () => {
       <DeliveryCountdownBadge deliveryDate="not-a-date" status="issued" />,
     );
     expect(container.firstChild).toBeNull();
+  });
+});
+
+describe('daysUntilDelivery', () => {
+  // A viewer east of UTC early in their morning: the local day is already the
+  // 26th while UTC still reads the 25th. The local getters say so.
+  function viewerAt(localYear: number, localMonth: number, localDay: number): Date {
+    const now = new Date('2026-05-25T21:00:00Z');
+    vi.spyOn(now, 'getFullYear').mockReturnValue(localYear);
+    vi.spyOn(now, 'getMonth').mockReturnValue(localMonth);
+    vi.spyOn(now, 'getDate').mockReturnValue(localDay);
+    return now;
+  }
+
+  it('counts from the viewer local day, not the UTC day', () => {
+    const now = viewerAt(2026, 4, 26);
+    expect(daysUntilDelivery('2026-05-26', now)).toBe(0);
+    expect(daysUntilDelivery('2026-05-25', now)).toBe(-1);
   });
 });

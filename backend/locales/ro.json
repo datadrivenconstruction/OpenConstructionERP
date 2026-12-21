@@ -534,7 +534,18 @@
       "type_subcontractor": "Subcontractor",
       "type_kickoff": "Demarare",
       "type_closeout": "Recepție",
-      "type_commercial": "Comercial"
+      "type_commercial": "Comercial",
+      "meeting_status": "Stare:",
+      "col_name": "Nume",
+      "col_company": "Firmă",
+      "attendee_present": "Prezent",
+      "attendee_absent": "Absent",
+      "attendee_excused": "Motivat",
+      "meeting_status_draft": "Ciornă",
+      "meeting_status_scheduled": "Programată",
+      "meeting_status_in_progress": "În desfășurare",
+      "meeting_status_completed": "Finalizată",
+      "meeting_status_cancelled": "Anulată"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Observații",
         "sig_issued": "Emis de",
         "sig_received": "Primit de",
-        "register_filename": "registru-transmitere-documente"
+        "register_filename": "registru-transmitere-documente",
+        "item_document": "Document",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "Acest PDF conține o factură electronică EN 16931 încorporată (Factur-X / ZUGFeRD). XML-ul încorporat este documentul oficial.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "FACTURĂ DE STORNARE",
+        "vat_group": "TVA {category} {rate}% la {basis}",
+        "vat_exemption": "Motivul scutirii de TVA: {value}"
       }
     },
     "report": {
@@ -3190,8 +3206,19 @@
     "urgent_no_due": "Problema urgentă '{title}' nu are termen"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Acest lead a fost deja convertit.",
+    "portal_document_no_access": "Nu aveți acces la acest document.",
+    "portal_document_file_missing": "Acest fișier nu mai există.",
+    "portal_document_file_gone": "Acest fișier nu mai este stocat pe server.",
+    "crm_stage_not_found": "Etapa din pipeline nu a fost găsită",
+    "crm_deal_created_closed": "O oportunitate se creează deschisă. Folosiți Câștigată sau Pierdută pentru a o închide.",
+    "crm_closing_stage": "O oportunitate deschisă nu poate fi într-o etapă câștigată sau pierdută. Folosiți Câștigată sau Pierdută.",
+    "portal_user_suspended": "Acest utilizator al portalului este suspendat. Reactivați-l mai întâi.",
+    "portal_document_not_found": "Documentul nu a fost găsit",
+    "portal_handover_item_not_found": "Elementul de predare nu a fost găsit",
     "po_number_locked": "Comanda {number} are starea {status}; numărul ei poate fi schimbat doar cât timp este ciornă.",
     "po_number_taken": "Numărul de comandă '{number}' există deja în acest proiect.",
+    "po_invoice_already_created": "Factura {number} a fost deja creată din comanda de achiziție {po_number}. Deschideți-o în Finanțe în loc să o creați din nou.",
     "position_not_found": "Poziția nu a fost găsită",
     "trade_template_unknown": "Șablon de lucrare necunoscut",
     "layout_not_found": "Layoutul nu a fost găsit",
@@ -3210,7 +3237,25 @@
     "diary_already_exists": "Jurnalul de șantier al proiectului {project_id} din {diary_date} există deja.",
     "punch_reopen_reason_required": "Indicați de ce acest element este redeschis.",
     "bid_status_fixed_after_award": "Acest pachet de licitație are starea {status}, deci starea ofertei câștigătoare nu mai poate fi modificată.",
-    "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită."
+    "bid_has_no_price": "Această ofertă nu conține niciun preț și nu poate fi atribuită.",
+    "change_order_link_other_project": "O comandă de achiziție sau un RFI asociat aparține altui proiect.",
+    "locale_unsupported": "Limba '{locale_code}' nu este disponibilă. Alegeți una dintre limbile oferite în Setări.",
+    "timezone_unknown": "Fusul orar '{zone}' este necunoscut. Folosiți un nume IANA, de exemplu Europe/Berlin.",
+    "duplicate_record": "Această înregistrare există deja. Modificați valoarea care trebuie să fie unică sau editați înregistrarea existentă.",
+    "validation_rules_not_loaded": "Regulile de validare '{rule_set}' nu sunt încărcate în această instalare.",
+    "propdev_payment_on_cancelled_schedule": "Graficul de plăți este anulat, deci nu se pot înregistra plăți pentru ratele sale.",
+    "timesheet_changed_concurrently": "Această fișă de pontaj tocmai a fost modificată de altcineva. Reîncărcați-o pentru a vedea starea actuală.",
+    "document_revision_archived": "Acest document este arhivat. Documentele arhivate nu pot primi o revizie nouă.",
+    "attachment_too_large": "Atașamentul este prea mare (maximum {max_mb} MB).",
+    "transmittal_item_outside_project": "Un element al borderoului indică un document sau o revizie care nu se află în acest proiect.",
+    "permit_window_ended": "Perioada de lucru a acestui permis s-a încheiat. Emiteți un permis nou pentru lucrări.",
+    "permit_self_approval": "Un permis nu poate fi aprobat de persoana care l-a solicitat.",
+    "permit_jsa_other_project": "Analiza de securitate a lucrării asociată aparține altui proiect.",
+    "gaeb_file_type_unsupported": "Tip de fișier neacceptat. Încărcați un fișier GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Fișierul încărcat este gol.",
+    "ai_agents_project_halted": "Toți agenții sunt opriți în acest proiect. Nicio rulare nu poate porni.",
+    "ai_agents_run_already_applied": "Aceste propuneri au fost deja aplicate acestui antemăsurător. Reaplicarea lor ar dubla fiecare rând.",
+    "photo_too_large": "Fotografia este prea mare (max. {max_mb} MB). Micșorați imaginea sau încărcați-o la o rezoluție mai mică."
   },
   "product_specs": {
     "errors": {

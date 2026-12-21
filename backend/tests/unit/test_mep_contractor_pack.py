@@ -347,6 +347,9 @@ class _FakeLoader:
         self.disabled: list[str] = []
         self.enabled: list[str] = []
 
+    def is_enabled(self, name: str) -> bool:
+        return name not in self.disabled
+
     async def enable_module(self, name: str, _app: object) -> None:
         self.enabled.append(name)
 

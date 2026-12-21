@@ -68,7 +68,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass, replace
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
 from fastapi import HTTPException
@@ -78,11 +78,13 @@ from sqlalchemy.orm import selectinload
 
 from app.core.event_effects import EFFECT_PURCHASE_ORDER, claim_effect, rfq_award_key
 from app.core.events import Event, _log_failures
+from app.core.money import money_quantum
 from app.database import async_session_factory
 from app.modules.procurement.cost_spine import resolve_cost_line_ids
 from app.modules.procurement.models import PurchaseOrder, PurchaseOrderItem
 from app.modules.procurement.order_owner import EXTERNAL, order_owner_for_project
 from app.modules.procurement.repository import PurchaseOrderRepository
+from app.modules.procurement.service import _compute_po_total, _po_tax_from_rate, _project_default_vat_rate
 from app.modules.procurement.validators import MONEY_TOLERANCE
 
 logger = logging.getLogger(__name__)
@@ -134,9 +136,9 @@ def _dec(value: object) -> Decimal | None:
     return parsed if parsed.is_finite() else None
 
 
-def _money(value: Decimal) -> str:
-    """A money amount as a plain decimal string, never an exponent."""
-    return format(value.quantize(Decimal("0.01")), "f")
+def _money(value: Decimal, quantum: Decimal = _CENT) -> str:
+    """A money amount at ``quantum`` (the currency's minor unit) as a plain decimal string, never an exponent."""
+    return format(value.quantize(quantum, rounding=ROUND_HALF_UP), "f")
 
 
 def _plain(value: Decimal) -> str:
@@ -322,7 +324,8 @@ async def _draft(
     if headline is not None and headline <= _ZERO:
         headline = None
     currency = (bid.currency_code or rfq.currency_code or "").strip()
-    lines = _order_lines(rfq, bid, headline)
+    quantum = money_quantum(currency)
+    lines = _order_lines(rfq, bid, headline, quantum)
     items = lines.items
     if not items:
         logger.warning("rfq.awarded: quote %s on RFQ %s has no readable amount; nothing drafted", bid_id, rfq_id)
@@ -341,6 +344,9 @@ async def _draft(
     )
     if claim is None:
         return None
+    # Taxed like an order typed by hand: at the project's default VAT rate.
+    vat_rate = await _project_default_vat_rate(session, project_id)
+    tax = _po_tax_from_rate(_money(subtotal, quantum), vat_rate, currency) if vat_rate is not None else "0"
     po_number = await PurchaseOrderRepository(session).next_po_number(project_id)
     po = PurchaseOrder(
         project_id=project_id,
@@ -350,9 +356,10 @@ async def _draft(
         issue_date=None,
         delivery_date=None,
         currency_code=currency,
-        amount_subtotal=_money(subtotal),
-        tax_amount="0",
-        amount_total=_money(subtotal),
+        amount_subtotal=_money(subtotal, quantum),
+        tax_rate_pct=vat_rate,
+        tax_amount=tax,
+        amount_total=_compute_po_total(_money(subtotal, quantum), tax),
         status="draft",
         payment_terms=None,
         notes=notes[:5000],
@@ -368,7 +375,7 @@ async def _draft(
             "supplier_name": vendor.name,
             "vendor_link": vendor.link,
             "pricing": lines.pricing,
-            "quoted_amount": _money(headline) if headline is not None else None,
+            "quoted_amount": _money(headline, quantum) if headline is not None else None,
             "quoted_currency": currency,
             # The figure the ranking used, on the RFQ basis. Audit only.
             "award_basis_amount": _money(basis) if (basis := _dec(award.awarded_amount)) is not None else None,
@@ -388,7 +395,7 @@ async def _draft(
                 quantity=_plain(item.quantity),
                 unit=(item.unit or "")[:_UNIT_MAX] or None,
                 unit_rate=_plain(item.unit_rate),
-                amount=_money(item.amount),
+                amount=_money(item.amount, quantum),
                 cost_line_id=item.cost_line_id,
                 sort_order=idx,
             )
@@ -400,7 +407,7 @@ async def _draft(
         rfq.rfq_number,
         award_id,
         len(items),
-        _money(subtotal),
+        _money(subtotal, quantum),
         currency,
         vendor.link,
     )
@@ -446,7 +453,7 @@ def _stored_gap(quantity: Decimal, unit_rate: Decimal, amount: Decimal) -> Decim
     Measured on the strings the order line will hold, because those are what
     ``procurement.po_line_amount`` reads back at approval.
     """
-    return abs(Decimal(_plain(quantity)) * Decimal(_plain(unit_rate)) - Decimal(_money(amount)))
+    return abs(Decimal(_plain(quantity)) * Decimal(_plain(unit_rate)) - Decimal(_plain(amount)))
 
 
 def _fit_rate(amount: Decimal, quantity: Decimal) -> Decimal:
@@ -485,7 +492,7 @@ def _implied_quantity(amount: Decimal, rate: Decimal) -> Decimal | None:
     return None
 
 
-def _item_from_bid_line(bid_line: Any, scope_line: Any | None) -> _Item | None:
+def _item_from_bid_line(bid_line: Any, scope_line: Any | None, quantum: Decimal = _CENT) -> _Item | None:
     """One order line from one priced line of the awarded quote.
 
     The supplier's amount is what they charge, so it is kept as quoted. When
@@ -499,7 +506,7 @@ def _item_from_bid_line(bid_line: Any, scope_line: Any | None) -> _Item | None:
     rate = _dec(bid_line.unit_rate) or _ZERO
     if amount <= _ZERO and quantity > _ZERO and rate > _ZERO:
         amount = quantity * rate
-    amount = amount.quantize(_CENT)
+    amount = amount.quantize(quantum, rounding=ROUND_HALF_UP)
     if amount <= _ZERO:
         return None
     if quantity <= _ZERO:
@@ -575,7 +582,7 @@ def _on_largest(items: list[_Item], difference: Decimal) -> list[_Item]:
     return adjusted
 
 
-def _spread_discount(items: list[_Item], headline: Decimal) -> list[_Item] | None:
+def _spread_discount(items: list[_Item], headline: Decimal, quantum: Decimal = _CENT) -> list[_Item] | None:
     """The items reduced in proportion so they sum to ``headline`` exactly.
 
     Each line keeps its description, quantity, unit and cost-line link, so the
@@ -585,7 +592,10 @@ def _spread_discount(items: list[_Item], headline: Decimal) -> list[_Item] | Non
     below zero, which only a total far below the lines can do.
     """
     lines_total = _total(items)
-    scaled = [replace(item, amount=(item.amount * headline / lines_total).quantize(_CENT)) for item in items]
+    scaled = [
+        replace(item, amount=(item.amount * headline / lines_total).quantize(quantum, rounding=ROUND_HALF_UP))
+        for item in items
+    ]
     remainder = headline - _total(scaled)
     if remainder != _ZERO:
         scaled = _on_largest(scaled, remainder)
@@ -594,7 +604,7 @@ def _spread_discount(items: list[_Item], headline: Decimal) -> list[_Item] | Non
     return scaled
 
 
-def _order_lines(rfq: Any, bid: Any, headline: Decimal | None) -> _Lines:
+def _order_lines(rfq: Any, bid: Any, headline: Decimal | None, quantum: Decimal = _CENT) -> _Lines:
     """The order lines for the awarded quote.
 
     Each priced line of the quote becomes an order line, in scope order, with
@@ -618,11 +628,11 @@ def _order_lines(rfq: Any, bid: Any, headline: Decimal | None) -> _Lines:
     And every item's rate agrees with its amount (:func:`_consistent`), so the
     draft passes the arithmetic the approval gate checks.
     """
-    lines = _shape_lines(rfq, bid, headline)
+    lines = _shape_lines(rfq, bid, headline, quantum)
     return replace(lines, items=[_consistent(item) for item in lines.items])
 
 
-def _shape_lines(rfq: Any, bid: Any, headline: Decimal | None) -> _Lines:
+def _shape_lines(rfq: Any, bid: Any, headline: Decimal | None, quantum: Decimal = _CENT) -> _Lines:
     from app.modules.rfq_bidding.comparison import LINE_TOTAL_TOLERANCE  # noqa: PLC0415
 
     scope = sorted(rfq.lines, key=lambda line: line.line_no)
@@ -633,12 +643,12 @@ def _shape_lines(rfq: Any, bid: Any, headline: Decimal | None) -> _Lines:
     for line in scope:
         for bid_line in priced:
             if bid_line.rfq_line_id == line.id:
-                item = _item_from_bid_line(bid_line, line)
+                item = _item_from_bid_line(bid_line, line, quantum)
                 if item is not None:
                     entries.append((item, bool(line.is_optional)))
     for bid_line in priced:
         if bid_line.rfq_line_id is None or bid_line.rfq_line_id not in scope_by_id:
-            item = _item_from_bid_line(bid_line, None)
+            item = _item_from_bid_line(bid_line, None, quantum)
             if item is not None:
                 entries.append((item, False))
 
@@ -651,7 +661,7 @@ def _shape_lines(rfq: Any, bid: Any, headline: Decimal | None) -> _Lines:
             return _Lines(optional_items, "itemised", [])
         return _Lines(base, "itemised", optional_items)
 
-    headline = headline.quantize(_CENT)
+    headline = headline.quantize(quantum, rounding=ROUND_HALF_UP)
     items, left_out = base, optional_items
     if (
         optional_items
@@ -675,7 +685,7 @@ def _shape_lines(rfq: Any, bid: Any, headline: Decimal | None) -> _Lines:
         )
         return _Lines([*items, balance], "itemised_with_balance", left_out)
     if items:
-        spread = _spread_discount(items, headline)
+        spread = _spread_discount(items, headline, quantum)
         if spread is not None:
             return _Lines(spread, "itemised_discounted", left_out, discounted_from=_total(items))
     label = _scope_label(rfq.rfq_number, rfq.title or "")
@@ -800,6 +810,7 @@ def _notes(
     currency: str,
 ) -> str:
     """What the reviewer needs to know before approving the draft."""
+    q = money_quantum(currency)
     label = _scope_label(rfq.rfq_number, rfq.title or "")
     parts = [f"Drafted from the award of {label}. Review the supplier, lines and terms before approving."]
     if lines.pricing == "itemised_with_balance":
@@ -811,8 +822,8 @@ def _notes(
         before = lines.discounted_from
         share = ((before - headline) / before * 100).quantize(_CENT)
         parts.append(
-            f"The priced lines of the quote add up to {_money(before)} {currency}, more than its total of "
-            f"{_money(headline)} {currency} (an overall discount of {share}%), so every line is reduced by that "
+            f"The priced lines of the quote add up to {_money(before, q)} {currency}, more than its total of "
+            f"{_money(headline, q)} {currency} (an overall discount of {share}%), so every line is reduced by that "
             "share and its rate restated. Each line keeps its scope item and cost line."
         )
     elif lines.pricing == "lump_sum":
@@ -825,7 +836,7 @@ def _notes(
             parts.append("The quote was given as a single total, so the order is one line at that total.")
     if lines.rounding != _ZERO:
         parts.append(
-            f"The priced lines differ from the quoted total by {_money(abs(lines.rounding))} {currency} through "
+            f"The priced lines differ from the quoted total by {_money(abs(lines.rounding), q)} {currency} through "
             "rounding; the difference is taken up on the largest line."
         )
     restated = [item for item in lines.items if item.quoted_rate is not None]
@@ -840,7 +851,9 @@ def _notes(
             f"amount divided by the quantity: {listed}."
         )
     if lines.optional_left_out:
-        listed = "; ".join(f"{item.description} {_money(item.amount)} {currency}" for item in lines.optional_left_out)
+        listed = "; ".join(
+            f"{item.description} {_money(item.amount, q)} {currency}" for item in lines.optional_left_out
+        )
         parts.append(f"Optional items the supplier priced separately, not included in this order: {listed}.")
     if vendor.link == "not_in_directory":
         parts.append("The awarded supplier is not a directory contact. Pick the vendor before approving.")
@@ -851,13 +864,13 @@ def _notes(
     extras = [adj for adj in bid.adjustments if not adj.included_in_bid and adj.source == "bidder"]
     if extras:
         listed = "; ".join(
-            f"{adj.kind}{f' ({adj.description})' if adj.description else ''} {_money(_dec(adj.amount) or _ZERO)} "
+            f"{adj.kind}{f' ({adj.description})' if adj.description else ''} {_money(_dec(adj.amount) or _ZERO, q)} "
             f"{adj.currency_code}"
             for adj in extras
         )
         parts.append(f"Charges the supplier stated outside the quoted total, not included in this order: {listed}.")
     if headline is None:
         parts.append(
-            f"The quote had no readable total; the order is the sum of its priced lines, {_money(subtotal)} {currency}."
+            f"The quote had no readable total; the order is the sum of its priced lines, {_money(subtotal, q)} {currency}."
         )
     return " ".join(parts)

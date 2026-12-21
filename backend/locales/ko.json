@@ -534,7 +534,18 @@
       "type_subcontractor": "하도급업체",
       "type_kickoff": "착수",
       "type_closeout": "준공",
-      "type_commercial": "상무"
+      "type_commercial": "상무",
+      "meeting_status": "상태:",
+      "col_name": "이름",
+      "col_company": "회사",
+      "attendee_present": "참석",
+      "attendee_absent": "불참",
+      "attendee_excused": "사유 불참",
+      "meeting_status_draft": "초안",
+      "meeting_status_scheduled": "예정",
+      "meeting_status_in_progress": "진행 중",
+      "meeting_status_completed": "완료",
+      "meeting_status_cancelled": "취소"
     }
   },
   "inspections": {
@@ -1021,7 +1032,9 @@
         "action_required": "필요 조치",
         "no_cover_note": "송부 메모가 없습니다.",
         "register_filename": "songbuseo-daejang",
-        "sig_received": "수령"
+        "sig_received": "수령",
+        "item_document": "문서",
+        "item_revision": "개정"
       }
     },
     "furniture": {
@@ -1539,7 +1552,10 @@
         "footer": "이 PDF에는 EN 16931 전자송장(Factur-X / ZUGFeRD)이 포함되어 있습니다. 포함된 XML이 정식 문서입니다.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "대변표",
+        "vat_group": "부가세 {category} {rate}% (과세표준 {basis})",
+        "vat_exemption": "부가세 면제 사유: {value}"
       }
     },
     "report": {
@@ -3190,8 +3206,19 @@
     "urgent_no_due": "긴급 이슈 '{title}'에 기한이 없습니다"
   },
   "api_errors": {
+    "crm_lead_already_converted": "이 리드는 이미 전환되었습니다.",
+    "portal_document_no_access": "이 문서에 대한 접근 권한이 없습니다.",
+    "portal_document_file_missing": "이 파일은 더 이상 존재하지 않습니다.",
+    "portal_document_file_gone": "이 파일은 더 이상 서버에 저장되어 있지 않습니다.",
+    "crm_stage_not_found": "파이프라인 단계를 찾을 수 없습니다",
+    "crm_deal_created_closed": "영업 기회는 진행 중 상태로 생성됩니다. 종료하려면 수주 또는 실주를 사용하세요.",
+    "crm_closing_stage": "진행 중인 영업 기회는 수주 또는 실주 단계에 둘 수 없습니다. 수주 또는 실주를 사용하세요.",
+    "portal_user_suspended": "이 포털 사용자는 정지되었습니다. 먼저 다시 활성화하세요.",
+    "portal_document_not_found": "문서를 찾을 수 없습니다",
+    "portal_handover_item_not_found": "인계 항목을 찾을 수 없습니다",
     "po_number_locked": "발주 {number}은(는) {status} 상태이며, 번호는 초안인 동안에만 변경할 수 있습니다.",
     "po_number_taken": "발주 번호 '{number}'은(는) 이 프로젝트에 이미 있습니다.",
+    "po_invoice_already_created": "송장 {number}은(는) 구매 주문 {po_number}에서 이미 생성되었습니다. 다시 만들지 말고 재무에서 여십시오.",
     "position_not_found": "항목을 찾을 수 없습니다",
     "trade_template_unknown": "알 수 없는 공종 템플릿입니다",
     "layout_not_found": "레이아웃을 찾을 수 없습니다",
@@ -3210,7 +3237,25 @@
     "diary_already_exists": "프로젝트 {project_id}의 {diary_date} 작업 일지가 이미 있습니다.",
     "punch_reopen_reason_required": "이 항목을 다시 여는 이유를 입력하세요.",
     "bid_status_fixed_after_award": "이 입찰 패키지의 상태가 {status}이므로 낙찰된 입찰의 상태를 더 이상 변경할 수 없습니다.",
-    "bid_has_no_price": "이 입찰에는 가격이 없어 낙찰할 수 없습니다."
+    "bid_has_no_price": "이 입찰에는 가격이 없어 낙찰할 수 없습니다.",
+    "change_order_link_other_project": "연결된 구매 주문 또는 RFI가 다른 프로젝트에 속해 있습니다.",
+    "locale_unsupported": "'{locale_code}' 언어는 사용할 수 없습니다. 설정에서 제공되는 언어 중 하나를 선택하세요.",
+    "timezone_unknown": "'{zone}' 시간대를 알 수 없습니다. Europe/Berlin과 같은 IANA 이름을 사용하세요.",
+    "duplicate_record": "이 레코드는 이미 있습니다. 고유해야 하는 값을 변경하거나 기존 레코드를 수정하십시오.",
+    "validation_rules_not_loaded": "'{rule_set}' 검증 규칙이 이 설치에 로드되지 않았습니다.",
+    "propdev_payment_on_cancelled_schedule": "지불 일정이 취소되어 해당 분할금에 대한 지불을 기록할 수 없습니다.",
+    "timesheet_changed_concurrently": "이 근무표는 방금 다른 사용자가 변경했습니다. 현재 상태를 보려면 다시 불러오세요.",
+    "document_revision_archived": "이 문서는 보관되었습니다. 보관된 문서에는 새 개정판을 추가할 수 없습니다.",
+    "attachment_too_large": "첨부 파일이 너무 큽니다(최대 {max_mb}MB).",
+    "transmittal_item_outside_project": "송부서 항목이 이 프로젝트에 없는 문서 또는 개정판을 가리킵니다.",
+    "permit_window_ended": "이 작업 허가의 작업 기간이 종료되었습니다. 작업을 위해 새 허가를 발급하십시오.",
+    "permit_self_approval": "작업 허가는 신청한 사람이 승인할 수 없습니다.",
+    "permit_jsa_other_project": "연결된 작업 안전 분석이 다른 프로젝트에 속해 있습니다.",
+    "gaeb_file_type_unsupported": "지원되지 않는 파일 형식입니다. GAEB XML 파일을 업로드하세요 (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "업로드한 파일이 비어 있습니다.",
+    "ai_agents_project_halted": "이 프로젝트에서 모든 에이전트가 중지되었습니다. 실행을 시작할 수 없습니다.",
+    "ai_agents_run_already_applied": "이 제안은 이미 이 내역서에 적용되었습니다. 다시 적용하면 모든 행이 중복됩니다.",
+    "photo_too_large": "사진이 너무 큽니다(최대 {max_mb}MB). 이미지를 줄이거나 더 낮은 해상도로 업로드하세요."
   },
   "product_specs": {
     "errors": {

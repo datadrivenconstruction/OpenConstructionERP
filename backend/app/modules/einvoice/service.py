@@ -40,7 +40,13 @@ from app.modules.einvoice.profiles import (
     Profile,
     get_profile,
 )
-from app.modules.einvoice.rules import DE_INVOICE_TYPE_CODES, FATAL, RuleViolation, money_decimals
+from app.modules.einvoice.rules import (
+    _ZERO_RATE_CATEGORIES,
+    DE_INVOICE_TYPE_CODES,
+    FATAL,
+    RuleViolation,
+    money_decimals,
+)
 from app.modules.einvoice.tr_mapper import TrGroupTaxes, TrMapping, build_tr_invoice
 from app.modules.einvoice.ubl import build_ubl_xml
 
@@ -309,11 +315,23 @@ def build_einvoice(
     # the document in a currency nobody chose and leave BR-5 unable to fire.
     currency = str(invoice.get("currency_code") or "").strip()
 
+    # A line that names a zero-rate category (AE, E, Z, ...) and no rate is at
+    # 0% by definition, so it takes no share of the stored header VAT either.
+    zero_basis = sum(
+        (
+            _dec(li.get("amount"))
+            for li in line_items
+            if li.get("vat_rate") in (None, "")
+            and str(li.get("vat_category") or "").strip().upper() in _ZERO_RATE_CATEGORIES
+        ),
+        Decimal("0"),
+    )
+
     # Invoice-level fallback rate, used by any line that names none.
     if ei.get("vat_rate") not in (None, ""):
         default_rate = _dec(ei.get("vat_rate"))
-    elif subtotal > 0:
-        default_rate = (header_tax_total / subtotal * 100).quantize(_2P, rounding=ROUND_HALF_UP)
+    elif subtotal - zero_basis > 0:
+        default_rate = (header_tax_total / (subtotal - zero_basis) * 100).quantize(_2P, rounding=ROUND_HALF_UP)
     else:
         default_rate = Decimal("0")
     default_category = str(ei.get("vat_category") or ("S" if default_rate > 0 else "Z"))
@@ -337,22 +355,30 @@ def build_einvoice(
 
     for idx, li in enumerate(line_items, start=1):
         amount = _dec(li.get("amount")).quantize(quantum, rounding=ROUND_HALF_UP)
-        if li.get("vat_rate") not in (None, ""):
-            rate = _dec(li.get("vat_rate"))
-            any_line_rate = True
-        else:
-            rate = default_rate
         raw_category = str(li.get("vat_category") or "").strip().upper()
         if raw_category:
             any_line_category = True
+        if li.get("vat_rate") not in (None, ""):
+            rate = _dec(li.get("vat_rate"))
+            any_line_rate = True
+        elif raw_category in _ZERO_RATE_CATEGORIES:
+            rate = Decimal("0")
+        else:
+            rate = default_rate
         category = raw_category or default_category
+        quantity = _dec(li.get("quantity"), "1")
+        unit_price = _dec(li.get("unit_rate"))
+        if unit_price < 0:
+            # A deduction line typed as a negative price: BR-27 forbids that
+            # price, so the sign moves to the quantity and BT-131 is unchanged.
+            quantity, unit_price = -quantity, -unit_price
         lines.append(
             EInvoiceLine(
                 line_id=str(li.get("line_id") or idx),
                 name=str(li.get("description") or "-"),
-                quantity=_dec(li.get("quantity"), "1"),
+                quantity=quantity,
                 unit=li.get("unit"),
-                net_unit_price=_dec(li.get("unit_rate")),
+                net_unit_price=unit_price,
                 line_net_amount=amount,
                 vat_rate=rate,
                 vat_category=category,
@@ -366,9 +392,10 @@ def build_einvoice(
     tax_subtotals = _group_vat(lines, currency)
     # When the lines carry their own rates the VAT total has to follow from
     # them, or the breakdown and the total contradict each other (BR-CO-14).
-    # Otherwise the stored header amount stays authoritative, so a single-rate
-    # invoice renders exactly the figure the user approved.
-    if any_line_rate:
+    # The same holds when line categories alone split the document into several
+    # groups. Otherwise the stored header amount stays authoritative, so a
+    # single-rate invoice renders exactly the figure the user approved.
+    if any_line_rate or len(tax_subtotals) > 1:
         tax_total = sum((g.tax_amount for g in tax_subtotals), Decimal("0"))
     else:
         tax_total = header_tax_total

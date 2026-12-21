@@ -132,3 +132,15 @@ def test_ubl_invoice_still_renders_after_credit_note():
     root = ET.fromstring(xml)
     assert root.tag == f"{{{INV}}}Invoice"
     assert _text(root, "cbc:InvoiceTypeCode", UBL_NS) == "380"
+
+
+def test_a_ubl_credit_note_carries_its_due_date_in_the_payment_means():
+    inv = _credit_invoice(credit_note=True, payee_iban="ES9121000418450200051332")
+    inv["due_date"] = "2026-08-04"
+    _, _, xml = render_einvoice(invoice=inv, line_items=_lines(), profile="peppol")
+    root = ET.fromstring(xml)
+    assert root.tag == f"{{{CN}}}CreditNote"
+    assert root.find("cbc:DueDate", UBL_NS) is None
+    assert _text(root, "cac:PaymentMeans/cbc:PaymentDueDate", UBL_NS) == "2026-08-04"
+    children = [el.tag.split("}")[1] for el in root.find("cac:PaymentMeans", UBL_NS)]
+    assert children[:2] == ["PaymentMeansCode", "PaymentDueDate"]

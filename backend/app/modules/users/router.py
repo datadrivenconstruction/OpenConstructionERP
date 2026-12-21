@@ -35,7 +35,9 @@ Endpoints:
     PATCH /{id}                 - Update user (admin only)
 """
 
+import re
 import uuid
+import zoneinfo
 from typing import Any, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, Request, UploadFile, status
@@ -84,6 +86,27 @@ from app.modules.users.schemas import (
     UserUpdate,
 )
 from app.modules.users.service import UserService
+
+_LOCALE_SHAPE = re.compile(r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+
+
+def _check_locale_and_timezone(locale: str | None = None, timezone: str | None = None) -> None:
+    """422 in the reader's language for a locale the platform does not ship or an unknown IANA zone."""
+    from app.core.i18n import SUPPORTED_LOCALES, t
+
+    if locale is not None and (not _LOCALE_SHAPE.match(locale) or locale.split("-", 1)[0] not in SUPPORTED_LOCALES):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.locale_unsupported", locale_code=locale)
+        )
+    if timezone is not None:
+        try:
+            zoneinfo.ZoneInfo(timezone)
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.timezone_unknown", zone=timezone)
+            ) from None
+
+
 from app.modules.users.sidebar_layouts import SidebarLayoutError, read_layouts, validate_layouts
 
 
@@ -582,6 +605,8 @@ async def oidc_callback(
 
     groups = oidc.extract_groups(s.oidc_role_claims, claims, userinfo)
     role_from_groups = oidc.resolve_role(groups, s.oidc_group_role_map)
+    raw_verified = claims.get("email_verified", userinfo.get("email_verified"))
+    email_verified = oidc.claim_flag(raw_verified)
 
     return await service.oidc_login(
         oidc_sub=sub,
@@ -591,6 +616,7 @@ async def oidc_callback(
         auto_create=s.oidc_auto_create_users,
         role_from_groups=role_from_groups,
         default_role=s.oidc_default_role,
+        email_verified=email_verified,
     )
 
 
@@ -783,6 +809,7 @@ async def update_me(
     service: UserService = Depends(_get_service),
 ) -> UserResponse:
     """Update current user profile."""
+    _check_locale_and_timezone(data.locale, data.timezone)
     fields = data.model_dump(exclude_unset=True)
 
     # Map schema field 'metadata' to model column 'metadata_'. The
@@ -991,6 +1018,7 @@ async def update_my_preferences(
     service: UserService = Depends(_get_service),
 ) -> UserPreferencesResponse:
     """Update current user's regional preferences."""
+    _check_locale_and_timezone(timezone=data.timezone)
     user = await service.update_preferences(uuid.UUID(user_id), data)
     return UserPreferencesResponse.model_validate(user)
 
@@ -1896,6 +1924,7 @@ async def update_user(
     service: UserService = Depends(_get_service),
 ) -> UserResponse:
     """Update user (admin only). The echoed record is redacted in demo mode."""
+    _check_locale_and_timezone(data.locale)
     fields = data.model_dump(exclude_unset=True)
     target = await service.get_user(user_id)
     _guard_admin_scope(payload, target.role, fields.get("role"))
@@ -2021,5 +2050,24 @@ async def set_user_module_access(
     metadata = _unblock_granted(metadata, granted)
     if data.custom_role_name is not None:
         metadata["custom_role_name"] = data.custom_role_name
+    previous_access = (user.metadata_ if hasattr(user, "metadata_") else (user.metadata or {})).get("module_access", {})
     await service.update_profile(user_id, metadata_=metadata)
+    if previous_access != access_data:
+        try:
+            from app.core.audit_log import log_activity
+
+            await log_activity(
+                service.session,
+                actor_id=None,
+                entity_type="user",
+                entity_id=str(user_id),
+                action="module_access_changed",
+                module="users",
+                before_state={"module_access": previous_access},
+                after_state={"module_access": access_data, "custom_role_name": metadata.get("custom_role_name")},
+            )
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).exception("Audit entry for module access change could not be written")
     return data

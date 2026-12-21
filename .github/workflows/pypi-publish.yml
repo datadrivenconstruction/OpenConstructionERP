@@ -323,11 +323,16 @@ jobs:
               index = 'app/_frontend_dist/index.html'
               assert index in files, f'wheel {whl} has no {index}; the built frontend did not reach it'
               html = z.read(index).decode('utf-8')
+              # Regional locale chunks ship inside their base language's <name>.xzs solid pack.
+              for name in [f for f in files if f.endswith('.xzs')]:
+                  head = z.read(name)[:65536].split(b'\n', 2)
+                  assert head[0] == b'OEXZS1', f'{name} is not a solid pack'
+                  files |= {name.rsplit('/', 1)[0] + '/' + m for m, _ in json.loads(head[1])}
 
           refs = re.findall(r'(?:src|href)="([^"]+)"', html)
           local = [r for r in refs if not r.startswith(('http://', 'https://', 'data:', '//', '#'))]
           assert local, f'{index} asks for nothing; it is not a built page'
-          # Large assets ship as <name>.xz (scripts/pack_frontend_dist.py); cli_static expands them.
+          # Large assets ship as <name>.xz or inside a .xzs (scripts/pack_frontend_dist.py); cli_static expands them.
           wanted = ['app/_frontend_dist/' + r.lstrip('/').split('?')[0] for r in local]
           missing = [w for w in wanted if w not in files and w + '.xz' not in files]
           assert not missing, f'wheel {whl} is missing {len(missing)} asset(s) index.html asks for: {missing[:5]}'

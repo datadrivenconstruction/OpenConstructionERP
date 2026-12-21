@@ -108,5 +108,38 @@
     "source_url": "https://www.cabinet.gov.pk/SiteImage/Misc/files/Press%20Release/Eid-ul-Azha-Holidays-02_06_25.pdf",
     "private_sector": "not_stated",
     "note": "Four days, 6 to 9 June 2025, for offices on both five and six day weeks."
+  },
+  {
+    "country": "AE",
+    "year": 2026,
+    "holiday": "eid_al_fitr",
+    "statutory": ["2026-03-20", "2026-03-21", "2026-03-22"],
+    "observed": ["2026-03-19", "2026-03-20", "2026-03-21", "2026-03-22"],
+    "authority": "MOHRE announcement of 23 February 2026 under Cabinet Resolution No. 27 of 2024",
+    "source_url": "https://mohre.gov.ae/en/media-center/news/23/2/2026/eid-al-fitr-holiday-announced-for-private-sector",
+    "private_sector": "stated",
+    "note": "Ramadan 1447 ran 30 days, so 19 March (Ramadan day 30) is an Eid al-Fitr holiday as well."
+  },
+  {
+    "country": "AE",
+    "year": 2026,
+    "holiday": "hijri_new_year",
+    "statutory": ["2026-06-16"],
+    "observed": ["2026-06-15"],
+    "authority": "FAHR and MOHRE announcement of 3 June 2026",
+    "source_url": "https://www.thenationalnews.com/news/uae/2026/06/03/islamic-new-year-holiday-announced-for-public-and-private-sector/",
+    "private_sector": "stated",
+    "note": "Moved to Monday 15 June for the federal government and the private sector."
+  },
+  {
+    "country": "AE",
+    "year": 2026,
+    "holiday": "prophets_birthday",
+    "statutory": ["2026-08-25"],
+    "observed": ["2026-08-28"],
+    "authority": "UAE Government Media Office announcement of 7 August 2026",
+    "source_url": "https://thenationalnews.com/news/uae/2026/08/07/uae-announces-public-and-private-sector-holiday-for-prophet-mohammeds-birthday",
+    "private_sector": "stated",
+    "note": "Moved to Friday 28 August for the federal government and the private sector."
   }
 ]

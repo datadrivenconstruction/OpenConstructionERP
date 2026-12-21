@@ -15,6 +15,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
 from sqlalchemy.sql.elements import ClauseElement
 
+from app.core.sequence_codes import next_sequence_code
 from app.modules.variations.models import (
     DayworkSheet,
     DayworkSheetLine,
@@ -163,9 +164,9 @@ class NoticeRepository(_BaseRepo):
     project_field = "project_id"
 
     async def next_code(self, project_id: uuid.UUID) -> str:
-        stmt = select(func.count()).select_from(Notice).where(Notice.project_id == project_id)
-        count = (await self.session.execute(stmt)).scalar_one()
-        return f"NOT-{count + 1:04d}"
+        stmt = select(Notice.code).where(Notice.project_id == project_id)
+        codes = list((await self.session.execute(stmt)).scalars().all())
+        return next_sequence_code("NOT-", codes, width=4, floor=len(codes))
 
     async def list_for_source(self, project_id: uuid.UUID, source_type: str, source_id: uuid.UUID) -> list[Notice]:
         """Notices raised from one field event, oldest first."""
@@ -191,9 +192,9 @@ class VariationRequestRepository(_BaseRepo):
     project_field = "project_id"
 
     async def next_code(self, project_id: uuid.UUID) -> str:
-        stmt = select(func.count()).select_from(VariationRequest).where(VariationRequest.project_id == project_id)
-        count = (await self.session.execute(stmt)).scalar_one()
-        return f"VR-{count + 1:04d}"
+        stmt = select(VariationRequest.code).where(VariationRequest.project_id == project_id)
+        codes = list((await self.session.execute(stmt)).scalars().all())
+        return next_sequence_code("VR-", codes, width=4, floor=len(codes))
 
     async def list_open(self, project_id: uuid.UUID) -> list[VariationRequest]:
         stmt = select(VariationRequest).where(
@@ -261,9 +262,9 @@ class VariationOrderRepository(_BaseRepo):
     project_field = "project_id"
 
     async def next_code(self, project_id: uuid.UUID) -> str:
-        stmt = select(func.count()).select_from(VariationOrder).where(VariationOrder.project_id == project_id)
-        count = (await self.session.execute(stmt)).scalar_one()
-        return f"VO-{count + 1:04d}"
+        stmt = select(VariationOrder.code).where(VariationOrder.project_id == project_id)
+        codes = list((await self.session.execute(stmt)).scalars().all())
+        return next_sequence_code("VO-", codes, width=4, floor=len(codes))
 
     async def list_open_variations(self, project_id: uuid.UUID) -> list[VariationOrder]:
         stmt = select(VariationOrder).where(

@@ -78,7 +78,7 @@ from app.core.demo_read_only import (
     read_only_refusal,
 )
 from app.core.deployment_posture import build_data_security_posture
-from app.core.fk_conflict import foreign_key_conflict
+from app.core.fk_conflict import foreign_key_conflict, unique_conflict
 from app.core.module_loader import module_loader
 
 # How many CHECK and FOREIGN KEY constraints in this schema have never been
@@ -2667,6 +2667,10 @@ def create_app() -> FastAPI:
         if fk_conflict is not None:
             logger.info("FK conflict on %s %s: %s", request.method, request.url.path, fk_conflict)
             return JSONResponse(status_code=409, content=fk_conflict)
+        duplicate = unique_conflict(exc)
+        if duplicate is not None:
+            logger.info("Unique conflict on %s %s", request.method, request.url.path, exc_info=exc)
+            return JSONResponse(status_code=409, content=duplicate)
         demo_refusal = _demo_read_only_in_chain(exc)
         if demo_refusal is not None:
             logger.info(
@@ -5185,6 +5189,13 @@ def create_app() -> FastAPI:
         except Exception:
             logger.exception("Built module code refresh failed; installed modules keep their code")
         await module_loader.load_all(app)
+        try:
+            from app.core.permission_overrides import install_refresh
+            from app.core.permissions import permission_registry
+
+            install_refresh(permission_registry)
+        except Exception:
+            logger.exception("Stored permission matrix overrides could not be applied")
 
         # Mount OpenCDE API at the spec-compliant prefix /api/v1/opencde
         # (module loader auto-mounts at /api/v1/opencde_api)

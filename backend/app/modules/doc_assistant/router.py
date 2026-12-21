@@ -18,7 +18,13 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.dependencies import CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
+from app.dependencies import (
+    CurrentUserPayload,
+    RequirePermission,
+    SessionDep,
+    check_ai_rate_limit,
+    verify_project_access,
+)
 from app.modules.doc_assistant.document_agent import DocumentAgent, DocumentAgentError
 from app.modules.doc_assistant.schemas import (
     SOURCE_KINDS,
@@ -40,7 +46,11 @@ def _identity(payload: dict) -> tuple[uuid.UUID, str]:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid user") from exc
 
 
-@router.post("/ask", response_model=AskResponse, dependencies=[Depends(RequirePermission("doc_assistant.ask"))])
+@router.post(
+    "/ask",
+    response_model=AskResponse,
+    dependencies=[Depends(RequirePermission("doc_assistant.ask")), Depends(check_ai_rate_limit)],
+)
 async def ask(body: AskRequest, payload: CurrentUserPayload, session: SessionDep) -> AskResponse:
     """Answer a question from the project documents the caller may read."""
     user_id, role = _identity(payload)
@@ -145,7 +155,10 @@ async def document_agent_analyze(body: DocumentRef, payload: CurrentUserPayload,
         raise _agent_http(exc) from exc
 
 
-@router.post("/document-agent/ask", dependencies=[Depends(RequirePermission("doc_assistant.ask"))])
+@router.post(
+    "/document-agent/ask",
+    dependencies=[Depends(RequirePermission("doc_assistant.ask")), Depends(check_ai_rate_limit)],
+)
 async def document_agent_ask(
     body: DocumentAskRequest, payload: CurrentUserPayload, session: SessionDep
 ) -> dict[str, Any]:

@@ -114,6 +114,38 @@ async def audit_log(
     return entry
 
 
+async def audit_log_detached(
+    *,
+    action: str,
+    entity_type: str,
+    entity_id: str | None = None,
+    user_id: str | None = None,
+    ip_address: str | None = None,
+    details: dict | None = None,
+) -> None:
+    """Write one audit entry in its own committed session, for routes without a DB session.
+
+    Best effort: the audited action has already happened, so a failed write is
+    logged and never raised.
+    """
+    from app.database import async_session_factory
+
+    try:
+        async with async_session_factory() as session:
+            await audit_log(
+                session,
+                action=action,
+                entity_type=entity_type,
+                entity_id=entity_id,
+                user_id=user_id,
+                ip_address=ip_address,
+                details=details,
+            )
+            await session.commit()
+    except Exception:
+        logger.exception("Audit entry %s %s %s could not be written", action, entity_type, entity_id)
+
+
 def _parse_iso(value: str | None) -> datetime | None:
     """Best-effort ISO-8601 → ``datetime`` parser.
 

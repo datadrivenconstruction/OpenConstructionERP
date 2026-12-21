@@ -2157,6 +2157,41 @@ async def test_cv_portfolio_groups_by_currency(
 
 
 @pytest.mark.asyncio
+async def test_evm_actual_cost_counts_a_paid_order_invoice_once(
+    finance_session: AsyncSession,
+) -> None:
+    """An order of 1000 with a paid invoice of 400 against it is 1000 of cost, not 1400."""
+    from app.modules.bi_dashboards import kpis
+    from app.modules.finance.models import Invoice, Payment
+    from app.modules.procurement.models import PurchaseOrder
+
+    proj = await _make_project(finance_session, currency="EUR")
+    po = PurchaseOrder(project_id=proj.id, po_number="PO-9", currency_code="EUR", amount_total="1000")
+    finance_session.add(po)
+    await finance_session.flush()
+    inv = Invoice(
+        project_id=proj.id,
+        invoice_direction="payable",
+        invoice_number="INV-PO-9",
+        invoice_date="2026-05-01",
+        currency_code="EUR",
+        amount_total=Decimal("400"),
+        purchase_order_id=po.id,
+    )
+    finance_session.add(inv)
+    await finance_session.flush()
+    finance_session.add(
+        Payment(invoice_id=inv.id, payment_date="2026-05-10", amount=Decimal("400"), currency_code="EUR"),
+    )
+    await finance_session.flush()
+
+    snap = await kpis._evm_snapshot(finance_session, proj.id)
+
+    # 400 paid + 600 still open on the order.
+    assert snap.ac == Decimal("1000")
+
+
+@pytest.mark.asyncio
 async def test_dso_uses_invoice_date_and_payment_dates(
     finance_session: AsyncSession,
 ) -> None:

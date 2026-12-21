@@ -12,7 +12,7 @@ it. Inputs accept any JSON number or numeric string - Pydantic promotes them to
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
@@ -85,6 +85,8 @@ class AllowanceResponse(BaseModel):
     created_by: str | None = None
     created_at: datetime
     updated_at: datetime
+    #: Non-blocking findings of the ``allowances`` rule set on the write that returned this record.
+    validation_warnings: list[dict[str, Any]] = Field(default_factory=list)
 
 
 # ── Drawdown ───────────────────────────────────────────────────────────────
@@ -111,6 +113,7 @@ class DrawdownResponse(BaseModel):
     kind: str = "drawdown"
     created_by: str | None = None
     created_at: datetime
+    validation_warnings: list[dict[str, Any]] = Field(default_factory=list)
 
 
 # ── Register summary ───────────────────────────────────────────────────────

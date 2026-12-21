@@ -310,7 +310,7 @@ function ClaimLineAddRow({
         progress_claim_id: claimId,
         contract_line_id: lineId,
         period_completed_pct: Number(pct) || 0,
-        period_completed_value: Number(value) || 0,
+        period_completed_value: value.trim() || '0',
         materials_stored_value: stored.trim() || '0',
       }),
     onSuccess: () => {
@@ -433,7 +433,7 @@ function ClaimLineRow({
         saved = await updateClaimLine(line.id, {
           period_completed_qty: qty.trim() || '0',
           period_completed_pct: Number(pct) || 0,
-          period_completed_value: Number(value) || 0,
+          period_completed_value: value.trim() || '0',
           materials_stored_value: stored.trim() || '0',
           // cumulative_completed_value is cumulative-to-date and is recomputed
           // server-side from prior non-rejected periods; the client must not

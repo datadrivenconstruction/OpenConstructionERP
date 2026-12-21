@@ -176,3 +176,16 @@ def test_results_are_decimal_never_float() -> None:
     assert isinstance(crew.blended_hourly_rate, Decimal)
     assert isinstance(crew.total_cost_per_hour, Decimal)
     assert not isinstance(crew.blended_hourly_rate, float)
+
+
+def test_rates_round_to_the_currency_minor_unit() -> None:
+    on_costs = [OnCost("Statutory charges", "percentage", D("21.7"))]
+    # 2 333 JPY + 21.7 % = 2 839.261: a yen has no subunit, a dinar has three.
+    assert rate_math.all_in_rate(D("2333"), on_costs, currency="JPY") == D("2839")
+    assert rate_math.all_in_rate(D("2.333"), on_costs, currency="KWD") == D("2.839")
+    assert rate_math.all_in_rate(D("23.33"), on_costs) == D("28.39")
+    crew = rate_math.crew_rate(
+        [CrewMemberInput("Mason", 3, D("2839")), CrewMemberInput("Helper", 1, D("2100"))], currency="JPY"
+    )
+    assert crew.total_cost_per_hour == D("10617")
+    assert crew.blended_hourly_rate == D("2654")  # 2654.25

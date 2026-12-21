@@ -89,3 +89,80 @@ def test_guard_admin_scope_blocks_non_admin_module_access_edit():
         _guard_admin_scope({"role": "manager"}, "admin")
     assert exc.value.status_code == 403
     _guard_admin_scope({"role": "admin"}, "admin")
+
+
+class _MutatingRepo(_Repo):
+    async def update_fields(self, _id, **fields):
+        self.updated.append(fields)
+        for key, value in fields.items():
+            setattr(self.user, key, value)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("start", "end", "action"), [(True, False, "deactivated"), (False, True, "activated")])
+async def test_activation_change_is_written_to_the_audit_log(monkeypatch, start, end, action):
+    logged = []
+
+    async def _log_activity(_session, **kw):
+        logged.append(kw)
+
+    monkeypatch.setattr("app.core.audit_log.log_activity", _log_activity)
+    svc = _svc(_admin(role="editor", is_active=start), others=1)
+    svc.user_repo = _MutatingRepo(svc.user_repo.user, 1)
+    await svc.update_profile(uuid.uuid4(), is_active=end)
+    assert [e["action"] for e in logged] == [action]
+    assert logged[0]["before_state"] == {"is_active": start}
+    assert logged[0]["after_state"]["is_active"] is end
+
+
+@pytest.mark.asyncio
+async def test_unchanged_activation_writes_no_audit_row(monkeypatch):
+    logged = []
+
+    async def _log_activity(_session, **kw):
+        logged.append(kw)
+
+    monkeypatch.setattr("app.core.audit_log.log_activity", _log_activity)
+    svc = _svc(_admin(role="editor"), others=1)
+    svc.user_repo = _MutatingRepo(svc.user_repo.user, 1)
+    await svc.update_profile(uuid.uuid4(), is_active=True)
+    assert logged == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("field", ["role", "is_active", "full_name", "locale"])
+async def test_explicit_null_is_refused_not_written(field):
+    from pydantic import ValidationError
+
+    from app.modules.users.schemas import UserAdminUpdate
+
+    with pytest.raises(ValidationError):
+        UserAdminUpdate.model_validate({field: None})
+
+
+@pytest.mark.asyncio
+async def test_module_access_change_is_audited(monkeypatch):
+    from app.modules.users.router import ModuleAccessLevel, UserModuleAccessPayload, set_user_module_access
+
+    logged = []
+
+    async def _log_activity(_session, **kw):
+        logged.append(kw)
+
+    monkeypatch.setattr("app.core.audit_log.log_activity", _log_activity)
+    target = SimpleNamespace(id=uuid.uuid4(), role="editor", metadata_={"module_access": {}})
+    svc = _svc(target, others=1)
+
+    async def _get_user(_id):
+        return target
+
+    async def _update_profile(_id, **_fields):
+        return target
+
+    svc.get_user = _get_user
+    svc.update_profile = _update_profile
+    body = UserModuleAccessPayload(modules={"finance": ModuleAccessLevel(visible=False, access="none")})
+    await set_user_module_access(target.id, body, {"role": "admin"}, svc)
+    await set_user_module_access(target.id, UserModuleAccessPayload(modules={}), {"role": "admin"}, svc)
+    assert [e["action"] for e in logged] == ["module_access_changed"]
+    assert logged[0]["after_state"]["module_access"]["finance"]["access"] == "none"

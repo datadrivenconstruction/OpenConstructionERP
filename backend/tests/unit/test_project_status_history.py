@@ -214,6 +214,24 @@ async def test_restore_project_records_archived_to_active(
 
 
 @pytest.mark.asyncio
+async def test_restore_returns_a_finished_project_to_finished(
+    session: AsyncSession,
+    owner_id: uuid.UUID,
+) -> None:
+    """A finished job that was archived and restored must not come back as active."""
+    service = _service(session)
+    project = await _make_project(service, owner_id, status="finished")
+    project_id = project.id
+    await service.delete_project(project_id, changed_by=str(owner_id))
+
+    restored = await service.restore_project(project_id, changed_by=str(owner_id))
+
+    assert restored.status == "finished"
+    rows = await service.list_status_history(project_id)
+    assert (rows[0].from_status, rows[0].to_status) == ("archived", "finished")
+
+
+@pytest.mark.asyncio
 async def test_list_status_history_is_newest_first(
     session: AsyncSession,
     owner_id: uuid.UUID,

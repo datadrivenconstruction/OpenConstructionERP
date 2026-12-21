@@ -1194,7 +1194,8 @@
     "file_type_not_allowed": "Dieser Dateityp ist nicht zulässig.",
     "unknown_role": "Unbekannte Rolle {role}.",
     "menu_not_found": "Das Unternehmen hat noch kein Menü.",
-    "menu_file_too_large": "Die Datei ist zu groß für ein Menü."
+    "menu_file_too_large": "Die Datei ist zu groß für ein Menü.",
+    "eot_decision_by_action": "Die gewährten Tage und die Entscheidung über einen Antrag auf Bauzeitverlängerung werden durch Gewähren oder Ablehnen erfasst, nicht durch Bearbeiten des Antrags."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -1211,6 +1212,62 @@
       "removed_needs_contract_line": "Position {line} ist als entfallender Leistungsumfang gekennzeichnet, verweist aber auf keine Vertragsposition, von der etwas entfallen könnte",
       "modified_needs_contract_line": "Position {line} ist als geänderter Leistungsumfang gekennzeichnet, verweist aber auf keine Vertragsposition, die geändert würde",
       "suggestion": "Korrigieren Sie die Änderungsart oder die Menge in der Herkunft der Position, oder benennen Sie die betroffene Vertragsposition"
+    },
+    "api_errors": {
+      "status_cannot_be_changed_from_current": "Der Status kann durch Bearbeiten nicht von {current} zu {requested} geändert werden. Die Aktion des Datensatzes verwenden.",
+      "variation_amount_exceeds_the_high_value": "Der Nachtragsbetrag überschreitet die Genehmigungsgrenze für hohe Werte. Dafür ist die Berechtigung 'variations.approve_high_value' erforderlich.",
+      "daywork_sheet_is_status_and_is": "Der Stundenlohnzettel hat den Status {status} und ist nicht mehr bearbeitbar",
+      "site_measurement_is_agreed_with_the": "Das Baustellenaufmaß ist mit dem Auftraggeber vereinbart und nicht mehr bearbeitbar",
+      "disruption_claim_is_agreed_and_is": "Der Anspruch wegen Behinderung ist vereinbart und nicht mehr bearbeitbar",
+      "extension_of_time_claim_is_granted": "Der Antrag auf Bauzeitverlängerung ist gewährt und nicht mehr bearbeitbar",
+      "source_id_is_required_for_this": "source_id ist für diesen Quellentyp erforderlich",
+      "field_event_not_found_in_this": "Baustellenereignis in diesem Projekt nicht gefunden",
+      "notice_not_found": "Anzeige nicht gefunden",
+      "cannot_transition_notice_from_status_to": "Anzeige kann nicht von {status} zu {to_status} wechseln",
+      "variation_request_not_found": "Nachtragsanforderung nicht gefunden",
+      "variation_request_is_status_and_can": "Die Nachtragsanforderung hat den Status {status} und kann nicht mehr bearbeitet werden. Stattdessen eine neue Anforderung anlegen.",
+      "cannot_transition_vr_from_status_to": "VR kann nicht von {status} zu {to_status} wechseln",
+      "variation_request_is_status_and_is": "Die Nachtragsanforderung hat den Status {status} und bleibt als Nachweis dieser Entscheidung erhalten",
+      "no_variation_boq": "Diese Nachtragsanforderung hat noch kein BOQ (Leistungsverzeichnis).",
+      "source_position_not_in_project": "Diese Positionen stehen in keinem Kalkulations-BOQ dieses Projekts. Ein Nachtrag in diesem Projekt kann deshalb keinen Leistungsumfang daraus übernehmen. Das eigene BOQ eines anderen Nachtrags ist kein Kalkulationsumfang.",
+      "contract_line_not_in_project": "Diese Positionen des Wertverzeichnisses gehören zu keinem Vertrag dieses Projekts. Ein Nachtrag in diesem Projekt kann deshalb nicht darauf angelegt werden.",
+      "variation_boq_exists": "Diese Nachtragsanforderung hat bereits ein BOQ. Dieses BOQ überarbeiten, statt ein zweites anzulegen.",
+      "line_not_in_variation_boq": "Diese Position gehört nicht zum BOQ dieser Nachtragsanforderung. Ihre Herkunft kann hier deshalb nicht erfasst werden.",
+      "variation_request_decided": "Über diese Nachtragsanforderung ist bereits entschieden. Der Betrag, auf dessen Grundlage entschieden wurde, kann deshalb nicht ersetzt werden.",
+      "mixed_currency_boq": "Dieses BOQ mischt Währungen, daher ist seine Summe für die Anforderung nicht verwendbar. Zuerst die Positionen in einer einzigen Währung abrechnen.",
+      "variation_order_not_found": "Nachtrag nicht gefunden",
+      "variation_order_is_status_and_is": "Der Nachtrag hat den Status {status} und ist nicht mehr bearbeitbar",
+      "cannot_transition_vo_from_status_to": "VO kann nicht von {status} zu {to_status} wechseln",
+      "variation_order_is_status_and_is_2": "Der Nachtrag hat den Status {status} und bleibt als abgeschlossener Nachweis erhalten",
+      "only_approved_vrs_can_be_converted": "Nur genehmigte VR können umgewandelt werden (aktuell: {status})",
+      "variation_request_was_concurrently_converted_current": "Die Nachtragsanforderung wurde gleichzeitig umgewandelt (aktuell: {current_status}). Pro genehmigter VR darf nur ein VO angelegt werden.",
+      "cannot_create_a_change_order_for": "Für einen stornierten Nachtrag kann kein Änderungsauftrag angelegt werden.",
+      "cost_impact_line_not_found": "Position zur Kostenauswirkung nicht gefunden",
+      "bulk_payload_exceeds_bulk_lines_max": "Die Sammelanfrage überschreitet {bulk_lines_max} Zeilen",
+      "schedule_impact_line_not_found": "Position zur Terminauswirkung nicht gefunden",
+      "daywork_sheet_not_found": "Stundenlohnzettel nicht gefunden",
+      "cannot_sign_daywork_in_status_status": "Ein Stundenlohnzettel mit dem Status {status} kann nicht unterzeichnet werden",
+      "cannot_transition_daywork_from_status_to": "Stundenlohnzettel kann nicht von {status} zu {to_status} wechseln",
+      "daywork_line_not_found": "Stundenlohn-Position nicht gefunden",
+      "disruption_claim_not_found": "Anspruch wegen Behinderung nicht gefunden",
+      "cannot_transition_disruption_claim_from_status": "Anspruch wegen Behinderung kann nicht von {status} zu {to_status} wechseln",
+      "eot_claim_not_found": "Antrag auf Bauzeitverlängerung nicht gefunden",
+      "cannot_transition_eot_claim_from_status": "Antrag auf Bauzeitverlängerung kann nicht von {status} zu {to_status} wechseln",
+      "final_account_already_exists_for_this": "Für dieses Projekt existiert bereits eine Schlussrechnung",
+      "the_final_account_is_closed_and": "Die Schlussrechnung ist abgeschlossen und bleibt mit dem Wert erhalten, zu dem sie abgeschlossen wurde.",
+      "cannot_close_final_account_from_status": "Schlussrechnung kann aus dem Status {status} nicht abgeschlossen werden",
+      "the_amount_being_approved_differs_from": "Der zu genehmigende Betrag weicht vom eingereichten Preisstand ab, daher braucht die Genehmigung eine Begründung. agreed_variance_note senden und darin angeben, was verhandelt wurde.",
+      "contracts_module_unavailable": "Die Positionen des Wertverzeichnisses können nicht gelesen werden. Das Modul Verträge ist nicht installiert.",
+      "key_does_not_belong_to_this": "{field} gehört nicht zu diesem Projekt.",
+      "status_cannot_be_changed_by_editing": "Der Status kann nicht durch Bearbeiten geändert werden. Die Aktion Starten, Abschließen oder Stornieren verwenden.",
+      "a_reason_is_required_to_void": "Zum Stornieren eines Nachtrags ist eine Begründung erforderlich.",
+      "failed_to_mirror_variation_order_into": "Der Nachtrag konnte nicht in das Modul Änderungsaufträge übertragen werden. Die Hochstufung wurde zurückgenommen.",
+      "this_variation_order_already_has_a": "Dieser Nachtrag ist bereits mit einem Änderungsauftrag verknüpft.",
+      "failed_to_create_linked_change_order": "Der verknüpfte Änderungsauftrag konnte nicht angelegt werden. Der Vorgang wurde zurückgenommen.",
+      "a_final_account_is_closed_through": "Eine Schlussrechnung wird über die Aktion Abschließen geschlossen, nicht durch Bearbeiten ihres Status.",
+      "cannot_move_a_final_account_from": "Eine Schlussrechnung kann nicht von {status} zu {target} wechseln. Erlaubt: {detail}.",
+      "the_variation_request_belongs_to_another": "Die Nachtragsanforderung gehört zu einem anderen Projekt.",
+      "a_new_variation_order_starts_as": "Ein neuer Nachtrag beginnt als ausgegeben. Die Aktion Starten, Abschließen oder Stornieren verwenden."
     }
   },
   "cases": {
@@ -3283,6 +3340,44 @@
     "no_reason": {
       "fail": "Position {ordinal}: Mengenfaktor {factor} ohne Begründung",
       "suggestion": "Begründung ergänzen, z. B. Verschnitt, Auflockerung, Überlappung oder Mehrausbruch"
+    }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Abgerufen wurden {drawn}, mehr als der vorgehaltene Betrag {held}.",
+      "suggestion": "Den vorgehaltenen Betrag erhöhen, falls der Leistungsumfang wirklich gewachsen ist, oder den Mehrbetrag über einen anderen Vorbehaltsbetrag oder einen Nachtrag abdecken."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Es wurde mehr zurückgegeben als abgerufen: die abgerufene Summe beträgt {drawn}.",
+      "suggestion": "Die Rückgabe entfernen oder zuerst den Abruf erfassen, den sie zurückgibt."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Die zeitabhängige Position {label} ist mit null bewertet: Sie braucht einen Satz je Zeitraum und eine Anzahl von Zeiträumen.",
+      "suggestion": "Satz und Anzahl der Zeiträume eintragen oder die Position löschen, wenn sie nicht gebraucht wird."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Die Position {label} ist eine Pauschale, daher werden Satz und Zeiträume nicht berücksichtigt.",
+      "suggestion": "Die Position auf zeitabhängig umstellen oder Satz und Zeiträume leeren."
+    },
+    "time_ignores_fixed": {
+      "fail": "Die Position {label} ist zeitabhängig, daher wird der Pauschalbetrag {amount} nicht berücksichtigt.",
+      "suggestion": "Die Position auf Pauschale umstellen oder den Pauschalbetrag leeren."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "Die Reihe enthält bereits einen Wert für {period}.",
+      "suggestion": "Den vorhandenen Wert für diesen Monat bearbeiten, statt einen zweiten anzulegen."
+    },
+    "period_gap": {
+      "fail": "Der Reihe fehlt der Wert für {periods}; eine Preisgleitung von oder zu diesen Monaten lässt sich nicht berechnen.",
+      "suggestion": "Den veröffentlichten Indexwert für jeden fehlenden Monat ergänzen."
+    },
+    "factor_jump": {
+      "fail": "Der Index springt von {previous} im {previous_period} auf {factor} im {period}, eine Änderung von {change} %.",
+      "suggestion": "Den Wert mit dem veröffentlichten Index abgleichen; meist ist ein verrutschtes Komma die Ursache."
     }
   }
 }

@@ -534,7 +534,18 @@
       "type_subcontractor": "Sous-traitant",
       "type_kickoff": "Lancement",
       "type_closeout": "Réception",
-      "type_commercial": "Commercial"
+      "type_commercial": "Commercial",
+      "meeting_status": "Statut :",
+      "col_name": "Nom",
+      "col_company": "Entreprise",
+      "attendee_present": "Présent",
+      "attendee_absent": "Absent",
+      "attendee_excused": "Excusé",
+      "meeting_status_draft": "Brouillon",
+      "meeting_status_scheduled": "Planifiée",
+      "meeting_status_in_progress": "En cours",
+      "meeting_status_completed": "Terminée",
+      "meeting_status_cancelled": "Annulée"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Remarques",
         "sig_issued": "Émis par",
         "sig_received": "Reçu par",
-        "register_filename": "registre-bordereaux-envoi"
+        "register_filename": "registre-bordereaux-envoi",
+        "item_document": "Document",
+        "item_revision": "Ind."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "Ce PDF intègre une facture électronique EN 16931 (Factur-X / ZUGFeRD). Le XML intégré fait foi.",
         "date_format": "%d/%m/%Y",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "AVOIR",
+        "vat_group": "TVA {category} {rate} % sur {basis}",
+        "vat_exemption": "Motif d'exonération de TVA : {value}"
       }
     },
     "report": {
@@ -3166,8 +3182,19 @@
     "urgent_no_due": "Le problème urgent '{title}' n'a pas d'échéance"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Ce prospect a déjà été converti.",
+    "portal_document_no_access": "Vous n'avez pas accès à ce document.",
+    "portal_document_file_missing": "Ce fichier n'existe plus.",
+    "portal_document_file_gone": "Ce fichier n'est plus stocké sur le serveur.",
+    "crm_stage_not_found": "Étape du pipeline introuvable",
+    "crm_deal_created_closed": "Une affaire est créée ouverte. Utilisez Gagnée ou Perdue pour la clôturer.",
+    "crm_closing_stage": "Une affaire ouverte ne peut pas être dans une étape gagnée ou perdue. Utilisez Gagnée ou Perdue.",
+    "portal_user_suspended": "Cet utilisateur du portail est suspendu. Réactivez-le d'abord.",
+    "portal_document_not_found": "Document introuvable",
+    "portal_handover_item_not_found": "Élément de remise introuvable",
     "po_number_locked": "La commande {number} est au statut {status} ; son numéro ne peut être modifié que tant qu'elle est un brouillon.",
     "po_number_taken": "Le numéro de commande '{number}' existe déjà dans ce projet.",
+    "po_invoice_already_created": "La facture {number} a déjà été créée à partir du bon de commande {po_number}. Ouvrez-la dans Finances au lieu de la recréer.",
     "position_not_found": "Poste introuvable",
     "trade_template_unknown": "Modèle de corps d'état inconnu",
     "layout_not_found": "Mise en page introuvable",
@@ -3186,7 +3213,25 @@
     "diary_already_exists": "Le journal de chantier du projet {project_id} pour le {diary_date} existe déjà.",
     "punch_reopen_reason_required": "Indiquez pourquoi cet élément est rouvert.",
     "bid_status_fixed_after_award": "Ce lot d'appel d'offres est au statut {status} ; le statut de l'offre retenue ne peut plus être modifié.",
-    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée."
+    "bid_has_no_price": "Cette offre ne contient aucun prix et ne peut pas être attribuée.",
+    "change_order_link_other_project": "Un bon de commande ou une RFI lié appartient à un autre projet.",
+    "locale_unsupported": "La langue '{locale_code}' n'est pas disponible. Choisissez l'une des langues proposées dans les paramètres.",
+    "timezone_unknown": "Le fuseau horaire '{zone}' est inconnu. Utilisez un nom IANA tel que Europe/Berlin.",
+    "duplicate_record": "Cet enregistrement existe déjà. Modifiez la valeur qui doit être unique, ou modifiez l'enregistrement existant.",
+    "validation_rules_not_loaded": "Les règles de validation « {rule_set} » ne sont pas chargées sur cette installation.",
+    "propdev_payment_on_cancelled_schedule": "L'échéancier de paiement est annulé : aucun paiement ne peut être enregistré sur ses échéances.",
+    "timesheet_changed_concurrently": "Cette feuille de temps vient d'être modifiée par quelqu'un d'autre. Rechargez-la pour voir son statut actuel.",
+    "document_revision_archived": "Ce document est archivé. Un document archivé ne peut pas recevoir de nouvelle révision.",
+    "attachment_too_large": "La pièce jointe est trop volumineuse (maximum {max_mb} Mo).",
+    "transmittal_item_outside_project": "Un élément du bordereau désigne un document ou une révision qui n'appartient pas à ce projet.",
+    "permit_window_ended": "La période de travail de ce permis est terminée. Établissez un nouveau permis pour ces travaux.",
+    "permit_self_approval": "Un permis ne peut pas être approuvé par la personne qui l'a demandé.",
+    "permit_jsa_other_project": "L'analyse de sécurité des tâches liée appartient à un autre projet.",
+    "gaeb_file_type_unsupported": "Type de fichier non pris en charge. Importez un fichier GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Le fichier importé est vide.",
+    "ai_agents_project_halted": "Tous les agents sont arrêtés sur ce projet. Aucune exécution ne peut démarrer.",
+    "ai_agents_run_already_applied": "Ces propositions ont déjà été appliquées à ce DQE. Les appliquer à nouveau dupliquerait chaque ligne.",
+    "photo_too_large": "Photo trop volumineuse (max. {max_mb} Mo). Réduisez l'image ou envoyez-la en plus basse résolution."
   },
   "product_specs": {
     "errors": {

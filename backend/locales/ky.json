@@ -550,7 +550,18 @@
       "type_subcontractor": "Субподрядчик",
       "type_kickoff": "Баштоо",
       "type_closeout": "Аякташы",
-      "type_commercial": "Коммерциялык"
+      "type_commercial": "Коммерциялык",
+      "meeting_status": "Абалы:",
+      "col_name": "Аты",
+      "col_company": "Компания",
+      "attendee_present": "Катышты",
+      "attendee_absent": "Катышкан жок",
+      "attendee_excused": "Себептүү",
+      "meeting_status_draft": "Долбоор",
+      "meeting_status_scheduled": "Пландалган",
+      "meeting_status_in_progress": "Жүрүүдө",
+      "meeting_status_completed": "Аяктады",
+      "meeting_status_cancelled": "Жокко чыгарылды"
     }
   },
   "inspections": {
@@ -1196,7 +1207,9 @@
         "item_notes": "Эскертмелер",
         "sig_issued": "Берген",
         "sig_received": "Кабыл алган",
-        "register_filename": "koshtoo-kattar-reestri"
+        "register_filename": "koshtoo-kattar-reestri",
+        "item_document": "Документ",
+        "item_revision": "Рев."
       },
       "labels": {
         "status": {
@@ -1555,7 +1568,10 @@
         "footer": "Бул PDF EN 16931 стандартындагы электрондук эсеп-фактураны (Factur-X / ZUGFeRD) камтыйт. Киргизилген XML иш жүзүндөгү документ болуп саналат.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "КРЕДИТ-НОТА",
+        "vat_group": "VAT {category} {rate}% ({basis} суммасынан)",
+        "vat_exemption": "VAT бошотуунун негизи: {value}"
       }
     },
     "report": {
@@ -3191,8 +3207,19 @@
     "urgent_no_due": "'{title}' шашылыш маселесинин мөөнөтү жок"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Бул лид мурун эле өзгөртүлгөн.",
+    "portal_document_no_access": "Бул документке кирүү укугуңуз жок.",
+    "portal_document_file_missing": "Бул файл мындан ары жок.",
+    "portal_document_file_gone": "Бул файл мындан ары серверде сакталбайт.",
+    "crm_stage_not_found": "Воронканын этабы табылган жок",
+    "crm_deal_created_closed": "Бүтүм ачык абалда түзүлөт. Аны жабуу үчүн Утулду же Жоготулду аракетин колдонуңуз.",
+    "crm_closing_stage": "Ачык бүтүм утулган же жоготулган этапта тура албайт. Утулду же Жоготулду аракетин колдонуңуз.",
+    "portal_user_suspended": "Бул порталдын колдонуучусу токтотулган. Адегенде аны кайра активдештириңиз.",
+    "portal_document_not_found": "Документ табылган жок",
+    "portal_handover_item_not_found": "Өткөрүп берүү элементи табылган жок",
     "po_number_locked": "{number} буйрутмасы {status} абалында; анын номерин долбоор болгондо гана өзгөртүүгө болот.",
     "po_number_taken": "'{number}' буйрутма номери бул долбоордо мурунтан эле бар.",
+    "po_invoice_already_created": "{number} эсеп-дүмүрчөсү {po_number} сатып алуу буйрутмасынан мурунтан эле түзүлгөн. Аны кайра түзбөй, «Каржы» бөлүмүндө ачыңыз.",
     "position_not_found": "Позиция табылган жок",
     "trade_template_unknown": "Белгисиз иш түрүнүн үлгүсү",
     "layout_not_found": "Макет табылган жок",
@@ -3211,7 +3238,25 @@
     "diary_already_exists": "{project_id} долбоорунун {diary_date} күнүнө күндөлүгү мурунтан эле бар.",
     "punch_reopen_reason_required": "Бул пункт эмне үчүн кайра ачылып жатканын көрсөтүңүз.",
     "bid_status_fixed_after_award": "Бул тендер пакетинин абалы {status}, ошондуктан жеңүүчү сунуштун абалын мындан ары өзгөртүүгө болбойт.",
-    "bid_has_no_price": "Бул сунушта баа жок, ошондуктан аны жеңүүчү деп тануу мүмкүн эмес."
+    "bid_has_no_price": "Бул сунушта баа жок, ошондуктан аны жеңүүчү деп тануу мүмкүн эмес.",
+    "change_order_link_other_project": "Байланышкан сатып алуу буйрутмасы же RFI башка долбоорго таандык.",
+    "locale_unsupported": "'{locale_code}' тили жеткиликсиз. Жөндөөлөрдөгү тилдердин бирин тандаңыз.",
+    "timezone_unknown": "'{zone}' убакыт алкагы белгисиз. Europe/Berlin сыяктуу IANA атын колдонуңуз.",
+    "duplicate_record": "Мындай жазуу мурунтан бар. Уникалдуу болушу керек маанини өзгөртүңүз же бар жазууну оңдоңуз.",
+    "validation_rules_not_loaded": "'{rule_set}' текшерүү эрежелери бул орнотууда жүктөлгөн эмес.",
+    "propdev_payment_on_cancelled_schedule": "Төлөм графиги жокко чыгарылган, ошондуктан анын бөлүктөрү боюнча төлөм каттоого болбойт.",
+    "timesheet_changed_concurrently": "Бул табелди жаңы эле башка колдонуучу өзгөрттү. Учурдагы абалын көрүү үчүн аны кайра жүктөңүз.",
+    "document_revision_archived": "Бул документ архивделген. Архивделген документтерге жаңы ревизия кошууга болбойт.",
+    "attachment_too_large": "Тиркеме өтө чоң (эң көп {max_mb} МБ).",
+    "transmittal_item_outside_project": "Коштомо каттын бир позициясы бул долбоордо жок документке же ревизияга шилтейт.",
+    "permit_window_ended": "Бул уруксат-наряддын иш мөөнөтү бүттү. Иштерге жаңы уруксат-наряд тариздеңиз.",
+    "permit_self_approval": "Уруксат-нарядды аны сураган адам беките албайт.",
+    "permit_jsa_other_project": "Байланышкан иш коопсуздугун талдоо башка долбоорго тиешелүү.",
+    "gaeb_file_type_unsupported": "Файлдын түрү колдоого алынбайт. GAEB XML файлын жүктөңүз (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Жүктөлгөн файл бош.",
+    "ai_agents_project_halted": "Бул долбоордо бардык агенттер токтотулган. Эч бир иштетүү башталбайт.",
+    "ai_agents_run_already_applied": "Бул сунуштар бул көлөм ведомостуна мурунтан колдонулган. Кайра колдонуу ар бир сапты кайталайт.",
+    "photo_too_large": "Сүрөт өтө чоң (эң көп {max_mb} МБ). Сүрөттү кичирейтиңиз же төмөнкү чечилиште жүктөңүз."
   },
   "product_specs": {
     "errors": {

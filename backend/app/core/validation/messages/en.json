@@ -1212,7 +1212,8 @@
     "file_type_not_allowed": "File type is not allowed.",
     "unknown_role": "Unknown role {role}.",
     "menu_not_found": "The company has no menu yet.",
-    "menu_file_too_large": "The file is too large to be a menu."
+    "menu_file_too_large": "The file is too large to be a menu.",
+    "eot_decision_by_action": "The days granted and the decision on an extension of time claim are recorded by granting or rejecting it, not by editing the claim."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -1229,6 +1230,62 @@
       "removed_needs_contract_line": "Line {line} is marked as removed scope but traces to no schedule-of-values line, so there is no contracted item for it to remove",
       "modified_needs_contract_line": "Line {line} is marked as modified scope but traces to no schedule-of-values line, so there is no contracted item for it to modify",
       "suggestion": "Correct the change kind or the quantity on the line's trace, or name the contract line the change affects"
+    },
+    "api_errors": {
+      "status_cannot_be_changed_from_current": "Status cannot be changed from {current} to {requested} by editing; use the record's action.",
+      "variation_amount_exceeds_the_high_value": "Variation amount exceeds the high-value approval threshold; the 'variations.approve_high_value' permission is required.",
+      "daywork_sheet_is_status_and_is": "Daywork sheet is {status} and is no longer editable",
+      "site_measurement_is_agreed_with_the": "Site measurement is agreed with the owner and is no longer editable",
+      "disruption_claim_is_agreed_and_is": "Disruption claim is agreed and is no longer editable",
+      "extension_of_time_claim_is_granted": "Extension of time claim is granted and is no longer editable",
+      "source_id_is_required_for_this": "source_id is required for this source type",
+      "field_event_not_found_in_this": "Field event not found in this project",
+      "notice_not_found": "Notice not found",
+      "cannot_transition_notice_from_status_to": "Cannot transition notice from {status} to {to_status}",
+      "variation_request_not_found": "Variation request not found",
+      "variation_request_is_status_and_can": "Variation request is {status} and can no longer be edited; create a new request instead",
+      "cannot_transition_vr_from_status_to": "Cannot transition VR from {status} to {to_status}",
+      "variation_request_is_status_and_is": "Variation request is {status} and is kept as the record of that decision",
+      "no_variation_boq": "This variation request has no bill of quantities yet.",
+      "source_position_not_in_project": "These positions are not on any estimating bill of this project, so a variation on this project cannot take scope from them. Another variation's own bill is not estimating scope.",
+      "contract_line_not_in_project": "These schedule-of-values lines belong to no contract on this project, so a variation on this project cannot be raised against them.",
+      "variation_boq_exists": "This variation request already has a bill of quantities. Revise that bill instead of opening a second one.",
+      "line_not_in_variation_boq": "This line is not part of this variation request's bill of quantities, so its provenance cannot be recorded here.",
+      "variation_request_decided": "This variation request has already been decided, so the figure it was decided on cannot be replaced.",
+      "mixed_currency_boq": "This bill blends currencies, so its total is not a figure the request can carry. Settle the lines on one currency first.",
+      "variation_order_not_found": "Variation order not found",
+      "variation_order_is_status_and_is": "Variation order is {status} and is no longer editable",
+      "cannot_transition_vo_from_status_to": "Cannot transition VO from {status} to {to_status}",
+      "variation_order_is_status_and_is_2": "Variation order is {status} and is kept as a closed record",
+      "only_approved_vrs_can_be_converted": "Only approved VRs can be converted (current: {status})",
+      "variation_request_was_concurrently_converted_current": "Variation request was concurrently converted (current: {current_status}). Only one VO may be created per approved VR.",
+      "cannot_create_a_change_order_for": "Cannot create a change order for a voided variation order.",
+      "cost_impact_line_not_found": "Cost-impact line not found",
+      "bulk_payload_exceeds_bulk_lines_max": "Bulk payload exceeds {bulk_lines_max} lines",
+      "schedule_impact_line_not_found": "Schedule-impact line not found",
+      "daywork_sheet_not_found": "Daywork sheet not found",
+      "cannot_sign_daywork_in_status_status": "Cannot sign daywork in status {status}",
+      "cannot_transition_daywork_from_status_to": "Cannot transition daywork from {status} to {to_status}",
+      "daywork_line_not_found": "Daywork line not found",
+      "disruption_claim_not_found": "Disruption claim not found",
+      "cannot_transition_disruption_claim_from_status": "Cannot transition disruption claim from {status} to {to_status}",
+      "eot_claim_not_found": "EOT claim not found",
+      "cannot_transition_eot_claim_from_status": "Cannot transition EOT claim from {status} to {to_status}",
+      "final_account_already_exists_for_this": "Final account already exists for this project",
+      "the_final_account_is_closed_and": "The final account is closed and is kept at the value it was closed at.",
+      "cannot_close_final_account_from_status": "Cannot close final account from status {status}",
+      "the_amount_being_approved_differs_from": "The amount being approved differs from the pricing state that was submitted, so the approval needs a reason. Send agreed_variance_note saying what was negotiated.",
+      "contracts_module_unavailable": "Contract schedule-of-values lines cannot be read - the contracts module is not installed.",
+      "key_does_not_belong_to_this": "{field} does not belong to this project.",
+      "status_cannot_be_changed_by_editing": "Status cannot be changed by editing; use the start, complete or void action.",
+      "a_reason_is_required_to_void": "A reason is required to void a variation order.",
+      "failed_to_mirror_variation_order_into": "Failed to mirror variation order into change orders module; promotion rolled back.",
+      "this_variation_order_already_has_a": "This variation order already has a linked change order.",
+      "failed_to_create_linked_change_order": "Failed to create linked change order; operation rolled back.",
+      "a_final_account_is_closed_through": "A final account is closed through its close action, not by editing its status.",
+      "cannot_move_a_final_account_from": "Cannot move a final account from {status} to {target}. Allowed: {detail}.",
+      "the_variation_request_belongs_to_another": "The variation request belongs to another project.",
+      "a_new_variation_order_starts_as": "A new variation order starts as issued; use the start, complete or void action."
     }
   },
   "cases": {
@@ -3283,6 +3340,44 @@
     "no_reason": {
       "fail": "Position {ordinal}: quantity factor {factor} has no reason note",
       "suggestion": "Add a note saying why, for example waste, bulking, laps or overbreak"
+    }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Drawn {drawn} is more than the held amount {held}.",
+      "suggestion": "Raise the held amount if the scope really grew, or carry the excess in another allowance or a variation."
+    },
+    "release_exceeds_drawn": {
+      "fail": "More has been released than was drawn: the drawn total stands at {drawn}.",
+      "suggestion": "Remove the release, or record the drawdown it hands back first."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "The time-related line {label} is priced at zero: it needs both a rate per period and a number of periods.",
+      "suggestion": "Enter the rate and the number of periods, or delete the line if it is not needed."
+    },
+    "fixed_ignores_rate": {
+      "fail": "The line {label} is a fixed charge, so its rate and periods are not counted.",
+      "suggestion": "Make it a time-related line, or clear the rate and periods."
+    },
+    "time_ignores_fixed": {
+      "fail": "The line {label} is time-related, so its fixed amount {amount} is not counted.",
+      "suggestion": "Make it a fixed charge, or clear the fixed amount."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "The series already has a value for {period}.",
+      "suggestion": "Edit the existing value for that month instead of adding a second one."
+    },
+    "period_gap": {
+      "fail": "The series has no value for {periods}; escalation to or from these months cannot be calculated.",
+      "suggestion": "Add the published index value for each missing month."
+    },
+    "factor_jump": {
+      "fail": "The index moves from {previous} in {previous_period} to {factor} in {period}, a change of {change} %.",
+      "suggestion": "Check the figure against the published index; a slipped decimal point is the usual cause."
     }
   }
 }

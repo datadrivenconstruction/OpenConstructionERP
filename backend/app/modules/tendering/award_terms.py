@@ -42,6 +42,7 @@ from app.modules.tendering.award_math import (
     AwardInputs,
     OfferLine,
     compute_award,
+    currency_quantum,
     money,
     to_decimal,
 )
@@ -132,6 +133,7 @@ def award_inputs(bid: Any, terms: Any | None, rnd: Any | None) -> AwardInputs:
         terms_lump_sum=terms_lump,
         discount_percent=discount,
         retention_cap_percent=cap,
+        currency=(getattr(bid, "currency", None) or "").strip().upper(),
     )
 
 
@@ -392,7 +394,7 @@ class AwardTermsService:
             bid_id=bid.id,
             round_no=max((r.round_no for r in existing), default=0) + 1,
             pricing_mode=data.pricing_mode,
-            lines_total=money(offer_lines_total(bid)),
+            lines_total=money(offer_lines_total(bid), currency_quantum(bid.currency)),
             lump_sum=data.lump_sum if data.pricing_mode == LUMP_SUM else None,
             discount_percent=data.discount_percent,
             note=data.note,
@@ -533,10 +535,12 @@ class AwardTermsService:
         payload = self._payload(preview)
         payload["contract"] = {
             "id": str(contract.id),
-            "total_value": str(money(to_decimal(contract.total_value))),
+            "total_value": str(money(to_decimal(contract.total_value), currency_quantum(preview.currency))),
             "contract_type": contract.contract_type,
             "line_count": len(lines),
-            "lines_total": str(money(sum((to_decimal(line.total_value) for line in lines), ZERO))),
+            "lines_total": str(
+                money(sum((to_decimal(line.total_value) for line in lines), ZERO), currency_quantum(preview.currency))
+            ),
         }
         await self._apply_rules(preview, payload, project_id=str(contract.project_id), only=CONTRACT_RULES)
 
@@ -592,7 +596,10 @@ class AwardTermsService:
                     unit=str(line.get("unit") or ""),
                     quantity=to_decimal(line.get("quantity")),
                     offer_rate=to_decimal(line.get("unit_rate")),
-                    offer_total=money(to_decimal(line.get("quantity")) * to_decimal(line.get("unit_rate"))),
+                    offer_total=money(
+                        to_decimal(line.get("quantity")) * to_decimal(line.get("unit_rate")),
+                        currency_quantum(bid.currency),
+                    ),
                     contract_rate=figures.line_rates[i],
                     contract_total=figures.line_totals[i],
                 )
@@ -616,7 +623,10 @@ class AwardTermsService:
         """The ``award`` rule payload (see ``validators.AWARD_RULE_SET``)."""
         rounds = rounds or []
         final = next((r for r in rounds if r.is_final), None)
-        expected = money(preview.offer_total * (Decimal("100") - preview.discount_percent) / Decimal("100"))
+        expected = money(
+            preview.offer_total * (Decimal("100") - preview.discount_percent) / Decimal("100"),
+            currency_quantum(preview.currency),
+        )
         return {
             "bid_id": str(preview.bid_id),
             "rounds_count": len(rounds) if rounds else preview.rounds_count,

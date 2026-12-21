@@ -22,6 +22,7 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response, StreamingResponse
@@ -1915,8 +1916,10 @@ async def list_meeting_series(
 # ── PDF Export ───────────────────────────────────────────────────────────────
 
 
-def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str, country: str | None = None) -> bytes:
-    """Lay out the raw meeting record as PDF bytes.
+def _render_meeting_pdf(
+    meeting: SimpleNamespace, project_name: str, country: str | None = None, lang: str = "en"
+) -> bytes:
+    """Lay out the raw meeting record as PDF bytes, its fixed labels in ``lang``.
 
     Pure: ``meeting`` is a plain snapshot of the row taken on the event loop,
     so this runs in a worker thread without touching the session.
@@ -1949,9 +1952,21 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str, country: st
         pdf_table_paragraph_rows,
         register_pdf_fonts,
     )
-    from app.modules.meetings.pdf import build_counted, draw_minutes_footer, minutes_paragraph
+    from app.modules.meetings.logic import normalize_action_status
+    from app.modules.meetings.pdf import build_counted, draw_minutes_footer, minutes_label, minutes_paragraph
 
     register_pdf_fonts()
+
+    def L(key: str, **params: Any) -> str:  # noqa: N802 - short label lookup, as in the minutes PDF
+        return minutes_label(lang, key, **params)
+
+    def code_label(prefix: str, raw: str | None) -> str:
+        """A stored code in ``lang``; a code the catalogue does not know prints as words."""
+        code = (raw or "").strip()
+        if not code:
+            return ""
+        label = L(f"{prefix}{code}")
+        return code.replace("_", " ").title() if label.startswith("meetings.") else label
 
     # ── Build PDF ────────────────────────────────────────────────────────
     PAGE_WIDTH, PAGE_HEIGHT = A4
@@ -2034,17 +2049,18 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str, country: st
         elements.append(letterhead)
 
     # Header
-    elements.append(Paragraph("Meeting Minutes", style_title))
+    elements.append(Paragraph(L("title"), style_title))
     elements.append(minutes_paragraph(style_subtitle, project_name))
     elements.append(minutes_paragraph(style_heading, meeting.title))
 
     # Meeting info table
+    na = L("not_available")
     info_data = [
-        ["Date:", format_date_text(meeting.meeting_date, country, empty="N/A")],
-        ["Location:", meeting.location or "N/A"],
-        ["Type:", (meeting.meeting_type or "").replace("_", " ").title()],
-        ["Meeting #:", meeting.meeting_number],
-        ["Status:", (meeting.status or "").replace("_", " ").title()],
+        [L("date"), format_date_text(meeting.meeting_date, country, empty=na)],
+        [L("location"), meeting.location or na],
+        [L("type"), code_label("type_", meeting.meeting_type)],
+        [L("number"), meeting.meeting_number],
+        [L("meeting_status"), code_label("meeting_status_", meeting.status)],
     ]
     # Paragraph cells rather than bare strings. A bare cell is drawn through
     # canvas.drawString, which neither wraps nor shapes: a site address longer
@@ -2070,15 +2086,15 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str, country: st
     # Attendees
     attendees = meeting.attendees or []
     if attendees:
-        elements.append(Paragraph("Attendees", style_heading))
-        att_data = [["Name", "Company", "Status"]]
+        elements.append(Paragraph(L("attendance"), style_heading))
+        att_data = [[L("col_name"), L("col_company"), L("col_status")]]
         for att in attendees:
             if isinstance(att, dict):
                 att_data.append(
                     [
                         att.get("name", ""),
                         att.get("company", att.get("role", "")),
-                        att.get("status", "").replace("_", " ").title(),
+                        code_label("attendee_", att.get("status")),
                     ]
                 )
         # Paragraph cells for the reason given at the info table above, on the
@@ -2105,7 +2121,7 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str, country: st
     # Agenda items
     agenda = meeting.agenda_items or []
     if agenda:
-        elements.append(Paragraph("Agenda", style_heading))
+        elements.append(Paragraph(L("agenda"), style_heading))
         for idx, item in enumerate(agenda, 1):
             if isinstance(item, dict):
                 topic = item.get("topic", item.get("title", ""))
@@ -2121,13 +2137,11 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str, country: st
     # Action items
     actions = meeting.action_items or []
     if actions:
-        elements.append(Paragraph("Action Items", style_heading))
-        act_data = [["#", "Description", "Owner", "Due Date", "Status"]]
+        elements.append(Paragraph(L("actions"), style_heading))
+        act_data = [[L("col_number"), L("col_action"), L("col_owner"), L("col_due"), L("col_status")]]
         for idx, ai in enumerate(actions, 1):
             if isinstance(ai, dict):
-                status_str = (
-                    "Completed" if ai.get("completed") else (ai.get("status", "Open").replace("_", " ").title())
-                )
+                status_str = L("status_" + normalize_action_status("done" if ai.get("completed") else ai.get("status")))
                 act_data.append(
                     [
                         str(idx),
@@ -2180,7 +2194,7 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str, country: st
     # Footer timestamp
     elements.append(Spacer(1, 10 * mm))
     generated_at = format_timestamp(datetime.now(UTC), country)
-    elements.append(Paragraph(f"Generated: {generated_at}", style_small))
+    elements.append(minutes_paragraph(style_small, L("generated", stamp=generated_at)))
 
     # Build document
     buf = io.BytesIO()
@@ -2196,7 +2210,7 @@ def _render_meeting_pdf(meeting: SimpleNamespace, project_name: str, country: st
         if not under_letterhead:
             running_head = f"{project_name} - {meeting.title}"
             draw_furniture_line(canvas_obj, running_head, x=MARGIN, y=PAGE_HEIGHT - 12 * mm, size=7, color="#999999")
-        draw_minutes_footer(canvas_obj, doc, look, margin=MARGIN, total=page_total[0])
+        draw_minutes_footer(canvas_obj, doc, look, margin=MARGIN, locale=lang, total=page_total[0])
         canvas_obj.restoreState()
         if not under_letterhead:
             branded_header_logo(canvas_obj, doc)
@@ -2226,11 +2240,13 @@ async def export_meeting_pdf(
     meeting_id: uuid.UUID,
     session: SessionDep = None,  # type: ignore[assignment]
     _user: CurrentUserId = None,  # type: ignore[assignment]
+    locale: Annotated[str | None, Query(max_length=10, description="Document language; default the meeting's")] = None,
 ) -> StreamingResponse:
-    """Export meeting minutes as a PDF document."""
+    """Export the meeting record as a PDF; the fixed labels print in ``locale``, else the meeting language."""
     from sqlalchemy import select
 
     from app.modules.meetings.models import Meeting
+    from app.modules.meetings.pdf import resolve_minutes_locale
     from app.modules.projects.models import Project
 
     result = await session.execute(select(Meeting).where(Meeting.id == meeting_id))
@@ -2258,7 +2274,10 @@ async def export_meeting_pdf(
         agenda_items=meeting.agenda_items,
         action_items=meeting.action_items,
     )
-    pdf_bytes = await asyncio.to_thread(_render_meeting_pdf, snapshot, project_name, country)
+    doc_locale = resolve_minutes_locale(
+        locale, {"language": (getattr(meeting, "metadata_", None) or {}).get("language")}
+    )
+    pdf_bytes = await asyncio.to_thread(_render_meeting_pdf, snapshot, project_name, country, doc_locale)
 
     safe_title = meeting.title.replace(" ", "_")[:50]
     filename = f"meeting_{meeting.meeting_number}_{safe_title}.pdf"
@@ -2268,13 +2287,8 @@ async def export_meeting_pdf(
         media_type="application/pdf",
         headers={
             "Content-Disposition": attachment_disposition(filename),
-            # The page furniture here is English literals and no locale reaches
-            # this builder, so the route declares English rather than leaving
-            # the Accept-Language middleware to answer a question about bytes it
-            # never saw. The minutes themselves are whatever the attendees
-            # typed, which is exactly why the labels around them should not
-            # claim to be in the reader's language.
-            "Content-Language": "en",
+            # The language the labels were printed in; the content is what the attendees typed.
+            "Content-Language": doc_locale,
         },
     )
 
@@ -2288,7 +2302,7 @@ async def export_minutes_pdf(
     session: SessionDep = None,  # type: ignore[assignment]
     _user: CurrentUserId = None,  # type: ignore[assignment]
     service: MeetingService = Depends(_get_service),
-    locale: str | None = Query(default=None, max_length=10, description="Document language; default the meeting's"),
+    locale: Annotated[str | None, Query(max_length=10, description="Document language; default the meeting's")] = None,
 ) -> StreamingResponse:
     """Export the confirmed meeting minutes as a structured PDF.
 
@@ -2325,7 +2339,7 @@ async def export_minutes_pdf(
         issued_at=minutes.issued_at,
     )
     # Minutes drafted before the meeting had a language still print in it.
-    meeting_language = content.get("language") or (meeting.metadata_ or {}).get("language")
+    meeting_language = content.get("language") or (getattr(meeting, "metadata_", None) or {}).get("language")
     doc_locale = resolve_minutes_locale(locale, {"language": meeting_language})
     pdf_bytes = await asyncio.to_thread(
         build_minutes_pdf, meeting_snapshot, minutes_snapshot, project_name, doc_locale, country

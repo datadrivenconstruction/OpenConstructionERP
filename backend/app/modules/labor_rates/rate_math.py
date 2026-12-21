@@ -6,7 +6,7 @@ This module is deliberately free of any framework, ORM or I/O dependency so
 the rate arithmetic can be unit-tested in isolation and reused identically by
 the service layer. Every monetary value is a :class:`decimal.Decimal`; there
 is no float anywhere in the pipeline and every rounding step uses
-``ROUND_HALF_UP`` at the minor-currency unit (2 decimal places).
+``ROUND_HALF_UP`` at the currency's minor unit (two places when no currency is given).
 
 All-in rate model (documented order)
 ------------------------------------
@@ -44,6 +44,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from app.core.currency_registry import money_quantum
+
 PERCENTAGE = "percentage"
 FIXED = "fixed"
 
@@ -78,9 +80,9 @@ def _to_decimal(value: Decimal | int | str | None) -> Decimal:
     return parsed if parsed.is_finite() else Decimal("0")
 
 
-def _q(value: Decimal) -> Decimal:
+def _q(value: Decimal, quantum: Decimal = _CENTS) -> Decimal:
     """Quantize a ``Decimal`` to the minor currency unit with ROUND_HALF_UP."""
-    return value.quantize(_CENTS, rounding=ROUND_HALF_UP)
+    return value.quantize(quantum, rounding=ROUND_HALF_UP)
 
 
 def _normalize_kind(kind: str) -> str:
@@ -198,7 +200,9 @@ class CrewBuildUp:
     blended_hourly_rate: Decimal = _ZERO
 
 
-def build_up(base_wage: Decimal | int | str, components: Sequence[OnCost]) -> RateBuildUp:
+def build_up(
+    base_wage: Decimal | int | str, components: Sequence[OnCost], *, currency: str | None = None
+) -> RateBuildUp:
     """Build the fully loaded hourly rate from a base wage and on-costs.
 
     Percentage components are applied first (each on the base wage), then fixed
@@ -209,11 +213,13 @@ def build_up(base_wage: Decimal | int | str, components: Sequence[OnCost]) -> Ra
     Args:
         base_wage: The productive base hourly wage.
         components: The on-cost components in the caller's order.
+        currency: ISO code whose minor unit every amount is rounded to (two places when blank).
 
     Returns:
         A :class:`RateBuildUp` with the ordered breakdown and the all-in rate.
     """
-    base = _q(_to_decimal(base_wage))
+    quantum = money_quantum(currency)
+    base = _q(_to_decimal(base_wage), quantum)
 
     percentage_lines: list[OnCostLine] = []
     fixed_lines: list[OnCostLine] = []
@@ -225,7 +231,7 @@ def build_up(base_wage: Decimal | int | str, components: Sequence[OnCost]) -> Ra
         if _normalize_kind(component.kind) != PERCENTAGE:
             continue
         value = _to_decimal(component.value)
-        amount = _q(base * value / _HUNDRED)
+        amount = _q(base * value / _HUNDRED, quantum)
         percentage_total += amount
         percentage_lines.append(
             OnCostLine(
@@ -233,7 +239,7 @@ def build_up(base_wage: Decimal | int | str, components: Sequence[OnCost]) -> Ra
                 kind=PERCENTAGE,
                 value=value,
                 amount=amount,
-                subtotal=_q(base + percentage_total),
+                subtotal=_q(base + percentage_total, quantum),
             )
         )
 
@@ -243,7 +249,7 @@ def build_up(base_wage: Decimal | int | str, components: Sequence[OnCost]) -> Ra
         if _normalize_kind(component.kind) != FIXED:
             continue
         value = _to_decimal(component.value)
-        amount = _q(value)
+        amount = _q(value, quantum)
         fixed_total += amount
         fixed_lines.append(
             OnCostLine(
@@ -251,21 +257,23 @@ def build_up(base_wage: Decimal | int | str, components: Sequence[OnCost]) -> Ra
                 kind=FIXED,
                 value=value,
                 amount=amount,
-                subtotal=_q(burdened + fixed_total),
+                subtotal=_q(burdened + fixed_total, quantum),
             )
         )
 
-    all_in = _q(base + percentage_total + fixed_total)
+    all_in = _q(base + percentage_total + fixed_total, quantum)
     return RateBuildUp(
         base_wage=base,
         lines=[*percentage_lines, *fixed_lines],
-        percentage_total=_q(percentage_total),
-        fixed_total=_q(fixed_total),
+        percentage_total=_q(percentage_total, quantum),
+        fixed_total=_q(fixed_total, quantum),
         all_in_rate=all_in,
     )
 
 
-def all_in_rate(base_wage: Decimal | int | str, components: Sequence[OnCost]) -> Decimal:
+def all_in_rate(
+    base_wage: Decimal | int | str, components: Sequence[OnCost], *, currency: str | None = None
+) -> Decimal:
     """Return only the fully loaded hourly rate for a base wage and on-costs.
 
     Thin wrapper over :func:`build_up` for callers that need the headline
@@ -274,14 +282,15 @@ def all_in_rate(base_wage: Decimal | int | str, components: Sequence[OnCost]) ->
     Args:
         base_wage: The productive base hourly wage.
         components: The on-cost components.
+        currency: ISO code whose minor unit the rate is rounded to.
 
     Returns:
-        The all-in hourly rate as a ``Decimal`` quantized to 2 places.
+        The all-in hourly rate as a ``Decimal`` quantized to the currency's minor unit.
     """
-    return build_up(base_wage, components).all_in_rate
+    return build_up(base_wage, components, currency=currency).all_in_rate
 
 
-def crew_rate(members: Sequence[CrewMemberInput]) -> CrewBuildUp:
+def crew_rate(members: Sequence[CrewMemberInput], *, currency: str | None = None) -> CrewBuildUp:
     """Blend several trades into one composite crew rate.
 
     Computes the total crew cost per hour (sum of ``count * all_in_rate``) and
@@ -292,18 +301,20 @@ def crew_rate(members: Sequence[CrewMemberInput]) -> CrewBuildUp:
 
     Args:
         members: The crew members, one per trade line.
+        currency: ISO code whose minor unit every amount is rounded to.
 
     Returns:
         A :class:`CrewBuildUp` with per-member costs and the blended rate.
     """
+    quantum = money_quantum(currency)
     lines: list[CrewMemberLine] = []
     headcount = 0
     total = Decimal("0")
 
     for member in members:
         count = max(0, int(member.count))
-        rate = _q(_to_decimal(member.all_in_rate))
-        line_cost = _q(rate * Decimal(count))
+        rate = _q(_to_decimal(member.all_in_rate), quantum)
+        line_cost = _q(rate * Decimal(count), quantum)
         total += line_cost
         headcount += count
         lines.append(
@@ -315,8 +326,8 @@ def crew_rate(members: Sequence[CrewMemberInput]) -> CrewBuildUp:
             )
         )
 
-    total = _q(total)
-    blended = _q(total / Decimal(headcount)) if headcount > 0 else _ZERO
+    total = _q(total, quantum)
+    blended = _q(total / Decimal(headcount), quantum) if headcount > 0 else _ZERO
     return CrewBuildUp(
         members=lines,
         headcount=headcount,

@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Ce type de fichier n'est pas autorisé.",
     "unknown_role": "Rôle inconnu {role}.",
     "menu_not_found": "L'entreprise n'a pas encore de menu.",
-    "menu_file_too_large": "Le fichier est trop volumineux pour un menu."
+    "menu_file_too_large": "Le fichier est trop volumineux pour un menu.",
+    "eot_decision_by_action": "Les jours accordés et la décision sur une demande de prolongation de délai sont enregistrés en l'accordant ou en la rejetant, pas en modifiant la demande."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -1193,6 +1194,62 @@
       "removed_needs_contract_line": "La ligne {line} est marquée comme prestation supprimée, mais n'est liée à aucune ligne de la décomposition des valeurs ; aucun poste contractuel ne peut donc être supprimé",
       "modified_needs_contract_line": "La ligne {line} est marquée comme prestation modifiée, mais n'est liée à aucune ligne de la décomposition des valeurs ; aucun poste contractuel ne peut donc être modifié",
       "suggestion": "Corrigez le type de modification ou la quantité dans la traçabilité de la ligne, ou indiquez la ligne contractuelle concernée"
+    },
+    "api_errors": {
+      "status_cannot_be_changed_from_current": "Le statut ne peut pas passer de {current} à {requested} par modification ; utilisez l'action de l'enregistrement.",
+      "variation_amount_exceeds_the_high_value": "Le montant de la variation dépasse le seuil d'approbation des montants élevés ; l'autorisation 'variations.approve_high_value' est requise.",
+      "daywork_sheet_is_status_and_is": "La feuille de régie est {status} et n'est plus modifiable",
+      "site_measurement_is_agreed_with_the": "Le métré de chantier est convenu avec le maître d'ouvrage et n'est plus modifiable",
+      "disruption_claim_is_agreed_and_is": "La demande pour perturbation est acceptée et n'est plus modifiable",
+      "extension_of_time_claim_is_granted": "La demande de prolongation de délai est accordée et n'est plus modifiable",
+      "source_id_is_required_for_this": "source_id est obligatoire pour ce type de source",
+      "field_event_not_found_in_this": "Événement de chantier introuvable dans ce projet",
+      "notice_not_found": "Notification introuvable",
+      "cannot_transition_notice_from_status_to": "La notification ne peut pas passer de {status} à {to_status}",
+      "variation_request_not_found": "Demande de variation introuvable",
+      "variation_request_is_status_and_can": "La demande de variation est {status} et ne peut plus être modifiée ; créez plutôt une nouvelle demande",
+      "cannot_transition_vr_from_status_to": "La DV ne peut pas passer de {status} à {to_status}",
+      "variation_request_is_status_and_is": "La demande de variation est {status} et conservée comme trace de cette décision",
+      "no_variation_boq": "Cette demande de variation n'a pas encore de BOQ.",
+      "source_position_not_in_project": "Ces positions ne figurent dans aucun bordereau d'estimation de ce projet ; une variation sur ce projet ne peut donc pas reprendre leur périmètre. Le BOQ propre à une autre variation n'est pas un périmètre d'estimation.",
+      "contract_line_not_in_project": "Ces lignes du bordereau des valeurs n'appartiennent à aucun contrat de ce projet ; une variation sur ce projet ne peut donc pas être établie à partir d'elles.",
+      "variation_boq_exists": "Cette demande de variation a déjà un BOQ. Révisez ce BOQ plutôt que d'en ouvrir un second.",
+      "line_not_in_variation_boq": "Cette ligne ne fait pas partie du BOQ de cette demande de variation ; son origine ne peut donc pas être enregistrée ici.",
+      "variation_request_decided": "Cette demande de variation a déjà fait l'objet d'une décision ; le montant sur lequel elle a été décidée ne peut pas être remplacé.",
+      "mixed_currency_boq": "Ce BOQ mélange plusieurs devises ; son total n'est donc pas un montant utilisable pour la demande. Ramenez d'abord les lignes à une seule devise.",
+      "variation_order_not_found": "Avenant introuvable",
+      "variation_order_is_status_and_is": "L'avenant est {status} et n'est plus modifiable",
+      "cannot_transition_vo_from_status_to": "L'avenant ne peut pas passer de {status} à {to_status}",
+      "variation_order_is_status_and_is_2": "L'avenant est {status} et conservé comme dossier clos",
+      "only_approved_vrs_can_be_converted": "Seules les DV approuvées peuvent être converties (actuel : {status})",
+      "variation_request_was_concurrently_converted_current": "La demande de variation a été convertie entre-temps (actuel : {current_status}). Un seul avenant peut être créé par DV approuvée.",
+      "cannot_create_a_change_order_for": "Impossible de créer un ordre de changement pour un avenant annulé.",
+      "cost_impact_line_not_found": "Ligne d'impact financier introuvable",
+      "bulk_payload_exceeds_bulk_lines_max": "Le lot dépasse {bulk_lines_max} lignes",
+      "schedule_impact_line_not_found": "Ligne d'impact sur le planning introuvable",
+      "daywork_sheet_not_found": "Feuille de régie introuvable",
+      "cannot_sign_daywork_in_status_status": "Impossible de signer une feuille de régie au statut {status}",
+      "cannot_transition_daywork_from_status_to": "La feuille de régie ne peut pas passer de {status} à {to_status}",
+      "daywork_line_not_found": "Ligne de régie introuvable",
+      "disruption_claim_not_found": "Demande pour perturbation introuvable",
+      "cannot_transition_disruption_claim_from_status": "La demande pour perturbation ne peut pas passer de {status} à {to_status}",
+      "eot_claim_not_found": "Demande de prolongation de délai introuvable",
+      "cannot_transition_eot_claim_from_status": "La demande de prolongation de délai ne peut pas passer de {status} à {to_status}",
+      "final_account_already_exists_for_this": "Un décompte final existe déjà pour ce projet",
+      "the_final_account_is_closed_and": "Le décompte final est clôturé et conservé au montant auquel il a été clôturé.",
+      "cannot_close_final_account_from_status": "Impossible de clôturer le décompte final depuis le statut {status}",
+      "the_amount_being_approved_differs_from": "Le montant à approuver diffère de l'état de prix soumis ; l'approbation exige donc un motif. Envoyez agreed_variance_note en précisant ce qui a été négocié.",
+      "contracts_module_unavailable": "Les lignes du bordereau des valeurs des contrats ne peuvent pas être lues : le module contrats n'est pas installé.",
+      "key_does_not_belong_to_this": "{field} n'appartient pas à ce projet.",
+      "status_cannot_be_changed_by_editing": "Le statut ne peut pas être modifié par édition ; utilisez l'action démarrer, terminer ou annuler.",
+      "a_reason_is_required_to_void": "Un motif est requis pour annuler un avenant.",
+      "failed_to_mirror_variation_order_into": "Échec de la copie de l'avenant dans le module ordres de changement ; la promotion a été annulée.",
+      "this_variation_order_already_has_a": "Cet avenant est déjà lié à un ordre de changement.",
+      "failed_to_create_linked_change_order": "Échec de la création de l'ordre de changement lié ; l'opération a été annulée.",
+      "a_final_account_is_closed_through": "Un décompte final se clôture par son action de clôture, non par la modification de son statut.",
+      "cannot_move_a_final_account_from": "Impossible de faire passer un décompte final de {status} à {target}. Autorisé : {detail}.",
+      "the_variation_request_belongs_to_another": "La demande de variation appartient à un autre projet.",
+      "a_new_variation_order_starts_as": "Un nouvel avenant commence à l'état émis ; utilisez l'action démarrer, terminer ou annuler."
     }
   },
   "cases": {
@@ -3283,6 +3340,44 @@
     "no_reason": {
       "fail": "Poste {ordinal} : le coefficient de quantité {factor} n'a pas de justification",
       "suggestion": "Ajoutez une note expliquant la raison : chutes, foisonnement, recouvrements ou hors-profil"
+    }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Le montant prélevé {drawn} dépasse le montant provisionné {held}.",
+      "suggestion": "Augmentez le montant provisionné si le périmètre a réellement grandi, ou reportez l'excédent sur une autre provision ou un avenant."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Le montant restitué dépasse le montant prélevé : le total prélevé s'élève à {drawn}.",
+      "suggestion": "Supprimez la restitution, ou saisissez d'abord le prélèvement qu'elle annule."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "La ligne en fonction du temps {label} est chiffrée à zéro : il faut à la fois un taux par période et un nombre de périodes.",
+      "suggestion": "Saisissez le taux et le nombre de périodes, ou supprimez la ligne si elle est inutile."
+    },
+    "fixed_ignores_rate": {
+      "fail": "La ligne {label} est un forfait : son taux et ses périodes ne sont pas comptés.",
+      "suggestion": "Passez-la en ligne en fonction du temps, ou videz le taux et les périodes."
+    },
+    "time_ignores_fixed": {
+      "fail": "La ligne {label} est en fonction du temps : son montant forfaitaire {amount} n'est pas compté.",
+      "suggestion": "Passez-la en forfait, ou videz le montant forfaitaire."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "La série comporte déjà une valeur pour {period}.",
+      "suggestion": "Modifiez la valeur existante de ce mois au lieu d'en ajouter une seconde."
+    },
+    "period_gap": {
+      "fail": "La série n'a pas de valeur pour {periods} ; la révision de prix vers ou depuis ces mois ne peut pas être calculée.",
+      "suggestion": "Ajoutez l'indice publié pour chaque mois manquant."
+    },
+    "factor_jump": {
+      "fail": "L'indice passe de {previous} en {previous_period} à {factor} en {period}, soit une variation de {change} %.",
+      "suggestion": "Vérifiez la valeur par rapport à l'indice publié ; une virgule décalée est la cause habituelle."
     }
   }
 }

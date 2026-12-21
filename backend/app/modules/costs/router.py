@@ -4759,6 +4759,7 @@ def _resolve_cost_column_map(
 
 
 _AMBIGUOUS_DOT_NUMBER = _re.compile(r"[+-]?\d{1,3}\.\d{3}")
+_AMBIGUOUS_COMMA_NUMBER = _re.compile(r"[+-]?\d{1,3},\d{3}")
 _COMMA_DECIMAL_EVIDENCE = _re.compile(r"\d\.\d{3},\d|\d,\d{1,2}$|\d,\d{4,}$")
 _POINT_DECIMAL_EVIDENCE = _re.compile(r"\d,\d{3}\.\d|\d\.\d{1,2}$|\d\.\d{4,}$")
 
@@ -4809,6 +4810,9 @@ def _safe_float(value: Any, default: float = 0.0, *, dot_thousands: bool | None 
         inner = _safe_float(text[1:-1], default=_math.nan, dot_thousands=dot_thousands)
         return default if _math.isnan(inner) else -abs(inner)
     if dot_thousands and _is_ambiguous_dot_number(text):
+        return float(_re.sub(r"[^0-9+-]", "", text))
+    # The mirror case: a column that writes "1,234.50" reads a lone "1,250" as 1250, not 1.25.
+    if dot_thousands is False and _AMBIGUOUS_COMMA_NUMBER.fullmatch(_re.sub(r"[^0-9.,+-]", "", text)):
         return float(_re.sub(r"[^0-9+-]", "", text))
     # Scientific notation ("1E+05") parses directly but would be mangled by
     # the separator stripping below ("1E+05" -> "+05" -> 5), so try the raw

@@ -551,13 +551,18 @@ async def update_result(
             "author_id": str(user_id),
             "reply_to": data.add_comment.reply_to or None,
         }
+    # An explicit null clears the field (the detail drawer sends it); only an
+    # omitted field means "leave unchanged". The service reads "" as clear.
+    sent = data.model_fields_set
+    assigned_to = "" if "assigned_to" in sent and data.assigned_to is None else data.assigned_to
+    due_date = "" if "due_date" in sent and data.due_date is None else data.due_date
     result = await service.update_result(
         project_id,
         run_id,
         result_id,
         new_status=data.status,
-        assigned_to=data.assigned_to,
-        due_date=data.due_date,
+        assigned_to=assigned_to,
+        due_date=due_date,
         severity=data.severity,
         add_comment=add_comment,
         actor=str(user_id),
@@ -585,12 +590,14 @@ async def bulk_update_results(
     summary is recomputed once for the whole batch.
     """
     await _require_project_access(session, project_id, user_id)
+    # An explicit null unassigns the selection; the service reads "" as clear.
+    assigned_to = "" if "assigned_to" in data.model_fields_set and data.assigned_to is None else data.assigned_to
     updated = await service.bulk_update_results(
         project_id,
         run_id,
         data.result_ids,
         new_status=data.status,
-        assigned_to=data.assigned_to,
+        assigned_to=assigned_to,
         severity=data.severity,
         actor=str(user_id),
     )

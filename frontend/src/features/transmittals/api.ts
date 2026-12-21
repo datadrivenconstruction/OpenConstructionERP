@@ -6,6 +6,7 @@
  * All endpoints are prefixed with /v1/transmittals/.
  */
 
+import i18next from 'i18next';
 import { apiDelete, apiGet, apiPatch, apiPost, type Page } from '@/shared/lib/api';
 import { downloadRecordPdf, downloadRegister, type DocumentFormat } from '@/shared/lib/documentExport';
 
@@ -184,7 +185,7 @@ function recipientFallbackLabel(r: RecipientWire): string {
   if (named) return named;
   const id = r.recipient_user_id ?? r.recipient_org_id;
   if (id) return `#${id.slice(0, 8)}`;
-  return r.action_required ?? 'Recipient';
+  return r.action_required ?? i18next.t('transmittals.recipient_fallback', { defaultValue: 'Recipient' });
 }
 
 function normaliseRecipient(r: RecipientWire): TransmittalRecipient {

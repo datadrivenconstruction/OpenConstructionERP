@@ -1076,7 +1076,7 @@ class TenderingService:
             company_name=data.company_name,
             contact_email=data.contact_email,
             total_amount=data.total_amount,
-            currency=data.currency,
+            currency=(data.currency or "").strip().upper() or await self._project_currency(package.project_id),
             # A bid that arrives submitted carries the moment it arrived.
             submitted_at=data.submitted_at
             or (datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ") if data.status == "submitted" else None),
@@ -1107,6 +1107,13 @@ class TenderingService:
         logger.info("Bid created: %s for package %s", bid.company_name, package_id)
         await self.advance_status(package_id, "collecting")
         return bid
+
+    async def _project_currency(self, project_id: uuid.UUID) -> str:
+        """The project's currency, the one a bid is priced in unless it says otherwise."""
+        from app.modules.projects.repository import ProjectRepository  # noqa: PLC0415
+
+        project = await ProjectRepository(self.session).get_by_id(project_id)
+        return (getattr(project, "currency", "") or "").strip().upper()
 
     async def advance_status(self, package_id: uuid.UUID, target: str) -> TenderPackage:
         """Move an open package forward to ``target`` when it is behind it.

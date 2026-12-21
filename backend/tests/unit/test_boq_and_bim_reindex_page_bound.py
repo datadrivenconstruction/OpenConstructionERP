@@ -142,7 +142,7 @@ async def _call_boq(session: Any, purge_first: bool) -> dict[str, Any]:
 
 
 async def _call_bim(session: Any, purge_first: bool) -> dict[str, Any]:
-    """Tenant-wide BIM reindex: no filter, so no per-object access check."""
+    """Tenant-wide BIM reindex: no filter, so the admin branch of the gate."""
     return await bim_router.bim_vector_reindex(session, None, None, None, purge_first)
 
 
@@ -167,7 +167,12 @@ def _bound(monkeypatch: pytest.MonkeyPatch, *, page: int = PAGE, cap: int | None
     indexer = _Indexer()
     monkeypatch.setattr(vector_routes, "reindex_collection", indexer, raising=False)
     monkeypatch.setattr(vector_index, "reindex_collection", indexer, raising=False)
+    monkeypatch.setattr(bim_router, "accessible_project_ids", _as_admin)
     return indexer
+
+
+async def _as_admin(*_args: Any) -> None:
+    """The unscoped BIM reindex is admin-only; ``None`` is the admin scope."""
 
 
 @pytest.mark.parametrize("call", ENDPOINTS)
@@ -334,4 +339,20 @@ async def test_the_bim_gate_still_runs_before_any_read(monkeypatch: pytest.Monke
         await bim_router.bim_vector_reindex(session, None, project_id, None, False)
 
     assert seen == [project_id]
+    assert session.statements == [], "the endpoint read rows before deciding the caller was allowed to"
+
+
+async def test_the_bim_gate_refuses_a_tenant_wide_reindex_to_a_non_admin(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi import HTTPException
+
+    async def _member_of_one(*_args: Any) -> set[uuid.UUID]:
+        return {uuid.uuid4()}
+
+    _bound(monkeypatch)
+    monkeypatch.setattr(bim_router, "accessible_project_ids", _member_of_one)
+    session = _RecordingSession()
+    with pytest.raises(HTTPException) as raised:
+        await bim_router.bim_vector_reindex(session, "editor", None, None, True)
+
+    assert raised.value.status_code == 403
     assert session.statements == [], "the endpoint read rows before deciding the caller was allowed to"

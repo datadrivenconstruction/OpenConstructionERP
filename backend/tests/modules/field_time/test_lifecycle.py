@@ -305,3 +305,72 @@ async def test_a_reversal_carries_the_position_it_is_cancelling(session: AsyncSe
 
     (mirrored,) = reversal.lines
     assert mirrored.boq_position_id == position_id
+
+
+async def _set_status_behind_the_session(session: AsyncSession, timesheet_id: uuid.UUID, new_status: str) -> None:
+    """What a concurrent request does: change the row without touching this session's copy."""
+    from sqlalchemy import update
+
+    from app.modules.field_time.models import FieldTimesheet
+
+    await session.execute(
+        update(FieldTimesheet)
+        .where(FieldTimesheet.id == timesheet_id)
+        .values(status=new_status)
+        .execution_options(synchronize_session=False),
+    )
+
+
+async def test_an_approval_that_lost_the_race_is_refused_and_posts_nothing(session: AsyncSession) -> None:
+    from unittest.mock import patch
+
+    project_id = await _seed_project(session)
+    resource_id = await _seed_resource(session)
+    service = FieldTimeService(session)
+    timesheet = await service.create_timesheet(_create_payload(project_id, resource_id), None)
+    await service.submit_timesheet(timesheet.id, None)
+    # This session still holds the sheet as submitted; another approver got there first.
+    await _set_status_behind_the_session(session, timesheet.id, "approved")
+
+    with (
+        patch.object(FieldTimeService, "_write_through_daywork") as daywork,
+        patch.object(FieldTimeService, "_publish_labour_actuals") as actuals,
+        pytest.raises(HTTPException) as exc,
+    ):
+        await service.approve_timesheet(timesheet.id, None)
+    assert exc.value.status_code == 409
+    daywork.assert_not_called()
+    actuals.assert_not_called()
+
+
+async def test_a_reversal_that_lost_the_race_writes_no_second_netting_sheet(session: AsyncSession) -> None:
+    project_id = await _seed_project(session)
+    resource_id = await _seed_resource(session)
+    service = FieldTimeService(session)
+    timesheet = await service.create_timesheet(_create_payload(project_id, resource_id), None)
+    await service.submit_timesheet(timesheet.id, None)
+    await service.approve_timesheet(timesheet.id, None)
+    await _set_status_behind_the_session(session, timesheet.id, "reversed")
+
+    with pytest.raises(HTTPException) as exc:
+        await service.reverse_timesheet(timesheet.id, ReverseTimesheetRequest(note="twice"), None)
+    assert exc.value.status_code == 409
+    sheets, _ = await service.repo.list_for_project(project_id)
+    assert [s.id for s in sheets] == [timesheet.id]
+
+
+async def test_overtime_counts_a_worker_day_split_across_two_sheets(session: AsyncSession) -> None:
+    project_id = await _seed_project(session)
+    resource_id = await _seed_resource(session)
+    service = FieldTimeService(session)
+    # Six hours with one crew, five with another, on the same day: 11 h against an 8 h day.
+    for hours in ("6", "5"):
+        payload = _create_payload(project_id, resource_id, hours=hours)
+        payload.metadata = {"overtime_daily_threshold": "8"}
+        sheet = await service.create_timesheet(payload, None)
+        await service.submit_timesheet(sheet.id, None)
+        await service.approve_timesheet(sheet.id, None)
+
+    summary = await service.get_summary(project_id)
+    assert summary["labour_hours"] == Decimal("11.00")
+    assert summary["overtime_hours"] == Decimal("3.00")

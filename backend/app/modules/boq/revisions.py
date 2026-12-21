@@ -111,8 +111,9 @@ async def display_names(session: AsyncSession, user_ids: Iterable[Any]) -> dict[
     return {r.id: (r.full_name or r.email or "") for r in rows if (r.full_name or r.email)}
 
 
-def _money(value: float | None) -> Decimal:
-    return Decimal(str(value if value is not None else 0)).quantize(Decimal("0.01"))
+def _money(value: Decimal | float | None) -> Decimal:
+    # Already rounded to the project currency by ``totals_for_boqs``.
+    return Decimal(str(value if value is not None else 0))
 
 
 class RevisionService:

@@ -94,6 +94,9 @@ async def _approve(session: SessionDep, schedule_id: uuid.UUID, baseline: Any, u
     baseline.metadata_ = meta
     baseline.is_active = True
     await session.flush()
+    from app.modules.schedule.validators import enforce_single_approved_baseline  # noqa: PLC0415
+
+    await enforce_single_approved_baseline(await _schedule_baselines(session, schedule_id))
 
 
 @baseline_router.post(

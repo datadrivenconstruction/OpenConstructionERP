@@ -322,6 +322,14 @@ class UserAdminUpdate(BaseModel):
     is_active: bool | None = None
     locale: str | None = Field(default=None, max_length=10)
 
+    @field_validator("full_name", "role", "is_active", "locale", mode="before")
+    @classmethod
+    def _refuse_null(cls, v: object) -> object:
+        # Omit a field to leave it unchanged; an explicit null hit NOT NULL columns as a 500.
+        if v is None:
+            raise ValueError("must not be null; omit the field to leave it unchanged")
+        return v
+
     @field_validator("full_name")
     @classmethod
     def _sanitize_full_name(cls, v: str | None) -> str | None:

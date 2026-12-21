@@ -16,7 +16,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Send, CheckCircle2, RotateCcw, Trash2, HardHat, Wrench, ListChecks } from 'lucide-react';
 import { Button, Badge, WideModal, ErrorState, DateDisplay } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
-import { getErrorMessage } from '@/shared/lib/api';
+import { ApiError, getErrorMessage } from '@/shared/lib/api';
 import { listResources } from '@/features/resources/api';
 import { listEquipment } from '@/features/equipment/api';
 import { listVariationRequests } from '@/features/variations/api';
@@ -168,6 +168,12 @@ export function TimesheetEditor({
 
   const onMutationError = (e: unknown) => {
     addToast({ type: 'error', title: t('common.error', { defaultValue: 'Error' }), message: getErrorMessage(e) });
+    // 409: another approver or editor moved this sheet on; show its current state instead of stale buttons.
+    if (e instanceof ApiError && e.status === 409) {
+      queryClient.invalidateQueries({ queryKey: detailKey });
+      queryClient.invalidateQueries({ queryKey: ['field-time', 'list'] });
+      queryClient.invalidateQueries({ queryKey: ['field-time', 'summary'] });
+    }
   };
 
   const headerMut = useMutation({

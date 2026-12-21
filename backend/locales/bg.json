@@ -534,7 +534,18 @@
       "type_subcontractor": "Подизпълнител",
       "type_kickoff": "Начално",
       "type_closeout": "Приключване",
-      "type_commercial": "Търговско"
+      "type_commercial": "Търговско",
+      "meeting_status": "Статус:",
+      "col_name": "Име",
+      "col_company": "Фирма",
+      "attendee_present": "Присъства",
+      "attendee_absent": "Отсъства",
+      "attendee_excused": "Извинен",
+      "meeting_status_draft": "Чернова",
+      "meeting_status_scheduled": "Насрочено",
+      "meeting_status_in_progress": "В процес",
+      "meeting_status_completed": "Завършено",
+      "meeting_status_cancelled": "Отменено"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Бележки",
         "sig_issued": "Издадено от",
         "sig_received": "Получено от",
-        "register_filename": "registar-na-predavaniyata-na-dokumenti"
+        "register_filename": "registar-na-predavaniyata-na-dokumenti",
+        "item_document": "Документ",
+        "item_revision": "Рев."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "Този PDF съдържа вграден електронна фактура по EN 16931 (Factur-X / ZUGFeRD). Вграденият XML е официалният документ.",
         "date_format": "%d.%m.%Y",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "КРЕДИТНО ИЗВЕСТИЕ",
+        "vat_group": "ДДС {category} {rate}% върху {basis}",
+        "vat_exemption": "Основание за освобождаване от ДДС: {value}"
       }
     },
     "report": {
@@ -3192,8 +3208,19 @@
     "urgent_no_due": "Спешният проблем '{title}' няма срок"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Този потенциален клиент вече е преобразуван.",
+    "portal_document_no_access": "Нямате достъп до този документ.",
+    "portal_document_file_missing": "Този файл вече не съществува.",
+    "portal_document_file_gone": "Този файл вече не се съхранява на сървъра.",
+    "crm_stage_not_found": "Етапът от фунията не е намерен",
+    "crm_deal_created_closed": "Сделката се създава като отворена. Затворете я с Спечелена или Загубена.",
+    "crm_closing_stage": "Отворена сделка не може да е в етап спечелена или загубена. Използвайте Спечелена или Загубена.",
+    "portal_user_suspended": "Този потребител на портала е спрян. Първо го активирайте отново.",
+    "portal_document_not_found": "Документът не е намерен",
+    "portal_handover_item_not_found": "Елементът за предаване не е намерен",
     "po_number_locked": "Поръчка {number} е в статус {status}; номерът ѝ може да се променя само докато е чернова.",
     "po_number_taken": "Номер на поръчка „{number}“ вече съществува в този проект.",
+    "po_invoice_already_created": "Фактура {number} вече е създадена от поръчка за покупка {po_number}. Отворете я във Финанси, вместо да я създавате отново.",
     "position_not_found": "Позицията не е намерена",
     "trade_template_unknown": "Неизвестен шаблон за вид работа",
     "layout_not_found": "Схемата не е намерена",
@@ -3212,7 +3239,25 @@
     "diary_already_exists": "Дневникът на проект {project_id} за {diary_date} вече съществува.",
     "punch_reopen_reason_required": "Посочете защо този елемент се отваря отново.",
     "bid_status_fixed_after_award": "Този пакет за търг е със статус {status}, затова статусът на спечелилата оферта вече не може да се променя.",
-    "bid_has_no_price": "Тази оферта не съдържа цена и не може да бъде възложена."
+    "bid_has_no_price": "Тази оферта не съдържа цена и не може да бъде възложена.",
+    "change_order_link_other_project": "Свързана поръчка за покупка или RFI принадлежи към друг проект.",
+    "locale_unsupported": "Езикът '{locale_code}' не е наличен. Изберете един от езиците в Настройки.",
+    "timezone_unknown": "Часовата зона '{zone}' е непозната. Използвайте име по IANA, например Europe/Berlin.",
+    "duplicate_record": "Този запис вече съществува. Променете стойността, която трябва да е уникална, или редактирайте съществуващия запис.",
+    "validation_rules_not_loaded": "Правилата за валидиране '{rule_set}' не са заредени в тази инсталация.",
+    "propdev_payment_on_cancelled_schedule": "Графикът за плащания е анулиран, затова не може да се регистрира плащане по неговите вноски.",
+    "timesheet_changed_concurrently": "Този табел току-що беше променен от друг потребител. Заредете го отново, за да видите текущия му статус.",
+    "document_revision_archived": "Този документ е архивиран. Към архивирани документи не може да се добавя нова ревизия.",
+    "attachment_too_large": "Прикаченият файл е твърде голям (максимум {max_mb} MB).",
+    "transmittal_item_outside_project": "Позиция от трансмитала сочи документ или ревизия, които не са в този проект.",
+    "permit_window_ended": "Срокът за работа по това разрешение е изтекъл. Издайте ново разрешение за работата.",
+    "permit_self_approval": "Разрешението не може да бъде одобрено от лицето, което го е поискало.",
+    "permit_jsa_other_project": "Свързаният анализ на безопасността на работата принадлежи към друг проект.",
+    "gaeb_file_type_unsupported": "Неподдържан тип файл. Качете GAEB XML файл (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Каченият файл е празен.",
+    "ai_agents_project_halted": "Всички агенти са спрени в този проект. Не може да започне изпълнение.",
+    "ai_agents_run_already_applied": "Тези предложения вече са приложени към тази КСС. Повторното им прилагане би дублирало всеки ред.",
+    "photo_too_large": "Снимката е твърде голяма (макс. {max_mb} MB). Намалете изображението или го качете с по-ниска резолюция."
   },
   "product_specs": {
     "errors": {

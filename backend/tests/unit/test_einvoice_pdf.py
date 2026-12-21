@@ -130,3 +130,67 @@ def test_hybrid_pdf_rejects_ubl_profiles():
     ei = build_einvoice(invoice=_invoice(), line_items=_lines(), profile="peppol")
     with pytest.raises(EInvoiceError):
         build_facturx_pdf(ei)
+
+
+def test_a_long_invoice_prints_every_line_and_the_totals_on_later_pages():
+    """The page used to stop at the first page's bottom and drop the rest."""
+    lines = [
+        {
+            "description": f"Position {n:02d}",
+            "unit": "m2",
+            "quantity": Decimal("1"),
+            "unit_rate": Decimal("10"),
+            "amount": Decimal("10.00"),
+        }
+        for n in range(1, 81)
+    ]
+    inv = _invoice()
+    inv["amount_subtotal"] = Decimal("800.00")
+    inv["tax_amount"] = Decimal("152.00")
+    ei = build_einvoice(invoice=inv, line_items=lines, profile="zugferd")
+    reader = PdfReader(io.BytesIO(build_facturx_pdf(ei)))
+    assert len(reader.pages) >= 2
+    text = "\n".join(page.extract_text() for page in reader.pages)
+    assert all(f"Position {n:02d}" in text for n in range(1, 81))
+    last = reader.pages[-1].extract_text()
+    assert "Amount due" in last
+    assert "952.00 EUR" in last
+
+
+def test_a_credit_note_page_is_titled_as_one():
+    inv = _invoice()
+    inv["metadata"]["einvoice"]["credit_note"] = True
+    ei = build_einvoice(invoice=inv, line_items=_lines(), profile="zugferd")
+    assert ei.type_code == "381"
+    page = PdfReader(io.BytesIO(build_facturx_pdf(ei))).pages[0].extract_text()
+    assert "CREDIT NOTE" in page
+    assert "INVOICE" not in page.replace("e-invoice", "")
+
+
+def test_the_page_states_each_vat_group_and_the_exemption_reason():
+    """Reverse charge beside standard-rated works: the XML's BG-23 and BT-120 reach the reader."""
+    lines = _lines()
+    lines[0]["vat_rate"] = Decimal("19")
+    lines[0]["vat_category"] = "S"
+    lines[1]["vat_rate"] = Decimal("0")
+    lines[1]["vat_category"] = "AE"
+    inv = _invoice()
+    inv["tax_amount"] = Decimal("152.00")
+    inv["metadata"]["einvoice"]["vat_exemption_reason"] = "Reverse charge"
+    ei = build_einvoice(invoice=inv, line_items=lines, profile="zugferd")
+    page = PdfReader(io.BytesIO(build_facturx_pdf(ei))).pages[0].extract_text()
+    assert "VAT S 19% on 800.00 EUR" in page
+    assert "VAT AE 0% on 200.00 EUR" in page
+    assert "152.00 EUR" in page
+    assert "VAT exemption reason: Reverse charge" in page
+
+
+def test_the_page_prints_the_unit_price_the_xml_carries():
+    lines = _lines()
+    lines[0]["unit_rate"] = Decimal("12.3456")
+    ei = build_einvoice(invoice=_invoice(), line_items=lines, profile="zugferd")
+    assert b"<ram:ChargeAmount>12.3456</ram:ChargeAmount>" in build_cii_xml(ei)
+    page = PdfReader(io.BytesIO(build_facturx_pdf(ei))).pages[0].extract_text()
+    assert "12.3456" in page
+    # A price at the currency's own precision still prints as money.
+    assert "2.00" in page

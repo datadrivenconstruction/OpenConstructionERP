@@ -17,6 +17,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete, type Page } from '@/shared/lib/api';
+import { fetchAllPages } from '@/shared/lib/apiHelpers';
 
 /* -- Shared types --------------------------------------------------------- */
 
@@ -341,10 +342,16 @@ export interface HSEKpi {
 
 const BASE = '/v1/hse-advanced';
 
-export const fetchInvestigations = (projectId: string) =>
-  apiGet<IncidentInvestigation[] | { items: IncidentInvestigation[] }>(
-    `${BASE}/investigations/?project_id=${projectId}`,
-  );
+// The list routes return one page (50 by default, at most 100) with no total,
+// so each register reads every page rather than stopping at the first.
+export const fetchInvestigations = async (projectId: string): Promise<IncidentInvestigation[]> =>
+  (
+    await fetchAllPages<IncidentInvestigation>((offset, limit) =>
+      apiGet<IncidentInvestigation[] | { items: IncidentInvestigation[] }>(
+        `/v1/hse-advanced/investigations/?project_id=${projectId}&limit=${limit}&offset=${offset}`,
+      ),
+    )
+  ).items;
 
 export const fetchInvestigation = (id: string) =>
   apiGet<IncidentInvestigation>(`${BASE}/investigations/${id}`);
@@ -357,10 +364,14 @@ export const updateInvestigation = (
   payload: Partial<CreateInvestigationPayload>,
 ) => apiPatch<IncidentInvestigation>(`${BASE}/investigations/${id}`, payload);
 
-export const fetchJSAs = (projectId: string) =>
-  apiGet<JobSafetyAnalysis[] | { items: JobSafetyAnalysis[] }>(
-    `${BASE}/jsa/?project_id=${projectId}`,
-  );
+export const fetchJSAs = async (projectId: string): Promise<JobSafetyAnalysis[]> =>
+  (
+    await fetchAllPages<JobSafetyAnalysis>((offset, limit) =>
+      apiGet<JobSafetyAnalysis[] | { items: JobSafetyAnalysis[] }>(
+        `/v1/hse-advanced/jsa/?project_id=${projectId}&limit=${limit}&offset=${offset}`,
+      ),
+    )
+  ).items;
 
 export const createJSA = (payload: CreateJSAPayload) =>
   apiPost<JobSafetyAnalysis>(`${BASE}/jsa/`, payload);
@@ -376,8 +387,14 @@ export const activateJSA = (id: string) =>
 export const archiveJSA = (id: string) =>
   apiPost<JobSafetyAnalysis>(`${BASE}/jsa/${id}/archive`, {});
 
-export const fetchPermits = (projectId: string) =>
-  apiGet<PermitToWork[] | { items: PermitToWork[] }>(`${BASE}/permits/?project_id=${projectId}`);
+export const fetchPermits = async (projectId: string): Promise<PermitToWork[]> =>
+  (
+    await fetchAllPages<PermitToWork>((offset, limit) =>
+      apiGet<PermitToWork[] | { items: PermitToWork[] }>(
+        `/v1/hse-advanced/permits/?project_id=${projectId}&limit=${limit}&offset=${offset}`,
+      ),
+    )
+  ).items;
 
 export const createPermit = (payload: CreatePermitPayload) =>
   apiPost<PermitToWork>(`${BASE}/permits/`, payload);
@@ -407,10 +424,14 @@ export const cancelPermit = (id: string) =>
 export const updatePermitPrerequisites = (id: string, body: PermitPrerequisites) =>
   apiPatch<PermitToWork>(`${BASE}/permits/${id}/prerequisites`, body);
 
-export const fetchToolboxTalks = (projectId: string) =>
-  apiGet<ToolboxTalk[] | { items: ToolboxTalk[] }>(
-    `${BASE}/toolbox-talks/?project_id=${projectId}`,
-  );
+export const fetchToolboxTalks = async (projectId: string): Promise<ToolboxTalk[]> =>
+  (
+    await fetchAllPages<ToolboxTalk>((offset, limit) =>
+      apiGet<ToolboxTalk[] | { items: ToolboxTalk[] }>(
+        `/v1/hse-advanced/toolbox-talks/?project_id=${projectId}&limit=${limit}&offset=${offset}`,
+      ),
+    )
+  ).items;
 
 export const createToolboxTalk = (payload: CreateToolboxTalkPayload) =>
   apiPost<ToolboxTalk>(`${BASE}/toolbox-talks/`, payload);
@@ -426,8 +447,14 @@ export const fetchPPEIssues = () =>
 export const createPPEIssue = (payload: CreatePPEIssuePayload) =>
   apiPost<PPEIssue>(`${BASE}/ppe-issues/`, payload);
 
-export const fetchAudits = (projectId: string) =>
-  apiGet<SafetyAudit[] | { items: SafetyAudit[] }>(`${BASE}/audits/?project_id=${projectId}`);
+export const fetchAudits = async (projectId: string): Promise<SafetyAudit[]> =>
+  (
+    await fetchAllPages<SafetyAudit>((offset, limit) =>
+      apiGet<SafetyAudit[] | { items: SafetyAudit[] }>(
+        `/v1/hse-advanced/audits/?project_id=${projectId}&limit=${limit}&offset=${offset}`,
+      ),
+    )
+  ).items;
 
 export const createAudit = (payload: CreateAuditPayload) =>
   apiPost<SafetyAudit>(`${BASE}/audits/`, payload);
@@ -480,10 +507,14 @@ export const deleteAuditFinding = (findingId: string) =>
 export const completeAudit = (auditId: string) =>
   apiPost<SafetyAudit>(`${BASE}/audits/${auditId}/complete`, {});
 
-export const fetchCAPAs = (projectId: string) =>
-  apiGet<CorrectiveAction[] | { items: CorrectiveAction[] }>(
-    `${BASE}/capas/?project_id=${projectId}`,
-  );
+export const fetchCAPAs = async (projectId: string): Promise<CorrectiveAction[]> =>
+  (
+    await fetchAllPages<CorrectiveAction>((offset, limit) =>
+      apiGet<CorrectiveAction[] | { items: CorrectiveAction[] }>(
+        `/v1/hse-advanced/capas/?project_id=${projectId}&limit=${limit}&offset=${offset}`,
+      ),
+    )
+  ).items;
 
 export const createCAPA = (payload: CreateCAPAPayload) =>
   apiPost<CorrectiveAction>(`${BASE}/capas/`, payload);

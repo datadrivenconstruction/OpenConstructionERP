@@ -35,6 +35,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import t
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -713,6 +714,16 @@ async def create_invoice_from_po(
 
     # Generate invoice number from PO number
     invoice_number = f"INV-{po.po_number}"
+
+    # The conversion bills the whole order, so a second one (double click,
+    # second tab, retry) would be a duplicate payable under the same number.
+    from app.modules.finance.repository import InvoiceRepository
+
+    if await InvoiceRepository(session).invoice_number_taken(po.project_id, "payable", invoice_number):
+        raise HTTPException(
+            status_code=409,
+            detail=t("api_errors.po_invoice_already_created", number=invoice_number, po_number=po.po_number),
+        )
 
     attach_ids = [str(d) for d in (body.document_ids if body else [])]
     if attach_ids:

@@ -801,7 +801,10 @@ def _parse_date(val: Any) -> Any:
 
 def deserialize_row(model_class: type, data: dict[str, Any]) -> Any:
     """Create a model instance from a dict, restoring UUID/datetime types."""
-    from sqlalchemy import DateTime
+    from datetime import date, time
+    from decimal import Decimal, InvalidOperation
+
+    from sqlalchemy import Date, DateTime, Numeric, Time
 
     from app.database import GUID
 
@@ -818,6 +821,22 @@ def deserialize_row(model_class: type, data: dict[str, Any]) -> Any:
                 pass
         elif isinstance(col_type, DateTime) and val is not None and isinstance(val, str):
             val = _parse_date(val)
+        elif isinstance(col_type, Date) and isinstance(val, str):
+            # The archive holds dates as ISO strings; drivers refuse a str for DATE.
+            try:
+                val = date.fromisoformat(val[:10])
+            except ValueError:
+                pass
+        elif isinstance(col_type, Time) and isinstance(val, str):
+            try:
+                val = time.fromisoformat(val)
+            except ValueError:
+                pass
+        elif isinstance(col_type, Numeric) and col_type.asdecimal and isinstance(val, str):
+            try:
+                val = Decimal(val)
+            except InvalidOperation:
+                pass
         kwargs[col.key] = val
     return model_class(**kwargs)
 

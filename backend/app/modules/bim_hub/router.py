@@ -4621,6 +4621,8 @@ async def bim_coverage_summary(
 
     from app.modules.bim_hub.models import BIMElement, BIMModel, BOQElementLink
 
+    await _verify_project_access(session, project_id, _user_id)
+
     # Total elements in the project - joined via BIMModel.
     total_stmt = (
         _select(func.count(BIMElement.id))
@@ -5757,6 +5759,10 @@ async def bim_vector_reindex(
         )
     elif project_id is not None:
         await _verify_project_access(session, project_id, _user_id)
+    elif await accessible_project_ids(session, _user_id) is not None:
+        # Unscoped means every tenant's elements, and purge_first wipes them all.
+        role_gate = RequireRole("admin")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=role_gate._detail())  # noqa: SLF001
 
     stmt = select(BIMElement).options(selectinload(BIMElement.model))
     if model_id is not None:

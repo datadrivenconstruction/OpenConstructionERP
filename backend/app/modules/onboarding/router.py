@@ -30,12 +30,12 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 
 from app.core.job_run import JobRun
 from app.core.job_runner import submit_job
-from app.dependencies import CurrentUserId, SessionDep
+from app.dependencies import CurrentUserId, RequireRole, SessionDep
 from app.modules.onboarding.handlers import KIND_INSTALL_DEMO, KIND_LOAD_CWICR
 from app.modules.onboarding.schemas import (
     JobState,
@@ -159,7 +159,7 @@ async def _cost_base_still_there(session: SessionDep, db_id: str) -> bool:
 
 
 async def _sample_still_there(session: SessionDep, row: JobRun) -> bool:
-    """Whether the project a succeeded sample install created still exists."""
+    """Whether the project a succeeded sample install created is still live."""
     from app.modules.projects.models import Project  # noqa: PLC0415
 
     raw = (row.result_jsonb or {}).get("project_id")
@@ -168,10 +168,14 @@ async def _sample_still_there(session: SessionDep, row: JobRun) -> bool:
     except (TypeError, ValueError):
         # No project on record to look for: trust the job, as before.
         return True
-    return (await session.execute(select(Project.id).where(Project.id == project_id))).first() is not None
+    # An archived sample counts as gone: provisioning it again restores it.
+    stmt = select(Project.id).where(Project.id == project_id, Project.status != "archived")
+    return (await session.execute(stmt)).first() is not None
 
 
-@router.post("/provision", response_model=ProvisionResponse)
+# Company setup: an import peaks at +1.2 GB and a sample creates projects, so
+# only the role that owns the installation may start either.
+@router.post("/provision", response_model=ProvisionResponse, dependencies=[Depends(RequireRole("admin"))])
 async def provision(body: ProvisionRequest, user_id: CurrentUserId, session: SessionDep) -> ProvisionResponse:
     """Kick off the heavy first-run work as background jobs and return their ids.
 

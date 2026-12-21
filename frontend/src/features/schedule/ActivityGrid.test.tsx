@@ -32,7 +32,7 @@ vi.mock('./api', async () => {
 // reads schedule-advanced. Both are gated on ``projectId``, which most of these
 // cases do not pass, but the modules are imported either way.
 vi.mock('@/features/resources/api', () => ({
-  listAssignmentsForActivity: vi.fn(),
+  listAssignmentsForProject: vi.fn(),
   listResources: vi.fn(),
 }));
 
@@ -41,7 +41,7 @@ vi.mock('@/features/schedule-advanced/api', () => ({
 }));
 
 import { scheduleApi } from './api';
-import { listAssignmentsForActivity, listResources } from '@/features/resources/api';
+import { listAssignmentsForProject, listResources } from '@/features/resources/api';
 import { listCalendars } from '@/features/schedule-advanced/api';
 import { ActivityGrid } from './ActivityGrid';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -104,7 +104,7 @@ describe('ActivityGrid', () => {
       offset: 0,
       limit: 500,
     });
-    (listAssignmentsForActivity as any).mockResolvedValue([]);
+    (listAssignmentsForProject as any).mockResolvedValue([]);
   });
 
   it('renders one row per activity', () => {
@@ -183,22 +183,17 @@ describe('ActivityGrid', () => {
 
   // ── Resources column (#191) ─────────────────────────────────────────────
 
-  it('asks who is booked on each row, scoped to the project', async () => {
+  it('asks who is booked once for the whole project, not once per row', async () => {
     renderGrid({ projectId: 'p1' });
-    await waitFor(() => expect(listAssignmentsForActivity).toHaveBeenCalledTimes(2));
-    expect(listAssignmentsForActivity).toHaveBeenCalledWith('a1', { project_id: 'p1' });
-    expect(listAssignmentsForActivity).toHaveBeenCalledWith('a2', { project_id: 'p1' });
+    await waitFor(() => expect(listAssignmentsForProject).toHaveBeenCalledTimes(1));
+    expect(listAssignmentsForProject).toHaveBeenCalledWith('p1');
   });
 
   it('names the resources booked on an activity', async () => {
-    (listAssignmentsForActivity as any).mockImplementation(async (id: string) =>
-      id === 'a1'
-        ? [
-            { id: 'as1', resource_id: 'r1', status: 'confirmed' },
-            { id: 'as2', resource_id: 'r2', status: 'proposed' },
-          ]
-        : [],
-    );
+    (listAssignmentsForProject as any).mockResolvedValue([
+      { id: 'as1', activity_id: 'a1', resource_id: 'r1', status: 'confirmed' },
+      { id: 'as2', activity_id: 'a1', resource_id: 'r2', status: 'proposed' },
+    ]);
     renderGrid({ projectId: 'p1' });
     await waitFor(() =>
       expect(screen.getByTestId('grid-resources-a1').textContent).toContain('Crew A'),
@@ -211,9 +206,9 @@ describe('ActivityGrid', () => {
   });
 
   it('leaves a cancelled booking out of the column', async () => {
-    (listAssignmentsForActivity as any).mockImplementation(async (id: string) =>
-      id === 'a1' ? [{ id: 'as1', resource_id: 'r1', status: 'cancelled' }] : [],
-    );
+    (listAssignmentsForProject as any).mockResolvedValue([
+      { id: 'as1', activity_id: 'a1', resource_id: 'r1', status: 'cancelled' },
+    ]);
     renderGrid({ projectId: 'p1' });
     await waitFor(() =>
       expect(screen.getByTestId('grid-resources-a1').textContent).toBe('-'),
@@ -221,9 +216,9 @@ describe('ActivityGrid', () => {
   });
 
   it('admits a booking whose resource the register did not return', async () => {
-    (listAssignmentsForActivity as any).mockImplementation(async (id: string) =>
-      id === 'a1' ? [{ id: 'as1', resource_id: 'r-gone', status: 'confirmed' }] : [],
-    );
+    (listAssignmentsForProject as any).mockResolvedValue([
+      { id: 'as1', activity_id: 'a1', resource_id: 'r-gone', status: 'confirmed' },
+    ]);
     renderGrid({ projectId: 'p1' });
     await waitFor(() =>
       expect(screen.getByTestId('grid-resources-a1').textContent).toContain(
@@ -234,7 +229,7 @@ describe('ActivityGrid', () => {
 
   it('claims nothing about bookings when there is no project to scope them', () => {
     renderGrid();
-    expect(listAssignmentsForActivity).not.toHaveBeenCalled();
+    expect(listAssignmentsForProject).not.toHaveBeenCalled();
     expect(screen.getByTestId('grid-resources-a1').textContent).toBe('');
   });
 });
@@ -246,7 +241,7 @@ describe('ActivityGrid delete', () => {
     (scheduleApi.deleteActivity as any).mockResolvedValue(undefined);
     (listCalendars as any).mockResolvedValue([]);
     (listResources as any).mockResolvedValue({ items: [], total: 0, offset: 0, limit: 500 });
-    (listAssignmentsForActivity as any).mockResolvedValue([]);
+    (listAssignmentsForProject as any).mockResolvedValue([]);
   });
 
   it('asks before deleting a row and deletes only on confirm', async () => {

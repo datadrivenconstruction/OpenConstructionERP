@@ -1630,14 +1630,14 @@ function ImportSummaryModal({
 
 /* -- Export helper --------------------------------------------------------- */
 
-async function downloadMeetingPdf(meetingId: string): Promise<void> {
+async function downloadMeetingPdf(meetingId: string, locale: string): Promise<void> {
   const token = useAuthStore.getState().accessToken;
   const headers: Record<string, string> = { Accept: 'application/pdf' };
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`/api/v1/meetings/${meetingId}/export/pdf/`, {
+  const response = await fetch(`/api/v1/meetings/${meetingId}/export/pdf/?locale=${encodeURIComponent(locale)}`, {
     method: 'GET',
     headers,
   });
@@ -2027,7 +2027,7 @@ const MeetingRow = React.memo(function MeetingRow({
 /* -- Main Page ------------------------------------------------------------- */
 
 export function MeetingsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { projectId: routeProjectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -2261,7 +2261,7 @@ export function MeetingsPage() {
   });
 
   const exportPdfMut = useMutation({
-    mutationFn: (meetingId: string) => downloadMeetingPdf(meetingId),
+    mutationFn: (meetingId: string) => downloadMeetingPdf(meetingId, i18n.language),
     onSuccess: () =>
       addToast({
         type: 'success',

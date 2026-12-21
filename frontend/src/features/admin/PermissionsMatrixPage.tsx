@@ -600,6 +600,22 @@ export function PermissionsMatrixPage() {
 
   // ── Mutations ──────────────────────────────────────────────────────
 
+  // The server applied the change but could not store it, so a restart would undo it.
+  const warnIfNotPersisted = (warning: string | null | undefined) => {
+    if (warning !== 'not_persisted') return;
+    addToast(
+      {
+        type: 'warning',
+        title: t('admin.permissions.not_persisted_title', { defaultValue: 'Change not saved for restart' }),
+        message: t('admin.permissions.not_persisted_message', {
+          defaultValue:
+            'The change is active now, but the server could not store it. It will be lost when the server restarts. Check that the data folder is writable.',
+        }),
+      },
+      { duration: 10000 },
+    );
+  };
+
   const toggleMutation = useMutation({
     // Opt out of the global "Operation failed" toast in main.tsx — the
     // local onError below surfaces a contextual "Update failed" toast,
@@ -644,7 +660,8 @@ export function PermissionsMatrixPage() {
         { duration: 6000 },
       );
     },
-    onSuccess: (_data, vars) => {
+    onSuccess: (data, vars) => {
+      warnIfNotPersisted(data?.warning);
       addToast(
         {
           type: 'success',
@@ -670,6 +687,7 @@ export function PermissionsMatrixPage() {
     meta: { suppressGlobalErrorToast: true },
     mutationFn: (preset: string) => applyPermissionPreset(preset),
     onSuccess: (result) => {
+      warnIfNotPersisted(result?.warning);
       addToast(
         {
           type: 'success',
@@ -712,7 +730,10 @@ export function PermissionsMatrixPage() {
         keys.map((key) => updatePermissionMinRole(key, target)),
       );
       const failed = results.filter((r) => r.status === 'rejected').length;
-      return { total: keys.length, failed };
+      const notPersisted = results.some(
+        (r) => r.status === 'fulfilled' && r.value?.warning === 'not_persisted',
+      );
+      return { total: keys.length, failed, notPersisted };
     },
     onMutate: async ({ moduleName, keys, target }) => {
       setBulkModule(moduleName);
@@ -748,6 +769,7 @@ export function PermissionsMatrixPage() {
       );
     },
     onSuccess: (result) => {
+      if (result.notPersisted) warnIfNotPersisted('not_persisted');
       if (result.failed > 0) {
         addToast(
           {
