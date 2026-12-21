@@ -97,7 +97,7 @@ def buchungsstapel(
     )
     rows = [header, list(columns)]
     idx = {name: i for i, name in enumerate(columns)}
-    for doc in sorted(docs, key=lambda d: (d.doc_date, d.number)):
+    for doc in sorted((d for d in docs if not d.is_memo), key=lambda d: (d.doc_date, d.number)):
         personal = accounts.get(f"{doc.contact.kind}:{doc.contact.record_id}")
         for ln in doc.lines:
             row = [""] * len(columns)
