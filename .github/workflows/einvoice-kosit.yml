@@ -63,7 +63,7 @@ jobs:
         env:
           XRECHNUNG_VALIDATOR_DIR: ${{ github.workspace }}/kosit/cfg
         run: |
-          pip install -q pytest saxonche lxml
+          pip install -q saxonche lxml "pytest>=8"
           python -m pytest -q --no-header tests/unit/test_einvoice_de_2027.py -k official_validation_rules
       - name: Check hybrid PDFs and ZUGFeRD XML with factur-x
         working-directory: backend
