@@ -30,7 +30,7 @@ from app.modules.requirements.models import Requirement, RequirementSet
 
 MODULE = "requirement_spec"
 DEFAULT_SET_NAME = "Requirement specification"
-SOURCE_KINDS = ("document", "model", "import", "manual")
+SOURCE_KINDS = ("document", "model", "import", "manual", "boq")
 ELEMENT_SCHEMES = ("element_key", "ifc", "any")
 ARTICLE_KINDS = ("material", "component", "assembly", "service")
 LINK_SOURCES = ("manual", "extracted", "ai")

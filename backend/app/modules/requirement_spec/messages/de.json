@@ -3,6 +3,7 @@
   "requirement_spec.errors.article_kind_unknown": "Unbekannte Artikelart.",
   "requirement_spec.errors.article_not_found": "Artikel nicht gefunden.",
   "requirement_spec.errors.article_not_released": "Der Artikel hat noch keine Freigabe.",
+  "requirement_spec.errors.boq_not_found": "Leistungsverzeichnis in diesem Projekt nicht gefunden.",
   "requirement_spec.errors.element_scheme_unknown": "Unbekanntes Elementschema.",
   "requirement_spec.errors.link_source_unknown": "Unbekannte Verknüpfungsquelle.",
   "requirement_spec.errors.mapping_invalid": "Die Spaltenzuordnung nennt ein Feld, das kein Anforderungsfeld ist.",
