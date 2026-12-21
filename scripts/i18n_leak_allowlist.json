@@ -2209,6 +2209,11 @@
     "note": "name of the DATEV accounting exchange format and provider, identical in every script",
     "reason_category": "product_name"
   },
+  "accountingSync.provider.intacct": {
+    "en_value": "Sage Intacct",
+    "note": "name of the cloud-ledger provider the connector talks to, identical in every script",
+    "reason_category": "product_name"
+  },
   "accountingSync.provider.qbo": {
     "en_value": "QBO",
     "note": "neutral short name of the online-ledger provider connector (the long product name is deliberately not used), identical in every script",

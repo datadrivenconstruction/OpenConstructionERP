@@ -1,0 +1,62 @@
+name: E-invoice KoSIT validator
+
+# Runs the official KoSIT validator with the XRechnung 3.0.x scenarios over
+# XRechnung documents built by backend/app/modules/einvoice. Validator and
+# configuration (Apache-2.0) are fetched at run time and pinned by SHA-256.
+on:
+  push:
+    branches: [main]
+    paths: ["backend/app/modules/einvoice/**", "backend/scripts/einvoice_kosit_samples.py", ".github/workflows/einvoice-kosit.yml"]
+  pull_request:
+    paths: ["backend/app/modules/einvoice/**", "backend/scripts/einvoice_kosit_samples.py", ".github/workflows/einvoice-kosit.yml"]
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: einvoice-kosit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  VALIDATOR_VERSION: "1.6.3"
+  VALIDATOR_SHA256: "799e64befca97d4080e03608c80b85dd5a5ecc5f4ae4f35d1116ec2855b9a7c9"
+  XRECHNUNG_CONFIG_TAG: "v2026-08-31"
+  XRECHNUNG_CONFIG_ZIP: "xrechnung-3.0.2-validator-configuration-2026-08-31.zip"
+  XRECHNUNG_CONFIG_SHA256: "2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8"
+
+jobs:
+  kosit:
+    name: XRechnung samples pass the KoSIT validator
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install backend
+        working-directory: backend
+        run: pip install -q -e .
+      - name: Fetch pinned validator and XRechnung configuration
+        run: |
+          mkdir -p kosit/cfg
+          curl -sSfL -o kosit/validator.jar "https://github.com/itplr-kosit/validator/releases/download/v${VALIDATOR_VERSION}/validator-${VALIDATOR_VERSION}-standalone.jar"
+          curl -sSfL -o kosit/cfg.zip "https://github.com/itplr-kosit/validator-configuration-xrechnung/releases/download/${XRECHNUNG_CONFIG_TAG}/${XRECHNUNG_CONFIG_ZIP}"
+          echo "${VALIDATOR_SHA256}  kosit/validator.jar" | sha256sum -c -
+          echo "${XRECHNUNG_CONFIG_SHA256}  kosit/cfg.zip" | sha256sum -c -
+          unzip -q kosit/cfg.zip -d kosit/cfg
+      - name: Build samples
+        working-directory: backend
+        run: python scripts/einvoice_kosit_samples.py ../kosit/samples
+      - name: Validate
+        run: |
+          n=$(ls kosit/samples/*.xml | wc -l)
+          java -jar kosit/validator.jar -s kosit/cfg/scenarios.xml -r kosit/cfg -o kosit/reports kosit/samples/*.xml < /dev/null | tee kosit/out.txt
+          grep -Eq "Acceptable: +${n} +Rejected: +0" kosit/out.txt || { echo "::error::KoSIT rejected an XRechnung sample (expected ${n} acceptable)"; exit 1; }
+      - if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kosit-reports
+          path: kosit/reports
