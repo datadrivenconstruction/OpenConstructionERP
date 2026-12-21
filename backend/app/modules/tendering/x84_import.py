@@ -36,6 +36,9 @@ BLOCKING_LINE_ISSUES = frozenset({"unknown_position", "unit_mismatch", "quantity
 #: File issues that stop the import.
 BLOCKING_FILE_ISSUES = frozenset({"not_x84", "currency_mismatch", "no_bill", "nothing_priced"})
 
+#: Bid phases this import accepts: the Hauptangebot and the Nebenangebot.
+BID_KIND_BY_PHASE = {"x84": "main", "x85": "alternate"}
+
 _ORDINAL_SPLIT = re.compile(r"[.\s/]+")
 _THOUSANDTH = Decimal("0.001")
 
@@ -63,6 +66,13 @@ def _decimal(value: object) -> Decimal | None:
 
 def _quantity_text(value: Decimal | None) -> str:
     return "" if value is None else format(value.normalize(), "f")
+
+
+def blocking_line_issues(da_kind: str) -> frozenset[str]:
+    """An X85 may propose positions the bill lacks; they are kept, not refused."""
+    if da_kind == "x85":
+        return BLOCKING_LINE_ISSUES - {"unknown_position"}
+    return BLOCKING_LINE_ISSUES
 
 
 def check_lines(
@@ -184,7 +194,7 @@ class X84BidImportService:
         )
 
         file_issues: list[str] = []
-        if da_kind != "x84":
+        if da_kind not in BID_KIND_BY_PHASE:
             file_issues.append("not_x84")
         if not priceable:
             file_issues.append("no_bill")
@@ -194,7 +204,7 @@ class X84BidImportService:
             file_issues.append("nothing_priced")
 
         blocking = bool(set(file_issues) & BLOCKING_FILE_ISSUES) or any(
-            set(line.issues) & BLOCKING_LINE_ISSUES for line in lines
+            set(line.issues) & blocking_line_issues(da_kind) for line in lines
         )
         preview = X84ImportPreview(
             filename=filename,
@@ -216,7 +226,9 @@ class X84BidImportService:
 
         try:
             text = content.decode("utf-8", errors="replace")
-            preview.rule_results = await run_gaeb_exchange_rules({"gaeb_document": {"phase": "x84", "content": text}})
+            preview.rule_results = await run_gaeb_exchange_rules(
+                {"gaeb_document": {"phase": da_kind if da_kind in BID_KIND_BY_PHASE else "x84", "content": text}}
+            )
         except Exception:  # noqa: BLE001 - a rule fault never blocks the import
             logger.warning("GAEB phase rules failed on %s", filename, exc_info=True)
         return preview, package, {"prices": prices, "priceable": priceable, "currency": tender_currency}
@@ -262,7 +274,13 @@ class X84BidImportService:
                 status="submitted",
                 line_items=items,
                 metadata={
-                    "source": "gaeb_x84",
+                    "source": f"gaeb_{preview.da_kind}",
+                    "bid_kind": BID_KIND_BY_PHASE[preview.da_kind],
+                    "proposed_lines": [
+                        line.model_dump(exclude={"issues", "position_id"})
+                        for line in preview.lines
+                        if "unknown_position" in line.issues
+                    ],
                     "file_name": filename[:255],
                     "file_sha256": preview.sha256,
                     "unpriced_position_ids": unpriced,

@@ -87,6 +87,14 @@ def test_lines_report_every_deviation() -> None:
     assert missing == []
 
 
+def test_an_x85_may_propose_positions_the_bill_lacks() -> None:
+    from app.modules.tendering.x84_import import blocking_line_issues
+
+    assert "unknown_position" in blocking_line_issues("x84")
+    assert "unknown_position" not in blocking_line_issues("x85")
+    assert {"unit_mismatch", "quantity_changed", "duplicate_position"} <= blocking_line_issues("x85")
+
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 
@@ -231,6 +239,27 @@ async def test_import_writes_a_bid_the_comparison_reads(client: AsyncClient, set
     comparison = await client.get(f"/api/v1/tendering/packages/{pid}/comparison/", headers=setup["headers"])
     assert comparison.status_code == 200, comparison.text
     assert "Musterbau GmbH" in comparison.text
+
+
+async def test_an_x85_imports_as_an_alternate_bid_and_keeps_its_own_positions(client: AsyncClient, setup: dict) -> None:
+    pid = setup["package_id"]
+    base = f"/api/v1/tendering/packages/{pid}/bids/import-x84/"
+    alternate = _x84([GOOD[0], ("009", "12", "m3", "30.00", "Soil exchange instead of compaction")], dp="85")
+    r = await client.post(base + "preview/", files={"file": ("neben.x85", alternate)}, headers=setup["headers"])
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["da_kind"] == "x85"
+    assert "not_x84" not in body["file_issues"]
+    assert body["blocking"] is False, body
+
+    r = await client.post(
+        base, files={"file": ("neben.x85", alternate)}, data={"company_name": "Nebenbau GmbH"}, headers=setup["headers"]
+    )
+    assert r.status_code == 201, r.text
+    meta = r.json()["metadata"]
+    assert meta["source"] == "gaeb_x85"
+    assert meta["bid_kind"] == "alternate"
+    assert [line["ordinal"] for line in meta["proposed_lines"]] == ["01.009"]
 
 
 def test_gaeb_count_unit_spellings_match_the_stored_unit() -> None:
