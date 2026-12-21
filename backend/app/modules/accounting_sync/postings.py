@@ -23,7 +23,11 @@ ZERO = Decimal("0")
 #: record_type of a document the platform sends out.
 AR_INVOICE = "ar_invoice"
 AP_BILL = "ap_bill"
-DOCUMENT_TYPES = (AR_INVOICE, AP_BILL)
+#: Memo documents: committed cost the ledger does not post (no journal, no Buchungsstapel row).
+COMMITMENT = "commitment"
+CHANGE_ORDER = "change_order"
+MEMO_TYPES = (COMMITMENT, CHANGE_ORDER)
+DOCUMENT_TYPES = (AR_INVOICE, AP_BILL, *MEMO_TYPES)
 
 
 def money(value: Any) -> Decimal:
@@ -69,7 +73,7 @@ class SyncDocument:
     contact: SyncContact
     currency: str
     lines: list[SyncLine]
-    source: str = "invoice"  # invoice | interim_payment | subcontractor | procurement | guarantee_fee | payroll
+    source: str = "invoice"  # invoice | interim_payment | subcontractor | procurement | guarantee_fee | payroll | purchase_order | change_order
     project_id: str = ""
     project_code: str = ""
     project_name: str = ""
@@ -81,6 +85,10 @@ class SyncDocument:
     @property
     def is_sales(self) -> bool:
         return self.record_type == AR_INVOICE
+
+    @property
+    def is_memo(self) -> bool:
+        return self.record_type in MEMO_TYPES
 
     @property
     def tax_direction(self) -> str:
@@ -212,7 +220,8 @@ def build_journal(doc: SyncDocument, mapping: Mapping, entry_no: int = 1) -> lis
 def journal_for(docs: list[SyncDocument], mapping: Mapping) -> list[JournalLine]:
     """Journal of many documents, one entry number per document."""
     out: list[JournalLine] = []
-    for n, doc in enumerate(sorted(docs, key=lambda d: (d.doc_date, d.number)), start=1):
+    ledger = [d for d in docs if not d.is_memo]
+    for n, doc in enumerate(sorted(ledger, key=lambda d: (d.doc_date, d.number)), start=1):
         out.extend(build_journal(doc, mapping, n))
     return out
 
