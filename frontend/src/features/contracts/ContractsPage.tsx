@@ -153,6 +153,7 @@ import { ClaimPeriod } from './ClaimPeriod';
 import { fmtList, fmtPercent } from '@/shared/lib/formatters';
 import { matchesSearch } from '@/shared/lib/highlightMatch';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
+import { todayLocalISO } from '@/shared/lib/dates';
 import { RunAgentButton } from '@/features/ai-agents/components/RunAgentButton';
 
 // English fallbacks for the computed `contracts.type_*` keys. The default used to be
@@ -311,10 +312,6 @@ function claimsListQuery(contractId: string) {
     queryKey: ['contracts', 'claims', contractId],
     queryFn: () => listProgressClaims({ contract_id: contractId, limit: 200 }),
   };
-}
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function ContractTypeChip({ type }: { type: ContractType }) {
@@ -3045,7 +3042,7 @@ export function CreateContractModal({
     // the figures are the contract's and the sign is not. Empty when the
     // project names none, and then the server decides.
     currency: defaultCurrency ?? '',
-    start_date: todayIso(),
+    start_date: todayLocalISO(),
     end_date: '',
     template_code: '',
   });
@@ -3576,8 +3573,8 @@ export function NewClaimModal({
   const [form, setForm] = useState({
     contract_id: initialContractId,
     claim_number: '',
-    period_start: todayIso(),
-    period_end: todayIso(),
+    period_start: todayLocalISO(),
+    period_end: todayLocalISO(),
     // Empty means "whatever the contract is in". A claim is billed against
     // one contract and certified in that contract's money, so a seeded
     // currency that disagrees with the selected contract prints the

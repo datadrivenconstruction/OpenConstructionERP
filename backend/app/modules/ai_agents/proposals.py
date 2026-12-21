@@ -87,6 +87,13 @@ class ApplyOutcome:
     currency: str | None = None
     created_ordinals: list[str] = field(default_factory=list)
     skipped_reasons: list[str] = field(default_factory=list)
+    # Machine-readable twin of ``skipped_reasons``: the client renders the text in the user's language.
+    skipped_items: list[dict[str, str]] = field(default_factory=list)
+
+    def skip(self, code: str, prop: PositionProposal, reason: str, **extra: str) -> None:
+        self.skipped += 1
+        self.skipped_reasons.append(reason)
+        self.skipped_items.append({"code": code, "description": prop.description[:60], **extra})
 
 
 def _to_float(value: Any) -> float:
@@ -226,6 +233,7 @@ async def apply_proposals_to_boq(
     boq_id: uuid.UUID,
     run_id: uuid.UUID,
     project_currency: str,
+    confidence: float | None = None,
 ) -> ApplyOutcome:
     """Create real BOQ positions from a run's proposals into ``boq_id``.
 
@@ -241,8 +249,8 @@ async def apply_proposals_to_boq(
     surface the skip with a reason instead.
 
     Each created position is tagged ``source="ai_match"`` with
-    ``confidence`` and a ``metadata.ai_agent_run_id`` back-link so the line is
-    traceable to the run that proposed it.
+    the run's ``confidence`` and a ``metadata.ai_agent_run_id`` back-link so the
+    line is traceable to the run that proposed it.
 
     Args:
         session: the active async session (the caller owns commit/rollback).
@@ -251,6 +259,8 @@ async def apply_proposals_to_boq(
         run_id: the run the proposals came from (stamped into metadata).
         project_currency: the BOQ's project base currency (ISO 4217), used to
             reject cross-currency applies.
+        confidence: the run's own stated confidence (0..1), stamped on every
+            created line; ``None`` when the run stated none.
 
     Returns:
         An :class:`ApplyOutcome` summarising created vs skipped lines.
@@ -279,13 +289,15 @@ async def apply_proposals_to_boq(
     for prop in proposals[:MAX_APPLY_POSITIONS]:
         # ── Money guards ──────────────────────────────────────────────────
         if not prop.currency:
-            outcome.skipped += 1
-            outcome.skipped_reasons.append(f"'{prop.description[:60]}' has no currency code")
+            outcome.skip("no_currency", prop, f"'{prop.description[:60]}' has no currency code")
             continue
         if base_currency and prop.currency != base_currency:
-            outcome.skipped += 1
-            outcome.skipped_reasons.append(
-                f"'{prop.description[:60]}' is in {prop.currency}, project is {base_currency}"
+            outcome.skip(
+                "currency_mismatch",
+                prop,
+                f"'{prop.description[:60]}' is in {prop.currency}, project is {base_currency}",
+                currency=prop.currency,
+                project_currency=base_currency,
             )
             continue
 
@@ -303,7 +315,7 @@ async def apply_proposals_to_boq(
                     quantity=prop.qty,
                     unit_rate=prop.unit_rate,
                     source="ai_match",
-                    confidence=0.6,
+                    confidence=confidence,
                     metadata={
                         "currency": prop.currency,
                         "ai_agent_run_id": str(run_id),
@@ -315,11 +327,27 @@ async def apply_proposals_to_boq(
             outcome.created_ordinals.append(ordinal)
         except Exception as exc:  # noqa: BLE001 - one bad line never aborts the rest
             logger.warning("apply_proposals: position '%s' failed: %s", prop.description[:60], exc)
-            outcome.skipped += 1
             detail = getattr(exc, "detail", None) or str(exc)
-            outcome.skipped_reasons.append(f"'{prop.description[:60]}' could not be added ({detail})")
+            outcome.skip("add_failed", prop, f"'{prop.description[:60]}' could not be added ({detail})")
 
     return outcome
+
+
+async def run_already_applied(session: Any, boq_id: uuid.UUID, run_id: uuid.UUID) -> bool:
+    """Whether ``boq_id`` already holds a position created from ``run_id``'s proposals."""
+    from sqlalchemy import select
+
+    from app.modules.boq.models import Position
+
+    stmt = (
+        select(Position.id)
+        .where(
+            Position.boq_id == boq_id,
+            Position.metadata_["ai_agent_run_id"].as_string() == str(run_id),
+        )
+        .limit(1)
+    )
+    return (await session.execute(stmt)).first() is not None
 
 
 async def _next_free_ordinal(boq_service: Any, boq_id: uuid.UUID, start: int) -> str:

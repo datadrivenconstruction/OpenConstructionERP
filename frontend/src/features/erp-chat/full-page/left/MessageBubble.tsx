@@ -274,6 +274,47 @@ export function renderMarkdown(text: string): string {
 interface MessageBubbleProps {
   message: ChatMessage;
   isStreaming?: boolean;
+  /** Resends the question of a failed answer; absent while another answer streams. */
+  onRetry?: (prompt: string) => void;
+}
+
+function ErrorNotice({ text, prompt, onRetry }: { text: string; prompt?: string; onRetry?: (p: string) => void }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      role="alert"
+      data-testid="chat-answer-error"
+      style={{
+        marginTop: 6,
+        padding: '8px 10px',
+        borderRadius: 8,
+        background: 'var(--chat-surface-2)',
+        color: 'var(--chat-text-primary)',
+        fontSize: 13,
+        lineHeight: 1.5,
+        fontFamily: 'var(--chat-font-body)',
+      }}
+    >
+      <span>{text}</span>
+      {prompt && onRetry && (
+        <button
+          type="button"
+          onClick={() => onRetry(prompt)}
+          style={{
+            marginInlineStart: 8,
+            color: 'var(--chat-accent)',
+            fontWeight: 600,
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            padding: 0,
+          }}
+        >
+          {t('chat.stream_error.retry', { defaultValue: 'Try again' })}
+        </button>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -356,8 +397,8 @@ function FeedbackBar({ messageId }: { messageId: string }) {
   );
 }
 
-export default function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
-  const { id, role, content, toolCalls, ts } = message;
+export default function MessageBubble({ message, isStreaming, onRetry }: MessageBubbleProps) {
+  const { id, role, content, toolCalls, ts, errorText, lastUserPrompt } = message;
   const renderedHtml = useMemo(
     () => (content ? DOMPurify.sanitize(renderMarkdown(content), SANITIZE_CONFIG) : ''),
     [content],
@@ -466,6 +507,7 @@ export default function MessageBubble({ message, isStreaming }: MessageBubblePro
             {isStreaming && <StreamingCursor />}
           </div>
         )}
+        {errorText && !isStreaming && <ErrorNotice text={errorText} prompt={lastUserPrompt} onRetry={onRetry} />}
       </div>
       <span
         style={{

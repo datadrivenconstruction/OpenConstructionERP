@@ -39,6 +39,7 @@ import {
 } from './api';
 import { readRefusal, type HakedisRefusal } from './hakedisQueries';
 import { RefusalNote, inputCls, textareaCls } from './hakedisParts';
+import { todayLocalISO } from '@/shared/lib/dates';
 
 /** `LAYOUT_PRESETS` in `backend/app/modules/contracts/hakedis_layout.py`. */
 export const HAKEDIS_PRESETS = ['TR', 'TR_PRIVATE'] as const;
@@ -369,7 +370,7 @@ function TermsEditor({
   const [form, setForm] = useState<HakedisTermsForm>(() => formFrom(existing));
   const [refusal, setRefusal] = useState<HakedisRefusal | null>(null);
   const [roleToAdd, setRoleToAdd] = useState('');
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayLocalISO();
 
   const categoriesQ = useQuery({
     queryKey: ['hakedis', 'tax-categories', country, today],

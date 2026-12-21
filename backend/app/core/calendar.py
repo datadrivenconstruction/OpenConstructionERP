@@ -276,7 +276,7 @@ _HINDU_HOLIDAYS: dict[int, dict[str, tuple[int, int]]] = {
     2024: {"holi": (3, 25), "diwali": (11, 1)},
     2025: {"holi": (3, 14), "diwali": (10, 21)},
     2026: {"holi": (3, 4), "diwali": (11, 8)},
-    2027: {"holi": (3, 22), "diwali": (10, 29)},
+    2027: {"holi": (3, 23), "diwali": (10, 29)},  # DoPT O.M. 12/2/2023-JCA of 16.07.2026
     2028: {"holi": (3, 11), "diwali": (10, 17)},
     2029: {"holi": (3, 1), "diwali": (11, 5)},
     2030: {"holi": (3, 20), "diwali": (10, 26)},
@@ -379,30 +379,55 @@ def _holidays_de(year: int) -> set[date]:
     }
 
 
+def _holidays_at(year: int) -> set[date]:
+    """Austrian statutory rest days (Feiertagsruhegesetz 1957, section 7).
+
+    Good Friday stopped being a statutory day in 2019. Austria has no German
+    Unity Day and keeps Epiphany, Corpus Christi, Assumption, National Day,
+    All Saints and the Immaculate Conception nationwide.
+    """
+    e = easter(year)
+    return {
+        date(year, 1, 1),  # Neujahr
+        date(year, 1, 6),  # Heilige Drei Koenige
+        e + timedelta(days=1),  # Ostermontag
+        date(year, 5, 1),  # Staatsfeiertag
+        e + timedelta(days=39),  # Christi Himmelfahrt
+        e + timedelta(days=50),  # Pfingstmontag
+        e + timedelta(days=60),  # Fronleichnam
+        date(year, 8, 15),  # Mariae Himmelfahrt
+        date(year, 10, 26),  # Nationalfeiertag
+        date(year, 11, 1),  # Allerheiligen
+        date(year, 12, 8),  # Mariae Empfaengnis
+        date(year, 12, 25),  # Christtag
+        date(year, 12, 26),  # Stefanitag
+    }
+
+
 def _holidays_uk(year: int) -> set[date]:
     """England & Wales public (bank) holidays.
 
-    Source: GOV.UK bank holidays list (2026).
+    Source: GOV.UK bank holidays list (https://www.gov.uk/bank-holidays.json).
     Scotland and Northern Ireland have minor differences; common set used.
+
+    New Year's Day, Christmas Day and Boxing Day on a weekend are replaced by a
+    substitute weekday (Banking and Financial Dealings Act 1971), e.g. Boxing Day
+    2026 on Monday 28 December and Christmas 2027 on 27 and 28 December.
     """
     e = easter(year)
-    # Early May bank holiday: first Monday in May
-    early_may = _nth_weekday(year, 5, 0, 1)
-    # Spring bank holiday: last Monday in May
-    spring_bank = _nth_weekday(year, 5, 0, -1)
-    # Summer bank holiday: last Monday in August
-    summer_bank = _nth_weekday(year, 8, 0, -1)
-
-    return {
-        date(year, 1, 1),  # New Year's Day
+    days = {
         e - timedelta(days=2),  # Good Friday
         e + timedelta(days=1),  # Easter Monday
-        early_may,  # Early May bank holiday
-        spring_bank,  # Spring bank holiday
-        summer_bank,  # Summer bank holiday
-        date(year, 12, 25),  # Christmas Day
-        date(year, 12, 26),  # Boxing Day
+        _nth_weekday(year, 5, 0, 1),  # Early May bank holiday - first Monday in May
+        _nth_weekday(year, 5, 0, -1),  # Spring bank holiday - last Monday in May
+        _nth_weekday(year, 8, 0, -1),  # Summer bank holiday - last Monday in August
     }
+    for fixed in (date(year, 1, 1), date(year, 12, 25), date(year, 12, 26)):
+        observed = fixed
+        while observed.weekday() >= _SATURDAY_INDEX or observed in days:
+            observed += timedelta(days=1)
+        days.add(observed)
+    return days
 
 
 def _holidays_us(year: int) -> set[date]:
@@ -434,7 +459,9 @@ def _holidays_us(year: int) -> set[date]:
         _nth_weekday(year, 10, 0, 2),  # Columbus Day - 2nd Monday October
         _nth_weekday(year, 11, 3, 4),  # Thanksgiving - 4th Thursday November
     ]
-    return {_observed(d) for d in fixed} | set(computed)
+    # New Year's Day of the next year on a Saturday is observed on 31 December of this one.
+    observed = {_observed(d) for d in (*fixed, date(year + 1, 1, 1))}
+    return {d for d in observed if d.year == year} | set(computed)
 
 
 def _holidays_ca(year: int) -> set[date]:
@@ -685,7 +712,18 @@ _UNSOURCED_GULF_SPAN = EidSpans(
 
 #: Per-country Eid spans. A country is changed here only with a source.
 _EID_SPANS: dict[str, EidSpans] = {
-    **dict.fromkeys(("AE", "QA", "KW", "BH", "OM"), _UNSOURCED_GULF_SPAN),
+    **dict.fromkeys(("QA", "KW", "BH", "OM"), _UNSOURCED_GULF_SPAN),
+    # UAE Cabinet Resolution No. 27 of 2024 (public and private sector): Eid
+    # al-Fitr 1-3 Shawwal; Arafah Day 9 Dhu al-Hijjah and Eid al-Adha 10-12, so
+    # four days from Arafah (MOHRE: 26-29 May 2026).
+    "AE": EidSpans(
+        fitr_start=(10, 1),
+        fitr_days=3,
+        adha_start=(12, 9),
+        adha_days=4,
+        sourced=True,
+        source="UAE Cabinet Resolution No. 27 of 2024 on official holidays",
+    ),
     # Saudi Labour Law Implementing Regulations Art. 24 (HRSD), as announced
     # each year for the private sector: Eid al-Fitr four days from 1 Shawwal,
     # Eid al-Adha four days from the Day of Arafah, 9 Dhu al-Hijjah.
@@ -742,10 +780,10 @@ def _gcc_eids(year: int, country: str) -> set[date]:
     """Both Eids for a Gulf country, as one set of dates.
 
     The conversion is shared and has no policy content; the first day and the
-    length of each Eid come from the country's row in :data:`_EID_SPANS`. Five
+    length of each Eid come from the country's row in :data:`_EID_SPANS`. Four
     of the six countries still carry the unsourced placeholder (three and four
     days from 1 Shawwal and 10 Dhu al-Hijjah) and report it on the extent axis;
-    Saudi Arabia has its own sourced row. Until October 2026 all six shared the
+    Saudi Arabia and the UAE have sourced rows. Until October 2026 all six shared the
     placeholder, which gave Saudi Arabia one day of Eid al-Fitr too few and
     started its Eid al-Adha a day late.
     """
@@ -756,26 +794,27 @@ def _gcc_eids(year: int, country: str) -> set[date]:
 
 
 def _holidays_ae(year: int) -> set[date]:
-    """United Arab Emirates federal public holidays.
+    """United Arab Emirates public holidays, Cabinet Resolution No. 27 of 2024.
 
     The working week is Monday-Friday and is not defined here: see ``_WORKING_WEEK``.
 
-    Commemoration Day on 1 December and National Day on 2 and 3 December run
-    together but are separate holidays. Commemoration Day moved to 1 December in
-    2019, from 30 November.
+    The list on u.ae has National Day on 2 and 3 December and no separate
+    Commemoration Day. Day 30 of a 30-day Ramadan and the Cabinet's moves of
+    non-Eid holidays to the start or end of a week are announced each year and
+    applied from ``country_data/holiday_observances.json``.
     """
-    days = _gcc_eids(year, "AE")
-    days.update(_hijri_dates_in_gregorian_year(*_HIJRI_NEW_YEAR, year))
-    days.update(_hijri_dates_in_gregorian_year(*_PROPHETS_BIRTHDAY, year))
-    days.update(
-        {
-            date(year, 1, 1),  # New Year's Day (Gregorian)
-            date(year, 12, 1),  # Commemoration Day
-            date(year, 12, 2),  # National Day
-            date(year, 12, 3),  # National Day (2nd day)
-        }
-    )
-    return days
+    return apply_observances("AE", year, _holidays_ae_statutory(year))
+
+
+def _holidays_ae_statutory(year: int) -> dict[str, set[date]]:
+    """The UAE holidays by key, before any announced observance is applied."""
+    return {
+        **_eid_days("AE", year),
+        "hijri_new_year": set(_hijri_dates_in_gregorian_year(*_HIJRI_NEW_YEAR, year)),
+        "prophets_birthday": set(_hijri_dates_in_gregorian_year(*_PROPHETS_BIRTHDAY, year)),
+        "new_year": {date(year, 1, 1)},
+        "national_day": {date(year, 12, 2), date(year, 12, 3)},
+    }
 
 
 def _holidays_sa(year: int) -> set[date]:
@@ -1816,7 +1855,7 @@ _DEFAULT_WORKING_WEEK: frozenset[int] = frozenset({0, 1, 2, 3, 4})
 
 _HOLIDAY_FUNCS: dict[str, Any] = {
     "DE": _holidays_de,
-    "AT": _holidays_de,  # Austrian federal holidays closely mirror Germany's
+    "AT": _holidays_at,
     "CH": lambda y: {date(y, 1, 1), date(y, 8, 1), date(y, 12, 25)},  # simplified
     "GB": _holidays_uk,
     "UK": _holidays_uk,
@@ -1896,9 +1935,8 @@ EXTRAPOLATED_EQUINOX = "EXTRAPOLATED_EQUINOX"
 
 # Codes that are two spellings of one jurisdiction, as against one country
 # served by another's table. GB and UK name the same state, so neither is a
-# fallback for the other. AT is served by Germany's function under a comment
-# saying Austrian holidays "closely mirror" Germany's, which is an
-# approximation rather than a synonym, and is reported as one.
+# fallback for the other. A code pointed at another country's function would be
+# an approximation rather than a synonym, and is reported as one.
 _CODE_SYNONYMS: tuple[frozenset[str], ...] = (frozenset({"GB", "UK"}),)
 
 

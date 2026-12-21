@@ -633,6 +633,12 @@ class GRItemCreate(BaseModel):
         return _validate_non_negative_decimal(v)
 
     @model_validator(mode="after")
+    def _rejected_is_part_of_received(self) -> "GRItemCreate":
+        if Decimal(self.quantity_rejected) > Decimal(self.quantity_received):
+            raise ValueError("quantity rejected cannot exceed quantity received on the same line")
+        return self
+
+    @model_validator(mode="after")
     def _serials_fit_the_received_quantity(self) -> "GRItemCreate":
         """Serial numbers are unique, non-empty and no more than the units received."""
         if not self.serial_numbers:

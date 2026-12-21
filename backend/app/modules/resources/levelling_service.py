@@ -25,6 +25,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from app.core.validation.engine import ValidationContext
 from app.modules.resources.capacity_core import ResourceCalendar, booking_days
@@ -375,7 +376,15 @@ class LevellingService:
         self, offset: int = 0, limit: int = 100, project_ids: set[uuid.UUID] | None = None
     ) -> tuple[list[LevellingScenario], int]:
         """Saved scenarios; ``project_ids`` hides those pinned to a project outside the set."""
-        stmt = select(LevellingScenario).order_by(LevellingScenario.created_at.desc())
+        # The list shows summaries only; each saved preview's result can be megabytes on a portfolio.
+        stmt = (
+            select(LevellingScenario)
+            .options(
+                defer(LevellingScenario.result, raiseload=True),
+                defer(LevellingScenario.changes, raiseload=True),
+            )
+            .order_by(LevellingScenario.created_at.desc())
+        )
         if project_ids is None:
             total = (await self.session.execute(select(func.count()).select_from(LevellingScenario))).scalar_one()
             rows = (await self.session.execute(stmt.offset(offset).limit(limit))).scalars().all()

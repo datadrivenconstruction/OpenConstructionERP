@@ -17,6 +17,7 @@ edge flips (Sloan 1993), so no triangle bridges a slope change.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -35,9 +36,10 @@ def _triangulate(local_xy: np.ndarray) -> np.ndarray:
     if n < 3:
         return np.zeros((0, 3), dtype=np.int64)
     xy32 = local_xy.astype(np.float32)
-    lo = xy32.min(axis=0) - 1.0
-    hi = xy32.max(axis=0) + 1.0
-    subdiv = cv2.Subdiv2D((float(lo[0]), float(lo[1]), float(hi[0] - lo[0]) + 1.0, float(hi[1] - lo[1]) + 1.0))
+    # OpenCV's Python binding wants an integer rect; the inserted points stay float.
+    x0, y0 = (int(math.floor(v)) - 1 for v in xy32.min(axis=0))
+    x1, y1 = (int(math.ceil(v)) + 1 for v in xy32.max(axis=0))
+    subdiv = cv2.Subdiv2D((x0, y0, x1 - x0 + 1, y1 - y0 + 1))
     index: dict[tuple[float, float], int] = {}
     for i, (x, y) in enumerate(xy32):
         key = (float(x), float(y))

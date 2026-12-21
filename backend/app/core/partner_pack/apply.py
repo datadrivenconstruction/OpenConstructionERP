@@ -648,6 +648,10 @@ async def apply_pack(
 
     plan = _plan(m)
     effects: dict[str, Any] = {"modules_enabled": [], "modules_disabled": [], "modules_failed": []}
+    # The state file is the only record of what un-apply must restore, so a re-apply
+    # or a switch to another pack carries the earlier record forward instead of overwriting it.
+    previous = load_applied_state()
+    carried_disabled = list(previous.effects.get("modules_disabled", [])) if previous else []
 
     # Enable the pack's default modules (additive - always safe).
     for name in plan["modules_to_enable"]:
@@ -664,6 +668,8 @@ async def apply_pack(
         for name in plan["modules_to_disable"]:
             try:
                 if app is not None:
+                    if not module_loader.is_enabled(name):
+                        continue  # off before this apply: un-apply must not switch it on
                     await module_loader.disable_module(name, app)
                 effects["modules_disabled"].append(name)
             except Exception as exc:  # noqa: BLE001 - e.g. core module / dependents
@@ -738,6 +744,16 @@ async def apply_pack(
         except Exception as exc:  # noqa: BLE001 - a demo failure must not abort the apply
             effects["demo_project_failed"] = {"error": str(exc)}
             logger.warning("Partner-pack apply: demo project install failed: %s", exc)
+
+    effects["modules_disabled"] = list(
+        dict.fromkeys(
+            [*(x for x in carried_disabled if x not in effects["modules_enabled"]), *effects["modules_disabled"]]
+        )
+    )
+    if previous and previous.slug != m.slug:
+        # Switching packs releases the previous pack's projects, as un-apply would;
+        # left tagged they stay hidden under every later pack.
+        effects["untagged_previous_pack_projects"] = await _untag_pack_projects(previous.slug)
 
     state = AppliedPackState(
         slug=m.slug,

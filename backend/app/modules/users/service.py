@@ -1094,8 +1094,14 @@ class UserService:
         auto_create: bool = True,
         role_from_groups: str | None = None,
         default_role: str = "viewer",
+        email_verified: bool | None = None,
     ) -> TokenResponse:
         """Authenticate via OIDC: find or create user by oidc_sub, issue tokens.
+
+        An existing local account is linked by e-mail only when the provider
+        does not state the address is unverified (``email_verified=false``):
+        otherwise anyone who can register that address at the provider would
+        take over the local account, administrators included.
 
         When *role_from_groups* is set (resolved from the OIDC_GROUP_ROLE_MAP
         configuration), it is applied to the user on every login so that group
@@ -1112,11 +1118,23 @@ class UserService:
             # Try matching by email
             user = await self.user_repo.get_by_email(email)
             if user is not None:
+                if email_verified is False:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail={
+                            "code": "email_not_verified",
+                            "message_key": "auth.oidc_errors.email_not_verified",
+                            "message": (
+                                "The identity provider reports this e-mail address as unverified, "
+                                "so it cannot be linked to the existing account. Verify it at the provider first."
+                            ),
+                        },
+                    )
                 # Link existing account to OIDC
                 user.oidc_sub = oidc_sub
                 user.oidc_issuer = oidc_issuer
                 if role_from_groups:
-                    user.role = role_from_groups
+                    await self._sync_sso_role(user, role_from_groups)
                 await self.session.flush()
             elif auto_create:
                 # Create new user from OIDC claims
@@ -1145,7 +1163,7 @@ class UserService:
                 )
         elif role_from_groups and user.role != role_from_groups:
             # Existing OIDC user: sync role from groups on every login
-            user.role = role_from_groups
+            await self._sync_sso_role(user, role_from_groups)
             await self.session.flush()
 
         if not user.is_active:
@@ -1155,6 +1173,38 @@ class UserService:
             )
 
         return await self._issue_token_pair(user)
+
+    async def _sync_sso_role(self, user: User, new_role: str) -> None:
+        """Apply the role an SSO group mapping resolved, audited; never demote the last active admin."""
+        old_role = user.role
+        if old_role == new_role:
+            return
+        action = "role_changed"
+        reason = "sso_group_sync"
+        if old_role == "admin" and user.is_active and await self.user_repo.count_active_admins(exclude_id=user.id) == 0:
+            logger.warning("SSO group sync would demote the last active admin %s to %s; role kept", user.id, new_role)
+            action = "role_sync_refused"
+            reason = "last_active_admin"
+        else:
+            user.role = new_role
+        try:
+            from app.core.audit_log import log_activity as _log_activity
+
+            await _log_activity(
+                self.session,
+                actor_id=None,
+                entity_type="user",
+                entity_id=str(user.id),
+                action=action,
+                from_status=old_role,
+                to_status=user.role,
+                reason=reason,
+                module="users",
+                before_state={"role": old_role},
+                after_state={"role": user.role, "requested_role": new_role, "email": user.email},
+            )
+        except Exception:  # noqa: BLE001
+            logger.debug("audit log skipped for SSO role sync (non-fatal)")
 
     async def refresh_tokens(self, refresh_token: str) -> TokenResponse:
         """Issue new token pair from a valid refresh token.
@@ -1449,6 +1499,7 @@ class UserService:
         # Capture old role before overwriting so the audit row has before/after.
         old_role: str | None = None
         new_role: str | None = None
+        old_active: bool | None = None
         if "role" in fields or "is_active" in fields:
             prior = await self.user_repo.get_by_id(user_id)
             if prior is None or prior.deleted_at is not None:
@@ -1467,6 +1518,8 @@ class UserService:
             if "role" in fields:
                 old_role = prior.role
                 new_role = str(fields["role"])
+            if "is_active" in fields and fields["is_active"] is not None:
+                old_active = bool(prior.is_active)
 
         await self.user_repo.update_fields(user_id, **fields)
         user = await self.user_repo.get_by_id(user_id)
@@ -1491,6 +1544,23 @@ class UserService:
                 )
             except Exception:  # noqa: BLE001
                 logger.debug("audit log skipped for role_changed (non-fatal)")
+
+        if old_active is not None and old_active != bool(user.is_active):
+            try:
+                from app.core.audit_log import log_activity as _log_activity
+
+                await _log_activity(
+                    self.session,
+                    actor_id=None,
+                    entity_type="user",
+                    entity_id=str(user_id),
+                    action="activated" if user.is_active else "deactivated",
+                    module="users",
+                    before_state={"is_active": old_active},
+                    after_state={"is_active": bool(user.is_active), "email": user.email},
+                )
+            except Exception:  # noqa: BLE001
+                logger.debug("audit log skipped for activation change (non-fatal)")
 
         return user
 

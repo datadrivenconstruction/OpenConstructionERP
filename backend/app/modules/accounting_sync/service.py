@@ -28,7 +28,7 @@ from typing import Any
 
 import httpx
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import decrypt_secret, encrypt_secret
@@ -234,8 +234,13 @@ class AccountingSyncService:
         project_id: uuid.UUID | None = None,
         period: tuple[date, date] | None = None,
         record_ids: set[str] | None = None,
+        visible_projects: set[uuid.UUID] | None = None,
     ) -> list[SyncDocument]:
-        """Neutral documents in the connection's scope."""
+        """Neutral documents in the connection's scope.
+
+        ``visible_projects`` narrows the result to the projects the caller may reach;
+        ``None`` (admin) leaves the connection scope as it is.
+        """
         from app.modules.finance.models import Invoice, InvoiceLineItem
         from app.modules.projects.models import Project
 
@@ -283,6 +288,8 @@ class AccountingSyncService:
             docs = [d for d in docs if period[0] <= d.doc_date <= period[1]]
         if record_ids is not None:
             docs = [d for d in docs if d.record_id in record_ids]
+        if visible_projects is not None:
+            docs = [d for d in docs if not d.project_id or uuid.UUID(d.project_id) in visible_projects]
         return docs
 
     async def _contacts(self, ids: set[str]) -> dict[str, SyncContact]:
@@ -633,11 +640,21 @@ class AccountingSyncService:
         return entry
 
     async def list_log(
-        self, conn: AccountingConnection, *, status_: str | None = None, limit: int = 100, offset: int = 0
+        self,
+        conn: AccountingConnection,
+        *,
+        status_: str | None = None,
+        limit: int = 100,
+        offset: int = 0,
+        visible_projects: set[uuid.UUID] | None = None,
     ) -> tuple[list[SyncLogEntry], int]:
         base = select(SyncLogEntry).where(SyncLogEntry.connection_id == conn.id)
         if status_:
             base = base.where(SyncLogEntry.status == status_)
+        if visible_projects is not None:
+            base = base.where(
+                or_(SyncLogEntry.project_id.is_(None), SyncLogEntry.project_id.in_(list(visible_projects)))
+            )
         total = (await self.session.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
         rows = await self.session.execute(base.order_by(SyncLogEntry.created_at.desc()).limit(limit).offset(offset))
         return list(rows.scalars()), total
@@ -897,7 +914,12 @@ class AccountingSyncService:
     # -- exports ---------------------------------------------------------------
 
     async def export(
-        self, conn: AccountingConnection, kind: str, period: tuple[date, date], columns: list[str] | None = None
+        self,
+        conn: AccountingConnection,
+        kind: str,
+        period: tuple[date, date],
+        columns: list[str] | None = None,
+        visible_projects: set[uuid.UUID] | None = None,
     ) -> tuple[bytes, str, str]:
         """Build a file export; returns ``(content, filename, media_type)``."""
         tpl = templates.get_template(conn.chart_template)
@@ -905,7 +927,7 @@ class AccountingSyncService:
         fmt_key = "datev_extf" if kind.startswith("datev") else kind
         if fmt_key not in allowed:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"{kind} is not available for this chart")
-        docs = await self.documents(conn, period=period)
+        docs = await self.documents(conn, period=period, visible_projects=visible_projects)
         mapping = await self.mapping(conn)
         settings = {**(conn.settings_ or {}), "account_length": tpl.get("account_length", 4)}
         stamp = f"{period[0]:%Y%m%d}_{period[1]:%Y%m%d}"

@@ -153,6 +153,12 @@ def test_an_amount_is_written_in_the_markets_separators_with_its_currency() -> N
     assert format_amount(Decimal("-0.004"), CONTINENTAL) == "0,00"
 
 
+def test_an_amount_is_written_to_its_currencys_minor_unit() -> None:
+    assert format_amount(Decimal("1106"), ANGLO, "JPY") == "1,106\u00a0JPY"
+    assert format_amount(Decimal("0.501"), ANGLO, "KWD") == "0.501\u00a0KWD"
+    assert format_amount(Decimal("1106"), ANGLO, "JPY", decimals=2) == "1,106.00\u00a0JPY"
+
+
 def test_an_amount_never_passes_through_a_float() -> None:
     """2.675 is 2.67499... as a float; a person rounding it writes 2,68."""
     assert format_amount(Decimal("2.675"), CONTINENTAL) == "2,68"

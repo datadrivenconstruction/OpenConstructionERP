@@ -72,6 +72,10 @@ RATE_WINDOW_SECONDS = 3600.0
 MAX_PENDING_BATCHES = 500
 # Record ids quoted in the prompt of a collapsed batch.
 MAX_SAMPLE_IDS = 20
+# Payload values kept from a batch's first event: only scalars feed the prompt.
+MAX_FIRST_VALUE_CHARS = 500
+# Agents whose rate-limit history is kept before expired entries are swept.
+MAX_TRACKED_AGENTS = 1000
 
 # Seconds a cached subscriber set stays valid; bounds staleness across workers.
 SUBSCRIBERS_TTL_SECONDS = 300.0
@@ -163,7 +167,13 @@ class TriggerBatch:
     def add(self, event_name: str, data: dict[str, Any]) -> None:
         ids = _event_ids(self.trigger, data)
         if self.count == 0:
-            self.first = {**data, "event": event_name}
+            # A bulk payload can carry thousands of ids; the batch keeps a bounded sample instead.
+            self.first = {
+                k: v[:MAX_FIRST_VALUE_CHARS] if isinstance(v, str) else v
+                for k, v in data.items()
+                if not isinstance(v, (list, tuple, set, frozenset, dict, bytes))
+            }
+            self.first["event"] = event_name
         self.count += max(1, len(ids))
         for rid in ids:
             if len(self.ids) >= MAX_SAMPLE_IDS:
@@ -211,9 +221,19 @@ class AgentRateLimiter:
             hits.popleft()
         return hits
 
+    def _sweep(self, now: float) -> None:
+        """Forget agents whose window has fully expired, so a long-lived process stays bounded."""
+        if len(self._fired) > MAX_TRACKED_AGENTS:
+            for key in [k for k, hits in self._fired.items() if not hits or now - hits[-1] >= self.window]:
+                del self._fired[key]
+        if len(self._noted) > MAX_TRACKED_AGENTS:
+            for key in [k for k, last in self._noted.items() if now - last >= self.window]:
+                del self._noted[key]
+
     def try_acquire(self, agent_id: uuid.UUID) -> bool:
         """Take a slot for ``agent_id``; ``False`` when the window is full."""
         now = self.clock()
+        self._sweep(now)
         hits = self._prune(agent_id, now)
         if len(hits) >= self.max_runs:
             return False
@@ -392,6 +412,11 @@ class TriggerDispatcher:
                 project_id = await _project_of_boq(session, batch.boq_id)
                 batch.project_id = project_id
             if project_id is None:
+                return 0
+            from app.modules.ai_agents.catalogue_service import project_agents_halted
+
+            if await project_agents_halted(session, project_id):
+                logger.info("ai_agents trigger %s dropped: agents are stopped on project %s", batch.trigger, project_id)
                 return 0
             service = AgentService(session)
             agents = await service.custom_repo.list_subscribed_to_trigger(batch.trigger)

@@ -3,6 +3,7 @@
 import { PhotoStrip } from '@/features/photos/components/PhotoStrip';
 import { Fragment, useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDialogFocus } from '@/shared/hooks/useDialogFocus';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -238,14 +239,16 @@ function Modal({
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const isTopmost = useDialogFocus(dialogRef, open);
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && isTopmost()) onClose();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [open, onClose]);
+  }, [open, onClose, isTopmost]);
 
   if (!open) return null;
 
@@ -254,7 +257,7 @@ function Modal({
       <div className="fixed inset-0 bg-black/70 backdrop-blur-lg" aria-hidden="true" onClick={onClose} />
       {/* A dialog taller than the window scrolls inside itself, so the actions
           at its foot stay reachable; the action row of a long dialog is sticky. */}
-      <div role="dialog" aria-modal="true" aria-labelledby="schedule-modal-title" className="relative z-10 flex max-h-[90vh] w-full max-w-md flex-col rounded-2xl border border-border-light bg-surface-elevated shadow-xl animate-fade-in">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="schedule-modal-title" className="relative z-10 flex max-h-[90vh] w-full max-w-md flex-col rounded-2xl border border-border-light bg-surface-elevated shadow-xl animate-fade-in">
         <div className="flex shrink-0 items-center justify-between px-6 pb-5 pt-6">
           <h2 id="schedule-modal-title" className="oe-section-title">{title}</h2>
           <button
@@ -3173,8 +3176,7 @@ export function ProjectSchedules({
               key={schedule.id}
               hoverable
               padding="none"
-              className="cursor-pointer"
-              onClick={() => setSelectedSchedule(schedule)}
+              onActivate={() => setSelectedSchedule(schedule)}
             >
               <div className="flex items-center gap-3 px-5 py-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-oe-blue-subtle text-oe-blue-text">
@@ -3657,8 +3659,7 @@ export function SchedulePage() {
               key={project.id}
               hoverable
               padding="none"
-              className="cursor-pointer"
-              onClick={() => setActiveProject(project.id, project.name)}
+              onActivate={() => setActiveProject(project.id, project.name)}
             >
               <div className="flex items-center gap-3 px-5 py-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-oe-blue-subtle text-oe-blue-text font-semibold">

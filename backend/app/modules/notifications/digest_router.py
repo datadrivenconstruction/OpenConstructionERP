@@ -94,6 +94,9 @@ async def put_digest_settings(
     uid = uuid.UUID(str(user_id))
     service = DigestService(session)
     fields = body.model_dump(exclude_unset=True)
+    # Following a project means its news in your digest: only projects you can open.
+    for project_id in dict.fromkeys(fields.get("project_ids") or []):
+        await verify_project_access(project_id, str(user_id), session)
     await service.upsert_setting(uid, **fields)
     return await _setting_response(service, session, uid)
 
@@ -234,15 +237,17 @@ def _unsubscribe_page(token: str, done: bool, locale: str = "en") -> str:
 
 
 @router.get("/unsubscribe/", response_class=HTMLResponse)
-async def unsubscribe_page(token: str = Query(min_length=8, max_length=64)) -> HTMLResponse:
+async def unsubscribe_page(session: SessionDep, token: str = Query(min_length=8, max_length=64)) -> HTMLResponse:
     """The page an e-mail link opens: a button, so a mail scanner opening the link changes nothing."""
-    return HTMLResponse(_unsubscribe_page(token, done=False))
+    locale = await DigestService(session).unsubscribe_locale(token)
+    return HTMLResponse(_unsubscribe_page(token, done=False, locale=locale))
 
 
 @router.post("/unsubscribe/")
 async def unsubscribe(session: SessionDep, token: str = Query(min_length=8, max_length=64)) -> Response:
     """Switch the digest off for the token's owner (also the ``List-Unsubscribe-Post`` target)."""
-    ok = await DigestService(session).unsubscribe(token)
+    service = DigestService(session)
+    ok = await service.unsubscribe(token)
     if not ok:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unknown unsubscribe link")
-    return HTMLResponse(_unsubscribe_page(token, done=True))
+    return HTMLResponse(_unsubscribe_page(token, done=True, locale=await service.unsubscribe_locale(token)))

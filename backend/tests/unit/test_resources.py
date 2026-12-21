@@ -1351,6 +1351,30 @@ async def test_update_assignment_allows_legal_status_transition() -> None:
     assert updated.status == "in_progress"
 
 
+@pytest.mark.asyncio
+async def test_confirming_through_patch_publishes_the_confirm_event() -> None:
+    from app.modules.resources.schemas import AssignmentUpdate
+
+    svc = _make_service()
+    r = _make_resource(svc)
+    with patch("app.modules.resources.service.event_bus.publish_detached") as bus:
+        req = AssignmentProposeRequest(
+            resource_id=r.id,
+            project_id=PROJECT_ID,
+            start_at=datetime(2026, 5, 10, 8, 0, tzinfo=UTC),
+            end_at=datetime(2026, 5, 10, 17, 0, tzinfo=UTC),
+            allocation_percent=100,
+            required_skills=[],
+        )
+        a = await svc.propose_assignment(req, user_id="u1")
+        bus.reset_mock()
+        await svc.update_assignment(a.id, AssignmentUpdate(status="confirmed"))
+        await svc.update_assignment(a.id, AssignmentUpdate(notes="crane moved"))
+    confirmed = [c for c in bus.call_args_list if c.args[0] == "resources.assignment.confirmed"]
+    assert len(confirmed) == 1
+    assert confirmed[0].args[1]["assignment_id"] == str(a.id)
+
+
 # ── Service: skill / cert attach ─────────────────────────────────────────
 
 
@@ -1773,6 +1797,30 @@ async def test_import_timecards_reports_invalid_rows() -> None:
     # Error rows preserve the row index
     error_indexes = {e["row"] for e in result["errors"]}
     assert error_indexes == {1, 2, 3}
+
+
+@pytest.mark.asyncio
+async def test_import_timecards_reports_a_bad_rate_or_row_without_failing_the_batch() -> None:
+    svc = _make_service()
+    _make_resource(svc, "T-003")
+    day = {"start_at": "2026-05-20T08:00:00+00:00", "end_at": "2026-05-20T17:00:00+00:00"}
+    rows = [
+        {"resource_code": "T-003", "cost_rate": "4O", **day},  # letter O typed for a zero
+        {"resource_code": "T-003", "cost_rate": "-45", **day},
+        {"resource_code": "T-003", "cost_rate": "Infinity", **day},
+        "T-003;2026-05-20;8",  # a CSV line pasted where an object belongs
+        {"resource_code": "T-003", "cost_rate": "45.50", **day},
+    ]
+    result = await svc.import_timecards(rows)
+    assert result["created_count"] == 1
+    assert [(e["row"], e["error"]) for e in result["errors"]] == [
+        (0, "invalid_cost_rate"),
+        (1, "invalid_cost_rate"),
+        (2, "invalid_cost_rate"),
+        (3, "row_not_an_object"),
+    ]
+    created = svc.assignment_repo.rows[uuid.UUID(result["created"][0])]
+    assert created.cost_rate == Decimal("45.50")
 
 
 # ── Regression: dashboard surfaces a *running proposed* assignment ───────

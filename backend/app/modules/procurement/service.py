@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import event_bus
 from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
+from app.core.money import money_quantum
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.modules.procurement.cost_spine import resolve_cost_line_ids
 from app.modules.procurement.models import (
@@ -323,15 +324,20 @@ def _compute_po_total(subtotal: str, tax: str) -> str:
     return str(s + t)
 
 
-def _po_tax_from_rate(subtotal: str, rate_pct: str) -> str:
-    """The tax an order owes at ``rate_pct`` percent of its subtotal, to the cent.
+def _po_tax_from_rate(subtotal: str, rate_pct: str, currency_code: str | None = None) -> str:
+    """The tax an order owes at ``rate_pct`` percent of its subtotal, to the currency's minor unit.
 
     Half-up, the rounding finance applies to an invoice's VAT, so an order and
-    the invoice that bills it land on the same cent.
+    the invoice that bills it land on the same minor unit.
     """
     s = _parse_decimal(subtotal, "amount_subtotal")
     r = _parse_decimal(rate_pct, "tax_rate_pct")
-    return str((s * r / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    return str((s * r / Decimal("100")).quantize(money_quantum(currency_code), rounding=ROUND_HALF_UP))
+
+
+def _po_line_amount(quantity: Decimal, unit_rate: Decimal, currency_code: str | None) -> Decimal:
+    """A line's amount as the order states it: quantity x rate, half-up to the currency's minor unit."""
+    return (quantity * unit_rate).quantize(money_quantum(currency_code), rounding=ROUND_HALF_UP)
 
 
 async def _project_default_vat_rate(session: AsyncSession, project_id: uuid.UUID) -> str | None:
@@ -391,10 +397,15 @@ async def reapply_vat_rate_to_draft_pos(
     )
     changed = 0
     for po in rows:
-        tax = _po_tax_from_rate(po.amount_subtotal or "0", rate_pct)
+        tax = _po_tax_from_rate(po.amount_subtotal or "0", rate_pct, po.currency_code)
         total = _compute_po_total(po.amount_subtotal or "0", tax)
         same_rate = po.tax_rate_pct is not None and _to_decimal(po.tax_rate_pct) == _to_decimal(rate_pct)
-        if same_rate and _cents(po.tax_amount) == _cents(tax) and _cents(po.amount_total) == _cents(total):
+        ccy = po.currency_code
+        if (
+            same_rate
+            and _cents(po.tax_amount, ccy) == _cents(tax, ccy)
+            and _cents(po.amount_total, ccy) == _cents(total, ccy)
+        ):
             continue
         po.tax_rate_pct = rate_pct
         po.tax_amount = tax
@@ -525,9 +536,9 @@ def _accepted_qty(gr_item: object) -> Decimal:
 _accepted_qty_sql = accepted_quantity_sql
 
 
-def _cents(value: object) -> Decimal:
-    """A money figure rounded to the cent, so ``"1800"`` and ``"1800.00"`` compare equal."""
-    return _to_decimal(value).quantize(Decimal("0.01"))
+def _cents(value: object, currency_code: str | None = None) -> Decimal:
+    """A money figure at its currency's minor unit, so ``"1800"`` and ``"1800.00"`` compare equal."""
+    return _to_decimal(value).quantize(money_quantum(currency_code), rounding=ROUND_HALF_UP)
 
 
 def _plain(value: object) -> str:
@@ -544,6 +555,7 @@ def _po_line_signature(
     cost_line_id: object,
     wbs_id: object,
     cost_category: object,
+    currency_code: str | None = None,
 ) -> tuple[str, ...]:
     """Everything a purchase order line commits to, in a form that compares by value.
 
@@ -558,7 +570,7 @@ def _po_line_signature(
         str(unit or "").strip(),
         _plain(quantity),
         _plain(unit_rate),
-        str(_cents(effective)),
+        str(_cents(effective, currency_code)),
         str(cost_line_id or ""),
         str(wbs_id or ""),
         str(cost_category or ""),
@@ -579,7 +591,7 @@ def _frozen_po_changes(
     """
     changed: list[str] = []
     if any(
-        name in fields and _cents(fields[name]) != _cents(getattr(po, name, None))
+        name in fields and _cents(fields[name], po.currency_code) != _cents(getattr(po, name, None), po.currency_code)
         for name in ("amount_subtotal", "tax_amount", "amount_total")
     ):
         changed.append("amounts")
@@ -608,6 +620,7 @@ def _frozen_po_changes(
                 it.cost_line_id,
                 it.wbs_id,
                 it.cost_category,
+                po.currency_code,
             )
             for it in (po.items or [])
         )
@@ -621,6 +634,7 @@ def _frozen_po_changes(
                 cost_line_id,
                 it.wbs_id,
                 it.cost_category,
+                po.currency_code,
             )
             for it, cost_line_id in zip(new_items, new_item_cost_line_ids, strict=True)
         )
@@ -915,34 +929,6 @@ class ProcurementService:
         # non-blocking warning stamped onto the PO below.
         vendor_warnings = await self._enforce_vendor_gate(data.vendor_contact_id)
 
-        # Re-aggregate subtotal from items when items are supplied. Each item's
-        # own ``amount`` is also normalised to ``quantity * unit_rate`` if the
-        # caller passed the schema default of "0".
-        item_amounts: list[Decimal] = []
-        for item_data in data.items:
-            qty = _parse_decimal(item_data.quantity, "item.quantity")
-            rate = _parse_decimal(item_data.unit_rate, "item.unit_rate")
-            line_total = qty * rate
-            existing = _parse_decimal(item_data.amount, "item.amount")
-            if existing == Decimal("0"):
-                item_data.amount = str(line_total)
-            item_amounts.append(line_total)
-
-        if data.items:
-            aggregated_subtotal = str(sum(item_amounts, Decimal("0")))
-            data.amount_subtotal = aggregated_subtotal
-
-        # The VAT rate drives the tax (issue #515). An order that states
-        # neither a rate nor an absolute tax takes the project's default rate;
-        # one that states only an absolute tax keeps it and carries no rate.
-        if data.tax_rate_pct is None and "tax_amount" not in data.model_fields_set:
-            data.tax_rate_pct = await _project_default_vat_rate(self.session, data.project_id)
-        if data.tax_rate_pct is not None:
-            data.tax_amount = _po_tax_from_rate(data.amount_subtotal, data.tax_rate_pct)
-
-        # Server-side total computation
-        computed_total = _compute_po_total(data.amount_subtotal, data.tax_amount)
-
         # Inherit the parent project's currency when the caller did not
         # supply one - never hardcode EUR (task #217).
         currency_code = data.currency_code
@@ -962,6 +948,33 @@ class ProcurementService:
             except Exception:  # noqa: BLE001 - lookup is non-critical
                 proj_currency = None
             currency_code = proj_currency or ""
+
+        # Re-aggregate subtotal from items when items are supplied. Each line's
+        # amount is quantity x rate rounded to the currency, and the subtotal is
+        # the sum of those rounded amounts, so the header and its lines agree.
+        item_amounts: list[Decimal] = []
+        for item_data in data.items:
+            qty = _parse_decimal(item_data.quantity, "item.quantity")
+            rate = _parse_decimal(item_data.unit_rate, "item.unit_rate")
+            _parse_decimal(item_data.amount, "item.amount")
+            line_total = _po_line_amount(qty, rate, currency_code)
+            item_data.amount = str(line_total)
+            item_amounts.append(line_total)
+
+        if data.items:
+            aggregated_subtotal = str(sum(item_amounts, Decimal("0")))
+            data.amount_subtotal = aggregated_subtotal
+
+        # The VAT rate drives the tax (issue #515). An order that states
+        # neither a rate nor an absolute tax takes the project's default rate;
+        # one that states only an absolute tax keeps it and carries no rate.
+        if data.tax_rate_pct is None and "tax_amount" not in data.model_fields_set:
+            data.tax_rate_pct = await _project_default_vat_rate(self.session, data.project_id)
+        if data.tax_rate_pct is not None:
+            data.tax_amount = _po_tax_from_rate(data.amount_subtotal, data.tax_rate_pct, currency_code)
+
+        # Server-side total computation
+        computed_total = _compute_po_total(data.amount_subtotal, data.tax_amount)
 
         # Resolve every line's cost-spine link before the PO row exists, so a
         # bad or foreign position id is a 404 over a request that wrote
@@ -1099,7 +1112,7 @@ class ProcurementService:
                 if explicit_po_number:
                     raise HTTPException(
                         status_code=status.HTTP_409_CONFLICT,
-                        detail=(f"Purchase order number '{explicit_po_number}' already exists for this project."),
+                        detail=t("api_errors.po_number_taken", number=explicit_po_number),
                     ) from exc
                 # else: auto-number collision - try again with a fresh MAX read.
 
@@ -1282,14 +1295,25 @@ class ProcurementService:
         # rate, or a new subtotal under the rate the order already carries,
         # re-derives the tax. A line replace without a stated subtotal is
         # derived further down, once the new subtotal is known.
+        # A line replace on a draft derives the subtotal from its own rounded
+        # lines, whatever subtotal the caller computed alongside. Outside draft
+        # the lines are frozen and a resend of them must not move a stored figure.
+        lines_editable = (
+            po.status in _PO_EDITABLE_STATUSES or (fields.get("status") or po.status) in _PO_EDITABLE_STATUSES
+        )
+        derive_from_lines = data.items is not None and lines_editable
+        if derive_from_lines:
+            fields.pop("amount_subtotal", None)
+        po_currency = fields.get("currency_code") or po.currency_code
         if "tax_amount" in fields and "tax_rate_pct" not in fields and po.tax_rate_pct is not None:
             fields["tax_rate_pct"] = None
         tax_rate = fields.get("tax_rate_pct", po.tax_rate_pct)
         if tax_rate is not None and ("tax_rate_pct" in fields or "amount_subtotal" in fields):
-            if data.items is None or "amount_subtotal" in fields:
+            if data.items is None:
                 fields["tax_amount"] = _po_tax_from_rate(
                     fields.get("amount_subtotal") or po.amount_subtotal or "0",
                     tax_rate,
+                    po_currency,
                 )
 
         # Once an order leaves draft its amounts, currency, vendor and lines
@@ -1321,7 +1345,17 @@ class ProcurementService:
             )
 
         if fields:
-            await self.po_repo.update(po_id, **fields)
+            try:
+                await self.po_repo.update(po_id, **fields)
+            except IntegrityError as exc:
+                # A concurrent rename took the number after the check above.
+                if "po_number" not in fields:
+                    raise
+                await self.session.rollback()
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=t("api_errors.po_number_taken", number=fields["po_number"]),
+                ) from exc
 
         # A requisition's delivery date is a copy of its order's date. Keep the
         # copy in step on the write that moves the date, not at the next boot.
@@ -1353,12 +1387,9 @@ class ProcurementService:
                 except (InvalidOperation, ValueError, TypeError):
                     qty = Decimal("0")
                     rate = Decimal("0")
-                line_total = qty * rate
-                # If caller supplied amount == "0" (schema default), derive
-                # it from the computed total; otherwise respect their value.
-                if _to_decimal(item_data.amount) == Decimal("0"):
-                    item_data.amount = str(line_total)
-                item_amounts.append(line_total)
+                if derive_from_lines:
+                    item_data.amount = str(_po_line_amount(qty, rate, po_currency))
+                item_amounts.append(_to_decimal(item_data.amount))
                 item = PurchaseOrderItem(
                     po_id=po_id,
                     description=item_data.description,
@@ -1377,16 +1408,13 @@ class ProcurementService:
                 )
                 await self.po_item_repo.create(item)
 
-            # Recompute PO header totals from new line items when the PATCH
-            # body did not include explicit subtotal / tax overrides.
-            # Without this, editing line quantities/rates via items=[...] left
-            # amount_subtotal and amount_total stale (R8 bug).
-            if "amount_subtotal" not in fields and "tax_amount" not in fields:
+            # The header follows the replaced lines (R8 bug: it went stale).
+            if derive_from_lines:
                 new_subtotal_from_items = str(sum(item_amounts, Decimal("0")))
                 current_tax = (
-                    _po_tax_from_rate(new_subtotal_from_items, tax_rate)
+                    _po_tax_from_rate(new_subtotal_from_items, tax_rate, po_currency)
                     if tax_rate is not None
-                    else po.tax_amount or "0"
+                    else fields.get("tax_amount") or po.tax_amount or "0"
                 )
                 recomputed_total = _compute_po_total(new_subtotal_from_items, current_tax)
                 await self.po_repo.update(

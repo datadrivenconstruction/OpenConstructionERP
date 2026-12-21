@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Dit bestandstype is niet toegestaan.",
     "unknown_role": "Onbekende rol {role}.",
     "menu_not_found": "Het bedrijf heeft nog geen menu.",
-    "menu_file_too_large": "Het bestand is te groot voor een menu."
+    "menu_file_too_large": "Het bestand is te groot voor een menu.",
+    "eot_decision_by_action": "De toegekende dagen en het besluit over een termijnverlengingsclaim worden vastgelegd door de claim toe te kennen of af te wijzen, niet door deze te bewerken."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -1193,6 +1194,62 @@
       "removed_needs_contract_line": "Regel {line} is gemarkeerd als vervallen werk, maar verwijst niet naar een contractwaardeverdelingsregel; er is dus geen gecontracteerde post om te laten vervallen",
       "modified_needs_contract_line": "Regel {line} is gemarkeerd als gewijzigd werk, maar verwijst niet naar een contractwaardeverdelingsregel; er is dus geen gecontracteerde post om te wijzigen",
       "suggestion": "Corrigeer het wijzigingstype of de hoeveelheid in de herkomstregistratie van de regel, of vermeld de betreffende contractregel"
+    },
+    "api_errors": {
+      "status_cannot_be_changed_from_current": "De status kan niet via bewerken van {current} naar {requested} worden gewijzigd; gebruik de actie van de registratie.",
+      "variation_amount_exceeds_the_high_value": "Het meerwerkbedrag overschrijdt de goedkeuringsgrens voor hoge bedragen; de bevoegdheid 'variations.approve_high_value' is vereist.",
+      "daywork_sheet_is_status_and_is": "Het dagloonstaatje heeft de status {status} en kan niet meer worden bewerkt",
+      "site_measurement_is_agreed_with_the": "De opname op de bouwplaats is met de opdrachtgever afgesproken en kan niet meer worden bewerkt",
+      "disruption_claim_is_agreed_and_is": "De claim wegens verstoring is afgesproken en kan niet meer worden bewerkt",
+      "extension_of_time_claim_is_granted": "Het verzoek om verlenging van de uitvoeringstermijn is toegekend en kan niet meer worden bewerkt",
+      "source_id_is_required_for_this": "source_id is verplicht voor dit brontype",
+      "field_event_not_found_in_this": "Gebeurtenis op de bouwplaats niet gevonden in dit project",
+      "notice_not_found": "Kennisgeving niet gevonden",
+      "cannot_transition_notice_from_status_to": "Kennisgeving kan niet van {status} naar {to_status} worden overgezet",
+      "variation_request_not_found": "Meerwerkaanvraag niet gevonden",
+      "variation_request_is_status_and_can": "De meerwerkaanvraag heeft de status {status} en kan niet meer worden bewerkt; maak in plaats daarvan een nieuwe aanvraag aan",
+      "cannot_transition_vr_from_status_to": "MA kan niet van {status} naar {to_status} worden overgezet",
+      "variation_request_is_status_and_is": "De meerwerkaanvraag heeft de status {status} en blijft bewaard als vastlegging van dat besluit",
+      "no_variation_boq": "Deze meerwerkaanvraag heeft nog geen BOQ.",
+      "source_position_not_in_project": "Deze posten staan op geen enkele calculatiestaat van dit project, dus een meerwerkopdracht in dit project kan er geen scope uit overnemen. De eigen BOQ van een andere meerwerkopdracht is geen calculatiescope.",
+      "contract_line_not_in_project": "Deze regels van de waardenlijst horen bij geen enkel contract van dit project, dus er kan in dit project geen meerwerk op worden aangemaakt.",
+      "variation_boq_exists": "Deze meerwerkaanvraag heeft al een BOQ. Herzie die BOQ in plaats van een tweede te openen.",
+      "line_not_in_variation_boq": "Deze regel hoort niet bij de BOQ van deze meerwerkaanvraag, dus de herkomst ervan kan hier niet worden vastgelegd.",
+      "variation_request_decided": "Over deze meerwerkaanvraag is al besloten, dus het bedrag waarop is besloten kan niet worden vervangen.",
+      "mixed_currency_boq": "Deze BOQ mengt valuta's, dus het totaal is voor de aanvraag niet bruikbaar. Breng de regels eerst op één valuta.",
+      "variation_order_not_found": "Meerwerkopdracht niet gevonden",
+      "variation_order_is_status_and_is": "De meerwerkopdracht heeft de status {status} en kan niet meer worden bewerkt",
+      "cannot_transition_vo_from_status_to": "MO kan niet van {status} naar {to_status} worden overgezet",
+      "variation_order_is_status_and_is_2": "De meerwerkopdracht heeft de status {status} en blijft bewaard als afgesloten vastlegging",
+      "only_approved_vrs_can_be_converted": "Alleen goedgekeurde MA's kunnen worden omgezet (huidig: {status})",
+      "variation_request_was_concurrently_converted_current": "De meerwerkaanvraag is tegelijk omgezet (huidig: {current_status}). Per goedgekeurde MA kan slechts één MO worden aangemaakt.",
+      "cannot_create_a_change_order_for": "Voor een ongeldig verklaarde meerwerkopdracht kan geen wijzigingsopdracht worden aangemaakt.",
+      "cost_impact_line_not_found": "Regel voor kostenimpact niet gevonden",
+      "bulk_payload_exceeds_bulk_lines_max": "De bulkaanvraag overschrijdt {bulk_lines_max} regels",
+      "schedule_impact_line_not_found": "Regel voor planningsimpact niet gevonden",
+      "daywork_sheet_not_found": "Dagloonstaatje niet gevonden",
+      "cannot_sign_daywork_in_status_status": "Een dagloonstaatje met status {status} kan niet worden ondertekend",
+      "cannot_transition_daywork_from_status_to": "Dagloonstaatje kan niet van {status} naar {to_status} worden overgezet",
+      "daywork_line_not_found": "Regel van het dagloonstaatje niet gevonden",
+      "disruption_claim_not_found": "Claim wegens verstoring niet gevonden",
+      "cannot_transition_disruption_claim_from_status": "Claim wegens verstoring kan niet van {status} naar {to_status} worden overgezet",
+      "eot_claim_not_found": "Verzoek om verlenging van de uitvoeringstermijn niet gevonden",
+      "cannot_transition_eot_claim_from_status": "Verzoek om verlenging van de uitvoeringstermijn kan niet van {status} naar {to_status} worden overgezet",
+      "final_account_already_exists_for_this": "Er bestaat al een eindafrekening voor dit project",
+      "the_final_account_is_closed_and": "De eindafrekening is gesloten en blijft staan op het bedrag waarop zij is gesloten.",
+      "cannot_close_final_account_from_status": "Eindafrekening kan niet worden gesloten vanuit status {status}",
+      "the_amount_being_approved_differs_from": "Het bedrag dat wordt goedgekeurd wijkt af van de ingediende prijsstand, dus de goedkeuring heeft een reden nodig. Stuur agreed_variance_note met de toelichting wat is onderhandeld.",
+      "contracts_module_unavailable": "Regels van de waardenlijst van contracten kunnen niet worden gelezen: de module contracten is niet geïnstalleerd.",
+      "key_does_not_belong_to_this": "{field} hoort niet bij dit project.",
+      "status_cannot_be_changed_by_editing": "De status kan niet via bewerken worden gewijzigd; gebruik de actie starten, afronden of ongeldig verklaren.",
+      "a_reason_is_required_to_void": "Een reden is vereist om een meerwerkopdracht ongeldig te verklaren.",
+      "failed_to_mirror_variation_order_into": "Meerwerkopdracht kon niet worden overgenomen in de module wijzigingsopdrachten; de promotie is teruggedraaid.",
+      "this_variation_order_already_has_a": "Deze meerwerkopdracht heeft al een gekoppelde wijzigingsopdracht.",
+      "failed_to_create_linked_change_order": "Gekoppelde wijzigingsopdracht kon niet worden aangemaakt; de bewerking is teruggedraaid.",
+      "a_final_account_is_closed_through": "Een eindafrekening wordt gesloten via de actie sluiten, niet door de status te bewerken.",
+      "cannot_move_a_final_account_from": "Een eindafrekening kan niet van {status} naar {target} worden verplaatst. Toegestaan: {detail}.",
+      "the_variation_request_belongs_to_another": "De meerwerkaanvraag hoort bij een ander project.",
+      "a_new_variation_order_starts_as": "Een nieuwe meerwerkopdracht begint als uitgegeven; gebruik de actie starten, afronden of ongeldig verklaren."
     }
   },
   "cases": {
@@ -3283,6 +3340,44 @@
     "no_reason": {
       "fail": "Post {ordinal}: hoeveelheidsfactor {factor} heeft geen toelichting",
       "suggestion": "Voeg een notitie toe met de reden: snijverlies, opbulking, overlappingen of overbraak"
+    }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Opgenomen {drawn} is meer dan het gereserveerde bedrag {held}.",
+      "suggestion": "Verhoog het gereserveerde bedrag als de omvang echt is gegroeid, of boek het meerdere op een andere post of een meerwerkopdracht."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Er is meer teruggegeven dan opgenomen: het opgenomen totaal bedraagt {drawn}.",
+      "suggestion": "Verwijder de teruggave, of leg eerst de opname vast die zij terugdraait."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "De tijdsgebonden regel {label} is op nul geprijsd: er is zowel een tarief per periode als een aantal periodes nodig.",
+      "suggestion": "Voer het tarief en het aantal periodes in, of verwijder de regel als die niet nodig is."
+    },
+    "fixed_ignores_rate": {
+      "fail": "De regel {label} is een vaste post, dus tarief en periodes tellen niet mee.",
+      "suggestion": "Maak er een tijdsgebonden regel van, of wis tarief en periodes."
+    },
+    "time_ignores_fixed": {
+      "fail": "De regel {label} is tijdsgebonden, dus het vaste bedrag {amount} telt niet mee.",
+      "suggestion": "Maak er een vaste post van, of wis het vaste bedrag."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "De reeks heeft al een waarde voor {period}.",
+      "suggestion": "Pas de bestaande waarde voor die maand aan in plaats van een tweede toe te voegen."
+    },
+    "period_gap": {
+      "fail": "De reeks mist een waarde voor {periods}; prijsindexering naar of vanaf deze maanden kan niet worden berekend.",
+      "suggestion": "Voeg de gepubliceerde indexwaarde toe voor elke ontbrekende maand."
+    },
+    "factor_jump": {
+      "fail": "De index gaat van {previous} in {previous_period} naar {factor} in {period}, een verandering van {change} %.",
+      "suggestion": "Controleer het cijfer aan de hand van de gepubliceerde index; meestal is een verschoven decimaalteken de oorzaak."
     }
   }
 }

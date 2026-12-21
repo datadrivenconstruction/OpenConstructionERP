@@ -74,6 +74,7 @@ _ALLOWED_ROUTE_HANDLERS: dict[str, str] = {
     "bulk_documents_regenerate": "batch width: admin batch spans the estate",
     "bulk_leads_import_csv": "batch width: admin batch spans the estate",
     "bulk_buyers_merge": "batch width: admin batch spans the estate",
+    "accrue_late_fees": "batch width: the admin-run scheduled sweep spans the estate",
     # Read scoping. Each returns an unfiltered set to an admin and an
     # owner-scoped set to everyone else.
     "list_developments": "list width: admin console lists every development",
@@ -105,8 +106,6 @@ _NO_OWNER_CHAIN_EXPECTED: dict[str, str] = {
     # Renders a synthetic sample from in-memory stub data. No real entity
     # is read, so there is nothing to own.
     "sample_preview_document_template": "preview: renders stub data, touches no tenant row",
-    # Cron-style sweep over every overdue instalment, by design.
-    "accrue_late_fees": "scheduled sweep: spans the estate by design",
     # Locale override files for the document templates. These are
     # translation assets rather than tenant rows, and they carry no owner
     # column to resolve. Whether one tenant should be able to replace a

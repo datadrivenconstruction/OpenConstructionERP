@@ -769,9 +769,17 @@ export function SafetyPage() {
   // order stays stable. When the project has no incidents the panel draws
   // nothing rather than inventing rows to fill it.
   const { data: insightIncidents = [] } = useQuery({
-    queryKey: ['safety-incidents', projectId],
-    queryFn: () => apiGet<Page<IncidentWire>>(`/v1/safety/incidents/?project_id=${projectId}`),
-    select: (d): Incident[] => d.items.map(normaliseIncident),
+    // Charts count the whole register, not the register's first page.
+    queryKey: ['safety-incidents', projectId, 'all'],
+    queryFn: async () =>
+      (
+        await fetchAllPages<IncidentWire>((offset, limit) =>
+          apiGet<Page<IncidentWire>>(
+            `/v1/safety/incidents/?project_id=${projectId}&limit=${limit}&offset=${offset}`,
+          ),
+        )
+      ).items,
+    select: (d): Incident[] => d.map(normaliseIncident),
     enabled: !!projectId,
   });
   const insights = useModuleInsights('safety');
@@ -1662,10 +1670,16 @@ function ObservationsTab({ projectId }: { projectId: string }) {
     refetch,
   } = useQuery({
     queryKey: ['safety-observations', projectId],
-    queryFn: () =>
-      apiGet<ObservationWire[]>(
-        `/v1/safety/observations/?project_id=${projectId}`,
-      ),
+    // The route caps a page at 100 and returns a bare list with no total, so a
+    // single read silently dropped every observation past the first page.
+    queryFn: async () =>
+      (
+        await fetchAllPages<ObservationWire>((offset, limit) =>
+          apiGet<ObservationWire[]>(
+            `/v1/safety/observations/?project_id=${projectId}&limit=${limit}&offset=${offset}`,
+          ),
+        )
+      ).items,
     select: (d): Observation[] =>
       normalizeListResponse<ObservationWire>(d).map(normaliseObservation),
   });

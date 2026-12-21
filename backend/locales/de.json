@@ -534,7 +534,18 @@
       "type_subcontractor": "Nachunternehmer",
       "type_kickoff": "Auftakt",
       "type_closeout": "Abnahme",
-      "type_commercial": "Kaufmännisch"
+      "type_commercial": "Kaufmännisch",
+      "meeting_status": "Status:",
+      "col_name": "Name",
+      "col_company": "Firma",
+      "attendee_present": "Anwesend",
+      "attendee_absent": "Abwesend",
+      "attendee_excused": "Entschuldigt",
+      "meeting_status_draft": "Entwurf",
+      "meeting_status_scheduled": "Geplant",
+      "meeting_status_in_progress": "Läuft",
+      "meeting_status_completed": "Abgeschlossen",
+      "meeting_status_cancelled": "Abgesagt"
     }
   },
   "inspections": {
@@ -1263,7 +1274,9 @@
         "item_notes": "Anmerkungen",
         "sig_issued": "Ausgegeben",
         "sig_received": "Empfangen",
-        "register_filename": "transmittal-register"
+        "register_filename": "transmittal-register",
+        "item_document": "Dokument",
+        "item_revision": "Index"
       },
       "labels": {
         "status": {
@@ -1609,7 +1622,10 @@
         "footer": "Diese PDF-Datei enthält eine eingebettete E-Rechnung nach EN 16931 (Factur-X / ZUGFeRD). Maßgeblich ist das eingebettete XML.",
         "date_format": "%d.%m.%Y",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "RECHNUNGSKORREKTUR",
+        "vat_group": "USt. {category} {rate} % auf {basis}",
+        "vat_exemption": "Grund der Steuerbefreiung: {value}"
       }
     },
     "furniture": {
@@ -3166,8 +3182,19 @@
     "urgent_no_due": "Dringender Vorgang '{title}' hat keinen Fälligkeitstermin"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Dieser Lead wurde bereits umgewandelt.",
+    "portal_document_no_access": "Sie haben keinen Zugriff auf dieses Dokument.",
+    "portal_document_file_missing": "Diese Datei existiert nicht mehr.",
+    "portal_document_file_gone": "Diese Datei ist nicht mehr auf dem Server gespeichert.",
+    "crm_stage_not_found": "Pipeline-Phase nicht gefunden",
+    "crm_deal_created_closed": "Ein Geschäft wird offen angelegt. Schließen Sie es mit Gewonnen oder Verloren ab.",
+    "crm_closing_stage": "Ein offenes Geschäft kann nicht in einer Gewonnen- oder Verloren-Phase stehen. Verwenden Sie Gewonnen oder Verloren.",
+    "portal_user_suspended": "Dieser Portalbenutzer ist gesperrt. Aktivieren Sie ihn zuerst wieder.",
+    "portal_document_not_found": "Dokument nicht gefunden",
+    "portal_handover_item_not_found": "Übergabeelement nicht gefunden",
     "po_number_locked": "Bestellung {number} hat den Status {status}; ihre Nummer lässt sich nur ändern, solange sie ein Entwurf ist.",
     "po_number_taken": "Die Bestellnummer '{number}' existiert in diesem Projekt bereits.",
+    "po_invoice_already_created": "Die Rechnung {number} wurde bereits aus der Bestellung {po_number} erstellt. Öffnen Sie sie unter Finanzen, statt sie erneut zu erstellen.",
     "position_not_found": "Position nicht gefunden",
     "trade_template_unknown": "Unbekannte Gewerkvorlage",
     "layout_not_found": "Layout nicht gefunden",
@@ -3186,7 +3213,25 @@
     "diary_already_exists": "Das Bautagebuch für Projekt {project_id} am {diary_date} existiert bereits.",
     "punch_reopen_reason_required": "Geben Sie an, warum dieser Punkt wieder geöffnet wird.",
     "bid_status_fixed_after_award": "Dieses Ausschreibungspaket hat den Status {status}; der Status des Zuschlagsangebots kann nicht mehr geändert werden.",
-    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden."
+    "bid_has_no_price": "Dieses Angebot enthält keinen Preis und kann nicht beauftragt werden.",
+    "change_order_link_other_project": "Eine verknüpfte Bestellung oder RFI gehört zu einem anderen Projekt.",
+    "locale_unsupported": "Die Sprache '{locale_code}' ist nicht verfügbar. Wählen Sie eine der in den Einstellungen angebotenen Sprachen.",
+    "timezone_unknown": "Die Zeitzone '{zone}' ist unbekannt. Verwenden Sie einen IANA-Namen wie Europe/Berlin.",
+    "duplicate_record": "Dieser Datensatz existiert bereits. Ändern Sie den Wert, der eindeutig sein muss, oder bearbeiten Sie den vorhandenen Datensatz.",
+    "validation_rules_not_loaded": "Die Validierungsregeln '{rule_set}' sind in dieser Installation nicht geladen.",
+    "propdev_payment_on_cancelled_schedule": "Der Zahlungsplan ist storniert, daher können für seine Raten keine Zahlungen erfasst werden.",
+    "timesheet_changed_concurrently": "Dieser Stundenzettel wurde gerade von jemand anderem geändert. Laden Sie ihn neu, um den aktuellen Status zu sehen.",
+    "document_revision_archived": "Dieses Dokument ist archiviert. Archivierte Dokumente können keinen neuen Revisionsstand erhalten.",
+    "attachment_too_large": "Der Anhang ist zu groß (höchstens {max_mb} MB).",
+    "transmittal_item_outside_project": "Eine Position des Transmittals verweist auf ein Dokument oder einen Revisionsstand außerhalb dieses Projekts.",
+    "permit_window_ended": "Das Arbeitsfenster dieser Genehmigung ist abgelaufen. Stellen Sie für die Arbeiten eine neue Genehmigung aus.",
+    "permit_self_approval": "Eine Genehmigung kann nicht von der Person freigegeben werden, die sie beantragt hat.",
+    "permit_jsa_other_project": "Die verknüpfte Gefährdungsbeurteilung gehört zu einem anderen Projekt.",
+    "gaeb_file_type_unsupported": "Dateityp nicht unterstützt. Laden Sie eine GAEB-XML-Datei hoch (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Die hochgeladene Datei ist leer.",
+    "ai_agents_project_halted": "Alle Agenten sind in diesem Projekt gestoppt. Es kann kein Lauf starten.",
+    "ai_agents_run_already_applied": "Diese Vorschläge wurden bereits in dieses LV übernommen. Eine erneute Übernahme würde jede Position verdoppeln.",
+    "photo_too_large": "Foto zu groß (max. {max_mb} MB). Verkleinern Sie das Bild oder laden Sie es in geringerer Auflösung hoch."
   },
   "product_specs": {
     "errors": {

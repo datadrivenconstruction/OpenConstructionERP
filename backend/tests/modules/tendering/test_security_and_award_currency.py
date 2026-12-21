@@ -133,10 +133,15 @@ class _StubSession:
         return SimpleNamespace(rowcount=1, scalar_one_or_none=lambda: None, all=lambda: [])
 
 
+async def _no_row(*_a: Any) -> None:
+    """``session.get`` for a project the stub does not hold."""
+    return
+
+
 def _make_service(session: _StubSession | None = None) -> TenderingService:
     """Construct a TenderingService bypassing the real DB layer."""
     svc = TenderingService.__new__(TenderingService)
-    svc.session = session if session is not None else SimpleNamespace()
+    svc.session = session if session is not None else SimpleNamespace(get=_no_row)
     svc.repo = _StubRepo()
     return svc
 

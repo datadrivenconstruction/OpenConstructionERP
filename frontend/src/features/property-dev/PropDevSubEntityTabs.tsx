@@ -55,6 +55,7 @@ import {
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { useConfirm } from '@/shared/hooks/useConfirm';
+import { moneyPayload } from './moneyInput';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { useToastStore } from '@/stores/useToastStore';
 import { getErrorMessage } from '@/shared/lib/api';
@@ -2401,8 +2402,8 @@ function PriceMatrixFormModal({
 
   const saveMu = useMutation({
     mutationFn: async () => {
-      const basePrice = Number(form.base_price_per_m2);
-      if (!Number.isFinite(basePrice) || basePrice < 0) {
+      const basePrice = moneyPayload(form.base_price_per_m2, 0, false);
+      if (basePrice === null) {
         throw new Error(
           t('propdev.matrix.base_price_invalid', {
             defaultValue: 'Base price must be a non-negative number',
@@ -3559,8 +3560,8 @@ function EscrowTransactionFormModal({
 
   const saveMu = useMutation({
     mutationFn: async () => {
-      const amount = Number(form.amount);
-      if (!Number.isFinite(amount) || amount <= 0) {
+      const amount = moneyPayload(form.amount, 0, true);
+      if (amount === null) {
         throw new Error(
           t('propdev.escrow.amount_invalid', {
             defaultValue: 'Amount must be greater than 0',

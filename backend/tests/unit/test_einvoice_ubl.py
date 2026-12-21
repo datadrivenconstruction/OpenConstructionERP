@@ -160,3 +160,40 @@ def test_non_eu_currency_and_country_render():
     assert _text(root, "cbc:DocumentCurrencyCode") == "AUD"
     payable = _find(root, "cac:LegalMonetaryTotal/cbc:PayableAmount")
     assert payable.attrib["currencyID"] == "AUD"
+
+
+def test_seller_tax_number_without_vat_id_is_written_as_bt_32():
+    inv = _invoice()
+    seller = inv["metadata"]["einvoice"]["seller"]
+    del seller["vat_id"]
+    seller["tax_number"] = "201/113/40209"
+    # BR-CO-26 still needs BT-29/BT-30 when there is no VAT id.
+    seller["legal_id"] = "HRB 12345"
+    _, _, xml = render_einvoice(invoice=inv, line_items=_lines(), profile="ubl")
+    root = ET.fromstring(xml)
+    pts = _find(root, "cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme")
+    assert _text(pts, "cbc:CompanyID") == "201/113/40209"
+    assert _text(pts, "cac:TaxScheme/cbc:ID") == "FC"
+
+
+def test_vat_accounting_currency_is_declared_beside_its_tax_total():
+    inv = _invoice()
+    inv["metadata"]["einvoice"]["tax_currency"] = "SEK"
+    inv["metadata"]["einvoice"]["tax_total_in_tax_currency"] = "2300.00"
+    _, _, xml = render_einvoice(invoice=inv, line_items=_lines(), profile="ubl")
+    root = ET.fromstring(xml)
+    assert _text(root, "cbc:TaxCurrencyCode") == "SEK"
+    children = [el.tag.split("}")[1] for el in root]
+    assert children.index("TaxCurrencyCode") == children.index("DocumentCurrencyCode") + 1
+    totals = root.findall("cac:TaxTotal/cbc:TaxAmount", NS)
+    assert {(t.attrib["currencyID"], t.text) for t in totals} == {("EUR", "200.00"), ("SEK", "2300.00")}
+
+
+@pytest.mark.parametrize(("code", "written"), [("DEUTDEFF", True), ("10070000", False)])
+def test_only_a_bic_is_written_as_the_payment_service_provider(code, written):
+    inv = _invoice()
+    inv["metadata"]["einvoice"]["payee_iban"] = "IE29AIBK93115212345678"
+    inv["metadata"]["einvoice"]["payee_bic"] = code
+    _, _, xml = render_einvoice(invoice=inv, line_items=_lines(), profile="ubl")
+    branch = ET.fromstring(xml).find("cac:PaymentMeans/cac:PayeeFinancialAccount/cac:FinancialInstitutionBranch", NS)
+    assert (branch is not None) is written

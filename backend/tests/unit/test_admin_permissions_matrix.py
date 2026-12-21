@@ -40,10 +40,11 @@ from tests._pg import isolated_engine
 
 
 @pytest.fixture
-def fresh_registry(monkeypatch):
-    """Swap the global registry for a clean instance for this test only."""
+def fresh_registry(monkeypatch, tmp_path):
+    """Swap the global registry for a clean instance and keep overrides in tmp_path."""
     clean = PermissionRegistry()
     monkeypatch.setattr("app.modules.admin.permissions_router.permission_registry", clean)
+    monkeypatch.setattr("app.core.permission_overrides._data_dir", lambda: tmp_path)
     return clean
 
 
@@ -289,3 +290,126 @@ class TestPermissionsMatrixEdit:
         resp = client.post("/v1/admin/permissions/preset/does-not-exist")
         assert resp.status_code == 404
         assert resp.json()["detail"]["code"] == "preset_not_found"
+
+
+class TestPermissionOverridesSurviveRestart:
+    """Matrix edits are stored and re-applied over the defaults modules register on boot."""
+
+    @staticmethod
+    def _booted_registry() -> PermissionRegistry:
+        reg = PermissionRegistry()
+        reg.register_module_permissions(
+            "projects",
+            {"projects.create": Role.EDITOR, "projects.read": Role.VIEWER},
+        )
+        reg.register("permissions.admin", Role.ADMIN)
+        return reg
+
+    def test_recorded_override_is_reapplied_after_restart(self, fresh_registry):
+        from app.core.permission_overrides import apply_permission_overrides, record_permission_overrides
+
+        record_permission_overrides({"projects.create": Role.MANAGER})
+        record_permission_overrides({"projects.read": Role.EDITOR})
+
+        reg = self._booted_registry()
+        assert apply_permission_overrides(reg) == 2
+        assert reg.get_min_role("projects.create") is Role.MANAGER
+        assert reg.get_min_role("projects.read") is Role.EDITOR
+
+    def test_unknown_keys_bad_roles_and_admin_lockout_are_skipped(self, fresh_registry, tmp_path):
+        import json
+
+        from app.core.permission_overrides import OVERRIDES_FILENAME, apply_permission_overrides
+
+        (tmp_path / OVERRIDES_FILENAME).write_text(
+            json.dumps({"gone.module": "viewer", "projects.read": "superuser", "permissions.admin": "viewer"}),
+            encoding="utf-8",
+        )
+        reg = self._booted_registry()
+        assert apply_permission_overrides(reg) == 0
+        assert reg.get_min_role("projects.read") is Role.VIEWER
+        assert reg.get_min_role("permissions.admin") is Role.ADMIN
+
+    def test_patch_endpoint_persists_the_change(self, fresh_registry, monkeypatch):
+        from app.core.permission_overrides import load_permission_overrides
+
+        async def _no_audit(*_args, **_kwargs) -> None:
+            return None
+
+        monkeypatch.setattr("app.modules.admin.permissions_router.audit_log", _no_audit)
+        fresh_registry.register("projects.create", Role.EDITOR)
+        app = FastAPI()
+        app.include_router(router, prefix="/v1/admin")
+        app.dependency_overrides[get_session] = lambda: None
+        _set_admin(app)
+
+        resp = TestClient(app).patch("/v1/admin/permissions/projects.create", json={"min_role": "manager"})
+        assert resp.status_code == 200, resp.text
+        assert load_permission_overrides() == {"projects.create": Role.MANAGER}
+
+    def test_patch_reports_a_change_that_could_not_be_stored(self, fresh_registry, monkeypatch):
+        async def _no_audit(*_args, **_kwargs) -> None:
+            return None
+
+        def _disk_full(_changes) -> None:
+            raise OSError("disk full")
+
+        monkeypatch.setattr("app.modules.admin.permissions_router.audit_log", _no_audit)
+        monkeypatch.setattr("app.modules.admin.permissions_router.record_permission_overrides", _disk_full)
+        fresh_registry.register("projects.create", Role.EDITOR)
+        app = FastAPI()
+        app.include_router(router, prefix="/v1/admin")
+        app.dependency_overrides[get_session] = lambda: None
+        _set_admin(app)
+
+        resp = TestClient(app).patch("/v1/admin/permissions/projects.create", json={"min_role": "manager"})
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["warning"] == "not_persisted"
+        assert fresh_registry.get_min_role("projects.create") is Role.MANAGER
+
+
+class TestOtherWorkersConverge:
+    """A matrix edit stored by one worker reaches another worker's registry on its next read."""
+
+    @pytest.fixture
+    def worker(self, fresh_registry, monkeypatch):
+        import app.core.permission_overrides as po
+
+        monkeypatch.setattr(po, "_seen_mtime_ns", None)
+        monkeypatch.setattr(po, "_last_check", 0.0)
+        monkeypatch.setattr(po, "REFRESH_INTERVAL_SECONDS", 0.0)
+        reg = PermissionRegistry()
+        reg.register_module_permissions("projects", {"projects.create": Role.EDITOR})
+        po.install_refresh(reg)
+        return reg
+
+    @staticmethod
+    def _other_worker_writes(tmp_path, payload: dict[str, str]) -> None:
+        import json
+
+        from app.core.permission_overrides import OVERRIDES_FILENAME
+
+        (tmp_path / OVERRIDES_FILENAME).write_text(json.dumps(payload), encoding="utf-8")
+
+    def test_read_picks_up_a_change_written_elsewhere(self, worker, tmp_path):
+        assert worker.role_has_permission("editor", "projects.create")
+        self._other_worker_writes(tmp_path, {"projects.create": "manager"})
+        assert not worker.role_has_permission("editor", "projects.create")
+        assert "projects.create" not in worker.get_role_permissions("editor")
+
+    def test_unchanged_file_is_not_reapplied(self, worker, tmp_path, monkeypatch):
+        import app.core.permission_overrides as po
+
+        self._other_worker_writes(tmp_path, {"projects.create": "manager"})
+        assert po.refresh_if_changed(worker) is True
+        assert po.refresh_if_changed(worker) is False
+
+    def test_checks_are_throttled(self, worker, tmp_path, monkeypatch):
+        import app.core.permission_overrides as po
+
+        monkeypatch.setattr(po, "REFRESH_INTERVAL_SECONDS", 3600.0)
+        po.refresh_if_changed(worker, force=True)
+        self._other_worker_writes(tmp_path, {"projects.create": "manager"})
+        assert worker.role_has_permission("editor", "projects.create")
+        assert po.refresh_if_changed(worker, force=True) is True
+        assert not worker.role_has_permission("editor", "projects.create")

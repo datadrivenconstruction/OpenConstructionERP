@@ -395,10 +395,14 @@ class RuleRegistry:
         return self._rules.get(rule_id)
 
     def get_rules_for_sets(self, set_names: list[str]) -> list[ValidationRule]:
-        """Get all rules belonging to the specified rule sets."""
-        rule_ids: set[str] = set()
+        """Get all rules belonging to the specified rule sets.
+
+        Rules come back once each, in requested-set order and registration order
+        within a set, so reports, exports and error digests are reproducible.
+        """
+        rule_ids: dict[str, None] = {}
         for name in set_names:
-            rule_ids.update(self._rule_sets.get(name, []))
+            rule_ids.update(dict.fromkeys(self._rule_sets.get(name, [])))
         return [self._rules[rid] for rid in rule_ids if rid in self._rules]
 
     def has_rules(self, set_name: str) -> bool:

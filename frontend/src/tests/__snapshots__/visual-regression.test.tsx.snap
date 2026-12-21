@@ -3407,7 +3407,10 @@ exports[`Visual Regression - DashboardPage > renders loading/skeleton state 1`] 
                       class="flex items-center gap-2"
                     >
                       <span
+                        aria-label="Offline"
                         class="relative flex h-2 w-2"
+                        role="img"
+                        title="Offline"
                       >
                         <span
                           class="relative inline-flex h-2 w-2 rounded-full bg-content-quaternary"
@@ -3450,7 +3453,10 @@ exports[`Visual Regression - DashboardPage > renders loading/skeleton state 1`] 
                       class="flex items-center gap-2"
                     >
                       <span
+                        aria-label="Offline"
                         class="relative flex h-2 w-2"
+                        role="img"
+                        title="Offline"
                       >
                         <span
                           class="relative inline-flex h-2 w-2 rounded-full bg-content-quaternary"
@@ -3495,7 +3501,10 @@ exports[`Visual Regression - DashboardPage > renders loading/skeleton state 1`] 
                       class="flex items-center gap-2"
                     >
                       <span
+                        aria-label="Offline"
                         class="relative flex h-2 w-2"
+                        role="img"
+                        title="Offline"
                       >
                         <span
                           class="relative inline-flex h-2 w-2 rounded-full bg-content-quaternary"
@@ -3540,7 +3549,10 @@ exports[`Visual Regression - DashboardPage > renders loading/skeleton state 1`] 
                         Not configured
                       </span>
                       <span
+                        aria-label="Offline"
                         class="relative flex h-2 w-2"
+                        role="img"
+                        title="Offline"
                       >
                         <span
                           class="relative inline-flex h-2 w-2 rounded-full bg-content-quaternary"
@@ -4300,7 +4312,7 @@ exports[`Visual Regression - NotFoundPage > renders the 404 page with navigation
           class="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-elevated px-4 py-2.5 text-sm font-medium text-content-primary transition-colors hover:bg-surface-secondary"
         >
           <svg
-            class="lucide lucide-arrow-left"
+            class="lucide lucide-arrow-left rtl:rotate-180"
             fill="none"
             height="14"
             stroke="currentColor"

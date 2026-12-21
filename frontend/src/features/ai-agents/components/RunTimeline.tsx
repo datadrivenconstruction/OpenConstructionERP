@@ -302,6 +302,10 @@ function useFailureLabel(run: AgentRun, steps: AgentStep[]): string | null {
       return t('agents.failure.rate_limited', {
         defaultValue: 'Skipped: this agent reached its hourly limit for event-triggered runs.',
       });
+    case 'halted':
+      return t('agents.failure.halted', {
+        defaultValue: 'Not run: all agents are stopped on this project.',
+      });
     case 'exception':
       return t('agents.failure.exception', { defaultValue: 'Agent crashed during execution.' });
     case 'iter_limit':

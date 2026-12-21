@@ -534,7 +534,18 @@
       "type_subcontractor": "ذیلی ٹھیکیدار",
       "type_kickoff": "آغاز",
       "type_closeout": "اختتام",
-      "type_commercial": "تجارتی"
+      "type_commercial": "تجارتی",
+      "meeting_status": "حیثیت:",
+      "col_name": "نام",
+      "col_company": "کمپنی",
+      "attendee_present": "حاضر",
+      "attendee_absent": "غیر حاضر",
+      "attendee_excused": "رخصت پر",
+      "meeting_status_draft": "مسودہ",
+      "meeting_status_scheduled": "طے شدہ",
+      "meeting_status_in_progress": "جاری",
+      "meeting_status_completed": "مکمل",
+      "meeting_status_cancelled": "منسوخ"
     }
   },
   "inspections": {
@@ -1187,7 +1198,9 @@
         "item_notes": "نوٹس",
         "sig_issued": "اجرا",
         "sig_received": "وصولی",
-        "register_filename": "register-transmittal"
+        "register_filename": "register-transmittal",
+        "item_document": "دستاویز",
+        "item_revision": "نظرثانی"
       },
       "labels": {
         "status": {
@@ -1546,7 +1559,10 @@
         "footer": "یہ PDF EN 16931 ای-انوائس (Factur-X / ZUGFeRD) پر مشتمل ہے۔ شامل شدہ XML ہی قابل عمل دستاویز ہے۔",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "کریڈٹ نوٹ",
+        "vat_group": "VAT {category} {rate}% بر {basis}",
+        "vat_exemption": "VAT سے استثنیٰ کی وجہ: {value}"
       }
     },
     "report": {
@@ -3194,8 +3210,19 @@
     "urgent_no_due": "فوری مسئلہ '{title}' کی کوئی آخری تاریخ نہیں"
   },
   "api_errors": {
+    "crm_lead_already_converted": "یہ لیڈ پہلے ہی تبدیل ہو چکی ہے۔",
+    "portal_document_no_access": "آپ کو اس دستاویز تک رسائی نہیں ہے۔",
+    "portal_document_file_missing": "یہ فائل اب موجود نہیں ہے۔",
+    "portal_document_file_gone": "یہ فائل اب سرور پر محفوظ نہیں ہے۔",
+    "crm_stage_not_found": "پائپ لائن کا مرحلہ نہیں ملا",
+    "crm_deal_created_closed": "سودا کھلا بنایا جاتا ہے۔ اسے بند کرنے کے لیے جیتا یا ہارا استعمال کریں۔",
+    "crm_closing_stage": "کھلا سودا جیتے یا ہارے مرحلے میں نہیں رہ سکتا۔ جیتا یا ہارا استعمال کریں۔",
+    "portal_user_suspended": "یہ پورٹل صارف معطل ہے۔ پہلے اسے دوبارہ فعال کریں۔",
+    "portal_document_not_found": "دستاویز نہیں ملی",
+    "portal_handover_item_not_found": "حوالگی کا آئٹم نہیں ملا",
     "po_number_locked": "خریداری آرڈر {number} {status} حالت میں ہے؛ اس کا نمبر صرف مسودہ رہنے تک تبدیل ہو سکتا ہے۔",
     "po_number_taken": "خریداری آرڈر نمبر '{number}' اس پروجیکٹ میں پہلے سے موجود ہے۔",
+    "po_invoice_already_created": "انوائس {number} پہلے ہی پرچیز آرڈر {po_number} سے بنائی جا چکی ہے۔ اسے دوبارہ بنانے کے بجائے فنانس میں کھولیں۔",
     "position_not_found": "آئٹم نہیں ملا",
     "trade_template_unknown": "نامعلوم ٹریڈ ٹیمپلیٹ",
     "layout_not_found": "لے آؤٹ نہیں ملا",
@@ -3214,7 +3241,25 @@
     "diary_already_exists": "پراجیکٹ {project_id} کی {diary_date} کی روزانہ ڈائری پہلے سے موجود ہے۔",
     "punch_reopen_reason_required": "بتائیں کہ یہ آئٹم دوبارہ کیوں کھولا جا رہا ہے۔",
     "bid_status_fixed_after_award": "اس ٹینڈر پیکیج کی حالت {status} ہے، اس لیے کامیاب بولی کی حالت اب تبدیل نہیں کی جا سکتی۔",
-    "bid_has_no_price": "اس بولی میں کوئی قیمت نہیں ہے اور اسے منظور نہیں کیا جا سکتا۔"
+    "bid_has_no_price": "اس بولی میں کوئی قیمت نہیں ہے اور اسے منظور نہیں کیا جا سکتا۔",
+    "change_order_link_other_project": "منسلک خریداری آرڈر یا RFI کسی دوسرے منصوبے سے تعلق رکھتا ہے۔",
+    "locale_unsupported": "زبان '{locale_code}' دستیاب نہیں ہے۔ ترتیبات میں دی گئی زبانوں میں سے ایک منتخب کریں۔",
+    "timezone_unknown": "ٹائم زون '{zone}' نامعلوم ہے۔ Europe/Berlin جیسا IANA نام استعمال کریں۔",
+    "duplicate_record": "یہ ریکارڈ پہلے سے موجود ہے۔ وہ قدر تبدیل کریں جو منفرد ہونی چاہیے، یا موجودہ ریکارڈ میں ترمیم کریں۔",
+    "validation_rules_not_loaded": "'{rule_set}' توثیقی قواعد اس تنصیب پر لوڈ نہیں ہیں۔",
+    "propdev_payment_on_cancelled_schedule": "ادائیگی کا شیڈول منسوخ ہو چکا ہے، اس لیے اس کی اقساط پر کوئی ادائیگی درج نہیں کی جا سکتی۔",
+    "timesheet_changed_concurrently": "اس ٹائم شیٹ کو ابھی کسی اور نے تبدیل کیا ہے۔ موجودہ حیثیت دیکھنے کے لیے اسے دوبارہ لوڈ کریں۔",
+    "document_revision_archived": "یہ دستاویز آرکائیو ہو چکی ہے۔ آرکائیو شدہ دستاویزات میں نئی نظرثانی شامل نہیں کی جا سکتی۔",
+    "attachment_too_large": "منسلکہ بہت بڑا ہے (زیادہ سے زیادہ {max_mb} MB)۔",
+    "transmittal_item_outside_project": "ٹرانسمیٹل کی ایک مد ایسی دستاویز یا نظرثانی کی طرف اشارہ کرتی ہے جو اس منصوبے میں نہیں۔",
+    "permit_window_ended": "اس اجازت نامے کی کام کی مدت ختم ہو چکی ہے۔ کام کے لیے نیا اجازت نامہ جاری کریں۔",
+    "permit_self_approval": "اجازت نامہ وہ شخص منظور نہیں کر سکتا جس نے اس کی درخواست دی ہو۔",
+    "permit_jsa_other_project": "منسلک جاب سیفٹی تجزیہ کسی دوسرے پروجیکٹ کا ہے۔",
+    "gaeb_file_type_unsupported": "غیر معاون فائل کی قسم۔ GAEB XML فائل اپ لوڈ کریں (.x81, .x83, .x84, .x86, .xml)۔",
+    "upload_empty": "اپ لوڈ کی گئی فائل خالی ہے۔",
+    "ai_agents_project_halted": "اس پروجیکٹ میں تمام ایجنٹ روک دیے گئے ہیں۔ کوئی رن شروع نہیں ہو سکتا۔",
+    "ai_agents_run_already_applied": "یہ تجاویز پہلے ہی اس BOQ پر لاگو کی جا چکی ہیں۔ دوبارہ لاگو کرنے سے ہر سطر دہرا جائے گی۔",
+    "photo_too_large": "تصویر بہت بڑی ہے (زیادہ سے زیادہ {max_mb} MB)۔ تصویر چھوٹی کریں یا کم ریزولوشن میں اپ لوڈ کریں۔"
   },
   "product_specs": {
     "errors": {

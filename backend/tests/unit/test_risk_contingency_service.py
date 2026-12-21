@@ -120,7 +120,7 @@ async def test_closed_risk_leaves_emv_and_a_pending_occurred_one_counts_in_full(
 
     summary = await svc.get_summary(PROJECT_ID)
     # The register's exposure follows the same rule as the card.
-    assert summary["total_exposure"] == pytest.approx(3500.0)
+    assert Decimal(summary["total_exposure"]) == Decimal("3500.0")
     # Every risk is still counted in the register totals.
     assert summary["total"] == 3
 
@@ -135,7 +135,7 @@ async def test_occurring_then_confirming_moves_the_cost_once(session):
     open_pos = await svc.get_contingency_position(PROJECT_ID)
     open_summary = await svc.get_summary(PROJECT_ID)
     assert open_pos["coverage_gap"] == D("50000.00")
-    assert open_summary["total_exposure"] == pytest.approx(50000.0)
+    assert Decimal(open_summary["total_exposure"]) == Decimal("50000.0")
 
     await svc.update_risk(rid, RiskUpdate(status="occurred"))
     pending_pos = await svc.get_contingency_position(PROJECT_ID)
@@ -143,7 +143,7 @@ async def test_occurring_then_confirming_moves_the_cost_once(session):
     # The old rule read EMV 0 and 100 000 to spare here.
     assert pending_pos["emv"] == D("100000.00")
     assert pending_pos["coverage_gap"] == D("0.00")
-    assert pending_summary["total_exposure"] == pytest.approx(100000.0)
+    assert Decimal(pending_summary["total_exposure"]) == Decimal("100000.0")
 
     confirmed = await svc.confirm_contingency_drawdown(PROJECT_ID, rid, _req("100000"))
     confirmed_summary = await svc.get_summary(PROJECT_ID)
@@ -151,7 +151,7 @@ async def test_occurring_then_confirming_moves_the_cost_once(session):
     assert confirmed["emv"] == D("0.00")
     assert confirmed["coverage_gap"] == D("0.00")
     # Drawn money is no longer exposure; counting it twice would say 100 000.
-    assert confirmed_summary["total_exposure"] == pytest.approx(0.0)
+    assert Decimal(confirmed_summary["total_exposure"]) == Decimal("0.0")
 
     # Reversing the drawdown puts the full impact back as exposure.
     reversed_pos = await svc.reverse_contingency_drawdown(PROJECT_ID, rid)

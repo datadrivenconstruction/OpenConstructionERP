@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "نوع الملف غير مسموح به.",
     "unknown_role": "دور غير معروف {role}.",
     "menu_not_found": "لا تملك الشركة قائمة بعد.",
-    "menu_file_too_large": "الملف كبير جدًا ليكون قائمة."
+    "menu_file_too_large": "الملف كبير جدًا ليكون قائمة.",
+    "eot_decision_by_action": "تُسجَّل الأيام الممنوحة والقرار بشأن مطالبة تمديد المدة بقبولها أو رفضها، وليس بتعديل المطالبة."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -1193,6 +1194,62 @@
       "removed_needs_contract_line": "البند {line} مصنف كأعمال محذوفة لكنه غير مرتبط ببند من جدول توزيع القيمة، لذا لا يوجد بند متعاقد عليه لحذفه",
       "modified_needs_contract_line": "البند {line} مصنف كأعمال معدلة لكنه غير مرتبط ببند من جدول توزيع القيمة، لذا لا يوجد بند متعاقد عليه لتعديله",
       "suggestion": "صحح نوع التغيير أو الكمية في رابط تتبع البند، أو حدّد بند العقد المتأثر"
+    },
+    "api_errors": {
+      "status_cannot_be_changed_from_current": "لا يمكن تغيير الحالة من {current} إلى {requested} بالتعديل؛ استخدم إجراء السجل.",
+      "variation_amount_exceeds_the_high_value": "قيمة التغيير تتجاوز حد اعتماد القيم المرتفعة؛ مطلوب الإذن 'variations.approve_high_value'.",
+      "daywork_sheet_is_status_and_is": "ورقة الأعمال اليومية حالتها {status} ولم تعد قابلة للتعديل",
+      "site_measurement_is_agreed_with_the": "القياس الميداني متفق عليه مع المالك ولم يعد قابلاً للتعديل",
+      "disruption_claim_is_agreed_and_is": "مطالبة التعطيل متفق عليها ولم تعد قابلة للتعديل",
+      "extension_of_time_claim_is_granted": "مطالبة تمديد المدة مُنحت ولم تعد قابلة للتعديل",
+      "source_id_is_required_for_this": "source_id مطلوب لهذا النوع من المصدر",
+      "field_event_not_found_in_this": "حدث الميدان غير موجود في هذا المشروع",
+      "notice_not_found": "الإشعار غير موجود",
+      "cannot_transition_notice_from_status_to": "لا يمكن نقل الإشعار من {status} إلى {to_status}",
+      "variation_request_not_found": "طلب التغيير غير موجود",
+      "variation_request_is_status_and_can": "طلب التغيير حالته {status} ولا يمكن تعديله بعد الآن؛ أنشئ طلباً جديداً بدلاً من ذلك",
+      "cannot_transition_vr_from_status_to": "لا يمكن نقل طلب التغيير VR من {status} إلى {to_status}",
+      "variation_request_is_status_and_is": "طلب التغيير حالته {status} ويُحفظ كسجل لذلك القرار",
+      "no_variation_boq": "لا يحتوي طلب التغيير هذا على جدول كميات BOQ بعد.",
+      "source_position_not_in_project": "هذه البنود ليست ضمن أي جدول تقديري في هذا المشروع، لذا لا يمكن لتغيير في هذا المشروع أن يأخذ نطاقه منها. جدول تغيير آخر ليس نطاقاً تقديرياً.",
+      "contract_line_not_in_project": "بنود جدول القيم هذه لا تنتمي إلى أي عقد في هذا المشروع، لذا لا يمكن إنشاء تغيير عليها.",
+      "variation_boq_exists": "لطلب التغيير هذا جدول كميات BOQ بالفعل. عدّل هذا الجدول بدلاً من فتح جدول ثانٍ.",
+      "line_not_in_variation_boq": "هذا البند ليس جزءاً من جدول كميات طلب التغيير، لذا لا يمكن تسجيل مصدره هنا.",
+      "variation_request_decided": "تم البت في طلب التغيير بالفعل، لذا لا يمكن استبدال الرقم الذي بُني عليه القرار.",
+      "mixed_currency_boq": "هذا الجدول يخلط عملات، لذا إجماليه ليس رقماً يمكن للطلب حمله. سوِّ البنود بعملة واحدة أولاً.",
+      "variation_order_not_found": "أمر التغيير غير موجود",
+      "variation_order_is_status_and_is": "أمر التغيير حالته {status} ولم يعد قابلاً للتعديل",
+      "cannot_transition_vo_from_status_to": "لا يمكن نقل أمر التغيير VO من {status} إلى {to_status}",
+      "variation_order_is_status_and_is_2": "أمر التغيير حالته {status} ويُحفظ كسجل مغلق",
+      "only_approved_vrs_can_be_converted": "يمكن تحويل طلبات التغيير المعتمدة فقط (الحالية: {status})",
+      "variation_request_was_concurrently_converted_current": "تم تحويل طلب التغيير في الوقت نفسه (الحالية: {current_status}). يمكن إنشاء أمر تغيير واحد فقط لكل طلب معتمد.",
+      "cannot_create_a_change_order_for": "لا يمكن إنشاء أمر تغيير لأمر تغيير ملغى.",
+      "cost_impact_line_not_found": "بند أثر التكلفة غير موجود",
+      "bulk_payload_exceeds_bulk_lines_max": "الحمولة الجماعية تتجاوز {bulk_lines_max} بنداً",
+      "schedule_impact_line_not_found": "بند أثر الجدول الزمني غير موجود",
+      "daywork_sheet_not_found": "ورقة الأعمال اليومية غير موجودة",
+      "cannot_sign_daywork_in_status_status": "لا يمكن توقيع الأعمال اليومية وهي في حالة {status}",
+      "cannot_transition_daywork_from_status_to": "لا يمكن نقل الأعمال اليومية من {status} إلى {to_status}",
+      "daywork_line_not_found": "بند الأعمال اليومية غير موجود",
+      "disruption_claim_not_found": "مطالبة التعطيل غير موجودة",
+      "cannot_transition_disruption_claim_from_status": "لا يمكن نقل مطالبة التعطيل من {status} إلى {to_status}",
+      "eot_claim_not_found": "مطالبة EOT غير موجودة",
+      "cannot_transition_eot_claim_from_status": "لا يمكن نقل مطالبة EOT من {status} إلى {to_status}",
+      "final_account_already_exists_for_this": "يوجد حساب ختامي لهذا المشروع بالفعل",
+      "the_final_account_is_closed_and": "الحساب الختامي مغلق ويُحفظ عند القيمة التي أُغلق بها.",
+      "cannot_close_final_account_from_status": "لا يمكن إغلاق الحساب الختامي من الحالة {status}",
+      "the_amount_being_approved_differs_from": "المبلغ المعتمد يختلف عن حالة التسعير المرسلة، لذا يلزم سبب للاعتماد. أرسل agreed_variance_note مع توضيح ما جرى التفاوض عليه.",
+      "contracts_module_unavailable": "لا يمكن قراءة بنود جدول القيم للعقود: وحدة العقود غير مثبتة.",
+      "key_does_not_belong_to_this": "{field} لا ينتمي إلى هذا المشروع.",
+      "status_cannot_be_changed_by_editing": "لا يمكن تغيير الحالة بالتعديل؛ استخدم إجراء البدء أو الإكمال أو الإلغاء.",
+      "a_reason_is_required_to_void": "مطلوب سبب لإلغاء أمر التغيير.",
+      "failed_to_mirror_variation_order_into": "فشل نسخ أمر التغيير إلى وحدة أوامر التغيير؛ تم التراجع عن الترقية.",
+      "this_variation_order_already_has_a": "لأمر التغيير هذا أمر تغيير مرتبط بالفعل.",
+      "failed_to_create_linked_change_order": "فشل إنشاء أمر التغيير المرتبط؛ تم التراجع عن العملية.",
+      "a_final_account_is_closed_through": "يُغلق الحساب الختامي عبر إجراء الإغلاق الخاص به، لا بتعديل حالته.",
+      "cannot_move_a_final_account_from": "لا يمكن نقل الحساب الختامي من {status} إلى {target}. المسموح: {detail}.",
+      "the_variation_request_belongs_to_another": "طلب التغيير يتبع مشروعاً آخر.",
+      "a_new_variation_order_starts_as": "يبدأ أمر التغيير الجديد بحالة صادر؛ استخدم إجراء البدء أو الإكمال أو الإلغاء."
     }
   },
   "cases": {
@@ -3283,6 +3340,44 @@
     "no_reason": {
       "fail": "البند {ordinal}: معامل الكمية {factor} بلا ملاحظة تبرير",
       "suggestion": "أضف ملاحظة تبيّن السبب، مثل الهدر أو الانتفاش أو التراكب أو الحفر الزائد"
+    }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "المبلغ المسحوب {drawn} أكبر من المبلغ المحجوز {held}.",
+      "suggestion": "ارفع المبلغ المحجوز إذا كان نطاق العمل قد توسع فعلاً، أو حمّل الزيادة على مخصص احتياطي آخر أو على أمر تغيير."
+    },
+    "release_exceeds_drawn": {
+      "fail": "المبلغ المُرجَع أكبر من المسحوب: إجمالي المسحوب {drawn}.",
+      "suggestion": "احذف الإرجاع، أو سجّل أولاً السحب الذي يُرجعه."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "البند الزمني {label} مسعّر بصفر: يحتاج إلى سعر للفترة وإلى عدد من الفترات معاً.",
+      "suggestion": "أدخل السعر وعدد الفترات، أو احذف البند إذا لم يكن مطلوباً."
+    },
+    "fixed_ignores_rate": {
+      "fail": "البند {label} مبلغ مقطوع، لذلك لا يُحتسب سعره ولا فتراته.",
+      "suggestion": "حوّله إلى بند زمني، أو امسح السعر والفترات."
+    },
+    "time_ignores_fixed": {
+      "fail": "البند {label} زمني، لذلك لا يُحتسب مبلغه المقطوع {amount}.",
+      "suggestion": "حوّله إلى مبلغ مقطوع، أو امسح المبلغ المقطوع."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "تحتوي السلسلة بالفعل على قيمة للفترة {period}.",
+      "suggestion": "عدّل القيمة الحالية لذلك الشهر بدلاً من إضافة قيمة ثانية."
+    },
+    "period_gap": {
+      "fail": "لا تحتوي السلسلة على قيمة للفترات {periods}؛ ولا يمكن حساب تعديل الأسعار من هذه الأشهر أو إليها.",
+      "suggestion": "أضف قيمة المؤشر المنشورة لكل شهر ناقص."
+    },
+    "factor_jump": {
+      "fail": "ينتقل المؤشر من {previous} في {previous_period} إلى {factor} في {period}، أي بتغير قدره {change} %.",
+      "suggestion": "قارن الرقم بالمؤشر المنشور؛ والسبب المعتاد هو إزاحة الفاصلة العشرية."
     }
   }
 }

@@ -11,6 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validat
 
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _CURRENCY_CODE_RE = re.compile(r"^[A-Z]{3}$")
+
+#: Lifecycle statuses a project can hold; mirrors CURATED_PROJECT_STATUSES in the
+#: frontend plus ``template`` (the list filter offers it).
+PROJECT_STATUSES: tuple[str, ...] = ("active", "on_hold", "finished", "cancelled", "archived", "template")
 _DECIMAL_RE = re.compile(r"^[0-9]+(\.[0-9]+)?$")
 _UNIT_CODE_RE = re.compile(r"^[A-Za-z0-9._/²³-]{1,20}$")
 #: A project's works, the vocabulary of ``contracts.country_defaults.CEILING_WORKS``.
@@ -755,6 +759,16 @@ class ProjectUpdate(BaseModel):
     def _normalise_currency(cls, v: str | None) -> str | None:
         # A-PROJ-02: same soft normalisation as ProjectCreate.
         return _normalise_currency(v)
+
+    @field_validator("status", mode="after")
+    @classmethod
+    def _check_status(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if cleaned not in PROJECT_STATUSES:
+            raise ValueError(f"status: '{v}' is not a project status. Use one of: {', '.join(PROJECT_STATUSES)}.")
+        return cleaned
 
     @field_validator("region", "classification_standard", mode="after")
     @classmethod

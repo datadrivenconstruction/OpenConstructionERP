@@ -28,6 +28,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency_registry import money_quantum
 from app.core.i18n import get_locale
 from app.core.i18n import t as translate
 from app.modules.boq.branch_diff import (
@@ -324,7 +325,7 @@ class BranchService:
         options, by_boq = await self._design_options(project_id)
 
         def _money(value: Any) -> str:
-            return str(Decimal(str(value or 0)).quantize(Decimal("0.01")))
+            return str(Decimal(str(value or 0)).quantize(money_quantum(currency) if currency else Decimal("0.01")))
 
         def _grand(bid: uuid.UUID) -> Decimal:
             return Decimal(str((totals.get(bid) or {}).get("grand_total") or 0))

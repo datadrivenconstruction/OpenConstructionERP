@@ -534,7 +534,18 @@
       "type_subcontractor": "Podwykonawcy",
       "type_kickoff": "Rozpoczęcie",
       "type_closeout": "Odbiór",
-      "type_commercial": "Handlowe"
+      "type_commercial": "Handlowe",
+      "meeting_status": "Status:",
+      "col_name": "Imię i nazwisko",
+      "col_company": "Firma",
+      "attendee_present": "Obecny",
+      "attendee_absent": "Nieobecny",
+      "attendee_excused": "Usprawiedliwiony",
+      "meeting_status_draft": "Szkic",
+      "meeting_status_scheduled": "Zaplanowane",
+      "meeting_status_in_progress": "W toku",
+      "meeting_status_completed": "Zakończone",
+      "meeting_status_cancelled": "Odwołane"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Uwagi",
         "sig_issued": "Wystawiono przez",
         "sig_received": "Odebrano przez",
-        "register_filename": "rejestr-przekazan-dokumentow"
+        "register_filename": "rejestr-przekazan-dokumentow",
+        "item_document": "Dokument",
+        "item_revision": "Rew."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "Ten plik PDF zawiera osadzoną fakturę elektroniczną zgodną z EN 16931 (Factur-X / ZUGFeRD). Miarodajny dokument stanowi osadzony plik XML.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": " "
+        "group_separator": " ",
+        "doc_title_credit_note": "FAKTURA KORYGUJĄCA",
+        "vat_group": "VAT {category} {rate}% od {basis}",
+        "vat_exemption": "Podstawa zwolnienia z VAT: {value}"
       }
     },
     "report": {
@@ -3167,8 +3183,19 @@
     "urgent_no_due": "Pilne zgłoszenie '{title}' nie ma terminu"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Ten lead został już przekonwertowany.",
+    "portal_document_no_access": "Nie masz dostępu do tego dokumentu.",
+    "portal_document_file_missing": "Ten plik już nie istnieje.",
+    "portal_document_file_gone": "Ten plik nie jest już przechowywany na serwerze.",
+    "crm_stage_not_found": "Nie znaleziono etapu lejka",
+    "crm_deal_created_closed": "Szansa sprzedaży jest tworzona jako otwarta. Zamknij ją przez Wygrana lub Przegrana.",
+    "crm_closing_stage": "Otwarta szansa nie może być na etapie wygranej ani przegranej. Użyj Wygrana lub Przegrana.",
+    "portal_user_suspended": "Ten użytkownik portalu jest zawieszony. Najpierw go ponownie aktywuj.",
+    "portal_document_not_found": "Nie znaleziono dokumentu",
+    "portal_handover_item_not_found": "Nie znaleziono elementu przekazania",
     "po_number_locked": "Zamówienie {number} ma status {status}; jego numer można zmienić tylko w wersji roboczej.",
     "po_number_taken": "Numer zamówienia '{number}' już istnieje w tym projekcie.",
+    "po_invoice_already_created": "Faktura {number} została już utworzona z zamówienia {po_number}. Otwórz ją w module Finanse zamiast tworzyć ponownie.",
     "position_not_found": "Nie znaleziono pozycji",
     "trade_template_unknown": "Nieznany szablon branży",
     "layout_not_found": "Nie znaleziono układu",
@@ -3187,7 +3214,25 @@
     "diary_already_exists": "Dziennik budowy projektu {project_id} z dnia {diary_date} już istnieje.",
     "punch_reopen_reason_required": "Podaj, dlaczego ta pozycja jest ponownie otwierana.",
     "bid_status_fixed_after_award": "Ten pakiet przetargowy ma status {status}, więc statusu zwycięskiej oferty nie można już zmienić.",
-    "bid_has_no_price": "Ta oferta nie zawiera ceny i nie może zostać wybrana."
+    "bid_has_no_price": "Ta oferta nie zawiera ceny i nie może zostać wybrana.",
+    "change_order_link_other_project": "Powiązane zamówienie zakupu lub RFI należy do innego projektu.",
+    "locale_unsupported": "Język '{locale_code}' jest niedostępny. Wybierz jeden z języków oferowanych w Ustawieniach.",
+    "timezone_unknown": "Strefa czasowa '{zone}' jest nieznana. Użyj nazwy IANA, np. Europe/Berlin.",
+    "duplicate_record": "Ten rekord już istnieje. Zmień wartość, która musi być unikalna, lub edytuj istniejący rekord.",
+    "validation_rules_not_loaded": "Reguły walidacji '{rule_set}' nie są załadowane w tej instalacji.",
+    "propdev_payment_on_cancelled_schedule": "Harmonogram płatności został anulowany, więc nie można zarejestrować płatności dla jego rat.",
+    "timesheet_changed_concurrently": "Ta karta czasu pracy została właśnie zmieniona przez kogoś innego. Odśwież ją, aby zobaczyć bieżący status.",
+    "document_revision_archived": "Ten dokument jest zarchiwizowany. Do zarchiwizowanych dokumentów nie można dodać nowej rewizji.",
+    "attachment_too_large": "Załącznik jest za duży (maksymalnie {max_mb} MB).",
+    "transmittal_item_outside_project": "Pozycja pisma przewodniego wskazuje dokument lub rewizję spoza tego projektu.",
+    "permit_window_ended": "Okres pracy tego pozwolenia upłynął. Wystaw nowe pozwolenie na te prace.",
+    "permit_self_approval": "Pozwolenia nie może zatwierdzić osoba, która o nie wnioskowała.",
+    "permit_jsa_other_project": "Powiązana analiza bezpieczeństwa pracy należy do innego projektu.",
+    "gaeb_file_type_unsupported": "Nieobsługiwany typ pliku. Prześlij plik GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Przesłany plik jest pusty.",
+    "ai_agents_project_halted": "Wszyscy agenci są zatrzymani w tym projekcie. Nie można rozpocząć żadnego uruchomienia.",
+    "ai_agents_run_already_applied": "Te propozycje zostały już zastosowane w tym przedmiarze. Ponowne zastosowanie zdublowałoby każdą pozycję.",
+    "photo_too_large": "Zdjęcie jest za duże (maks. {max_mb} MB). Zmniejsz obraz lub prześlij go w niższej rozdzielczości."
   },
   "product_specs": {
     "errors": {

@@ -10,6 +10,7 @@ import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
+import { BUILD_TARGET } from './vite.build-target';
 import { cpSync, existsSync, readFileSync, readdirSync, createReadStream, statSync } from 'fs';
 import type { Plugin } from 'vite';
 import { STATIC_ASSETS_CACHE, isStaticAssetRequest } from './src/pwa/staticAssetRoute';
@@ -507,6 +508,7 @@ export default defineConfig({
     ],
   },
   build: {
+    target: BUILD_TARGET,
     // Keep heavy, route-only vendor chunks out of the entry HTML's eager
     // <link rel="modulepreload"> set. They are reached only through lazy()
     // routes (geo hub globe, flow editor, 3D viewer, PDF/takeoff, Excel

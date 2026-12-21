@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import get_locale
+from app.core.i18n import t as _t
 from app.core.json_merge import merge_metadata
 from app.core.money import money_quantum
 from app.core.pdf_branding import (
@@ -310,6 +311,29 @@ def _convert_money_buckets(
     return total, unconverted
 
 
+def _stored_money_quantum(currency: str | None) -> Decimal:
+    """The currency's rounding step, never finer than the two decimals the money columns hold."""
+    return max(money_quantum(currency), Decimal("0.01"))
+
+
+def split_schedule_amounts(total: Decimal, percents: list[Decimal], currency: str | None) -> list[Decimal]:
+    """Split ``total`` by milestone percentages, rounded in the contract currency.
+
+    The last line absorbs the rounding, so the lines always sum to ``total``.
+    """
+    quantum = _stored_money_quantum(currency)
+    lines: list[Decimal] = []
+    running = Decimal("0")
+    for i, pct in enumerate(percents):
+        if i == len(percents) - 1:
+            amt = (total - running).quantize(quantum, rounding=ROUND_HALF_UP)
+        else:
+            amt = (total * pct / Decimal("100")).quantize(quantum, rounding=ROUND_HALF_UP)
+            running += amt
+        lines.append(amt)
+    return lines
+
+
 def _money_str_map(by_currency: dict[str, Decimal]) -> dict[str, str]:
     """Render a ``{code: Decimal}`` money map as ``{code: decimal-string}``.
 
@@ -523,19 +547,18 @@ def compute_development_pnl_money(
     # NOT contracted revenue divided by the count of *sold plots*
     # (mismatched populations: a contracted buyer's plot is usually still
     # under construction, not "sold").
+    base_quantum = _stored_money_quantum(base_code)
     counted = sum(n for code, n in contract_count.items() if code not in contract_unconv)
     avg_sale = (
-        (contract_total / Decimal(counted)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if counted
-        else Decimal("0")
+        (contract_total / Decimal(counted)).quantize(base_quantum, rounding=ROUND_HALF_UP) if counted else Decimal("0")
     )
 
     return {
         "mixed_currency": _is_mixed_currency(codes_seen),
-        "revenue_contracted": revenue_contracted.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
-        "revenue_completed": revenue_completed.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
-        "deposits_held": deposits_held.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
-        "deposits_forfeited": deposits_forfeited.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP),
+        "revenue_contracted": revenue_contracted.quantize(base_quantum, rounding=ROUND_HALF_UP),
+        "revenue_completed": revenue_completed.quantize(base_quantum, rounding=ROUND_HALF_UP),
+        "deposits_held": deposits_held.quantize(base_quantum, rounding=ROUND_HALF_UP),
+        "deposits_forfeited": deposits_forfeited.quantize(base_quantum, rounding=ROUND_HALF_UP),
         "avg_sale_price": avg_sale,
         "revenue_contracted_by_currency": _money_str_map(contracted),
         "revenue_contracted_unconverted_by_currency": _money_str_map(contracted_unconv),
@@ -1122,6 +1145,7 @@ def compute_deposit_forfeiture(
     deposit_amount: Decimal | float | int | str,
     jurisdiction: str | None,
     cancelled_before_contract: bool = False,
+    currency: str | None = None,
 ) -> dict[str, Any]:
     """Return forfeiture amount + jurisdiction-cited rule.
 
@@ -1146,8 +1170,9 @@ def compute_deposit_forfeiture(
 
     rule = _DEPOSIT_FORFEITURE_RULES.get(code, _DEFAULT_FORFEITURE_RULE)
     fraction, citation, summary = rule
-    forfeited = (amount * fraction).quantize(Decimal("0.01"))
-    refundable = (amount - forfeited).quantize(Decimal("0.01"))
+    quantum = _stored_money_quantum(currency)
+    forfeited = (amount * fraction).quantize(quantum, rounding=ROUND_HALF_UP)
+    refundable = (amount - forfeited).quantize(quantum, rounding=ROUND_HALF_UP)
     return {
         "jurisdiction": code or "-",
         "deposit_amount": amount,
@@ -2413,6 +2438,7 @@ class PropertyDevService:
             buyer.deposit_amount or Decimal("0"),
             jurisdiction,
             cancelled_before_contract=cancelled_pre_contract,
+            currency=getattr(buyer, "currency", None),
         )
 
         await self.buyers.update_fields(
@@ -4502,18 +4528,7 @@ class PropertyDevService:
 
         tmpl = PAYMENT_SCHEDULE_TEMPLATES[template_key]
         total_value = Decimal(str(spa.total_value or 0))
-        # Compute per-line amounts. Last line absorbs rounding so the
-        # sum is identical to ``total_value`` to the cent.
-        per_line: list[Decimal] = []
-        running = Decimal("0")
-        for i, m in enumerate(tmpl["milestones"]):
-            pct: Decimal = m["pct"]
-            if i == len(tmpl["milestones"]) - 1:
-                amt = (total_value - running).quantize(Decimal("0.01"))
-            else:
-                amt = (total_value * pct / Decimal("100")).quantize(Decimal("0.01"))
-                running += amt
-            per_line.append(amt)
+        per_line = split_schedule_amounts(total_value, [m["pct"] for m in tmpl["milestones"]], spa.currency)
 
         # Resolve start anchor: explicit start_date > spa.signing_date > today.
         if start_date is None:
@@ -4725,25 +4740,34 @@ class PropertyDevService:
         ins_id: uuid.UUID,
         data: InstalmentMarkPaidRequest,
     ) -> Instalment:
-        ins = await self.get_instalment(ins_id)
+        ins = await self.instalments.get_for_update(ins_id) or await self.get_instalment(ins_id)
         if ins.status in {"paid", "waived", "cancelled"}:
             raise HTTPException(
                 status_code=409,
                 detail=f"Instalment in status '{ins.status}' is read-only",
             )
+        # A cancelled contract cancels its schedule but leaves the rows open;
+        # money taken against it would be booked as sale income.
+        schedule = await self.get_payment_schedule(ins.schedule_id)
+        if schedule.status == "cancelled":
+            raise HTTPException(
+                status_code=409,
+                detail=_t("api_errors.propdev_payment_on_cancelled_schedule", locale=get_locale()),
+            )
+        tolerance = money_quantum(schedule.currency)
         amount = Decimal(str(data.amount))
         if amount <= 0:
             raise HTTPException(status_code=422, detail="amount must be > 0")
         current_paid = Decimal(str(ins.amount_paid or 0))
         new_paid = current_paid + amount
         owed = Decimal(str(ins.amount or 0))
-        # Allow over-pay tolerance of 0.01 (rounding); else 422.
-        if new_paid > owed + Decimal("0.01"):
+        # Allow over-pay tolerance of one minor unit (rounding); else 422.
+        if new_paid > owed + tolerance:
             raise HTTPException(
                 status_code=422,
                 detail=(f"payment {amount} exceeds outstanding {owed - current_paid}"),
             )
-        new_status = "paid" if new_paid >= owed - Decimal("0.01") else ins.status
+        new_status = "paid" if new_paid >= owed - tolerance else ins.status
         if new_status == "paid":
             _ensure_transition(
                 "instalment",
@@ -4893,48 +4917,67 @@ class PropertyDevService:
         )
         return await self.get_instalment(ins_id)
 
-    async def accrue_late_fees_daily(self) -> dict[str, Any]:
-        """Accrue one day of late fees on every overdue instalment.
+    async def accrue_late_fees_daily(
+        self, *, today: date | None = None, development_ids: list[uuid.UUID] | None = None
+    ) -> dict[str, Any]:
+        """Bring late fees on every overdue instalment up to ``today``.
 
-        Late fee delta = ``schedule.late_fee_pct / 100 * outstanding``.
-        Pure no-op when no schedules have a non-zero fee.
+        Fee per day = ``schedule.late_fee_pct / 100 / 365 * outstanding``,
+        charged for each day after the due date plus the grace period. Only
+        instalments a milestone has made ``due`` (or already ``overdue``)
+        accrue: a ``pending`` row is not owed yet. The day the fee was last
+        brought up to and the unrounded total live in the instalment metadata,
+        so a repeated run on the same day adds nothing and a missed day is
+        caught up; only the stored total is rounded, in the schedule currency.
+        ``development_ids`` limits the sweep; ``None`` is the estate-wide run.
         """
-        today = datetime.now(UTC).date().isoformat()
-        overdue = await self.instalments.list_overdue(today_iso=today)
+        today_d = today or datetime.now(UTC).date()
+        overdue = await self.instalments.list_overdue(today_iso=today_d.isoformat(), development_ids=development_ids)
         touched = 0
         total_accrued = Decimal("0")
         for ins in overdue:
+            if ins.status not in {"due", "overdue"}:
+                continue
             schedule = await self.payment_schedules.get_by_id(ins.schedule_id)
             if schedule is None or schedule.status != "active":
                 continue
             pct = Decimal(str(schedule.late_fee_pct or 0))
             if pct <= 0:
                 continue
-            grace = schedule.grace_period_days or 0
             try:
-                due = date.fromisoformat(ins.due_date)
+                due = date.fromisoformat(str(ins.due_date)[:10])
             except (TypeError, ValueError):
                 continue
-            today_d = date.fromisoformat(today)
-            if (today_d - due).days <= grace:
+            md = dict(ins.metadata_ or {})
+            start = due + timedelta(days=int(schedule.grace_period_days or 0))
+            try:
+                through = date.fromisoformat(str(md.get("late_fee_accrued_through") or ""))
+            except ValueError:
+                through = None
+            if through is not None and through > start:
+                start = through
+            days = (today_d - start).days
+            if days <= 0:
                 continue
             outstanding = Decimal(str(ins.amount or 0)) - Decimal(str(ins.amount_paid or 0))
             if outstanding <= 0:
                 continue
-            delta = outstanding * pct / Decimal("100") / Decimal("365")
-            delta = delta.quantize(Decimal("0.01"))
-            if delta <= 0:
-                continue
-            new_accrued = (Decimal(str(ins.late_fee_accrued or 0)) + delta).quantize(Decimal("0.01"))
-            # Move pending → overdue if not already.
-            new_status = "overdue" if ins.status != "overdue" else ins.status
-            await self.instalments.update_fields(
-                ins.id,
-                late_fee_accrued=new_accrued,
-                status=new_status,
-            )
+            previous = Decimal(str(ins.late_fee_accrued or 0))
+            try:
+                exact = Decimal(str(md.get("late_fee_exact")))
+            except (InvalidOperation, ValueError):
+                exact = previous
+            exact += outstanding * pct / Decimal("100") / Decimal("365") * days
+            new_accrued = exact.quantize(_stored_money_quantum(schedule.currency), rounding=ROUND_HALF_UP)
+            md["late_fee_accrued_through"] = today_d.isoformat()
+            md["late_fee_exact"] = str(exact)
+            fields: dict[str, Any] = {"late_fee_accrued": new_accrued, "metadata_": md}
+            if ins.status == "due":
+                _ensure_transition("instalment", "due", "overdue", allowed_instalment_transitions)
+                fields["status"] = "overdue"
+            await self.instalments.update_fields(ins.id, **fields)
             touched += 1
-            total_accrued += delta
+            total_accrued += new_accrued - previous
         return {
             "touched_count": touched,
             "total_accrued": total_accrued,
@@ -5411,7 +5454,14 @@ class PropertyDevService:
                 SalesContract.id == PaymentSchedule.sales_contract_id,
             )
             .join(Plot, Plot.id == SalesContract.plot_id)
-            .where(Plot.development_id == dev_id)
+            .where(
+                Plot.development_id == dev_id,
+                # Money no longer expected: a cancelled contract or schedule
+                # leaves its instalment rows as they were.
+                SalesContract.status != "cancelled",
+                PaymentSchedule.status != "cancelled",
+                Instalment.status.notin_(("cancelled", "waived")),
+            )
         )
         ins_rows = (await self.session.execute(ins_stmt)).all()
 
@@ -6027,6 +6077,7 @@ def compute_commission_amount(
     base_amount: Decimal | int | float | str,
     structure_type: str,
     structure: dict[str, Any],
+    currency: str | None = None,
 ) -> Decimal:
     """Compute the commission for a deal of size ``base_amount``.
 
@@ -6038,11 +6089,12 @@ def compute_commission_amount(
     unit tests in ``test_property_dev_broker_escrow_pricematrix.py``.
     """
     base = Decimal(str(base_amount or 0))
+    quantum = _stored_money_quantum(currency)
     if structure_type == "flat":
-        return Decimal(str(structure.get("amount", 0) or 0))
+        return Decimal(str(structure.get("amount", 0) or 0)).quantize(quantum, rounding=ROUND_HALF_UP)
     if structure_type == "percent":
         pct = Decimal(str(structure.get("pct", 0) or 0))
-        return (base * pct / Decimal("100")).quantize(Decimal("0.01"))
+        return (base * pct / Decimal("100")).quantize(quantum, rounding=ROUND_HALF_UP)
     if structure_type == "ladder":
         tiers = structure.get("tiers") or []
         # Sort ascending by threshold; the largest threshold ≤ base wins.
@@ -6052,13 +6104,14 @@ def compute_commission_amount(
             threshold = Decimal(str(tier.get("threshold", 0) or 0))
             if base >= threshold:
                 applicable_pct = Decimal(str(tier.get("pct", 0) or 0))
-        return (base * applicable_pct / Decimal("100")).quantize(Decimal("0.01"))
+        return (base * applicable_pct / Decimal("100")).quantize(quantum, rounding=ROUND_HALF_UP)
     return Decimal("0")
 
 
 def compute_withholding(
     commission: Decimal | int | float | str,
     withholding_pct: Decimal | int | float | str,
+    currency: str | None = None,
 ) -> tuple[Decimal, Decimal]:
     """Return ``(withholding_amount, net_payable)`` from gross commission.
 
@@ -6066,8 +6119,9 @@ def compute_withholding(
     """
     gross = Decimal(str(commission or 0))
     pct = Decimal(str(withholding_pct or 0))
-    withholding = (gross * pct / Decimal("100")).quantize(Decimal("0.01"))
-    net = (gross - withholding).quantize(Decimal("0.01"))
+    quantum = _stored_money_quantum(currency)
+    withholding = (gross * pct / Decimal("100")).quantize(quantum, rounding=ROUND_HALF_UP)
+    net = (gross - withholding).quantize(quantum, rounding=ROUND_HALF_UP)
     return withholding, net
 
 
@@ -6153,12 +6207,12 @@ def compute_plot_price_breakdown(
                 }
             )
 
-    combined = combined.quantize(Decimal("0.0001"))
-    final = (base_price * combined).quantize(Decimal("0.01"))
+    # Price from the exact product; the 4 dp multiplier is for display only.
+    final = (base_price * combined).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return {
         "base_price": base_price,
         "applied_rules": applied,
-        "combined_multiplier": combined,
+        "combined_multiplier": combined.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP),
         "final_price": final,
     }
 
@@ -6372,14 +6426,17 @@ async def _svc_compute_commission_on_event(
             allowed = {str(x) for x in agreement.specific_plot_ids}
             if plot_id is None or str(plot_id) not in allowed:
                 continue
+        accrual_currency = (currency or agreement.currency or "").upper()
         commission_amount = compute_commission_amount(
             base_amount,
             agreement.structure_type,
             agreement.structure or {},
+            currency=accrual_currency,
         )
         withholding, net = compute_withholding(
             commission_amount,
             agreement.withholding_tax_pct or 0,
+            currency=accrual_currency,
         )
         now = datetime.now(UTC)
         accrual = CommissionAccrual(
