@@ -276962,7 +276962,6 @@
       "module_category": "core",
       "files": [
         "__init__.py",
-        "boq_source.py",
         "data_paths.py",
         "errors.py",
         "manifest.py",
@@ -277421,12 +277420,6 @@
         },
         {
           "method": "POST",
-          "path": "/projects/{project_id}/sources/parse-boq",
-          "handler": "parse_boq_source",
-          "request_schema": "BoqSource"
-        },
-        {
-          "method": "POST",
           "path": "/projects/{project_id}/sources/check",
           "handler": "check_source",
           "request_schema": "SourceCheck"
@@ -277606,19 +277599,6 @@
               "name": "dry_run",
               "type": "bool",
               "default": "False"
-            }
-          ]
-        },
-        {
-          "class_name": "BoqSource",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "boq_id",
-              "type": "uuid.UUID"
             }
           ]
         },
@@ -277840,7 +277820,6 @@
         }
       ],
       "import_dependencies": [
-        "boq",
         "engineering_brief",
         "requirements"
       ]
@@ -340874,6 +340853,11 @@
               "name": "point_count",
               "type": "int",
               "default": "0"
+            },
+            {
+              "name": "default_epsg",
+              "type": "int | None",
+              "default": "None"
             }
           ]
         },
@@ -357121,6 +357105,60 @@
       ]
     },
     {
+      "module_id": "us_pr_pack",
+      "module_label": "Regional Pack - Puerto Rico",
+      "module_category": "regional",
+      "files": [
+        "__init__.py",
+        "config.py",
+        "data_paths.py",
+        "manifest.py",
+        "municipal.py",
+        "rates.py",
+        "router.py"
+      ],
+      "manifest": {
+        "name": "oe_us_pr_pack",
+        "version": "1.0.0",
+        "display_name": "Regional Pack - Puerto Rico",
+        "description": "Puerto Rico rules on top of the US pack: construction excise (arbitrios de construccion), municipal licence tax (patentes) and the sales and use tax (IVU) kept separate, with municipality rules, effective dates, exemptions and source ordinances; dated local labour, material, equipment, freight and subcontractor rates; and EPSG:32161 as the survey default.",
+        "author": "OpenConstructionERP Core Team",
+        "category": "regional",
+        "depends": [
+          "oe_us_pack"
+        ],
+        "auto_install": false,
+        "enabled": true
+      },
+      "models": [],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/config/",
+          "handler": "get_config"
+        },
+        {
+          "method": "GET",
+          "path": "/municipalities/",
+          "handler": "list_municipalities"
+        },
+        {
+          "method": "POST",
+          "path": "/municipal-charges/",
+          "handler": "municipal_charges",
+          "request_schema": "ChargeRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/rates/validate/",
+          "handler": "validate_rates",
+          "request_schema": "RateRows"
+        }
+      ],
+      "schemas": [],
+      "import_dependencies": []
+    },
+    {
       "module_id": "us_tx_pack",
       "module_label": "Regional Pack - Texas",
       "module_category": "regional",
@@ -371648,7 +371686,6 @@
       "users"
     ],
     "requirement_spec": [
-      "boq",
       "engineering_brief",
       "projects",
       "requirements",
@@ -372040,6 +372077,9 @@
       "assemblies",
       "contracts"
     ],
+    "us_pr_pack": [
+      "us_pack"
+    ],
     "us_tx_pack": [
       "us_pack"
     ],
@@ -372100,14 +372140,14 @@
     ]
   },
   "statistics": {
-    "backend_modules": 275,
-    "modules_with_manifests": 275,
+    "backend_modules": 276,
+    "modules_with_manifests": 276,
     "total_models": 1051,
     "total_columns": 12317,
     "total_relationships": 274,
-    "total_routes": 5960,
-    "total_schemas": 5623,
-    "total_python_files": 4488,
+    "total_routes": 5963,
+    "total_schemas": 5622,
+    "total_python_files": 4494,
     "frontend_features": 267,
     "frontend_ts_files": 5231,
     "frontend_backend_mapped": 236

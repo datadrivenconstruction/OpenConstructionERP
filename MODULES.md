@@ -297,6 +297,7 @@ you work.
 - **Regional Pack - United States** `us_pack` - AIA G702 applications, MasterFormat divisions, imperial units and USD.
 - **Regional Pack - California** `us_ca_pack` - district sales tax stack, state prevailing wage, retention caps and the statutory payment and lien clocks, on top of the US pack.
 - **Regional Pack - Texas** `us_tx_pack` - lump sum against separated contract sales tax, local prevailing wage, public works retainage caps and the statutory payment and lien clocks, on top of the US pack.
+- **Regional Pack - Puerto Rico** `us_pr_pack` - arbitrios de construccion, patentes and IVU kept separate with municipality rules and source ordinances, dated local rates, and EPSG:32161 as the survey default, on top of the US pack.
 - **Regional Pack - India** `india_pack` - IS codes, CPWD and MES rate references, multi-rate GST and INR.
 - **Regional Pack - Latin America** `latam_pack` - SINAPI (Brazil), NTDIF (Mexico) and regional currencies.
 - **Regional Pack - Mexico** `mexico_pack` - APU unit-price analysis under LOPSRM public-works rules with IVA.
