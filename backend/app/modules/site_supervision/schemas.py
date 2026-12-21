@@ -8,7 +8,7 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # ── Canonical vocabularies (open-ended; packs may extend via the DB) ───
 #
@@ -50,6 +50,13 @@ _ENTRY_STATUS_PATTERN = "^(" + "|".join(ENTRY_STATUSES) + ")$"
 # ── Visit ──────────────────────────────────────────────────────────────
 
 
+def _reject_explicit_null(model: BaseModel, fields: tuple[str, ...]) -> None:
+    """A PATCH may omit a column but not null it: those columns are NOT NULL."""
+    for name in fields:
+        if name in model.model_fields_set and getattr(model, name) is None:
+            raise ValueError(f"{name} cannot be null; omit it to leave it unchanged")
+
+
 class SupervisionVisitCreate(BaseModel):
     """Body for ``POST /v1/site-supervision/visits/``."""
 
@@ -79,6 +86,11 @@ class SupervisionVisitUpdate(BaseModel):
     summary: str | None = Field(default=None, max_length=20000)
     photo_refs: list[str] | None = None
     metadata: dict[str, Any] | None = None
+
+    @model_validator(mode="after")
+    def _no_null_columns(self) -> SupervisionVisitUpdate:
+        _reject_explicit_null(self, ("visitor", "discipline", "status", "summary", "photo_refs", "metadata"))
+        return self
 
 
 class SupervisionVisitResponse(BaseModel):
@@ -129,6 +141,11 @@ class SupervisionEntryUpdate(BaseModel):
     structured_fields: dict[str, Any] | None = None
     links_to_change_ref: str | None = Field(default=None, max_length=64)
     status: str | None = Field(default=None, pattern=_ENTRY_STATUS_PATTERN)
+
+    @model_validator(mode="after")
+    def _no_null_columns(self) -> SupervisionEntryUpdate:
+        _reject_explicit_null(self, ("ordinal", "observation", "category", "structured_fields", "status"))
+        return self
 
 
 class SupervisionEntryRefuse(BaseModel):

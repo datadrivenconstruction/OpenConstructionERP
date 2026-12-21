@@ -65,6 +65,7 @@ import { RecordPdfButton } from '@/shared/ui/RegisterExport';
 import { DIARY_DOCUMENT_LOCALES } from '@/shared/lib/documentExport';
 import { useToastStore } from '@/stores/useToastStore';
 import { SyncStatusPill } from '@/features/field/SyncStatusPill';
+import { FieldAccessButton } from '@/features/field/FieldAccessButton';
 import { SavedOnDeviceBadge } from '@/features/field/OfflineRecordBits';
 import { createOrQueue, updateOrQueue } from '@/features/field/offlineWrite';
 import { overlayRecords } from '@/shared/lib/offline/recordSync';
@@ -444,6 +445,7 @@ export function DailyDiaryPage() {
             >
               {t('daily_diary.open_field_report', { defaultValue: "Today's field report" })}
             </Button>
+            {projectId && <FieldAccessButton projectId={projectId} />}
             {projectId && (
               <Button
                 variant="secondary"

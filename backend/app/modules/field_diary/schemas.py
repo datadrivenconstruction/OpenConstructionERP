@@ -20,6 +20,19 @@ ACTIVITY_TYPES = ("work", "delay", "inspection", "visit", "incident")
 MAX_ATTACHMENT_BYTES = 200 * 1024 * 1024  # 200 MB
 
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def is_iso_date(value: str) -> bool:
+    """A real calendar day in ``YYYY-MM-DD`` (the shape alone admits 2026-13-45)."""
+    if not _ISO_DATE.match(value):
+        return False
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        return False
+    return True
+
+
 _E164_PHONE = re.compile(r"^\+?[1-9]\d{6,14}$")
 
 # ``metadata_`` is the ORM column name (the trailing underscore avoids
@@ -47,7 +60,7 @@ class DiaryEntryCreate(BaseModel):
     @field_validator("entry_date")
     @classmethod
     def _validate_date(cls, v: str) -> str:
-        if not _ISO_DATE.match(v):
+        if not is_iso_date(v):
             raise ValueError("entry_date must be ISO YYYY-MM-DD")
         return v
 
@@ -167,6 +180,12 @@ class FieldModuleGrantResponse(BaseModel):
     updated_at: datetime
 
 
+class FieldGrantListItem(FieldModuleGrantResponse):
+    """A grant as the project's managers see it, with the worker's phone."""
+
+    phone: str | None = None
+
+
 # ── Magic-link auth ───────────────────────────────────────────────────────
 
 
@@ -182,6 +201,17 @@ class FieldMagicLinkRequest(BaseModel):
         if not _E164_PHONE.match(cleaned):
             raise ValueError("phone must be E.164 format (e.g. +491701234567)")
         return cleaned
+
+
+class FieldInviteResponse(BaseModel):
+    """What the inviter passes on to the worker: the one-time link and its PIN."""
+
+    user_id: uuid.UUID
+    grant_id: uuid.UUID
+    phone: str
+    link_url: str
+    pin: str
+    expires_at: datetime
 
 
 class FieldMagicLinkRequestResponse(BaseModel):

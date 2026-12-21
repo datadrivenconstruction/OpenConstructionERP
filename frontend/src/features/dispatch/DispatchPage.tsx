@@ -37,7 +37,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
-import { Badge, Button, Card, EmptyState } from '@/shared/ui';
+import { Badge, Button, Card, EmptyState, RecoveryCard } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { TabBar } from '@/shared/ui/TabBar';
 import { getErrorMessage } from '@/shared/lib/api';
@@ -304,7 +304,8 @@ export function DispatchPage() {
             <div className="flex gap-3">
               <Palette locations={locations} onPlace={(location_id, cards) => placeMut.mutate({ location_id, cards })} />
               <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-2">
-                {locations.length === 0 && !board.isLoading && <NoColumns />}
+                {board.isError && <RecoveryCard error={board.error} onRetry={() => void board.refetch()} />}
+                {locations.length === 0 && !board.isLoading && !board.isError && <NoColumns />}
                 {locations.map((loc) => (
                   <Column
                     key={loc.id}

@@ -1264,7 +1264,7 @@ export function PrefabPage() {
     });
   }, [board, search, riskFilter]);
 
-  const total = stats?.total ?? board?.total ?? 0;
+  const total = board?.total ?? stats?.total ?? 0;
 
   return (
     <div className="space-y-5 animate-fade-in">

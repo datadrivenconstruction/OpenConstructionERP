@@ -916,3 +916,130 @@ async def test_roster_needs_a_field_session(app_and_client) -> None:
     # Session token without the PIN header is not a session.
     r = await client.get("/v1/field-diary/roster/", headers={"Authorization": f"Bearer {session_token}"})
     assert r.status_code in (401, 403), r.text
+
+
+async def _worker_headers(client, SessionFactory, project_id, phone):  # noqa: N803
+    token, pin, user_id = await _request_link_and_grant(client, SessionFactory, project_id=project_id, phone=phone)
+    session_token = await _open_session(client, token, pin)
+    return {"Authorization": f"Bearer {session_token}", "X-Field-PIN": pin}, user_id
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phone", ["+491701234567", "+14155550134"], ids=["DE", "US"])
+async def test_a_worker_cannot_change_a_colleagues_entry(app_and_client, phone) -> None:
+    """Entries belong to their author: another worker on the same project gets a 404, not a write."""
+    _app, client, SessionFactory = app_and_client  # noqa: N806
+    _owner, project_id = await _seed_user_and_project(SessionFactory)
+    mine, _ = await _worker_headers(client, SessionFactory, project_id, phone)
+    other_phone = "+4915112345678" if phone.startswith("+1") and not phone.startswith("+49") else "+14155550199"
+    theirs, _ = await _worker_headers(client, SessionFactory, project_id, other_phone)
+
+    created = await client.post(
+        "/v1/field-diary/entries/",
+        headers=mine,
+        json={"project_id": str(project_id), "entry_date": "2026-05-26", "notes_md": "mine"},
+    )
+    assert created.status_code == 201, created.text
+    eid = created.json()["id"]
+    base = f"/v1/field-diary/entries/{eid}/"
+
+    assert (await client.patch(base, headers=theirs, json={"notes_md": "overwritten"})).status_code == 404
+    assert (await client.post(base + "submit/", headers=theirs)).status_code == 404
+    act = {"activity_type": "work", "description": "x", "hours": 1}
+    assert (await client.post(base + "activities/", headers=theirs, json=act)).status_code == 404
+    files = {"file": ("a.txt", b"hello", "text/plain")}
+    assert (await client.post(base + "attachments/", headers=theirs, files=files)).status_code == 404
+
+    assert (await client.get(base, headers=mine)).json()["notes_md"] == "mine"
+    assert (await client.patch(base, headers=mine, json={"notes_md": "edited"})).json()["notes_md"] == "edited"
+
+
+@pytest.mark.asyncio
+async def test_a_date_must_be_a_real_calendar_day(app_and_client) -> None:
+    _app, client, SessionFactory = app_and_client  # noqa: N806
+    _owner, project_id = await _seed_user_and_project(SessionFactory)
+    headers, _ = await _worker_headers(client, SessionFactory, project_id, "+491701234567")
+
+    for bad in ("2026-13-45", "2026-02-30", "2026-00-10"):
+        r = await client.post(
+            "/v1/field-diary/entries/",
+            headers=headers,
+            json={"project_id": str(project_id), "entry_date": bad},
+        )
+        assert r.status_code == 422, bad
+        act = {"activity_type": "work", "description": "x", "hours": 1}
+        r = await client.post(f"/v1/field-diary/entries/by-date/{bad}/activities/", headers=headers, json=act)
+        assert r.status_code == 400, bad
+        r = await client.get("/v1/field-diary/entries/", headers=headers, params={"date_from": bad})
+        assert r.status_code in (400, 422), bad
+    ok = await client.get(
+        "/v1/field-diary/entries/", headers=headers, params={"date_from": "2026-02-28", "date_to": "2026-03-01"}
+    )
+    assert ok.status_code == 200
+
+
+def _act_as(app, user_id: uuid.UUID, role: str) -> None:
+    from app.dependencies import get_current_user_id, get_current_user_payload
+
+    async def _uid() -> str:
+        return str(user_id)
+
+    async def _payload() -> dict:
+        return {"sub": str(user_id), "role": role, "permissions": []}
+
+    app.dependency_overrides[get_current_user_id] = _uid
+    app.dependency_overrides[get_current_user_payload] = _payload
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phone", ["+491701234567", "+14155550134"], ids=["DE", "US"])
+async def test_a_manager_invites_a_worker_and_the_link_signs_them_in(app_and_client, phone) -> None:
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    owner_id, project_id = await _seed_user_and_project(SessionFactory)
+    _act_as(app, owner_id, "admin")
+    body = {"phone": phone, "project_id": str(project_id)}
+
+    r = await client.post("/v1/field-diary/invitations/", json=body)
+    assert r.status_code == 201, r.text
+    invite = r.json()
+    token = invite["link_url"].rsplit("/field/", 1)[1]
+    assert invite["link_url"].startswith("http") and "/field/" in invite["link_url"] and len(invite["pin"]) == 6
+
+    session_token = await _open_session(client, token, invite["pin"])
+    headers = {"Authorization": f"Bearer {session_token}", "X-Field-PIN": invite["pin"]}
+    assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 200
+
+    # inviting again re-uses the grant and mints a fresh link
+    again = await client.post("/v1/field-diary/invitations/", json=body)
+    assert again.status_code == 201 and again.json()["grant_id"] == invite["grant_id"]
+    assert again.json()["link_url"] != invite["link_url"]
+
+    grants = (await client.get("/v1/field-diary/grants/", params={"project_id": str(project_id)})).json()
+    assert [g["phone"] for g in grants] == [phone] and grants[0]["revoked_at"] is None
+
+    assert (await client.delete(f"/v1/field-diary/grants/{invite['grant_id']}/")).status_code == 204
+    assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_invitations_are_for_managers_of_the_project(app_and_client) -> None:
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    owner_id, project_id = await _seed_user_and_project(SessionFactory)
+    async with SessionFactory() as s:
+        stranger = User(email=f"mgr-{uuid.uuid4().hex[:6]}@example.com", hashed_password="x", role="manager")
+        s.add(stranger)
+        await s.flush()
+        stranger_id = stranger.id
+        await s.commit()
+    body = {"phone": "+491701234567", "project_id": str(project_id)}
+
+    _act_as(app, owner_id, "viewer")
+    assert (await client.post("/v1/field-diary/invitations/", json=body)).status_code == 403
+    assert (await client.get("/v1/field-diary/grants/", params={"project_id": str(project_id)})).status_code == 403
+
+    _act_as(app, stranger_id, "manager")
+    assert (await client.post("/v1/field-diary/invitations/", json=body)).status_code == 404
+    assert (await client.get("/v1/field-diary/grants/", params={"project_id": str(project_id)})).status_code == 404
+
+    _act_as(app, owner_id, "admin")
+    assert (await client.post("/v1/field-diary/invitations/", json={**body, "phone": "0170 123"})).status_code == 422
