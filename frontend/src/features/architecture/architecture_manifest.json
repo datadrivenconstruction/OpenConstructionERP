@@ -269436,6 +269436,19 @@
               "name": "rework_currency_mixed",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "ncr_by_currency",
+              "type": "dict[str, FiniteDecimal]"
+            },
+            {
+              "name": "ncr_unconverted_currencies",
+              "type": "list[str]"
+            },
+            {
+              "name": "ncr_currency_mixed",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
