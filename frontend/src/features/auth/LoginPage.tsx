@@ -16,6 +16,7 @@ import { Button, Input, Logo, LogoWithText, CountryFlag } from '@/shared/ui';
 import { readRememberChoice, saveRememberChoice, useAuthStore } from '@/stores/useAuthStore';
 import { logoForTheme, useBrandingStore } from '@/stores/useBrandingStore';
 import { BrandingEditorModal } from '@/app/layout/CustomBranding';
+import { MfaLoginStep, isMfaChallenge, type MfaChallenge } from './MfaLoginStep';
 import { extractErrorMessageFromBody } from '@/shared/lib/api';
 import { isTauri } from '@/shared/lib/desktop';
 import { HEX_PORTRAIT_ASPECT, HEX_PORTRAIT_CLIP } from '@/shared/lib/honeycomb';
@@ -108,6 +109,7 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
   // Checked unless the user unchecked it last time they signed in here.
   const [rememberMe, setRememberMe] = useState(readRememberChoice);
   const [langOpen, setLangOpen] = useState(false);
@@ -313,6 +315,10 @@ export function LoginPage() {
       }
       const data = await res.json();
       saveRememberChoice(rememberMe);
+      if (isMfaChallenge(data)) {
+        setMfaChallenge(data);
+        return;
+      }
       setTokens(data.access_token, data.refresh_token, rememberMe, email);
       navigate(nextPath, { replace: true });
     } catch {
@@ -890,6 +896,16 @@ export function LoginPage() {
               <p className="text-xs text-content-secondary mb-4">{t('auth.login_subtitle', 'Enter your credentials to access your workspace')}</p>
             </div>
 
+            {mfaChallenge ? (
+              <MfaLoginStep
+                challenge={mfaChallenge}
+                onCancel={() => setMfaChallenge(null)}
+                onSuccess={(tok) => {
+                  setTokens(tok.access_token, tok.refresh_token, rememberMe, email);
+                  navigate(nextPath, { replace: true });
+                }}
+              />
+            ) : (
             <form onSubmit={handleSubmit} className="space-y-3" aria-label={t('auth.login', 'Sign in')}>
               <div className="animate-stagger-in" style={{ animationDelay: '280ms' }}>
                 <Input id="login-email" name="email" label={t('auth.email', 'Email')} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" autoComplete="email" required aria-required="true" autoFocus icon={<Mail size={16} />} />
@@ -929,6 +945,7 @@ export function LoginPage() {
                 <Button type="submit" variant="primary" size="lg" loading={loading} className="w-full btn-shimmer">{t('auth.login', 'Sign in')}</Button>
               </div>
             </form>
+            )}
 
             {/* OIDC / SSO login - shown when the server has OIDC enabled */}
             {oidcConfig?.enabled && (

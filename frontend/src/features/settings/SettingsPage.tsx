@@ -88,6 +88,7 @@ import { sortLanguagesByName } from '@/shared/lib/languageOrder';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useToastStore } from '@/stores/useToastStore';
+import { MfaCard, MfaPolicyPanel } from './MfaCard';
 import { ScimPanel } from './ScimPanel';
 import { SamlPanel } from './SamlPanel';
 import { AvatarEditor } from './AvatarEditor';
@@ -2063,6 +2064,8 @@ export function SettingsPage() {
                 </CardContent>
               </Card>
 
+              <MfaCard />
+
               {/* Danger zone */}
               <Card className="lg:col-span-2 border-semantic-error/30 bg-semantic-error-bg/40">
                 <CardHeader
@@ -2399,6 +2402,9 @@ export function SettingsPage() {
               <SamlPanel />
               <div className="mt-4">
                 <ScimPanel />
+              </div>
+              <div className="mt-4">
+                <MfaPolicyPanel />
               </div>
             </div>
           )}
