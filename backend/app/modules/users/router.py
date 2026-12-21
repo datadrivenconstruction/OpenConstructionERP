@@ -494,7 +494,7 @@ def _limit_by_ip(request: Request) -> None:
     if not allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many login attempts. Please wait a minute and try again.",
+            detail={"code": "auth.too_many_attempts", "message": "Too many attempts. Wait a minute and try again."},
             headers={"Retry-After": "60"},
         )
 
@@ -574,7 +574,7 @@ async def my_mfa_setup(user_id: CurrentUserId, session: SessionDep) -> MfaSetupR
 
     user = await session.get(User, uuid.UUID(user_id))
     if user is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
     if _mfa.is_enabled(await _mfa.get_mfa(session, user.id)):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -591,7 +591,7 @@ async def my_mfa_enable(data: MfaCodeRequest, user_id: CurrentUserId, session: S
 
     user = await session.get(User, uuid.UUID(user_id))
     if user is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
     codes = await _mfa.confirm_totp_setup(session, user, data.code)
     await session.commit()
     return MfaRecoveryCodesResponse(recovery_codes=codes)
@@ -608,7 +608,7 @@ async def my_mfa_disable(data: MfaDisableRequest, user_id: CurrentUserId, sessio
     if user is None or not _mfa.is_enabled(row):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "auth.mfa_not_enabled"})
     if not verify_password(data.password, user.hashed_password):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid password")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "auth.invalid_password"})
     await _mfa.check_code(session, row, data.code)
     await _mfa.disable(session, row)
     await session.commit()

@@ -29,7 +29,7 @@ export function isMfaChallenge(data: unknown): data is MfaChallenge {
 }
 
 async function post<T>(path: string, body: unknown): Promise<{ ok: boolean; data: T | null; error: string }> {
-  const res = await fetch(`/api/v1/users${path}`, {
+  const res = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -57,7 +57,7 @@ export function MfaLoginStep({
 
   useEffect(() => {
     if (!enrol) return;
-    void post<{ secret: string; otpauth_uri: string }>('/auth/mfa/enrol/start/', { mfa_token: challenge.mfa_token }).then(
+    void post<{ secret: string; otpauth_uri: string }>('/api/v1/users/auth/mfa/enrol/start/', { mfa_token: challenge.mfa_token }).then(
       (r) => (r.ok ? setSetup(r.data) : setError(r.error || t('auth.mfa_expired', { defaultValue: 'Sign-in step expired. Sign in again.' }))),
     );
   }, [enrol, challenge.mfa_token, t]);
@@ -66,7 +66,7 @@ export function MfaLoginStep({
     e.preventDefault();
     setBusy(true);
     setError('');
-    const r = await post<MfaTokens>(enrol ? '/auth/mfa/enrol/complete/' : '/auth/mfa/verify/', {
+    const r = await post<MfaTokens>(enrol ? '/api/v1/users/auth/mfa/enrol/complete/' : '/api/v1/users/auth/mfa/verify/', {
       mfa_token: challenge.mfa_token,
       code: code.trim(),
     });
