@@ -230,10 +230,11 @@ async def bulk_update_assignments(
     from app.modules.resources.service import ResourcesService
 
     if body.priority is None and body.status is None and body.shift_days is None:
-        raise HTTPException(status_code=422, detail="Nothing to change")
+        raise HTTPException(status_code=422, detail={"code": "nothing_to_change"})
     if body.status in ("confirmed", "in_progress") and not _has(payload, "resources.confirm_assignment"):
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Permission denied: resources.confirm_assignment"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "permission_denied", "permission": "resources.confirm_assignment"},
         )
     allowed = await accessible_project_ids(session, user_id)
     svc = ResourcesService(session)
@@ -243,7 +244,7 @@ async def bulk_update_assignments(
         try:
             row = await svc.get_assignment(aid)
             if row.project_id is not None and allowed is not None and row.project_id not in allowed:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found")
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "assignment_not_found"})
             fields: dict[str, Any] = {}
             if body.priority is not None:
                 fields["priority"] = body.priority
@@ -255,5 +256,6 @@ async def bulk_update_assignments(
                 fields["end_at"] = row.end_at + delta
             updated.append(await svc.update_assignment(aid, AssignmentUpdate(**fields)))
         except HTTPException as exc:
-            failed.append(BulkEditFailure(id=aid, code=str(exc.status_code), message=str(exc.detail)))
+            detail = exc.detail.get("code", "") if isinstance(exc.detail, dict) else str(exc.detail)
+            failed.append(BulkEditFailure(id=aid, code=str(exc.status_code), message=detail))
     return BulkEditResponse(updated=[AssignmentResponse.model_validate(a) for a in updated], failed=failed)
