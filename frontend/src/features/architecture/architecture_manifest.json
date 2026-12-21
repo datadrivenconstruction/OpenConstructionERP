@@ -320483,17 +320483,6 @@
       ]
     },
     {
-      "module_id": "solicitations",
-      "module_label": "Solicitations",
-      "module_category": "core",
-      "files": [],
-      "manifest": null,
-      "models": [],
-      "routes": [],
-      "schemas": [],
-      "import_dependencies": []
-    },
-    {
       "module_id": "source_data",
       "module_label": "Source Data Register",
       "module_category": "core",
@@ -371912,7 +371901,6 @@
       "projects",
       "users"
     ],
-    "solicitations": [],
     "source_data": [
       "projects",
       "users"
@@ -372141,7 +372129,7 @@
     ]
   },
   "statistics": {
-    "backend_modules": 277,
+    "backend_modules": 276,
     "modules_with_manifests": 276,
     "total_models": 1051,
     "total_columns": 12317,
