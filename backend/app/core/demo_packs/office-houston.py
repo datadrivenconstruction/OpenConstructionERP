@@ -51,7 +51,7 @@ TEMPLATE = DemoTemplate(
     sections=[
         (
             "01",
-            "01 - General requirements",
+            "01 - General project requirements",
             {"masterformat": "01"},
             [
                 (
@@ -224,7 +224,7 @@ TEMPLATE = DemoTemplate(
         ),
         (
             "07",
-            "07 - Thermal and moisture protection",
+            "07 - Roofing, waterproofing and insulation",
             {"masterformat": "07"},
             [
                 (
@@ -360,7 +360,7 @@ TEMPLATE = DemoTemplate(
         ),
         (
             "14",
-            "14 - Conveying equipment",
+            "14 - Elevators, escalators and lifts",
             {"masterformat": "14"},
             [
                 (
@@ -417,7 +417,7 @@ TEMPLATE = DemoTemplate(
         ),
         (
             "32",
-            "32 - Exterior improvements",
+            "32 - Paving, landscaping and site amenities",
             {"masterformat": "32"},
             [
                 (
