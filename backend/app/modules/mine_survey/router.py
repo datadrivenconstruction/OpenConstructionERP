@@ -46,6 +46,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Response, status
 
+from app.core.content_disposition import attachment_disposition
 from app.core.document_locale import normalize_document_locale
 from app.core.i18n import SUPPORTED_LOCALES
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
@@ -316,7 +317,7 @@ async def report_pdf(
         content=pdf,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="mine-period-{p.label}.pdf"',
+            "Content-Disposition": attachment_disposition(f"mine-period-{p.label}.pdf"),
             "Content-Language": normalize_document_locale(locale, SUPPORTED_LOCALES, "en"),
         },
     )
@@ -466,7 +467,7 @@ async def stake_list(pattern_id: uuid.UUID, session: SessionDep, user_id: Curren
     return Response(
         content=await depth.stake_list(p),
         media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="{p.code}-collars.csv"'},
+        headers={"Content-Disposition": attachment_disposition(f"{p.code}-collars.csv")},
     )
 
 

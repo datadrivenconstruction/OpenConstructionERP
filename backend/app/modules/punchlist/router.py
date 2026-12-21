@@ -814,7 +814,7 @@ async def import_bcf(
 ) -> dict:
     """Create or update punch items from a ``.bcfzip`` (matched by topic GUID)."""
     await verify_project_access(project_id, user_id, session)
-    data = await file.read()
+    data = await file.read(_MAX_BCF_IMPORT_BYTES + 1)
     if len(data) > _MAX_BCF_IMPORT_BYTES:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="BCF archive too large")
     try:

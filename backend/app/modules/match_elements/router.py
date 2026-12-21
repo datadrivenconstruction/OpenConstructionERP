@@ -498,7 +498,7 @@ async def create_session_from_image(
     """
     await verify_project_access(project_id, current_user_id, session)
 
-    content = await image.read()
+    content = await image.read(_MAX_IMAGE_BYTES + 1)
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
 

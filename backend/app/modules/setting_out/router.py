@@ -36,6 +36,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.core.active_markets import ActiveMarkets
+from app.core.content_disposition import attachment_disposition
 from app.core.document_locale import normalize_document_locale
 from app.core.i18n import SUPPORTED_LOCALES
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
@@ -257,7 +258,7 @@ async def sheet_pdf(
         content=pdf,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="setting-out-{req.code}.pdf"',
+            "Content-Disposition": attachment_disposition(f"setting-out-{req.code}.pdf"),
             "Content-Language": normalize_document_locale(locale, SUPPORTED_LOCALES, "en"),
         },
     )

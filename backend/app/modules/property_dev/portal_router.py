@@ -112,6 +112,7 @@ portal_router = APIRouter()
 # KYC files land under a per-buyer folder. We never include the buyer's
 # email/name in the path (PII at rest); only the UUID. Anchored on the platform
 # data dir so the folder does not follow the process working directory.
+_KYC_MAX_BYTES = 20 * 1024 * 1024
 _KYC_UPLOADS_ROOT = module_uploads_dir("property_dev", "portal", "kyc")
 
 # Magic-byte allow-list for KYC uploads. PDF + the common image
@@ -948,14 +949,14 @@ async def upload_kyc_document(
     ctx = await _resolve_portal_context(session, settings, token, request)
 
     try:
-        content = await file.read()
+        content = await file.read(_KYC_MAX_BYTES + 1)
     except Exception:  # noqa: BLE001
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Unable to read uploaded file",
         ) from None
 
-    if len(content) > 20 * 1024 * 1024:
+    if len(content) > _KYC_MAX_BYTES:
         # 20 MB cap - KYC docs are typically <2 MB; this stops a single
         # request from filling disk.
         raise HTTPException(
