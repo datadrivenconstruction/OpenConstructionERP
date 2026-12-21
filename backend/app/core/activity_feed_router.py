@@ -7,12 +7,13 @@ Endpoint:
 """
 
 import logging
+import uuid
 from typing import Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query
 
 from app.core.activity_feed import get_activity_feed
-from app.dependencies import CurrentUserId, SessionDep
+from app.dependencies import CurrentUserId, SessionDep, accessible_project_ids, verify_project_access
 
 router = APIRouter(prefix="/api/v1/activity", tags=["Activity"])
 logger = logging.getLogger(__name__)
@@ -32,9 +33,21 @@ async def activity_feed(
     Each entry includes: type, entity_type, entity_id, title, action,
     user_id, user_name, timestamp, url, icon, details.
     """
+    allowed = None
+    if project_id:
+        try:
+            pid = uuid.UUID(project_id)
+        except ValueError:
+            raise HTTPException(status_code=404, detail="Project not found") from None
+        await verify_project_access(pid, _user_id, session)
+        project_id = str(pid)
+    else:
+        allowed = await accessible_project_ids(session, _user_id)
     return await get_activity_feed(
         session,
         project_id=project_id,
         limit=limit,
         offset=offset,
+        viewer_id=_user_id,
+        allowed_project_ids=allowed,
     )

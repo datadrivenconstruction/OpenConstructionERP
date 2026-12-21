@@ -4375,8 +4375,9 @@ class MassApplyPreviewRequest(BaseModel):
 async def preview_mass_apply(
     item_id: uuid.UUID,
     data: MassApplyPreviewRequest,
-    _user_id: CurrentUserId,
+    user: CostReaderPayloadOptional,
     service: CostItemService = Depends(_get_service),
+    catalog_service: CostCatalogService = Depends(_get_catalog_service),
 ) -> MassApplyPreviewResponse:
     """Preview the effective rate + line total of applying an item to a length.
 
@@ -4386,6 +4387,7 @@ async def preview_mass_apply(
     returned. A plain per-unit item simply echoes the catalog rate, so the
     same endpoint is safe to call for any item. Read-only; never persists.
     """
+    await _enforce_item_catalog_ownership(await service.get_cost_item(item_id), user, catalog_service)
     payload = await service.mass_apply_preview(item_id, data.quantity)
     return MassApplyPreviewResponse.model_validate(payload)
 
@@ -8335,6 +8337,10 @@ async def suggest_costs_for_element_by_id(
     except Exception as exc:  # pragma: no cover - defensive
         logger.exception("suggest_costs_for_element_by_id: failed to load element")
         raise HTTPException(status_code=500, detail="Failed to load BIM element") from exc
+
+    from app.modules.bim_hub.router import _verify_model_access
+
+    await _verify_model_access(bim_service, element.model_id, str(_user_id))
 
     # BIMElement has no `classification` column; pull from metadata if present.
     classification: dict[str, str] | None = None

@@ -50,8 +50,15 @@ async def get_activity_feed(
     project_id: str | None = None,
     limit: int = 20,
     offset: int = 0,
+    *,
+    viewer_id: str | None = None,
+    allowed_project_ids: set[Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Aggregate recent activity from the audit log.
+
+    With ``allowed_project_ids`` (non-admin callers) and no ``project_id`` the
+    feed is limited to the viewer's own actions plus entries that reference a
+    project they can access.
 
     Returns a list of activity entries, each with:
         type, entity_type, entity_id, title, action, user_id,
@@ -79,6 +86,22 @@ async def get_activity_feed(
                 cast(AuditEntry.details, Text).contains(project_id),
             )
         )
+
+    if allowed_project_ids is not None and not project_id:
+        import uuid as _uuid
+
+        from sqlalchemy import Text, cast, or_
+
+        scope = [
+            (AuditEntry.entity_type == "project") & (AuditEntry.entity_id.in_([str(p) for p in allowed_project_ids]))
+        ]
+        scope += [cast(AuditEntry.details, Text).contains(str(p)) for p in allowed_project_ids]
+        if viewer_id:
+            try:
+                scope.append(AuditEntry.user_id == _uuid.UUID(str(viewer_id)))
+            except ValueError:
+                pass
+        stmt = stmt.where(or_(*scope))
 
     stmt = stmt.offset(offset).limit(limit)
     result = await session.execute(stmt)
