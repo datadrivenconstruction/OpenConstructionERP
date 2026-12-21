@@ -120,7 +120,7 @@ async def preview(data: PreviewRequest, service: Service) -> PreviewResponse:
 
 
 async def _read_upload(file: UploadFile) -> bytes:
-    data = await file.read()
+    data = await file.read(_MAX_UPLOAD + 1)
     if len(data) > _MAX_UPLOAD:
         raise HTTPException(413, "The table is larger than 10 MB")
     return data

@@ -552,7 +552,7 @@ async def import_requirements_file(
     # 50 MB is generous for requirement spreadsheets - typical real-world
     # files are <2 MB. Streaming + chunked parse is a future improvement.
     MAX_IMPORT_BYTES = 100 * 1024 * 1024  # 100 MB
-    payload = await file.read()
+    payload = await file.read(MAX_IMPORT_BYTES + 1)
     if len(payload) > MAX_IMPORT_BYTES:
         raise HTTPException(
             status_code=413,

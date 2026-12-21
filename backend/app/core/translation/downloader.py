@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
@@ -111,6 +112,9 @@ async def download_muse_pair(
     """
     src = src.lower().strip()
     tgt = tgt.lower().strip()
+    # The codes become part of the URL and of the output file name.
+    if not (re.fullmatch(r"[a-z]{2,3}", src) and re.fullmatch(r"[a-z]{2,3}", tgt)):
+        raise ValueError("language codes must be 2-3 letters")
     target_dir = dictionary_dir(root) / "muse"
     target_dir.mkdir(parents=True, exist_ok=True)
     out_path = target_dir / f"{src}-{tgt}.tsv"

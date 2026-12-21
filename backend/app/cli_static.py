@@ -673,7 +673,12 @@ def mount_frontend(app: FastAPI, *, expand_in_background: bool = True) -> None:
         relative = path.lstrip("/")
         if relative:
             candidate = frontend_dir / relative
-            if candidate.is_file() and candidate.suffix in _root_static_extensions:
+            # The decoded URL path may carry ``..`` segments (``%2e%2e%2f``): stay inside the dist.
+            try:
+                inside = candidate.resolve().is_relative_to(frontend_dir.resolve())
+            except (OSError, ValueError):
+                inside = False
+            if inside and candidate.is_file() and candidate.suffix in _root_static_extensions:
                 return FileResponse(str(candidate))
             if candidate.suffix in _root_static_extensions:
                 from starlette.concurrency import run_in_threadpool

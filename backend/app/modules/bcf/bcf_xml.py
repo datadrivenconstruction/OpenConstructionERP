@@ -64,6 +64,9 @@ import zipfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from defusedxml import DefusedXmlException
+from defusedxml import ElementTree as SafeET
+
 logger = logging.getLogger(__name__)
 
 SUPPORTED_VERSIONS: tuple[str, ...] = ("2.1", "3.0")
@@ -168,6 +171,14 @@ class ParseResult:
 
 
 # ── datetime helpers ───────────────────────────────────────────────────────
+
+
+def _safe_fromstring(raw: bytes) -> ET.Element:
+    """Parse untrusted archive XML; DTDs and entities are refused as parse errors."""
+    try:
+        return SafeET.fromstring(raw, forbid_dtd=True)
+    except DefusedXmlException as exc:
+        raise ET.ParseError(f"forbidden XML construct: {exc}") from exc
 
 
 def _iso(dt: datetime | None) -> str | None:
@@ -279,7 +290,7 @@ def detect_version(data: bytes) -> str | None:
     except (zipfile.BadZipFile, OSError, KeyError):
         return None
     try:
-        root = ET.fromstring(raw)
+        root = _safe_fromstring(raw)
     except ET.ParseError:
         return None
     vid = (root.get("VersionId") or "").strip()
@@ -376,7 +387,7 @@ def _build_visinfo_xml(vp: ParsedViewpoint, version: str) -> bytes:
 
 def _parse_visinfo(raw: bytes, vp: ParsedViewpoint) -> None:
     """Populate ``vp`` (camera/components/lines/planes) from a .bcfv blob."""
-    root = ET.fromstring(raw)
+    root = _safe_fromstring(raw)
 
     components_el = root.find("Components")
     selection: list[str] = []
@@ -540,7 +551,7 @@ def _parse_markup(raw: bytes, version: str) -> ParsedTopic:
     Tolerant of both 2.1 (Comment/Viewpoints as siblings of Topic) and
     3.0 (nested under Topic, optionally inside ``<Comments>``).
     """
-    markup = ET.fromstring(raw)
+    markup = _safe_fromstring(raw)
     topic_el = markup.find("Topic")
     if topic_el is None:
         raise BCFParseError("markup.bcf has no <Topic> element")

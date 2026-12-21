@@ -1303,7 +1303,7 @@ async def import_preview(
     except SnapshotError as exc:
         _raise_http(exc, locale)
 
-    content = await file.read()
+    content = await file.read(_PRESET_UPLOAD_MAX_BYTES + 1)
     if len(content) > _PRESET_UPLOAD_MAX_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
