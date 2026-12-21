@@ -8,6 +8,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
+from app.core.content_disposition import attachment_disposition
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -243,7 +244,7 @@ async def download_pdf(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
-            "Content-Disposition": f'attachment; filename="{offer.number}-{offer.revision}.pdf"',
+            "Content-Disposition": attachment_disposition(f"{offer.number}-{offer.revision}.pdf"),
             "Content-Language": pdf_language(offer.locale),
         },
     )

@@ -70,11 +70,22 @@ class BundleError(Exception):
     """Raised by :func:`validate_bundle` when the bundle is unusable."""
 
 
+# Declared sizes are enforced by zipfile when reading, so they bound a zip bomb.
+_MAX_BUNDLE_UNPACKED_BYTES = 16 * 1024**3
+_MAX_BUNDLE_TABLE_BYTES = 512 * 1024**2
+
+
 def _read_zip(raw: bytes) -> zipfile.ZipFile:
     try:
-        return zipfile.ZipFile(io.BytesIO(raw))
+        zf = zipfile.ZipFile(io.BytesIO(raw))
     except zipfile.BadZipFile as exc:
         raise BundleError("Uploaded file is not a valid .ocep archive") from exc
+    infos = zf.infolist()
+    if sum(i.file_size for i in infos) > _MAX_BUNDLE_UNPACKED_BYTES or any(
+        i.file_size > _MAX_BUNDLE_TABLE_BYTES for i in infos if i.filename.endswith(".json")
+    ):
+        raise BundleError("Bundle unpacks to more than the allowed size")
+    return zf
 
 
 def _semver_key(v: str) -> tuple[int, int, int]:

@@ -143,7 +143,7 @@ async def preview_file(
     through the one decoder the import uses, so the preview shows the
     checksums and the text the import will store.
     """
-    content = await upload.read()
+    content = await upload.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -192,7 +192,7 @@ async def import_schedule(
     import untouched, with ``duplicate`` set.
     """
     await verify_project_access(project_id, user_id, session)
-    content = await upload.read()
+    content = await upload.read(MAX_UPLOAD_BYTES + 1)
     if len(content) > MAX_UPLOAD_BYTES:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,

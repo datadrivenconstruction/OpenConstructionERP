@@ -34,7 +34,8 @@ def ascii_fallback_name(name: str) -> str:
     decomposed = unicodedata.normalize("NFKD", name)
     stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
     ascii_only = stripped.encode("ascii", errors="replace").decode("ascii")
-    cleaned = "".join("_" if c in _ILLEGAL else c for c in ascii_only).strip()
+    # Control characters (CR/LF above all) would split the header.
+    cleaned = "".join("_" if c in _ILLEGAL or ord(c) < 32 or ord(c) == 127 else c for c in ascii_only).strip()
     # A name written entirely in a script with no Latin decomposition (Chinese,
     # Japanese, Korean) leaves nothing but underscores. That is a legal filename
     # and a useless one, so name it instead. The real name still travels in
