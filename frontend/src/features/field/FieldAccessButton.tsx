@@ -127,7 +127,7 @@ export function FieldAccessButton({ projectId }: { projectId: string }) {
                 onChange={(e) => setPhone(e.target.value)}
                 aria-invalid={phone !== '' && !phoneOk}
                 data-testid="field-access-phone"
-                className="oe-input mt-1 h-9 w-full rounded-lg border border-border bg-surface-primary px-3 text-sm"
+                className="oe-input mt-1 w-full"
               />
             </label>
             <Button type="submit" variant="primary" size="sm" disabled={!phoneOk} loading={inviteMut.isPending}>
