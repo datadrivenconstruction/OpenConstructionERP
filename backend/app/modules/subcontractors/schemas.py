@@ -1207,6 +1207,28 @@ _VALID_WAIVER_TYPES: frozenset[str] = frozenset(
 )
 
 
+# A progress waiver is stored as ``partial``; the progress spelling is accepted on input.
+_WAIVER_TYPE_ALIASES = {
+    "conditional_progress": "conditional_partial",
+    "unconditional_progress": "unconditional_partial",
+}
+
+
+class LienWaiverRequestResponse(BaseModel):
+    """A waiver prepared for a pay application: the form the project's state prescribes, fields filled."""
+
+    waiver_type: str
+    conditional: bool
+    final: bool
+    state: str | None = None
+    mandate: str = "none"
+    statute_reference: str | None = None
+    form_section: str | None = None
+    wording: str | None = None
+    fields: dict[str, str | None]
+    warnings: list[str] = []
+
+
 class LienWaiverResponse(BaseModel):
     """Lien waiver / W-9 / W-8 record."""
 
@@ -1250,6 +1272,7 @@ class LienWaiverFormFields(BaseModel):
     @field_validator("waiver_type")
     @classmethod
     def _check_waiver_type(cls, v: str) -> str:
+        v = _WAIVER_TYPE_ALIASES.get(v, v)
         if v not in _VALID_WAIVER_TYPES:
             raise ValueError(
                 f"waiver_type must be one of {sorted(_VALID_WAIVER_TYPES)}",
