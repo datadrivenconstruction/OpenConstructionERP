@@ -367735,10 +367735,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 363,
+      "ts_files": 365,
       "css_files": 0,
-      "test_files": 177,
-      "total_files": 363
+      "test_files": 178,
+      "total_files": 365
     },
     {
       "name": "buyer-portal",
@@ -371772,7 +371772,7 @@
     "total_schemas": 5612,
     "total_python_files": 4484,
     "frontend_features": 267,
-    "frontend_ts_files": 5227,
+    "frontend_ts_files": 5229,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {
