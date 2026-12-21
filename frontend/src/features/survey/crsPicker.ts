@@ -51,8 +51,9 @@ export function mergeOptions(suggestions: CrsSuggestion[], hits: CrsInfo[]): Crs
 }
 
 /** The option to preselect: the confident detected or location suggestion, never the geographic fallback. */
-export function preselect(options: CrsOption[], current: number | null): number | null {
+export function preselect(options: CrsOption[], current: number | null, packDefault: number | null = null): number | null {
   if (current != null) return current;
+  if (packDefault != null && options.some((o) => o.epsg === packDefault)) return packDefault;
   const first = options.find((o) => o.reason === 'detected' || o.reason === 'project_location' || o.reason === 'pack');
   return first ? first.epsg : null;
 }

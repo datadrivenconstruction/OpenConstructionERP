@@ -209,6 +209,7 @@ export const ALL_MODULES: ModuleDef[] = [
   { key: 'dach_pack', labelKey: 'onboarding.mod_dach_pack', descriptionKey: 'onboarding.mod_dach_pack_desc', group: 'regional' },
   { key: 'uk_pack', labelKey: 'onboarding.mod_uk_pack', descriptionKey: 'onboarding.mod_uk_pack_desc', group: 'regional' },
   { key: 'us_pack', labelKey: 'onboarding.mod_us_pack', descriptionKey: 'onboarding.mod_us_pack_desc', group: 'regional' },
+  { key: 'us_pr_pack', labelKey: 'onboarding.mod_us_pr_pack', descriptionKey: 'onboarding.mod_us_pr_pack_desc', group: 'regional' },
   { key: 'us_tx_pack', labelKey: 'onboarding.mod_us_tx_pack', descriptionKey: 'onboarding.mod_us_tx_pack_desc', group: 'regional' },
   { key: 'us_ca_pack', labelKey: 'onboarding.mod_us_ca_pack', descriptionKey: 'onboarding.mod_us_ca_pack_desc', group: 'regional' },
   { key: 'india_pack', labelKey: 'onboarding.mod_india_pack', descriptionKey: 'onboarding.mod_india_pack_desc', group: 'regional' },
