@@ -82,7 +82,7 @@ def test_a_guessed_unit_is_not_written_into_the_export() -> None:
         project_currency="EUR",
         gaeb_format="x83",
     )
-    assert _qu_by_ordinal(xml)["001"] is None
+    assert _qu_by_ordinal(xml)["001"] == ""
     assert "psch" not in xml
 
 
@@ -133,9 +133,9 @@ def test_the_two_shapes_are_told_apart_in_one_document() -> None:
         gaeb_format="x83",
     )
     got = _qu_by_ordinal(xml)
-    assert got["001"] is None
+    assert got["001"] == ""
     assert got["002"] == "m2"
-    assert got["003"] is None
+    assert got["003"] == ""
 
 
 @pytest.mark.asyncio
@@ -165,8 +165,14 @@ async def test_a_real_x84_round_trips_without_gaining_a_unit() -> None:
     ]
     xml = build_gaeb_xml(_boq(positions), project_name="P", project_currency="EUR", gaeb_format="x83")
 
-    assert all(qu is None for qu in _qu_by_ordinal(xml).values())
+    assert all(qu == "" for qu in _qu_by_ordinal(xml).values())
     assert "psch" not in xml
+
+    # The empty QU the schema demands reads back as the same recorded silence.
+    back = await GAEBXMLImporter.parse(xml.encode("utf-8"))
+    back_items = [p for p in back.positions if not p.is_section]
+    assert len(back_items) == 27
+    assert all(p.metadata.get("gaeb_unit_original") == "" for p in back_items)
 
 
 @pytest.mark.asyncio

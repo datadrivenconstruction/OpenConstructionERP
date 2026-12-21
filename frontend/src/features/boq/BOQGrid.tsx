@@ -152,6 +152,7 @@ import { copyToClipboard, readClipboard } from '@/shared/lib/browser';
 import { parseDecimalInput, parsePastedNumber } from '@/shared/lib/parseDecimal';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { isAltOrAltGraph } from './boqShortcuts';
+import { resolveDropParent } from './boqDrag';
 import type { ProductSpec } from '@/features/product-specs/api';
 import { BoqPositionSpecChip } from '@/features/product-specs/SpecExtras';
 
@@ -2652,17 +2653,18 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
         if (!api) return;
 
         // Determine the new parent section (closest section above the drop target)
-        let newParentId: string | null = null;
+        let sectionAbove: string | null = null;
         const overIndex = event.overNode?.rowIndex ?? 0;
         api.forEachNode((node) => {
           if (node.data?._isSection && (node.rowIndex ?? 0) <= overIndex) {
-            newParentId = node.data.id;
+            sectionAbove = node.data.id;
           }
         });
+        const newParentId = resolveDropParent(overData, sectionAbove);
 
-        // If parent changed, update position's parent_id first
-        if (newParentId && movedData.parent_id !== newParentId && onUpdatePosition) {
-          onUpdatePosition(movedData.id, { parent_id: newParentId }, { parent_id: movedData.parent_id });
+        // Parent changed (incl. back to root = null): update parent_id first
+        if ((movedData.parent_id ?? null) !== newParentId && onUpdatePosition) {
+          onUpdatePosition(movedData.id, { parent_id: newParentId }, { parent_id: movedData.parent_id ?? null });
         }
 
         // Collect the current row order from the grid: real positions only, never the

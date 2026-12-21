@@ -7342,6 +7342,9 @@ def build_gaeb_xml(
             elif unit_text:
                 qu_written = unit_text
                 ET.SubElement(item, "QU").text = qu_written
+        if qu_written is None and dp_code != "84":
+            # Every phase but the bid requires QU; an empty one is valid and states no unit.
+            ET.SubElement(item, "QU")
         if is_priced:
             ET.SubElement(item, "UP").text = up_s
             write_unit_price_components(item, meta, up_s, extras)
