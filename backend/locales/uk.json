@@ -534,7 +534,18 @@
       "type_subcontractor": "Субпідрядник",
       "type_kickoff": "Стартова",
       "type_closeout": "Здавання об'єкта",
-      "type_commercial": "Комерційна"
+      "type_commercial": "Комерційна",
+      "meeting_status": "Статус:",
+      "col_name": "Ім'я",
+      "col_company": "Компанія",
+      "attendee_present": "Присутній",
+      "attendee_absent": "Відсутній",
+      "attendee_excused": "З поважної причини",
+      "meeting_status_draft": "Чернетка",
+      "meeting_status_scheduled": "Заплановано",
+      "meeting_status_in_progress": "Триває",
+      "meeting_status_completed": "Завершено",
+      "meeting_status_cancelled": "Скасовано"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Примітки",
         "sig_issued": "Видача",
         "sig_received": "Отримання",
-        "register_filename": "reiestr-peredavalnykh-vidomostei"
+        "register_filename": "reiestr-peredavalnykh-vidomostei",
+        "item_document": "Документ",
+        "item_revision": "Зм."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "Цей PDF містить вбудовану електронну накладну EN 16931 (Factur-X / ZUGFeRD). Вирішальним документом є вбудований XML.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "КРЕДИТ-НОТА",
+        "vat_group": "ПДВ {category} {rate}% з {basis}",
+        "vat_exemption": "Підстава звільнення від ПДВ: {value}"
       }
     },
     "report": {
@@ -3189,8 +3205,19 @@
     "urgent_no_due": "Термінове зауваження '{title}' не має терміну"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Цей лід уже перетворено.",
+    "portal_document_no_access": "У вас немає доступу до цього документа.",
+    "portal_document_file_missing": "Цього файлу більше немає.",
+    "portal_document_file_gone": "Цей файл більше не зберігається на сервері.",
+    "crm_stage_not_found": "Етап воронки не знайдено",
+    "crm_deal_created_closed": "Угода створюється відкритою. Закрийте її через Виграна або Програна.",
+    "crm_closing_stage": "Відкрита угода не може бути на етапі виграшу чи програшу. Використайте Виграна або Програна.",
+    "portal_user_suspended": "Цей користувач порталу призупинений. Спершу активуйте його знову.",
+    "portal_document_not_found": "Документ не знайдено",
+    "portal_handover_item_not_found": "Елемент передачі не знайдено",
     "po_number_locked": "Замовлення {number} має статус {status}; його номер можна змінювати лише доки це чернетка.",
     "po_number_taken": "Номер замовлення '{number}' уже існує в цьому проєкті.",
+    "po_invoice_already_created": "Рахунок {number} уже створено із замовлення на закупівлю {po_number}. Відкрийте його в розділі «Фінанси», а не створюйте повторно.",
     "position_not_found": "Позицію не знайдено",
     "trade_template_unknown": "Невідомий шаблон виду робіт",
     "layout_not_found": "Макет не знайдено",
@@ -3209,7 +3236,25 @@
     "diary_already_exists": "Щоденник робіт за проєктом {project_id} за {diary_date} уже існує.",
     "punch_reopen_reason_required": "Вкажіть, чому цей пункт відкривається повторно.",
     "bid_status_fixed_after_award": "Пакет тендера має статус {status}, тому статус переможної пропозиції більше не можна змінити.",
-    "bid_has_no_price": "У цій пропозиції немає ціни, тому її не можна визначити переможцем."
+    "bid_has_no_price": "У цій пропозиції немає ціни, тому її не можна визначити переможцем.",
+    "change_order_link_other_project": "Пов'язане замовлення на закупівлю або RFI належить до іншого проєкту.",
+    "locale_unsupported": "Мова '{locale_code}' недоступна. Виберіть одну з мов, запропонованих у налаштуваннях.",
+    "timezone_unknown": "Часовий пояс '{zone}' невідомий. Вкажіть назву IANA, наприклад Europe/Berlin.",
+    "duplicate_record": "Такий запис уже існує. Змініть значення, яке має бути унікальним, або відредагуйте наявний запис.",
+    "validation_rules_not_loaded": "Правила перевірки '{rule_set}' не завантажені в цьому встановленні.",
+    "propdev_payment_on_cancelled_schedule": "Графік платежів скасовано, тому за його внесками не можна зареєструвати оплату.",
+    "timesheet_changed_concurrently": "Цей табель щойно змінив інший користувач. Оновіть його, щоб побачити поточний статус.",
+    "document_revision_archived": "Документ перебуває в архіві. До архівних документів не можна додати нову ревізію.",
+    "attachment_too_large": "Вкладення завелике (не більше {max_mb} МБ).",
+    "transmittal_item_outside_project": "Позиція трансміталу посилається на документ або ревізію не з цього проєкту.",
+    "permit_window_ended": "Строк дії цього наряду-допуску минув. Оформіть новий наряд-допуск на роботи.",
+    "permit_self_approval": "Наряд-допуск не може затвердити той, хто його запросив.",
+    "permit_jsa_other_project": "Пов'язаний аналіз безпеки робіт належить до іншого проєкту.",
+    "gaeb_file_type_unsupported": "Непідтримуваний тип файлу. Завантажте файл GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Завантажений файл порожній.",
+    "ai_agents_project_halted": "Усі агенти зупинені в цьому проєкті. Жоден запуск не може розпочатися.",
+    "ai_agents_run_already_applied": "Ці пропозиції вже застосовано до цього кошторису. Повторне застосування продублює кожну позицію.",
+    "photo_too_large": "Фото завелике (макс. {max_mb} МБ). Зменште зображення або завантажте його в меншій роздільній здатності."
   },
   "product_specs": {
     "errors": {

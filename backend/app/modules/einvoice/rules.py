@@ -28,12 +28,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
 from app.core.currency_registry import sentence_amount
 from app.core.money import minor_units
-from app.modules.einvoice.profiles import XRECHNUNG_PROFILES, Profile, get_profile
+from app.modules.einvoice.profiles import SYNTAX_UBL, XRECHNUNG_PROFILES, Profile, get_profile
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only, avoids an import cycle
     from app.modules.einvoice.cii import EInvoice
@@ -300,6 +300,35 @@ def _round(value: Decimal, currency_code: str) -> Decimal:
     return value.quantize(_quantum(currency_code), rounding=ROUND_HALF_UP)
 
 
+def _xpath_round(value: Decimal) -> Decimal:
+    """XPath ``round()``: the nearest integer, a half rounded towards positive infinity."""
+    return (value + Decimal("0.5")).to_integral_value(rounding=ROUND_FLOOR)
+
+
+def br_co_17_holds(tax: Decimal, basis: Decimal, rate: Decimal | None, *, inclusive: bool) -> bool:
+    """BR-CO-17 exactly as the CEN EN 16931 schematron (ConnectingEurope) tests it.
+
+    A group whose rate rounds to zero must carry a VAT amount that rounds to
+    zero. Otherwise |BT-117| may differ from |BT-116| x BT-119 / 100, rounded
+    to two decimals, by one currency unit: the CII binding allows exactly one
+    (``<=`` / ``>=``), the UBL binding less than one (``<`` / ``>``).
+
+    Args:
+        tax: BT-117 as written.
+        basis: BT-116 as written.
+        rate: BT-119, or None when the group states none.
+        inclusive: True for CII, False for UBL.
+
+    Returns:
+        True when a receiver's validator accepts the group.
+    """
+    if rate is None or _xpath_round(rate) == 0:
+        return _xpath_round(tax) == 0
+    expected = _xpath_round(abs(basis) * (rate / Decimal("100")) * 100) / 100
+    gap = abs(abs(tax) - expected)
+    return gap <= 1 if inclusive else gap < 1
+
+
 def violation_ids(violations: Iterable[RuleViolation]) -> set[str]:
     """The set of rule identifiers present, for assertions and de-duplication."""
     return {v.rule_id for v in violations}
@@ -359,12 +388,15 @@ def _check_parties(inv: EInvoice) -> list[RuleViolation]:
     ):
         if not party.country_code:
             out.append(RuleViolation(rule_id, FATAL, f"Add the {where}.", term))
-    if not (inv.seller.vat_id or inv.seller.tax_number or inv.seller.legal_id):
+    # BR-CO-26 as the CEN schematron tests it: BT-29, BT-30 or BT-31. A tax
+    # number (BT-32) does not count, in either syntax binding.
+    if not (inv.seller.vat_id or inv.seller.legal_id):
         out.append(
             RuleViolation(
                 "BR-CO-26",
                 FATAL,
-                "Add the seller VAT id (BT-31) or, if there is none, a tax number (BT-32) in the e-invoice settings.",
+                "Add the seller VAT id (BT-31) or, if there is none, the registration number (BT-30) in the "
+                "e-invoice settings. A tax number alone does not identify the seller.",
                 "BT-31",
             )
         )
@@ -466,6 +498,8 @@ def _check_vat_breakdown(inv: EInvoice) -> list[RuleViolation]:
     """The VAT breakdown and its per-category families (BR-45 .. BR-48, BR-CO-17, BR-x-1/5/8)."""
     out: list[RuleViolation] = []
     cur = inv.currency
+    profile = get_profile(inv.profile)
+    inclusive = profile is None or profile.syntax != SYNTAX_UBL
 
     for grp in inv.tax_subtotals:
         if not grp.category:
@@ -475,7 +509,7 @@ def _check_vat_breakdown(inv: EInvoice) -> list[RuleViolation]:
             out.append(RuleViolation("BR-48", FATAL, "Every VAT breakdown group needs a VAT rate.", "BT-119"))
             continue
         expected = _round(grp.basis * grp.rate / Decimal("100"), cur)
-        if _round(grp.tax_amount, cur) != expected:
+        if not br_co_17_holds(grp.tax_amount, grp.basis, grp.rate, inclusive=inclusive):
             out.append(
                 RuleViolation(
                     "BR-CO-17",

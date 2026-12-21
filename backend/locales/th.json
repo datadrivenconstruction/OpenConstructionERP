@@ -534,7 +534,18 @@
       "type_subcontractor": "ผู้รับเหมาช่วง",
       "type_kickoff": "เริ่มต้นโครงการ",
       "type_closeout": "ส่งมอบงาน",
-      "type_commercial": "การค้า"
+      "type_commercial": "การค้า",
+      "meeting_status": "สถานะ:",
+      "col_name": "ชื่อ",
+      "col_company": "บริษัท",
+      "attendee_present": "เข้าร่วม",
+      "attendee_absent": "ขาด",
+      "attendee_excused": "ลา",
+      "meeting_status_draft": "ฉบับร่าง",
+      "meeting_status_scheduled": "กำหนดการแล้ว",
+      "meeting_status_in_progress": "กำลังดำเนินการ",
+      "meeting_status_completed": "เสร็จสิ้น",
+      "meeting_status_cancelled": "ยกเลิก"
     }
   },
   "inspections": {
@@ -1021,7 +1032,9 @@
         "action_required": "สิ่งที่ต้องดำเนินการ",
         "no_cover_note": "ไม่มีหมายเหตุนำส่ง",
         "register_filename": "tabian-bai-nam-song-ekasan",
-        "sig_received": "ผู้รับเอกสาร"
+        "sig_received": "ผู้รับเอกสาร",
+        "item_document": "เอกสาร",
+        "item_revision": "ฉบับแก้ไข"
       }
     },
     "furniture": {
@@ -1539,7 +1552,10 @@
         "footer": "PDF นี้มีใบแจ้งหนี้อิเล็กทรอนิกส์ EN 16931 (Factur-X / ZUGFeRD) ฝังอยู่ ไฟล์ XML ที่ฝังไว้คือเอกสารที่มีผลตามกฎหมาย",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "ใบลดหนี้",
+        "vat_group": "VAT {category} {rate}% จาก {basis}",
+        "vat_exemption": "เหตุผลการยกเว้น VAT: {value}"
       }
     },
     "report": {
@@ -3185,8 +3201,19 @@
     "urgent_no_due": "ประเด็นเร่งด่วน '{title}' ไม่มีกำหนดส่ง"
   },
   "api_errors": {
+    "crm_lead_already_converted": "ลีดนี้ถูกแปลงแล้ว",
+    "portal_document_no_access": "คุณไม่มีสิทธิ์เข้าถึงเอกสารนี้",
+    "portal_document_file_missing": "ไฟล์นี้ไม่มีอยู่แล้ว",
+    "portal_document_file_gone": "ไฟล์นี้ไม่ได้จัดเก็บบนเซิร์ฟเวอร์แล้ว",
+    "crm_stage_not_found": "ไม่พบขั้นตอนของไปป์ไลน์",
+    "crm_deal_created_closed": "ดีลจะถูกสร้างในสถานะเปิด ใช้ ชนะ หรือ แพ้ เพื่อปิดดีล",
+    "crm_closing_stage": "ดีลที่เปิดอยู่ไม่สามารถอยู่ในขั้นชนะหรือแพ้ได้ ใช้ ชนะ หรือ แพ้ แทน",
+    "portal_user_suspended": "ผู้ใช้พอร์ทัลนี้ถูกระงับ โปรดเปิดใช้งานอีกครั้งก่อน",
+    "portal_document_not_found": "ไม่พบเอกสาร",
+    "portal_handover_item_not_found": "ไม่พบรายการส่งมอบ",
     "po_number_locked": "ใบสั่งซื้อ {number} อยู่ในสถานะ {status} เปลี่ยนเลขที่ได้เฉพาะตอนเป็นฉบับร่าง",
     "po_number_taken": "เลขที่ใบสั่งซื้อ '{number}' มีอยู่แล้วในโครงการนี้",
+    "po_invoice_already_created": "ใบแจ้งหนี้ {number} ถูกสร้างจากใบสั่งซื้อ {po_number} แล้ว เปิดในส่วนการเงินแทนการสร้างใหม่",
     "position_not_found": "ไม่พบรายการ",
     "trade_template_unknown": "ไม่รู้จักเทมเพลตงาน",
     "layout_not_found": "ไม่พบเลย์เอาต์",
@@ -3205,7 +3232,25 @@
     "diary_already_exists": "บันทึกประจำวันของโครงการ {project_id} วันที่ {diary_date} มีอยู่แล้ว",
     "punch_reopen_reason_required": "ระบุเหตุผลที่เปิดรายการนี้อีกครั้ง",
     "bid_status_fixed_after_award": "แพ็กเกจประมูลนี้อยู่ในสถานะ {status} จึงไม่สามารถเปลี่ยนสถานะของข้อเสนอที่ชนะได้อีก",
-    "bid_has_no_price": "ข้อเสนอนี้ไม่มีราคาและไม่สามารถมอบสัญญาได้"
+    "bid_has_no_price": "ข้อเสนอนี้ไม่มีราคาและไม่สามารถมอบสัญญาได้",
+    "change_order_link_other_project": "ใบสั่งซื้อหรือ RFI ที่เชื่อมโยงเป็นของโครงการอื่น",
+    "locale_unsupported": "ภาษา '{locale_code}' ไม่พร้อมใช้งาน เลือกหนึ่งในภาษาที่มีในการตั้งค่า",
+    "timezone_unknown": "ไม่รู้จักเขตเวลา '{zone}' ใช้ชื่อ IANA เช่น Europe/Berlin",
+    "duplicate_record": "มีระเบียนนี้อยู่แล้ว เปลี่ยนค่าที่ต้องไม่ซ้ำ หรือแก้ไขระเบียนที่มีอยู่",
+    "validation_rules_not_loaded": "กฎการตรวจสอบ '{rule_set}' ไม่ได้โหลดในการติดตั้งนี้",
+    "propdev_payment_on_cancelled_schedule": "ตารางการชำระเงินถูกยกเลิกแล้ว จึงไม่สามารถบันทึกการชำระเงินสำหรับงวดของตารางนี้ได้",
+    "timesheet_changed_concurrently": "ใบบันทึกเวลานี้เพิ่งถูกผู้อื่นแก้ไข โปรดโหลดใหม่เพื่อดูสถานะปัจจุบัน",
+    "document_revision_archived": "เอกสารนี้ถูกเก็บถาวรแล้ว ไม่สามารถเพิ่มฉบับแก้ไขใหม่ให้กับเอกสารที่เก็บถาวรได้",
+    "attachment_too_large": "ไฟล์แนบมีขนาดใหญ่เกินไป (สูงสุด {max_mb} MB)",
+    "transmittal_item_outside_project": "รายการในใบนำส่งอ้างถึงเอกสารหรือฉบับแก้ไขที่ไม่อยู่ในโครงการนี้",
+    "permit_window_ended": "ช่วงเวลาทำงานของใบอนุญาตนี้สิ้นสุดแล้ว กรุณาออกใบอนุญาตใหม่สำหรับงานนี้",
+    "permit_self_approval": "ผู้ขอใบอนุญาตไม่สามารถอนุมัติใบอนุญาตของตนเองได้",
+    "permit_jsa_other_project": "การวิเคราะห์ความปลอดภัยในงานที่เชื่อมโยงเป็นของโครงการอื่น",
+    "gaeb_file_type_unsupported": "ไม่รองรับประเภทไฟล์นี้ อัปโหลดไฟล์ GAEB XML (.x81, .x83, .x84, .x86, .xml)",
+    "upload_empty": "ไฟล์ที่อัปโหลดว่างเปล่า",
+    "ai_agents_project_halted": "เอเจนต์ทั้งหมดถูกหยุดในโครงการนี้ ไม่สามารถเริ่มการเรียกใช้ได้",
+    "ai_agents_run_already_applied": "ข้อเสนอเหล่านี้ถูกนำไปใช้กับ BOQ นี้แล้ว การนำไปใช้อีกครั้งจะทำให้ทุกรายการซ้ำกัน",
+    "photo_too_large": "รูปภาพมีขนาดใหญ่เกินไป (สูงสุด {max_mb} MB) โปรดย่อขนาดรูปหรืออัปโหลดด้วยความละเอียดที่ต่ำลง"
   },
   "product_specs": {
     "errors": {

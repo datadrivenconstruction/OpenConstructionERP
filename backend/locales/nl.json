@@ -534,7 +534,18 @@
       "type_subcontractor": "Onderaannemer",
       "type_kickoff": "Startvergadering",
       "type_closeout": "Oplevering",
-      "type_commercial": "Commercieel"
+      "type_commercial": "Commercieel",
+      "meeting_status": "Status:",
+      "col_name": "Naam",
+      "col_company": "Bedrijf",
+      "attendee_present": "Aanwezig",
+      "attendee_absent": "Afwezig",
+      "attendee_excused": "Afgemeld",
+      "meeting_status_draft": "Concept",
+      "meeting_status_scheduled": "Gepland",
+      "meeting_status_in_progress": "Bezig",
+      "meeting_status_completed": "Afgerond",
+      "meeting_status_cancelled": "Geannuleerd"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Opmerkingen",
         "sig_issued": "Verzonden door",
         "sig_received": "Ontvangen door",
-        "register_filename": "verzendregister"
+        "register_filename": "verzendregister",
+        "item_document": "Document",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "Deze PDF bevat een ingesloten EN 16931-e-factuur (Factur-X / ZUGFeRD). Het ingesloten XML-bestand is het bepalende document.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ",",
-        "group_separator": "."
+        "group_separator": ".",
+        "doc_title_credit_note": "CREDITNOTA",
+        "vat_group": "btw {category} {rate}% over {basis}",
+        "vat_exemption": "Reden btw-vrijstelling: {value}"
       }
     },
     "report": {
@@ -3164,8 +3180,19 @@
     "urgent_no_due": "Spoedpunt '{title}' heeft geen deadline"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Deze lead is al geconverteerd.",
+    "portal_document_no_access": "U hebt geen toegang tot dit document.",
+    "portal_document_file_missing": "Dit bestand bestaat niet meer.",
+    "portal_document_file_gone": "Dit bestand is niet meer op de server opgeslagen.",
+    "crm_stage_not_found": "Pijplijnfase niet gevonden",
+    "crm_deal_created_closed": "Een deal wordt open aangemaakt. Gebruik Gewonnen of Verloren om hem af te sluiten.",
+    "crm_closing_stage": "Een open deal kan niet in een gewonnen of verloren fase staan. Gebruik Gewonnen of Verloren.",
+    "portal_user_suspended": "Deze portaalgebruiker is geschorst. Activeer deze eerst opnieuw.",
+    "portal_document_not_found": "Document niet gevonden",
+    "portal_handover_item_not_found": "Opleveringsitem niet gevonden",
     "po_number_locked": "Bestelling {number} heeft status {status}; het nummer kan alleen worden gewijzigd zolang het een concept is.",
     "po_number_taken": "Bestelnummer '{number}' bestaat al in dit project.",
+    "po_invoice_already_created": "Factuur {number} is al aangemaakt op basis van inkooporder {po_number}. Open deze in Financiën in plaats van hem opnieuw aan te maken.",
     "position_not_found": "Post niet gevonden",
     "trade_template_unknown": "Onbekende bouwdeelsjabloon",
     "layout_not_found": "Indeling niet gevonden",
@@ -3184,7 +3211,25 @@
     "diary_already_exists": "Het dagboek voor project {project_id} op {diary_date} bestaat al.",
     "punch_reopen_reason_required": "Geef aan waarom dit item opnieuw wordt geopend.",
     "bid_status_fixed_after_award": "Dit aanbestedingspakket heeft de status {status}; de status van het winnende bod kan niet meer worden gewijzigd.",
-    "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund."
+    "bid_has_no_price": "Dit bod bevat geen prijs en kan niet worden gegund.",
+    "change_order_link_other_project": "Een gekoppelde inkooporder of RFI hoort bij een ander project.",
+    "locale_unsupported": "De taal '{locale_code}' is niet beschikbaar. Kies een van de talen die in Instellingen worden aangeboden.",
+    "timezone_unknown": "Tijdzone '{zone}' is onbekend. Gebruik een IANA-naam zoals Europe/Berlin.",
+    "duplicate_record": "Dit record bestaat al. Wijzig de waarde die uniek moet zijn, of bewerk het bestaande record.",
+    "validation_rules_not_loaded": "De validatieregels '{rule_set}' zijn op deze installatie niet geladen.",
+    "propdev_payment_on_cancelled_schedule": "Het betalingsschema is geannuleerd, dus er kunnen geen betalingen op de termijnen worden geboekt.",
+    "timesheet_changed_concurrently": "Deze urenstaat is zojuist door iemand anders gewijzigd. Laad hem opnieuw om de huidige status te zien.",
+    "document_revision_archived": "Dit document is gearchiveerd. Aan gearchiveerde documenten kan geen nieuwe revisie worden toegevoegd.",
+    "attachment_too_large": "De bijlage is te groot (maximaal {max_mb} MB).",
+    "transmittal_item_outside_project": "Een regel van de transmittal verwijst naar een document of revisie buiten dit project.",
+    "permit_window_ended": "Het werkvenster van deze vergunning is verstreken. Maak een nieuwe vergunning aan voor het werk.",
+    "permit_self_approval": "Een vergunning kan niet worden goedgekeurd door degene die haar heeft aangevraagd.",
+    "permit_jsa_other_project": "De gekoppelde taakrisicoanalyse hoort bij een ander project.",
+    "gaeb_file_type_unsupported": "Bestandstype wordt niet ondersteund. Upload een GAEB XML-bestand (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Het geüploade bestand is leeg.",
+    "ai_agents_project_halted": "Alle agents zijn gestopt in dit project. Er kan geen run starten.",
+    "ai_agents_run_already_applied": "Deze voorstellen zijn al op deze begroting toegepast. Opnieuw toepassen zou elke regel dupliceren.",
+    "photo_too_large": "Foto te groot (max. {max_mb} MB). Verklein de afbeelding of upload deze in een lagere resolutie."
   },
   "product_specs": {
     "errors": {

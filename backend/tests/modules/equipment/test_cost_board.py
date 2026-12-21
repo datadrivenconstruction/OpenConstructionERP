@@ -58,6 +58,18 @@ def test_rows_split_owning_and_operating_cost():
     assert row["recovery_pct"] == "181.8"
 
 
+def test_utilisation_counts_only_the_days_since_purchase():
+    # Bought on 22 Oct: 10 days of 8 h are available, not 31, so 60 h worked is 75 %, not 24 %.
+    bought = replace(OWNED, purchase_date=date(2026, 10, 22), worked_hours=D("60"), idle_hours=D("0"))
+    row = build_row(bought, START, END)
+    assert row["utilisation_pct"] == "75.0"
+
+
+def test_utilisation_of_a_machine_bought_after_the_window_is_unknown():
+    later = replace(OWNED, purchase_date=date(2026, 11, 5), worked_hours=D("0"))
+    assert build_row(later, START, END)["utilisation_pct"] is None
+
+
 def test_depreciation_stops_at_end_of_useful_life():
     # Life ended on 2026-10-10 for a machine bought 2016-10-10 with a 10 year life.
     days = depreciation_days(START, END, date(2016, 10, 10), 10)

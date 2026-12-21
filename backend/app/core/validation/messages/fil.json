@@ -1176,7 +1176,8 @@
     "file_type_not_allowed": "Hindi pinapayagan ang uri ng file.",
     "unknown_role": "Hindi kilalang tungkulin {role}.",
     "menu_not_found": "Wala pang menu ang kumpanya.",
-    "menu_file_too_large": "Masyadong malaki ang file para maging menu."
+    "menu_file_too_large": "Masyadong malaki ang file para maging menu.",
+    "eot_decision_by_action": "Ang mga araw na ibinigay at ang pasya sa claim sa extension of time ay itinatala sa pag-apruba o pagtanggi nito, hindi sa pag-edit ng claim."
   },
   "variations": {
     "boq_lines_are_traced": {
@@ -1193,6 +1194,62 @@
       "removed_needs_contract_line": "Minarkahang inalis na trabaho ang linyang {line} ngunit wala itong pinagmumulang schedule-of-values line, kaya walang contracted item na maaalis",
       "modified_needs_contract_line": "Minarkahang binagong trabaho ang linyang {line} ngunit wala itong pinagmumulang schedule-of-values line, kaya walang contracted item na mababago",
       "suggestion": "Itama ang uri ng pagbabago o ang dami sa trace ng linya o tukuyin ang contract line na naaapektuhan"
+    },
+    "api_errors": {
+      "status_cannot_be_changed_from_current": "Hindi maaaring baguhin ang status mula {current} tungong {requested} sa pag-e-edit; gamitin ang aksyon ng record.",
+      "variation_amount_exceeds_the_high_value": "Lumampas ang halaga ng variation sa high-value approval threshold; kailangan ang 'variations.approve_high_value' permission.",
+      "daywork_sheet_is_status_and_is": "Ang daywork sheet ay {status} at hindi na maaaring i-edit",
+      "site_measurement_is_agreed_with_the": "Napagkasunduan na sa owner ang site measurement at hindi na maaaring i-edit",
+      "disruption_claim_is_agreed_and_is": "Napagkasunduan na ang disruption claim at hindi na maaaring i-edit",
+      "extension_of_time_claim_is_granted": "Naaprubahan na ang extension of time claim at hindi na maaaring i-edit",
+      "source_id_is_required_for_this": "Kailangan ang source_id para sa ganitong uri ng source",
+      "field_event_not_found_in_this": "Hindi nahanap ang field event sa proyektong ito",
+      "notice_not_found": "Hindi nahanap ang notice",
+      "cannot_transition_notice_from_status_to": "Hindi maaaring ilipat ang notice mula {status} tungong {to_status}",
+      "variation_request_not_found": "Hindi nahanap ang variation request",
+      "variation_request_is_status_and_can": "Ang variation request ay {status} at hindi na maaaring i-edit; gumawa na lang ng bagong request",
+      "cannot_transition_vr_from_status_to": "Hindi maaaring ilipat ang VR mula {status} tungong {to_status}",
+      "variation_request_is_status_and_is": "Ang variation request ay {status} at itinatago bilang talaan ng desisyong iyon",
+      "no_variation_boq": "Wala pang bill of quantities ang variation request na ito.",
+      "source_position_not_in_project": "Wala sa anumang estimating bill ng proyektong ito ang mga posisyong ito, kaya hindi maaaring kumuha ng saklaw mula sa mga ito ang variation sa proyektong ito. Hindi saklaw ng estimate ang sariling bill ng ibang variation.",
+      "contract_line_not_in_project": "Wala sa anumang kontrata ng proyektong ito ang mga linya ng schedule of values na ito, kaya hindi maaaring i-raise laban sa mga ito ang variation sa proyektong ito.",
+      "variation_boq_exists": "May bill of quantities na ang variation request na ito. Baguhin ang bill na iyon sa halip na magbukas ng pangalawa.",
+      "line_not_in_variation_boq": "Hindi bahagi ng bill of quantities ng variation request na ito ang linyang ito, kaya hindi maitatala rito ang pinagmulan nito.",
+      "variation_request_decided": "Napagpasyahan na ang variation request na ito, kaya hindi na mapapalitan ang figure na pinagbatayan ng desisyon.",
+      "mixed_currency_boq": "Pinaghalo ng bill na ito ang iba't ibang currency, kaya hindi ito maaaring dalhin ng request bilang kabuuan. Ayusin muna ang mga linya sa iisang currency.",
+      "variation_order_not_found": "Hindi nahanap ang variation order",
+      "variation_order_is_status_and_is": "Ang variation order ay {status} at hindi na maaaring i-edit",
+      "cannot_transition_vo_from_status_to": "Hindi maaaring ilipat ang VO mula {status} tungong {to_status}",
+      "variation_order_is_status_and_is_2": "Ang variation order ay {status} at itinatago bilang nakasarang talaan",
+      "only_approved_vrs_can_be_converted": "Naaprubahang VR lamang ang maaaring i-convert (kasalukuyan: {status})",
+      "variation_request_was_concurrently_converted_current": "Na-convert nang sabay ang variation request (kasalukuyan: {current_status}). Isang VO lamang ang maaaring gawin sa bawat naaprubahang VR.",
+      "cannot_create_a_change_order_for": "Hindi maaaring gumawa ng change order para sa kinanselang variation order.",
+      "cost_impact_line_not_found": "Hindi nahanap ang cost-impact line",
+      "bulk_payload_exceeds_bulk_lines_max": "Lumampas ang bulk payload sa {bulk_lines_max} na linya",
+      "schedule_impact_line_not_found": "Hindi nahanap ang schedule-impact line",
+      "daywork_sheet_not_found": "Hindi nahanap ang daywork sheet",
+      "cannot_sign_daywork_in_status_status": "Hindi maaaring pirmahan ang daywork sa status na {status}",
+      "cannot_transition_daywork_from_status_to": "Hindi maaaring ilipat ang daywork mula {status} tungong {to_status}",
+      "daywork_line_not_found": "Hindi nahanap ang daywork line",
+      "disruption_claim_not_found": "Hindi nahanap ang disruption claim",
+      "cannot_transition_disruption_claim_from_status": "Hindi maaaring ilipat ang disruption claim mula {status} tungong {to_status}",
+      "eot_claim_not_found": "Hindi nahanap ang EOT claim",
+      "cannot_transition_eot_claim_from_status": "Hindi maaaring ilipat ang EOT claim mula {status} tungong {to_status}",
+      "final_account_already_exists_for_this": "May final account na para sa proyektong ito",
+      "the_final_account_is_closed_and": "Sarado na ang final account at nananatili sa halagang isinara ito.",
+      "cannot_close_final_account_from_status": "Hindi maaaring isara ang final account mula sa status na {status}",
+      "the_amount_being_approved_differs_from": "Iba ang halagang inaaprubahan sa pricing state na isinumite, kaya kailangan ng dahilan ang approval. Ipadala ang agreed_variance_note na nagsasabi kung ano ang napag-usapan.",
+      "contracts_module_unavailable": "Hindi mababasa ang mga linya ng schedule of values ng kontrata: hindi naka-install ang contracts module.",
+      "key_does_not_belong_to_this": "Hindi kabilang sa proyektong ito ang {field}.",
+      "status_cannot_be_changed_by_editing": "Hindi maaaring baguhin ang status sa pag-e-edit; gamitin ang start, complete, o void action.",
+      "a_reason_is_required_to_void": "Kailangan ang dahilan para i-void ang variation order.",
+      "failed_to_mirror_variation_order_into": "Hindi nakopya ang variation order sa change orders module; naibalik ang promotion.",
+      "this_variation_order_already_has_a": "May naka-link nang change order ang variation order na ito.",
+      "failed_to_create_linked_change_order": "Hindi nagawa ang naka-link na change order; naibalik ang operasyon.",
+      "a_final_account_is_closed_through": "Isinasara ang final account sa pamamagitan ng close action nito, hindi sa pag-e-edit ng status.",
+      "cannot_move_a_final_account_from": "Hindi maaaring ilipat ang final account mula {status} tungong {target}. Pinapayagan: {detail}.",
+      "the_variation_request_belongs_to_another": "Nabibilang sa ibang proyekto ang variation request.",
+      "a_new_variation_order_starts_as": "Nagsisimula ang bagong variation order bilang issued; gamitin ang start, complete, o void action."
     }
   },
   "cases": {
@@ -3283,6 +3340,44 @@
     "no_reason": {
       "fail": "Item {ordinal}: walang tala ng dahilan ang quantity factor na {factor}",
       "suggestion": "Magdagdag ng tala ng dahilan, halimbawa sayang, pag-alsa ng lupa, laps o sobrang hukay"
+    }
+  },
+  "allowances": {
+    "overdrawn": {
+      "fail": "Ang nakuha na {drawn} ay mas malaki kaysa sa nakalaang halaga na {held}.",
+      "suggestion": "Taasan ang nakalaang halaga kung talagang lumaki ang saklaw, o ilipat ang sobra sa ibang allowance o sa variation."
+    },
+    "release_exceeds_drawn": {
+      "fail": "Mas marami ang naibalik kaysa sa nakuha: ang kabuuang nakuha ay {drawn}.",
+      "suggestion": "Alisin ang pagbabalik, o itala muna ang pagkuhang ibinabalik nito."
+    }
+  },
+  "preliminaries": {
+    "priced_at_zero": {
+      "fail": "Ang time-related na linyang {label} ay may presyong zero: kailangan nito ng rate bawat panahon at bilang ng mga panahon.",
+      "suggestion": "Ilagay ang rate at bilang ng mga panahon, o burahin ang linya kung hindi kailangan."
+    },
+    "fixed_ignores_rate": {
+      "fail": "Ang linyang {label} ay fixed charge, kaya hindi binibilang ang rate at mga panahon nito.",
+      "suggestion": "Gawin itong time-related na linya, o alisin ang rate at mga panahon."
+    },
+    "time_ignores_fixed": {
+      "fail": "Ang linyang {label} ay time-related, kaya hindi binibilang ang fixed amount nitong {amount}.",
+      "suggestion": "Gawin itong fixed charge, o alisin ang fixed amount."
+    }
+  },
+  "price_index": {
+    "duplicate_period": {
+      "fail": "May halaga na ang serye para sa {period}.",
+      "suggestion": "Baguhin ang kasalukuyang halaga ng buwang iyon sa halip na magdagdag ng pangalawa."
+    },
+    "period_gap": {
+      "fail": "Walang halaga ang serye para sa {periods}; hindi makakalkula ang escalation papunta o mula sa mga buwang ito.",
+      "suggestion": "Idagdag ang nailathalang halaga ng index para sa bawat nawawalang buwan."
+    },
+    "factor_jump": {
+      "fail": "Ang index ay mula {previous} noong {previous_period} papuntang {factor} noong {period}, pagbabagong {change} %.",
+      "suggestion": "Suriin ang numero sa nailathalang index; karaniwang sanhi ang nalipat na decimal point."
     }
   }
 }

@@ -28,6 +28,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.calendar_day import utc_today
 from app.modules.wip_report import logic
 from app.modules.wip_report.models import WipForecast, WipPeriod
 
@@ -162,7 +163,7 @@ class WipReportService:
         """The WIP row of a project at *as_of* (default today), computed from the source modules."""
         from app.modules.projects.models import Project
 
-        day = as_of or date.today()
+        day = as_of or utc_today()
         project = await self.session.get(Project, project_id)
         if project is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Project not found")
@@ -213,12 +214,14 @@ class WipReportService:
         if project_ids is not None:
             stmt = stmt.where(Project.id.in_(project_ids))
         ids = (await self.session.execute(stmt)).scalars().all()
+        # One cut-off for every row and the header, fixed before the first row.
+        day = as_of or utc_today()
         rows = []
         for pid in ids:
-            row = await self.row(pid, as_of)
+            row = await self.row(pid, day)
             if row["contract_value"] > 0 or row["cost_to_date"] > 0:
                 rows.append(row)
-        return {"as_of": as_of or date.today(), "rows": rows, "totals": logic.totals_by_currency(rows)}
+        return {"as_of": day, "rows": rows, "totals": logic.totals_by_currency(rows)}
 
     # -- periods ------------------------------------------------------------
 

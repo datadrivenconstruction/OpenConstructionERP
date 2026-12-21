@@ -8,7 +8,7 @@ import logging
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
 from fastapi import HTTPException, status
@@ -951,6 +951,35 @@ class ResourcesService:
             status=assignment_status,
         )
 
+    async def list_assignments_for_project(
+        self,
+        project_id: uuid.UUID,
+        *,
+        offset: int = 0,
+        limit: int = 500,
+        linked_to_activity: bool = False,
+    ) -> tuple[list[Assignment], int]:
+        """List one project's bookings in a single query.
+
+        The schedule grid reads this once instead of asking per activity, which
+        cost one request per row on a large programme.
+
+        Args:
+            project_id: Project the caller has already been granted access to.
+            offset: Rows to skip.
+            limit: Maximum rows to return.
+            linked_to_activity: Only bookings that name a schedule activity.
+
+        Returns:
+            The page of assignments and the total row count before paging.
+        """
+        return await self.assignment_repo.list_for_project(
+            project_id,
+            offset=offset,
+            limit=limit,
+            linked_to_activity=linked_to_activity,
+        )
+
     async def _resolve_activity(self, activity_id: uuid.UUID | None) -> tuple[Any | None, bool]:
         """Load the schedule activity an assignment names.
 
@@ -1107,8 +1136,12 @@ class ResourcesService:
             if conflicts:
                 raise ResourceConflictError("Assignment update would overallocate", conflicts)
 
+        confirming = assignment.status == "proposed" and fields.get("status") == "confirmed"
         await self.assignment_repo.update_fields(assignment_id, **fields)
         await self.session.refresh(assignment)
+        if confirming:
+            # Same signal as the confirm endpoint, so listeners do not depend on which route was used.
+            _publish_confirmed(assignment)
         return assignment
 
     async def delete_assignment(self, assignment_id: uuid.UUID) -> None:
@@ -1249,15 +1282,7 @@ class ResourcesService:
             )
         await self.assignment_repo.update_fields(assignment_id, status="confirmed")
         await self.session.refresh(assignment)
-        event_bus.publish_detached(
-            "resources.assignment.confirmed",
-            {
-                "assignment_id": str(assignment_id),
-                "resource_id": str(assignment.resource_id),
-                "project_id": str(assignment.project_id) if assignment.project_id else None,
-            },
-            source_module="resources",
-        )
+        _publish_confirmed(assignment)
         return assignment
 
     async def complete_assignment(
@@ -2359,6 +2384,9 @@ class ResourcesService:
         created: list[uuid.UUID] = []
         errors: list[dict[str, Any]] = []
         for i, row in enumerate(rows):
+            if not isinstance(row, dict):
+                errors.append({"row": i, "error": "row_not_an_object"})
+                continue
             try:
                 resource = await self._resolve_resource_from_row(row)
             except ValueError as exc:
@@ -2391,7 +2419,14 @@ class ResourcesService:
                     errors.append({"row": i, "error": "invalid_project_id"})
                     continue
 
-            cost_rate = Decimal(str(row.get("cost_rate") or resource.default_cost_rate or 0))
+            try:
+                cost_rate = Decimal(str(row.get("cost_rate") or resource.default_cost_rate or 0))
+            except InvalidOperation:
+                cost_rate = Decimal("NaN")
+            # Numeric(18, 4) column: a typo like "4O" or "1e30" is the row's error, not the batch's 500.
+            if not cost_rate.is_finite() or cost_rate < 0 or cost_rate >= Decimal("1e14"):
+                errors.append({"row": i, "error": "invalid_cost_rate"})
+                continue
             currency = str(row.get("currency") or resource.currency or "")
             assignment = Assignment(
                 resource_id=resource.id,
@@ -2445,6 +2480,19 @@ class ResourcesService:
                 raise ValueError(f"resource_code_not_found:{code}")
             return res
         raise ValueError("missing_resource_identifier")
+
+
+def _publish_confirmed(assignment: Assignment) -> None:
+    """Announce that an assignment moved from proposed to confirmed."""
+    event_bus.publish_detached(
+        "resources.assignment.confirmed",
+        {
+            "assignment_id": str(assignment.id),
+            "resource_id": str(assignment.resource_id),
+            "project_id": str(assignment.project_id) if assignment.project_id else None,
+        },
+        source_module="resources",
+    )
 
 
 def _coerce_dt(value: Any) -> datetime:

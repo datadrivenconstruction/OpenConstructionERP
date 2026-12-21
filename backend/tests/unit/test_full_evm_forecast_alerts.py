@@ -80,6 +80,9 @@ class _StubSession:
             return _Result([self._snapshot] if self._snapshot is not None else [])
         return _Result([])
 
+    async def get(self, _model: Any, _key: Any) -> None:
+        return None
+
     async def flush(self) -> None:
         self.flushed += 1
 

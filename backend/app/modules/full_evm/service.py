@@ -34,7 +34,9 @@ from app.modules.full_evm.metrics import (
     EAC_METHODS,
     METRIC_GLOSSARY,
     EvmMetrics,
+    _select_eac,
     compute_metrics,
+    eac_variants,
     quantize_money,
     quantum_for_minor_units,
 )
@@ -227,6 +229,14 @@ class EVMService:
         logger.info("EVM forecast created: project=%s date=%s", data.project_id, data.forecast_date)
         return forecast
 
+    async def _project_money_quantum(self, project_id: uuid.UUID) -> Decimal:
+        """Rounding step of the project's base currency (two places when unknown)."""
+        from app.core.currency_registry import money_quantum
+        from app.modules.projects.models import Project
+
+        project = await self.session.get(Project, project_id)
+        return money_quantum(getattr(project, "currency", None) if project is not None else None)
+
     async def calculate_forecast(
         self,
         project_id: uuid.UUID,
@@ -297,31 +307,23 @@ class EVMService:
             )
 
         bac = _dec(snapshot.bac)
+        pv = _dec(snapshot.pv)
         ev = _dec(snapshot.ev)
         ac = _dec(snapshot.ac)
         cpi = _dec(snapshot.cpi)
         spi = _dec(snapshot.spi)
+        money_q = await self._project_money_quantum(project_id)
 
-        # Calculate ETC, walking down from the requested formula to the
-        # simplest one whose divisor is non-zero, and recording which one ran.
+        # The snapshot's CPI/SPI are rounded to 4 places for display; dividing
+        # by them moves a large EAC by whole currency units, so the formulas run
+        # on the raw amounts, the same way the register path does.
         remaining = bac - ev
-        ladder = _FORECAST_FALLBACK_LADDER[canonical_method]
-        effective_method = "remaining"
-        etc = remaining
-        for candidate in ladder:
-            if candidate == "combined" and spi != ZERO and cpi != ZERO:
-                effective_method = "combined"
-                etc = (remaining / (spi * cpi)).quantize(QUANTIZE, rounding=ROUND_HALF_UP)
-                break
-            if candidate == "cpi" and cpi != ZERO:
-                effective_method = "cpi"
-                etc = (remaining / cpi).quantize(QUANTIZE, rounding=ROUND_HALF_UP)
-                break
-            if candidate == "remaining":
-                break
-
-        eac = (ac + etc).quantize(QUANTIZE, rounding=ROUND_HALF_UP)
-        vac = (bac - eac).quantize(QUANTIZE, rounding=ROUND_HALF_UP)
+        variants = eac_variants(bac=bac, pv=pv, ev=ev, ac=ac, quantum=money_q)
+        effective_method, eac = _select_eac(canonical_method, variants)
+        if eac is None:  # unreachable: "remaining" needs no division
+            eac = (ac + remaining).quantize(money_q, rounding=ROUND_HALF_UP)
+        etc = (eac - ac).quantize(money_q, rounding=ROUND_HALF_UP)
+        vac = (bac - eac).quantize(money_q, rounding=ROUND_HALF_UP)
 
         # TCPI = (BAC - EV) / (BAC - AC)
         # Denominator-zero edge case: BAC == AC means the project has already
@@ -340,8 +342,8 @@ class EVMService:
 
         # Confidence range: +/- 10% of EAC
         range_factor = Decimal("0.10")
-        conf_low = (eac * (1 - range_factor)).quantize(QUANTIZE, rounding=ROUND_HALF_UP)
-        conf_high = (eac * (1 + range_factor)).quantize(QUANTIZE, rounding=ROUND_HALF_UP)
+        conf_low = (eac * (1 - range_factor)).quantize(money_q, rounding=ROUND_HALF_UP)
+        conf_high = (eac * (1 + range_factor)).quantize(money_q, rounding=ROUND_HALF_UP)
 
         forecast = EVMForecast(
             project_id=project_id,
@@ -364,6 +366,7 @@ class EVMService:
                 "bac": str(bac),
                 "ev": str(ev),
                 "ac": str(ac),
+                "pv": str(pv),
                 "cpi": str(cpi),
                 "spi": str(spi),
                 # Provenance of the forecast: what was asked for, in canonical
@@ -402,8 +405,15 @@ class EVMService:
         snap_result = await self.session.execute(snap_stmt)
         snapshots = list(snap_result.scalars().all())
 
-        # Fetch all forecasts ordered by date
-        forecasts, _ = await self.forecasts.list(project_id=project_id)
+        # Every forecast, not the repository's default first page: the page is
+        # the newest 50, so a long project lost the start of its forecast line.
+        forecasts: list[EVMForecast] = []
+        page = 500
+        while True:
+            batch, total = await self.forecasts.list(project_id=project_id, limit=page, offset=len(forecasts))
+            forecasts.extend(batch)
+            if not batch or len(forecasts) >= total:
+                break
 
         return {
             "project_id": str(project_id),

@@ -350,3 +350,12 @@ def test_a_named_method_never_degrades_upwards_into_a_richer_formula() -> None:
 def test_every_supported_method_has_a_ladder() -> None:
     """A method the kernel accepts but cannot resolve would raise a KeyError."""
     assert set(EAC_FALLBACK_LADDER) == set(EAC_METHODS)
+
+
+def test_cost_trend_variants_are_undefined_while_nothing_is_spent() -> None:
+    """EV > 0 with AC = 0 has no cost index; BAC * AC / EV must not report EAC = 0."""
+    variants = eac_variants(bac=Decimal("1000"), pv=Decimal("200"), ev=Decimal("100"), ac=Decimal("0"))
+
+    assert variants["cpi"] is None
+    assert variants["combined"] is None
+    assert variants["remaining"] == Decimal("900.00")

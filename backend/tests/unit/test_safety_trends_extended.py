@@ -193,8 +193,8 @@ async def test_trends_extended_per_period_rate_differs() -> None:
     assert by_period["2026-01"].ltifr == 20.0
     # current period is the latest sorted = Jan
     assert resp.current_period_ltifr == 20.0
-    # rolling avg over both = (50 + 20) / 2 = 35.0
-    assert resp.rolling_12_month_ltifr == 35.0
+    # rolling rate = 3 LTI * 1e6 / 90,000 h, not the mean of 50 and 20
+    assert resp.rolling_12_month_ltifr == 33.33
 
 
 @pytest.mark.asyncio
@@ -211,8 +211,8 @@ async def test_trends_extended_rolling_avg_arithmetic() -> None:
 
     apr = next(e for e in resp.entries if e.period == "2026-04")
     assert apr.ltifr is None
-    # mean of (1.0, 2.0, 3.0) = 2.0, the None month excluded
-    assert resp.rolling_12_month_ltifr == 2.0
+    # 3 LTI * 1e6 / 1,833,333 h over the window
+    assert resp.rolling_12_month_ltifr == 1.64
     # current period (Apr) has no rate
     assert resp.current_period_ltifr is None
 
@@ -276,6 +276,45 @@ async def test_trends_extended_malformed_date_excluded_from_rolling() -> None:
     # rolling average or the "current period" (which must be a dated period).
     assert resp.current_period_ltifr == 20.0
     assert resp.rolling_12_month_ltifr == 20.0
+
+
+@pytest.mark.asyncio
+async def test_trends_extended_rolling_window_is_calendar_months() -> None:
+    """A month 13+ months before the latest period is outside the rolling window."""
+    incidents = [
+        _inc("2024-01-15", man_hours=10_000, days_lost=5, treatment_type="hospital"),
+        _inc("2026-03-15", man_hours=100_000, days_lost=1, treatment_type="hospital"),
+    ]
+    svc = _make_service(incidents)
+    resp = await svc.get_trends_extended(PROJECT_ID, period="monthly")
+
+    assert resp.rolling_12_month_ltifr == 10.0
+    assert resp.rolling_12_month_trir == 2.0
+
+
+@pytest.mark.asyncio
+async def test_fatality_without_days_lost_is_a_lost_time_injury() -> None:
+    incidents = [_inc("2026-03-15", man_hours=100_000, days_lost=0, treatment_type="fatality")]
+    resp = await _make_service(incidents).get_trends_extended(PROJECT_ID, period="monthly")
+    assert resp.entries[0].lost_time_incidents == 1
+    assert resp.entries[0].ltifr == 10.0
+
+    stats = await _make_service(incidents).get_stats(PROJECT_ID)
+    assert stats.ltifr == 10.0
+
+
+@pytest.mark.asyncio
+async def test_non_injury_incidents_never_enter_trir_or_ltifr() -> None:
+    """Days lost to property damage or a near miss are not a lost-time injury."""
+    damage = _inc("2026-03-10", man_hours=100_000, days_lost=3, osha_recordable=True)
+    damage.incident_type = "property_damage"
+    near_miss = _inc("2026-03-12", man_hours=100_000, days_lost=1, treatment_type="medical")
+    near_miss.incident_type = "near_miss"
+
+    stats = await _make_service([damage, near_miss]).get_stats(PROJECT_ID)
+    assert stats.recordable_incidents == 0
+    assert stats.ltifr == 0.0
+    assert stats.trir == 0.0
 
 
 # ── get_threshold_alert ──────────────────────────────────────────────────────

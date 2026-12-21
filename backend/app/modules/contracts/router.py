@@ -48,6 +48,7 @@ from app.dependencies import (
     verify_project_access,
 )
 from app.modules.contracts.compliance_packs import list_rule_packs
+from app.modules.contracts.messages import translate as contracts_message
 from app.modules.contracts.models import (
     Contract,
     ContractDocument,
@@ -183,7 +184,9 @@ def _get_service(session: SessionDep) -> ContractsService:
 async def _load_contract_or_404(session, contract_id: uuid.UUID) -> Contract:
     obj = await session.get(Contract, contract_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_not_found", locale=get_locale())
+        )
     return obj
 
 
@@ -228,6 +231,7 @@ def _contract_to_response(item: Contract) -> ContractResponse:
         start_date=item.start_date,
         end_date=item.end_date,
         total_value=item.total_value,
+        original_contract_value=item.original_contract_value,
         currency=item.currency,
         retention_percent=item.retention_percent,
         retention_release_event=item.retention_release_event,
@@ -795,7 +799,7 @@ async def create_contract_line(
     if data.contract_id != contract_id:
         raise HTTPException(
             status_code=400,
-            detail="contract_id mismatch between URL and body",
+            detail=contracts_message("api.errors.contract_id_mismatch_between_url_and", locale=get_locale()),
         )
     await _verify_contract_access(session, contract_id, user_id)
     service = ContractsService(session)
@@ -822,7 +826,7 @@ async def bulk_create_contract_lines(
     if len(items) != len(payload.lines):
         raise HTTPException(
             status_code=400,
-            detail="All bulk lines must share the URL contract_id",
+            detail=contracts_message("api.errors.all_bulk_lines_must_share_the", locale=get_locale()),
         )
     lines = await service.bulk_create_lines(contract_id, items)
     return [_line_to_response(ln) for ln in lines]
@@ -841,7 +845,9 @@ async def update_contract_line(
 ) -> ContractLineResponse:
     existing = await session.get(ContractLine, line_id)
     if existing is None:
-        raise HTTPException(status_code=404, detail="Contract line not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_line_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, existing.contract_id, user_id)
     service = ContractsService(session)
     line = await service.update_line(line_id, data)
@@ -860,7 +866,9 @@ async def delete_contract_line(
 ) -> None:
     existing = await session.get(ContractLine, line_id)
     if existing is None:
-        raise HTTPException(status_code=404, detail="Contract line not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_line_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, existing.contract_id, user_id)
     service = ContractsService(session)
     await service.delete_line(line_id)
@@ -918,7 +926,9 @@ async def get_retention_schedule(
     repo = RetentionScheduleRepository(session)
     obj = await repo.get_by_id(schedule_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Retention schedule not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.retention_schedule_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     return RetentionScheduleResponse.model_validate(obj)
 
@@ -937,7 +947,9 @@ async def update_retention_schedule(
     repo = RetentionScheduleRepository(session)
     obj = await repo.get_by_id(schedule_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Retention schedule not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.retention_schedule_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     obj = await ContractsService(session).update_retention_schedule(schedule_id, data)
     return RetentionScheduleResponse.model_validate(obj)
@@ -956,7 +968,9 @@ async def delete_retention_schedule(
     repo = RetentionScheduleRepository(session)
     obj = await repo.get_by_id(schedule_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Retention schedule not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.retention_schedule_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     await ContractsService(session).delete_retention_schedule(schedule_id)
 
@@ -992,7 +1006,9 @@ async def get_fee_structure(
     repo = FeeStructureRepository(session)
     obj = await repo.get_by_id(fee_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Fee structure not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.fee_structure_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     return FeeStructureResponse.model_validate(obj)
 
@@ -1008,7 +1024,9 @@ async def update_fee_structure(
     repo = FeeStructureRepository(session)
     obj = await repo.get_by_id(fee_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Fee structure not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.fee_structure_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     fields = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
     if fields:
@@ -1027,7 +1045,9 @@ async def delete_fee_structure(
     repo = FeeStructureRepository(session)
     obj = await repo.get_by_id(fee_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Fee structure not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.fee_structure_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     await repo.delete(fee_id)
 
@@ -1066,7 +1086,9 @@ async def get_gainshare_config(
     repo = GainshareConfigurationRepository(session)
     obj = await repo.get_by_id(config_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Gainshare config not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.gainshare_config_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     return GainshareConfigurationResponse.model_validate(obj)
 
@@ -1085,7 +1107,9 @@ async def update_gainshare_config(
     repo = GainshareConfigurationRepository(session)
     obj = await repo.get_by_id(config_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Gainshare config not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.gainshare_config_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     fields = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
     if fields:
@@ -1107,7 +1131,9 @@ async def delete_gainshare_config(
     repo = GainshareConfigurationRepository(session)
     obj = await repo.get_by_id(config_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Gainshare config not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.gainshare_config_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     await repo.delete(config_id)
 
@@ -1143,7 +1169,9 @@ async def get_ld_clause(
     repo = LDClauseRepository(session)
     obj = await repo.get_by_id(ld_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="LD clause not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.ld_clause_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     return LDClauseResponse.model_validate(obj)
 
@@ -1159,7 +1187,9 @@ async def update_ld_clause(
     repo = LDClauseRepository(session)
     obj = await repo.get_by_id(ld_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="LD clause not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.ld_clause_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     fields = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
     if fields:
@@ -1178,7 +1208,9 @@ async def delete_ld_clause(
     repo = LDClauseRepository(session)
     obj = await repo.get_by_id(ld_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="LD clause not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.ld_clause_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     await repo.delete(ld_id)
 
@@ -1276,9 +1308,7 @@ async def update_progress_claim(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "error": "status_not_directly_editable",
-                "message": (
-                    "Use the submit / approve / certify / reject / mark-paid endpoints to change progress claim status"
-                ),
+                "message": contracts_message("api.errors.status_not_directly_editable_2", locale=get_locale()),
             },
         )
     fields.pop("status", None)
@@ -1557,7 +1587,9 @@ async def update_claim_line_quantities(
     repo = ProgressClaimLineRepository(session)
     obj = await repo.get_by_id(line_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Claim line not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.claim_line_not_found", locale=get_locale())
+        )
     claim = await _verify_claim_access(session, obj.progress_claim_id, user_id)
     fields = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v is not None}
     allowed = {"assessed_qty": _QTY_ASSESS_STATUSES, "certified_qty": _QTY_CERTIFY_STATUSES}
@@ -1567,7 +1599,12 @@ async def update_claim_line_quantities(
                 status_code=409,
                 detail={
                     "error": "quantities_locked",
-                    "message": f"The claim is {claim.status!r}; its {name.replace('_', ' ')} can no longer change.",
+                    "message": contracts_message(
+                        "api.errors.quantities_locked",
+                        locale=get_locale(),
+                        status=str(claim.status),
+                        replace=name.replace("_", " "),
+                    ),
                     "claim_status": claim.status,
                 },
             )
@@ -1692,7 +1729,9 @@ async def update_claim_line(
     repo = ProgressClaimLineRepository(session)
     obj = await repo.get_by_id(line_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Claim line not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.claim_line_not_found", locale=get_locale())
+        )
     claim = await _verify_claim_access(session, obj.progress_claim_id, user_id)
     # The claim line breakdown is part of the record once the parent claim
     # leaves draft. Mirror the service guard used by the auto-generate and
@@ -1749,7 +1788,9 @@ async def delete_claim_line(
     repo = ProgressClaimLineRepository(session)
     obj = await repo.get_by_id(line_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Claim line not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.claim_line_not_found", locale=get_locale())
+        )
     claim = await _verify_claim_access(session, obj.progress_claim_id, user_id)
     # Deleting a line rewrites the claim as surely as editing one, so the
     # same guard applies: it used to delete lines off an approved claim.
@@ -2074,7 +2115,7 @@ async def close_contract(
     if payload.contract_id != contract_id:
         raise HTTPException(
             status_code=400,
-            detail="contract_id mismatch between URL and body",
+            detail=contracts_message("api.errors.contract_id_mismatch_between_url_and", locale=get_locale()),
         )
     await _verify_contract_access(session, contract_id, user_id)
     service = ContractsService(session)
@@ -2239,13 +2280,13 @@ async def release_retention(
     if not event_name or not isinstance(event_name, str):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="event is required",
+            detail=contracts_message("api.errors.event_is_required", locale=get_locale()),
         )
     custom = payload.get("custom_schedule")
     if custom is not None and not isinstance(custom, dict):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="custom_schedule must be a dict",
+            detail=contracts_message("api.errors.custom_schedule_must_be_a_dict", locale=get_locale()),
         )
     return await service.release_retention(
         contract_id,
@@ -2258,7 +2299,9 @@ async def release_retention(
 async def _verify_release_access(session: SessionDep, release_id: uuid.UUID, user_id: str) -> None:
     row = await RetentionReleaseRepository(session).get_by_id(release_id)
     if row is None:
-        raise HTTPException(status_code=404, detail="Retention release not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.retention_release_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, row.contract_id, user_id)
 
 
@@ -2692,7 +2735,10 @@ async def create_contract_party(
     _perm: None = Depends(RequirePermission("contracts.create")),
 ) -> ContractPartyResponse:
     if data.contract_id != contract_id:
-        raise HTTPException(status_code=400, detail="contract_id mismatch between URL and body")
+        raise HTTPException(
+            status_code=400,
+            detail=contracts_message("api.errors.contract_id_mismatch_between_url_and", locale=get_locale()),
+        )
     await _verify_contract_access(session, contract_id, user_id)
     service = ContractsService(session)
     party = await service.create_party(data)
@@ -2708,7 +2754,9 @@ async def get_contract_party(
 ) -> ContractPartyResponse:
     obj = await session.get(ContractParty, party_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract party not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_party_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     return _party_to_response(obj, await service.resolve_party_name(obj))
@@ -2724,7 +2772,9 @@ async def update_contract_party(
 ) -> ContractPartyResponse:
     obj = await session.get(ContractParty, party_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract party not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_party_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     party = await service.update_party(party_id, data)
@@ -2740,7 +2790,9 @@ async def delete_contract_party(
 ) -> None:
     obj = await session.get(ContractParty, party_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract party not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_party_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     await service.delete_party(party_id)
@@ -2797,7 +2849,10 @@ async def create_contract_security(
     _perm: None = Depends(RequirePermission("contracts.create")),
 ) -> ContractSecurityResponse:
     if data.contract_id != contract_id:
-        raise HTTPException(status_code=400, detail="contract_id mismatch between URL and body")
+        raise HTTPException(
+            status_code=400,
+            detail=contracts_message("api.errors.contract_id_mismatch_between_url_and", locale=get_locale()),
+        )
     await _verify_contract_access(session, contract_id, user_id)
     service = ContractsService(session)
     obj = await service.create_security(data)
@@ -2813,7 +2868,9 @@ async def get_contract_security(
 ) -> ContractSecurityResponse:
     obj = await session.get(ContractSecurity, security_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract security not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_security_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     return ContractSecurityResponse.model_validate(obj)
 
@@ -2828,7 +2885,9 @@ async def update_contract_security(
 ) -> ContractSecurityResponse:
     obj = await session.get(ContractSecurity, security_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract security not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_security_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     updated = await service.update_security(security_id, data)
@@ -2844,7 +2903,9 @@ async def delete_contract_security(
 ) -> None:
     obj = await session.get(ContractSecurity, security_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract security not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_security_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     await service.delete_security(security_id)
@@ -2896,7 +2957,10 @@ async def create_eot_claim(
     _perm: None = Depends(RequirePermission("contracts.create")),
 ) -> EOTClaimResponse:
     if data.contract_id != contract_id:
-        raise HTTPException(status_code=400, detail="contract_id mismatch between URL and body")
+        raise HTTPException(
+            status_code=400,
+            detail=contracts_message("api.errors.contract_id_mismatch_between_url_and", locale=get_locale()),
+        )
     await _verify_contract_access(session, contract_id, user_id)
     service = ContractsService(session)
     obj = await service.create_eot_claim(data)
@@ -2912,7 +2976,9 @@ async def get_eot_claim(
 ) -> EOTClaimResponse:
     obj = await session.get(EOTClaim, eot_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="EOT claim not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.eot_claim_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     return EOTClaimResponse.model_validate(obj)
 
@@ -2927,7 +2993,9 @@ async def update_eot_claim(
 ) -> EOTClaimResponse:
     obj = await session.get(EOTClaim, eot_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="EOT claim not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.eot_claim_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     updated = await service.update_eot_claim(eot_id, data)
@@ -2943,7 +3011,9 @@ async def delete_eot_claim(
 ) -> None:
     obj = await session.get(EOTClaim, eot_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="EOT claim not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.eot_claim_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     await service.delete_eot_claim(eot_id)
@@ -2958,7 +3028,9 @@ async def submit_eot_claim(
 ) -> EOTClaimResponse:
     obj = await session.get(EOTClaim, eot_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="EOT claim not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.eot_claim_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     eot = await service.transition_eot_claim(eot_id, "submitted", user_id)
@@ -2975,7 +3047,9 @@ async def review_eot_claim(
     """Move a submitted EOT claim into review."""
     obj = await session.get(EOTClaim, eot_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="EOT claim not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.eot_claim_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     eot = await service.transition_eot_claim(eot_id, "under_review", user_id)
@@ -2991,7 +3065,9 @@ async def withdraw_eot_claim(
 ) -> EOTClaimResponse:
     obj = await session.get(EOTClaim, eot_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="EOT claim not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.eot_claim_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     eot = await service.transition_eot_claim(eot_id, "withdrawn", user_id)
@@ -3013,7 +3089,9 @@ async def decide_eot_claim(
     """
     obj = await session.get(EOTClaim, eot_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="EOT claim not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.eot_claim_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     eot = await service.decide_eot_claim(
@@ -3060,7 +3138,10 @@ async def create_contract_document(
     _perm: None = Depends(RequirePermission("contracts.create")),
 ) -> ContractDocumentResponse:
     if data.contract_id != contract_id:
-        raise HTTPException(status_code=400, detail="contract_id mismatch between URL and body")
+        raise HTTPException(
+            status_code=400,
+            detail=contracts_message("api.errors.contract_id_mismatch_between_url_and", locale=get_locale()),
+        )
     await _verify_contract_access(session, contract_id, user_id)
     service = ContractsService(session)
     obj = await service.create_document(data)
@@ -3076,7 +3157,9 @@ async def get_contract_document(
 ) -> ContractDocumentResponse:
     obj = await session.get(ContractDocument, document_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract document not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_document_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     return ContractDocumentResponse.model_validate(obj)
 
@@ -3091,7 +3174,9 @@ async def update_contract_document(
 ) -> ContractDocumentResponse:
     obj = await session.get(ContractDocument, document_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract document not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_document_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     updated = await service.update_document(document_id, data)
@@ -3107,7 +3192,9 @@ async def delete_contract_document(
 ) -> None:
     obj = await session.get(ContractDocument, document_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract document not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_document_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     await service.delete_document(document_id)
@@ -3158,7 +3245,10 @@ async def create_contract_milestone(
     _perm: None = Depends(RequirePermission("contracts.create")),
 ) -> ContractMilestoneResponse:
     if data.contract_id != contract_id:
-        raise HTTPException(status_code=400, detail="contract_id mismatch between URL and body")
+        raise HTTPException(
+            status_code=400,
+            detail=contracts_message("api.errors.contract_id_mismatch_between_url_and", locale=get_locale()),
+        )
     await _verify_contract_access(session, contract_id, user_id)
     service = ContractsService(session)
     obj = await service.create_milestone(data)
@@ -3174,7 +3264,9 @@ async def get_contract_milestone(
 ) -> ContractMilestoneResponse:
     obj = await session.get(ContractMilestone, milestone_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract milestone not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_milestone_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     return ContractMilestoneResponse.model_validate(obj)
 
@@ -3189,7 +3281,9 @@ async def update_contract_milestone(
 ) -> ContractMilestoneResponse:
     obj = await session.get(ContractMilestone, milestone_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract milestone not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_milestone_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     updated = await service.update_milestone(milestone_id, data)
@@ -3205,7 +3299,9 @@ async def delete_contract_milestone(
 ) -> None:
     obj = await session.get(ContractMilestone, milestone_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract milestone not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_milestone_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     await service.delete_milestone(milestone_id)
@@ -3242,7 +3338,9 @@ async def link_contract_milestone_activity(
     """
     obj = await session.get(ContractMilestone, milestone_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract milestone not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_milestone_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     milestone, warnings = await service.link_milestone_activity(milestone_id, data.activity_id)
@@ -3264,7 +3362,9 @@ async def raise_contract_milestone_claim(
     """Raise the draft claim for a reached instalment. Nothing is submitted or invoiced."""
     obj = await session.get(ContractMilestone, milestone_id)
     if obj is None:
-        raise HTTPException(status_code=404, detail="Contract milestone not found")
+        raise HTTPException(
+            status_code=404, detail=contracts_message("api.errors.contract_milestone_not_found", locale=get_locale())
+        )
     await _verify_contract_access(session, obj.contract_id, user_id)
     service = ContractsService(session)
     claim = await service.raise_claim_for_milestone(milestone_id)
@@ -3309,7 +3409,7 @@ async def get_form_application(
     from app.modules.contracts.pay_application_forms import get_form
 
     if get_form(form_slug) is None:
-        raise HTTPException(status_code=404, detail="Not Found")
+        raise HTTPException(status_code=404, detail=contracts_message("api.errors.not_found", locale=get_locale()))
     await _verify_claim_access(session, claim_id, user_id)
     payload = await ContractsService(session).build_form_application(form_slug, claim_id)
     return PaymentApplicationResponse.model_validate(payload)
@@ -3340,7 +3440,7 @@ async def export_form_application_pdf(
 
     form = get_form(form_slug)
     if form is None:
-        raise HTTPException(status_code=404, detail="Not Found")
+        raise HTTPException(status_code=404, detail=contracts_message("api.errors.not_found", locale=get_locale()))
     await _verify_claim_access(session, claim_id, user_id)
     service = ContractsService(session)
     # One language for the whole page: ?locale=, then Accept-Language, then the form's own.
@@ -3381,7 +3481,7 @@ async def export_form_application_xlsx(
 
     form = get_form(form_slug)
     if form is None or form.render_xlsx is None:
-        raise HTTPException(status_code=404, detail="Not Found")
+        raise HTTPException(status_code=404, detail=contracts_message("api.errors.not_found", locale=get_locale()))
     await _verify_claim_access(session, claim_id, user_id)
     doc_locale = _form_locale(form, locale, accept_language)
     payload = await ContractsService(session).build_form_application(form_slug, claim_id, locale=doc_locale)

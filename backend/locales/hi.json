@@ -550,7 +550,18 @@
       "type_subcontractor": "उप-ठेकेदार",
       "type_kickoff": "आरंभ",
       "type_closeout": "समापन",
-      "type_commercial": "वाणिज्यिक"
+      "type_commercial": "वाणिज्यिक",
+      "meeting_status": "स्थिति:",
+      "col_name": "नाम",
+      "col_company": "कंपनी",
+      "attendee_present": "उपस्थित",
+      "attendee_absent": "अनुपस्थित",
+      "attendee_excused": "अवकाश पर",
+      "meeting_status_draft": "मसौदा",
+      "meeting_status_scheduled": "निर्धारित",
+      "meeting_status_in_progress": "जारी",
+      "meeting_status_completed": "पूर्ण",
+      "meeting_status_cancelled": "रद्द"
     }
   },
   "inspections": {
@@ -1196,7 +1207,9 @@
         "item_notes": "टिप्पणियाँ",
         "sig_issued": "जारीकर्ता",
         "sig_received": "प्राप्तकर्ता",
-        "register_filename": "transmittal-register"
+        "register_filename": "transmittal-register",
+        "item_document": "दस्तावेज़",
+        "item_revision": "संशोधन"
       },
       "labels": {
         "status": {
@@ -1555,7 +1568,10 @@
         "footer": "इस PDF में एम्बेडेड EN 16931 ई-चालान (Factur-X / ZUGFeRD) है। एम्बेडेड XML ही प्रभावी दस्तावेज़ है।",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "क्रेडिट नोट",
+        "vat_group": "VAT {category} {rate}% ({basis} पर)",
+        "vat_exemption": "VAT छूट का कारण: {value}"
       }
     },
     "report": {
@@ -3195,8 +3211,19 @@
     "urgent_no_due": "अत्यावश्यक समस्या '{title}' की कोई नियत तिथि नहीं है"
   },
   "api_errors": {
+    "crm_lead_already_converted": "यह लीड पहले ही रूपांतरित हो चुकी है।",
+    "portal_document_no_access": "आपको इस दस्तावेज़ तक पहुँच नहीं है।",
+    "portal_document_file_missing": "यह फ़ाइल अब मौजूद नहीं है।",
+    "portal_document_file_gone": "यह फ़ाइल अब सर्वर पर संग्रहीत नहीं है।",
+    "crm_stage_not_found": "पाइपलाइन चरण नहीं मिला",
+    "crm_deal_created_closed": "सौदा खुला बनाया जाता है। इसे बंद करने के लिए जीता या हारा का उपयोग करें।",
+    "crm_closing_stage": "खुला सौदा जीते या हारे चरण में नहीं रह सकता। जीता या हारा का उपयोग करें।",
+    "portal_user_suspended": "यह पोर्टल उपयोगकर्ता निलंबित है। पहले इसे फिर से सक्रिय करें।",
+    "portal_document_not_found": "दस्तावेज़ नहीं मिला",
+    "portal_handover_item_not_found": "हस्तांतरण आइटम नहीं मिला",
     "po_number_locked": "खरीद ऑर्डर {number} {status} स्थिति में है; इसका क्रमांक केवल ड्राफ़्ट रहते हुए बदला जा सकता है।",
     "po_number_taken": "खरीद ऑर्डर क्रमांक '{number}' इस प्रोजेक्ट में पहले से मौजूद है।",
+    "po_invoice_already_created": "इनवॉइस {number} पहले ही क्रय आदेश {po_number} से बनाया जा चुका है। इसे फिर से बनाने के बजाय वित्त में खोलें।",
     "position_not_found": "मद नहीं मिला",
     "trade_template_unknown": "अज्ञात ट्रेड टेम्पलेट",
     "layout_not_found": "लेआउट नहीं मिला",
@@ -3215,7 +3242,25 @@
     "diary_already_exists": "परियोजना {project_id} की {diary_date} की दैनिक डायरी पहले से मौजूद है।",
     "punch_reopen_reason_required": "बताएं कि यह मद दोबारा क्यों खोली जा रही है।",
     "bid_status_fixed_after_award": "इस निविदा पैकेज की स्थिति {status} है, इसलिए विजेता बोली की स्थिति अब बदली नहीं जा सकती।",
-    "bid_has_no_price": "इस बोली में कोई कीमत नहीं है और इसे स्वीकृत नहीं किया जा सकता।"
+    "bid_has_no_price": "इस बोली में कोई कीमत नहीं है और इसे स्वीकृत नहीं किया जा सकता।",
+    "change_order_link_other_project": "जुड़ा हुआ क्रय आदेश या RFI किसी अन्य परियोजना का है।",
+    "locale_unsupported": "भाषा '{locale_code}' उपलब्ध नहीं है। सेटिंग्स में दी गई भाषाओं में से एक चुनें।",
+    "timezone_unknown": "समय क्षेत्र '{zone}' अज्ञात है। Europe/Berlin जैसे IANA नाम का उपयोग करें।",
+    "duplicate_record": "यह रिकॉर्ड पहले से मौजूद है। जो मान अद्वितीय होना चाहिए उसे बदलें, या मौजूदा रिकॉर्ड संपादित करें।",
+    "validation_rules_not_loaded": "'{rule_set}' सत्यापन नियम इस इंस्टॉलेशन पर लोड नहीं हैं।",
+    "propdev_payment_on_cancelled_schedule": "भुगतान अनुसूची रद्द कर दी गई है, इसलिए इसकी किस्तों पर कोई भुगतान दर्ज नहीं किया जा सकता।",
+    "timesheet_changed_concurrently": "इस टाइमशीट को अभी किसी और ने बदला है। इसकी वर्तमान स्थिति देखने के लिए इसे फिर से लोड करें।",
+    "document_revision_archived": "यह दस्तावेज़ संग्रहीत है। संग्रहीत दस्तावेज़ों में नया संशोधन नहीं जोड़ा जा सकता।",
+    "attachment_too_large": "संलग्नक बहुत बड़ा है (अधिकतम {max_mb} MB)।",
+    "transmittal_item_outside_project": "ट्रांसमिटल की एक मद ऐसे दस्तावेज़ या संशोधन को इंगित करती है जो इस परियोजना में नहीं है।",
+    "permit_window_ended": "इस परमिट की कार्य अवधि समाप्त हो गई है। कार्य के लिए नया परमिट जारी करें।",
+    "permit_self_approval": "परमिट को वही व्यक्ति स्वीकृत नहीं कर सकता जिसने इसके लिए आवेदन किया है।",
+    "permit_jsa_other_project": "जुड़ा हुआ कार्य सुरक्षा विश्लेषण किसी अन्य परियोजना का है।",
+    "gaeb_file_type_unsupported": "असमर्थित फ़ाइल प्रकार। एक GAEB XML फ़ाइल अपलोड करें (.x81, .x83, .x84, .x86, .xml)।",
+    "upload_empty": "अपलोड की गई फ़ाइल खाली है।",
+    "ai_agents_project_halted": "इस परियोजना में सभी एजेंट रोके गए हैं। कोई रन शुरू नहीं हो सकता।",
+    "ai_agents_run_already_applied": "ये प्रस्ताव पहले ही इस BOQ पर लागू किए जा चुके हैं। फिर से लागू करने पर हर पंक्ति दोहराई जाएगी।",
+    "photo_too_large": "फ़ोटो बहुत बड़ी है (अधिकतम {max_mb} MB)। छवि का आकार घटाएँ या कम रिज़ॉल्यूशन में अपलोड करें।"
   },
   "product_specs": {
     "errors": {

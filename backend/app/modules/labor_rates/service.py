@@ -134,12 +134,13 @@ def compute_breakdown(req: ComputeRequest) -> RateBreakdown:
         The full :class:`RateBreakdown`.
     """
     components = [rate_math.OnCost(label=c.label, kind=c.kind, value=c.value) for c in req.components]
-    build = rate_math.build_up(req.base_wage, components)
+    build = rate_math.build_up(req.base_wage, components, currency=req.currency)
 
     crew_out: CrewBreakdown | None = None
     if req.crew:
         crew_build = rate_math.crew_rate(
-            [rate_math.CrewMemberInput(trade=m.trade, count=m.count, all_in_rate=m.all_in_rate) for m in req.crew]
+            [rate_math.CrewMemberInput(trade=m.trade, count=m.count, all_in_rate=m.all_in_rate) for m in req.crew],
+            currency=req.currency,
         )
         crew_out = _crew_to_breakdown(crew_build, req.currency)
 
@@ -202,6 +203,7 @@ class LaborRateService:
         all_in = rate_math.all_in_rate(
             template.base_wage,
             [rate_math.OnCost(label=c.label, kind=c.kind, value=c.value) for c in components],
+            currency=template.currency,
         )
         return TemplateResponse(
             id=template.id,
@@ -608,7 +610,8 @@ class LaborRateService:
         members = await self.list_crew_members(crew_id, owner_id)
         currency = next((m.currency for m in members if m.currency), "")
         build = rate_math.crew_rate(
-            [rate_math.CrewMemberInput(trade=m.trade, count=m.count, all_in_rate=m.all_in_rate) for m in members]
+            [rate_math.CrewMemberInput(trade=m.trade, count=m.count, all_in_rate=m.all_in_rate) for m in members],
+            currency=currency,
         )
         return CrewResponse(
             crew_id=crew_id,
@@ -655,6 +658,7 @@ def _template_all_in_rate(template: LaborRateTemplate) -> Decimal:
     return rate_math.all_in_rate(
         template.base_wage,
         [rate_math.OnCost(label=c.label, kind=c.kind, value=c.value) for c in template.components],
+        currency=template.currency,
     )
 
 

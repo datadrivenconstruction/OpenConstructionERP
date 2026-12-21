@@ -43,7 +43,10 @@ const GROUP_PAGE = 50;
 const AUTO_EXPAND_LIMIT = 20;
 
 export interface ReportSummary {
-  score: number;
+  /** Null when nothing was checked, so there is no score to show. */
+  score: number | null;
+  /** Rules that crashed instead of checking; not part of any count. */
+  engine_errors?: number;
   counts: { total: number; passed: number; errors: number; warnings: number; infos: number };
   rule_sets: string[];
   unsupported_rule_sets?: string[];
@@ -107,7 +110,7 @@ export function SummaryStrip({
   durationDecimals: (ms: number) => number;
 }) {
   const { t } = useTranslation();
-  const pct = Math.round(report.score * 100);
+  const pct = report.score === null ? null : Math.round(report.score * 100);
   const { errors, warnings, passed, total } = report.counts;
 
   const tile = (
@@ -154,7 +157,11 @@ export function SummaryStrip({
           <span className="text-xs text-content-secondary">
             {t('validation.quality_score', { defaultValue: 'Quality score' })}
           </span>
-          <span className={`text-xl font-semibold tabular-nums ${scoreColor(pct, errors, warnings)}`}>{pct}%</span>
+          <span
+            className={`text-xl font-semibold tabular-nums ${pct === null ? 'text-content-tertiary' : scoreColor(pct, errors, warnings)}`}
+          >
+            {pct === null ? '—' : `${pct}%`}
+          </span>
         </div>
         {tile('errors', t('validation.errors', 'Errors'), errors, errors > 0 ? 'text-semantic-error' : 'text-content-primary', <XCircle size={12} className="text-semantic-error" />)}
         {tile('warnings', t('validation.warnings', 'Warnings'), warnings, warnings > 0 ? 'text-semantic-warning' : 'text-content-primary', <AlertTriangle size={12} className="text-semantic-warning" />)}
@@ -182,6 +189,14 @@ export function SummaryStrip({
       {errors > 0 && (
         <p className="px-3 pb-1 text-xs text-content-tertiary">
           {t('validation.score_capped', { defaultValue: 'Capped by blocking errors, not a pass rate' })}
+        </p>
+      )}
+      {(report.engine_errors ?? 0) > 0 && (
+        <p className="px-3 pb-1 text-xs text-semantic-warning">
+          {t('validation.engine_errors_notice', {
+            defaultValue: 'Rules that could not run: {{count}}. They are not counted in the score.',
+            count: report.engine_errors,
+          })}
         </p>
       )}
       {report.unsupported_rule_sets && report.unsupported_rule_sets.length > 0 && (

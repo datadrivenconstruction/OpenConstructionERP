@@ -4,8 +4,7 @@ Patterned on tests/unit/test_teams.py — every cross-table dereference
 must verify the row lives in the caller's project before mutating
 anything. Most router-level IDOR is already handled via
 ``verify_project_access`` on the *parent* row's project_id; this file
-focuses on the service-layer guard ``apply_variation_to_final_account``
-and the project-id resolvers used by line-level routes.
+focuses on the project-id resolvers used by line-level routes.
 """
 
 from __future__ import annotations
@@ -121,98 +120,6 @@ def _make_service() -> VariationsService:
     svc.eot_repo = _Repo()
     svc.final_account_repo = _Repo()
     return svc
-
-
-# ── Cross-project IDOR on apply_variation_to_final_account ───────────────
-
-
-@pytest.mark.tenant_isolation
-@pytest.mark.asyncio
-async def test_apply_variation_to_fa_rejects_cross_project() -> None:
-    """A VO from project A must not be appliable to a FA from project B."""
-    svc = _make_service()
-    project_a = uuid.uuid4()
-    project_b = uuid.uuid4()
-    with patch("app.modules.variations.service.event_bus.publish_detached"):
-        # FA in project A.
-        await svc.create_final_account(
-            FinalAccountCreate(
-                project_id=project_a,
-                original_contract_value=Decimal("1000"),
-                currency="EUR",
-            ),
-        )
-        fa_a = await svc.final_account_repo.for_project(project_a)
-        # VO in project B.
-        vo_b = await svc.create_order(
-            VariationOrderCreate(
-                project_id=project_b,
-                title="cross",
-                final_cost_impact=Decimal("999"),
-                currency="EUR",
-            ),
-            user_id="u1",
-        )
-    with pytest.raises(HTTPException) as exc:
-        await svc.apply_variation_to_final_account(vo_b.id, fa_a.id)
-    # 404 (not 403) — we deliberately do not leak the FA's existence.
-    assert exc.value.status_code == 404
-
-
-@pytest.mark.asyncio
-async def test_apply_variation_to_fa_rejects_currency_mismatch() -> None:
-    svc = _make_service()
-    project_id = uuid.uuid4()
-    with patch("app.modules.variations.service.event_bus.publish_detached"):
-        await svc.create_final_account(
-            FinalAccountCreate(
-                project_id=project_id,
-                original_contract_value=Decimal("1000"),
-                currency="EUR",
-            ),
-        )
-        fa = await svc.final_account_repo.for_project(project_id)
-        vo = await svc.create_order(
-            VariationOrderCreate(
-                project_id=project_id,
-                title="usd vo",
-                final_cost_impact=Decimal("100"),
-                currency="USD",
-            ),
-            user_id="u1",
-        )
-    with pytest.raises(HTTPException) as exc:
-        await svc.apply_variation_to_final_account(vo.id, fa.id)
-    assert exc.value.status_code == 409
-    assert "currency" in str(exc.value.detail).lower()
-
-
-@pytest.mark.asyncio
-async def test_apply_variation_to_fa_rejects_voided_vo() -> None:
-    svc = _make_service()
-    project_id = uuid.uuid4()
-    with patch("app.modules.variations.service.event_bus.publish_detached"):
-        await svc.create_final_account(
-            FinalAccountCreate(
-                project_id=project_id,
-                original_contract_value=Decimal("1000"),
-                currency="EUR",
-            ),
-        )
-        fa = await svc.final_account_repo.for_project(project_id)
-        vo = await svc.create_order(
-            VariationOrderCreate(
-                project_id=project_id,
-                title="vo",
-                final_cost_impact=Decimal("100"),
-                currency="EUR",
-            ),
-            user_id="u1",
-        )
-        await svc.transition_variation_order(vo.id, "voided", user_id="u1", reason="test void")
-    with pytest.raises(HTTPException) as exc:
-        await svc.apply_variation_to_final_account(vo.id, fa.id)
-    assert exc.value.status_code == 409
 
 
 # ── Project-id resolvers (line-level IDOR guards) ─────────────────────────

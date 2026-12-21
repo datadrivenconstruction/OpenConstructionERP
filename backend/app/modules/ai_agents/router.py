@@ -24,8 +24,16 @@ from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, status
 
+from app.core.i18n import t
 from app.database import async_session_factory
-from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep, verify_project_access
+from app.dependencies import (
+    CurrentUserId,
+    CurrentUserPayload,
+    RequirePermission,
+    SessionDep,
+    check_ai_rate_limit,
+    verify_project_access,
+)
 from app.modules.ai_agents.accuracy_schemas import (
     AccuracyScoreboardOut,
     AccuracyScoreOut,
@@ -805,7 +813,7 @@ async def _run_in_background_as_user(
             # row. Instead we go a level deeper and drive the runner here.
             from app.modules.ai_agents.base import AgentRunner, StepRecord
             from app.modules.ai_agents.models import AgentStep
-            from app.modules.ai_agents.service import _iso_now, _resolve_production_llm
+            from app.modules.ai_agents.service import _iso_now, _resolve_production_llm, project_rules_brief
 
             # Resolve built-in OR the caller's own custom agent. Ownership for
             # custom:<id> slugs is enforced in resolve_agent.
@@ -855,7 +863,8 @@ async def _run_in_background_as_user(
             context: dict[str, str] = {"user_id": str(user_id)}
             if project_id:
                 context["project_id"] = str(project_id)
-            result = await runner.run(target, user_input, context=context)
+            skills_brief = await project_rules_brief(bg_session, project_id, user_input, target)
+            result = await runner.run(target, user_input, context=context, skills_brief=skills_brief or None)
 
             await service.run_repo.update_fields(
                 run_id,
@@ -890,7 +899,7 @@ async def _run_in_background_as_user(
     "/runs/",
     response_model=AgentRunResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(RequirePermission("ai_agents.run"))],
+    dependencies=[Depends(RequirePermission("ai_agents.run")), Depends(check_ai_rate_limit)],
 )
 async def create_run(
     request: CreateAgentRunRequest,
@@ -920,6 +929,10 @@ async def create_run(
     # member is allowed (same rule the BOQ module uses).
     if request.project_id is not None:
         await verify_project_access(request.project_id, user_id, session)
+        from app.modules.ai_agents.catalogue_service import project_agents_halted
+
+        if await project_agents_halted(session, request.project_id):
+            raise HTTPException(status_code=status.HTTP_423_LOCKED, detail=t("api_errors.ai_agents_project_halted"))
 
     # Idempotency replay: return existing run for the same key within TTL.
     if idempotency_key:
@@ -1151,12 +1164,18 @@ async def apply_run_proposals(
     else:
         await verify_project_access(boq.project_id, user_id, session)
 
+    from app.modules.ai_agents.service import ProposalsAlreadyAppliedError
+
     try:
         result = await service.apply_run_proposals(
             run_id=run_id,
             user_id=uid,
             boq_id=request.boq_id,
         )
+    except ProposalsAlreadyAppliedError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=t("api_errors.ai_agents_run_already_applied")
+        ) from exc
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

@@ -5635,6 +5635,34 @@
           ]
         },
         {
+          "class_name": "SkippedProposalOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One proposal that was not applied: ``code`` is ``no_currency``, ``currency_mismatch`` or ``add_failed``.",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "currency",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "project_currency",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
           "class_name": "ApplyProposalsResponse",
           "bases": [
             "BaseModel"
@@ -5671,6 +5699,10 @@
             {
               "name": "skipped_reasons",
               "type": "list[str]"
+            },
+            {
+              "name": "skipped_items",
+              "type": "list[SkippedProposalOut]"
             }
           ]
         }
@@ -8383,7 +8415,8 @@
         "router.py",
         "schemas.py",
         "seed.py",
-        "service.py"
+        "service.py",
+        "validators.py"
       ],
       "manifest": {
         "name": "oe_allowances",
@@ -8698,6 +8731,10 @@
             {
               "name": "updated_at",
               "type": "datetime"
+            },
+            {
+              "name": "validation_warnings",
+              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -8755,6 +8792,10 @@
             {
               "name": "created_at",
               "type": "datetime"
+            },
+            {
+              "name": "validation_warnings",
+              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -14087,28 +14128,23 @@
             },
             {
               "name": "topic_type",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "topic_status",
-              "type": "str",
-              "default": "'Open'"
+              "type": "str"
             },
             {
               "name": "priority",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "stage",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "assigned_to",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "labels",
@@ -14120,8 +14156,7 @@
             },
             {
               "name": "bim_model_id",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "due_date",
@@ -14153,28 +14188,23 @@
             },
             {
               "name": "topic_type",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "topic_status",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "priority",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "stage",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "assigned_to",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "labels",
@@ -53320,6 +53350,7 @@
         "doc_templates",
         "finance",
         "ncr",
+        "procurement",
         "projects",
         "rfi",
         "teams",
@@ -85843,36 +85874,36 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Full Earned Value Management calculation result.\n\nAll standard EVM metrics computed from budget lines and schedule progress.",
+          "docstring": "Full Earned Value Management calculation result.\n\nAll standard EVM metrics computed from budget lines and schedule progress.\nAmounts are Decimals rounded to the project currency (strings in JSON);\nthe indices stay floats.",
           "fields": [
             {
               "name": "bac",
-              "type": "float",
+              "type": "Decimal",
               "description": "Budget At Completion - total planned budget"
             },
             {
               "name": "pv",
-              "type": "float",
+              "type": "Decimal",
               "description": "Planned Value - budget x time_elapsed%"
             },
             {
               "name": "ev",
-              "type": "float",
+              "type": "Decimal",
               "description": "Earned Value - budget x schedule_progress%"
             },
             {
               "name": "ac",
-              "type": "float",
-              "description": "Actual Cost - sum of actual costs"
+              "type": "Decimal | None",
+              "description": "Actual Cost - sum of the actual costs on the budget lines. ``null`` when the project has no budget lines, so no actual is recorded where EVM reads it (unavailable, not zero)."
             },
             {
               "name": "sv",
-              "type": "float",
+              "type": "Decimal",
               "description": "Schedule Variance - EV - PV"
             },
             {
               "name": "cv",
-              "type": "float",
+              "type": "Decimal",
               "description": "Cost Variance - EV - AC"
             },
             {
@@ -85887,17 +85918,17 @@
             },
             {
               "name": "eac",
-              "type": "float",
+              "type": "Decimal",
               "description": "Estimate At Completion - BAC / CPI"
             },
             {
               "name": "etc",
-              "type": "float",
+              "type": "Decimal",
               "description": "Estimate To Complete - EAC - AC"
             },
             {
               "name": "vac",
-              "type": "float",
+              "type": "Decimal",
               "description": "Variance At Completion - BAC - EAC"
             },
             {
@@ -100543,6 +100574,10 @@
             {
               "name": "pct",
               "type": "int"
+            },
+            {
+              "name": "fx_missing",
+              "type": "list[str]"
             }
           ]
         },
@@ -131766,7 +131801,7 @@
           "path": "/rentals/{rental_id}/return",
           "handler": "return_rental",
           "response_model": "EquipmentRentalResponse",
-          "request_schema": "None"
+          "request_schema": "date | None"
         },
         {
           "method": "PATCH",
@@ -140388,7 +140423,7 @@
           "path": "/capture/photo/",
           "handler": "capture_photo",
           "response_model": "FieldCaptureResponse",
-          "request_schema": "UploadFile"
+          "request_schema": "Response"
         },
         {
           "method": "POST",
@@ -171512,7 +171547,7 @@
           "path": "/jsa/",
           "handler": "list_jsa",
           "response_model": "list[JSAResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171574,7 +171609,7 @@
           "path": "/permits/",
           "handler": "list_permits",
           "response_model": "list[PermitResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171643,7 +171678,7 @@
           "path": "/toolbox-talks/",
           "handler": "list_toolbox_talks",
           "response_model": "list[ToolboxTalkResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171752,7 +171787,7 @@
           "path": "/audits/",
           "handler": "list_audits",
           "response_model": "list[AuditResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171813,7 +171848,7 @@
           "path": "/capas/",
           "handler": "list_capas",
           "response_model": "list[CAPAResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171909,21 +171944,21 @@
           "path": "/kpi/project/{project_id}",
           "handler": "project_kpi",
           "response_model": "KPIResponse",
-          "request_schema": "Decimal | None"
+          "request_schema": "None"
         },
         {
           "method": "GET",
           "path": "/dashboard/project/{project_id}",
           "handler": "project_dashboard",
           "response_model": "HSEDashboardResponse",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "GET",
           "path": "/permits/dashboard/{project_id}",
           "handler": "permit_dashboard",
           "response_model": "PermitDashboardResponse",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "GET",
@@ -231359,7 +231394,8 @@
         "router.py",
         "schemas.py",
         "seed.py",
-        "service.py"
+        "service.py",
+        "validators.py"
       ],
       "manifest": {
         "name": "oe_preliminaries",
@@ -231621,6 +231657,10 @@
             {
               "name": "updated_at",
               "type": "datetime"
+            },
+            {
+              "name": "validation_warnings",
+              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -231775,7 +231815,8 @@
         "schemas.py",
         "seed.py",
         "service.py",
-        "statssa_p0151.py"
+        "statssa_p0151.py",
+        "validators.py"
       ],
       "manifest": {
         "name": "oe_price_index",
@@ -232256,6 +232297,10 @@
             {
               "name": "updated_at",
               "type": "datetime"
+            },
+            {
+              "name": "validation_warnings",
+              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -239535,7 +239580,8 @@
           "oe_boq",
           "oe_supplier_catalogs",
           "oe_allowances",
-          "oe_estimate_basis"
+          "oe_estimate_basis",
+          "oe_submittals"
         ],
         "auto_install": true,
         "enabled": true
@@ -280912,6 +280958,13 @@
           "request_schema": "None"
         },
         {
+          "method": "GET",
+          "path": "/assignments/by-project/",
+          "handler": "list_assignments_for_project",
+          "response_model": "AssignmentListResponse",
+          "request_schema": "None"
+        },
+        {
           "method": "POST",
           "path": "/assignments/",
           "handler": "create_assignment",
@@ -282118,6 +282171,33 @@
             {
               "name": "updated_at",
               "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "AssignmentListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A page of one project's assignments, and how many there are in all.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[AssignmentResponse]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "500"
             }
           ]
         },
@@ -291538,12 +291618,12 @@
             {
               "name": "rolling_12_month_ltifr",
               "type": "float | None",
-              "description": "Mean LTIFR across the trailing window of periods with a usable rate"
+              "description": "LTIFR over the trailing 12 months (52 weeks): lost-time incidents x 1e6 / hours"
             },
             {
               "name": "rolling_12_month_trir",
               "type": "float | None",
-              "description": "Mean TRIR across the trailing window of periods with a usable rate"
+              "description": "TRIR over the trailing 12 months (52 weeks): recordables x 2e5 / hours"
             },
             {
               "name": "current_period_ltifr",
@@ -356829,6 +356909,7 @@
       ],
       "import_dependencies": [
         "cde",
+        "documents",
         "project_governance",
         "projects"
       ]
@@ -367514,10 +367595,10 @@
     },
     {
       "name": "ai-agents",
-      "ts_files": 29,
+      "ts_files": 30,
       "css_files": 0,
-      "test_files": 7,
-      "total_files": 29
+      "test_files": 8,
+      "total_files": 30
     },
     {
       "name": "ai-estimator",
@@ -367584,10 +367665,10 @@
     },
     {
       "name": "bcf",
-      "ts_files": 14,
+      "ts_files": 15,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 14
+      "test_files": 3,
+      "total_files": 15
     },
     {
       "name": "benchmarks",
@@ -367654,10 +367735,10 @@
     },
     {
       "name": "boq",
-      "ts_files": 362,
+      "ts_files": 363,
       "css_files": 0,
-      "test_files": 176,
-      "total_files": 362
+      "test_files": 177,
+      "total_files": 363
     },
     {
       "name": "buyer-portal",
@@ -367752,10 +367833,10 @@
     },
     {
       "name": "clash",
-      "ts_files": 27,
+      "ts_files": 28,
       "css_files": 0,
-      "test_files": 10,
-      "total_files": 27
+      "test_files": 11,
+      "total_files": 28
     },
     {
       "name": "closeout",
@@ -367843,10 +367924,10 @@
     },
     {
       "name": "correspondence",
-      "ts_files": 7,
+      "ts_files": 8,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "test_files": 3,
+      "total_files": 8
     },
     {
       "name": "cost-benchmarks",
@@ -367892,10 +367973,10 @@
     },
     {
       "name": "costmodel",
-      "ts_files": 36,
+      "ts_files": 37,
       "css_files": 0,
-      "test_files": 11,
-      "total_files": 36
+      "test_files": 12,
+      "total_files": 37
     },
     {
       "name": "costs",
@@ -367934,17 +368015,17 @@
     },
     {
       "name": "daily-diary",
-      "ts_files": 6,
+      "ts_files": 7,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "test_files": 2,
+      "total_files": 7
     },
     {
       "name": "dashboard",
-      "ts_files": 53,
+      "ts_files": 54,
       "css_files": 0,
-      "test_files": 15,
-      "total_files": 53
+      "test_files": 16,
+      "total_files": 54
     },
     {
       "name": "dashboards",
@@ -368109,10 +368190,10 @@
     },
     {
       "name": "erp-chat",
-      "ts_files": 110,
+      "ts_files": 112,
       "css_files": 2,
-      "test_files": 28,
-      "total_files": 112
+      "test_files": 29,
+      "total_files": 114
     },
     {
       "name": "esg",
@@ -368256,10 +368337,10 @@
     },
     {
       "name": "finance",
-      "ts_files": 65,
+      "ts_files": 66,
       "css_files": 0,
-      "test_files": 28,
-      "total_files": 65
+      "test_files": 29,
+      "total_files": 66
     },
     {
       "name": "forms",
@@ -368347,10 +368428,10 @@
     },
     {
       "name": "hse-advanced",
-      "ts_files": 6,
+      "ts_files": 7,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "test_files": 2,
+      "total_files": 7
     },
     {
       "name": "hse_frame",
@@ -368753,10 +368834,10 @@
     },
     {
       "name": "procurement",
-      "ts_files": 48,
+      "ts_files": 50,
       "css_files": 0,
-      "test_files": 19,
-      "total_files": 48
+      "test_files": 21,
+      "total_files": 50
     },
     {
       "name": "procurement_concept",
@@ -368830,24 +368911,24 @@
     },
     {
       "name": "projects",
-      "ts_files": 62,
+      "ts_files": 63,
       "css_files": 0,
-      "test_files": 26,
-      "total_files": 62
+      "test_files": 27,
+      "total_files": 63
     },
     {
       "name": "property-dev",
-      "ts_files": 59,
+      "ts_files": 61,
       "css_files": 0,
-      "test_files": 17,
-      "total_files": 59
+      "test_files": 18,
+      "total_files": 61
     },
     {
       "name": "punchlist",
-      "ts_files": 26,
+      "ts_files": 27,
       "css_files": 0,
-      "test_files": 10,
-      "total_files": 26
+      "test_files": 11,
+      "total_files": 27
     },
     {
       "name": "qms",
@@ -368935,10 +369016,10 @@
     },
     {
       "name": "resources",
-      "ts_files": 11,
+      "ts_files": 12,
       "css_files": 0,
-      "test_files": 4,
-      "total_files": 11
+      "test_files": 5,
+      "total_files": 12
     },
     {
       "name": "retrieval",
@@ -369040,10 +369121,10 @@
     },
     {
       "name": "settings",
-      "ts_files": 75,
+      "ts_files": 76,
       "css_files": 0,
-      "test_files": 26,
-      "total_files": 75
+      "test_files": 27,
+      "total_files": 76
     },
     {
       "name": "setup",
@@ -369278,10 +369359,10 @@
     },
     {
       "name": "validation",
-      "ts_files": 17,
+      "ts_files": 18,
       "css_files": 0,
-      "test_files": 6,
-      "total_files": 17
+      "test_files": 7,
+      "total_files": 18
     },
     {
       "name": "value",
@@ -369655,6 +369736,7 @@
       "doc_templates",
       "finance",
       "ncr",
+      "procurement",
       "projects",
       "rfi",
       "teams",
@@ -371607,6 +371689,7 @@
     "transmittals": [
       "cde",
       "contacts",
+      "documents",
       "project_governance",
       "projects",
       "users"
@@ -371685,11 +371768,11 @@
     "total_models": 1050,
     "total_columns": 12309,
     "total_relationships": 274,
-    "total_routes": 5946,
-    "total_schemas": 5610,
-    "total_python_files": 4481,
+    "total_routes": 5947,
+    "total_schemas": 5612,
+    "total_python_files": 4484,
     "frontend_features": 267,
-    "frontend_ts_files": 5206,
+    "frontend_ts_files": 5227,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {

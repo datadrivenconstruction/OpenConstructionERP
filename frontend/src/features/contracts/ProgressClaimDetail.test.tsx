@@ -431,7 +431,7 @@ describe('ProgressClaimDetailPage', () => {
     fireEvent.click(await screen.findByTestId('claim-add-line'));
     fireEvent.change(screen.getByLabelText('Line'), { target: { value: 'line-1' } });
     fireEvent.change(screen.getByLabelText('% complete'), { target: { value: '40' } });
-    fireEvent.change(screen.getByLabelText('Period value'), { target: { value: '400' } });
+    fireEvent.change(screen.getByLabelText('Period value'), { target: { value: '400.10' } });
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
 
     await waitFor(() => expect(api.createClaimLine).toHaveBeenCalledTimes(1));
@@ -439,7 +439,8 @@ describe('ProgressClaimDetailPage', () => {
       progress_claim_id: CLAIM_ID,
       contract_line_id: 'line-1',
       period_completed_pct: 40,
-      period_completed_value: 400,
+      // Sent as typed: a decimal string, never a float.
+      period_completed_value: '400.10',
       materials_stored_value: '0',
     });
   });
@@ -659,7 +660,7 @@ describe('ProgressClaimLineTable', () => {
     await waitFor(() =>
       expect(api.updateClaimLine).toHaveBeenCalledWith(
         'cl-1',
-        expect.objectContaining({ materials_stored_value: '250.50', period_completed_value: 400 }),
+        expect.objectContaining({ materials_stored_value: '250.50', period_completed_value: '400' }),
       ),
     );
   });

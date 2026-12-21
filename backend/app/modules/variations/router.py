@@ -12,6 +12,8 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -707,7 +709,7 @@ async def create_variation_order(
     if data.status != "issued":
         raise HTTPException(
             status_code=422,
-            detail="A new variation order starts as issued; use the start, complete or void action.",
+            detail=translate("variations.api_errors.a_new_variation_order_starts_as", locale=get_locale()),
         )
     # Same high-value tier as editing the figure or promoting a request.
     ensure_high_value_authorised(

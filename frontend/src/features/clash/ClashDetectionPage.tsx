@@ -317,10 +317,13 @@ function pairClusterKey(r: ClashResult): string {
 }
 
 /** True when an ISO "YYYY-MM-DD" due date is strictly before today (local
- *  date). Used for the overdue chip styling. */
-function isOverdue(due: string | null | undefined): boolean {
-  if (!due) return false;
-  const today = new Date();
+ *  date) and the clash still needs work. Used for the overdue chip styling. */
+export function isOverdue(
+  due: string | null | undefined,
+  status: string,
+  today: Date = new Date(),
+): boolean {
+  if (!due || !OPEN_STATUSES.includes(status)) return false;
   const todayStr = `${today.getFullYear()}-${String(
     today.getMonth() + 1,
   ).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -3825,7 +3828,7 @@ export function ClashDetectionPage() {
                           const kbActive = kbRow >= 0 && kbIndex === kbRow;
                           const sev = severityOf(r);
                           const cCount = r.comments?.length ?? 0;
-                          const overdue = isOverdue(r.due_date);
+                          const overdue = isOverdue(r.due_date, r.status);
                           return (
                             <tr
                               key={r.id}
@@ -6134,7 +6137,7 @@ function ClashDetailPanel({
                 {t('common.save', { defaultValue: 'Save' })}
               </Button>
             </div>
-            {isOverdue(row.due_date) && (
+            {isOverdue(row.due_date, row.status) && (
               <p className="mt-1 text-2xs font-medium text-semantic-error">
                 {t('clash.overdue', {
                   defaultValue: 'This clash is overdue.',

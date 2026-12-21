@@ -534,7 +534,18 @@
       "type_subcontractor": "Nhà thầu phụ",
       "type_kickoff": "Khởi công",
       "type_closeout": "Bàn giao",
-      "type_commercial": "Thương mại"
+      "type_commercial": "Thương mại",
+      "meeting_status": "Trạng thái:",
+      "col_name": "Tên",
+      "col_company": "Công ty",
+      "attendee_present": "Có mặt",
+      "attendee_absent": "Vắng mặt",
+      "attendee_excused": "Vắng có phép",
+      "meeting_status_draft": "Bản nháp",
+      "meeting_status_scheduled": "Đã lên lịch",
+      "meeting_status_in_progress": "Đang diễn ra",
+      "meeting_status_completed": "Hoàn thành",
+      "meeting_status_cancelled": "Đã hủy"
     }
   },
   "inspections": {
@@ -1021,7 +1032,9 @@
         "action_required": "Việc cần thực hiện",
         "no_cover_note": "Không có ghi chú kèm theo.",
         "register_filename": "so-theo-doi-phieu-chuyen-tai-lieu",
-        "sig_received": "Người nhận"
+        "sig_received": "Người nhận",
+        "item_document": "Tài liệu",
+        "item_revision": "Phiên bản"
       }
     },
     "furniture": {
@@ -1539,7 +1552,10 @@
         "footer": "Tệp PDF này có kèm hóa đơn điện tử EN 16931 (Factur-X / ZUGFeRD). Tệp XML nhúng là chứng từ có hiệu lực.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "GIẤY BÁO CÓ",
+        "vat_group": "Thuế GTGT {category} {rate}% trên {basis}",
+        "vat_exemption": "Lý do miễn thuế GTGT: {value}"
       }
     },
     "report": {
@@ -3187,8 +3203,19 @@
     "urgent_no_due": "Vấn đề khẩn '{title}' không có hạn xử lý"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Khách hàng tiềm năng này đã được chuyển đổi.",
+    "portal_document_no_access": "Bạn không có quyền truy cập tài liệu này.",
+    "portal_document_file_missing": "Tệp này không còn tồn tại.",
+    "portal_document_file_gone": "Tệp này không còn được lưu trên máy chủ.",
+    "crm_stage_not_found": "Không tìm thấy giai đoạn trong quy trình bán hàng",
+    "crm_deal_created_closed": "Cơ hội được tạo ở trạng thái mở. Dùng Thắng hoặc Thua để đóng.",
+    "crm_closing_stage": "Cơ hội đang mở không thể nằm ở giai đoạn thắng hoặc thua. Hãy dùng Thắng hoặc Thua.",
+    "portal_user_suspended": "Người dùng cổng này đã bị tạm ngưng. Hãy kích hoạt lại trước.",
+    "portal_document_not_found": "Không tìm thấy tài liệu",
+    "portal_handover_item_not_found": "Không tìm thấy mục bàn giao",
     "po_number_locked": "Đơn đặt hàng {number} đang ở trạng thái {status}; chỉ đổi được số khi còn là bản nháp.",
     "po_number_taken": "Số đơn đặt hàng '{number}' đã tồn tại trong dự án này.",
+    "po_invoice_already_created": "Hóa đơn {number} đã được tạo từ đơn đặt hàng {po_number}. Hãy mở nó trong mục Tài chính thay vì tạo lại.",
     "position_not_found": "Không tìm thấy hạng mục",
     "trade_template_unknown": "Mẫu công việc không xác định",
     "layout_not_found": "Không tìm thấy bố cục",
@@ -3207,7 +3234,25 @@
     "diary_already_exists": "Nhật ký công trường của dự án {project_id} ngày {diary_date} đã tồn tại.",
     "punch_reopen_reason_required": "Hãy nêu lý do mở lại mục này.",
     "bid_status_fixed_after_award": "Gói thầu này đang ở trạng thái {status} nên không thể đổi trạng thái của hồ sơ dự thầu trúng thầu nữa.",
-    "bid_has_no_price": "Hồ sơ dự thầu này không có giá và không thể được trao thầu."
+    "bid_has_no_price": "Hồ sơ dự thầu này không có giá và không thể được trao thầu.",
+    "change_order_link_other_project": "Đơn đặt hàng hoặc RFI được liên kết thuộc về một dự án khác.",
+    "locale_unsupported": "Ngôn ngữ '{locale_code}' không khả dụng. Hãy chọn một trong các ngôn ngữ có trong Cài đặt.",
+    "timezone_unknown": "Múi giờ '{zone}' không xác định. Hãy dùng tên IANA như Europe/Berlin.",
+    "duplicate_record": "Bản ghi này đã tồn tại. Hãy đổi giá trị phải là duy nhất, hoặc sửa bản ghi hiện có.",
+    "validation_rules_not_loaded": "Các quy tắc kiểm tra '{rule_set}' chưa được tải trên bản cài đặt này.",
+    "propdev_payment_on_cancelled_schedule": "Lịch thanh toán đã bị hủy nên không thể ghi nhận khoản thanh toán cho các đợt của lịch này.",
+    "timesheet_changed_concurrently": "Bảng chấm công này vừa được người khác thay đổi. Hãy tải lại để xem trạng thái hiện tại.",
+    "document_revision_archived": "Tài liệu này đã được lưu trữ. Không thể thêm bản sửa đổi mới cho tài liệu đã lưu trữ.",
+    "attachment_too_large": "Tệp đính kèm quá lớn (tối đa {max_mb} MB).",
+    "transmittal_item_outside_project": "Một mục của phiếu chuyển giao trỏ tới tài liệu hoặc bản sửa đổi không thuộc dự án này.",
+    "permit_window_ended": "Thời gian làm việc của giấy phép này đã kết thúc. Hãy cấp giấy phép mới cho công việc.",
+    "permit_self_approval": "Người đã xin giấy phép không thể tự phê duyệt giấy phép đó.",
+    "permit_jsa_other_project": "Bản phân tích an toàn công việc được liên kết thuộc dự án khác.",
+    "gaeb_file_type_unsupported": "Loại tệp không được hỗ trợ. Hãy tải lên tệp GAEB XML (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Tệp đã tải lên trống.",
+    "ai_agents_project_halted": "Tất cả tác tử đã bị dừng trong dự án này. Không thể bắt đầu lần chạy nào.",
+    "ai_agents_run_already_applied": "Các đề xuất này đã được áp dụng vào BOQ này. Áp dụng lại sẽ nhân đôi mọi dòng.",
+    "photo_too_large": "Ảnh quá lớn (tối đa {max_mb} MB). Hãy thu nhỏ ảnh hoặc tải lên với độ phân giải thấp hơn."
   },
   "product_specs": {
     "errors": {

@@ -534,7 +534,18 @@
       "type_subcontractor": "Subkontraktor",
       "type_kickoff": "Simula",
       "type_closeout": "Pagsasara",
-      "type_commercial": "Komersyal"
+      "type_commercial": "Komersyal",
+      "meeting_status": "Katayuan:",
+      "col_name": "Pangalan",
+      "col_company": "Kumpanya",
+      "attendee_present": "Dumalo",
+      "attendee_absent": "Lumiban",
+      "attendee_excused": "May paalam",
+      "meeting_status_draft": "Draft",
+      "meeting_status_scheduled": "Nakaiskedyul",
+      "meeting_status_in_progress": "Isinasagawa",
+      "meeting_status_completed": "Nakumpleto",
+      "meeting_status_cancelled": "Kinansela"
     }
   },
   "inspections": {
@@ -1180,7 +1191,9 @@
         "item_notes": "Mga tala",
         "sig_issued": "Paglabas",
         "sig_received": "Pagtanggap",
-        "register_filename": "rehistro-ng-transmittal"
+        "register_filename": "rehistro-ng-transmittal",
+        "item_document": "Dokumento",
+        "item_revision": "Rev."
       },
       "labels": {
         "status": {
@@ -1539,7 +1552,10 @@
         "footer": "Ang PDF na ito ay may naka-embed na EN 16931 e-invoice (Factur-X / ZUGFeRD). Ang naka-embed na XML ang opisyal na dokumento.",
         "date_format": "%Y-%m-%d",
         "decimal_separator": ".",
-        "group_separator": ","
+        "group_separator": ",",
+        "doc_title_credit_note": "CREDIT NOTE",
+        "vat_group": "VAT {category} {rate}% sa {basis}",
+        "vat_exemption": "Dahilan ng VAT exemption: {value}"
       }
     },
     "report": {
@@ -3201,8 +3217,19 @@
     "urgent_no_due": "Ang agarang isyung '{title}' ay walang takdang petsa"
   },
   "api_errors": {
+    "crm_lead_already_converted": "Na-convert na ang lead na ito.",
+    "portal_document_no_access": "Wala kang access sa dokumentong ito.",
+    "portal_document_file_missing": "Wala na ang file na ito.",
+    "portal_document_file_gone": "Hindi na nakaimbak sa server ang file na ito.",
+    "crm_stage_not_found": "Hindi nahanap ang yugto ng pipeline",
+    "crm_deal_created_closed": "Ginagawang bukas ang deal. Gamitin ang Panalo o Talo para isara ito.",
+    "crm_closing_stage": "Hindi maaaring nasa yugtong panalo o talo ang bukas na deal. Gamitin ang Panalo o Talo.",
+    "portal_user_suspended": "Suspendido ang user ng portal na ito. I-activate muna itong muli.",
+    "portal_document_not_found": "Hindi nahanap ang dokumento",
+    "portal_handover_item_not_found": "Hindi nahanap ang item ng turnover",
     "po_number_locked": "Ang purchase order {number} ay nasa estadong {status}; mababago lang ang numero nito habang draft.",
     "po_number_taken": "Ang numero ng purchase order na '{number}' ay mayroon na sa proyektong ito.",
+    "po_invoice_already_created": "Nagawa na ang invoice {number} mula sa purchase order {po_number}. Buksan ito sa Finance sa halip na gawin itong muli.",
     "position_not_found": "Hindi nahanap ang posisyon",
     "trade_template_unknown": "Hindi kilalang trade template",
     "layout_not_found": "Hindi nahanap ang layout",
@@ -3221,7 +3248,25 @@
     "diary_already_exists": "Mayroon nang talaarawan ng proyektong {project_id} para sa {diary_date}.",
     "punch_reopen_reason_required": "Sabihin kung bakit muling binubuksan ang aytem na ito.",
     "bid_status_fixed_after_award": "Ang status ng tender package na ito ay {status}, kaya hindi na mababago ang status ng nanalong bid.",
-    "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad."
+    "bid_has_no_price": "Walang presyo ang bid na ito kaya hindi ito maaaring igawad.",
+    "change_order_link_other_project": "Ang naka-link na purchase order o RFI ay kabilang sa ibang proyekto.",
+    "locale_unsupported": "Hindi available ang wikang '{locale_code}'. Pumili ng isa sa mga wikang nasa Settings.",
+    "timezone_unknown": "Hindi kilala ang time zone na '{zone}'. Gumamit ng pangalang IANA tulad ng Europe/Berlin.",
+    "duplicate_record": "Umiiral na ang record na ito. Palitan ang value na dapat ay natatangi, o i-edit ang kasalukuyang record.",
+    "validation_rules_not_loaded": "Hindi naka-load sa installation na ito ang mga validation rule na '{rule_set}'.",
+    "propdev_payment_on_cancelled_schedule": "Kinansela ang iskedyul ng bayad, kaya hindi maitatala ang anumang bayad sa mga hulog nito.",
+    "timesheet_changed_concurrently": "Binago lang ng ibang tao ang timesheet na ito. I-reload ito para makita ang kasalukuyang status nito.",
+    "document_revision_archived": "Naka-archive ang dokumentong ito. Hindi maaaring magdagdag ng bagong rebisyon sa mga naka-archive na dokumento.",
+    "attachment_too_large": "Masyadong malaki ang attachment (hanggang {max_mb} MB lamang).",
+    "transmittal_item_outside_project": "Ang isang item ng transmittal ay tumutukoy sa dokumento o rebisyon na wala sa proyektong ito.",
+    "permit_window_ended": "Natapos na ang panahon ng trabaho ng permit na ito. Mag-isyu ng bagong permit para sa trabaho.",
+    "permit_self_approval": "Hindi maaaring aprubahan ang permit ng taong nag-apply para rito.",
+    "permit_jsa_other_project": "Ang naka-link na job safety analysis ay kabilang sa ibang proyekto.",
+    "gaeb_file_type_unsupported": "Hindi suportadong uri ng file. Mag-upload ng GAEB XML file (.x81, .x83, .x84, .x86, .xml).",
+    "upload_empty": "Walang laman ang na-upload na file.",
+    "ai_agents_project_halted": "Lahat ng agent ay nakahinto sa proyektong ito. Walang run na maaaring magsimula.",
+    "ai_agents_run_already_applied": "Nailapat na ang mga mungkahing ito sa BOQ na ito. Kapag inilapat muli, madodoble ang bawat linya.",
+    "photo_too_large": "Masyadong malaki ang larawan (max {max_mb} MB). Paliitin ang larawan o i-upload ito sa mas mababang resolution."
   },
   "product_specs": {
     "errors": {

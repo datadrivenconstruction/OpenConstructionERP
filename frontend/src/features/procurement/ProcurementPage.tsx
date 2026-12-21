@@ -42,11 +42,15 @@ import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { PoInvoiceDialog, type PoInvoiceDetails } from './PoInvoiceDialog';
 import { apiGet, apiPost, apiPatch, type Page } from '@/shared/lib/api';
+import { fetchAllPages } from '@/shared/lib/apiHelpers';
+import { todayLocalISO } from '@/shared/lib/dates';
+import { currencyFractionDigits } from '@/shared/lib/money';
 import { useRoleReason, usePermissionReason } from '@/shared/lib/permissionReason';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
+import { useDialogFocus } from '@/shared/hooks/useDialogFocus';
 import { invalidateFinanceFigures } from '@/features/finance/financeQueryKeys';
 import { useAuthStore } from '@/stores/useAuthStore';
 import {
@@ -154,15 +158,34 @@ function poRowId(poId: string): string {
  */
 type POPage = Page<PurchaseOrder & { vendor_contact_id?: string | null }>;
 
-async function fetchPOPage(projectId: string): Promise<POPage> {
-  const page = await apiGet<POPage>(`/v1/procurement/?project_id=${projectId}`);
-  return {
-    ...page,
-    items: page.items.map((po) => ({
-      ...po,
-      vendor_name: po.vendor_name ?? po.vendor_contact_id ?? '',
-    })),
-  };
+/** ``value`` half-up to ``digits`` decimals, the preview of the server's rounding. */
+export function roundToCurrency(value: number, digits: number): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor + Number.EPSILON * factor) / factor;
+}
+
+export async function fetchPOPage(projectId: string): Promise<POPage> {
+  // Every page, not the first: the list and the insights totals cover the
+  // whole project. `total` stays the server's count, so a read stopped by the
+  // ceiling still shows the truncation notice.
+  const read = await fetchAllPages((offset, limit) =>
+    apiGet<POPage>(`/v1/procurement/?project_id=${projectId}&offset=${offset}&limit=${limit}`),
+  );
+  const items = read.items.map((po) => ({
+    ...po,
+    vendor_name: po.vendor_name ?? po.vendor_contact_id ?? '',
+  }));
+  return { items, total: read.total ?? items.length, offset: 0, limit: items.length };
+}
+
+/** Every goods receipt of a project, in the same envelope as one page. */
+export async function fetchGoodsReceiptPage(projectId: string): Promise<Page<GoodsReceipt>> {
+  const read = await fetchAllPages((offset, limit) =>
+    apiGet<Page<GoodsReceipt>>(
+      `/v1/procurement/goods-receipts/?project_id=${projectId}&offset=${offset}&limit=${limit}`,
+    ),
+  );
+  return { items: read.items, total: read.total ?? read.items.length, offset: 0, limit: read.items.length };
 }
 
 interface POItemResponse {
@@ -514,12 +537,7 @@ export function ProcurementPage() {
   // dashboard query. These hooks sit with the other top-level hooks, above any
   // conditional render, so the hook order stays stable.
   //
-  // Known limit, stated rather than papered over: the list endpoint returns 50
-  // orders by default and caps at 100, so on a project past that the totals
-  // this panel reduces out of `insightOrders` describe a page, not a project.
-  // A TruncationNotice next to a wrong number would read as coverage. The real
-  // fix is server-side aggregates, and /v1/procurement/stats/ already computes
-  // some of them for the reporting page - backend scope, not this wave.
+  // fetchPOPage reads every page, so these totals describe the project.
   const { data: insightPage } = useQuery({
     queryKey: ['procurement-po', projectId],
     queryFn: () => fetchPOPage(projectId!),
@@ -793,7 +811,7 @@ function PurchaseOrdersTab({
   // Resource Summary buy-list (F4 interop), so we can surface a one-line hint
   // telling the buyer to add a supplier + rates. Reset whenever the modal closes.
   const [prefilledFromBuyList, setPrefilledFromBuyList] = useState(false);
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = todayLocalISO();
   const emptyLine: POLineItemForm = {
     description: '', quantity: '1', unit: '', unit_rate: '', amount: '', boq_position_id: null,
   };
@@ -860,11 +878,16 @@ function PurchaseOrdersTab({
     setPoErrors({});
   };
 
+  // The order form is an inline overlay: keep Tab inside it, start focus in it,
+  // and give focus back to the button that opened it.
+  const poDialogRef = useRef<HTMLDivElement>(null);
+  const isPoDialogTopmost = useDialogFocus(poDialogRef, showCreate);
+
   // Escape key handler
   useEffect(() => {
     if (!showCreate) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeModal();
+      if (e.key === 'Escape' && isPoDialogTopmost()) closeModal();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
@@ -905,7 +928,8 @@ function PurchaseOrdersTab({
       if (updated && (field === 'quantity' || field === 'unit_rate')) {
         const qty = parseFloat(updated.quantity || '0');
         const rate = parseFloat(updated.unit_rate || '0');
-        updated.amount = (qty * rate).toFixed(2);
+        const digits = currencyFractionDigits(prev.currency || projectCurrency);
+        updated.amount = roundToCurrency(qty * rate, digits).toFixed(digits);
       }
       return { ...prev, items };
     });
@@ -942,13 +966,14 @@ function PurchaseOrdersTab({
   // Computed totals
   const poSubtotal = poForm.items.reduce((s, li) => s + parseFloat(li.amount || '0'), 0);
   // A rate the server applies the same way: subtotal x rate, half-up to the
-  // cent. The server re-derives it, so this is a preview of its answer.
+  // currency's minor unit. The server re-derives it, so this is a preview of its answer.
+  const poDigits = currencyFractionDigits(poForm.currency || projectCurrency);
   const poRateText = poTaxRateInput.trim().replace(',', '.');
   const poRate = poRateText === '' ? null : Number(poRateText);
   const poRateInvalid = poRate !== null && (!Number.isFinite(poRate) || poRate < 0 || poRate > 100);
   const poRateApplies = poRate !== null && !poRateInvalid;
   const poTax = poRate !== null && poRateApplies
-    ? Math.round(poSubtotal * poRate + Number.EPSILON * 100) / 100
+    ? roundToCurrency((poSubtotal * poRate) / 100, poDigits)
     : parseFloat(poTaxInput || '0');
   const poTotal = poSubtotal + poTax;
   // What to show as the amount prefix in the modal - the chosen currency,
@@ -1008,11 +1033,11 @@ function PurchaseOrdersTab({
         issue_date: todayStr,
         delivery_date: data.delivery_date || undefined,
         currency_code: data.currency,
-        amount_subtotal: String(poSubtotal.toFixed(2)),
+        amount_subtotal: String(poSubtotal.toFixed(poDigits)),
         // A rate drives the tax on the server; without one the typed amount
         // is the tax, as before the rate existed.
         ...(poRate !== null ? { tax_rate_pct: poRateText } : { tax_amount: poTaxInput || '0' }),
-        amount_total: String(poTotal.toFixed(2)),
+        amount_total: String(poTotal.toFixed(poDigits)),
         payment_terms: paymentTermsToWire(data.payment_terms),
         delivery_address: data.delivery_address.trim() || undefined,
         notes: data.notes || undefined,
@@ -1116,13 +1141,13 @@ function PurchaseOrdersTab({
             requires_inspection: Boolean(li.requires_inspection),
             sort_order: idx,
           }));
-        body.amount_subtotal = String(poSubtotal.toFixed(2));
+        body.amount_subtotal = String(poSubtotal.toFixed(poDigits));
       }
       // An emptied rate is sent as '' so the server drops it.
       if (rateChanged) body.tax_rate_pct = poRateText;
       if (amountChanged) body.tax_amount = poTaxInput || '0';
       // The total is the sum of the two, so it moves whenever either does.
-      if (itemsChanged || taxChanged) body.amount_total = String(poTotal.toFixed(2));
+      if (itemsChanged || taxChanged) body.amount_total = String(poTotal.toFixed(poDigits));
       const res = await apiPatch<{ vendor_warnings?: string[] }>(`/v1/procurement/${id}`, body);
       for (const change of requirementChanges) {
         await apiPatch(`/v1/procurement/${id}/items/${change.id}/requirements/`, {
@@ -1353,7 +1378,7 @@ function PurchaseOrdersTab({
       : t('procurement.new_po', { defaultValue: 'New Purchase Order' });
     return (
       <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/70 backdrop-blur-lg animate-fade-in">
-        <div className="w-full max-w-5xl bg-surface-elevated rounded-xl shadow-xl border border-border animate-card-in mx-4 max-h-[88vh] flex flex-col" role="dialog" aria-modal="true" aria-label={modalTitle}>
+        <div ref={poDialogRef} tabIndex={-1} className="w-full max-w-5xl bg-surface-elevated rounded-xl shadow-xl border border-border animate-card-in mx-4 max-h-[88vh] flex flex-col" role="dialog" aria-modal="true" aria-label={modalTitle}>
           <div className="flex items-center justify-between px-6 py-4 border-b border-border-light sticky top-0 z-10 bg-surface-elevated rounded-t-xl">
             <h2 className="oe-section-title">
               {modalTitle}
@@ -2427,10 +2452,7 @@ function GoodsReceiptsTab({
 
   const { data: receiptsPage, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['procurement-gr', projectId],
-    queryFn: () =>
-      apiGet<Page<GoodsReceipt>>(
-        `/v1/procurement/goods-receipts/?project_id=${projectId}`,
-      ),
+    queryFn: () => fetchGoodsReceiptPage(projectId),
   });
   const receipts = receiptsPage?.items;
 

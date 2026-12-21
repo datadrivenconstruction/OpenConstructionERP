@@ -185,8 +185,8 @@ class EInvoiceSettingsRead(_StoredFields):
     def from_row(cls, row: Any) -> EInvoiceSettingsRead:
         stored = {name: getattr(row, name, "") or "" for name in _StoredFields.model_fields}
         missing = [f for f in ("seller_name", "seller_country_code") if not stored.get(f)]
-        # A seller must be identified for tax either way round (BR-CO-26).
-        if not (stored.get("seller_vat_id") or stored.get("seller_tax_number") or stored.get("seller_legal_id")):
+        # BR-CO-26: a VAT id or a registration number; a tax number alone does not count.
+        if not (stored.get("seller_vat_id") or stored.get("seller_legal_id")):
             missing.append("seller_vat_id")
         missing += _german_gaps(stored)
         return cls(**stored, complete=not missing, missing=missing, iban_countries=iban_countries())

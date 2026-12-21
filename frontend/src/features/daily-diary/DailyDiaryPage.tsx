@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { PhotoStrip } from '@/features/photos/components/PhotoStrip';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -1903,7 +1903,7 @@ interface SourceRecord {
   label: string;
 }
 
-function EntriesTimeline({
+export function EntriesTimeline({
   projectId,
   diaryId,
   sealed,
@@ -1921,6 +1921,7 @@ function EntriesTimeline({
   const [description, setDescription] = useState('');
   const [sourceRef, setSourceRef] = useState('');
   const [busy, setBusy] = useState(false);
+  const sourceSelectId = useId();
 
   // Which upstream module (if any) the chosen entry type links back to.
   const sourceModule = SOURCE_ENTRY_MODULE[entryType];
@@ -2114,6 +2115,7 @@ function EntriesTimeline({
         <div className="space-y-2 mb-4">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
             <select
+              aria-label={t('daily_diary.entry_type', { defaultValue: 'Entry type' })}
               value={entryType}
               onChange={(e) => {
                 setEntryType(e.target.value as EntryType);
@@ -2142,6 +2144,7 @@ function EntriesTimeline({
             </select>
             <input
               type="text"
+              aria-label={t('daily_diary.entry_title', { defaultValue: 'Title' })}
               placeholder={t('daily_diary.entry_title', { defaultValue: 'Title' })}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -2159,6 +2162,7 @@ function EntriesTimeline({
             </Button>
           </div>
           <textarea
+            aria-label={t('daily_diary.entry_description', { defaultValue: 'Description (optional)' })}
             placeholder={t('daily_diary.entry_description', { defaultValue: 'Description (optional)' })}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -2167,12 +2171,13 @@ function EntriesTimeline({
           />
           {sourceModule && (
             <div>
-              <label className="oe-label">
+              <label className="oe-label" htmlFor={sourceSelectId}>
                 {sourceModule === 'safety'
                   ? t('daily_diary.link_incident', { defaultValue: 'Link a safety incident (optional)' })
                   : t('daily_diary.link_inspection', { defaultValue: 'Link a quality inspection (optional)' })}
               </label>
               <select
+                id={sourceSelectId}
                 value={sourceRef}
                 onChange={(e) => setSourceRef(e.target.value)}
                 className={`oe-select ${inputCls}`}

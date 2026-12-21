@@ -76,6 +76,18 @@ def test_a_lone_1_234_follows_the_decimal_comma_of_its_column() -> None:
     assert _safe_float("1.234", dot_thousands=False) == 1.234
 
 
+def test_a_lone_1_250_follows_the_decimal_point_of_its_column() -> None:
+    from app.modules.costs.router import _rate_dot_convention, _safe_float
+
+    # A US price list: "$1,250" beside "$1,250.50" is one thousand two hundred fifty, not 1.25.
+    assert _rate_dot_convention(["$1,250", "$1,250.50", "12.5"]) is False
+    assert _safe_float("$1,250", dot_thousands=False) == 1250.0
+    assert _safe_float("(1,250)", dot_thousands=False) == -1250.0
+    # A column that writes decimal commas, or never says, keeps the single comma a decimal.
+    assert _safe_float("1,250", dot_thousands=True) == 1.25
+    assert _safe_float("1,250") == 1.25
+
+
 def test_a_column_that_never_says_stays_ambiguous() -> None:
     from app.modules.costs.router import _is_ambiguous_dot_number, _rate_dot_convention
 

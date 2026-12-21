@@ -16,7 +16,7 @@ import { describe, it, expect } from 'vitest';
 import type { DwgAnnotation, DxfEntity } from '../../api';
 import { quantifyByLayer } from '../auto-quantify';
 import { aggregateEntities } from '../group-aggregation';
-import { unitFactorToMetres } from '../measurement';
+import { rectangleArea, unitFactorToMetres } from '../measurement';
 import {
   annotationRealValue,
   annotationTotals,
@@ -71,6 +71,16 @@ describe('annotationTotals', () => {
     expect(totals.length).toBeCloseTo(1.5, 9);
     expect(totals.area).toBeCloseTo(2, 9);
     expect(totals.count).toBe(2);
+  });
+
+  it('measures a drawn rectangle as a scaled area', () => {
+    // 4 000 mm x 2 500 mm room drawn corner to corner.
+    const raw = rectangleArea({ x: 1000, y: 500 }, { x: 5000, y: 3000 });
+    expect(raw).toBe(10_000_000);
+    expect(rectangleArea({ x: 5000, y: 3000 }, { x: 1000, y: 500 })).toBe(raw);
+    const rect: Ann = { type: 'rectangle', measurement_value: raw, measurement_unit: 'm²' };
+    expect(annotationRealValue(rect, MM)).toBeCloseTo(10, 9);
+    expect(annotationTotals([rect], MM).area).toBeCloseTo(10, 9);
   });
 });
 

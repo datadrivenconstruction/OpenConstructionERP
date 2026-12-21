@@ -16,6 +16,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
 from sqlalchemy.sql.elements import ClauseElement
 
+from app.core.sequence_codes import next_sequence_code
 from app.modules.contracts.models import (
     CertificateLine,
     Contract,
@@ -383,10 +384,10 @@ class ProgressClaimRepository(_CRUDBase):
 
     async def next_claim_number(self, contract_id: uuid.UUID) -> str:
         result = await self.session.execute(
-            select(func.count()).select_from(ProgressClaim).where(ProgressClaim.contract_id == contract_id)
+            select(ProgressClaim.claim_number).where(ProgressClaim.contract_id == contract_id)
         )
-        count = result.scalar_one()
-        return f"PC-{count + 1:04d}"
+        numbers = list(result.scalars().all())
+        return next_sequence_code("PC-", numbers, width=4, floor=len(numbers))
 
     async def unpaid_claims_total(self, contract_id: uuid.UUID) -> Decimal:
         result = await self.session.execute(
@@ -712,11 +713,9 @@ class EOTClaimRepository(_CRUDBase):
         return list(result.scalars().all())
 
     async def next_eot_number(self, contract_id: uuid.UUID) -> str:
-        result = await self.session.execute(
-            select(func.count()).select_from(EOTClaim).where(EOTClaim.contract_id == contract_id)
-        )
-        count = result.scalar_one()
-        return f"EOT-{count + 1:04d}"
+        result = await self.session.execute(select(EOTClaim.eot_number).where(EOTClaim.contract_id == contract_id))
+        numbers = list(result.scalars().all())
+        return next_sequence_code("EOT-", numbers, width=4, floor=len(numbers))
 
     async def total_days_granted(self, contract_id: uuid.UUID) -> int:
         """Sum of granted days across decided EOT claims on the contract."""

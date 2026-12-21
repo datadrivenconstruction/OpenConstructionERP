@@ -845,12 +845,29 @@ class InstalmentRepository(_BaseRepo):
         )
         return list((await self.session.execute(stmt)).scalars().all())
 
-    async def list_overdue(self, *, today_iso: str) -> list[Instalment]:
+    async def get_for_update(self, ins_id: uuid.UUID) -> Instalment | None:
+        """Read the row fresh under ``SELECT ... FOR UPDATE`` so two payments cannot both read the old balance."""
+        stmt = (
+            select(Instalment)
+            .where(Instalment.id == ins_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def list_overdue(self, *, today_iso: str, development_ids: list[uuid.UUID] | None = None) -> list[Instalment]:
         stmt = select(Instalment).where(
-            Instalment.status.in_(("pending", "due")),
+            Instalment.status.in_(("due", "overdue")),
             Instalment.due_date.is_not(None),
             Instalment.due_date < today_iso,
         )
+        if development_ids is not None:
+            stmt = (
+                stmt.join(PaymentSchedule, PaymentSchedule.id == Instalment.schedule_id)
+                .join(SalesContract, SalesContract.id == PaymentSchedule.sales_contract_id)
+                .join(Plot, Plot.id == SalesContract.plot_id)
+                .where(Plot.development_id.in_(development_ids))
+            )
         return list((await self.session.execute(stmt)).scalars().all())
 
     async def compute_outstanding_for_schedule(self, schedule_id: uuid.UUID) -> dict[str, Any]:

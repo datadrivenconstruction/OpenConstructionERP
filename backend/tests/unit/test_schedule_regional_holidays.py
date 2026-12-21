@@ -31,11 +31,11 @@ def test_macro_region_uses_explicit_country_without_german_holiday_fallback():
     assert calendar_holiday_coverage(None, 2026)["applied"] is False
 
 
-def test_foreign_table_is_reported_but_not_applied():
-    # core.calendar currently serves AT from the German function; do not
-    # newly schedule Austria's German Unity Day while integrating holidays.
-    assert get_work_calendar("AT")["holidays"](2026) == frozenset()
-    assert calendar_holiday_coverage("AT", 2026)["applied"] is False
+def test_austria_is_planned_on_its_own_holidays_not_germanys():
+    holidays = get_work_calendar("AT")["holidays"](2026)
+    assert date(2026, 10, 26) in holidays  # Austrian National Day
+    assert date(2026, 10, 3) not in holidays  # German Unity Day
+    assert calendar_holiday_coverage("AT", 2026)["applied"] is True
 
 
 def test_unknown_country_exposes_missing_coverage():

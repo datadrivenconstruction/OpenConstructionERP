@@ -21,8 +21,9 @@ class _StubSession:
     """Minimal AsyncSession stub: only ``execute`` is called by
     ``calculate_forecast``, and the single query returns one snapshot."""
 
-    def __init__(self, snapshot: Any | None) -> None:
+    def __init__(self, snapshot: Any | None, project: Any | None = None) -> None:
         self._snapshot = snapshot
+        self._project = project
 
     async def execute(self, _stmt: Any) -> Any:
         snap = self._snapshot
@@ -32,6 +33,9 @@ class _StubSession:
                 return snap
 
         return _Result()
+
+    async def get(self, _model: Any, _pk: Any) -> Any:
+        return self._project
 
 
 class _StubForecastRepo:
@@ -172,3 +176,54 @@ def _is_decimal_str(value: str) -> bool:
     except (InvalidOperation, ValueError):
         return False
     return True
+
+
+class _PagedForecastRepo:
+    """Honours limit/offset like the real repository (newest first)."""
+
+    def __init__(self, count: int) -> None:
+        self.rows = [
+            SimpleNamespace(
+                forecast_date=f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}",
+                eac=str(1000 + i),
+                etc_="0",
+                vac="0",
+                tcpi="1",
+                forecast_method="cpi",
+                confidence_range_low="0",
+                confidence_range_high="0",
+            )
+            for i in range(count)
+        ]
+
+    async def list(
+        self, *, project_id: uuid.UUID | None = None, limit: int = 50, offset: int = 0
+    ) -> tuple[list[Any], int]:
+        newest_first = sorted(self.rows, key=lambda r: r.forecast_date, reverse=True)
+        return newest_first[offset : offset + limit], len(self.rows)
+
+
+class _EmptySnapshotSession:
+    async def execute(self, _stmt: Any) -> Any:
+        class _Scalars:
+            def all(self_inner) -> list[Any]:  # noqa: N805
+                return []
+
+        class _Result:
+            def scalars(self_inner) -> Any:  # noqa: N805
+                return _Scalars()
+
+        return _Result()
+
+
+@pytest.mark.asyncio
+async def test_s_curve_keeps_every_forecast_not_only_the_newest_page() -> None:
+    """The chart read one 50-row page, so a long project lost its earliest forecasts."""
+    service = EVMService.__new__(EVMService)
+    service.session = _EmptySnapshotSession()  # type: ignore[assignment]
+    service.forecasts = _PagedForecastRepo(120)  # type: ignore[assignment]
+
+    data = await service.get_s_curve_data(uuid.uuid4())
+
+    assert len(data["forecasts"]) == 120
+    assert data["forecasts"][0]["date"] == "2026-01-01"

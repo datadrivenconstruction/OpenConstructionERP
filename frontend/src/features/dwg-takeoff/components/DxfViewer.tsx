@@ -33,6 +33,7 @@ import type { DwgTool } from './ToolPalette';
 import {
   calculateDistance,
   calculateArea,
+  rectangleArea,
   pointToSegmentDistance,
   pointInPolygon,
   getSegmentLengths,
@@ -1130,6 +1131,10 @@ export function DxfViewer({
         if (activeTool === 'distance' || activeTool === 'line') {
           payload.measurement_value = calculateDistance(pts[0]!, pts[1]!);
           payload.measurement_unit = 'm';
+        }
+        if (activeTool === 'rectangle') {
+          payload.measurement_value = rectangleArea(pts[0]!, pts[1]!);
+          payload.measurement_unit = 'm\u00B2';
         }
         if (activeTool === 'circle') {
           // Circle: pts[0] is center, pts[1] is on the circumference.

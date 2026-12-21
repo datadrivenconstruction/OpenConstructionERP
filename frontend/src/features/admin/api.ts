@@ -235,6 +235,8 @@ export interface PermissionUpdateResponse {
   permission: string;
   previous_min_role: MatrixRole;
   new_min_role: MatrixRole;
+  /** ``not_persisted``: applied now, but it could not be stored and is lost on restart. */
+  warning?: 'not_persisted' | null;
 }
 
 /** Patch one permission's min_role. Admin-only on the backend; non-admin
@@ -256,6 +258,7 @@ export interface PresetApplyResponse {
   permissions_changed: number;
   total_permissions: number;
   changes: { permission: string; previous_min_role: MatrixRole; new_min_role: MatrixRole }[];
+  warning?: 'not_persisted' | null;
 }
 
 /** Apply a named baseline preset. Admin-only. */

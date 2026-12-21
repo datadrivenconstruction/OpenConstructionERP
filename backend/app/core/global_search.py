@@ -16,6 +16,7 @@ every one of them - see :func:`_title`.
 """
 
 import logging
+import uuid
 from typing import Any
 
 from sqlalchemy import or_, select
@@ -29,6 +30,7 @@ async def global_search(
     query: str,
     project_id: str | None = None,
     limit: int = 20,
+    allowed_project_ids: set[uuid.UUID] | None = None,
 ) -> list[dict[str, Any]]:
     """Search across all modules using ILIKE text matching.
 
@@ -38,6 +40,10 @@ async def global_search(
     Results are sorted by relevance score descending, then limited.
     Gracefully degrades: if a table does not exist yet, the search
     for that entity is skipped silently.
+
+    ``allowed_project_ids`` scopes every project-owned type to those projects
+    (``None`` means no restriction, for admins). Callers pass the searcher's
+    accessible projects so a hit never names a record from someone else's job.
     """
     if not query or not query.strip():
         return []
@@ -57,6 +63,10 @@ async def global_search(
         )
         if project_id:
             stmt = stmt.where(Position.boq_id.in_(select(_boq_id_for_project(project_id))))
+        if allowed_project_ids is not None:
+            from app.modules.boq.models import BOQ
+
+            stmt = stmt.where(Position.boq_id.in_(select(BOQ.id).where(BOQ.project_id.in_(allowed_project_ids))))
         stmt = stmt.limit(limit)
         rows = (await session.execute(stmt)).scalars().all()
         for row in rows:
@@ -131,6 +141,8 @@ async def global_search(
         )
         if project_id:
             stmt = stmt.where(Document.project_id == project_id)
+        if allowed_project_ids is not None:
+            stmt = stmt.where(Document.project_id.in_(allowed_project_ids))
         stmt = stmt.limit(limit)
         rows = (await session.execute(stmt)).scalars().all()
         for row in rows:
@@ -162,6 +174,8 @@ async def global_search(
         )
         if project_id:
             stmt = stmt.where(RFI.project_id == project_id)
+        if allowed_project_ids is not None:
+            stmt = stmt.where(RFI.project_id.in_(allowed_project_ids))
         stmt = stmt.limit(limit)
         rows = (await session.execute(stmt)).scalars().all()
         for row in rows:
@@ -197,6 +211,8 @@ async def global_search(
         )
         if project_id:
             stmt = stmt.where(Task.project_id == project_id)
+        if allowed_project_ids is not None:
+            stmt = stmt.where(Task.project_id.in_(allowed_project_ids))
         stmt = stmt.limit(limit)
         rows = (await session.execute(stmt)).scalars().all()
         for row in rows:
@@ -259,6 +275,8 @@ async def global_search(
         )
         if project_id:
             stmt = stmt.where(Meeting.project_id == project_id)
+        if allowed_project_ids is not None:
+            stmt = stmt.where(Meeting.project_id.in_(allowed_project_ids))
         stmt = stmt.limit(limit)
         rows = (await session.execute(stmt)).scalars().all()
         for row in rows:
@@ -294,6 +312,8 @@ async def global_search(
         )
         if project_id:
             stmt = stmt.where(QualityInspection.project_id == project_id)
+        if allowed_project_ids is not None:
+            stmt = stmt.where(QualityInspection.project_id.in_(allowed_project_ids))
         stmt = stmt.limit(limit)
         rows = (await session.execute(stmt)).scalars().all()
         for row in rows:
@@ -329,6 +349,8 @@ async def global_search(
         )
         if project_id:
             stmt = stmt.where(NCR.project_id == project_id)
+        if allowed_project_ids is not None:
+            stmt = stmt.where(NCR.project_id.in_(allowed_project_ids))
         stmt = stmt.limit(limit)
         rows = (await session.execute(stmt)).scalars().all()
         for row in rows:

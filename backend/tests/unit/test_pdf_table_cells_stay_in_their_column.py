@@ -496,7 +496,7 @@ async def test_a_long_exported_action_item_is_not_printed_over_the_owner(monkeyp
     runs = drawn_runs(await meeting_export_pdf(monkeypatch, action_items=actions, attendees=[]))
     assert_column_stays_put(
         runs,
-        starts_at=column_start(runs, "Description"),
+        starts_at=column_start(runs, "Action"),
         boundary=column_start(runs, "Owner"),
         what="the exported action item description",
         beside="the owner column",

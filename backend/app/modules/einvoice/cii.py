@@ -331,7 +331,7 @@ def validate(inv: EInvoice) -> list[str]:
 # --- party rendering ------------------------------------------------------
 
 
-def _party(parent: ET.Element, tag_local: str, p: Party) -> None:
+def _party(parent: ET.Element, tag_local: str, p: Party, *, seller: bool = False) -> None:
     tp = _sub(parent, "ram", tag_local)
     if p.legal_id:
         _sub(tp, "ram", "ID", p.legal_id)
@@ -374,7 +374,9 @@ def _party(parent: ET.Element, tag_local: str, p: Party) -> None:
     if p.vat_id:
         reg = _sub(tp, "ram", "SpecifiedTaxRegistration")
         _sub(reg, "ram", "ID", p.vat_id).set("schemeID", "VA")
-    elif p.tax_number:
+    elif seller and p.tax_number:
+        # BT-32 exists for the seller only; the buyer's one tax term is BT-48,
+        # scheme VA, so a buyer tax number has no home in EN 16931.
         reg = _sub(tp, "ram", "SpecifiedTaxRegistration")
         _sub(reg, "ram", "ID", p.tax_number).set("schemeID", "FC")
 
@@ -454,7 +456,7 @@ def build_cii_xml(inv: EInvoice, *, strict: bool = True) -> bytes:
     agr = _sub(tx, "ram", "ApplicableHeaderTradeAgreement")
     if inv.buyer_reference:
         _sub(agr, "ram", "BuyerReference", inv.buyer_reference)
-    _party(agr, "SellerTradeParty", inv.seller)
+    _party(agr, "SellerTradeParty", inv.seller, seller=True)
     _party(agr, "BuyerTradeParty", inv.buyer)
     if inv.order_reference:
         ref = _sub(agr, "ram", "BuyerOrderReferencedDocument")

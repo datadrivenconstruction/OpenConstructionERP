@@ -45,27 +45,27 @@ REVIT_TO_DIN276: dict[str, str] = {
     "Roofs": "360",
     "Ceilings": "350",
     "Doors": "340",
-    "Windows": "340",
+    "Windows": "334",
     "Stairs": "340",
     "Columns": "330",
     "Structural Framing": "330",
     "Structural Foundations": "320",
-    "Curtain Walls": "340",
-    "Curtain Panels": "340",
+    "Curtain Walls": "337",
+    "Curtain Panels": "337",
     "Mechanical Equipment": "420",
     "Plumbing Fixtures": "410",
     "Electrical Equipment": "440",
     "Electrical Fixtures": "440",
     "Pipe Segments": "410",
-    "Duct Segments": "420",
+    "Duct Segments": "430",
     "Cable Trays": "440",
-    "Fire Protection": "450",
+    "Fire Protection": "474",
     "Railings": "340",
     "Ramps": "340",
     "Generic Models": "390",
     "Site": "200",
     "Topography": "210",
-    "Parking": "250",
+    "Parking": "520",
 }
 
 # ---------------------------------------------------------------------------
@@ -81,8 +81,8 @@ REVIT_TO_NRM: dict[str, str] = {
     "Columns": "2.1",
     "Structural Framing": "2.1",
     "Structural Foundations": "1.1",
-    "Mechanical Equipment": "5.4",
-    "Plumbing Fixtures": "5.3",
+    "Mechanical Equipment": "5.6",
+    "Plumbing Fixtures": "5.1",
     "Electrical Equipment": "5.8",
 }
 
@@ -351,8 +351,8 @@ MATERIAL_AWARE_DIN276: dict[tuple[str, str], str] = {
     ("Walls", "masonry"): "331.10",  # Brick / Kalksandstein
     ("Walls", "timber"): "331.40",  # Timber wall (Holzwand)
     ("Walls", "drywall"): "331.30",  # Trockenbau / drywall partition
-    ("Curtain Walls", "aluminium"): "334.20",  # Aluminium curtain wall
-    ("Curtain Walls", "glass"): "334.20",  # Structural-glazing curtain wall
+    ("Curtain Walls", "aluminium"): "337",  # Elementierte Aussenwandkonstruktion
+    ("Curtain Walls", "glass"): "337",  # Structural-glazing curtain wall, element facade
     # Slabs / floors (KG 350 = Decken)
     ("Floors", "concrete"): "350.10",
     # Roofs (KG 360 = Dächer)

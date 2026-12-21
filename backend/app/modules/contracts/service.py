@@ -8,7 +8,7 @@ The service centralises:
     * Per-type progress-claim generators (generate_*_claim)
     * GMP gainshare math (compute_gmp_gainshare)
     * Liquidated damages calculation (compute_ld_amount)
-    * Change-order propagation to contract value (apply_change_order_to_contract)
+    * Change-order propagation to contract value (apply_change_order_to_contract_pure)
     * State machines (Contract, ProgressClaim, FinalAccount)
 """
 
@@ -66,6 +66,7 @@ from app.modules.contracts.final_account import (
     ClosureFacts,
     evaluate_final_account_readiness,
 )
+from app.modules.contracts.messages import translate as contracts_message
 from app.modules.contracts.models import (
     CLAUSE_RISK_LEVELS,
     TEMPLATE_STATUSES,
@@ -330,6 +331,10 @@ _EOT_DECISION_STATUSES: frozenset[str] = frozenset(
     {"granted", "partially_granted", "rejected"},
 )
 
+#: A decided or withdrawn EOT claim is the record of that outcome: the days it
+#: claimed are what the decision was made on, so they are not edited after.
+_EOT_CLOSED_STATUSES: frozenset[str] = _EOT_DECISION_STATUSES | {"withdrawn"}
+
 
 def allowed_contract_transitions(current: str) -> frozenset[str]:
     """Return the set of statuses a contract may transition to from ``current``."""
@@ -355,10 +360,10 @@ def claim_way_back(current: str) -> str:
     is out and the money has moved.
     """
     if current in ("certified", "paid"):
-        return "Correct it on the next claim, or credit the invoice."
+        return contracts_message("api.errors.claim_way_back_credit", locale=get_locale())
     if current == "rejected":
-        return "A rejected claim stays as it is; raise a new draft claim for the corrected figures."
-    return "Reject it and raise a new draft claim for the corrected figures."
+        return contracts_message("api.errors.claim_way_back_rejected", locale=get_locale())
+    return contracts_message("api.errors.claim_way_back_reject", locale=get_locale())
 
 
 def allowed_final_account_transitions(current: str) -> frozenset[str]:
@@ -1404,7 +1409,9 @@ class ContractsService:
                 raise
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail=f"A contract with code '{data.code}' already exists.",
+                detail=contracts_message(
+                    "api.errors.a_contract_with_code_code_already", locale=get_locale(), code=data.code
+                ),
             ) from exc
 
         logger.info(
@@ -1642,7 +1649,7 @@ class ContractsService:
         if contract is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Contract not found",
+                detail=contracts_message("api.errors.contract_not_found", locale=get_locale()),
             )
         return contract
 
@@ -1681,7 +1688,7 @@ class ContractsService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
                     "error": "status_not_directly_editable",
-                    "message": ("Use the sign / suspend / resume / terminate endpoints to change contract status"),
+                    "message": contracts_message("api.errors.status_not_directly_editable", locale=get_locale()),
                 },
             )
         fields.pop("status", None)
@@ -1700,10 +1707,8 @@ class ContractsService:
                     status_code=status.HTTP_409_CONFLICT,
                     detail={
                         "error": "financial_terms_locked",
-                        "message": (
-                            "Financial terms cannot be edited on a contract "
-                            f"in status {contract.status!r}; use a change "
-                            "order to adjust the contract value"
+                        "message": contracts_message(
+                            "api.errors.financial_terms_locked", locale=get_locale(), status=str(contract.status)
                         ),
                         "locked_fields": locked,
                     },
@@ -1817,7 +1822,7 @@ class ContractsService:
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "contract_code_in_use",
-                "message": f"Contract code {code!r} is already in use",
+                "message": contracts_message("api.errors.contract_code_in_use", locale=get_locale(), code=str(code)),
             },
         )
 
@@ -1840,9 +1845,8 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "contract_code_locked",
-                    "message": (
-                        f"The code of a contract in status {contract.status!r} cannot change; "
-                        "only a draft can be renamed."
+                    "message": contracts_message(
+                        "api.errors.contract_code_locked", locale=get_locale(), status=str(contract.status)
                     ),
                     "contract_status": contract.status,
                 },
@@ -1884,9 +1888,8 @@ class ContractsService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
                     "error": "contract_not_draft",
-                    "message": (
-                        "Only draft contracts can be deleted. This contract is "
-                        f"'{contract.status}'; terminate or complete it instead."
+                    "message": contracts_message(
+                        "api.errors.contract_not_draft", locale=get_locale(), status=contract.status
                     ),
                     "contract_status": contract.status,
                 },
@@ -1901,9 +1904,10 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "contract_has_claims_past_draft",
-                    "message": (
-                        f"This contract has progress claims past draft{f' ({named})' if named else ''}, so it "
-                        "cannot be deleted: they would be deleted with it. Terminate the contract instead."
+                    "message": contracts_message(
+                        "api.errors.contract_has_claims_past_draft",
+                        locale=get_locale(),
+                        detail=f" ({named})" if named else "",
                     ),
                     "claim_numbers": claims_past_draft,
                 },
@@ -1943,7 +1947,7 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "split_source_not_client",
-                    "message": "Only a client contract can be split into a subcontract.",
+                    "message": contracts_message("api.errors.split_source_not_client", locale=get_locale()),
                 },
             )
         if source.status not in ("draft", "active", "suspended"):
@@ -1951,7 +1955,9 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "split_source_closed",
-                    "message": f"A {source.status} contract can no longer be split.",
+                    "message": contracts_message(
+                        "api.errors.split_source_closed", locale=get_locale(), status=source.status
+                    ),
                     "contract_status": source.status,
                 },
             )
@@ -1960,7 +1966,9 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "contract_code_in_use",
-                    "message": f"Contract code {new_code!r} is already in use",
+                    "message": contracts_message(
+                        "api.errors.contract_code_in_use_2", locale=get_locale(), new_code=str(new_code)
+                    ),
                 },
             )
         wanted = list(dict.fromkeys(line_ids))
@@ -1971,7 +1979,7 @@ class ContractsService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail={
                     "error": "split_line_not_on_contract",
-                    "message": "Some lines do not belong to this contract.",
+                    "message": contracts_message("api.errors.split_line_not_on_contract", locale=get_locale()),
                     "line_ids": stray,
                 },
             )
@@ -2080,7 +2088,9 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "contract_code_in_use",
-                    "message": f"Contract code {new_code!r} is already in use",
+                    "message": contracts_message(
+                        "api.errors.contract_code_in_use_2", locale=get_locale(), new_code=str(new_code)
+                    ),
                 },
             )
 
@@ -2682,10 +2692,7 @@ class ContractsService:
             logger.error("contracts: rule set %s is not registered; signing gate cannot run", CONTRACTS_RULE_SET)
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=(
-                    "The contract validation rules are not loaded on this deployment, "
-                    "so this contract cannot be checked before signature."
-                ),
+                detail=(contracts_message("api.errors.the_contract_validation_rules_are_not", locale=get_locale())),
             )
         if not report.has_errors:
             return report
@@ -2818,7 +2825,7 @@ class ContractsService:
         except ImportError as exc:  # pragma: no cover - depends on the install
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="The e-signature module is not installed on this deployment.",
+                detail=contracts_message("api.errors.the_e_signature_module_is_not", locale=get_locale()),
             ) from exc
         return SigningService(self.session)
 
@@ -2828,7 +2835,7 @@ class ContractsService:
         except ImportError as exc:  # pragma: no cover - depends on the install
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="The e-signature module is not installed on this deployment.",
+                detail=contracts_message("api.errors.the_e_signature_module_is_not", locale=get_locale()),
             ) from exc
         return SigningRepository(self.session)
 
@@ -2876,7 +2883,11 @@ class ContractsService:
         if contract.status != "draft":
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=(f"Only a draft contract can be put up for signature (this one is {contract.status})."),
+                detail=(
+                    contracts_message(
+                        "api.errors.only_a_draft_contract_can_be", locale=get_locale(), status=contract.status
+                    )
+                ),
             )
 
         ref = signing_bridge.contract_document_ref(contract_id)
@@ -2886,8 +2897,9 @@ class ContractsService:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=(
-                    f"This contract already has a signing session in progress ({open_now[0].status}). "
-                    "Close it before opening another."
+                    contracts_message(
+                        "api.errors.this_contract_already_has_a_signing", locale=get_locale(), status=open_now[0].status
+                    )
                 ),
             )
 
@@ -2936,7 +2948,7 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "invalid_signing_session",
-                    "message": "The signing register refused this session.",
+                    "message": contracts_message("api.errors.invalid_signing_session", locale=get_locale()),
                     "details": exc.errors(include_url=False),
                 },
             ) from exc
@@ -3001,7 +3013,7 @@ class ContractsService:
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "contract_signed_and_locked",
-                "message": "This contract is fully signed and locked; the change would alter the signed document.",
+                "message": contracts_message("api.errors.contract_signed_and_locked", locale=get_locale()),
             },
         )
 
@@ -3126,9 +3138,8 @@ class ContractsService:
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "contract_lines_frozen",
-                "message": (
-                    "The schedule of values can only be edited while the contract is a draft; "
-                    f"this contract is {contract.status!r}. Raise a change order to alter a signed scope."
+                "message": contracts_message(
+                    "api.errors.contract_lines_frozen", locale=get_locale(), status=str(contract.status)
                 ),
                 "contract_status": contract.status,
             },
@@ -3284,7 +3295,9 @@ class ContractsService:
     ) -> ContractLine:
         line = await self.line_repo.get_by_id(line_id)
         if line is None:
-            raise HTTPException(status_code=404, detail="Contract line not found")
+            raise HTTPException(
+                status_code=404, detail=contracts_message("api.errors.contract_line_not_found", locale=get_locale())
+            )
         fields = data.model_dump(exclude_unset=True)
         link_only = set(fields) == {"metadata"} and isinstance(fields["metadata"], dict)
         link_only = link_only and set(fields["metadata"]) <= LINE_LINK_META_KEYS
@@ -3334,9 +3347,8 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "contract_closed",
-                    "message": (
-                        f"This contract is {contract.status!r}; its schedule of values lines "
-                        "can no longer be linked to the bill."
+                    "message": contracts_message(
+                        "api.errors.contract_closed", locale=get_locale(), status=str(contract.status)
                     ),
                     "contract_status": contract.status,
                 },
@@ -3348,7 +3360,7 @@ class ContractsService:
         ):
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="A classification is a map of standard to code, both text.",
+                detail=contracts_message("api.errors.a_classification_is_a_map_of", locale=get_locale()),
             )
         raw = metadata.get(BOQ_POSITION_META_KEY)
         if raw in (None, ""):
@@ -3358,7 +3370,7 @@ class ContractsService:
         except (ValueError, TypeError):
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="The BOQ position id is not a valid id.",
+                detail=contracts_message("api.errors.the_boq_position_id_is_not", locale=get_locale()),
             ) from None
         from sqlalchemy import select  # noqa: PLC0415
 
@@ -3372,7 +3384,7 @@ class ContractsService:
         if project_id != contract.project_id:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="The BOQ position is not in this contract's project.",
+                detail=contracts_message("api.errors.the_boq_position_is_not_in", locale=get_locale()),
             )
 
     async def delete_line(self, line_id: uuid.UUID) -> None:
@@ -3397,6 +3409,8 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=translate("framework_agreement.direct_claim.fail", locale=get_locale()),
             )
+        if data.claim_number:
+            await self._refuse_claim_number_taken(contract.id, data.claim_number)
         claim_number = data.claim_number or await self.claim_repo.next_claim_number(
             contract.id,
         )
@@ -3419,6 +3433,30 @@ class ContractsService:
             status="draft",
         )
         return await self.claim_repo.create(claim)
+
+    async def _refuse_claim_number_taken(
+        self, contract_id: uuid.UUID, number: str, *, own_id: uuid.UUID | None = None
+    ) -> None:
+        """Two applications on one contract never carry the same number.
+
+        Raises:
+            HTTPException: 409 ``claim_number_taken``.
+        """
+        from app.modules.contracts.messages import translate as contracts_translate  # noqa: PLC0415
+
+        wanted = number.strip().casefold()
+        for other in await self.claim_repo.ordered_for_contract(contract_id):
+            if other.id != own_id and (other.claim_number or "").strip().casefold() == wanted:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={
+                        "error": "claim_number_taken",
+                        "message": contracts_translate(
+                            "pay_application.errors.claim_number_taken", locale=get_locale(), number=number.strip()
+                        ),
+                        "claim_number": number.strip(),
+                    },
+                )
 
     async def delete_progress_claim(self, claim_id: uuid.UUID) -> None:
         """Delete a claim while it is still a draft, and refuse it after.
@@ -3474,9 +3512,11 @@ class ContractsService:
                     status_code=status.HTTP_409_CONFLICT,
                     detail={
                         "error": "claim_terms_locked",
-                        "message": (
-                            f"This claim is {claim.status!r}; its period and number are part of the application "
-                            f"that went out. {claim_way_back(claim.status)}"
+                        "message": contracts_message(
+                            "api.errors.claim_terms_locked",
+                            locale=get_locale(),
+                            status=str(claim.status),
+                            claim_way_back=claim_way_back(claim.status),
                         ),
                         "claim_status": claim.status,
                         "locked_fields": frozen,
@@ -3503,6 +3543,9 @@ class ContractsService:
             # reprint with a different line 7.
             frozen_prior = claim.metadata_[PRIOR_CLAIM_IDS_KEY]
             fields["metadata_"] = {**(fields["metadata_"] or {}), PRIOR_CLAIM_IDS_KEY: frozen_prior}
+        new_number = fields.get("claim_number")
+        if new_number and str(new_number).strip() != (claim.claim_number or "").strip():
+            await self._refuse_claim_number_taken(claim.contract_id, str(new_number), own_id=claim.id)
         fields = {**fields, **claim_dates_for_write(fields)}
         if fields:
             await self.claim_repo.update_fields(claim.id, **fields)
@@ -3631,10 +3674,8 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "stored_materials_not_billed_separately",
-                    "message": (
-                        "This claim bills recorded cost or an agreed instalment, which already includes "
-                        "materials on site. Stored materials are entered only on a claim measured "
-                        "against the schedule of values."
+                    "message": contracts_message(
+                        "api.errors.stored_materials_not_billed_separately", locale=get_locale()
                     ),
                 },
             )
@@ -4427,11 +4468,7 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "certified_claim_not_reversible",
-                    "message": (
-                        "A certified claim cannot be rejected: the certificate is out and the invoice "
-                        "behind it is not reversed by a status change. Correct the amount on the next "
-                        "claim, or credit the invoice."
-                    ),
+                    "message": contracts_message("api.errors.certified_claim_not_reversible", locale=get_locale()),
                     "claim_status": claim.status,
                 },
             )
@@ -4577,10 +4614,11 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "claim_not_draft",
-                    "message": (
-                        "Auto-generate is only valid for draft claims; the "
-                        f"claim is currently in status {claim.status!r}. "
-                        f"{claim_way_back(claim.status)}"
+                    "message": contracts_message(
+                        "api.errors.claim_not_draft",
+                        locale=get_locale(),
+                        status=str(claim.status),
+                        claim_way_back=claim_way_back(claim.status),
                     ),
                     "claim_status": claim.status,
                 },
@@ -4683,11 +4721,14 @@ class ContractsService:
         # cumulative_completed_value as that running total, and column D is
         # stored so a later re-render reads the same prior as this one.
         new_lines: list[ProgressClaimLine] = []
+        quantum = money_quantum(claim.currency or contract.currency)
         for cl in result.get("claim_lines", []) or []:
             period_value = Decimal(str(cl["period_completed_value"]))
             prior_value = Decimal(
                 str(cl.get("prior_completed_value", prior_by_line.get(cl["contract_line_id"], DEC_ZERO)))
             )
+            # A line bills whole minor units: the work to date is rounded, so the claims add up to it.
+            period_value = (prior_value + period_value).quantize(quantum, rounding=ROUND_HALF_UP) - prior_value
             new_lines.append(
                 ProgressClaimLine(
                     progress_claim_id=claim_id,
@@ -4741,9 +4782,11 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "claim_not_editable",
-                    "message": (
-                        "Progress lines can only be populated / committed on a draft claim; "
-                        f"this claim is {claim.status!r}. {way_back}"
+                    "message": contracts_message(
+                        "api.errors.claim_not_editable",
+                        locale=get_locale(),
+                        status=str(claim.status),
+                        way_back=way_back,
                     ),
                     "claim_status": claim.status,
                 },
@@ -4762,10 +4805,7 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "instalment_claim_not_rebuilt",
-                    "message": (
-                        "This claim bills a payment-plan instalment for its agreed amount, so it is not rebuilt "
-                        "from the schedule of values. The contract is billed by its payment plan."
-                    ),
+                    "message": contracts_message("api.errors.instalment_claim_not_rebuilt", locale=get_locale()),
                     "claim_status": claim.status,
                 },
             )
@@ -4813,10 +4853,7 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": BILLED_BY_PAYMENT_PLAN_ERROR,
-                    "message": (
-                        "This contract is billed by its payment plan: an instalment claim is already raised on it. "
-                        "Claim the next instalment instead of measured progress, so the same work is not billed twice."
-                    ),
+                    "message": contracts_message("api.errors.this_contract_is_billed_by_its", locale=get_locale()),
                     "claim_status": claim.status,
                 },
             )
@@ -5051,7 +5088,9 @@ class ContractsService:
                     status_code=404,
                     detail={
                         "error": "contract_line_not_found",
-                        "message": (f"Contract line {cl_id} does not belong to contract {contract.id}"),
+                        "message": contracts_message(
+                            "api.errors.contract_line_not_found_2", locale=get_locale(), cl_id=cl_id, id=contract.id
+                        ),
                         "contract_line_id": str(cl_id),
                     },
                 )
@@ -5152,13 +5191,15 @@ class ContractsService:
         if contract.contract_type != "gmp":
             raise HTTPException(
                 status_code=400,
-                detail="Gainshare preview is only valid for GMP contracts",
+                detail=contracts_message("api.errors.gainshare_preview_is_only_valid_for", locale=get_locale()),
             )
         cfg = await self.gainshare_repo.get_for_contract(contract_id)
         if cfg is None:
             raise HTTPException(
                 status_code=404,
-                detail="No gainshare configuration for this contract",
+                detail=contracts_message(
+                    "api.errors.no_gainshare_configuration_for_this_contract", locale=get_locale()
+                ),
             )
         share = compute_gmp_gainshare(
             actual_cost,
@@ -5179,75 +5220,6 @@ class ContractsService:
         }
 
     # ── Change orders & close-out ────────────────────────────────────────
-
-    async def apply_change_order_to_contract(
-        self,
-        contract_id: uuid.UUID,
-        co_amount: Decimal,
-        co_schedule_days: int = 0,
-        co_reference: str | None = None,
-    ) -> Contract:
-        """Increment the contract value by a change-order delta.
-
-        Emits ``contracts.contract.amended``.
-
-        Change orders are only valid on commercially-live contracts (``active``
-        or ``suspended``). Applying a change order to a ``terminated`` or
-        ``completed`` contract would silently rewrite the final agreed value,
-        corrupt the audit trail, and - for ``terminated`` contracts - partially
-        resurrect a dead instrument. Value adjustments after close-out must
-        go through a final-account amendment instead.
-        """
-        contract = await self.get_contract(contract_id)
-        if contract.status in ("terminated", "completed"):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail={
-                    "error": "contract_not_amendable",
-                    "message": (
-                        f"Change orders cannot be applied to a contract in "
-                        f"status {contract.status!r}. Use the final-account "
-                        "amendment workflow for post-close adjustments."
-                    ),
-                    "contract_status": contract.status,
-                },
-            )
-        delta = Decimal(str(co_amount or 0))
-        new_value = Decimal(str(contract.total_value or 0)) + delta
-        # Mirror the metadata stamps written by the ``changeorder.approved``
-        # subscriber (notifications wave-5) so both application paths feed
-        # the same rollup: append the CO reference to ``change_order_ids``
-        # and accumulate ``change_order_total``. Keeping the key present
-        # also lets AIA G702 trust the tracked rollup even when it nets to
-        # zero (audit m7).
-        md = dict(contract.metadata_ or {})
-        applied = list(md.get("change_order_ids") or [])
-        if co_reference and str(co_reference) not in {str(v) for v in applied}:
-            applied.append(str(co_reference))
-        md["change_order_ids"] = applied
-        try:
-            running = Decimal(str(md.get("change_order_total") or 0))
-        except (InvalidOperation, ValueError, TypeError):
-            running = Decimal("0")
-        md["change_order_total"] = str(running + delta)
-        await self.contract_repo.update_fields(
-            contract_id,
-            total_value=new_value,
-            metadata_=md,
-        )
-        await self.session.refresh(contract)
-        event_bus.publish_detached(
-            "contracts.contract.amended",
-            data={
-                "contract_id": str(contract_id),
-                "delta_amount": str(delta),
-                "new_total_value": str(new_value),
-                "schedule_delta_days": int(co_schedule_days or 0),
-                "co_reference": co_reference,
-            },
-            source_module="contracts",
-        )
-        return contract
 
     async def final_account_figures(
         self,
@@ -5418,9 +5390,11 @@ class ContractsService:
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "final_account_initial_status_invalid",
-                "message": (
-                    f"A new final account cannot start as {requested}. It starts as "
-                    f"{', '.join(startable)}, and is closed once it has been agreed."
+                "message": contracts_message(
+                    "api.errors.final_account_initial_status_invalid",
+                    locale=get_locale(),
+                    requested=requested,
+                    items=", ".join(startable),
                 ),
                 "requested_status": requested,
             },
@@ -5439,13 +5413,21 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "final_account_transition_invalid",
-                    "message": (
-                        f"The final account is {existing.status} and cannot move to {requested}. "
-                        + (
-                            f"From {existing.status} it can move to {', '.join(reachable)}."
+                    "message": contracts_message(
+                        "api.errors.final_account_transition_invalid",
+                        locale=get_locale(),
+                        status=existing.status,
+                        requested=requested,
+                        next_step=(
+                            contracts_message(
+                                "api.errors.final_account_next_statuses",
+                                locale=get_locale(),
+                                status=existing.status,
+                                statuses=", ".join(reachable),
+                            )
                             if reachable
-                            else "A closed final account is final."
-                        )
+                            else contracts_message("api.errors.final_account_is_final", locale=get_locale())
+                        ),
                     ),
                     "final_account_status": existing.status,
                     "requested_status": requested,
@@ -5473,15 +5455,17 @@ class ContractsService:
         if not restated:
             return
         remedy = (
-            "Dispute it to reopen its figures, then agree the new ones."
+            contracts_message("api.errors.final_account_dispute_to_reopen", locale=get_locale())
             if existing.status == "agreed"
-            else "A closed final account is final."
+            else contracts_message("api.errors.final_account_is_final", locale=get_locale())
         )
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "final_account_settled",
-                "message": f"The final account is {existing.status}, so its figures stand as signed off. {remedy}",
+                "message": contracts_message(
+                    "api.errors.final_account_settled", locale=get_locale(), status=existing.status, remedy=remedy
+                ),
                 "final_account_status": existing.status,
                 "fields": restated,
             },
@@ -5526,13 +5510,15 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "final_account_settled",
-                    "message": (
-                        f"The final account is {account.status}, so it stays as the record of what was signed off. "
-                        + (
-                            "Dispute it first if it has to be redone."
+                    "message": contracts_message(
+                        "api.errors.final_account_settled_record",
+                        locale=get_locale(),
+                        status=account.status,
+                        remedy=(
+                            contracts_message("api.errors.final_account_dispute_first", locale=get_locale())
                             if account.status == "agreed"
-                            else "A closed final account is final."
-                        )
+                            else contracts_message("api.errors.final_account_is_final", locale=get_locale())
+                        ),
                     ),
                     "final_account_status": account.status,
                 },
@@ -5749,11 +5735,12 @@ class ContractsService:
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "retention_accrual_locked",
-                "message": (
-                    f"This retention schedule's accrual rule cannot be {action}: claim "
-                    f"{lock.claim_number or lock.id} is {lock.status!r}, so the rule is already part of what it "
-                    "certified. Agree the change on a change order or the next contract; it does not apply to "
-                    "work already billed. The release rule and the notes can still be edited."
+                "message": contracts_message(
+                    "api.errors.retention_accrual_locked",
+                    locale=get_locale(),
+                    action=action,
+                    detail=lock.claim_number or lock.id,
+                    status=str(lock.status),
                 ),
                 "claim_id": str(lock.id),
                 "claim_number": lock.claim_number or "",
@@ -5765,7 +5752,10 @@ class ContractsService:
     async def _retention_schedule_or_404(self, schedule_id: uuid.UUID) -> RetentionSchedule:
         schedule = await self.retention_repo.get_by_id(schedule_id)
         if schedule is None:
-            raise HTTPException(status_code=404, detail="Retention schedule not found")
+            raise HTTPException(
+                status_code=404,
+                detail=contracts_message("api.errors.retention_schedule_not_found", locale=get_locale()),
+            )
         return schedule
 
     async def create_retention_schedule(self, data: Any) -> RetentionSchedule:
@@ -5965,11 +5955,11 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "retention_accrual_locked",
-                    "message": (
-                        f"How this contract holds retention cannot be changed: claim "
-                        f"{lock.claim_number or lock.id} is {lock.status!r}, so the rule is already "
-                        "part of what it certified. Agree the change on a change order or the next "
-                        "contract; it does not apply to work already billed."
+                    "message": contracts_message(
+                        "api.errors.retention_accrual_locked_2",
+                        locale=get_locale(),
+                        detail=lock.claim_number or lock.id,
+                        status=str(lock.status),
                     ),
                     "claim_id": str(lock.id),
                     "claim_number": lock.claim_number or "",
@@ -6014,7 +6004,9 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "retention_policy_unreadable",
-                    "message": f"This retention policy cannot be applied: {exc}",
+                    "message": contracts_message(
+                        "api.errors.retention_policy_unreadable", locale=get_locale(), exc=exc
+                    ),
                 },
             ) from exc
 
@@ -6056,7 +6048,9 @@ class ContractsService:
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail={
                         "error": "retention_policy_unreadable",
-                        "message": f"The retention schedule of this contract cannot be applied: {exc}",
+                        "message": contracts_message(
+                            "api.errors.retention_policy_unreadable_2", locale=get_locale(), exc=exc
+                        ),
                         "retention_schedule_id": str(schedule.id),
                     },
                 ) from exc
@@ -6716,7 +6710,9 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "unknown_release_event",
-                    "message": f"{data.event!r} is not a retention release event",
+                    "message": contracts_message(
+                        "api.errors.unknown_release_event", locale=get_locale(), event=str(data.event)
+                    ),
                     "event": data.event,
                 },
             )
@@ -6784,7 +6780,7 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "document_not_on_contract",
-                    "message": "Attach documents registered on this contract",
+                    "message": contracts_message("api.errors.document_not_on_contract", locale=get_locale()),
                     "document_ids": unknown,
                 },
             )
@@ -6795,7 +6791,10 @@ class ContractsService:
         if row is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail={"error": "release_not_found", "message": "Retention release not found"},
+                detail={
+                    "error": "release_not_found",
+                    "message": contracts_message("api.errors.release_not_found", locale=get_locale()),
+                },
             )
         return row
 
@@ -6819,7 +6818,9 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "contract_not_releasable",
-                    "message": f"Retention cannot be released on a contract in status {contract.status!r}",
+                    "message": contracts_message(
+                        "api.errors.contract_not_releasable", locale=get_locale(), status=str(contract.status)
+                    ),
                     "contract_status": contract.status,
                 },
             )
@@ -6829,9 +6830,8 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "retention_event_already_released",
-                    "message": (
-                        f"Retention has already been released for {preview['event']!r}; "
-                        "void that release first to propose it again"
+                    "message": contracts_message(
+                        "api.errors.retention_event_already_released", locale=get_locale(), event=str(preview["event"])
                     ),
                     "event": preview["event"],
                 },
@@ -6841,7 +6841,7 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "nothing_to_release",
-                    "message": "No retention is left to release for this event",
+                    "message": contracts_message("api.errors.nothing_to_release", locale=get_locale()),
                     "held": str(preview["held"]),
                     "withheld_for_open_items": str(preview["withheld_for_open_items"]),
                 },
@@ -6959,7 +6959,9 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "release_not_proposed",
-                    "message": f"Only a proposed release can be approved; this one is {row.status!r}",
+                    "message": contracts_message(
+                        "api.errors.release_not_proposed", locale=get_locale(), status=str(row.status)
+                    ),
                     "status": row.status,
                 },
             )
@@ -7030,7 +7032,9 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "release_not_approved",
-                    "message": f"Only an approved release can be billed; this one is {row.status!r}",
+                    "message": contracts_message(
+                        "api.errors.release_not_approved", locale=get_locale(), status=str(row.status)
+                    ),
                     "status": row.status,
                 },
             )
@@ -7042,7 +7046,7 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "claim_on_other_contract",
-                    "message": "A release is billed on a claim of its own contract",
+                    "message": contracts_message("api.errors.claim_on_other_contract", locale=get_locale()),
                 },
             )
         self._assert_claim_editable(claim)
@@ -7065,7 +7069,10 @@ class ContractsService:
         if row.status == "void":
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"error": "release_already_void", "message": "This release is already void"},
+                detail={
+                    "error": "release_already_void",
+                    "message": contracts_message("api.errors.release_already_void", locale=get_locale()),
+                },
             )
         claim_id = row.progress_claim_id if row.status == "billed" else None
         if claim_id is not None:
@@ -7075,9 +7082,11 @@ class ContractsService:
                     status_code=status.HTTP_409_CONFLICT,
                     detail={
                         "error": "release_billed_on_locked_claim",
-                        "message": (
-                            f"This release is billed on claim {claim.claim_number or claim.id}, which is "
-                            f"{claim.status!r}; a release that was paid cannot be voided"
+                        "message": contracts_message(
+                            "api.errors.release_billed_on_locked_claim",
+                            locale=get_locale(),
+                            detail=claim.claim_number or claim.id,
+                            status=str(claim.status),
                         ),
                         "claim_status": claim.status,
                     },
@@ -7123,7 +7132,12 @@ class ContractsService:
                         status_code=status.HTTP_400_BAD_REQUEST,
                         detail={
                             "error": "invalid_custom_schedule",
-                            "message": f"custom_schedule[{key!r}] must be numeric, got {val!r}",
+                            "message": contracts_message(
+                                "api.errors.invalid_custom_schedule_2",
+                                locale=get_locale(),
+                                entry=str(key),
+                                val=str(val),
+                            ),
                         },
                     ) from None
                 if pct < DEC_ZERO or pct > DEC_HUNDRED:
@@ -7131,7 +7145,9 @@ class ContractsService:
                         status_code=status.HTTP_400_BAD_REQUEST,
                         detail={
                             "error": "invalid_custom_schedule",
-                            "message": f"custom_schedule[{key!r}] must be between 0 and 100, got {val!r}",
+                            "message": contracts_message(
+                                "api.errors.invalid_custom_schedule", locale=get_locale(), entry=str(key), val=str(val)
+                            ),
                         },
                     )
                 events.append({"event": canonical_release_event(key), "release_percent_of_held": str(pct)})
@@ -7188,10 +7204,8 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "claim_not_in_lienable_state",
-                    "message": (
-                        "Lien waivers can only be attached to claims that "
-                        "have been submitted to the owner. Current status: "
-                        f"{claim.status!r}."
+                    "message": contracts_message(
+                        "api.errors.claim_not_in_lienable_state", locale=get_locale(), status=str(claim.status)
                     ),
                     "claim_status": claim.status,
                 },
@@ -7487,7 +7501,10 @@ class ContractsService:
             and form.is_eligible(getattr(project, "country_code", None), getattr(project, "address", None))
         )
         if not eligible:
-            raise HTTPException(status_code=404, detail="Payment-application form not available for this project")
+            raise HTTPException(
+                status_code=404,
+                detail=contracts_message("api.errors.payment_application_form_not_available_for", locale=get_locale()),
+            )
         return project
 
     async def build_form_application(
@@ -8302,7 +8319,9 @@ class ContractsService:
     async def update_party(self, party_id: uuid.UUID, data: Any) -> ContractParty:
         obj = await self.party_repo.get_by_id(party_id)
         if obj is None:
-            raise HTTPException(status_code=404, detail="Contract party not found")
+            raise HTTPException(
+                status_code=404, detail=contracts_message("api.errors.contract_party_not_found", locale=get_locale())
+            )
         contract = await self.get_contract(obj.contract_id)
         await self._refuse_party_change_when_signed(contract)
         updated = await self._apply_update(self.party_repo, obj, data)
@@ -8368,7 +8387,9 @@ class ContractsService:
     async def update_security(self, security_id: uuid.UUID, data: Any) -> ContractSecurity:
         obj = await self.security_repo.get_by_id(security_id)
         if obj is None:
-            raise HTTPException(status_code=404, detail="Contract security not found")
+            raise HTTPException(
+                status_code=404, detail=contracts_message("api.errors.contract_security_not_found", locale=get_locale())
+            )
         if obj.guarantee_id is not None:
             touched = set(data.model_dump(exclude_unset=True)) & GUARANTEE_PROJECTED_FIELDS
             if touched:
@@ -8376,7 +8397,9 @@ class ContractsService:
                     status_code=status.HTTP_409_CONFLICT,
                     detail={
                         "error": "managed_by_guarantees_register",
-                        "message": "This bond is managed on the guarantees register; change it there.",
+                        "message": contracts_message(
+                            "api.errors.managed_by_guarantees_register_2", locale=get_locale()
+                        ),
                         "guarantee_id": str(obj.guarantee_id),
                         "fields": sorted(touched),
                     },
@@ -8390,7 +8413,7 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "managed_by_guarantees_register",
-                    "message": "This bond is managed on the guarantees register; release or delete it there.",
+                    "message": contracts_message("api.errors.managed_by_guarantees_register", locale=get_locale()),
                     "guarantee_id": str(obj.guarantee_id),
                 },
             )
@@ -8420,7 +8443,9 @@ class ContractsService:
     async def _get_eot_or_404(self, eot_id: uuid.UUID) -> EOTClaim:
         eot = await self.eot_repo.get_by_id(eot_id)
         if eot is None:
-            raise HTTPException(status_code=404, detail="EOT claim not found")
+            raise HTTPException(
+                status_code=404, detail=contracts_message("api.errors.eot_claim_not_found", locale=get_locale())
+            )
         return eot
 
     async def create_eot_claim(self, data: Any) -> EOTClaim:
@@ -8446,10 +8471,32 @@ class ContractsService:
         # Status / days_granted / decision fields are FSM-driven (submit /
         # decide / withdraw), never free-edited here, so EOTClaimUpdate omits
         # them entirely.
+        if eot.status in _EOT_CLOSED_STATUSES:
+            self._refuse_eot_change(eot, "closed_not_editable", self._eot_message("closed", eot))
         return await self._apply_update(self.eot_repo, eot, data)
 
     async def delete_eot_claim(self, eot_id: uuid.UUID) -> None:
+        """Delete an EOT claim while it is a draft; once submitted it is part of the record."""
+        eot = await self._get_eot_or_404(eot_id)
+        if eot.status != "draft":
+            self._refuse_eot_change(eot, "not_draft_delete", self._eot_message("delete", eot))
         await self.eot_repo.delete(eot_id)
+
+    @staticmethod
+    def _eot_message(kind: str, eot: EOTClaim) -> str:
+        from app.modules.contracts.messages import translate as contracts_translate  # noqa: PLC0415
+
+        params = {"locale": get_locale(), "number": eot.eot_number or str(eot.id), "status": eot.status}
+        if kind == "closed":
+            return contracts_translate("eot.errors.closed_not_editable", **params)
+        return contracts_translate("eot.errors.not_draft_delete", **params)
+
+    @staticmethod
+    def _refuse_eot_change(eot: EOTClaim, error: str, message: str) -> None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"error": error, "message": message, "eot_status": eot.status},
+        )
 
     async def transition_eot_claim(
         self,
@@ -8466,7 +8513,7 @@ class ContractsService:
         if target_status in _EOT_DECISION_STATUSES:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Use the decide endpoint to record an EOT decision",
+                detail=contracts_message("api.errors.use_the_decide_endpoint_to_record", locale=get_locale()),
             )
         await self.eot_repo.update_fields(eot_id, status=target_status)
         await self.session.refresh(eot)
@@ -8505,7 +8552,9 @@ class ContractsService:
         if decision not in _EOT_DECISION_STATUSES:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid EOT decision: {decision!r}",
+                detail=contracts_message(
+                    "api.errors.invalid_eot_decision_decision", locale=get_locale(), decision=str(decision)
+                ),
             )
         try:
             assert_eot_transition(eot.status, decision)
@@ -8569,7 +8618,9 @@ class ContractsService:
     async def update_document(self, document_id: uuid.UUID, data: Any) -> ContractDocument:
         obj = await self.document_repo.get_by_id(document_id)
         if obj is None:
-            raise HTTPException(status_code=404, detail="Contract document not found")
+            raise HTTPException(
+                status_code=404, detail=contracts_message("api.errors.contract_document_not_found", locale=get_locale())
+            )
         return await self._apply_update(self.document_repo, obj, data)
 
     async def delete_document(self, document_id: uuid.UUID) -> None:
@@ -8589,7 +8640,10 @@ class ContractsService:
     async def update_milestone(self, milestone_id: uuid.UUID, data: Any) -> ContractMilestone:
         obj = await self.milestone_repo.get_by_id(milestone_id)
         if obj is None:
-            raise HTTPException(status_code=404, detail="Contract milestone not found")
+            raise HTTPException(
+                status_code=404,
+                detail=contracts_message("api.errors.contract_milestone_not_found", locale=get_locale()),
+            )
         was = obj.status
         obj = await self._apply_update(self.milestone_repo, obj, data, clearable=_MILESTONE_CLEARABLE)
         # A person marking an instalment reached is the same fact the
@@ -8733,7 +8787,10 @@ class ContractsService:
         """
         milestone = await self.milestone_repo.get_by_id(milestone_id)
         if milestone is None:
-            raise HTTPException(status_code=404, detail="Contract milestone not found")
+            raise HTTPException(
+                status_code=404,
+                detail=contracts_message("api.errors.contract_milestone_not_found", locale=get_locale()),
+            )
         contract = await self.get_contract(milestone.contract_id)
         warnings: list[str] = []
         if activity_id is None:
@@ -8746,7 +8803,7 @@ class ContractsService:
                 status_code=404,
                 detail={
                     "error": "activity_not_found",
-                    "message": "No schedule activity with this id in the contract's project",
+                    "message": contracts_message("api.errors.activity_not_found", locale=get_locale()),
                 },
             )
         if not row.is_milestone:
@@ -8754,10 +8811,7 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "activity_not_milestone",
-                    "message": (
-                        "This activity is not a milestone, so the schedule will never report it reached. "
-                        "Mark it as a milestone in the schedule first."
-                    ),
+                    "message": contracts_message("api.errors.activity_not_milestone", locale=get_locale()),
                 },
             )
         if milestone.trigger not in SCHEDULE_DRIVEN_TRIGGERS:
@@ -9051,13 +9105,18 @@ class ContractsService:
         """
         milestone = await self.milestone_repo.get_by_id(milestone_id)
         if milestone is None:
-            raise HTTPException(status_code=404, detail="Contract milestone not found")
+            raise HTTPException(
+                status_code=404,
+                detail=contracts_message("api.errors.contract_milestone_not_found", locale=get_locale()),
+            )
         if milestone.status != "reached":
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "milestone_not_reached",
-                    "message": f"An instalment is claimed once it is reached; this one is {milestone.status!r}.",
+                    "message": contracts_message(
+                        "api.errors.milestone_not_reached", locale=get_locale(), status=str(milestone.status)
+                    ),
                     "milestone_status": milestone.status,
                 },
             )
@@ -9067,7 +9126,9 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": "milestone_already_claimed",
-                    "message": f"Claim {existing.claim_number} already bills this instalment.",
+                    "message": contracts_message(
+                        "api.errors.milestone_already_claimed", locale=get_locale(), claim_number=existing.claim_number
+                    ),
                     "claim_id": str(existing.id),
                     "claim_status": existing.status,
                 },
@@ -9078,10 +9139,7 @@ class ContractsService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
                     "error": BILLED_BY_PROGRESS_ERROR,
-                    "message": (
-                        "This contract is billed by measured progress: a claim on its schedule of values is already "
-                        "raised. An instalment claim on top of it would bill the same work twice."
-                    ),
+                    "message": contracts_message("api.errors.this_contract_is_billed_by_measured", locale=get_locale()),
                 },
             )
         amount = compute_milestone_value(milestone.value, milestone.percent_of_contract, contract.total_value or 0)
@@ -9090,7 +9148,7 @@ class ContractsService:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "error": "milestone_has_no_value",
-                    "message": "This instalment has neither an amount nor a percent of the contract to bill.",
+                    "message": contracts_message("api.errors.milestone_has_no_value", locale=get_locale()),
                 },
             )
         from datetime import UTC, datetime, timedelta  # noqa: PLC0415
@@ -9306,9 +9364,7 @@ class ContractsService:
                 detail={
                     "error": "template_code_is_builtin",
                     "code": code,
-                    "message": (
-                        "That code names a built-in standard form. Fork it to a new code instead of shadowing it."
-                    ),
+                    "message": contracts_message("api.errors.template_code_is_builtin", locale=get_locale()),
                 },
             )
         if await self.template_repo.max_version(code) > 0:
@@ -9339,9 +9395,7 @@ class ContractsService:
                     "code": code,
                     "version": version,
                     "status": template.status,
-                    "message": (
-                        "A published or archived version cannot be edited. Open the next version from it and edit that."
-                    ),
+                    "message": contracts_message("api.errors.template_version_frozen", locale=get_locale()),
                 },
             )
         return template
@@ -9653,7 +9707,7 @@ class ContractsService:
                     "error": "template_draft_already_open",
                     "code": code,
                     "version": open_draft.version,
-                    "message": "That template already has an open draft. Edit it instead.",
+                    "message": contracts_message("api.errors.template_draft_already_open", locale=get_locale()),
                 },
             )
 
@@ -9738,7 +9792,7 @@ class ContractsService:
                     "error": "template_not_published",
                     "code": code,
                     "version": current.version,
-                    "message": "A contract can only be drawn from a published template version.",
+                    "message": contracts_message("api.errors.template_not_published", locale=get_locale()),
                 },
             )
         return current.code, current.version

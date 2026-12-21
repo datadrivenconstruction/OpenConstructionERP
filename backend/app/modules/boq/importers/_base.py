@@ -29,6 +29,7 @@ Every importer also advertises:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any, ClassVar, Protocol, runtime_checkable
 
 
@@ -81,8 +82,10 @@ class ImportedPosition:
     description: str
     ordinal: str = ""
     unit: str = "pcs"
-    quantity: float = 0.0
-    unit_rate: float = 0.0
+    # Exact Decimal from the importers that read numbers as text (GAEB, split
+    # spreadsheet rates); a float from a spreadsheet cell is read through repr.
+    quantity: Decimal | float = 0.0
+    unit_rate: Decimal | float = 0.0
     classification: dict[str, Any] = field(default_factory=dict)
     source: str = "manual"
     metadata: dict[str, Any] = field(default_factory=dict)

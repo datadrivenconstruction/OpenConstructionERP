@@ -418,7 +418,7 @@ class QuoteCaptureService:
             BidCreate(
                 company_name=row.supplier_name or "Supplier",
                 total_amount=plain(total.quantize(Decimal("0.01"))),
-                currency=row.currency or "EUR",
+                currency=row.currency or "",
                 submitted_at=str(logic.header_value(row.header, "quote_date") or "")[:10] or None,
                 status="submitted",
                 notes="; ".join(n["text"] for n in row.notes if n.get("kind") == "exclusion")[:4000],

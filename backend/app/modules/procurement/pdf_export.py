@@ -32,6 +32,7 @@ from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.core.currency_registry import minor_units
 from app.core.doc_templates.layout.spec import LayoutContext
 from app.core.party_names import PartyDetails
 from app.core.register_export import (
@@ -102,14 +103,14 @@ def _dec(value: Any) -> Decimal | None:
     return number if number.is_finite() else None
 
 
-def _formatter(style: Any, date_format: str) -> Any:
+def _formatter(style: Any, date_format: str, currency: str | None = None) -> Any:
     """``(format, raw) -> text`` in the project's number style, for computed and reformatted columns."""
 
     def _format(fmt: str, value: Any) -> str:
         if value is None or value == "":
             return EMPTY
         if fmt == "money":
-            return format_amount(value, style)
+            return format_amount(value, style, decimals=minor_units(currency) if currency else None)
         if fmt in {"quantity", "number"}:
             return format_quantity(value, style)
         if fmt == "percent":
@@ -243,7 +244,12 @@ def purchase_order_context(
                 _dec(getattr(item, "unit_rate", None)),
                 format_quantity(getattr(item, "unit_rate", None), style, least=2),
             ),
-            "amount": (_dec(getattr(item, "amount", None)), format_amount(getattr(item, "amount", None), style)),
+            "amount": (
+                _dec(getattr(item, "amount", None)),
+                format_amount(
+                    getattr(item, "amount", None), style, decimals=minor_units(currency) if currency else None
+                ),
+            ),
         }
         for item in items
     ]
@@ -321,7 +327,7 @@ def purchase_order_context(
         sections=sections,
         base=base,
         status=str(status_code).lower(),
-        format=_formatter(style, date_format),
+        format=_formatter(style, date_format, currency),
         signature_rows=lambda signers: CATALOGUE.signature_rows(locale, list(signers)),
         project_id=getattr(po, "project_id", None),
         filename=purchase_order_pdf_filename(getattr(po, "po_number", None)),

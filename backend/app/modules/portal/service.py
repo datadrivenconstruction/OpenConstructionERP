@@ -28,6 +28,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
+from app.core.i18n import t
 from app.modules.portal.models import (
     PortalAccessRule,
     PortalDocumentAccessLog,
@@ -55,6 +56,10 @@ MAGIC_LINK_REQUEST_INTERVAL = timedelta(seconds=60)
 SESSION_TTL = timedelta(days=7)
 #: Portal roles a project-wide rule shows every client payment plan to.
 PAYMENT_PLAN_PROJECT_ROLES = frozenset({"client", "investor"})
+
+#: Resource type of the explicit grant that keeps an archived project open to a
+#: portal user (same ``resource_id`` as their ``project`` rule).
+ARCHIVED_PROJECT_GRANT = "archived_project"
 #: Portal roles a project-wide rule shows the client's issued invoices to. The
 #: same client side as the payment plan, on purpose: a subcontractor, supplier,
 #: consultant or building user let into a project reads its documents, not what
@@ -208,6 +213,12 @@ class PortalService:
             created = True
         else:
             user = existing
+            # A suspended account cannot sign in; mailing it a link only
+            # confuses. Reactivation is an explicit admin step.
+            if user.status == "suspended":
+                raise HTTPException(status.HTTP_409_CONFLICT, t("api_errors.portal_user_suspended"))
+            # The new invitation replaces any link still open, as a sign-in request does.
+            await self.magic_repo.expire_open(user.id, purpose="login", now=now)
             # Refresh the invitation window. Don't downgrade a confirmed
             # account back to "invited" - that would break access checks.
             if user.status == "expired":
@@ -607,7 +618,36 @@ class PortalService:
             if expires_at is not None and expires_at < now:
                 continue
             out.append(r.resource_id)
+        if resource_type == "project":
+            out = await self._drop_closed_projects(portal_user_id, out)
         return out
+
+    async def _drop_closed_projects(self, portal_user_id: uuid.UUID, project_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+        """Leave out archived projects unless the user also holds an ``archived_project`` rule on them.
+
+        Deleting a project archives it; a client's project grant must not keep
+        serving its invoices, change orders and documents after that.
+        """
+        if not project_ids:
+            return project_ids
+        archived = await self._archived_project_ids(project_ids)
+        if not archived:
+            return project_ids
+        now = now_utc()
+        kept_open = {
+            r.resource_id
+            for r in await self.rule_repo.list_for_user(portal_user_id, resource_type=ARCHIVED_PROJECT_GRANT)
+            if _ensure_aware(r.expires_at) is None or _ensure_aware(r.expires_at) >= now
+        }
+        return [p for p in project_ids if p not in archived or p in kept_open]
+
+    async def _archived_project_ids(self, project_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+        from sqlalchemy import select as _select
+
+        from app.modules.projects.models import Project
+
+        stmt = _select(Project.id).where(Project.id.in_(project_ids), Project.status == "archived")
+        return set((await self.session.execute(stmt)).scalars().all())
 
     async def list_accessible_projects(
         self,
@@ -618,7 +658,8 @@ class PortalService:
         Resolves the caller's non-expired ``project`` access rules to real
         :class:`Project` rows so the portal can render a project picker by
         name. A rule pointing at a project that no longer exists, or at one
-        that was deleted (archived), is silently skipped.
+        that was deleted (archived) without an ``archived_project`` rule, is
+        silently skipped.
         """
         from sqlalchemy import select as _select
 
@@ -627,7 +668,7 @@ class PortalService:
         accessible = await self.list_accessible_resources(portal_user_id, "project")
         if not accessible:
             return []
-        stmt = _select(Project).where(Project.id.in_(accessible), Project.status != "archived").order_by(Project.name)
+        stmt = _select(Project).where(Project.id.in_(accessible)).order_by(Project.name)
         return list((await self.session.execute(stmt)).scalars().all())
 
     async def list_accessible_documents(
@@ -672,6 +713,8 @@ class PortalService:
         expires_at = _ensure_aware(rule.expires_at)
         if expires_at is not None and expires_at < now_utc():
             return False
+        if resource_type == "project" and not await self._drop_closed_projects(portal_user_id, [resource_id]):
+            return False
         return _permission_satisfies(rule.permission, required)
 
     async def _granted_resource_ids(
@@ -682,12 +725,15 @@ class PortalService:
     ) -> list[uuid.UUID]:
         """Resources of one type the caller holds a live rule of at least ``required`` on."""
         now = now_utc()
-        return [
+        ids = [
             rule.resource_id
             for rule in await self.rule_repo.list_for_user(portal_user_id, resource_type=resource_type)
             if (_ensure_aware(rule.expires_at) is None or _ensure_aware(rule.expires_at) >= now)
             and _permission_satisfies(rule.permission, required)
         ]
+        if resource_type == "project":
+            ids = await self._drop_closed_projects(portal_user_id, ids)
+        return ids
 
     # ── Payment plan (client view) ────────────────────────────────────────
 

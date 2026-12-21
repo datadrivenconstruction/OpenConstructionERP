@@ -1090,3 +1090,49 @@ async def test_a_package_award_after_an_rfq_award_finds_the_rfqs_order(
     found = await _find_existing_po(session, rfq.project_id, keys={"bid_package_id": package})
     assert found is not None and found.id == po_id
     assert [po.id for po in await orders(session, rfq.project_id)] == [po_id]
+
+
+# ── Currency minor unit and VAT ─────────────────────────────────────────────
+
+
+async def test_a_yen_award_orders_whole_yen(session: AsyncSession, actor_id: uuid.UUID) -> None:
+    """Lines and totals of a yen order carry no sub-yen digits."""
+    contact = await make_contact(session, tenant=actor_id)
+    rfq, bid, award = await priced_award(
+        session,
+        bidder=str(contact.id),
+        amount="25000",
+        first=("3", "1000.4", "3001.2"),
+        second=("1", "21998.8", "21998.8"),
+        currency="JPY",
+    )
+
+    await rfq_award.draft_po_from_rfq_award(awarded(rfq, bid, award, actor=actor_id))
+
+    [po] = await orders(session, rfq.project_id)
+    items = await items_of(session, po)
+    assert [i.amount for i in items] == ["3001", "21999"]
+    assert po.amount_subtotal == "25000"
+    assert _sum(items) == Decimal(po.amount_subtotal)
+
+
+async def test_an_award_is_taxed_at_the_projects_rate(
+    session: AsyncSession, actor_id: uuid.UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The draft takes the project's default VAT rate, like an order typed by hand."""
+
+    async def _rate(_session: Any, _project_id: Any) -> str:
+        return "10"
+
+    monkeypatch.setattr(rfq_award, "_project_default_vat_rate", _rate)
+    contact = await make_contact(session, tenant=actor_id)
+    rfq = await make_rfq(session, scope=[], currency="JPY")
+    bid = await make_bid(session, rfq, bidder=str(contact.id), amount="25005", currency="JPY")
+    award = await make_award(session, rfq, bid, basis_amount="25005", basis_currency="JPY")
+
+    await rfq_award.draft_po_from_rfq_award(awarded(rfq, bid, award, actor=actor_id))
+
+    [po] = await orders(session, rfq.project_id)
+    assert po.tax_rate_pct == "10"
+    assert Decimal(po.tax_amount) == Decimal("2501")
+    assert Decimal(po.amount_total) == Decimal("27506")
