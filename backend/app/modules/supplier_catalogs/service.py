@@ -468,6 +468,7 @@ class SupplierCatalogsService(PriceListOps):
         if explicit is not None:
             return explicit
         from app.core.tenant_currency import resolve_default_currency
+
         resolved = await resolve_default_currency(
             self.session, project_id=project_id, payload=token_payload, user_id=user_id
         )
