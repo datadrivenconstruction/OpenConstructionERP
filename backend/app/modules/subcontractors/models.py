@@ -698,6 +698,8 @@ class LienWaiver(Base):
         nullable=True,
         index=True,
     )
+    # The payable raised from the pay application, so the invoice shows the waivers behind it.
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     # Conditional / unconditional, partial / final, w9 (US), w8 (intl).
     waiver_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
     # Document path under uploads/ - populated by the magic-byte-gated

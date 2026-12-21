@@ -2497,7 +2497,7 @@ class SubcontractorService(ProgressBillingMixin):
         sub = await self.session.get(Subcontractor, agreement.subcontractor_id)
         project = await self.session.get(Project, agreement.project_id)
         try:
-            return lien_waivers.build_request(
+            out = lien_waivers.build_request(
                 getattr(project, "subdivision_code", None),
                 waiver_type,
                 claimant=(sub.legal_name if sub is not None else ""),
@@ -2510,6 +2510,7 @@ class SubcontractorService(ProgressBillingMixin):
             )
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
+        return {**out, "subcontractor_id": agreement.subcontractor_id}
 
     async def _assert_insurance_ok(self, payment_id: uuid.UUID) -> None:
         """Raise 409 while a mandatory insurance certificate has lapsed and no manager override covers it."""

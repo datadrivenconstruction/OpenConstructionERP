@@ -1055,6 +1055,44 @@ async def payment_release_check(
 
 
 @router.get(
+    "/payment-applications/{payment_id}/lien-waivers",
+    response_model=list[LienWaiverResponse],
+)
+async def list_payment_application_lien_waivers(
+    payment_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("subcontractors.read")),
+) -> list[LienWaiverResponse]:
+    """The lien waivers filed against one pay application, newest first."""
+    svc = SubcontractorService(session)
+    await _verify_payment_application_project(payment_id, user_id, session, svc)
+    return [_serialize_lien_waiver(w) for w in await svc.lien_waivers.list_for_payment_app(payment_id)]
+
+
+@router.get("/invoices/{invoice_id}/lien-waivers", response_model=list[LienWaiverResponse])
+async def list_invoice_lien_waivers(
+    invoice_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("subcontractors.read")),
+) -> list[LienWaiverResponse]:
+    """The lien waivers behind a payable raised from a subcontractor pay application."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from app.modules.finance.models import Invoice  # noqa: PLC0415
+
+    invoice = await session.get(Invoice, invoice_id)
+    visible = await accessible_project_ids(session, user_id)
+    if invoice is None or (visible is not None and invoice.project_id not in visible):
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    rows = await session.execute(
+        select(LienWaiver).where(LienWaiver.invoice_id == invoice_id).order_by(LienWaiver.created_at.desc())
+    )
+    return [_serialize_lien_waiver(w) for w in rows.scalars()]
+
+
+@router.get(
     "/payment-applications/{payment_id}/lien-waiver-request",
     response_model=LienWaiverRequestResponse,
 )
@@ -1943,6 +1981,11 @@ async def upload_lien_waiver(
                 },
             )
 
+    payable_invoice_id = None
+    if form_payload.payment_application_id is not None and pay_app is not None:
+        raw_invoice = (pay_app.metadata_ or {}).get("payable_invoice_id")
+        payable_invoice_id = uuid.UUID(str(raw_invoice)) if raw_invoice else None
+
     # Disk write - per-subcontractor folder so listings stay cheap.
     target_dir = LIEN_WAIVERS_DIR / str(sub_id)
     ext = Path(file.filename or "waiver.pdf").suffix or ".pdf"
@@ -1967,6 +2010,7 @@ async def upload_lien_waiver(
     entity = LienWaiver(
         subcontractor_id=sub_id,
         payment_application_id=form_payload.payment_application_id,
+        invoice_id=payable_invoice_id,
         waiver_type=form_payload.waiver_type,
         document_url=rel_path,
         mime_type=safe_mime,

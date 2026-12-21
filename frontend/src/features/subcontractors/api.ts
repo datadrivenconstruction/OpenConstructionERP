@@ -491,6 +491,41 @@ export function getPaymentReleaseCheck(paymentId: string): Promise<PaymentReleas
   );
 }
 
+export interface LienWaiverRequest {
+  subcontractor_id: string | null;
+  waiver_type: string;
+  conditional: boolean;
+  final: boolean;
+  state: string | null;
+  mandate: string;
+  statute_reference: string | null;
+  form_section: string | null;
+  wording: string | null;
+  fields: Record<string, string | null>;
+  warnings: string[];
+}
+
+export interface PayAppLienWaiver {
+  id: string;
+  waiver_type: string;
+  amount: number | string;
+  currency: string;
+  signed_date?: string | null;
+  through_date?: string | null;
+  payment_application_id?: string | null;
+  invoice_id?: string | null;
+}
+
+export function getLienWaiverRequest(paymentId: string, waiverType: string): Promise<LienWaiverRequest> {
+  return apiGet<LienWaiverRequest>(
+    `/v1/subcontractors/payment-applications/${paymentId}/lien-waiver-request?waiver_type=${encodeURIComponent(waiverType)}`,
+  );
+}
+
+export function listPayAppLienWaivers(paymentId: string): Promise<PayAppLienWaiver[]> {
+  return apiGet<PayAppLienWaiver[]>(`/v1/subcontractors/payment-applications/${paymentId}/lien-waivers`);
+}
+
 // The pay application approval chain: submitted, then foreman approved, then
 // finance approved, then paid, with reject open until it is paid. The backend
 // gates each step by role, and the finance step and mark-paid by the release

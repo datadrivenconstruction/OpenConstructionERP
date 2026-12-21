@@ -1217,6 +1217,7 @@ _WAIVER_TYPE_ALIASES = {
 class LienWaiverRequestResponse(BaseModel):
     """A waiver prepared for a pay application: the form the project's state prescribes, fields filled."""
 
+    subcontractor_id: UUID | None = None
     waiver_type: str
     conditional: bool
     final: bool
@@ -1237,6 +1238,7 @@ class LienWaiverResponse(BaseModel):
     id: UUID
     subcontractor_id: UUID
     payment_application_id: UUID | None = None
+    invoice_id: UUID | None = None
     waiver_type: str
     document_url: str
     mime_type: str | None = None
