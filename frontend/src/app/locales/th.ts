@@ -54409,6 +54409,8 @@ const resource = {
     "qms.hold_point.review": "จุดตรวจสอบ",
     "qms.hold_point.witness": "จุดร่วมเป็นพยาน",
     "qms.responsible_pick": "ผู้รับผิดชอบ (ไม่บังคับ)",
+    "qms.ncr_by_currency": "ต้นทุน NCR แยกตามสกุลเงิน",
+    "qms.ncr_unconverted": "ไม่รวมในยอดรวมด้านบน ยังไม่ได้ตั้งอัตราแลกเปลี่ยน: {{codes}}",
     "rfi.status_answered": "ตอบแล้ว",
     "rfi.status_closed": "ปิดแล้ว",
     "rfi.status_draft": "ร่าง",

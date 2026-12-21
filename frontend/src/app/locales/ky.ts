@@ -54800,6 +54800,8 @@ const resource = {
     "qms.hold_point.review": "Текшерүү чекити",
     "qms.hold_point.witness": "Күбөлөндүрүү чекити",
     "qms.responsible_pick": "Жооптуу (милдеттүү эмес)",
+    "qms.ncr_by_currency": "Валюта боюнча NCR чыгымы",
+    "qms.ncr_unconverted": "Жогорудагы жалпы суммага кирген жок, курс коюлган эмес: {{codes}}",
     "rfi.status_answered": "Жооп берилди",
     "rfi.status_closed": "Жабылды",
     "rfi.status_draft": "Долбоор",

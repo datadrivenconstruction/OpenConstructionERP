@@ -54979,6 +54979,8 @@ const resource = {
     "qms.hold_point.review": "Točka pregleda",
     "qms.hold_point.witness": "Točka svjedočenja",
     "qms.responsible_pick": "Odgovorna osoba (neobavezno)",
+    "qms.ncr_by_currency": "Trošak NCR-a po valuti",
+    "qms.ncr_unconverted": "Nije u ukupnom iznosu gore, tečaj nije postavljen: {{codes}}",
     "rfi.status_answered": "Odgovoreno",
     "rfi.status_closed": "Zatvoreno",
     "rfi.status_draft": "Nacrt",

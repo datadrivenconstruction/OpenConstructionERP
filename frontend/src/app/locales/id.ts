@@ -54397,6 +54397,8 @@ const resource = {
     "qms.hold_point.review": "Titik tinjau",
     "qms.hold_point.witness": "Titik saksi",
     "qms.responsible_pick": "Penanggung jawab (opsional)",
+    "qms.ncr_by_currency": "Biaya NCR per mata uang",
+    "qms.ncr_unconverted": "Tidak termasuk total di atas, kurs belum diatur: {{codes}}",
     "rfi.status_answered": "Terjawab",
     "rfi.status_closed": "Ditutup",
     "rfi.status_draft": "Draf",

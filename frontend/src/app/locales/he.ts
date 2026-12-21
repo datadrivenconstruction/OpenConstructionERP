@@ -54938,6 +54938,8 @@ const resource = {
     "qms.hold_point.review": "נקודת בדיקה",
     "qms.hold_point.witness": "נקודת נוכחות",
     "qms.responsible_pick": "אחראי (אופציונלי)",
+    "qms.ncr_by_currency": "עלות NCR לפי מטבע",
+    "qms.ncr_unconverted": "לא כלול בסכום לעיל, לא הוגדר שער חליפין: {{codes}}",
     "rfi.status_answered": "נענה",
     "rfi.status_closed": "סגור",
     "rfi.status_draft": "טיוטה",

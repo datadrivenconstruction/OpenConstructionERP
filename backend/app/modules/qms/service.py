@@ -67,6 +67,14 @@ from app.modules.qms.schemas import (
 logger = logging.getLogger(__name__)
 
 
+def _fx_factor(rate: str | None) -> Decimal | None:
+    try:
+        factor = Decimal(str(rate)) if rate else None
+    except (ArithmeticError, ValueError):
+        return None
+    return factor if factor is not None and factor > 0 else None
+
+
 class QMSNotFoundError(ValueError):
     """A referenced record does not exist in the caller's project.
 
@@ -1961,9 +1969,26 @@ class QMSService:
                     if factor > 0:
                         total += amount * factor
                         continue
-            # Same currency, no base known, or missing rate - add raw.
+            if code and base and code != base:
+                continue  # no FX rate: reported per currency, never added to another currency
             total += amount
         return total, base, by_currency
+
+    @staticmethod
+    def _ncr_currency_view(
+        by_currency: dict[str, Decimal],
+        base: str,
+        fx_map: dict[str, str],
+    ) -> dict[str, Any]:
+        """Per-currency NCR totals and which of them the base total leaves out."""
+        unconverted = sorted(
+            c for c in by_currency if c and base and c != base and not _fx_factor(fx_map.get(c)) and by_currency[c]
+        )
+        return {
+            "ncr_by_currency": {(c or base or ""): v for c, v in by_currency.items()},
+            "ncr_unconverted_currencies": unconverted,
+            "ncr_currency_mixed": bool(unconverted),
+        }
 
     async def _recorded_rework_cost(
         self,
@@ -2119,6 +2144,8 @@ class QMSService:
             project_id,
             requested_currency=currency,
         )
+        _, fx_map = await self._project_currency_and_fx(project_id)
+        ncr_view = self._ncr_currency_view(_breakdown, base_currency, fx_map)
         open_punch = await self.repo.count_open_punch(project_id)
 
         resolved_currency = await self._resolve_project_currency(
@@ -2147,6 +2174,7 @@ class QMSService:
         return {
             "project_id": project_id,
             "ncr_cost_total": ncr_total,
+            **ncr_view,
             "open_punch_count": open_punch,
             "rework_cost_estimate": rework_total,
             "copq_total": copq_total,
@@ -2200,6 +2228,8 @@ class QMSService:
             project_id,
             requested_currency=currency,
         )
+        _, fx_map = await self._project_currency_and_fx(project_id)
+        ncr_view = self._ncr_currency_view(_breakdown, base_currency, fx_map)
         open_punch = await self.repo.count_open_punch(project_id)
 
         resolved_currency = await self._resolve_project_currency(
@@ -2230,6 +2260,7 @@ class QMSService:
         return {
             "project_id": project_id,
             "ncr_cost_total": ncr_total,
+            **ncr_view,
             "open_punch_count": open_punch,
             "rework_cost_estimate": rework_total,
             "warranty_cost": warranty,

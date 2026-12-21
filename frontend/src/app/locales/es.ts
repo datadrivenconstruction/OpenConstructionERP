@@ -57567,6 +57567,8 @@ const resource = {
     "qms.hold_point.review": "Punto de revisión",
     "qms.hold_point.witness": "Punto testigo",
     "qms.responsible_pick": "Responsable (opcional)",
+    "qms.ncr_by_currency": "Coste de NCR por moneda",
+    "qms.ncr_unconverted": "No incluido en el total anterior, sin tipo de cambio: {{codes}}",
     "rfi.status_answered": "Respondido",
     "rfi.status_closed": "Cerrado",
     "rfi.status_draft": "Borrador",

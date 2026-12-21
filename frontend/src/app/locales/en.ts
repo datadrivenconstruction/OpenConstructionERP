@@ -45791,6 +45791,8 @@ const resource = {
     "qms.hold_point.review": "Review point",
     "qms.hold_point.witness": "Witness point",
     "qms.responsible_pick": "Responsible (optional)",
+    "qms.ncr_by_currency": "NCR cost by currency",
+    "qms.ncr_unconverted": "Not in the total above, no exchange rate set: {{codes}}",
     "review_authority.move_to": "Move to {{status}}",
     "rfi.status_answered": "Answered",
     "rfi.status_closed": "Closed",

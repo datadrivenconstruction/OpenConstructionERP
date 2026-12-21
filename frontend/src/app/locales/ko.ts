@@ -55026,6 +55026,8 @@ const resource = {
     "qms.hold_point.review": "검토 지점",
     "qms.hold_point.witness": "입회 지점",
     "qms.responsible_pick": "담당자(선택)",
+    "qms.ncr_by_currency": "통화별 NCR 비용",
+    "qms.ncr_unconverted": "위 합계에 포함되지 않음, 환율 미설정: {{codes}}",
     "rfi.status_answered": "답변됨",
     "rfi.status_closed": "종료됨",
     "rfi.status_draft": "초안",

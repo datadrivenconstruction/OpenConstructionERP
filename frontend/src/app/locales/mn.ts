@@ -54607,6 +54607,8 @@ const resource = {
     "qms.hold_point.review": "Хяналтын цэг",
     "qms.hold_point.witness": "Гэрчлэх цэг",
     "qms.responsible_pick": "Хариуцагч (заавал биш)",
+    "qms.ncr_by_currency": "Валютаар NCR зардал",
+    "qms.ncr_unconverted": "Дээрх нийлбэрт ороогүй, ханш тохируулаагүй: {{codes}}",
     "rfi.status_answered": "Хариулт өгсөн",
     "rfi.status_closed": "Хаагдсан",
     "rfi.status_draft": "Ноорог",

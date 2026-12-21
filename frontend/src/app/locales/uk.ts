@@ -56676,6 +56676,8 @@ const resource = {
     "qms.hold_point.review": "Точка перевірки",
     "qms.hold_point.witness": "Точка освідчення",
     "qms.responsible_pick": "Відповідальний (необов'язково)",
+    "qms.ncr_by_currency": "Вартість NCR за валютами",
+    "qms.ncr_unconverted": "Не входить до підсумку вище, курс не задано: {{codes}}",
     "rfi.status_answered": "Відповідь надано",
     "rfi.status_closed": "Закрито",
     "rfi.status_draft": "Чернетка",

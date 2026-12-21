@@ -55576,6 +55576,8 @@ const resource = {
     "qms.hold_point.review": "Beoordelingspunt",
     "qms.hold_point.witness": "Bijwoonpunt",
     "qms.responsible_pick": "Verantwoordelijke (optioneel)",
+    "qms.ncr_by_currency": "NCR-kosten per valuta",
+    "qms.ncr_unconverted": "Niet in het totaal hierboven, geen wisselkoers ingesteld: {{codes}}",
     "rfi.status_answered": "Beantwoord",
     "rfi.status_closed": "Gesloten",
     "rfi.status_draft": "Concept",

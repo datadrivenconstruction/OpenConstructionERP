@@ -54600,6 +54600,8 @@ const resource = {
     "qms.hold_point.review": "Punto ng pagsusuri",
     "qms.hold_point.witness": "Punto ng pagsaksi",
     "qms.responsible_pick": "Responsable (opsyonal)",
+    "qms.ncr_by_currency": "Gastos ng NCR kada currency",
+    "qms.ncr_unconverted": "Wala sa kabuuan sa itaas, walang exchange rate: {{codes}}",
     "rfi.status_answered": "Nasagot",
     "rfi.status_closed": "Sarado",
     "rfi.status_draft": "Borador",

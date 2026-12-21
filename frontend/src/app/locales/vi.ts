@@ -54417,6 +54417,8 @@ const resource = {
     "qms.hold_point.review": "Điểm xem xét",
     "qms.hold_point.witness": "Điểm chứng kiến",
     "qms.responsible_pick": "Người phụ trách (tùy chọn)",
+    "qms.ncr_by_currency": "Chi phí NCR theo tiền tệ",
+    "qms.ncr_unconverted": "Không nằm trong tổng ở trên, chưa đặt tỷ giá: {{codes}}",
     "rfi.status_answered": "Đã trả lời",
     "rfi.status_closed": "Đã đóng",
     "rfi.status_draft": "Bản nháp",

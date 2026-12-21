@@ -54700,6 +54700,8 @@ const resource = {
     "qms.hold_point.review": "समीक्षा बिंदु",
     "qms.hold_point.witness": "साक्ष्य बिंदु",
     "qms.responsible_pick": "ज़िम्मेदार (वैकल्पिक)",
+    "qms.ncr_by_currency": "मुद्रा के अनुसार NCR लागत",
+    "qms.ncr_unconverted": "ऊपर के कुल में शामिल नहीं, विनिमय दर तय नहीं: {{codes}}",
     "rfi.status_answered": "उत्तरित",
     "rfi.status_closed": "बंद",
     "rfi.status_draft": "मसौदा",

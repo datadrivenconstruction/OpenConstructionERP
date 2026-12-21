@@ -43699,6 +43699,8 @@ const resource = {
     "qms.insights.c_by_status": "Elementos pendientes por estado",
     "qms.insights.c_over_time": "Elementos pendientes a lo largo del tiempo",
     "qms.responsible_pick": "Responsable (opcional)",
+    "qms.ncr_by_currency": "Costo de NCR por moneda",
+    "qms.ncr_unconverted": "No incluido en el total anterior, sin tipo de cambio: {{codes}}",
     "finance.insights.title": "Información de facturas",
     "finance.insights.ds_invoices": "Facturas",
     "finance.insights.unassigned": "Sin asignar",

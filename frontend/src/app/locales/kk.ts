@@ -54644,6 +54644,8 @@ const resource = {
     "qms.hold_point.review": "Тексеру нүктесі",
     "qms.hold_point.witness": "Куәландыру нүктесі",
     "qms.responsible_pick": "Жауапты (міндетті емес)",
+    "qms.ncr_by_currency": "Валюта бойынша NCR шығыны",
+    "qms.ncr_unconverted": "Жоғарыдағы жиынға кірмейді, бағам берілмеген: {{codes}}",
     "rfi.status_answered": "Жауап берілді",
     "rfi.status_closed": "Жабылды",
     "rfi.status_draft": "Жоба",

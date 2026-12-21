@@ -54688,6 +54688,8 @@ const resource = {
     "qms.hold_point.review": "Tarkastuspiste",
     "qms.hold_point.witness": "Todistuspiste",
     "qms.responsible_pick": "Vastuuhenkilö (valinnainen)",
+    "qms.ncr_by_currency": "NCR-kustannus valuutoittain",
+    "qms.ncr_unconverted": "Ei ylläolevassa summassa, valuuttakurssia ei ole asetettu: {{codes}}",
     "rfi.status_answered": "Vastattu",
     "rfi.status_closed": "Suljettu",
     "rfi.status_draft": "Luonnos",

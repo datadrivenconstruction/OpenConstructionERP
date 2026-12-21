@@ -54662,6 +54662,8 @@ const resource = {
     "qms.hold_point.review": "جائزہ پوائنٹ",
     "qms.hold_point.witness": "گواہی پوائنٹ",
     "qms.responsible_pick": "ذمہ دار (اختیاری)",
+    "qms.ncr_by_currency": "کرنسی کے لحاظ سے NCR لاگت",
+    "qms.ncr_unconverted": "اوپر کے کل میں شامل نہیں، شرح تبادلہ مقرر نہیں: {{codes}}",
     "rfi.status_answered": "جواب دیا گیا",
     "rfi.status_closed": "بند",
     "rfi.status_draft": "مسودہ",

@@ -54695,6 +54695,8 @@ const resource = {
     "qms.hold_point.review": "Gjennomgangspunkt",
     "qms.hold_point.witness": "Vitnepunkt",
     "qms.responsible_pick": "Ansvarlig (valgfritt)",
+    "qms.ncr_by_currency": "NCR-kostnad per valuta",
+    "qms.ncr_unconverted": "Ikke med i totalen over, ingen valutakurs satt: {{codes}}",
     "rfi.status_answered": "Besvart",
     "rfi.status_closed": "Lukket",
     "rfi.status_draft": "Utkast",

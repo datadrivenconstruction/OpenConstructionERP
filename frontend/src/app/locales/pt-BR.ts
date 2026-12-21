@@ -43786,6 +43786,8 @@ const resource = {
     "qms.insights.c_by_status": "Itens de pendência por estado",
     "qms.insights.c_over_time": "Itens de pendência ao longo do tempo",
     "qms.responsible_pick": "Responsável (opcional)",
+    "qms.ncr_by_currency": "Custo de NCR por moeda",
+    "qms.ncr_unconverted": "Não incluído no total acima, sem taxa de câmbio definida: {{codes}}",
     "finance.insights.title": "Insights de fatura",
     "finance.insights.ds_invoices": "Faturas",
     "finance.insights.unassigned": "Não atribuído",

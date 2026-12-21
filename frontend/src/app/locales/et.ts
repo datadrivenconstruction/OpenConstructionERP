@@ -54633,6 +54633,8 @@ const resource = {
     "qms.hold_point.review": "Ülevaatuspunkt",
     "qms.hold_point.witness": "Tunnistuspunkt",
     "qms.responsible_pick": "Vastutaja (valikuline)",
+    "qms.ncr_by_currency": "NCR kulu valuutade kaupa",
+    "qms.ncr_unconverted": "Pole ülaltoodud summas, vahetuskurss puudub: {{codes}}",
     "rfi.status_answered": "Vastatud",
     "rfi.status_closed": "Suletud",
     "rfi.status_draft": "Mustand",

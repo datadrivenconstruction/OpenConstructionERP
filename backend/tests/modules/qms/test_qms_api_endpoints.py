@@ -346,3 +346,37 @@ async def test_boq_position_and_document_of_another_project_cannot_be_linked(ses
         assert r.status_code == 200, r.text
         r = await c.post(f"/q/inspections/{ids['insp']}/attach-evidence", json={"document_id": str(document.id)})
         assert r.status_code == 201, r.text
+
+
+@pytest.mark.asyncio
+async def test_copq_never_adds_one_currency_to_another(session) -> None:
+    owner = await _user(session)
+    project = Project(name="P", owner_id=owner, country_code="DE", currency="EUR")
+    session.add(project)
+    await session.flush()
+
+    def ncr(currency: str, amount: str) -> dict[str, str]:
+        return {
+            "project_id": str(project.id),
+            "title": "t",
+            "description": "d",
+            "severity": "minor",
+            "cost_impact_currency": currency,
+            "cost_impact_amount": amount,
+        }
+
+    async with _http(_app(session, owner)) as c:
+        await _ok(await c.post("/q/ncrs", json=ncr("EUR", "100")))
+        await _ok(await c.post("/q/ncrs", json=ncr("JPY", "30000")))
+        r = (await c.get(f"/q/reports/copq?project_id={project.id}")).json()
+        assert {k: Decimal(v) for k, v in r["ncr_by_currency"].items()} == {"EUR": 100, "JPY": 30000}
+        assert Decimal(r["ncr_cost_total"]) == 100  # no JPY rate: left out, not added as euros
+        assert r["ncr_unconverted_currencies"] == ["JPY"] and r["ncr_currency_mixed"] is True
+        detailed = (await c.get(f"/q/reports/copq-detailed?project_id={project.id}")).json()
+        assert detailed["ncr_unconverted_currencies"] == ["JPY"]
+
+        project.fx_rates = [{"code": "JPY", "rate": "0.006"}]
+        await session.flush()
+        r = (await c.get(f"/q/reports/copq?project_id={project.id}")).json()
+        assert Decimal(r["ncr_cost_total"]) == Decimal("280")  # 100 + 30000 * 0.006
+        assert r["ncr_unconverted_currencies"] == [] and r["ncr_currency_mixed"] is False

@@ -55941,6 +55941,8 @@ const resource = {
     "qms.hold_point.review": "確認点",
     "qms.hold_point.witness": "立会点",
     "qms.responsible_pick": "担当者（任意）",
+    "qms.ncr_by_currency": "通貨別のNCR費用",
+    "qms.ncr_unconverted": "上の合計に含まれません（為替レート未設定）：{{codes}}",
     "rfi.status_answered": "回答済み",
     "rfi.status_closed": "クローズ",
     "rfi.status_draft": "下書き",

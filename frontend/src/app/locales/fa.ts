@@ -54656,6 +54656,8 @@ const resource = {
     "qms.hold_point.review": "نقطه بازبینی",
     "qms.hold_point.witness": "نقطه شاهد",
     "qms.responsible_pick": "مسئول (اختیاری)",
+    "qms.ncr_by_currency": "هزینه NCR بر حسب ارز",
+    "qms.ncr_unconverted": "در جمع بالا نیست، نرخ تبدیل تعیین نشده: {{codes}}",
     "rfi.status_answered": "پاسخ‌داده‌شده",
     "rfi.status_closed": "بسته‌شده",
     "rfi.status_draft": "پیش‌نویس",

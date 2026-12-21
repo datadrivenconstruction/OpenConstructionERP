@@ -50801,6 +50801,8 @@ const resource = {
     "qms.hold_point.review": "Koʻrib chiqish nuqtasi",
     "qms.hold_point.witness": "Kuzatish nuqtasi",
     "qms.responsible_pick": "Masʼul (ixtiyoriy)",
+    "qms.ncr_by_currency": "Valyuta bo‘yicha NCR xarajati",
+    "qms.ncr_unconverted": "Yuqoridagi jamiga kirmagan, kurs belgilanmagan: {{codes}}",
     "review_authority.move_to": "{{status}}ga oʻtkazish",
     "rfi.status_answered": "Javob berilgan",
     "rfi.status_closed": "Yopilgan",

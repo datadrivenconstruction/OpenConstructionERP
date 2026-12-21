@@ -55310,6 +55310,8 @@ const resource = {
     "qms.hold_point.review": "Granskningspunkt",
     "qms.hold_point.witness": "Vittnespunkt",
     "qms.responsible_pick": "Ansvarig (valfritt)",
+    "qms.ncr_by_currency": "NCR-kostnad per valuta",
+    "qms.ncr_unconverted": "Ingår inte i totalen ovan, ingen växelkurs angiven: {{codes}}",
     "rfi.status_answered": "Besvarad",
     "rfi.status_closed": "Stängd",
     "rfi.status_draft": "Utkast",

@@ -57603,6 +57603,8 @@ const resource = {
     "qms.hold_point.review": "Point d'examen",
     "qms.hold_point.witness": "Point critique",
     "qms.responsible_pick": "Responsable (facultatif)",
+    "qms.ncr_by_currency": "Coût des NCR par devise",
+    "qms.ncr_unconverted": "Hors du total ci-dessus, aucun taux de change défini : {{codes}}",
     "rfi.status_answered": "Répondu",
     "rfi.status_closed": "Clôturé",
     "rfi.status_draft": "Brouillon",

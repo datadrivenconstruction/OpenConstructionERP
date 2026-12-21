@@ -57719,6 +57719,8 @@ const resource = {
     "qms.hold_point.review": "Точка проверки",
     "qms.hold_point.witness": "Точка освидетельствования",
     "qms.responsible_pick": "Ответственный (необязательно)",
+    "qms.ncr_by_currency": "Стоимость NCR по валютам",
+    "qms.ncr_unconverted": "Не входит в итог выше, курс не задан: {{codes}}",
     "rfi.status_answered": "Отвечено",
     "rfi.status_closed": "Закрыто",
     "rfi.status_draft": "Черновик",

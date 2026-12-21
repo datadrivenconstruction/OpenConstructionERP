@@ -55863,6 +55863,8 @@ const resource = {
     "qms.hold_point.review": "Punto di riesame",
     "qms.hold_point.witness": "Punto di testimonianza",
     "qms.responsible_pick": "Responsabile (facoltativo)",
+    "qms.ncr_by_currency": "Costo NCR per valuta",
+    "qms.ncr_unconverted": "Non incluso nel totale sopra, nessun tasso di cambio impostato: {{codes}}",
     "rfi.status_answered": "Risposto",
     "rfi.status_closed": "Chiuso",
     "rfi.status_draft": "Bozza",

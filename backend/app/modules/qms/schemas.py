@@ -735,6 +735,10 @@ class _ReworkProvenance(BaseModel):
     rework_unreadable_count: int = 0
     rework_by_currency: dict[str, FiniteDecimal] = Field(default_factory=dict)
     rework_currency_mixed: bool = False
+    # NCR money per currency; the NCR total converts only with a project FX rate.
+    ncr_by_currency: dict[str, FiniteDecimal] = Field(default_factory=dict)
+    ncr_unconverted_currencies: list[str] = Field(default_factory=list)
+    ncr_currency_mixed: bool = False
 
 
 class COPQReport(_ReworkProvenance):

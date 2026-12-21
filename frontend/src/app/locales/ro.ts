@@ -54980,6 +54980,8 @@ const resource = {
     "qms.hold_point.review": "Punct de revizuire",
     "qms.hold_point.witness": "Punct martor",
     "qms.responsible_pick": "Responsabil (opțional)",
+    "qms.ncr_by_currency": "Costul NCR pe monedă",
+    "qms.ncr_unconverted": "Nu este în totalul de mai sus, curs valutar nesetat: {{codes}}",
     "rfi.status_answered": "Răspuns",
     "rfi.status_closed": "Închis",
     "rfi.status_draft": "Ciornă",

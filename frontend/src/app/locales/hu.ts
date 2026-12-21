@@ -56208,6 +56208,8 @@ const resource = {
     "qms.hold_point.review": "Felülvizsgálati pont",
     "qms.hold_point.witness": "Tanúsítási pont",
     "qms.responsible_pick": "Felelős (opcionális)",
+    "qms.ncr_by_currency": "NCR-költség pénznemenként",
+    "qms.ncr_unconverted": "Nincs benne a fenti összegben, nincs beállított árfolyam: {{codes}}",
     "rfi.status_answered": "Megválaszolva",
     "rfi.status_closed": "Lezárva",
     "rfi.status_draft": "Piszkozat",

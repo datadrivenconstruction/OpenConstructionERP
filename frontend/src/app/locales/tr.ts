@@ -55565,6 +55565,8 @@ const resource = {
     "qms.hold_point.review": "İnceleme noktası",
     "qms.hold_point.witness": "Şahitlik noktası",
     "qms.responsible_pick": "Sorumlu (isteğe bağlı)",
+    "qms.ncr_by_currency": "Para birimine göre NCR maliyeti",
+    "qms.ncr_unconverted": "Yukarıdaki toplamda yok, döviz kuru tanımlı değil: {{codes}}",
     "rfi.status_answered": "Yanıtlandı",
     "rfi.status_closed": "Kapalı",
     "rfi.status_draft": "Taslak",

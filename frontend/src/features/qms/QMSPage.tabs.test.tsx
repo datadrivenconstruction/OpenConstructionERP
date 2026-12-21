@@ -25,7 +25,7 @@ vi.mock('./api', async (importOriginal) => {
   };
 });
 
-import { listInspections, listNCRs, listPunchItems, listAudits, createNCR } from './api';
+import { listInspections, listNCRs, listPunchItems, listAudits, createNCR, fetchCOPQ } from './api';
 import { QMSPage } from './QMSPage';
 
 const page = (items: unknown[]) => ({ items, total: items.length, offset: 0, limit: 200 });
@@ -119,5 +119,26 @@ describe('QMSPage registers', () => {
         expect.objectContaining({ project_id: 'p-1', title: 'Cracked slab edge', description: 'Gridline B/4' }),
       ),
     );
+  });
+
+  it('shows one NCR cost row per currency and says which currency is left out of the total', async () => {
+    vi.mocked(fetchCOPQ).mockResolvedValue({
+      project_id: 'p-1',
+      ncr_cost_total: '100',
+      open_punch_count: 0,
+      rework_cost_estimate: '0',
+      copq_total: '100',
+      currency: 'EUR',
+      ncr_by_currency: { EUR: '100', JPY: '30000' },
+      ncr_unconverted_currencies: ['JPY'],
+      ncr_currency_mixed: true,
+    } as never);
+    renderPage();
+    await screen.findByText(/No ITP plans yet/i);
+    openTab(/NCRs/i);
+    const block = await screen.findByTestId('qms-copq-ncr-by-currency');
+    expect(block.querySelectorAll('li')).toHaveLength(2);
+    expect(block).toHaveTextContent(/30[,.\s\u00a0\u202f]?000/);
+    expect(block).toHaveTextContent(/no exchange rate set: JPY/i);
   });
 });

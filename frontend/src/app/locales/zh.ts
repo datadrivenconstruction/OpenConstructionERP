@@ -57198,6 +57198,8 @@ const resource = {
     "qms.hold_point.review": "复查点",
     "qms.hold_point.witness": "见证点",
     "qms.responsible_pick": "负责人（可选）",
+    "qms.ncr_by_currency": "按币种的NCR成本",
+    "qms.ncr_unconverted": "不计入上方合计，未设置汇率：{{codes}}",
     "rfi.status_answered": "已回答",
     "rfi.status_closed": "已关闭",
     "rfi.status_draft": "草稿",

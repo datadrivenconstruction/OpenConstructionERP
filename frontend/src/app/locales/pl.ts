@@ -56140,6 +56140,8 @@ const resource = {
     "qms.hold_point.review": "Punkt przeglądu",
     "qms.hold_point.witness": "Punkt świadka",
     "qms.responsible_pick": "Odpowiedzialny (opcjonalnie)",
+    "qms.ncr_by_currency": "Koszt NCR według waluty",
+    "qms.ncr_unconverted": "Nie wliczone do sumy powyżej, brak ustawionego kursu: {{codes}}",
     "rfi.status_answered": "Udzielono odpowiedzi",
     "rfi.status_closed": "Zamknięte",
     "rfi.status_draft": "Wersja robocza",
