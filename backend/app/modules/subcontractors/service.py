@@ -2492,7 +2492,7 @@ class SubcontractorService(ProgressBillingMixin):
 
         payment = await self.payments.get_by_id(payment_id)
         if payment is None:
-            raise HTTPException(status_code=404, detail="Payment application not found")
+            raise HTTPException(status_code=404, detail={"code": "payment_application_not_found"})
         agreement = await self.agreements.get_by_id(payment.agreement_id)
         sub = await self.session.get(Subcontractor, agreement.subcontractor_id)
         project = await self.session.get(Project, agreement.project_id)
