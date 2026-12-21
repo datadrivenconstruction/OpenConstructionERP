@@ -186,6 +186,13 @@ class FieldGrantListItem(FieldModuleGrantResponse):
     phone: str | None = None
 
 
+class FieldGrantListResponse(BaseModel):
+    items: list[FieldGrantListItem]
+    total: int
+    offset: int
+    limit: int
+
+
 # ── Magic-link auth ───────────────────────────────────────────────────────
 
 

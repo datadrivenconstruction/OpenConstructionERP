@@ -56,6 +56,7 @@ from app.modules.field_diary.schemas import (
     FieldCaptureResponse,
     FieldCrewMemberResponse,
     FieldGrantListItem,
+    FieldGrantListResponse,
     FieldHaulTicketCreate,
     FieldInspectionCreate,
     FieldInviteResponse,
@@ -1136,22 +1137,25 @@ async def invite_field_worker(
 
 @router.get(
     "/grants/",
-    response_model=list[FieldGrantListItem],
+    response_model=FieldGrantListResponse,
     dependencies=[Depends(RequireRole("manager"))],
 )
 async def list_grants(
     user_id: CurrentUserId,
     session: SessionDep,
     project_id: uuid.UUID = Query(...),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=500),
     service: FieldDiaryService = Depends(_get_service),
-) -> list[FieldGrantListItem]:
+) -> FieldGrantListResponse:
     """Who may use the field app on a project (live grants), newest first."""
     from sqlalchemy import select
 
     from app.modules.users.models import User
 
     await verify_project_access(project_id, user_id, session)
-    grants = await service.grant_repo.list_for_project(project_id)
+    every = await service.grant_repo.list_for_project(project_id)
+    grants = every[offset : offset + limit]
     users = {}
     if grants:
         rows = await session.execute(select(User.id, User.email).where(User.id.in_([g.user_id for g in grants])))
@@ -1161,7 +1165,7 @@ async def list_grants(
         email = users.get(g.user_id, "")
         phone = "+" + email[len("field+") : -len("@field.local")] if email.startswith("field+") else None
         out.append(FieldGrantListItem(**FieldModuleGrantResponse.model_validate(g).model_dump(), phone=phone))
-    return out
+    return FieldGrantListResponse(items=out, total=len(every), offset=offset, limit=limit)
 
 
 # ── Admin grant endpoints (internal RBAC) ─────────────────────────────────

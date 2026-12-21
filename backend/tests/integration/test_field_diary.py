@@ -1014,8 +1014,9 @@ async def test_a_manager_invites_a_worker_and_the_link_signs_them_in(app_and_cli
     assert again.status_code == 201 and again.json()["grant_id"] == invite["grant_id"]
     assert again.json()["link_url"] != invite["link_url"]
 
-    grants = (await client.get("/v1/field-diary/grants/", params={"project_id": str(project_id)})).json()
-    assert [g["phone"] for g in grants] == [phone] and grants[0]["revoked_at"] is None
+    page = (await client.get("/v1/field-diary/grants/", params={"project_id": str(project_id)})).json()
+    grants = page["items"]
+    assert page["total"] == 1 and [g["phone"] for g in grants] == [phone] and grants[0]["revoked_at"] is None
 
     assert (await client.delete(f"/v1/field-diary/grants/{invite['grant_id']}/")).status_code == 204
     assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 403

@@ -22,7 +22,7 @@ function wrap() {
 }
 
 beforeEach(() => {
-  getMock.mockReset().mockResolvedValue([]);
+  getMock.mockReset().mockResolvedValue({ items: [], total: 0, offset: 0, limit: 200 });
   postMock.mockReset();
   deleteMock.mockReset().mockResolvedValue(undefined);
   useAuthStore.setState({ userRole: 'manager', isAuthenticated: true });
@@ -66,7 +66,12 @@ describe('FieldAccessButton', () => {
   });
 
   it('lists who has access and revokes', async () => {
-    getMock.mockResolvedValue([{ id: 'g1', phone: '+14155550134', module_key: 'field_diary', expires_at: null }]);
+    getMock.mockResolvedValue({
+      items: [{ id: 'g1', phone: '+14155550134', module_key: 'field_diary', expires_at: null }],
+      total: 1,
+      offset: 0,
+      limit: 200,
+    });
     wrap();
     fireEvent.click(screen.getByTestId('field-access-open'));
     expect(await screen.findByTestId('field-access-list')).toHaveTextContent('+14155550134');

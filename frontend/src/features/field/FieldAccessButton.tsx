@@ -49,7 +49,7 @@ export function FieldAccessButton({ projectId }: { projectId: string }) {
 
   const grants = useQuery({
     queryKey: ['field-grants', projectId],
-    queryFn: () => apiGet<FieldGrant[]>(`/v1/field-diary/grants/?project_id=${encodeURIComponent(projectId)}`),
+    queryFn: () => apiGet<{ items: FieldGrant[] }>(`/v1/field-diary/grants/?project_id=${encodeURIComponent(projectId)}`).then((r) => r.items),
     enabled: open && !!projectId,
   });
 
