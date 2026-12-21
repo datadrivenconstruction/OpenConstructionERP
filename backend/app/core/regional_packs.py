@@ -55,6 +55,7 @@ PACK_CONFIG_MODULES: tuple[str, ...] = (
     "app.modules.uk_pack.config",
     "app.modules.us_ca_pack.config",
     "app.modules.us_pack.config",
+    "app.modules.us_pr_pack.config",
     "app.modules.us_tx_pack.config",
 )
 
