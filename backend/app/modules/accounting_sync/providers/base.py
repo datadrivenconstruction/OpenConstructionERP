@@ -89,11 +89,18 @@ class ProviderAdapter(ABC):
     authorize_url: ClassVar[str] = ""
     token_url: ClassVar[str] = ""
     scopes: ClassVar[str] = ""
+    #: True when the provider has a purchase-order style document for commitments and change orders.
+    supports_memo: ClassVar[bool] = False
+    #: False when the keys alone connect (no browser consent step).
+    needs_consent: ClassVar[bool] = True
 
     def __init__(self, ctx: ProviderContext, *, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self.ctx = ctx
         self._transport = transport
         self.tokens_changed = False
+
+    def configure(self, settings: dict[str, Any]) -> None:  # noqa: B027
+        """Apply per-connection overrides; providers with none ignore it."""
 
     # -- OAuth ---------------------------------------------------------------
 

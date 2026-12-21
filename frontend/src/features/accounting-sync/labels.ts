@@ -17,6 +17,7 @@ interface Label {
 const PROVIDER_LABELS: Record<Provider, Label> = {
   xero: { key: 'accountingSync.provider.xero', en: 'Xero' },
   qbo: { key: 'accountingSync.provider.qbo', en: 'QBO' },
+  intacct: { key: 'accountingSync.provider.intacct', en: 'Sage Intacct' },
   datev: { key: 'accountingSync.provider.datev', en: 'DATEV' },
   journal: { key: 'accountingSync.provider.journal', en: 'Journal (CSV / Excel)' },
   saft: { key: 'accountingSync.provider.saft', en: 'SAF-T' },
@@ -30,6 +31,10 @@ const PROVIDER_HELP: Record<Provider, Label> = {
   qbo: {
     key: 'accountingSync.provider.qbo_help',
     en: 'Live sync with QBO through OAuth. Approved invoices and bills are pushed, payments come back.',
+  },
+  intacct: {
+    key: 'accountingSync.provider.intacct_help',
+    en: 'Live sync with Sage Intacct. Invoices, bills, commitments and approved change orders are pushed once, a resend never creates a duplicate.',
   },
   datev: {
     key: 'accountingSync.provider.datev_help',
@@ -120,11 +125,15 @@ const SOURCE_LABELS: Record<DocumentSource, Label> = {
   procurement: { key: 'accountingSync.doc_source.procurement', en: 'Procurement' },
   guarantee_fee: { key: 'accountingSync.doc_source.guarantee_fee', en: 'Guarantee fee' },
   payroll: { key: 'accountingSync.doc_source.payroll', en: 'Payroll' },
+  purchase_order: { key: 'accountingSync.doc_source.purchase_order', en: 'Purchase order' },
+  change_order: { key: 'accountingSync.doc_source.change_order', en: 'Change order' },
 };
 
 const RECORD_TYPE_LABELS: Record<DocumentRecordType, Label> = {
   ar_invoice: { key: 'accountingSync.record.ar_invoice', en: 'Sales invoice' },
   ap_bill: { key: 'accountingSync.record.ap_bill', en: 'Supplier bill' },
+  commitment: { key: 'accountingSync.record.commitment', en: 'Commitment' },
+  change_order: { key: 'accountingSync.record.change_order', en: 'Change order' },
 };
 
 const ACTION_LABELS: Record<LogAction, Label> = {

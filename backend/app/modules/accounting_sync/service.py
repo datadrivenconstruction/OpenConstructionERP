@@ -44,6 +44,8 @@ from app.modules.accounting_sync.models import (
 from app.modules.accounting_sync.postings import (
     AP_BILL,
     AR_INVOICE,
+    CHANGE_ORDER,
+    COMMITMENT,
     ZERO,
     Mapping,
     SyncContact,
@@ -67,6 +69,7 @@ BLOCKING_RULES = (
     "accounting_sync.closed_period",
 )
 PAY_APP_SOURCE = "subcontract_payment_application"
+COMMITTED_PO_STATUSES = ("approved", "issued", "partially_received")
 
 #: Tests set this to an ``httpx.MockTransport`` factory; production leaves it None.
 transport_factory: Callable[[str], httpx.AsyncBaseTransport | None] = lambda _provider: None  # noqa: E731
@@ -235,8 +238,12 @@ class AccountingSyncService:
         period: tuple[date, date] | None = None,
         record_ids: set[str] | None = None,
         visible_projects: set[uuid.UUID] | None = None,
+        include_memo: bool = False,
     ) -> list[SyncDocument]:
         """Neutral documents in the connection's scope.
+
+        ``include_memo`` adds the commitments and approved change orders; they are not ledger
+        postings, so file exports leave them out.
 
         ``visible_projects`` narrows the result to the projects the caller may reach;
         ``None`` (admin) leaves the connection scope as it is.
@@ -265,6 +272,8 @@ class AccountingSyncService:
                 lines_by_inv.setdefault(ln.invoice_id, []).append(ln)
         fees = await self._guarantee_fee_docs(scope, period)
         fees += await self._payroll_docs(scope)
+        if include_memo:
+            fees += await self._commitment_docs(scope)
         project_ids |= {uuid.UUID(d.project_id) for d in fees if d.project_id}
         projects = {}
         if project_ids:
@@ -397,6 +406,90 @@ class AccountingSyncService:
         if source == "subcontractor" or "subcontract" in (cost_category or "").lower():
             return "subcontract_cost"
         return "material_cost"
+
+    async def _commitment_docs(self, scope: set[uuid.UUID]) -> list[SyncDocument]:
+        """Committed purchase orders and approved change orders as memo documents."""
+        try:
+            from app.modules.changeorders.models import ChangeOrder
+            from app.modules.finance.commitment import APPROVED_CHANGE_ORDER_STATUSES
+            from app.modules.procurement.models import PurchaseOrder
+        except ImportError:  # pragma: no cover - optional modules
+            return []
+        po_stmt = select(PurchaseOrder).where(PurchaseOrder.status.in_(COMMITTED_PO_STATUSES))
+        co_stmt = select(ChangeOrder).where(ChangeOrder.status.in_(tuple(APPROVED_CHANGE_ORDER_STATUSES)))
+        if scope:
+            po_stmt = po_stmt.where(PurchaseOrder.project_id.in_(scope))
+            co_stmt = co_stmt.where(ChangeOrder.project_id.in_(scope))
+        pos = list((await self.session.execute(po_stmt)).scalars())
+        cos = list((await self.session.execute(co_stmt)).scalars())
+        by_id = {str(po.id): po for po in pos}
+        linked = {str(i) for co in cos for i in (co.linked_po_ids or [])} - set(by_id)
+        if linked:
+            extra = await self.session.execute(
+                select(PurchaseOrder).where(PurchaseOrder.id.in_([uuid.UUID(i) for i in linked]))
+            )
+            by_id.update({str(po.id): po for po in extra.scalars()})
+        contacts = await self._contacts({po.vendor_contact_id for po in by_id.values() if po.vendor_contact_id})
+
+        def supplier(po: Any) -> SyncContact:
+            base = contacts.get(str(po.vendor_contact_id)) if po is not None and po.vendor_contact_id else None
+            if base is not None:
+                return SyncContact(**{**base.__dict__, "kind": "supplier"})
+            return SyncContact(record_id="name:Unknown counterparty", name="Unknown counterparty", kind="supplier")
+
+        out: list[SyncDocument] = []
+        for po in pos:
+            day = _parse_day(po.issue_date)
+            if day is None:
+                continue
+            net = money(po.amount_subtotal)
+            rate = (money(po.tax_amount) * 100 / net).quantize(Decimal("0.01")) if net else ZERO
+            code, _seed = self._tax_code_for(None, rate, None)
+            out.append(
+                SyncDocument(
+                    record_type=COMMITMENT,
+                    record_id=str(po.id),
+                    number=po.po_number,
+                    doc_date=day,
+                    contact=supplier(po),
+                    currency=po.currency_code or "",
+                    lines=[SyncLine(po.po_number, net, self._category(False, "procurement", None, code), code, rate)],
+                    source="purchase_order",
+                    project_id=str(po.project_id),
+                    recorded_total=money(po.amount_subtotal) + money(po.tax_amount),
+                )
+            )
+        for co in cos:
+            day = _parse_day(co.approved_at) or _parse_day(co.submitted_at)
+            amount = co.approved_amount if co.approved_amount is not None else co.cost_impact
+            if day is None or not amount:
+                continue
+            ids = [str(i) for i in (co.linked_po_ids or [])]
+            parent = by_id.get(ids[0]) if len(ids) == 1 else None
+            out.append(
+                SyncDocument(
+                    record_type=CHANGE_ORDER,
+                    record_id=str(co.id),
+                    number=co.code,
+                    doc_date=day,
+                    contact=supplier(parent),
+                    currency=co.currency or (parent.currency_code if parent is not None else ""),
+                    lines=[
+                        SyncLine(
+                            co.title or co.code,
+                            money(amount),
+                            self._category(False, "procurement", None, "ZERO"),
+                            "ZERO",
+                            ZERO,
+                        )
+                    ],
+                    source="change_order",
+                    project_id=str(co.project_id),
+                    reference=parent.po_number if parent is not None else "",
+                    recorded_total=money(amount),
+                )
+            )
+        return out
 
     async def _guarantee_fee_docs(self, scope: set[uuid.UUID], period: tuple[date, date] | None) -> list[SyncDocument]:
         """Annual bank commission of each live given guarantee, one bill per guarantee and year."""
@@ -688,7 +781,9 @@ class AccountingSyncService:
             mapping=await self.mapping(conn),
             tracking=tracking,
         )
-        return cls(ctx, transport=transport_factory(conn.provider))
+        adapter = cls(ctx, transport=transport_factory(conn.provider))
+        adapter.configure(conn.settings_ or {})
+        return adapter
 
     def _save_tokens(self, conn: AccountingConnection, adapter: ProviderAdapter) -> None:
         if adapter.tokens_changed:
@@ -728,8 +823,8 @@ class AccountingSyncService:
         if not record_ids:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Select the reviewed documents to post")
         adapter = await self.adapter(conn)
-        docs = await self.documents(conn, project_id=project_id, record_ids=record_ids)
-        findings = await self.findings(conn, docs)
+        docs = await self.documents(conn, project_id=project_id, record_ids=record_ids, include_memo=True)
+        findings = await self.findings(conn, [d for d in docs if not d.is_memo])
         blocked: dict[str, list[str]] = {}
         for f in findings:
             if f["rule_id"] in BLOCKING_RULES and f.get("record_id"):
@@ -761,6 +856,14 @@ class AccountingSyncService:
         if blocked:
             await self._log(conn, **log, status_="failed", reason=" ".join(blocked))
             return "failed"
+        if doc.is_memo and not adapter.supports_memo:
+            await self._log(
+                conn,
+                **log,
+                status_="skipped",
+                reason=f"{conn.provider} has no commitment document; the record is a memo, not a ledger posting",
+            )
+            return "skipped"
         ref = await self._ref(conn, doc.record_type, doc.record_id)
         digest = doc.payload_hash()
         if ref is not None and ref.payload_hash == digest:
@@ -920,6 +1023,7 @@ class AccountingSyncService:
         period: tuple[date, date],
         columns: list[str] | None = None,
         visible_projects: set[uuid.UUID] | None = None,
+        only_new: bool = True,
     ) -> tuple[bytes, str, str]:
         """Build a file export; returns ``(content, filename, media_type)``."""
         tpl = templates.get_template(conn.chart_template)
@@ -929,6 +1033,13 @@ class AccountingSyncService:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"{kind} is not available for this chart")
         docs = await self.documents(conn, period=period, visible_projects=visible_projects)
         mapping = await self.mapping(conn)
+        already = 0
+        if kind == "datev_postings" and only_new:
+            # A posting batch imported twice books twice, so a record leaves in one batch only.
+            refs = await self._refs(conn, {d.record_id for d in docs})
+            fresh = [d for d in docs if (r := refs.get((d.record_type, d.record_id))) is None or not r.external_id]
+            already = len(docs) - len(fresh)
+            docs = fresh
         settings = {**(conn.settings_ or {}), "account_length": tpl.get("account_length", 4)}
         stamp = f"{period[0]:%Y%m%d}_{period[1]:%Y%m%d}"
         if kind in ("datev_postings", "datev_master"):
@@ -975,6 +1086,29 @@ class AccountingSyncService:
             name, media = f"SAF-T_{stamp}.xml", "application/xml"
         else:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"Unknown export {kind}")
+        if kind == "datev_postings":
+            for d in docs:
+                await self._store_ref(
+                    conn,
+                    d.record_type,
+                    d.record_id,
+                    external_id=name,
+                    payload_hash=d.payload_hash(),
+                    pushed_total=d.gross_total,
+                )
+            memo = await self._commitment_docs({uuid.UUID(p) for p in conn.project_ids or []})
+            for d in memo:
+                await self._log(
+                    conn,
+                    action="export",
+                    record_type=d.record_type,
+                    record_id=d.record_id,
+                    label=d.number,
+                    status_="skipped",
+                    reason="Commitments and change orders are not ledger postings; they are not part of a Buchungsstapel",
+                    amount=d.gross_total,
+                    project_id=d.project_id or None,
+                )
         await self._log(
             conn,
             action="export",
@@ -982,11 +1116,62 @@ class AccountingSyncService:
             label=name,
             status_="success",
             amount=sum((d.gross_total for d in docs), ZERO),
-            details={"documents": len(docs)},
+            details={"documents": len(docs), "already_exported": already},
         )
         conn.last_sync_at = _now()
         conn.last_sync_status = "success"
         return content, name, media
+
+    def supports_memo(self, conn: AccountingConnection) -> bool:
+        cls = API_PROVIDERS.get(conn.provider)
+        return bool(cls and cls.supports_memo)
+
+    async def reconciliation(
+        self, conn: AccountingConnection, *, visible_projects: set[uuid.UUID] | None = None
+    ) -> dict[str, Any]:
+        """Platform documents against what was pushed or exported: the discrepancy report."""
+        docs = await self.documents(conn, visible_projects=visible_projects, include_memo=self.supports_memo(conn))
+        refs = await self._refs(conn, {d.record_id for d in docs})
+        failed = {
+            (e.record_type, e.record_id)
+            for e in (
+                await self.session.execute(
+                    select(SyncLogEntry).where(
+                        SyncLogEntry.connection_id == conn.id,
+                        SyncLogEntry.status == "failed",
+                        SyncLogEntry.resolved.is_(False),
+                    )
+                )
+            ).scalars()
+        }
+        items = []
+        for d in docs:
+            ref = refs.get((d.record_type, d.record_id))
+            if (d.record_type, d.record_id) in failed:
+                state = "failed"
+            elif ref is None or not ref.external_id:
+                state = "not_synced"
+            elif ref.remote_total is not None and abs(ref.remote_total - d.gross_total) > Decimal("0.01"):
+                state = "total_mismatch"
+            elif ref.payload_hash != d.payload_hash():
+                state = "changed"
+            else:
+                state = "in_sync"
+            items.append(
+                {
+                    "record_type": d.record_type,
+                    "record_id": d.record_id,
+                    "number": d.number,
+                    "state": state,
+                    "platform_total": str(d.gross_total),
+                    "remote_total": str(ref.remote_total) if ref is not None and ref.remote_total is not None else None,
+                    "external_id": ref.external_id if ref is not None else None,
+                }
+            )
+        counts: dict[str, int] = {}
+        for it in items:
+            counts[it["state"]] = counts.get(it["state"], 0) + 1
+        return {"counts": counts, "items": items}
 
     # -- status and notifications ---------------------------------------------
 

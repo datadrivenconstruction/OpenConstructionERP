@@ -25,6 +25,7 @@ from app.dependencies import (
 from app.modules.accounting_sync import templates
 from app.modules.accounting_sync.exports.journal import JOURNAL_COLUMNS
 from app.modules.accounting_sync.models import AccountingConnection, SyncLogEntry
+from app.modules.accounting_sync.providers import API_PROVIDERS
 from app.modules.accounting_sync.schemas import (
     AccountMappingRow,
     ConnectionCreate,
@@ -62,7 +63,8 @@ def _out(conn: AccountingConnection) -> ConnectionResponse:
     return resp.model_copy(
         update={
             "has_client_secret": bool(conn.client_secret_enc),
-            "is_authorised": bool(conn.tokens_enc),
+            "is_authorised": bool(conn.tokens_enc)
+            or (conn.provider in API_PROVIDERS and not API_PROVIDERS[conn.provider].needs_consent),
             "settings": {k: v for k, v in (conn.settings_ or {}).items() if "secret" not in k and "token" not in k},
         }
     )
@@ -214,6 +216,7 @@ async def preview_documents(
         conn,
         period=_period(date_from, date_to) if (date_from or date_to) else None,
         visible_projects=await accessible_project_ids(session, user_id),
+        include_memo=svc.supports_memo(conn),
     )
     total = len(docs)
     docs = docs[offset : offset + limit]
@@ -291,6 +294,7 @@ async def export(
     date_from: date | None = None,
     date_to: date | None = None,
     columns: str | None = Query(default=None, max_length=500),
+    only_new: bool = True,
 ) -> Response:
     """Download a DATEV EXTF, generic journal (CSV or Excel) or SAF-T file."""
     if kind not in EXPORT_KINDS:
@@ -301,12 +305,25 @@ async def export(
     conn = await svc.get_connection(connection_id)
     cols = [c.strip() for c in columns.split(",")] if columns else None
     content, filename, media = await svc.export(
-        conn, kind, _period(date_from, date_to), cols, visible_projects=await accessible_project_ids(session, user_id)
+        conn,
+        kind,
+        _period(date_from, date_to),
+        cols,
+        visible_projects=await accessible_project_ids(session, user_id),
+        only_new=only_new,
     )
     await session.commit()
     return Response(
         content=content, media_type=media, headers={"Content-Disposition": f'attachment; filename="{filename}"'}
     )
+
+
+@router.get("/connections/{connection_id}/reconciliation", dependencies=[_READ])
+async def reconciliation(connection_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> dict:
+    """Per-record sync state (in sync, changed, never synced, failed, total mismatch) and counts."""
+    svc = AccountingSyncService(session)
+    conn = await svc.get_connection(connection_id)
+    return await svc.reconciliation(conn, visible_projects=await accessible_project_ids(session, user_id))
 
 
 @router.get("/connections/{connection_id}/log", response_model=LogListResponse, dependencies=[_READ])
