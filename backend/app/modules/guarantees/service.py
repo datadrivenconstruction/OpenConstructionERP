@@ -33,6 +33,8 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.guarantees import logic
 from app.modules.guarantees.models import Guarantee, GuaranteeDocument, GuaranteeEvent, GuaranteeFacility
 from app.modules.guarantees.repository import GuaranteeRepository
@@ -237,11 +239,9 @@ class GuaranteesService:
     async def _fill_from_contract(self, row: Guarantee) -> None:
         """Take contract value and currency from the linked contract when not given."""
         contract = await self._contract(row.contract_id)
-        if contract is None:
-            if row.contract_id is not None:
-                raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Contract not found")
+        if contract is None and row.contract_id is None:
             return
-        if contract.project_id != row.project_id:
+        if contract is None or contract.project_id != row.project_id:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Contract not found")
         if row.contract_value is None:
             row.contract_value = contract.total_value
@@ -253,13 +253,17 @@ class GuaranteesService:
 
         return await project_currency(self.session, project_id) or ""
 
+    async def _facility_or_404(self, facility_id: uuid.UUID) -> GuaranteeFacility:
+        row = await self.session.get(GuaranteeFacility, facility_id)
+        if row is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Credit line not found")
+        return row
+
     async def _check_facility(self, row: Guarantee) -> None:
         """A credit line must exist and be in the guarantee's currency, or its utilisation is meaningless."""
         if row.facility_id is None:
             return
-        facility = await self.session.get(GuaranteeFacility, row.facility_id)
-        if facility is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Credit line not found")
+        facility = await self._facility_or_404(row.facility_id)
         if row.currency and facility.currency != row.currency:
             raise _unprocessable(f"The credit line is in {facility.currency}, the guarantee in {row.currency}")
 
@@ -763,9 +767,7 @@ class GuaranteesService:
         return row
 
     async def update_facility(self, facility_id: uuid.UUID, data: Any) -> GuaranteeFacility:
-        row = await self.session.get(GuaranteeFacility, facility_id)
-        if row is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Credit line not found")
+        row = await self._facility_or_404(facility_id)
         values = data.model_dump(exclude_unset=True)
         for key in ("name", "bank_name", "limit_amount"):
             if key in values and values[key] is None:
@@ -783,12 +785,12 @@ class GuaranteesService:
     ) -> None:
         for other in await self.repo.facilities():
             if (other.bank_name, other.currency, other.name) == (bank_name, currency, name) and other.id != exclude:
-                raise HTTPException(status.HTTP_409_CONFLICT, detail="This credit line already exists")
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, detail=translate("guarantees.credit_line_exists", locale=get_locale())
+                )
 
     async def delete_facility(self, facility_id: uuid.UUID) -> None:
-        row = await self.session.get(GuaranteeFacility, facility_id)
-        if row is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Credit line not found")
+        row = await self._facility_or_404(facility_id)
         # The guarantees keep their history; they just stop counting against a line that is gone.
         await self.session.execute(
             update(Guarantee).where(Guarantee.facility_id == facility_id).values(facility_id=None)

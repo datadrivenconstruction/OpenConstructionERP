@@ -127,6 +127,11 @@ async def test_categories_and_items(client: AsyncClient, admin_auth) -> None:
     assert r.status_code == 201
     cat = r.json()
     assert (await client.post(f"{BASE}/categories", json={"code": code, "name": "Steel"}, headers=h)).status_code == 409
+    # the refusal speaks the caller's language
+    de = await client.post(
+        f"{BASE}/categories", json={"code": code, "name": "Steel"}, headers={**h, "Accept-Language": "de"}
+    )
+    assert de.status_code == 409 and "existiert bereits" in de.json()["detail"] and code in de.json()["detail"]
     r = await client.post(
         f"{BASE}/categories", json={"code": _code("CAT"), "name": "x", "parent_id": str(uuid.uuid4())}, headers=h
     )

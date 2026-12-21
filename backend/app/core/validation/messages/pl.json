@@ -1603,7 +1603,10 @@
     "discount_not_found": "Nie znaleziono umowy rabatowej",
     "discount_basis": "Podaj procent rabatu albo stałą cenę netto (stała cena netto wymaga wskazania pozycji)",
     "attachment_not_found": "Nie znaleziono załącznika",
-    "price_missing": "Brak aktualnej ceny dla pozycji \"{line}\": wpisz cenę jednostkową lub zaimportuj cennik dostawcy"
+    "price_missing": "Brak aktualnej ceny dla pozycji \"{line}\": wpisz cenę jednostkową lub zaimportuj cennik dostawcy",
+    "category_code_exists": "Kategoria o kodzie {code} już istnieje",
+    "warehouse_code_exists": "Magazyn o kodzie {code} już istnieje",
+    "price_list_item_twice": "Pozycja występuje w cenniku więcej niż raz"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Wskaźnik zmienia się z {previous} w {previous_period} na {factor} w {period}, czyli o {change} %.",
       "suggestion": "Sprawdź wartość z opublikowanym wskaźnikiem; zwykle przyczyną jest przesunięty przecinek."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Ta linia kredytowa już istnieje"
   }
 }

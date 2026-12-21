@@ -183,6 +183,10 @@ def _normalise_currency(code: str | None) -> str | None:
 _PLATFORM_FALLBACK_CURRENCY = "EUR"
 
 
+def _t(key: str, **params: Any) -> str:
+    return translate(f"supplier_catalogs.{key}", locale=get_locale(), **params)
+
+
 def _money(value: Decimal | int | str, currency: str | None) -> Decimal:
     """Round a document amount half-up to the currency's own minor unit.
 
@@ -717,9 +721,9 @@ class SupplierCatalogsService(PriceListOps):
         from sqlalchemy import select as _select
 
         if (await self.session.execute(_select(ItemCategory.id).where(ItemCategory.code == data.code))).first():
-            raise HTTPException(status_code=409, detail=f"Category with code '{data.code}' already exists.")
+            raise HTTPException(status_code=409, detail=_t("category_code_exists", code=data.code))
         if data.parent_id is not None and await self.session.get(ItemCategory, data.parent_id) is None:
-            raise HTTPException(status_code=404, detail="Parent category not found")
+            raise HTTPException(status_code=404, detail=_t("category_not_found"))
         cat = ItemCategory(
             code=data.code,
             name=data.name,
@@ -731,7 +735,7 @@ class SupplierCatalogsService(PriceListOps):
 
     async def create_catalog_item(self, data: CatalogItemCreate) -> CatalogItem:
         if data.category_id is not None and await self.session.get(ItemCategory, data.category_id) is None:
-            raise HTTPException(status_code=404, detail="Category not found")
+            raise HTTPException(status_code=404, detail=_t("category_not_found"))
         if await self.items.get_by_sku(data.sku) is not None:
             raise HTTPException(
                 status_code=409,
@@ -785,7 +789,7 @@ class SupplierCatalogsService(PriceListOps):
         """
         item = await self.items.get(item_id)
         if item is None:
-            raise HTTPException(status_code=404, detail="Catalog item not found")
+            raise HTTPException(status_code=404, detail=_t("catalog_item_not_found"))
         payload = data.model_dump(exclude_unset=True)
         if "spec" in payload:
             payload["spec_json"] = dict(payload.pop("spec") or {})
@@ -832,7 +836,7 @@ class SupplierCatalogsService(PriceListOps):
         """
         item = await self.items.get(item_id)
         if item is None:
-            raise HTTPException(status_code=404, detail="Catalog item not found")
+            raise HTTPException(status_code=404, detail=_t("catalog_item_not_found"))
         sku = item.sku
         name = item.name
         holders = await self.items.count_references(item_id)
@@ -874,13 +878,11 @@ class SupplierCatalogsService(PriceListOps):
             raise HTTPException(status_code=404, detail=translate("errors.vendor_not_found", locale=get_locale()))
         if data.valid_from and data.valid_to and data.valid_to < data.valid_from:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="valid_to is before valid_from"
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=_t("valid_to_before_valid_from")
             )
         wanted = {e.catalog_item_id for e in data.entries}
         if len(wanted) != len(data.entries):
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="An item appears twice in the price list"
-            )
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=_t("price_list_item_twice"))
         if wanted:
             from sqlalchemy import select as _select
 
@@ -890,7 +892,7 @@ class SupplierCatalogsService(PriceListOps):
                 .all()
             )
             if known != wanted:
-                raise HTTPException(status_code=404, detail="Catalog item not found")
+                raise HTTPException(status_code=404, detail=_t("catalog_item_not_found"))
         pl = PriceList(
             vendor_id=vendor_id,
             name=data.name,
@@ -2259,7 +2261,7 @@ class SupplierCatalogsService(PriceListOps):
         from sqlalchemy import select as _select
 
         if (await self.session.execute(_select(Warehouse.id).where(Warehouse.code == data.code))).first():
-            raise HTTPException(status_code=409, detail=f"Warehouse with code '{data.code}' already exists.")
+            raise HTTPException(status_code=409, detail=_t("warehouse_code_exists", code=data.code))
         wh = Warehouse(
             code=data.code,
             name=data.name,
@@ -2367,7 +2369,7 @@ class SupplierCatalogsService(PriceListOps):
 
     async def _require_item(self, item_id: uuid.UUID) -> None:
         if await self.items.get(item_id) is None:
-            raise HTTPException(status_code=404, detail="Catalog item not found")
+            raise HTTPException(status_code=404, detail=_t("catalog_item_not_found"))
 
     async def reserve_stock(
         self,

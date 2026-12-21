@@ -1603,7 +1603,10 @@
     "discount_not_found": "Accordo di sconto non trovato",
     "discount_basis": "Indica una percentuale di sconto oppure un prezzo netto fisso (il prezzo netto fisso richiede un articolo)",
     "attachment_not_found": "Allegato non trovato",
-    "price_missing": "Nessun prezzo in vigore per la voce \"{line}\": inserisci un prezzo unitario o importa il listino del fornitore"
+    "price_missing": "Nessun prezzo in vigore per la voce \"{line}\": inserisci un prezzo unitario o importa il listino del fornitore",
+    "category_code_exists": "Esiste già una categoria con il codice {code}",
+    "warehouse_code_exists": "Esiste già un magazzino con il codice {code}",
+    "price_list_item_twice": "Un articolo compare più volte nel listino"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "L'indice passa da {previous} in {previous_period} a {factor} in {period}, una variazione del {change} %.",
       "suggestion": "Verifichi il valore sull'indice pubblicato; la causa abituale è una virgola decimale spostata."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Questa linea di credito esiste già"
   }
 }

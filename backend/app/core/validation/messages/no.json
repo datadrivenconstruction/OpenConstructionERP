@@ -1603,7 +1603,10 @@
     "discount_not_found": "Rabattavtalen ble ikke funnet",
     "discount_basis": "Oppgi enten en rabattprosent eller en fast nettopris (fast nettopris krever en vare)",
     "attachment_not_found": "Vedlegget ble ikke funnet",
-    "price_missing": "Ingen gjeldende pris for linjen \"{line}\": legg inn en enhetspris eller importer leverandørens prisliste"
+    "price_missing": "Ingen gjeldende pris for linjen \"{line}\": legg inn en enhetspris eller importer leverandørens prisliste",
+    "category_code_exists": "En kategori med koden {code} finnes allerede",
+    "warehouse_code_exists": "Et lager med koden {code} finnes allerede",
+    "price_list_item_twice": "En vare forekommer mer enn én gang i prislisten"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Indeksen endres fra {previous} i {previous_period} til {factor} i {period}, en endring på {change} %.",
       "suggestion": "Kontroller tallet mot den publiserte indeksen; en forskjøvet desimal er vanlig årsak."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Denne kredittlinjen finnes allerede"
   }
 }

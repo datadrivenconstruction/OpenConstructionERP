@@ -1603,7 +1603,10 @@
     "discount_not_found": "Chegirma kelishuvi topilmadi",
     "discount_basis": "Chegirma foizini yoki qat'iy netto narxni ko'rsating (qat'iy netto narx uchun pozitsiya kerak)",
     "attachment_not_found": "Biriktirma topilmadi",
-    "price_missing": "\"{line}\" qatori uchun amaldagi narx yo'q: birlik narxini kiriting yoki yetkazib beruvchining narxnomasini import qiling"
+    "price_missing": "\"{line}\" qatori uchun amaldagi narx yo'q: birlik narxini kiriting yoki yetkazib beruvchining narxnomasini import qiling",
+    "category_code_exists": "{code} kodli toifa allaqachon mavjud",
+    "warehouse_code_exists": "{code} kodli ombor allaqachon mavjud",
+    "price_list_item_twice": "Narxlar ro‘yxatida bir mahsulot bir necha marta uchraydi"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Indeks {previous_period} davridagi {previous} qiymatidan {period} davridagi {factor} qiymatiga o'zgaradi, o'zgarish {change} %.",
       "suggestion": "Qiymatni e'lon qilingan indeks bilan solishtiring; odatda sababi siljigan verguldir."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Bu kredit liniyasi allaqachon mavjud"
   }
 }

@@ -1603,7 +1603,10 @@
     "discount_not_found": "Perjanjian diskon tidak ditemukan",
     "discount_basis": "Isi persentase diskon atau harga neto tetap (harga neto tetap memerlukan item)",
     "attachment_not_found": "Lampiran tidak ditemukan",
-    "price_missing": "Tidak ada harga berlaku untuk baris \"{line}\": masukkan harga satuan atau impor daftar harga vendor"
+    "price_missing": "Tidak ada harga berlaku untuk baris \"{line}\": masukkan harga satuan atau impor daftar harga vendor",
+    "category_code_exists": "Kategori dengan kode {code} sudah ada",
+    "warehouse_code_exists": "Gudang dengan kode {code} sudah ada",
+    "price_list_item_twice": "Sebuah item muncul lebih dari sekali dalam daftar harga"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Indeks berubah dari {previous} pada {previous_period} menjadi {factor} pada {period}, perubahan sebesar {change} %.",
       "suggestion": "Periksa angkanya dengan indeks yang dipublikasikan; penyebab umumnya adalah titik desimal yang bergeser."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Fasilitas kredit ini sudah ada"
   }
 }

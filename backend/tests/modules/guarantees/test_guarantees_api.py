@@ -369,7 +369,10 @@ async def test_facilities_crud_and_currency_guard(client: AsyncClient, admin_aut
     r = await client.post(f"{BASE}/facilities", json=body, headers=h)
     assert r.status_code == 201 and (r.json()["currency"], D(r.json()["limit_amount"])) == ("AED", D("1000000.46"))
     fid = r.json()["id"]
-    assert (await client.post(f"{BASE}/facilities", json=body, headers=h)).status_code == 409
+    dup = await client.post(f"{BASE}/facilities", json=body, headers=h)
+    assert dup.status_code == 409 and dup.json()["detail"] == "This credit line already exists"
+    dup_de = await client.post(f"{BASE}/facilities", json=body, headers={**h, "Accept-Language": "de"})
+    assert dup_de.json()["detail"] == "Diese Kreditlinie existiert bereits"
     assert (await client.post(f"{BASE}/facilities", json={**body, "currency": "AE"}, headers=h)).status_code == 422
     jp = await client.post(
         f"{BASE}/facilities",
