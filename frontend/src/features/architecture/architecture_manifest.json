@@ -280137,6 +280137,7 @@
         "capacity_core.py",
         "capacity_export.py",
         "data_paths.py",
+        "effort_history.py",
         "events.py",
         "intl.py",
         "labour_budget.py",
