@@ -97,6 +97,25 @@ def git(*args: str) -> str:
     ).stdout
 
 
+def read_blobs(ref: str, paths: list[str]) -> dict[str, str]:
+    """Every path's blob at ref through one ``git cat-file --batch`` (a process per file is minutes on Windows)."""
+    request = "".join(f"{ref}:{p}\n" for p in paths).encode()
+    out = subprocess.run(["git", "cat-file", "--batch"], input=request, capture_output=True, cwd=os.getcwd()).stdout
+    blobs: dict[str, str] = {}
+    pos = 0
+    for path in paths:
+        end = out.index(b"\n", pos)
+        header = out[pos:end].split()
+        if len(header) != 3 or header[1] != b"blob":
+            blobs[path] = ""
+            pos = end + 1
+            continue
+        size = int(header[2])
+        blobs[path] = out[end + 1 : end + 1 + size].decode("utf-8", errors="replace")
+        pos = end + 1 + size + 1
+    return blobs
+
+
 def module_path(mod: str) -> list[str]:
     """Candidate blob paths for a dotted module name, package before module."""
     rel = mod.replace(".", "/")
@@ -275,9 +294,11 @@ def scan(blobs: dict[str, str]) -> Findings:
     """
     defined: dict[str, tuple[set[str], bool]] = {}
     unparsable: list[str] = []
+    trees: dict[str, ast.Module] = {}
     for path, text in blobs.items():
         try:
-            defined[path] = toplevel_names(ast.parse(text))
+            trees[path] = ast.parse(text)
+            defined[path] = toplevel_names(trees[path])
         except SyntaxError as exc:
             unparsable.append(f"{path}: {exc}")
 
@@ -287,10 +308,9 @@ def scan(blobs: dict[str, str]) -> Findings:
     attributes = 0
     skipped: set[str] = set()
 
-    for path, text in blobs.items():
-        try:
-            tree = ast.parse(text)
-        except SyntaxError:
+    for path in blobs:
+        tree = trees.get(path)
+        if tree is None:
             continue
         optional = optional_line_ranges(tree)
         for node in ast.walk(tree):
@@ -517,7 +537,7 @@ def main() -> int:
         print(f"ERROR: {ref} carries no {BACKEND}/{PKG} python files, this check proved nothing")
         return 2
 
-    found = scan({path: git("show", f"{ref}:{path}") for path in files})
+    found = scan(read_blobs(ref, files))
 
     if found.unparsable:
         print(f"ERROR: {len(found.unparsable)} file(s) under {BACKEND}/{PKG} do not parse in {ref}:")
