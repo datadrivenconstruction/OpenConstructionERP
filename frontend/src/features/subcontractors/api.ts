@@ -523,7 +523,9 @@ export function getLienWaiverRequest(paymentId: string, waiverType: string): Pro
 }
 
 export function listPayAppLienWaivers(paymentId: string): Promise<PayAppLienWaiver[]> {
-  return apiGet<PayAppLienWaiver[]>(`/v1/subcontractors/payment-applications/${paymentId}/lien-waivers`);
+  return apiGet<{ items: PayAppLienWaiver[] }>(
+    `/v1/subcontractors/payment-applications/${paymentId}/lien-waivers`,
+  ).then((r) => r.items);
 }
 
 // The pay application approval chain: submitted, then foreman approved, then

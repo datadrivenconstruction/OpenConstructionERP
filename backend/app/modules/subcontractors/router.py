@@ -89,6 +89,7 @@ from app.modules.subcontractors.schemas import (
     InsuranceOverrideRequest,
     InsuranceOverrideView,
     LienWaiverFormFields,
+    LienWaiverListResponse,
     LienWaiverRequestResponse,
     LienWaiverResponse,
     MonthlyRatingComputeRequest,
@@ -1056,27 +1057,28 @@ async def payment_release_check(
 
 @router.get(
     "/payment-applications/{payment_id}/lien-waivers",
-    response_model=list[LienWaiverResponse],
+    response_model=LienWaiverListResponse,
 )
 async def list_payment_application_lien_waivers(
     payment_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
     _perm: None = Depends(RequirePermission("subcontractors.read")),
-) -> list[LienWaiverResponse]:
+) -> LienWaiverListResponse:
     """The lien waivers filed against one pay application, newest first."""
     svc = SubcontractorService(session)
     await _verify_payment_application_project(payment_id, user_id, session, svc)
-    return [_serialize_lien_waiver(w) for w in await svc.lien_waivers.list_for_payment_app(payment_id)]
+    rows = await svc.lien_waivers.list_for_payment_app(payment_id)
+    return LienWaiverListResponse(items=[_serialize_lien_waiver(w) for w in rows], total=len(rows))
 
 
-@router.get("/invoices/{invoice_id}/lien-waivers", response_model=list[LienWaiverResponse])
+@router.get("/invoices/{invoice_id}/lien-waivers", response_model=LienWaiverListResponse)
 async def list_invoice_lien_waivers(
     invoice_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
     _perm: None = Depends(RequirePermission("subcontractors.read")),
-) -> list[LienWaiverResponse]:
+) -> LienWaiverListResponse:
     """The lien waivers behind a payable raised from a subcontractor pay application."""
     from sqlalchemy import select  # noqa: PLC0415
 
@@ -1089,7 +1091,8 @@ async def list_invoice_lien_waivers(
     rows = await session.execute(
         select(LienWaiver).where(LienWaiver.invoice_id == invoice_id).order_by(LienWaiver.created_at.desc())
     )
-    return [_serialize_lien_waiver(w) for w in rows.scalars()]
+    found = list(rows.scalars())
+    return LienWaiverListResponse(items=[_serialize_lien_waiver(w) for w in found], total=len(found))
 
 
 @router.get(

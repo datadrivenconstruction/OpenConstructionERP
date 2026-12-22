@@ -1230,6 +1230,15 @@ class LienWaiverRequestResponse(BaseModel):
     warnings: list[str] = []
 
 
+class LienWaiverListResponse(BaseModel):
+    """Lien waivers of one pay application or invoice."""
+
+    items: list[LienWaiverResponse]
+    total: int
+    offset: int = 0
+    limit: int = 0
+
+
 class LienWaiverResponse(BaseModel):
     """Lien waiver / W-9 / W-8 record."""
 
