@@ -1268,6 +1268,7 @@
         "postings.py",
         "providers/__init__.py",
         "providers/base.py",
+        "providers/intacct.py",
         "providers/qbo.py",
         "providers/xero.py",
         "repository.py",
@@ -1736,6 +1737,11 @@
           "handler": "export",
           "response_model": "None",
           "request_schema": "date | None"
+        },
+        {
+          "method": "GET",
+          "path": "/connections/{connection_id}/reconciliation",
+          "handler": "reconciliation"
         },
         {
           "method": "GET",
@@ -2387,11 +2393,13 @@
         }
       ],
       "import_dependencies": [
+        "changeorders",
         "contacts",
         "finance",
         "guarantees",
         "notifications",
         "payroll",
+        "procurement",
         "projects"
       ]
     },
@@ -276954,6 +276962,7 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "boq_source.py",
         "data_paths.py",
         "errors.py",
         "manifest.py",
@@ -277412,6 +277421,12 @@
         },
         {
           "method": "POST",
+          "path": "/projects/{project_id}/sources/parse-boq",
+          "handler": "parse_boq_source",
+          "request_schema": "BoqSource"
+        },
+        {
+          "method": "POST",
           "path": "/projects/{project_id}/sources/check",
           "handler": "check_source",
           "request_schema": "SourceCheck"
@@ -277591,6 +277606,19 @@
               "name": "dry_run",
               "type": "bool",
               "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "BoqSource",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "boq_id",
+              "type": "uuid.UUID"
             }
           ]
         },
@@ -277812,6 +277840,7 @@
         }
       ],
       "import_dependencies": [
+        "boq",
         "engineering_brief",
         "requirements"
       ]
@@ -280095,6 +280124,7 @@
         "data_paths.py",
         "events.py",
         "intl.py",
+        "labour_budget.py",
         "levelling.py",
         "levelling_router.py",
         "levelling_schemas.py",
@@ -335097,7 +335127,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -335158,7 +335189,8 @@
             },
             {
               "name": "currency",
-              "type": "str | None"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -335712,7 +335744,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "entries",
@@ -336436,7 +336469,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "approval_chain",
@@ -336632,7 +336666,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "tax",
@@ -337005,7 +337040,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "subtotal",
@@ -340936,6 +340972,11 @@
               "name": "point_count",
               "type": "int",
               "default": "0"
+            },
+            {
+              "name": "default_epsg",
+              "type": "int | None",
+              "default": "None"
             }
           ]
         },
@@ -357189,6 +357230,60 @@
       ]
     },
     {
+      "module_id": "us_pr_pack",
+      "module_label": "Regional Pack - Puerto Rico",
+      "module_category": "regional",
+      "files": [
+        "__init__.py",
+        "config.py",
+        "data_paths.py",
+        "manifest.py",
+        "municipal.py",
+        "rates.py",
+        "router.py"
+      ],
+      "manifest": {
+        "name": "oe_us_pr_pack",
+        "version": "1.0.0",
+        "display_name": "Regional Pack - Puerto Rico",
+        "description": "Puerto Rico rules on top of the US pack: construction excise (arbitrios de construccion), municipal licence tax (patentes) and the sales and use tax (IVU) kept separate, with municipality rules, effective dates, exemptions and source ordinances; dated local labour, material, equipment, freight and subcontractor rates; and EPSG:32161 as the survey default.",
+        "author": "OpenConstructionERP Core Team",
+        "category": "regional",
+        "depends": [
+          "oe_us_pack"
+        ],
+        "auto_install": false,
+        "enabled": true
+      },
+      "models": [],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/config/",
+          "handler": "get_config"
+        },
+        {
+          "method": "GET",
+          "path": "/municipalities/",
+          "handler": "list_municipalities"
+        },
+        {
+          "method": "POST",
+          "path": "/municipal-charges/",
+          "handler": "municipal_charges",
+          "request_schema": "ChargeRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/rates/validate/",
+          "handler": "validate_rates",
+          "request_schema": "RateRows"
+        }
+      ],
+      "schemas": [],
+      "import_dependencies": []
+    },
+    {
       "module_id": "us_tx_pack",
       "module_label": "Regional Pack - Texas",
       "module_category": "regional",
@@ -368809,10 +368904,10 @@
     },
     {
       "name": "guarantees",
-      "ts_files": 12,
+      "ts_files": 17,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 12
+      "test_files": 5,
+      "total_files": 17
     },
     {
       "name": "haul-tickets",
@@ -369642,10 +369737,10 @@
     },
     {
       "name": "supplier-catalogs",
-      "ts_files": 8,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "test_files": 5,
+      "total_files": 11
     },
     {
       "name": "survey",
@@ -369825,11 +369920,13 @@
       "users"
     ],
     "accounting_sync": [
+      "changeorders",
       "contacts",
       "finance",
       "guarantees",
       "notifications",
       "payroll",
+      "procurement",
       "projects"
     ],
     "admin": [
@@ -371714,6 +371811,7 @@
       "users"
     ],
     "requirement_spec": [
+      "boq",
       "engineering_brief",
       "projects",
       "requirements",
@@ -372106,6 +372204,9 @@
       "assemblies",
       "contracts"
     ],
+    "us_pr_pack": [
+      "us_pack"
+    ],
     "us_tx_pack": [
       "us_pack"
     ],
@@ -372166,16 +372267,16 @@
     ]
   },
   "statistics": {
-    "backend_modules": 275,
-    "modules_with_manifests": 275,
+    "backend_modules": 276,
+    "modules_with_manifests": 276,
     "total_models": 1051,
     "total_columns": 12318,
     "total_relationships": 274,
-    "total_routes": 5962,
-    "total_schemas": 5623,
-    "total_python_files": 4486,
+    "total_routes": 5968,
+    "total_schemas": 5624,
+    "total_python_files": 4496,
     "frontend_features": 267,
-    "frontend_ts_files": 5233,
+    "frontend_ts_files": 5241,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {

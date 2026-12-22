@@ -1085,7 +1085,7 @@ async def list_invoice_lien_waivers(
     invoice = await session.get(Invoice, invoice_id)
     visible = await accessible_project_ids(session, user_id)
     if invoice is None or (visible is not None and invoice.project_id not in visible):
-        raise HTTPException(status_code=404, detail="Invoice not found")
+        raise HTTPException(status_code=404, detail={"code": "invoice_not_found"})
     rows = await session.execute(
         select(LienWaiver).where(LienWaiver.invoice_id == invoice_id).order_by(LienWaiver.created_at.desc())
     )
