@@ -74,10 +74,8 @@ _APPEND_ONLY_TABLES = {
 # Countries a shipped pack names that the tax seed does not carry yet. A pack
 # for one of them installs, and its invoices open with no VAT line to pick.
 # Listed rather than skipped so the day the seed gains the country this goes
-# red and the entry comes out. Indonesia: PPN is 12% by statute since
-# 2025-01-01 and 11% in effect for most supplies (PMK 131/2024), which is a
-# rate decision for a person to make, not for a test to guess.
-_VAT_NOT_SEEDED_YET = {"ID"}
+# red and the entry comes out.
+_VAT_NOT_SEEDED_YET: set[str] = set()
 
 
 # ── Which packs ─────────────────────────────────────────────────────────────

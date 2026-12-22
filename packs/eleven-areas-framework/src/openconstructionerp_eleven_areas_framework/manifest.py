@@ -80,7 +80,7 @@ MANIFEST = PartnerPackManifest(
         powered_by_text="Powered by OpenConstructionERP",
     ),
     demo_template_ids=["residential-regensburg", "school-ludwigsburg"],
-    onboarding_script_path=None,
+    onboarding_script_path="onboarding.yaml",
     metadata={
         "industry": "owner_project_management",
         "country": "XX",

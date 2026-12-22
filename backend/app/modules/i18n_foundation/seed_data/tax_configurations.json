@@ -1910,5 +1910,69 @@
         "input_credit": true
       }
     }
+  },
+  {
+    "country_code": "ID",
+    "tax_name": "VAT Standard (PPN), DPP 11/12",
+    "tax_name_translations": {
+      "en": "VAT Standard (PPN), DPP 11/12",
+      "id": "PPN 12% atas DPP 11/12"
+    },
+    "tax_code": "PPN",
+    "rate_pct": "11.0",
+    "tax_type": "vat",
+    "combination": "national",
+    "subdivision_code": null,
+    "effective_from": "2025-01-01",
+    "effective_to": null,
+    "is_default": true,
+    "metadata": {
+      "source": {
+        "legal_reference": "UU 7/2021 (HPP) art. 7: PPN 12% from 2025-01-01; PMK 131/2024: for goods and services other than luxury goods, PPN is computed on a DPP of 11/12 of the selling price, so the charge equals 11% of the price",
+        "source_url": "https://jdih.kemenkeu.go.id/",
+        "read_date": "2026-12-20"
+      },
+      "review": {
+        "status": "needs_expert_review",
+        "note": "Nominal 12% on a DPP of 11/12 is filed as its 11% effective rate so every bill computes it without a base adjustment. An Indonesian tax adviser should confirm the treatment for construction services and the luxury-goods list (PPnBM)."
+      },
+      "vat_treatment": {
+        "input_credit": true
+      },
+      "nominal_rate_pct": "12.0",
+      "taxable_base_fraction": "11/12"
+    }
+  },
+  {
+    "country_code": "ID",
+    "tax_name": "VAT on luxury goods (PPN, full DPP)",
+    "tax_name_translations": {
+      "en": "VAT on luxury goods (PPN, full DPP)",
+      "id": "PPN 12% barang mewah"
+    },
+    "tax_code": "PPN_LUX",
+    "rate_pct": "12.0",
+    "tax_type": "vat",
+    "combination": "national",
+    "subdivision_code": null,
+    "effective_from": "2025-01-01",
+    "effective_to": null,
+    "is_default": false,
+    "metadata": {
+      "source": {
+        "legal_reference": "UU 7/2021 (HPP) art. 7: PPN 12% from 2025-01-01; PMK 131/2024: for goods and services other than luxury goods, PPN is computed on a DPP of 11/12 of the selling price, so the charge equals 11% of the price",
+        "source_url": "https://jdih.kemenkeu.go.id/",
+        "read_date": "2026-12-20"
+      },
+      "review": {
+        "status": "needs_expert_review",
+        "note": "Nominal 12% on a DPP of 11/12 is filed as its 11% effective rate so every bill computes it without a base adjustment. An Indonesian tax adviser should confirm the treatment for construction services and the luxury-goods list (PPnBM)."
+      },
+      "vat_treatment": {
+        "input_credit": true
+      },
+      "nominal_rate_pct": "12.0",
+      "taxable_base_fraction": "1"
+    }
   }
 ]

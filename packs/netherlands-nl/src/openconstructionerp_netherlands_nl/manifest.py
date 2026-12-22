@@ -36,7 +36,7 @@ MANIFEST = PartnerPackManifest(
         "raw_systematiek",
         "stabu",
     ],
-    validation_rule_sets=[],
+    validation_rule_sets=["boq_quality"],
     default_modules=[],  # empty = show all
     hidden_modules=[],
     demo_template_ids=["office-amsterdam"],
@@ -50,6 +50,7 @@ MANIFEST = PartnerPackManifest(
     onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "NL",
+        "measurement_system": "metric",
         "country_name_en": "Netherlands",
         "country_name_nl": "Nederland",
         "classification_standard": "nlsfb",
