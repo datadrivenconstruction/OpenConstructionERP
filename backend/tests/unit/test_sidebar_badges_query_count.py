@@ -14,6 +14,7 @@ from app.modules.tasks.models import Task
 
 @pytest_asyncio.fixture
 async def session():
+    import app.modules.file_versions.models  # noqa: F401
     import app.modules.projects.models  # noqa: F401
     import app.modules.safety.models  # noqa: F401
     import app.modules.users.models  # noqa: F401
@@ -26,7 +27,7 @@ async def session():
         await s.rollback()
 
 
-async def _project(session: AsyncSession) -> uuid.UUID:
+async def _project(session: AsyncSession) -> tuple[uuid.UUID, uuid.UUID]:
     from app.modules.projects.models import Project
     from app.modules.users.models import User
 
@@ -36,7 +37,11 @@ async def _project(session: AsyncSession) -> uuid.UUID:
     project = Project(name="Badges", owner_id=user.id)
     session.add(project)
     await session.flush()
-    return project.id
+    return project.id, user.id
+
+
+async def _allow(*_args, **_kwargs) -> None:
+    return None
 
 
 async def _insert(session: AsyncSession, table, **values) -> None:
@@ -44,9 +49,11 @@ async def _insert(session: AsyncSession, table, **values) -> None:
 
 
 @pytest.mark.asyncio
-async def test_badges_issue_one_statement_and_count_open_items(session: AsyncSession) -> None:
-    project = await _project(session)
-    other = await _project(session)
+async def test_badges_issue_one_statement_and_count_open_items(session: AsyncSession, monkeypatch) -> None:  # noqa: ANN001
+    # The access check has its own IDOR test; this one counts the badge query only.
+    monkeypatch.setattr("app.core.sidebar_badges_router.verify_project_access", _allow)
+    project, owner = await _project(session)
+    other, _ = await _project(session)
     statements: list[str] = []
 
     def _record(conn, cursor, statement, *args) -> None:  # noqa: ANN001
@@ -71,7 +78,7 @@ async def test_badges_issue_one_statement_and_count_open_items(session: AsyncSes
     sync_engine = session.bind.sync_engine
     event.listen(sync_engine, "before_cursor_execute", _record)
     try:
-        result = await sidebar_badges(session=session, project_id=project, user_id=None)
+        result = await sidebar_badges(session=session, project_id=project, user_id=str(owner))
     finally:
         event.remove(sync_engine, "before_cursor_execute", _record)
 

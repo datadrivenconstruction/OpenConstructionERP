@@ -17,7 +17,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
-from app.dependencies import CurrentUserId, SessionDep
+from app.dependencies import CurrentUserId, SessionDep, verify_project_access
 
 router = APIRouter(prefix="/api/v1/sidebar", tags=["Sidebar"])
 logger = logging.getLogger(__name__)
@@ -47,6 +47,8 @@ async def sidebar_badges(
     modules contribute. Returns zeros if the statement fails (module tables
     not created yet) instead of an error, since badges are decoration.
     """
+    await verify_project_access(project_id, user_id, session)
+
     from app.modules.rfi.models import RFI
     from app.modules.safety.models import SafetyIncident, SafetyObservation
     from app.modules.tasks.models import Task

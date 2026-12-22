@@ -434,3 +434,83 @@ async def test_editor_may_switch_the_shared_base_market(http_client, editor_head
         f"an editor was stopped before the handler (status {resp.status_code}); "
         f"the market switch has to stay reachable at editor level. Body: {resp.text!r}"
     )
+
+
+# ── BIM-element suggestions and private-catalog previews ───────────────────
+
+
+async def _seed_bim_element(project_id: str) -> str:
+    from app.database import async_session_factory
+    from app.modules.bim_hub.models import BIMElement, BIMModel
+
+    model_id, element_id = uuid.uuid4(), uuid.uuid4()
+    async with async_session_factory() as s:
+        s.add(BIMModel(id=model_id, project_id=uuid.UUID(project_id), name="A private model"))
+        await s.flush()
+        s.add(
+            BIMElement(
+                id=element_id,
+                model_id=model_id,
+                stable_id=f"idor-{uuid.uuid4().hex[:8]}",
+                element_type="Wall",
+                name="A confidential wall",
+                properties={},
+                quantities={},
+            )
+        )
+        await s.commit()
+    return str(element_id)
+
+
+@pytest.mark.asyncio
+async def test_outsider_cannot_suggest_costs_for_foreign_bim_element(http_client, two_costs_tenants):
+    a, b = two_costs_tenants["a"], two_costs_tenants["b"]
+    proj = await http_client.post(
+        "/api/v1/projects/",
+        json={"name": f"Costs-A {uuid.uuid4().hex[:6]}", "currency": "EUR"},
+        headers=a["headers"],
+    )
+    assert proj.status_code == 201, proj.text
+    element_id = await _seed_bim_element(proj.json()["id"])
+
+    denied = await http_client.post(f"/api/v1/costs/suggest-for-element/{element_id}/", headers=b["headers"])
+    assert denied.status_code == 404, denied.text
+
+    allowed = await http_client.post(f"/api/v1/costs/suggest-for-element/{element_id}/", headers=a["headers"])
+    assert allowed.status_code == 200, allowed.text
+
+
+@pytest.mark.asyncio
+async def test_outsider_cannot_preview_item_of_private_catalog(http_client, two_costs_tenants):
+    from app.database import async_session_factory
+    from app.modules.costs.models import CostCatalog, CostItem
+
+    a, b = two_costs_tenants["a"], two_costs_tenants["b"]
+    catalog_id, item_id = uuid.uuid4(), uuid.uuid4()
+    async with async_session_factory() as s:
+        s.add(CostCatalog(id=catalog_id, name="A private rates", currency="EUR", created_by=uuid.UUID(a["user_id"])))
+        await s.flush()
+        s.add(
+            CostItem(
+                id=item_id,
+                code=f"IDOR-PRIV-{uuid.uuid4().hex[:8]}",
+                description="A private rate",
+                unit="m",
+                rate="10",
+                currency="EUR",
+                source="custom",
+                classification={},
+                components=[],
+                tags=[],
+                is_active=True,
+                metadata_={},
+                catalog_id=catalog_id,
+            )
+        )
+        await s.commit()
+
+    url = f"/api/v1/costs/{item_id}/apply-preview/"
+    denied = await http_client.post(url, json={"quantity": "1"}, headers=b["headers"])
+    assert denied.status_code == 404, denied.text
+    allowed = await http_client.post(url, json={"quantity": "1"}, headers=a["headers"])
+    assert allowed.status_code == 200, allowed.text
