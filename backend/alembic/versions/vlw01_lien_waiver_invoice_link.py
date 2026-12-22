@@ -17,6 +17,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
+from app.database import GUID
+
 revision: str = "vlw01_lien_waiver_invoice_link"
 down_revision: str | Sequence[str] | None = "vmfa01_user_mfa"
 branch_labels: str | Sequence[str] | None = None
@@ -31,7 +33,7 @@ def upgrade() -> None:
     if _T not in insp.get_table_names():
         return
     if "invoice_id" not in {c["name"] for c in insp.get_columns(_T)}:
-        op.add_column(_T, sa.Column("invoice_id", sa.Uuid(), nullable=True))
+        op.add_column(_T, sa.Column("invoice_id", GUID(), nullable=True))
     if _IX not in {i["name"] for i in insp.get_indexes(_T)}:
         op.create_index(_IX, _T, ["invoice_id"])
 
