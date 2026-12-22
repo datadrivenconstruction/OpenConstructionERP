@@ -1603,7 +1603,10 @@
     "discount_not_found": "未找到折扣协议",
     "discount_basis": "请填写折扣百分比或固定净价（固定净价需要指定项目）",
     "attachment_not_found": "未找到附件",
-    "price_missing": "清单行“{line}”没有当前有效价格：请输入单价或导入供应商价目表"
+    "price_missing": "清单行“{line}”没有当前有效价格：请输入单价或导入供应商价目表",
+    "category_code_exists": "代码为 {code} 的类别已存在",
+    "warehouse_code_exists": "代码为 {code} 的仓库已存在",
+    "price_list_item_twice": "价格表中同一物料出现了多次"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "指数从 {previous_period} 的 {previous} 变为 {period} 的 {factor}，变动 {change} %。",
       "suggestion": "请对照已公布的指数核对该数值；常见原因是小数点错位。"
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "该授信额度已存在"
   }
 }

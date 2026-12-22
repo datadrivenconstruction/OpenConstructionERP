@@ -65295,6 +65295,7 @@ const resource = {
     "guarantees.source_progress_claim": "Орындалу барысы шоты",
     "guarantees.source_manual": "Қолмен",
     "guarantees.source_alert": "Мерзім ескертуі",
+    "guarantees.load_failed": "Кепілдіктерді жүктеу мүмкін болмады",
     "field_clock.add_corners": "Картада бұрыштарды қосу",
     "field_clock.approvals_empty": "Бекітуді күтіп тұрған ештеңе жоқ.",
     "field_clock.approve": "Бекіту",

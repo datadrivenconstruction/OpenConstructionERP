@@ -68261,6 +68261,7 @@ const resource = {
     "guarantees.source_progress_claim": "Certificación de obra",
     "guarantees.source_manual": "Manual",
     "guarantees.source_alert": "Aviso de vencimiento",
+    "guarantees.load_failed": "No se pudieron cargar las garantías",
     "field_clock.add_corners": "Añadir vértices en el mapa",
     "field_clock.approvals_empty": "Nada pendiente de aprobación.",
     "field_clock.approve": "Aprobar",

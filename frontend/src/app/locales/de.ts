@@ -68012,6 +68012,7 @@ const resource = {
     "guarantees.source_progress_claim": "Abschlagsrechnung",
     "guarantees.source_manual": "Manuell",
     "guarantees.source_alert": "Ablaufhinweis",
+    "guarantees.load_failed": "Die Garantien konnten nicht geladen werden",
     "field_clock.add_corners": "Eckpunkte auf der Karte setzen",
     "field_clock.approvals_empty": "Nichts zur Freigabe offen.",
     "field_clock.approve": "Freigeben",

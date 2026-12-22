@@ -68693,6 +68693,7 @@ const resource = {
     "guarantees.source_progress_claim": "Справка о выполненных работах",
     "guarantees.source_manual": "Вручную",
     "guarantees.source_alert": "Напоминание об окончании",
+    "guarantees.load_failed": "Не удалось загрузить гарантии",
     "field_clock.add_corners": "Отметить углы на карте",
     "field_clock.approvals_empty": "Нет записей на согласование.",
     "field_clock.approve": "Согласовать",

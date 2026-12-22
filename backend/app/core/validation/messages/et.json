@@ -1603,7 +1603,10 @@
     "discount_not_found": "Allahindluslepingut ei leitud",
     "discount_basis": "Sisestage kas allahindluse protsent või kindel netohind (kindel netohind nõuab toodet)",
     "attachment_not_found": "Manust ei leitud",
-    "price_missing": "Real \"{line}\" puudub kehtiv hind: sisestage ühikuhind või importige tarnija hinnakiri"
+    "price_missing": "Real \"{line}\" puudub kehtiv hind: sisestage ühikuhind või importige tarnija hinnakiri",
+    "category_code_exists": "Kood {code} ga kategooria on juba olemas",
+    "warehouse_code_exists": "Kood {code} ga ladu on juba olemas",
+    "price_list_item_twice": "Hinnakirjas esineb üks toode mitu korda"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Indeks muutub väärtusest {previous} perioodil {previous_period} väärtuseks {factor} perioodil {period}, muutus {change} %.",
       "suggestion": "Kontrollige väärtust avaldatud indeksiga; tavaline põhjus on nihkunud koma."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "See krediidiliin on juba olemas"
   }
 }

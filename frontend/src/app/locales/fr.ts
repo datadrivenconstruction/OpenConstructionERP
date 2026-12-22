@@ -68305,6 +68305,7 @@ const resource = {
     "guarantees.source_progress_claim": "Situation de travaux",
     "guarantees.source_manual": "Manuel",
     "guarantees.source_alert": "Alerte d'échéance",
+    "guarantees.load_failed": "Impossible de charger les garanties",
     "field_clock.add_corners": "Ajouter des sommets sur la carte",
     "field_clock.approvals_empty": "Rien en attente de validation.",
     "field_clock.approve": "Valider",

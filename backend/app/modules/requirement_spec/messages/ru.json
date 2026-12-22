@@ -3,6 +3,7 @@
   "requirement_spec.errors.article_kind_unknown": "Неизвестный вид артикула.",
   "requirement_spec.errors.article_not_found": "Артикул не найден.",
   "requirement_spec.errors.article_not_released": "У артикула ещё нет выпуска.",
+  "requirement_spec.errors.boq_not_found": "Ведомость объёмов в этом проекте не найдена.",
   "requirement_spec.errors.element_scheme_unknown": "Неизвестная схема элементов.",
   "requirement_spec.errors.link_source_unknown": "Неизвестный источник привязки.",
   "requirement_spec.errors.mapping_invalid": "В сопоставлении столбцов указано поле, которого нет у требования.",

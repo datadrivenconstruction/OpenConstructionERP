@@ -7,7 +7,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 import pytest_asyncio
@@ -29,7 +29,14 @@ from tests._pg import transactional_session
 
 pytestmark = pytest.mark.asyncio
 
-TODAY = datetime.now(UTC).date()
+# A fixed Wednesday: the API's own clock is pinned to it, so the suite does not depend on the system date.
+TODAY = date(2027, 3, 10)
+
+
+@pytest.fixture(autouse=True)
+def _frozen_clock(monkeypatch):
+    monkeypatch.setattr("app.modules.dispatch.router._today", lambda: TODAY)
+    monkeypatch.setattr("app.modules.dispatch.service._today", lambda: TODAY)
 
 
 @pytest_asyncio.fixture
@@ -97,8 +104,8 @@ async def test_board_conflicts_and_validation(db_session):
         AvailabilityWindow(
             resource_id=w2.id,
             window_type="holiday",
-            start_at=datetime.now(UTC) - timedelta(hours=1),
-            end_at=datetime.now(UTC) + timedelta(hours=2),
+            start_at=datetime.combine(TODAY, datetime.min.time(), tzinfo=UTC) + timedelta(hours=6),
+            end_at=datetime.combine(TODAY, datetime.min.time(), tzinfo=UTC) + timedelta(hours=18),
         )
     )
     await db_session.commit()

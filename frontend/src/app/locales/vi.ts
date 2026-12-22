@@ -65089,6 +65089,7 @@ const resource = {
     "guarantees.source_progress_claim": "Bảng khối lượng thanh toán",
     "guarantees.source_manual": "Thủ công",
     "guarantees.source_alert": "Cảnh báo hết hạn",
+    "guarantees.load_failed": "Không thể tải các bảo lãnh",
     "field_clock.add_corners": "Thêm các đỉnh trên bản đồ",
     "field_clock.approvals_empty": "Không có gì đang chờ duyệt.",
     "field_clock.approve": "Duyệt",

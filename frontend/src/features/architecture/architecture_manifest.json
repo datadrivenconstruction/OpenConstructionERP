@@ -269436,19 +269436,6 @@
               "name": "rework_currency_mixed",
               "type": "bool",
               "default": "False"
-            },
-            {
-              "name": "ncr_by_currency",
-              "type": "dict[str, FiniteDecimal]"
-            },
-            {
-              "name": "ncr_unconverted_currencies",
-              "type": "list[str]"
-            },
-            {
-              "name": "ncr_currency_mixed",
-              "type": "bool",
-              "default": "False"
             }
           ]
         },
@@ -270382,8 +270369,6 @@
       ],
       "import_dependencies": [
         "approval_routes",
-        "boq",
-        "documents",
         "hse_advanced",
         "projects",
         "punchlist",
@@ -276977,6 +276962,7 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "boq_source.py",
         "data_paths.py",
         "errors.py",
         "manifest.py",
@@ -277435,6 +277421,12 @@
         },
         {
           "method": "POST",
+          "path": "/projects/{project_id}/sources/parse-boq",
+          "handler": "parse_boq_source",
+          "request_schema": "BoqSource"
+        },
+        {
+          "method": "POST",
           "path": "/projects/{project_id}/sources/check",
           "handler": "check_source",
           "request_schema": "SourceCheck"
@@ -277614,6 +277606,19 @@
               "name": "dry_run",
               "type": "bool",
               "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "BoqSource",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "boq_id",
+              "type": "uuid.UUID"
             }
           ]
         },
@@ -277835,6 +277840,7 @@
         }
       ],
       "import_dependencies": [
+        "boq",
         "engineering_brief",
         "requirements"
       ]
@@ -335029,7 +335035,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -335090,7 +335097,8 @@
             },
             {
               "name": "currency",
-              "type": "str | None"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -335644,7 +335652,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "entries",
@@ -336368,7 +336377,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "approval_chain",
@@ -336564,7 +336574,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "tax",
@@ -336937,7 +336948,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "subtotal",
@@ -368731,10 +368743,10 @@
     },
     {
       "name": "forms",
-      "ts_files": 13,
+      "ts_files": 10,
       "css_files": 0,
-      "test_files": 4,
-      "total_files": 13
+      "test_files": 1,
+      "total_files": 10
     },
     {
       "name": "formwork",
@@ -368794,10 +368806,10 @@
     },
     {
       "name": "guarantees",
-      "ts_files": 12,
+      "ts_files": 17,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 12
+      "test_files": 5,
+      "total_files": 17
     },
     {
       "name": "haul-tickets",
@@ -369046,10 +369058,10 @@
     },
     {
       "name": "ncr",
-      "ts_files": 8,
+      "ts_files": 7,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "test_files": 1,
+      "total_files": 7
     },
     {
       "name": "norm-expansion",
@@ -369319,10 +369331,10 @@
     },
     {
       "name": "qms",
-      "ts_files": 12,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 4,
-      "total_files": 12
+      "test_files": 3,
+      "total_files": 11
     },
     {
       "name": "quality_concept",
@@ -369627,10 +369639,10 @@
     },
     {
       "name": "supplier-catalogs",
-      "ts_files": 8,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "test_files": 5,
+      "total_files": 11
     },
     {
       "name": "survey",
@@ -371617,8 +371629,6 @@
     ],
     "qms": [
       "approval_routes",
-      "boq",
-      "documents",
       "hse_advanced",
       "projects",
       "punchlist",
@@ -371703,6 +371713,7 @@
       "users"
     ],
     "requirement_spec": [
+      "boq",
       "engineering_brief",
       "projects",
       "requirements",
@@ -372162,11 +372173,11 @@
     "total_models": 1051,
     "total_columns": 12317,
     "total_relationships": 274,
-    "total_routes": 5963,
-    "total_schemas": 5622,
-    "total_python_files": 4494,
+    "total_routes": 5964,
+    "total_schemas": 5623,
+    "total_python_files": 4495,
     "frontend_features": 267,
-    "frontend_ts_files": 5236,
+    "frontend_ts_files": 5239,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {

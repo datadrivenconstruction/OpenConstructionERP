@@ -1621,7 +1621,10 @@
     "discount_not_found": "Acuerdo de descuento no encontrado",
     "discount_basis": "Indique un porcentaje de descuento o un precio neto fijo (el precio neto fijo requiere un artículo)",
     "attachment_not_found": "Adjunto no encontrado",
-    "price_missing": "No hay precio vigente para la partida \"{line}\": introduzca un precio unitario o importe la lista de precios del proveedor"
+    "price_missing": "No hay precio vigente para la partida \"{line}\": introduzca un precio unitario o importe la lista de precios del proveedor",
+    "category_code_exists": "Ya existe una categoría con el código {code}",
+    "warehouse_code_exists": "Ya existe un almacén con el código {code}",
+    "price_list_item_twice": "Un artículo aparece más de una vez en la lista de precios"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "El índice pasa de {previous} en {previous_period} a {factor} en {period}, una variación del {change} %.",
       "suggestion": "Compruebe la cifra con el índice publicado; lo habitual es un punto decimal desplazado."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Esta línea de crédito ya existe"
   }
 }

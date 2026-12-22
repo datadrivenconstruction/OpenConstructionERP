@@ -65284,6 +65284,7 @@ const resource = {
     "guarantees.source_progress_claim": "Vahearve",
     "guarantees.source_manual": "Käsitsi",
     "guarantees.source_alert": "Aegumishoiatus",
+    "guarantees.load_failed": "Garantiisid ei õnnestunud laadida",
     "field_clock.add_corners": "Lisa kaardile nurgapunktid",
     "field_clock.approvals_empty": "Midagi ei ootel kinnitamist.",
     "field_clock.approve": "Kinnita",

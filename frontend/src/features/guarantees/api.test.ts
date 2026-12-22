@@ -14,6 +14,7 @@ import {
   barWidth,
   compactBody,
   isDeletable,
+  normaliseDecimal,
   transitionNeeds,
   utilisationPercent,
 } from './api';
@@ -78,5 +79,24 @@ describe('alertBandClass', () => {
 describe('compactBody', () => {
   it('drops empty strings and undefined but keeps false and zero', () => {
     expect(compactBody({ a: '', b: undefined, c: false, d: 0, e: 'x' })).toEqual({ c: false, d: 0, e: 'x' });
+  });
+});
+
+describe('normaliseDecimal', () => {
+  it('reads the amount the way the product reads every typed number', () => {
+    expect(normaliseDecimal('1000,50')).toBe('1000.50');
+    expect(normaliseDecimal('1.234,56')).toBe('1234.56');
+    expect(normaliseDecimal('1,234.56')).toBe('1234.56');
+    expect(normaliseDecimal('1 000 000,5')).toBe('1000000.5');
+    expect(normaliseDecimal(' 250.75 ')).toBe('250.75');
+    expect(normaliseDecimal('12,50 €')).toBe('12.50');
+  });
+  it('does not shrink a grouped thousand into a fraction', () => {
+    expect(normaliseDecimal('250,000')).toBe('250000');
+    expect(normaliseDecimal('1,234,567')).toBe('1234567');
+  });
+  it('passes garbage through for the validator to refuse', () => {
+    expect(normaliseDecimal('abc')).toBe('abc');
+    expect(normaliseDecimal('')).toBe('');
   });
 });

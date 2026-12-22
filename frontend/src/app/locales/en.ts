@@ -59565,6 +59565,7 @@ const resource = {
     "guarantees.source_progress_claim": "Progress claim",
     "guarantees.source_manual": "Manual",
     "guarantees.source_alert": "Expiry alert",
+    "guarantees.load_failed": "Could not load the guarantees",
     "field_clock.add_corners": "Add corners on the map",
     "field_clock.approvals_empty": "Nothing waiting for approval.",
     "field_clock.approve": "Approve",

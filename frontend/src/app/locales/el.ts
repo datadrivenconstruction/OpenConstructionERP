@@ -65295,6 +65295,7 @@ const resource = {
     "guarantees.source_progress_claim": "Πιστοποιητικό προόδου",
     "guarantees.source_manual": "Χειροκίνητα",
     "guarantees.source_alert": "Ειδοποίηση λήξης",
+    "guarantees.load_failed": "Δεν ήταν δυνατή η φόρτωση των εγγυήσεων",
     "field_clock.add_corners": "Προσθήκη κορυφών στον χάρτη",
     "field_clock.approvals_empty": "Τίποτα σε αναμονή έγκρισης.",
     "field_clock.approve": "Έγκριση",

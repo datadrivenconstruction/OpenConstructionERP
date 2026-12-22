@@ -68249,6 +68249,7 @@ const resource = {
     "guarantees.source_progress_claim": "Medição",
     "guarantees.source_manual": "Manual",
     "guarantees.source_alert": "Alerta de vencimento",
+    "guarantees.load_failed": "Não foi possível carregar as garantias",
     "field_clock.add_corners": "Adicionar vértices no mapa",
     "field_clock.approvals_empty": "Nada a aguardar aprovação.",
     "field_clock.approve": "Aprovar",

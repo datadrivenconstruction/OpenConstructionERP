@@ -65697,6 +65697,7 @@ const resource = {
     "guarantees.source_progress_claim": "기성 청구",
     "guarantees.source_manual": "수동",
     "guarantees.source_alert": "만기 알림",
+    "guarantees.load_failed": "보증을 불러오지 못했습니다",
     "field_clock.add_corners": "지도에 꼭짓점 추가",
     "field_clock.approvals_empty": "승인 대기 항목이 없습니다.",
     "field_clock.approve": "승인",
