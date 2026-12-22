@@ -37,6 +37,10 @@ class BoqSource(BaseModel):
     boq_id: uuid.UUID
 
 
+class ImpactQuery(BaseModel):
+    requirement_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+
+
 class SourceCheck(BaseModel):
     profile_code: str = Field(min_length=1, max_length=40)
     source_ref: str = Field(min_length=1, max_length=500)

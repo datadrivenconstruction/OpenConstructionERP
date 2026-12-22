@@ -276980,6 +276980,7 @@
         "boq_source.py",
         "data_paths.py",
         "errors.py",
+        "impact.py",
         "manifest.py",
         "messages/__init__.py",
         "models.py",
@@ -277500,6 +277501,11 @@
           "handler": "resolve_element"
         },
         {
+          "method": "POST",
+          "path": "/projects/{project_id}/impact",
+          "handler": "requirement_impact"
+        },
+        {
           "method": "GET",
           "path": "/projects/{project_id}/resolution",
           "handler": "resolution_queue"
@@ -277634,6 +277640,19 @@
             {
               "name": "boq_id",
               "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "ImpactQuery",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "requirement_ids",
+              "type": "list[uuid.UUID]"
             }
           ]
         },
