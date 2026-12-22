@@ -50,46 +50,20 @@ from app.core.storage import (
     _verify_local_upload_token,
     get_storage_backend,
 )
+from app.core.upload_streaming import read_body_bounded
 from app.modules.uploads.schemas import LocalUploadResponse
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Direct Uploads"])
 
-# Bodies up to this size are read in one shot via ``await request.body()``
-# (cheap, simple). Anything larger is streamed chunk-by-chunk so the
-# event loop never holds the full payload in memory at once.
-_INLINE_BODY_LIMIT_BYTES: int = 50 * 1024 * 1024  # 50 MiB
+# A signed token names a key but no size; this bounds what one PUT (or one multipart part) may write.
+_MAX_LOCAL_PUT_BYTES: int = 2 * 1024 * 1024 * 1024  # 2 GiB
 
 
 async def _read_body(request: Request) -> bytes:
-    """Read the request body, streaming once the inline limit is exceeded.
-
-    Small bodies (<= 10 MiB) take the fast path: a single ``await
-    request.body()`` call. Larger bodies are pulled chunk-by-chunk via
-    ``request.stream()`` and assembled into a ``bytes`` buffer so the
-    LocalStorageBackend write API (which expects ``bytes``) can consume
-    them. The streaming path keeps Starlette from buffering the whole
-    request into a single ``bytes`` object before our handler ever runs.
-    """
-    content_length_header = request.headers.get("content-length")
-    if content_length_header is not None:
-        try:
-            content_length = int(content_length_header)
-        except ValueError:
-            content_length = None
-    else:
-        content_length = None
-
-    if content_length is not None and content_length <= _INLINE_BODY_LIMIT_BYTES:
-        return await request.body()
-
-    # Streaming path - also used when Content-Length is missing.
-    chunks: list[bytes] = []
-    async for chunk in request.stream():
-        if chunk:
-            chunks.append(chunk)
-    return b"".join(chunks)
+    """The request body, refused with 413 past :data:`_MAX_LOCAL_PUT_BYTES`."""
+    return await read_body_bounded(request, _MAX_LOCAL_PUT_BYTES, what="Upload")
 
 
 @router.put(

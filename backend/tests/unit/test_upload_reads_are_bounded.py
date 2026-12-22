@@ -12,9 +12,8 @@ from app.core.upload_streaming import read_body_bounded, read_upload_bounded
 
 APP = Path(__file__).resolve().parents[2] / "app"
 UNBOUNDED = re.compile(r"await \w+(?:\.\w+)?\.read\(\)|await request\.body\(\)")
-# Not uploads: an object-store response body, and the signed local-upload target that
-# streams chunk by chunk past its inline limit.
-ALLOWED = {"core/storage.py", "modules/uploads/router.py"}
+# Not an upload: an object-store response body.
+ALLOWED = {"core/storage.py"}
 
 
 def test_no_endpoint_reads_an_upload_whole() -> None:

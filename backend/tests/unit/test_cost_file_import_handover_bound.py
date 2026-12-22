@@ -69,7 +69,7 @@ class _Upload:
         self.filename = "catalogue.csv"
         self._content = content
 
-    async def read(self) -> bytes:
+    async def read(self, size: int = -1) -> bytes:
         return self._content
 
 

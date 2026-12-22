@@ -257,7 +257,7 @@ async def db_session() -> AsyncSession:
 class _StubRequest:
     """Minimal stand-in for starlette Request: raw body + header mapping.
 
-    The webhook handler only touches ``request.body()`` and ``request.headers``,
+    The webhook handler only touches the request body and ``request.headers``,
     so this avoids building a full ASGI scope (and a TestClient thread).
     """
 
@@ -268,6 +268,9 @@ class _StubRequest:
 
     async def body(self) -> bytes:
         return self._body
+
+    async def stream(self):
+        yield self._body
 
 
 @pytest.mark.tenant_isolation

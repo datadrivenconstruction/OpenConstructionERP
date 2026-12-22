@@ -120,7 +120,7 @@ from app.modules.projects.service import (
 )
 
 # Largest upload read into memory; the global body limit is far too high for this.
-_MAX_BUNDLE_UPLOAD_BYTES = 2048 * 1024 * 1024
+_MAX_BUNDLE_UPLOAD_BYTES = 1024 * 1024 * 1024
 
 router = APIRouter(tags=["projects"])
 logger = logging.getLogger(__name__)
