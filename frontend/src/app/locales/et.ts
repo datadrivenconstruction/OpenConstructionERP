@@ -73497,6 +73497,7 @@ const resource = {
     "modules.catalog.requirement_spec": "Nõuete spetsifikatsioon",
     "modules.catalog.product_specs": "Tootespetsifikatsioonid",
     "modules.catalog.us_pr_pack": "Regionaalne pakett, Puerto Rico",
+    "modules.catalog.solicitations": "Hankekutsed ja pakkumuse tagatised",
     "data_paths.entity.agent_rule": "Agendireegl",
     "data_paths.entity.agent_rule_run": "Agendireegli käivitus",
     "data_paths.entity.product_spec": "Tootespetsifikatsioon",

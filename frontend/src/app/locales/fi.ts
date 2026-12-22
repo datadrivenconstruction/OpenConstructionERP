@@ -73552,6 +73552,7 @@ const resource = {
     "modules.catalog.requirement_spec": "Vaatimusmäärittely",
     "modules.catalog.product_specs": "Tuotemäärittelyt",
     "modules.catalog.us_pr_pack": "Aluepaketti, Puerto Rico",
+    "modules.catalog.solicitations": "Tarjouspyynnöt ja tarjoustakaukset",
     "data_paths.entity.agent_rule": "Agenttisääntö",
     "data_paths.entity.agent_rule_run": "Agenttisäännön ajo",
     "data_paths.entity.product_spec": "Tuotemäärittely",

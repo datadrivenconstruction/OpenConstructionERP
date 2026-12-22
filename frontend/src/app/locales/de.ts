@@ -76291,6 +76291,7 @@ const resource = {
     "modules.catalog.requirement_spec": "Anforderungsspezifikation",
     "modules.catalog.product_specs": "Produktspezifikationen",
     "modules.catalog.us_pr_pack": "Regionalpaket, Puerto Rico",
+    "modules.catalog.solicitations": "Ausschreibungen und Bietungsbürgschaften",
     "data_paths.entity.agent_rule": "Agentenregel",
     "data_paths.entity.agent_rule_run": "Lauf einer Agentenregel",
     "data_paths.entity.product_spec": "Produktspezifikation",

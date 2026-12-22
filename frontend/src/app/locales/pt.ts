@@ -76515,6 +76515,7 @@ const resource = {
     "modules.catalog.requirement_spec": "Especificação de requisitos",
     "modules.catalog.product_specs": "Especificações de produto",
     "modules.catalog.us_pr_pack": "Pacote regional, Porto Rico",
+    "modules.catalog.solicitations": "Concursos e garantias de proposta",
     "data_paths.entity.agent_rule": "Regra de agente",
     "data_paths.entity.agent_rule_run": "Execução de regra de agente",
     "data_paths.entity.product_spec": "Especificação de produto",

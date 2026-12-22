@@ -73941,6 +73941,7 @@ const resource = {
     "modules.catalog.requirement_spec": "Specificația cerințelor",
     "modules.catalog.product_specs": "Specificații de produs",
     "modules.catalog.us_pr_pack": "Pachet regional, Puerto Rico",
+    "modules.catalog.solicitations": "Solicitări de ofertă și garanții de participare",
     "data_paths.entity.agent_rule": "Regulă de agent",
     "data_paths.entity.agent_rule_run": "Rularea unei reguli de agent",
     "data_paths.entity.product_spec": "Specificație de produs",

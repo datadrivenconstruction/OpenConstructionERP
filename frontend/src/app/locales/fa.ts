@@ -73501,6 +73501,7 @@ const resource = {
     "modules.catalog.requirement_spec": "مشخصات نیازمندی‌ها",
     "modules.catalog.product_specs": "مشخصات محصولات",
     "modules.catalog.us_pr_pack": "بسته منطقه‌ای، پورتوریکو",
+    "modules.catalog.solicitations": "فراخوان مناقصه و ضمانت‌نامه شرکت در مناقصه",
     "data_paths.entity.agent_rule": "قاعدهٔ عامل",
     "data_paths.entity.agent_rule_run": "اجرای قاعدهٔ عامل",
     "data_paths.entity.product_spec": "مشخصات محصول",

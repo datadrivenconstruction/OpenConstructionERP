@@ -73548,6 +73548,7 @@ const resource = {
     "modules.catalog.requirement_spec": "Kravspesifikasjon",
     "modules.catalog.product_specs": "Produktspesifikasjoner",
     "modules.catalog.us_pr_pack": "Regional pakke, Puerto Rico",
+    "modules.catalog.solicitations": "Anbud og tilbudsgarantier",
     "data_paths.entity.agent_rule": "Agentregel",
     "data_paths.entity.agent_rule_run": "Kjøring av agentregel",
     "data_paths.entity.product_spec": "Produktspesifikasjon",

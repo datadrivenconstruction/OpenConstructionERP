@@ -76023,6 +76023,7 @@ const resource = {
     "modules.catalog.requirement_spec": "需求规格",
     "modules.catalog.product_specs": "產品規格",
     "modules.catalog.us_pr_pack": "區域包，波多黎各",
+    "modules.catalog.solicitations": "招標邀請與投標保證",
     "data_paths.entity.agent_rule": "智能代理規則",
     "data_paths.entity.agent_rule_run": "智能代理規則運行",
     "data_paths.entity.product_spec": "產品規格",
