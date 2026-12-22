@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.forms.conditional import CONDITION_OPERATORS
 from app.modules.forms.validation import CATEGORIES, FIELD_TYPES
@@ -103,6 +103,14 @@ class TemplateUpdate(BaseModel):
     fields: list[FormField] | None = None
     tags: list[str] | None = None
     metadata: dict[str, Any] | None = None
+
+    @field_validator("name", "category", "status")
+    @classmethod
+    def _not_null(cls, v: str | None) -> str | None:
+        # An omitted field is left alone; an explicit null would hit a NOT NULL column.
+        if v is None:
+            raise ValueError("must not be null")
+        return v
 
 
 class TemplateResponse(BaseModel):

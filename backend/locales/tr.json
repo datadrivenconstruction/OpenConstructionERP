@@ -3216,7 +3216,10 @@
     "upload_empty": "Yüklenen dosya boş.",
     "ai_agents_project_halted": "Bu projede tüm ajanlar durduruldu. Hiçbir çalıştırma başlatılamaz.",
     "ai_agents_run_already_applied": "Bu öneriler bu keşif listesine zaten uygulandı. Yeniden uygulamak her satırı çoğaltır.",
-    "photo_too_large": "Fotoğraf çok büyük (en fazla {max_mb} MB). Görüntüyü küçültün veya daha düşük çözünürlükte yükleyin."
+    "photo_too_large": "Fotoğraf çok büyük (en fazla {max_mb} MB). Görüntüyü küçültün veya daha düşük çözünürlükte yükleyin.",
+    "user_not_found": "Kullanıcı bulunamadı",
+    "form_template_archived": "Arşivlenmiş bir şablon doldurulamaz.",
+    "calibration_tenant_write_required": "Kuruluş genelindeki bir kalibrasyonu değiştirmek için qms.calibration.tenant_write (MANAGER+) gerekir."
   },
   "product_specs": {
     "errors": {

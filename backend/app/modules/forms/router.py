@@ -51,7 +51,7 @@ from app.modules.forms.schemas import (
     TemplateSummary,
     TemplateUpdate,
 )
-from app.modules.forms.service import FormsService
+from app.modules.forms.service import FormsService, visible_checklist_fields
 from app.modules.forms.validation import CATEGORIES, LAYOUT_TYPES
 
 router = APIRouter(tags=["forms"])
@@ -455,9 +455,7 @@ async def create_inspection_from_submission(
     # Map pass_fail_na answers to inspection checklist entries.
     answers = submission.answers_data or {}
     checklist: list[dict[str, Any]] = []
-    for field in submission.template_snapshot or []:
-        if str(field.get("type")) != "pass_fail_na":
-            continue
+    for field in visible_checklist_fields(list(submission.template_snapshot or []), answers):
         key = str(field.get("key", ""))
         response = str(answers.get(key, "")).strip().lower()
         checklist.append(
@@ -534,9 +532,8 @@ async def raise_ncr_from_submission(
     answers = submission.answers_data or {}
     failed = [
         f
-        for f in submission.template_snapshot or []
-        if str(f.get("type")) == "pass_fail_na"
-        and str(answers.get(str(f.get("key", "")), "")).strip().lower() == "fail"
+        for f in visible_checklist_fields(list(submission.template_snapshot or []), answers)
+        if str(answers.get(str(f.get("key", "")), "")).strip().lower() == "fail"
     ]
     lines = [f"- {str(f.get('label') or f.get('key'))}" for f in failed]
     category = str(submission.template_category or "").lower()

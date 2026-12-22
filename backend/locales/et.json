@@ -3256,7 +3256,10 @@
     "upload_empty": "Üles laaditud fail on tühi.",
     "ai_agents_project_halted": "Kõik agendid on selles projektis peatatud. Ühtegi käivitust ei saa alustada.",
     "ai_agents_run_already_applied": "Need ettepanekud on sellele mahuloendile juba rakendatud. Uuesti rakendamine dubleeriks iga rea.",
-    "photo_too_large": "Foto on liiga suur (max {max_mb} MB). Vähendage pilti või laadige see üles väiksema eraldusvõimega."
+    "photo_too_large": "Foto on liiga suur (max {max_mb} MB). Vähendage pilti või laadige see üles väiksema eraldusvõimega.",
+    "user_not_found": "Kasutajat ei leitud",
+    "form_template_archived": "Arhiveeritud malli ei saa täita.",
+    "calibration_tenant_write_required": "Kogu organisatsiooni kalibreerimise muutmiseks on vaja õigust qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

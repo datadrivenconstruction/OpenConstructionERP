@@ -3258,7 +3258,10 @@
     "upload_empty": "File yang diunggah kosong.",
     "ai_agents_project_halted": "Semua agen dihentikan di proyek ini. Tidak ada eksekusi yang dapat dimulai.",
     "ai_agents_run_already_applied": "Usulan ini sudah diterapkan ke BOQ ini. Menerapkannya lagi akan menggandakan setiap baris.",
-    "photo_too_large": "Foto terlalu besar (maks. {max_mb} MB). Perkecil gambar atau unggah dengan resolusi lebih rendah."
+    "photo_too_large": "Foto terlalu besar (maks. {max_mb} MB). Perkecil gambar atau unggah dengan resolusi lebih rendah.",
+    "user_not_found": "Pengguna tidak ditemukan",
+    "form_template_archived": "Template yang diarsipkan tidak dapat diisi.",
+    "calibration_tenant_write_required": "Mengubah kalibrasi tingkat organisasi memerlukan qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

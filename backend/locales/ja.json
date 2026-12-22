@@ -3250,7 +3250,10 @@
     "upload_empty": "アップロードされたファイルは空です。",
     "ai_agents_project_halted": "このプロジェクトではすべてのエージェントが停止されています。実行を開始できません。",
     "ai_agents_run_already_applied": "これらの提案はすでにこの数量明細書に適用されています。再度適用するとすべての行が重複します。",
-    "photo_too_large": "写真が大きすぎます（最大 {max_mb} MB）。画像を縮小するか、低い解像度でアップロードしてください。"
+    "photo_too_large": "写真が大きすぎます（最大 {max_mb} MB）。画像を縮小するか、低い解像度でアップロードしてください。",
+    "user_not_found": "ユーザーが見つかりません",
+    "form_template_archived": "アーカイブ済みのテンプレートには入力できません。",
+    "calibration_tenant_write_required": "組織全体の校正を変更するには qms.calibration.tenant_write（MANAGER以上）が必要です。"
   },
   "product_specs": {
     "errors": {

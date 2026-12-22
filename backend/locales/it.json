@@ -3226,7 +3226,10 @@
     "upload_empty": "Il file caricato è vuoto.",
     "ai_agents_project_halted": "Tutti gli agenti sono fermati su questo progetto. Nessuna esecuzione può partire.",
     "ai_agents_run_already_applied": "Queste proposte sono già state applicate a questo computo. Applicarle di nuovo duplicherebbe ogni voce.",
-    "photo_too_large": "Foto troppo grande (max {max_mb} MB). Ridimensiona l'immagine o caricala a una risoluzione inferiore."
+    "photo_too_large": "Foto troppo grande (max {max_mb} MB). Ridimensiona l'immagine o caricala a una risoluzione inferiore.",
+    "user_not_found": "Utente non trovato",
+    "form_template_archived": "Un modello archiviato non può essere compilato.",
+    "calibration_tenant_write_required": "Modificare una taratura valida per tutta l'organizzazione richiede qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

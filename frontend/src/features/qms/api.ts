@@ -251,6 +251,10 @@ export interface COPQReport {
   /** Every currency open punch items are priced in, including this one. */
   rework_by_currency?: Record<string, number | string>;
   rework_currency_mixed?: boolean;
+  /** NCR money per currency; the NCR total converts only with a project FX rate. */
+  ncr_by_currency?: Record<string, number | string>;
+  ncr_unconverted_currencies?: string[];
+  ncr_currency_mixed?: boolean;
 }
 
 export interface FirstPassYieldReport {

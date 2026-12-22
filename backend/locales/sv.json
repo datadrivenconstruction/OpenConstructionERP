@@ -3254,7 +3254,10 @@
     "upload_empty": "Den uppladdade filen är tom.",
     "ai_agents_project_halted": "Alla agenter är stoppade i det här projektet. Ingen körning kan starta.",
     "ai_agents_run_already_applied": "Dessa förslag har redan tillämpats på den här mängdförteckningen. Att tillämpa dem igen skulle duplicera varje rad.",
-    "photo_too_large": "Fotot är för stort (max {max_mb} MB). Förminska bilden eller ladda upp den i lägre upplösning."
+    "photo_too_large": "Fotot är för stort (max {max_mb} MB). Förminska bilden eller ladda upp den i lägre upplösning.",
+    "user_not_found": "Användaren hittades inte",
+    "form_template_archived": "En arkiverad mall kan inte fyllas i.",
+    "calibration_tenant_write_required": "Att ändra en kalibrering för hela organisationen kräver qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {
