@@ -22,6 +22,7 @@ from app.dependencies import (
     accessible_project_ids,
     verify_project_access,
 )
+from app.modules.resources.effort_history import history_router
 from app.modules.resources.labour_budget import labour_router
 from app.modules.resources.levelling_router import levelling_router
 from app.modules.resources.resource_depth_router import resource_depth_router
@@ -84,6 +85,8 @@ router.include_router(resource_depth_router)
 router.include_router(levelling_router)
 # Labour budget control and bulk assignment edit (#594 phase 3/4).
 router.include_router(labour_router)
+# Effort suggestions from history and the ERP/BI assignment feed (#594 phase 4).
+router.include_router(history_router)
 
 
 # ── Resources ─────────────────────────────────────────────────────────────
