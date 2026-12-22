@@ -66258,6 +66258,7 @@ const resource = {
     "guarantees.source_progress_claim": "Bajarilgan ishlar hisob-fakturasi",
     "guarantees.source_manual": "Qʻlda",
     "guarantees.source_alert": "Muddat ogohlantirishi",
+    "guarantees.load_failed": "Kafolatlarni yuklab bo‘lmadi",
     "field_clock.add_corners": "Xaritaga burchaklarni qoʻshish",
     "field_clock.approvals_empty": "Tasdiqlashni kutayotgan narsa yoʻq.",
     "field_clock.approve": "Tasdiqlash",

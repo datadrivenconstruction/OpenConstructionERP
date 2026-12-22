@@ -1603,7 +1603,10 @@
     "discount_not_found": "Accord de remise introuvable",
     "discount_basis": "Indiquez soit un pourcentage de remise, soit un prix net fixe (un prix net fixe nécessite un article)",
     "attachment_not_found": "Pièce jointe introuvable",
-    "price_missing": "Aucun prix en vigueur pour la ligne « {line} » : saisissez un prix unitaire ou importez la liste de prix du fournisseur"
+    "price_missing": "Aucun prix en vigueur pour la ligne « {line} » : saisissez un prix unitaire ou importez la liste de prix du fournisseur",
+    "category_code_exists": "Une catégorie avec le code {code} existe déjà",
+    "warehouse_code_exists": "Un entrepôt avec le code {code} existe déjà",
+    "price_list_item_twice": "Un article apparaît plus d'une fois dans la liste de prix"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "L'indice passe de {previous} en {previous_period} à {factor} en {period}, soit une variation de {change} %.",
       "suggestion": "Vérifiez la valeur par rapport à l'indice publié ; une virgule décalée est la cause habituelle."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Cette ligne de crédit existe déjà"
   }
 }

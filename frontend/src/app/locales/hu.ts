@@ -67892,6 +67892,7 @@ const resource = {
     "guarantees.source_progress_claim": "Részszámla",
     "guarantees.source_manual": "Kézi",
     "guarantees.source_alert": "Lejárati figyelmeztetés",
+    "guarantees.load_failed": "A garanciákat nem sikerült betölteni",
     "field_clock.add_corners": "Sarokpontok hozzáadása a térképen",
     "field_clock.approvals_empty": "Nincs jóváhagyásra váró elem.",
     "field_clock.approve": "Jóváhagyás",

@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
+import { AlertOctagon, ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button, Card, ConfirmDialog, EmptyState, WideModal, WideModalField } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
@@ -14,6 +14,7 @@ import { getErrorMessage } from '@/shared/lib/api';
 import {
   barWidth,
   compactBody,
+  normaliseDecimal,
   createFacility,
   deleteFacility,
   updateFacility,
@@ -83,7 +84,7 @@ function FacilityModal({
     form.name.trim() !== '' &&
     form.bank_name.trim() !== '' &&
     /^[A-Za-z]{3}$/.test(form.currency.trim()) &&
-    /^\d+(\.\d+)?$/.test(form.limit_amount.trim());
+    /^\d+(\.\d+)?$/.test(normaliseDecimal(form.limit_amount));
   return (
     <WideModal
       open
@@ -103,7 +104,7 @@ function FacilityModal({
                 name: form.name.trim(),
                 bank_name: form.bank_name.trim(),
                 currency: form.currency.trim().toUpperCase(),
-                limit_amount: form.limit_amount.trim(),
+                limit_amount: normaliseDecimal(form.limit_amount),
                 expiry_date: form.expiry_date || null,
                 notes: form.notes?.trim() || null,
               })
@@ -182,7 +183,14 @@ export function GuaranteesExposurePage() {
         }
       />
 
-      {exposureQ.isLoading ? (
+      {exposureQ.isError ? (
+        <EmptyState
+          icon={<AlertOctagon size={28} strokeWidth={1.5} />}
+          title={t('guarantees.load_failed', { defaultValue: 'Could not load the guarantees' })}
+          description={getErrorMessage(exposureQ.error)}
+          action={{ label: t('common.retry', { defaultValue: 'Retry' }), onClick: () => void exposureQ.refetch() }}
+        />
+      ) : exposureQ.isLoading ? (
         <Card padding="lg" className="text-center text-sm text-content-tertiary">{t('guarantees.loading', { defaultValue: 'Loading...' })}</Card>
       ) : !ex || ex.live_count === 0 ? (
         <EmptyState title={t('guarantees.exposure_empty', { defaultValue: 'No live guarantees' })} description={t('guarantees.exposure_empty_hint', { defaultValue: 'Exposure appears once a guarantee is issued.' })} />

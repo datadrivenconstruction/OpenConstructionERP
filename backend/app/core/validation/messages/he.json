@@ -1603,7 +1603,10 @@
     "discount_not_found": "הסכם ההנחה לא נמצא",
     "discount_basis": "ציינו אחוז הנחה או מחיר נטו קבוע (מחיר נטו קבוע דורש פריט)",
     "attachment_not_found": "הקובץ המצורף לא נמצא",
-    "price_missing": "אין מחיר בתוקף לשורה \"{line}\": הזינו מחיר ליחידה או ייבאו את מחירון הספק"
+    "price_missing": "אין מחיר בתוקף לשורה \"{line}\": הזינו מחיר ליחידה או ייבאו את מחירון הספק",
+    "category_code_exists": "כבר קיימת קטגוריה עם הקוד {code}",
+    "warehouse_code_exists": "כבר קיים מחסן עם הקוד {code}",
+    "price_list_item_twice": "פריט מופיע יותר מפעם אחת במחירון"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "המדד עובר מ-{previous} ב-{previous_period} ל-{factor} ב-{period}, שינוי של {change} %.",
       "suggestion": "בדוק את המספר מול המדד שפורסם; הסיבה הרגילה היא נקודה עשרונית שזזה."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "קו האשראי הזה כבר קיים"
   }
 }

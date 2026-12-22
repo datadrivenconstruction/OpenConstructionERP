@@ -1603,7 +1603,10 @@
     "discount_not_found": "اتفاقية الخصم غير موجودة",
     "discount_basis": "حدّد إما نسبة خصم أو سعرًا صافيًا ثابتًا (السعر الصافي الثابت يتطلب بندًا)",
     "attachment_not_found": "المرفق غير موجود",
-    "price_missing": "لا يوجد سعر ساري للبند \"{line}\": أدخل سعر الوحدة أو استورد قائمة أسعار المورّد"
+    "price_missing": "لا يوجد سعر ساري للبند \"{line}\": أدخل سعر الوحدة أو استورد قائمة أسعار المورّد",
+    "category_code_exists": "توجد فئة بالرمز {code} بالفعل",
+    "warehouse_code_exists": "يوجد مستودع بالرمز {code} بالفعل",
+    "price_list_item_twice": "يظهر صنف أكثر من مرة في قائمة الأسعار"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "ينتقل المؤشر من {previous} في {previous_period} إلى {factor} في {period}، أي بتغير قدره {change} %.",
       "suggestion": "قارن الرقم بالمؤشر المنشور؛ والسبب المعتاد هو إزاحة الفاصلة العشرية."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "خط الائتمان هذا موجود بالفعل"
   }
 }

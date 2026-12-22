@@ -1603,7 +1603,10 @@
     "discount_not_found": "Alennussopimusta ei löytynyt",
     "discount_basis": "Anna joko alennusprosentti tai kiinteä nettohinta (kiinteä nettohinta vaatii tuotteen)",
     "attachment_not_found": "Liitettä ei löytynyt",
-    "price_missing": "Riville \"{line}\" ei ole voimassa olevaa hintaa: syötä yksikköhinta tai tuo toimittajan hinnasto"
+    "price_missing": "Riville \"{line}\" ei ole voimassa olevaa hintaa: syötä yksikköhinta tai tuo toimittajan hinnasto",
+    "category_code_exists": "Luokka koodilla {code} on jo olemassa",
+    "warehouse_code_exists": "Varasto koodilla {code} on jo olemassa",
+    "price_list_item_twice": "Tuote esiintyy hinnastossa useammin kuin kerran"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Indeksi muuttuu arvosta {previous} kuussa {previous_period} arvoon {factor} kuussa {period}, muutos {change} %.",
       "suggestion": "Tarkista luku julkaistusta indeksistä; tavallinen syy on siirtynyt desimaalipilkku."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Tämä luottolimiitti on jo olemassa"
   }
 }

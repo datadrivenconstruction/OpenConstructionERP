@@ -1603,7 +1603,10 @@
     "discount_not_found": "値引き協定が見つかりません",
     "discount_basis": "値引率か固定ネット単価のどちらかを指定してください(固定ネット単価には品目が必要です)",
     "attachment_not_found": "添付ファイルが見つかりません",
-    "price_missing": "明細「{line}」に有効な単価がありません。単価を入力するか、業者の価格表を取り込んでください"
+    "price_missing": "明細「{line}」に有効な単価がありません。単価を入力するか、業者の価格表を取り込んでください",
+    "category_code_exists": "コード {code} のカテゴリは既に存在します",
+    "warehouse_code_exists": "コード {code} の倉庫は既に存在します",
+    "price_list_item_twice": "同じ品目が価格表に複数回含まれています"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "指数が {previous_period} の {previous} から {period} の {factor} へ、{change} % 変動しています。",
       "suggestion": "公表されている指数と照合してください。小数点のずれが原因のことが多いです。"
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "この与信枠は既に存在します"
   }
 }
