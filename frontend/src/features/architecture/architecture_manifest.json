@@ -126035,7 +126035,6 @@
         "manifest.py",
         "pdf_embed.py",
         "pdf_translations.py",
-        "peppol_transport.py",
         "profiles.py",
         "router.py",
         "rules.py",
@@ -126053,7 +126052,7 @@
         "name": "oe_einvoice",
         "version": "1.0.0",
         "display_name": "E-invoice",
-        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.4, Factur-X 1.08, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
+        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.1, Factur-X 1.0, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
         "author": "OpenConstructionERP Core Team",
         "category": "core",
         "depends": [],
@@ -335036,7 +335035,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -335097,7 +335097,8 @@
             },
             {
               "name": "currency",
-              "type": "str | None"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -335651,7 +335652,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "entries",
@@ -336375,7 +336377,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "approval_chain",
@@ -336571,7 +336574,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "tax",
@@ -336944,7 +336948,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "subtotal",
@@ -368801,10 +368806,10 @@
     },
     {
       "name": "guarantees",
-      "ts_files": 12,
+      "ts_files": 17,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 12
+      "test_files": 5,
+      "total_files": 17
     },
     {
       "name": "haul-tickets",
@@ -369634,10 +369639,10 @@
     },
     {
       "name": "supplier-catalogs",
-      "ts_files": 8,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "test_files": 5,
+      "total_files": 11
     },
     {
       "name": "survey",
@@ -372170,9 +372175,9 @@
     "total_relationships": 274,
     "total_routes": 5964,
     "total_schemas": 5623,
-    "total_python_files": 4496,
+    "total_python_files": 4495,
     "frontend_features": 267,
-    "frontend_ts_files": 5231,
+    "frontend_ts_files": 5239,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {

@@ -44,6 +44,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 openconstructionerp_eleven_areas_framework = [
+    "onboarding.yaml",
     "manifest.json",
     "locales/*.json",
     "catalogues/*/*.json",

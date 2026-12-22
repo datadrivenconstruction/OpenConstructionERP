@@ -1,0 +1,35 @@
+# Portugal Construction Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: pt
+title: "Bem-vindo ao OpenConstructionERP - Portugal"
+title_en: "Welcome to OpenConstructionERP - Portugal"
+subtitle: "Três passos para ajustar o espaço de trabalho à prática portuguesa de orçamentação (ProNIC, IVA, CCP). Three steps to align the workspace with Portuguese estimating practice."
+
+steps:
+  - id: company_profile
+    title: "Dados da empresa / Company details"
+    body: "Aparecem em propostas, orçamentos e relatórios. These appear on tenders, budgets and reports."
+    fields:
+      - { key: company_name, label: "Denominação social / Company name", type: text, required: true }
+      - { key: nif, label: "NIF / Tax ID", type: text, required: false, placeholder: "501234567" }
+      - { key: alvara, label: "Alvará ou título de registo (IMPIC) / Construction licence", type: text, required: false }
+      - { key: region, label: "Região da sede / Head-office region", type: select, options: ["Continente", "Região Autónoma dos Açores", "Região Autónoma da Madeira"], required: true, default: "Continente" }
+
+  - id: standards_tax
+    title: "Classificação e IVA / Classification and VAT"
+    body: "Escolha a classificação e a taxa de IVA predefinida. Choose the classification and the default VAT rate."
+    fields:
+      - { key: classification, label: "Classificação de artigos / Item classification", type: radio, options: ["ProNIC", "Own structure / Estrutura própria"], required: true, default: "ProNIC" }
+      - { key: default_iva_rate, label: "Taxa de IVA predefinida / Default VAT rate", type: radio, options: ["23% (taxa normal, continente / standard, mainland)", "6% (reabilitação / rehabilitation)", "0% (autoliquidação / reverse charge)"], required: true, default: "23% (taxa normal, continente / standard, mainland)", help: "As taxas das regiões autónomas são diferentes e a taxa reduzida depende da obra; confirme com o contabilista. Regional rates differ." }
+      - { key: public_tenders, label: "Concorremos a contratos públicos / We bid for public contracts", type: checkbox, default: false, help: "Public contracts follow the Código dos Contratos Públicos (CCP)." }
+
+  - id: review
+    title: "Rever e concluir / Review and finish"
+    body: "Vamos criar o espaço de trabalho em euros com as opções escolhidas. Tudo pode ser alterado mais tarde nas Definições. Everything can be changed later in Settings."
+    action:
+      label: "Criar o meu espaço de trabalho / Create my workspace"
+      apply:
+        - set_default_currency: EUR

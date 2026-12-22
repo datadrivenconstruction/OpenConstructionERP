@@ -66209,6 +66209,7 @@ const resource = {
     "guarantees.source_progress_claim": "Hakediş",
     "guarantees.source_manual": "Manuel",
     "guarantees.source_alert": "Bitiş uyarısı",
+    "guarantees.load_failed": "Teminatlar yüklenemedi",
     "field_clock.add_corners": "Haritada köşe noktaları ekle",
     "field_clock.approvals_empty": "Onay bekleyen bir şey yok.",
     "field_clock.approve": "Onayla",

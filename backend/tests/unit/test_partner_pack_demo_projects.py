@@ -118,6 +118,9 @@ _ALLOWED_UNITS = {
     "post",  # a lump-sum post
     "mnd",  # maand
     "ton",  # also used by the Istanbul pack
+    "sf",  # US imperial (office-houston)
+    "cy",
+    "lf",
     # Poland (KNR kosztorys)
     "szt",  # sztuka
     "kpl",  # komplet
@@ -199,7 +202,6 @@ PACKS_WITH_ONE_IN_MARKET_DEMO = frozenset(
         "turkey-tr",
         "turkey-tr-mep",
         "us-california",
-        "us-texas",
     }
 )
 

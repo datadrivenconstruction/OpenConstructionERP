@@ -788,13 +788,26 @@ class ProjectService:
         except Exception:  # noqa: BLE001 - creation must never break on pack lookup
             _rule_sets = list(data.validation_rule_sets or [])
 
+        # A blank currency or an unsent locale takes the active pack's default, so a
+        # project made under a country pack never prints amounts with no currency.
+        _currency = (data.currency or "").strip()
+        _locale = data.locale
+        if active_pack is not None:
+            if not _currency:
+                _currency = (getattr(active_pack, "default_currency", "") or "").strip().upper()
+                if _currency:
+                    pack_meta["currency_from_pack"] = _currency
+            if "locale" not in data.model_fields_set and getattr(active_pack, "default_locale", None):
+                _locale = active_pack.default_locale
+                pack_meta["locale_from_pack"] = _locale
+
         project = Project(
             name=data.name,
             description=data.description,
             region=data.region,
             classification_standard=data.classification_standard,
-            currency=data.currency,
-            locale=data.locale,
+            currency=_currency,
+            locale=_locale,
             validation_rule_sets=_rule_sets,
             compliance_rule_packs=requested_packs,
             owner_id=owner_id,

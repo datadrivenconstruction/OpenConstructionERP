@@ -65332,6 +65332,7 @@ const resource = {
     "guarantees.source_progress_claim": "Междинно плащане",
     "guarantees.source_manual": "Ръчно",
     "guarantees.source_alert": "Известие за изтичане",
+    "guarantees.load_failed": "Гаранциите не можаха да бъдат заредени",
     "field_clock.add_corners": "Добавяне на ъгли върху картата",
     "field_clock.approvals_empty": "Нищо не чака одобрение.",
     "field_clock.approve": "Одобри",

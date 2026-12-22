@@ -67427,6 +67427,7 @@ const resource = {
     "guarantees.source_progress_claim": "Акт виконаних робіт",
     "guarantees.source_manual": "Вручну",
     "guarantees.source_alert": "Нагадування про закінчення",
+    "guarantees.load_failed": "Не вдалося завантажити гарантії",
     "field_clock.add_corners": "Позначити кути на карті",
     "field_clock.approvals_empty": "Немає записів на погодження.",
     "field_clock.approve": "Погодити",

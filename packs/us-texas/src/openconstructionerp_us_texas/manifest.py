@@ -47,7 +47,7 @@ MANIFEST = PartnerPackManifest(
     hidden_modules=[],
     # Left empty on purpose. The demo estate is owned elsewhere and a template
     # id claimed here would fight whatever that work lands.
-    demo_template_ids=[],
+    demo_template_ids=["office-houston", "medical-us"],
     branding=PartnerBranding(
         primary_color="#002868",  # Texas flag blue
         accent_color="#BF0A30",  # Texas flag red

@@ -1,0 +1,38 @@
+# Canada Construction Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: en-CA
+title: "Welcome to OpenConstructionERP - Canada"
+title_fr: "Bienvenue dans OpenConstructionERP - Canada"
+subtitle: "Three steps to align the workspace with Canadian practice: MasterFormat/UniFormat, CCDC contracts, GST/HST. Trois étapes pour adapter l'espace de travail à la pratique canadienne."
+
+steps:
+  - id: company_profile
+    title: "Company details / Coordonnées de l'entreprise"
+    body: "Shown on tenders, bills and reports. Ces informations figurent sur les soumissions et les rapports."
+    fields:
+      - { key: company_name, label: "Company name / Nom de l'entreprise", type: text, required: true }
+      - { key: business_number, label: "CRA business number / Numéro d'entreprise (NE)", type: text, required: false, placeholder: "123456789 RT0001" }
+      - { key: province, label: "Province or territory of head office / Province ou territoire du siège", type: select, options: ["Alberta", "British Columbia", "Manitoba", "New Brunswick", "Newfoundland and Labrador", "Northwest Territories", "Nova Scotia", "Nunavut", "Ontario", "Prince Edward Island", "Québec", "Saskatchewan", "Yukon"], required: true, default: "Ontario" }
+      - { key: working_language, label: "Document language / Langue des documents", type: radio, options: ["English", "Français", "Both / Les deux"], required: true, default: "English" }
+
+  - id: standards_tax
+    title: "Classification, contracts and tax / Classification, contrats et taxes"
+    body: "Choose how new projects are coded and which sales tax applies by default. The tax depends on the province where the work is done. Le régime de taxe dépend de la province du chantier."
+    fields:
+      - { key: classification, label: "Cost classification / Classification des coûts", type: radio, options: ["MasterFormat (specification sections)", "UniFormat (elements, early estimates)", "Both / Les deux"], required: true, default: "MasterFormat (specification sections)" }
+      - { key: contract_forms, label: "Predominant contract form / Forme de contrat dominante", type: select, options: ["CCDC 2 (stipulated price)", "CCDC 5A (construction management for services)", "CCDC 14 (design-build stipulated price)", "Owner's own form / Contrat du client", "Mixed"], required: true, default: "CCDC 2 (stipulated price)" }
+      - { key: default_sales_tax, label: "Default sales tax / Taxe de vente par défaut", type: radio, options: ["GST 5% only (e.g. Alberta)", "HST (Ontario 13%, Atlantic provinces 15%)", "GST 5% + provincial sales tax (BC, Saskatchewan, Manitoba)", "GST 5% + QST 9.975% (Québec)"], required: true, default: "HST (Ontario 13%, Atlantic provinces 15%)", help: "Rates are set by each province and change; confirm the current rate. Vérifiez le taux en vigueur." }
+      - { key: lien_holdback, label: "Track statutory holdback / Suivre la retenue légale", type: checkbox, default: true, help: "Provincial lien and prompt-payment legislation sets the holdback; the percentage and release rules differ by province." }
+
+  - id: review
+    title: "Review and finish / Vérifier et terminer"
+    body: "We will create the workspace in Canadian dollars with the settings you chose. Everything can be changed later in Settings. Tout est modifiable plus tard."
+    action:
+      label: "Create my workspace / Créer mon espace de travail"
+      apply:
+        - set_default_currency: CAD
+        - preload_cwicr_regions:
+            - cwicr-eng-toronto

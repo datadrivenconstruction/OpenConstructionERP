@@ -62,7 +62,7 @@
     "residential-regensburg",
     "school-ludwigsburg"
   ],
-  "onboarding_script_path": null,
+  "onboarding_script_path": "onboarding.yaml",
   "metadata": {
     "industry": "owner_project_management",
     "country": "XX",

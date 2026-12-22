@@ -1603,7 +1603,10 @@
     "discount_not_found": "Acordo de desconto não encontrado",
     "discount_basis": "Informe um percentual de desconto ou um preço líquido fixo (o preço líquido fixo exige um item)",
     "attachment_not_found": "Anexo não encontrado",
-    "price_missing": "Não há preço vigente para a linha \"{line}\": informe um preço unitário ou importe a lista de preços do fornecedor"
+    "price_missing": "Não há preço vigente para a linha \"{line}\": informe um preço unitário ou importe a lista de preços do fornecedor",
+    "category_code_exists": "Já existe uma categoria com o código {code}",
+    "warehouse_code_exists": "Já existe um armazém com o código {code}",
+    "price_list_item_twice": "Um artigo aparece mais de uma vez na lista de preços"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "O índice passa de {previous} em {previous_period} para {factor} em {period}, uma variação de {change} %.",
       "suggestion": "Confira o valor com o índice publicado; a causa habitual é uma vírgula decimal deslocada."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Esta linha de crédito já existe"
   }
 }

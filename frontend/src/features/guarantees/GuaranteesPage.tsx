@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { Landmark, Plus, BarChart3 } from 'lucide-react';
+import { AlertOctagon, Landmark, Plus, BarChart3 } from 'lucide-react';
 import { Button, Card, Badge, EmptyState, ModuleGuideButton } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
@@ -137,7 +137,14 @@ export function GuaranteesPage() {
             </select>
           </div>
 
-          {listQ.isLoading ? (
+          {listQ.isError ? (
+            <EmptyState
+              icon={<AlertOctagon size={28} strokeWidth={1.5} />}
+              title={t('guarantees.load_failed', { defaultValue: 'Could not load the guarantees' })}
+              description={getErrorMessage(listQ.error)}
+              action={{ label: t('common.retry', { defaultValue: 'Retry' }), onClick: () => void listQ.refetch() }}
+            />
+          ) : listQ.isLoading ? (
             <Card padding="lg" className="text-center text-sm text-content-tertiary">
               {t('guarantees.loading', { defaultValue: 'Loading...' })}
             </Card>

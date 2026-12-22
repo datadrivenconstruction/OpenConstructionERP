@@ -1,0 +1,35 @@
+# Turkey MEP Contractor Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: tr
+title: "OpenConstructionERP'ye hoş geldiniz - Tesisat taahhüdü"
+title_en: "Welcome to OpenConstructionERP - MEP contracting"
+subtitle: "Üç adımda çalışma alanını mekanik ve elektrik tesisat taahhüdüne göre ayarlayın. Three steps to align the workspace with mechanical, electrical and plumbing contracting."
+
+steps:
+  - id: company_profile
+    title: "Firma bilgileri / Company details"
+    body: "Teklif, keşif ve raporlarda görünür. These appear on tenders, bills and reports."
+    fields:
+      - { key: company_name, label: "Firma adı / Company name", type: text, required: true }
+      - { key: vergi_no, label: "Vergi kimlik numarası (VKN) / Tax ID", type: text, required: false }
+      - { key: head_office_city, label: "Merkez, il / Head-office province", type: select, options: ["İstanbul", "Ankara", "İzmir", "Antalya", "Bursa", "Kocaeli", "Other / Diğer"], required: true, default: "İstanbul" }
+
+  - id: trades
+    title: "Branşlar ve sözleşme / Trades and contract"
+    body: "Hangi branşlarda çalıştığınızı ve genellikle hangi rolde olduğunuzu seçin. Pick the trades you cover and your usual role."
+    fields:
+      - { key: trades, label: "Branşlar / Trades", type: multiselect, options: ["Mekanik tesisat / Plumbing and heating", "HVAC / Ventilation and cooling", "Elektrik tesisatı / Electrical", "Yangın / Fire protection", "Zayıf akım / Low-voltage and data", "Asansör / Lifts"], required: true, default: ["Mekanik tesisat / Plumbing and heating", "Elektrik tesisatı / Electrical"] }
+      - { key: role, label: "Rolünüz / Your role", type: radio, options: ["Ana yüklenici / Main contractor", "Alt yüklenici / Subcontractor", "Danışman / Consultant"], required: true, default: "Alt yüklenici / Subcontractor" }
+      - { key: default_kdv_rate, label: "Varsayılan KDV oranı / Default VAT rate", type: radio, options: ["20% (genel oran / standard)", "10% (indirimli / reduced)", "1% (indirimli / reduced)"], required: true, default: "20% (genel oran / standard)", help: "Kısmi tevkifat ve indirimli oran fatura bazında belirlenir. Withholding and reduced rates are decided per invoice." }
+      - { key: public_tenders, label: "Kamu ihalelerine katılıyoruz (4734) / We bid for public contracts", type: checkbox, default: false }
+
+  - id: review
+    title: "Gözden geçir ve tamamla / Review and finish"
+    body: "Çalışma alanı seçtiğiniz ayarlarla Türk lirası olarak oluşturulur. Tümü daha sonra değiştirilebilir. Everything can be changed later in Settings."
+    action:
+      label: "Çalışma alanımı oluştur / Create my workspace"
+      apply:
+        - set_default_currency: TRY

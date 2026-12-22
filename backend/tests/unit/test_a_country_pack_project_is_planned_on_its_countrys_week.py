@@ -60,20 +60,7 @@ _UNRESOLVED_REGIONS: tuple[str | None, ...] = ("Somewhere City", "", None)
 #: ``core.calendar._HOLIDAY_FUNCS`` and no row in the seeded calendars. Their
 #: working days are counted with weekends alone. Listed as open, each with what
 #: a source would need, and checked so an entry cannot outlive its gap.
-COUNTRIES_WITHOUT_A_HOLIDAY_SOURCE: dict[str, str] = {
-    "BE": "the ten Belgian legal holidays, three of them movable with Easter",
-    "GR": "the Greek public holidays, four of them movable with Orthodox Easter",
-    "HK": (
-        "the 17 general holidays gazetted under the General Holidays Ordinance (Cap. 149), six of them "
-        "lunar, with the next-day substitution rule"
-    ),
-    "HR": "the Croatian holidays under the 2019 Holidays Act",
-    "ID": "the Indonesian national holidays and cuti bersama, set by joint ministerial decree each year",
-    "IE": "the ten Irish public holidays, four of them first-Monday rules",
-    "RO": "the Romanian legal holidays under Labour Code art. 139, Orthodox Easter based",
-    "SG": "the gazetted Singapore holidays, four of them lunar",
-    "SN": "the Senegalese public holidays, with the Islamic ones set by moon sighting each year",
-}
+COUNTRIES_WITHOUT_A_HOLIDAY_SOURCE: dict[str, str] = {}
 
 
 @lru_cache(maxsize=1)

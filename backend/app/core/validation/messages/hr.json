@@ -1603,7 +1603,10 @@
     "discount_not_found": "Ugovor o popustu nije pronađen",
     "discount_basis": "Navedite postotak popusta ili fiksnu neto cijenu (fiksna neto cijena zahtijeva artikl)",
     "attachment_not_found": "Privitak nije pronađen",
-    "price_missing": "Nema važeće cijene za stavku \"{line}\": unesite jediničnu cijenu ili uvezite cjenik dobavljača"
+    "price_missing": "Nema važeće cijene za stavku \"{line}\": unesite jediničnu cijenu ili uvezite cjenik dobavljača",
+    "category_code_exists": "Kategorija sa šifrom {code} već postoji",
+    "warehouse_code_exists": "Skladište sa šifrom {code} već postoji",
+    "price_list_item_twice": "Stavka se u cjeniku pojavljuje više puta"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Indeks se mijenja s {previous} u {previous_period} na {factor} u {period}, promjena od {change} %.",
       "suggestion": "Provjerite vrijednost prema objavljenom indeksu; uobičajeni uzrok je pomaknuti decimalni zarez."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Ova kreditna linija već postoji"
   }
 }

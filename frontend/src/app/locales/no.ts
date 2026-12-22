@@ -65328,6 +65328,7 @@ const resource = {
     "guarantees.source_progress_claim": "Avregning",
     "guarantees.source_manual": "Manuell",
     "guarantees.source_alert": "Utløpsvarsel",
+    "guarantees.load_failed": "Kunne ikke laste garantiene",
     "field_clock.add_corners": "Legg til hjørner på kartet",
     "field_clock.approvals_empty": "Ingenting venter på godkjenning.",
     "field_clock.approve": "Godkjenn",

@@ -59,7 +59,7 @@ MANIFEST = PartnerPackManifest(
         favicon_path=None,
         powered_by_text="OpenConstructionERP retail grocery pack (DACH)",
     ),
-    onboarding_script_path=None,
+    onboarding_script_path="onboarding.yaml",
     metadata={
         # "XX" is the declared value for a pack that serves no single market,
         # the same one modular-prefab and renewables-epc carry, and it is what

@@ -66209,6 +66209,7 @@ const resource = {
     "guarantees.source_progress_claim": "Termijnfactuur",
     "guarantees.source_manual": "Handmatig",
     "guarantees.source_alert": "Vervaldatumwaarschuwing",
+    "guarantees.load_failed": "De garanties konden niet worden geladen",
     "field_clock.add_corners": "Hoekpunten op de kaart toevoegen",
     "field_clock.approvals_empty": "Niets wacht op goedkeuring.",
     "field_clock.approve": "Goedkeuren",

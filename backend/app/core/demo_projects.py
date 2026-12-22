@@ -2942,6 +2942,7 @@ _PACK_DEMO_TYPE: dict[str, str] = {
     "office-montreal": "Commercial",
     "office-frankfurt": "Commercial",
     "office-shanghai": "Commercial",
+    "office-houston": "Commercial",
     "residential-saopaulo": "Residential",
     "residential-riyadh-offplan": "Residential",
     "rc-structure-formwork": "Structural",

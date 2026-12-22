@@ -1,0 +1,37 @@
+# Czechia Construction Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: cs
+title: "Vítejte v OpenConstructionERP - Česko"
+title_en: "Welcome to OpenConstructionERP - Czechia"
+subtitle: "Tři kroky k nastavení pracovního prostoru podle české rozpočtové praxe (TSKP, ČSN, DPH). Three steps to align the workspace with Czech estimating practice."
+
+steps:
+  - id: company_profile
+    title: "Údaje o firmě / Company details"
+    body: "Údaje se objeví v nabídkách, rozpočtech a zprávách. These appear on tenders, budgets and reports."
+    fields:
+      - { key: company_name, label: "Obchodní firma / Company name", type: text, required: true }
+      - { key: ico, label: "IČO / Company ID", type: text, required: false, placeholder: "12345678" }
+      - { key: dic, label: "DIČ / VAT ID", type: text, required: false, placeholder: "CZ12345678" }
+      - { key: region, label: "Kraj sídla / Region of the head office", type: select, options: ["Hlavní město Praha", "Středočeský", "Jihočeský", "Plzeňský", "Karlovarský", "Ústecký", "Liberecký", "Královéhradecký", "Pardubický", "Vysočina", "Jihomoravský", "Olomoucký", "Zlínský", "Moravskoslezský"], required: true, default: "Hlavní město Praha" }
+
+  - id: standards_tax
+    title: "Třídění a DPH / Classification and VAT"
+    body: "Zvolte třídění nákladů a výchozí sazbu DPH pro nové projekty. Choose the cost classification and the default VAT rate; both can be changed per project."
+    fields:
+      - { key: classification, label: "Třídění stavebních objektů / Classification", type: radio, options: ["TSKP", "Own structure / Vlastní členění"], required: true, default: "TSKP" }
+      - { key: default_dph_rate, label: "Výchozí sazba DPH / Default VAT rate", type: radio, options: ["21% (základní sazba / standard)", "12% (snížená sazba / reduced)", "0% (přenesená daňová povinnost / reverse charge)"], required: true, default: "21% (základní sazba / standard)", help: "Whether the reduced rate or the domestic reverse charge applies depends on the supply; confirm with your tax adviser. Ověřte s daňovým poradcem." }
+      - { key: public_tenders, label: "Účastníme se veřejných zakázek / We bid for public contracts", type: checkbox, default: false, help: "Public contracts are governed by Act No. 134/2016 Coll. on public procurement." }
+
+  - id: review
+    title: "Kontrola a dokončení / Review and finish"
+    body: "Pracovní prostor vytvoříme v korunách s vybraným nastavením. Vše lze později změnit v nastavení. Everything can be changed later in Settings."
+    action:
+      label: "Vytvořit pracovní prostor / Create my workspace"
+      apply:
+        - set_default_currency: CZK
+        - preload_cwicr_regions:
+            - cwicr-cs-prague

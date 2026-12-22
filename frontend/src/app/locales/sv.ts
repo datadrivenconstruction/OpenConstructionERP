@@ -65943,6 +65943,7 @@ const resource = {
     "guarantees.source_progress_claim": "Betalningsansökan",
     "guarantees.source_manual": "Manuell",
     "guarantees.source_alert": "Förfallovarning",
+    "guarantees.load_failed": "Det gick inte att läsa in garantierna",
     "field_clock.add_corners": "Lägg till hörn på kartan",
     "field_clock.approvals_empty": "Inget väntar på godkännande.",
     "field_clock.approve": "Godkänn",

@@ -1621,7 +1621,10 @@
     "discount_not_found": "Rabattvereinbarung nicht gefunden",
     "discount_basis": "Geben Sie entweder einen Rabattprozentsatz oder einen festen Nettopreis an (fester Nettopreis erfordert einen Artikel)",
     "attachment_not_found": "Anhang nicht gefunden",
-    "price_missing": "Kein aktueller Preis für Position \"{line}\": Einheitspreis eingeben oder die Preisliste des Lieferanten importieren"
+    "price_missing": "Kein aktueller Preis für Position \"{line}\": Einheitspreis eingeben oder die Preisliste des Lieferanten importieren",
+    "category_code_exists": "Eine Kategorie mit dem Code {code} existiert bereits",
+    "warehouse_code_exists": "Ein Lager mit dem Code {code} existiert bereits",
+    "price_list_item_twice": "Ein Artikel kommt mehrfach in der Preisliste vor"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Der Index springt von {previous} im {previous_period} auf {factor} im {period}, eine Änderung von {change} %.",
       "suggestion": "Den Wert mit dem veröffentlichten Index abgleichen; meist ist ein verrutschtes Komma die Ursache."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Diese Kreditlinie existiert bereits"
   }
 }

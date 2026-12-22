@@ -65666,6 +65666,7 @@ const resource = {
     "guarantees.source_progress_claim": "Situație de lucrări",
     "guarantees.source_manual": "Manual",
     "guarantees.source_alert": "Alertă de expirare",
+    "guarantees.load_failed": "Garanțiile nu au putut fi încărcate",
     "field_clock.add_corners": "Adaugă colțuri pe hartă",
     "field_clock.approvals_empty": "Nimic în așteptarea aprobării.",
     "field_clock.approve": "Aprobă",

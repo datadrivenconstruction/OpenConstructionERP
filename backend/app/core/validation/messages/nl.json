@@ -1603,7 +1603,10 @@
     "discount_not_found": "Kortingsafspraak niet gevonden",
     "discount_basis": "Geef een kortingspercentage of een vaste nettoprijs op (een vaste nettoprijs vereist een artikel)",
     "attachment_not_found": "Bijlage niet gevonden",
-    "price_missing": "Geen actuele prijs voor regel \"{line}\": voer een eenheidsprijs in of importeer de prijslijst van de leverancier"
+    "price_missing": "Geen actuele prijs voor regel \"{line}\": voer een eenheidsprijs in of importeer de prijslijst van de leverancier",
+    "category_code_exists": "Er bestaat al een categorie met code {code}",
+    "warehouse_code_exists": "Er bestaat al een magazijn met code {code}",
+    "price_list_item_twice": "Een artikel komt meer dan eens voor in de prijslijst"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "De index gaat van {previous} in {previous_period} naar {factor} in {period}, een verandering van {change} %.",
       "suggestion": "Controleer het cijfer aan de hand van de gepubliceerde index; meestal is een verschoven decimaalteken de oorzaak."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Deze kredietlijn bestaat al"
   }
 }

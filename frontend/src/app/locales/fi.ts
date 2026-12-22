@@ -65332,6 +65332,7 @@ const resource = {
     "guarantees.source_progress_claim": "Välilasku",
     "guarantees.source_manual": "Manuaalinen",
     "guarantees.source_alert": "Eräpäivähälytys",
+    "guarantees.load_failed": "Takuiden lataus epäonnistui",
     "field_clock.add_corners": "Lisää kulmapisteet kartalle",
     "field_clock.approvals_empty": "Mikään ei odota hyväksyntää.",
     "field_clock.approve": "Hyväksy",

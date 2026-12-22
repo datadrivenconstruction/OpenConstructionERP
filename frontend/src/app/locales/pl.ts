@@ -66880,6 +66880,7 @@ const resource = {
     "guarantees.source_progress_claim": "Faktura częściowa",
     "guarantees.source_manual": "Ręcznie",
     "guarantees.source_alert": "Alert o wygaśnięciu",
+    "guarantees.load_failed": "Nie udało się wczytać gwarancji",
     "field_clock.add_corners": "Dodaj wierzchołki na mapie",
     "field_clock.approvals_empty": "Nic nie czeka na zatwierdzenie.",
     "field_clock.approve": "Zatwierdź",

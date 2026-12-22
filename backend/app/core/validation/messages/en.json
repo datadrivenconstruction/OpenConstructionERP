@@ -1697,7 +1697,10 @@
     "discount_not_found": "Discount agreement not found",
     "discount_basis": "Give either a discount percentage or a fixed net price (fixed net needs an item)",
     "attachment_not_found": "Attachment not found",
-    "price_missing": "No current price for line \"{line}\": enter a unit price or import the vendor's price list"
+    "price_missing": "No current price for line \"{line}\": enter a unit price or import the vendor's price list",
+    "category_code_exists": "A category with code {code} already exists",
+    "warehouse_code_exists": "A warehouse with code {code} already exists",
+    "price_list_item_twice": "An item appears more than once in the price list"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "The index moves from {previous} in {previous_period} to {factor} in {period}, a change of {change} %.",
       "suggestion": "Check the figure against the published index; a slipped decimal point is the usual cause."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "This credit line already exists"
   }
 }

@@ -15,15 +15,17 @@ import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from datetime import date as _date_cls
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from importlib import resources
 from typing import Any
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency_registry import money_quantum
 from app.core.events import event_bus
 from app.core.i18n import get_locale
+from app.core.tenant_currency import project_currency
 from app.core.validation.messages import translate
 from app.modules.supplier_catalogs import events as ev
 from app.modules.supplier_catalogs.models import (
@@ -175,6 +177,28 @@ def _normalise_currency(code: str | None) -> str | None:
         return None
     cleaned = code.strip().upper()
     return cleaned or None
+
+
+# Last resort when neither the project nor the tenant's market names a currency (same as the reporting module).
+_PLATFORM_FALLBACK_CURRENCY = "EUR"
+
+
+def _t(key: str, **params: Any) -> str:
+    return translate(f"supplier_catalogs.{key}", locale=get_locale(), **params)
+
+
+def _money(value: Decimal | int | str, currency: str | None) -> Decimal:
+    """Round a document amount half-up to the currency's own minor unit.
+
+    The stored columns hold two decimals, so a three-decimal currency is kept at
+    two until the columns widen; a currency without a subunit rounds to whole units.
+    """
+    quantum = max(money_quantum(currency), Decimal("0.01"))
+    return Decimal(value).quantize(quantum, rounding=ROUND_HALF_UP)
+
+
+def _finite_non_negative(value: Decimal) -> bool:
+    return value.is_finite() and value >= 0
 
 
 def _fold_receipt_into_cost(
@@ -430,9 +454,35 @@ class SupplierCatalogsService(PriceListOps):
 
         await verify_project_access(project_id, str(user_id), self.session)
 
+    # ── Currency defaults ─────────────────────────────────────────────────────
+    #
+    # No document names a currency of its own choosing: it comes from the thing it
+    # belongs to (the project for a requisition or order, the order or vendor for
+    # an invoice, the vendor for a price list) and only a vendor with nothing to
+    # inherit from takes the home currency of the newest project.
+
+    async def _default_currency(
+        self,
+        explicit: str | None,
+        project_id: uuid.UUID | None = None,
+        token_payload: dict[str, Any] | None = None,
+        user_id: str | None = None,
+    ) -> str:
+        """Explicit code (a blank stays blank), else project, else the tenant's market, else the platform fallback."""
+        if explicit is not None:
+            return explicit
+        from app.core.tenant_currency import resolve_default_currency
+
+        resolved = await resolve_default_currency(
+            self.session, project_id=project_id, payload=token_payload, user_id=user_id
+        )
+        return resolved or _PLATFORM_FALLBACK_CURRENCY
+
     # ── Vendor ────────────────────────────────────────────────────────────────
 
-    async def create_vendor(self, data: VendorCreate, user_id: str | None = None) -> Vendor:
+    async def create_vendor(
+        self, data: VendorCreate, user_id: str | None = None, token_payload: dict[str, Any] | None = None
+    ) -> Vendor:
         if await self.vendors.get_by_code(data.code) is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -445,7 +495,7 @@ class SupplierCatalogsService(PriceListOps):
             tax_id=data.tax_id,
             contact_id=data.contact_id,
             status="active",
-            currency=data.currency,
+            currency=await self._default_currency(data.currency, None, token_payload, user_id),
             payment_terms_days=data.payment_terms_days,
             country_code=data.country_code,
             region=data.region,
@@ -668,6 +718,12 @@ class SupplierCatalogsService(PriceListOps):
     # ── Catalog ───────────────────────────────────────────────────────────────
 
     async def create_category(self, data: ItemCategoryCreate) -> ItemCategory:
+        from sqlalchemy import select as _select
+
+        if (await self.session.execute(_select(ItemCategory.id).where(ItemCategory.code == data.code))).first():
+            raise HTTPException(status_code=409, detail=_t("category_code_exists", code=data.code))
+        if data.parent_id is not None and await self.session.get(ItemCategory, data.parent_id) is None:
+            raise HTTPException(status_code=404, detail=_t("category_not_found"))
         cat = ItemCategory(
             code=data.code,
             name=data.name,
@@ -678,6 +734,8 @@ class SupplierCatalogsService(PriceListOps):
         return await self.categories.create(cat)
 
     async def create_catalog_item(self, data: CatalogItemCreate) -> CatalogItem:
+        if data.category_id is not None and await self.session.get(ItemCategory, data.category_id) is None:
+            raise HTTPException(status_code=404, detail=_t("category_not_found"))
         if await self.items.get_by_sku(data.sku) is not None:
             raise HTTPException(
                 status_code=409,
@@ -731,7 +789,7 @@ class SupplierCatalogsService(PriceListOps):
         """
         item = await self.items.get(item_id)
         if item is None:
-            raise HTTPException(status_code=404, detail="Catalog item not found")
+            raise HTTPException(status_code=404, detail=_t("catalog_item_not_found"))
         payload = data.model_dump(exclude_unset=True)
         if "spec" in payload:
             payload["spec_json"] = dict(payload.pop("spec") or {})
@@ -778,7 +836,7 @@ class SupplierCatalogsService(PriceListOps):
         """
         item = await self.items.get(item_id)
         if item is None:
-            raise HTTPException(status_code=404, detail="Catalog item not found")
+            raise HTTPException(status_code=404, detail=_t("catalog_item_not_found"))
         sku = item.sku
         name = item.name
         holders = await self.items.count_references(item_id)
@@ -818,12 +876,29 @@ class SupplierCatalogsService(PriceListOps):
         vendor = await self.vendors.get(vendor_id)
         if vendor is None:
             raise HTTPException(status_code=404, detail=translate("errors.vendor_not_found", locale=get_locale()))
+        if data.valid_from and data.valid_to and data.valid_to < data.valid_from:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=_t("valid_to_before_valid_from")
+            )
+        wanted = {e.catalog_item_id for e in data.entries}
+        if len(wanted) != len(data.entries):
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=_t("price_list_item_twice"))
+        if wanted:
+            from sqlalchemy import select as _select
+
+            known = set(
+                (await self.session.execute(_select(CatalogItem.id).where(CatalogItem.id.in_(list(wanted)))))
+                .scalars()
+                .all()
+            )
+            if known != wanted:
+                raise HTTPException(status_code=404, detail=_t("catalog_item_not_found"))
         pl = PriceList(
             vendor_id=vendor_id,
             name=data.name,
             valid_from=data.valid_from,
             valid_to=data.valid_to,
-            currency=data.currency,
+            currency=data.currency if data.currency is not None else vendor.currency,
             status="active" if activate else "draft",
             uploaded_by=user_id,
         )
@@ -850,7 +925,7 @@ class SupplierCatalogsService(PriceListOps):
         vendor_id: uuid.UUID,
         rows_csv: str | bytes,
         name: str = "Imported price list",
-        currency: str = "EUR",
+        currency: str | None = None,
         user_id: str | None = None,
     ) -> PriceListImportResult:
         """Import a price list from CSV text.
@@ -882,6 +957,9 @@ class SupplierCatalogsService(PriceListOps):
             except (InvalidOperation, ValueError, TypeError):
                 errors.append(f"row {idx}: invalid unit_price")
                 continue
+            if not _finite_non_negative(unit_price):
+                errors.append(f"row {idx}: invalid unit_price")
+                continue
             seen[sku] = {
                 "vendor_sku": (row.get("vendor_sku") or "").strip() or None,
                 "unit_price": unit_price,
@@ -894,7 +972,7 @@ class SupplierCatalogsService(PriceListOps):
         pl = PriceList(
             vendor_id=vendor_id,
             name=name,
-            currency=currency,
+            currency=_normalise_currency(currency) or vendor.currency,
             status="active",
             uploaded_by=user_id,
         )
@@ -959,6 +1037,7 @@ class SupplierCatalogsService(PriceListOps):
         ``unit_price`` stays the list price for older callers; ``net_price`` is
         what this contractor pays after its discount agreements.
         """
+        await self._item_or_404(catalog_item_id)
         rows = await self.current_entries_for_item(catalog_item_id)
         return [
             {
@@ -1009,8 +1088,9 @@ class SupplierCatalogsService(PriceListOps):
         await self._guard_project(data.project_id, user_id)
         priced = await self._priced_pr_lines(list(data.lines))
         number = await self.prs.next_number()
+        pr_currency = await self._default_currency(data.currency, data.project_id, None, user_id)
         total_estimate = sum(
-            (line.quantity * price for line, price, _, _ in priced),
+            (_money(line.quantity * price, pr_currency) for line, price, _, _ in priced),
             Decimal("0"),
         )
         pr = PurchaseRequisition(
@@ -1021,7 +1101,7 @@ class SupplierCatalogsService(PriceListOps):
             needed_by=data.needed_by,
             status="draft",
             total_estimate=total_estimate,
-            currency=data.currency,
+            currency=pr_currency,
             notes=data.notes,
             approval_chain_json=list(data.approval_chain),
         )
@@ -1036,7 +1116,7 @@ class SupplierCatalogsService(PriceListOps):
                     quantity=line.quantity,
                     unit_of_measure=line.unit_of_measure,
                     estimated_unit_price=price,
-                    estimated_total=line.quantity * price,
+                    estimated_total=_money(line.quantity * price, pr_currency),
                     gross_unit_price=gross,
                     discount_source=source,
                 )
@@ -1215,7 +1295,7 @@ class SupplierCatalogsService(PriceListOps):
             )
 
         po_currency = currency or pr.currency
-        po_tax = Decimal(tax) if tax is not None else Decimal("0")
+        po_tax = _money(tax, po_currency) if tax is not None else Decimal("0")
         # The chosen vendor's own net price replaces the requisition's estimate
         # where it quotes the item; otherwise the estimate carries over.
         on = _now_date()
@@ -1226,7 +1306,7 @@ class SupplierCatalogsService(PriceListOps):
             )
             line_prices.append((line, quote[1].net if quote else Decimal(line.estimated_unit_price), quote))
         subtotal = sum(
-            (line.quantity * price for line, price, _ in line_prices),
+            (_money(line.quantity * price, po_currency) for line, price, _ in line_prices),
             Decimal("0"),
         )
         number = await self.pos.next_number()
@@ -1252,7 +1332,7 @@ class SupplierCatalogsService(PriceListOps):
                     ordered_qty=line.quantity,
                     unit_of_measure=line.unit_of_measure,
                     unit_price=price,
-                    line_total=line.quantity * price,
+                    line_total=_money(line.quantity * price, po_currency),
                     gross_unit_price=quote[1].gross if quote else line.gross_unit_price,
                     discount_pct=quote[1].discount_pct if quote else None,
                     discount_source=quote[1].source if quote else line.discount_source,
@@ -1329,11 +1409,16 @@ class SupplierCatalogsService(PriceListOps):
                     detail=translate("supplier_catalogs.price_missing", locale=get_locale(), line=line.description),
                 )
             priced.append((line, price, quote))
+        po_currency = (
+            data.currency
+            if data.currency is not None
+            else await project_currency(self.session, data.project_id) or vendor.currency
+        )
         subtotal = sum(
-            (line.ordered_qty * price for line, price, _ in priced),
+            (_money(line.ordered_qty * price, po_currency) for line, price, _ in priced),
             Decimal("0"),
         )
-        tax = Decimal(data.tax)
+        tax = _money(data.tax, po_currency)
         number = await self.pos.next_number()
         po = PurchaseOrder(
             number=number,
@@ -1344,7 +1429,7 @@ class SupplierCatalogsService(PriceListOps):
             status="draft",
             order_date=data.order_date or _now_iso()[:10],
             expected_delivery=data.expected_delivery,
-            currency=data.currency,
+            currency=po_currency,
             subtotal=subtotal,
             tax=tax,
             total=subtotal + tax,
@@ -1362,7 +1447,7 @@ class SupplierCatalogsService(PriceListOps):
                     ordered_qty=line.ordered_qty,
                     unit_of_measure=line.unit_of_measure,
                     unit_price=price,
-                    line_total=line.ordered_qty * price,
+                    line_total=_money(line.ordered_qty * price, po_currency),
                     gross_unit_price=np.gross if np else None,
                     discount_pct=None if manual or np is None else np.discount_pct,
                     discount_source=SOURCE_MANUAL if manual else (np.source if np else None),
@@ -1745,21 +1830,27 @@ class SupplierCatalogsService(PriceListOps):
         # recording a payable against that project. (An invoice with no PO link
         # cannot be 3-way-matched/approved; match_invoice re-checks access once
         # a PO becomes resolvable.)
+        po = None
         if data.po_id is not None:
             po = await self.pos.get(data.po_id)
             if po is None:
                 raise HTTPException(status_code=400, detail="Linked PO not found")
             await self._guard_project(po.project_id, user_id)
+        inv_currency = (
+            data.currency if data.currency is not None else (po.currency if po is not None else None) or vendor.currency
+        )
+        inv_subtotal = _money(data.subtotal, inv_currency)
+        inv_tax = _money(data.tax, inv_currency)
         invoice = VendorInvoice(
             number=data.number,
             vendor_id=data.vendor_id,
             po_id=data.po_id,
             invoice_date=data.invoice_date,
             due_date=data.due_date,
-            currency=data.currency,
-            subtotal=data.subtotal,
-            tax=data.tax,
-            total=data.subtotal + data.tax,
+            currency=inv_currency,
+            subtotal=inv_subtotal,
+            tax=inv_tax,
+            total=inv_subtotal + inv_tax,
             status="received",
             three_way_match_status="pending",
         )
@@ -2167,6 +2258,10 @@ class SupplierCatalogsService(PriceListOps):
         # to access that project. A project-less (tenant-global) warehouse is
         # left to the permission gate alone.
         await self._guard_project(data.project_id, user_id)
+        from sqlalchemy import select as _select
+
+        if (await self.session.execute(_select(Warehouse.id).where(Warehouse.code == data.code))).first():
+            raise HTTPException(status_code=409, detail=_t("warehouse_code_exists", code=data.code))
         wh = Warehouse(
             code=data.code,
             name=data.name,
@@ -2272,6 +2367,10 @@ class SupplierCatalogsService(PriceListOps):
         await self._guard_project(warehouse.project_id, user_id)
         return await self.warehouses.list_balances(warehouse_id)
 
+    async def _require_item(self, item_id: uuid.UUID) -> None:
+        if await self.items.get(item_id) is None:
+            raise HTTPException(status_code=404, detail=_t("catalog_item_not_found"))
+
     async def reserve_stock(
         self,
         data: StockReservePayload,
@@ -2286,6 +2385,7 @@ class SupplierCatalogsService(PriceListOps):
         await self._guard_project(warehouse.project_id, user_id)
         # The project the reservation is booked to is a second reference the caller names.
         await self._guard_project(data.project_id, user_id)
+        await self._require_item(data.catalog_item_id)
         balance = await self.stock.get_or_create_balance(
             warehouse_id=data.warehouse_id,
             catalog_item_id=data.catalog_item_id,
@@ -2349,6 +2449,7 @@ class SupplierCatalogsService(PriceListOps):
         await self._guard_project(warehouse.project_id, user_id)
         # The receiving project is named by the caller and must be one they can reach.
         await self._guard_project(data.to_project_id, user_id)
+        await self._require_item(data.catalog_item_id)
         balance = await self.stock.get_balance(
             warehouse_id=data.warehouse_id,
             catalog_item_id=data.catalog_item_id,
@@ -2416,6 +2517,7 @@ class SupplierCatalogsService(PriceListOps):
         await self._guard_project(wh.project_id, user_id)
         movements: list[StockMovement] = []
         for count in data.counts:
+            await self._require_item(count.catalog_item_id)
             balance = await self.stock.get_or_create_balance(
                 warehouse_id=warehouse_id,
                 catalog_item_id=count.catalog_item_id,

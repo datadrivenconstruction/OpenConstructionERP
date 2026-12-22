@@ -1603,7 +1603,10 @@
     "discount_not_found": "Không tìm thấy thỏa thuận chiết khấu",
     "discount_basis": "Nhập tỷ lệ chiết khấu hoặc giá net cố định (giá net cố định cần có mặt hàng)",
     "attachment_not_found": "Không tìm thấy tệp đính kèm",
-    "price_missing": "Không có giá hiện hành cho dòng \"{line}\": nhập đơn giá hoặc nhập bảng giá của nhà cung cấp"
+    "price_missing": "Không có giá hiện hành cho dòng \"{line}\": nhập đơn giá hoặc nhập bảng giá của nhà cung cấp",
+    "category_code_exists": "Đã có danh mục với mã {code}",
+    "warehouse_code_exists": "Đã có kho với mã {code}",
+    "price_list_item_twice": "Một mặt hàng xuất hiện nhiều lần trong bảng giá"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Chỉ số đổi từ {previous} vào {previous_period} sang {factor} vào {period}, biến động {change} %.",
       "suggestion": "Đối chiếu số liệu với chỉ số đã công bố; nguyên nhân thường gặp là dấu thập phân bị lệch."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Hạn mức tín dụng này đã tồn tại"
   }
 }
