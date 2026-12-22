@@ -1716,6 +1716,15 @@ jobs:
         run: >-
           pytest tests/pg/test_every_pack_installs.py -v -rA -p no:cacheprovider
           --timeout=1800 --timeout-method=thread --durations=0
+      # Same shard, every pack: project, priced bill, PDF and Excel in the pack's
+      # locale, no app warnings. The PR subset of this file runs in backend-postgres.
+      - name: Carry every pack from install to a printed bill
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          OE_PACK_SMOKE: '1'
+        run: >-
+          pytest tests/pg/test_every_pack_smoke.py -v -rA -p no:cacheprovider
+          --timeout=1800 --timeout-method=thread --durations=0
 
   # Every cost base a pack resolves to, downloaded from the public CWICR
   # repository and imported on a fresh database, with the import's own memory

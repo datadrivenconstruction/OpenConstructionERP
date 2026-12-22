@@ -209,10 +209,7 @@ MANIFEST = _derive(
         favicon_path=None,
         powered_by_text=None,
     ),
-    # The country pack's onboarding script is a file in that pack, and nothing
-    # in the product renders one yet. Naming it here would promise a file this
-    # pack does not carry.
-    onboarding_script_path=None,
+    onboarding_script_path="onboarding.yaml",
     metadata={
         **_COUNTRY.metadata,
         "industry": "mep-contracting",

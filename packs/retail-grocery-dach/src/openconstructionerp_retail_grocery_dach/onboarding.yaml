@@ -1,0 +1,37 @@
+# Retail Grocery DACH Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: de
+title: "Willkommen bei OpenConstructionERP: Lebensmitteleinzelhandel DACH"
+title_en: "Welcome to OpenConstructionERP: grocery retail, DACH"
+subtitle: "Drei Schritte für Neubau und Umbau von Filialen in Deutschland, Österreich und der Schweiz. Three steps for building and refitting grocery stores in Germany, Austria and Switzerland."
+
+steps:
+  - id: company_profile
+    title: "Unternehmen / Company"
+    body: "Die Angaben erscheinen in Kalkulationen und Berichten. These appear on cost plans and reports."
+    fields:
+      - { key: company_name, label: "Firmenname / Company name", type: text, required: true }
+      - { key: role, label: "Rolle / Role", type: radio, options: ["Filialist, Bauherr / Retail owner", "Generalunternehmer / General contractor", "Planer oder Kostenberater / Designer or cost consultant"], required: true, default: "Filialist, Bauherr / Retail owner" }
+      - { key: country, label: "Hauptmarkt / Main market", type: radio, options: ["Deutschland", "Österreich", "Schweiz"], required: true, default: "Deutschland" }
+
+  - id: standards_tax
+    title: "Kostenplanung und Steuer / Cost planning and tax"
+    body: "Legen Sie Gliederung und Umsatzsteuer für neue Filialprojekte fest. Set the cost structure and VAT for new store projects."
+    fields:
+      - { key: classification, label: "Kostengliederung / Cost structure", type: radio, options: ["DIN 276 (Kostengruppen)", "Eigene Gliederung / Own structure"], required: true, default: "DIN 276 (Kostengruppen)" }
+      - { key: default_vat_rate, label: "Umsatzsteuersatz / VAT rate", type: radio, options: ["19% (Deutschland)", "20% (Österreich)", "8.1% (Schweiz)", "Je Projekt / Per project"], required: true, default: "19% (Deutschland)", help: "Sätze ändern sich; vor Verwendung prüfen. Rates change, confirm before use." }
+      - { key: gaeb_exchange, label: "GAEB-Austausch aktivieren / Enable GAEB exchange", type: checkbox, default: true }
+      - { key: benchmarks, label: "Kennwerte je Filiale vergleichen / Compare per-store benchmarks", type: checkbox, default: true }
+
+  - id: review
+    title: "Prüfen und abschließen / Review and finish"
+    body: "Wir legen den Arbeitsbereich in Euro mit Ihren Einstellungen an. Alles lässt sich später ändern. Everything can be changed later in Settings."
+    action:
+      label: "Arbeitsbereich anlegen / Create my workspace"
+      apply:
+        - set_default_currency: EUR
+        - preload_cwicr_regions:
+            - cwicr-de-berlin

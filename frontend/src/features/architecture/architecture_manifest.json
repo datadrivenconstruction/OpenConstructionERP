@@ -269436,6 +269436,19 @@
               "name": "rework_currency_mixed",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "ncr_by_currency",
+              "type": "dict[str, FiniteDecimal]"
+            },
+            {
+              "name": "ncr_unconverted_currencies",
+              "type": "list[str]"
+            },
+            {
+              "name": "ncr_currency_mixed",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -270369,6 +270382,8 @@
       ],
       "import_dependencies": [
         "approval_routes",
+        "boq",
+        "documents",
         "hse_advanced",
         "projects",
         "punchlist",
@@ -327286,6 +327301,13 @@
           "request_schema": "None"
         },
         {
+          "method": "GET",
+          "path": "/payment-applications/{payment_id}/lien-waiver-request",
+          "handler": "lien_waiver_request",
+          "response_model": "LienWaiverRequestResponse",
+          "request_schema": "None"
+        },
+        {
           "method": "POST",
           "path": "/payment-applications/{payment_id}/reject",
           "handler": "reject_payment_application",
@@ -329954,6 +329976,60 @@
           ]
         },
         {
+          "class_name": "LienWaiverRequestResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A waiver prepared for a pay application: the form the project's state prescribes, fields filled.",
+          "fields": [
+            {
+              "name": "waiver_type",
+              "type": "str"
+            },
+            {
+              "name": "conditional",
+              "type": "bool"
+            },
+            {
+              "name": "final",
+              "type": "bool"
+            },
+            {
+              "name": "state",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "mandate",
+              "type": "str",
+              "default": "'none'"
+            },
+            {
+              "name": "statute_reference",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "form_section",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "wording",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "fields",
+              "type": "dict[str, str | None]"
+            },
+            {
+              "name": "warnings",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
           "class_name": "LienWaiverResponse",
           "bases": [
             "BaseModel"
@@ -331674,6 +331750,7 @@
         "projects",
         "tax_withholding",
         "tendering",
+        "us_pack",
         "variations"
       ]
     },
@@ -357103,6 +357180,7 @@
         "billing_forms.py",
         "config.py",
         "data_paths.py",
+        "lien_waivers.py",
         "manifest.py",
         "router.py"
       ],
@@ -357123,6 +357201,11 @@
           "method": "GET",
           "path": "/config/",
           "handler": "get_config"
+        },
+        {
+          "method": "GET",
+          "path": "/lien-waiver-states/",
+          "handler": "lien_waiver_states"
         }
       ],
       "schemas": [],
@@ -367944,805 +368027,1873 @@
   ],
   "frontend_features": [
     {
-      "name": "about"
+      "name": "about",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 8
     },
     {
-      "name": "accommodation"
+      "name": "accommodation",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 13
     },
     {
-      "name": "accounting-sync"
+      "name": "accounting-sync",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 13
     },
     {
-      "name": "admin"
+      "name": "admin",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 9
     },
     {
-      "name": "agent-proposals"
+      "name": "agent-proposals",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 11
     },
     {
-      "name": "agent-rules"
+      "name": "agent-rules",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 8
     },
     {
-      "name": "ai"
+      "name": "ai",
+      "ts_files": 26,
+      "css_files": 0,
+      "test_files": 6,
+      "total_files": 26
     },
     {
-      "name": "ai-agents"
+      "name": "ai-agents",
+      "ts_files": 30,
+      "css_files": 0,
+      "test_files": 8,
+      "total_files": 30
     },
     {
-      "name": "ai-estimator"
+      "name": "ai-estimator",
+      "ts_files": 27,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 27
     },
     {
-      "name": "allowances"
+      "name": "allowances",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 6
     },
     {
-      "name": "analytics"
+      "name": "analytics",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 13
     },
     {
-      "name": "approval-routes"
+      "name": "approval-routes",
+      "ts_files": 22,
+      "css_files": 0,
+      "test_files": 6,
+      "total_files": 22
     },
     {
-      "name": "architecture"
+      "name": "architecture",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 6
     },
     {
-      "name": "assemblies"
+      "name": "assemblies",
+      "ts_files": 21,
+      "css_files": 0,
+      "test_files": 7,
+      "total_files": 21
     },
     {
-      "name": "assets"
+      "name": "assets",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 7
     },
     {
-      "name": "auth"
+      "name": "auth",
+      "ts_files": 27,
+      "css_files": 0,
+      "test_files": 9,
+      "total_files": 27
     },
     {
-      "name": "authority-submission"
+      "name": "authority-submission",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 4
     },
     {
-      "name": "bcf"
+      "name": "bcf",
+      "ts_files": 15,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 15
     },
     {
-      "name": "benchmarks"
+      "name": "benchmarks",
+      "ts_files": 1,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 1
     },
     {
-      "name": "bi-dashboards"
+      "name": "bi-dashboards",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 10
     },
     {
-      "name": "bid-day"
+      "name": "bid-day",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "bid-management"
+      "name": "bid-management",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 13
     },
     {
-      "name": "bid-no-bid"
+      "name": "bid-no-bid",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "bid-portal"
+      "name": "bid-portal",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "bim"
+      "name": "bim",
+      "ts_files": 165,
+      "css_files": 0,
+      "test_files": 66,
+      "total_files": 166
     },
     {
-      "name": "bim_requirements"
+      "name": "bim_requirements",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 10
     },
     {
-      "name": "boot"
+      "name": "boot",
+      "ts_files": 2,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 2
     },
     {
-      "name": "boq"
+      "name": "boq",
+      "ts_files": 365,
+      "css_files": 0,
+      "test_files": 178,
+      "total_files": 365
     },
     {
-      "name": "buyer-portal"
+      "name": "buyer-portal",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "cad-explorer"
+      "name": "cad-explorer",
+      "ts_files": 15,
+      "css_files": 0,
+      "test_files": 7,
+      "total_files": 15
     },
     {
-      "name": "capital_plan"
+      "name": "capital_plan",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "carbon"
+      "name": "carbon",
+      "ts_files": 14,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 14
     },
     {
-      "name": "cases"
+      "name": "cases",
+      "ts_files": 385,
+      "css_files": 0,
+      "test_files": 25,
+      "total_files": 408
     },
     {
-      "name": "catalog"
+      "name": "catalog",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "cde"
+      "name": "cde",
+      "ts_files": 18,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 18
     },
     {
-      "name": "central-purchasing"
+      "name": "central-purchasing",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 10
     },
     {
-      "name": "certified-payroll"
+      "name": "certified-payroll",
+      "ts_files": 2,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 2
     },
     {
-      "name": "change-intelligence"
+      "name": "change-intelligence",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 7
     },
     {
-      "name": "changeorders"
+      "name": "changeorders",
+      "ts_files": 22,
+      "css_files": 0,
+      "test_files": 12,
+      "total_files": 22
     },
     {
-      "name": "china-tax"
+      "name": "china-tax",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "claims-evidence"
+      "name": "claims-evidence",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 11
     },
     {
-      "name": "clash"
+      "name": "clash",
+      "ts_files": 28,
+      "css_files": 0,
+      "test_files": 11,
+      "total_files": 28
     },
     {
-      "name": "closeout"
+      "name": "closeout",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 8
     },
     {
-      "name": "collab_locks"
+      "name": "collab_locks",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 9
     },
     {
-      "name": "commissioning"
+      "name": "commissioning",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "commitment_release"
+      "name": "commitment_release",
+      "ts_files": 28,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 28
     },
     {
-      "name": "compliance"
+      "name": "compliance",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 9
     },
     {
-      "name": "compliance-docs"
+      "name": "compliance-docs",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 7
     },
     {
-      "name": "condition"
+      "name": "condition",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "connectors"
+      "name": "connectors",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 8
     },
     {
-      "name": "construction_control"
+      "name": "construction_control",
+      "ts_files": 18,
+      "css_files": 0,
+      "test_files": 7,
+      "total_files": 18
     },
     {
-      "name": "contacts"
+      "name": "contacts",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 10
     },
     {
-      "name": "contracts"
+      "name": "contracts",
+      "ts_files": 93,
+      "css_files": 0,
+      "test_files": 42,
+      "total_files": 93
     },
     {
-      "name": "coordination"
+      "name": "coordination",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 12
     },
     {
-      "name": "correspondence"
+      "name": "correspondence",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 8
     },
     {
-      "name": "cost-benchmarks"
+      "name": "cost-benchmarks",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 3
     },
     {
-      "name": "cost-control"
+      "name": "cost-control",
+      "ts_files": 28,
+      "css_files": 0,
+      "test_files": 6,
+      "total_files": 28
     },
     {
-      "name": "cost-explorer"
+      "name": "cost-explorer",
+      "ts_files": 20,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 20
     },
     {
-      "name": "cost-match"
+      "name": "cost-match",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "cost-plan"
+      "name": "cost-plan",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "cost-recovery"
+      "name": "cost-recovery",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 3
     },
     {
-      "name": "costmodel"
+      "name": "costmodel",
+      "ts_files": 37,
+      "css_files": 0,
+      "test_files": 12,
+      "total_files": 37
     },
     {
-      "name": "costs"
+      "name": "costs",
+      "ts_files": 64,
+      "css_files": 0,
+      "test_files": 29,
+      "total_files": 64
     },
     {
-      "name": "credentials"
+      "name": "credentials",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 7
     },
     {
-      "name": "crm"
+      "name": "crm",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 10
     },
     {
-      "name": "cutting"
+      "name": "cutting",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "cvr"
+      "name": "cvr",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 13
     },
     {
-      "name": "daily-diary"
+      "name": "daily-diary",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "dashboard"
+      "name": "dashboard",
+      "ts_files": 54,
+      "css_files": 0,
+      "test_files": 16,
+      "total_files": 54
     },
     {
-      "name": "dashboards"
+      "name": "dashboards",
+      "ts_files": 34,
+      "css_files": 0,
+      "test_files": 15,
+      "total_files": 34
     },
     {
-      "name": "data-paths"
+      "name": "data-paths",
+      "ts_files": 18,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 18
     },
     {
-      "name": "data-security"
+      "name": "data-security",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "deadlines"
+      "name": "deadlines",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 6
     },
     {
-      "name": "defects-liability"
+      "name": "defects-liability",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "delivery_model"
+      "name": "delivery_model",
+      "ts_files": 26,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 26
     },
     {
-      "name": "demo"
+      "name": "demo",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 3
     },
     {
-      "name": "design-options"
+      "name": "design-options",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 6
     },
     {
-      "name": "design_management"
+      "name": "design_management",
+      "ts_files": 29,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 29
     },
     {
-      "name": "dispatch"
+      "name": "dispatch",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "doc-assistant"
+      "name": "doc-assistant",
+      "ts_files": 2,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 2
     },
     {
-      "name": "doc-templates"
+      "name": "doc-templates",
+      "ts_files": 19,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 19
     },
     {
-      "name": "document-agent"
+      "name": "document-agent",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "document-tables"
+      "name": "document-tables",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 6
     },
     {
-      "name": "documents"
+      "name": "documents",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 12
     },
     {
-      "name": "drawing-compare"
+      "name": "drawing-compare",
+      "ts_files": 19,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 19
     },
     {
-      "name": "dwg-takeoff"
+      "name": "dwg-takeoff",
+      "ts_files": 80,
+      "css_files": 0,
+      "test_files": 34,
+      "total_files": 80
     },
     {
-      "name": "eac"
+      "name": "eac",
+      "ts_files": 39,
+      "css_files": 0,
+      "test_files": 9,
+      "total_files": 39
     },
     {
-      "name": "economics"
+      "name": "economics",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 12
     },
     {
-      "name": "einvoice-clearance"
+      "name": "einvoice-clearance",
+      "ts_files": 19,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 19
     },
     {
-      "name": "engineering_brief"
+      "name": "engineering_brief",
+      "ts_files": 17,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 17
     },
     {
-      "name": "enterprise-workflows"
+      "name": "enterprise-workflows",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "equipment"
+      "name": "equipment",
+      "ts_files": 28,
+      "css_files": 0,
+      "test_files": 6,
+      "total_files": 28
     },
     {
-      "name": "erp-chat"
+      "name": "erp-chat",
+      "ts_files": 112,
+      "css_files": 2,
+      "test_files": 29,
+      "total_files": 114
     },
     {
-      "name": "esg"
+      "name": "esg",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 3
     },
     {
-      "name": "estimate-archive"
+      "name": "estimate-archive",
+      "ts_files": 15,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 15
     },
     {
-      "name": "estimate-basis"
+      "name": "estimate-basis",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 9
     },
     {
-      "name": "estimate-checks"
+      "name": "estimate-checks",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 8
     },
     {
-      "name": "estimate-copilot"
+      "name": "estimate-copilot",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "estimate-rollup"
+      "name": "estimate-rollup",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 3
     },
     {
-      "name": "field"
+      "name": "field",
+      "ts_files": 32,
+      "css_files": 0,
+      "test_files": 9,
+      "total_files": 32
     },
     {
-      "name": "field-time"
+      "name": "field-time",
+      "ts_files": 38,
+      "css_files": 0,
+      "test_files": 9,
+      "total_files": 38
     },
     {
-      "name": "fieldreports"
+      "name": "fieldreports",
+      "ts_files": 18,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 18
     },
     {
-      "name": "file-approvals"
+      "name": "file-approvals",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 12
     },
     {
-      "name": "file-comments"
+      "name": "file-comments",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 9
     },
     {
-      "name": "file-distribution"
+      "name": "file-distribution",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 10
     },
     {
-      "name": "file-manager"
+      "name": "file-manager",
+      "ts_files": 55,
+      "css_files": 0,
+      "test_files": 14,
+      "total_files": 55
     },
     {
-      "name": "file-references"
+      "name": "file-references",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 12
     },
     {
-      "name": "file-saved-views"
+      "name": "file-saved-views",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 9
     },
     {
-      "name": "file-search"
+      "name": "file-search",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 8
     },
     {
-      "name": "file-tags"
+      "name": "file-tags",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 9
     },
     {
-      "name": "file-transmittals"
+      "name": "file-transmittals",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 9
     },
     {
-      "name": "file-trash"
+      "name": "file-trash",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 9
     },
     {
-      "name": "file-versions"
+      "name": "file-versions",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 9
     },
     {
-      "name": "finance"
+      "name": "finance",
+      "ts_files": 66,
+      "css_files": 0,
+      "test_files": 29,
+      "total_files": 66
     },
     {
-      "name": "forms"
+      "name": "forms",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 13
     },
     {
-      "name": "formwork"
+      "name": "formwork",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "framework-agreements"
+      "name": "framework-agreements",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 12
     },
     {
-      "name": "full-evm"
+      "name": "full-evm",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "funding"
+      "name": "funding",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 10
     },
     {
-      "name": "fx"
+      "name": "fx",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "geo-hub"
+      "name": "geo-hub",
+      "ts_files": 53,
+      "css_files": 0,
+      "test_files": 15,
+      "total_files": 53
     },
     {
-      "name": "global_presence"
+      "name": "global_presence",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "governance"
+      "name": "governance",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 4
     },
     {
-      "name": "guarantees"
+      "name": "guarantees",
+      "ts_files": 17,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 17
     },
     {
-      "name": "haul-tickets"
+      "name": "haul-tickets",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 6
     },
     {
-      "name": "help"
+      "name": "help",
+      "ts_files": 30,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 30
     },
     {
-      "name": "hse-advanced"
+      "name": "hse-advanced",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "hse_frame"
+      "name": "hse_frame",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 12
     },
     {
-      "name": "inbound"
+      "name": "inbound",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "inbound-email"
+      "name": "inbound-email",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 6
     },
     {
-      "name": "inbox"
+      "name": "inbox",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 10
     },
     {
-      "name": "inside"
+      "name": "inside",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 4
     },
     {
-      "name": "insights"
+      "name": "insights",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 12
     },
     {
-      "name": "inspections"
+      "name": "inspections",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 9
     },
     {
-      "name": "integrations"
+      "name": "integrations",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "interface-management"
+      "name": "interface-management",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 7
     },
     {
-      "name": "issue-anchors"
+      "name": "issue-anchors",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 7
     },
     {
-      "name": "issues"
+      "name": "issues",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 11
     },
     {
-      "name": "jobs"
+      "name": "jobs",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 3
     },
     {
-      "name": "labor-rates"
+      "name": "labor-rates",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "land-parcels"
+      "name": "land-parcels",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 10
     },
     {
-      "name": "leasing"
+      "name": "leasing",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 7
     },
     {
-      "name": "legal-entities"
+      "name": "legal-entities",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 13
     },
     {
-      "name": "lessons-learned"
+      "name": "lessons-learned",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "letter-templates"
+      "name": "letter-templates",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 7
     },
     {
-      "name": "locations"
+      "name": "locations",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 12
     },
     {
-      "name": "market"
+      "name": "market",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "markups"
+      "name": "markups",
+      "ts_files": 15,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 15
     },
     {
-      "name": "match"
+      "name": "match",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 10
     },
     {
-      "name": "match-elements"
+      "name": "match-elements",
+      "ts_files": 43,
+      "css_files": 0,
+      "test_files": 15,
+      "total_files": 43
     },
     {
-      "name": "mcp"
+      "name": "mcp",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 6
     },
     {
-      "name": "measurement-book"
+      "name": "measurement-book",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "meetings"
+      "name": "meetings",
+      "ts_files": 23,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 23
     },
     {
-      "name": "menu-studio"
+      "name": "menu-studio",
+      "ts_files": 24,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 24
     },
     {
-      "name": "methodology"
+      "name": "methodology",
+      "ts_files": 16,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 16
     },
     {
-      "name": "moc"
+      "name": "moc",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "module-builder"
+      "name": "module-builder",
+      "ts_files": 37,
+      "css_files": 0,
+      "test_files": 13,
+      "total_files": 37
     },
     {
-      "name": "modules"
+      "name": "modules",
+      "ts_files": 40,
+      "css_files": 0,
+      "test_files": 15,
+      "total_files": 41
     },
     {
-      "name": "monitoring"
+      "name": "monitoring",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 9
     },
     {
-      "name": "ncr"
+      "name": "ncr",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 8
     },
     {
-      "name": "norm-expansion"
+      "name": "norm-expansion",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "norm-pricing"
+      "name": "norm-pricing",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "norms-registry"
+      "name": "norms-registry",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "notifications"
+      "name": "notifications",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 8
     },
     {
-      "name": "offers"
+      "name": "offers",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 13
     },
     {
-      "name": "onboarding"
+      "name": "onboarding",
+      "ts_files": 50,
+      "css_files": 0,
+      "test_files": 25,
+      "total_files": 50
     },
     {
-      "name": "openings"
+      "name": "openings",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "owner-schedule"
+      "name": "owner-schedule",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "payment-clock"
+      "name": "payment-clock",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "payroll"
+      "name": "payroll",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "permits"
+      "name": "permits",
+      "ts_files": 27,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 27
     },
     {
-      "name": "phonelog"
+      "name": "phonelog",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 13
     },
     {
-      "name": "photos"
+      "name": "photos",
+      "ts_files": 23,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 23
     },
     {
-      "name": "pipelines"
+      "name": "pipelines",
+      "ts_files": 18,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 18
     },
     {
-      "name": "plan-room"
+      "name": "plan-room",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 10
     },
     {
-      "name": "plant_register"
+      "name": "plant_register",
+      "ts_files": 22,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 22
     },
     {
-      "name": "pointcloud"
+      "name": "pointcloud",
+      "ts_files": 14,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 14
     },
     {
-      "name": "portal"
+      "name": "portal",
+      "ts_files": 26,
+      "css_files": 0,
+      "test_files": 8,
+      "total_files": 26
     },
     {
-      "name": "portfolio"
+      "name": "portfolio",
+      "ts_files": 18,
+      "css_files": 0,
+      "test_files": 6,
+      "total_files": 18
     },
     {
-      "name": "postcalc"
+      "name": "postcalc",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 11
     },
     {
-      "name": "prefab"
+      "name": "prefab",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "preliminaries"
+      "name": "preliminaries",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "price-index"
+      "name": "price-index",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 9
     },
     {
-      "name": "processes"
+      "name": "processes",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 12
     },
     {
-      "name": "procurement"
+      "name": "procurement",
+      "ts_files": 50,
+      "css_files": 0,
+      "test_files": 21,
+      "total_files": 50
     },
     {
-      "name": "procurement_concept"
+      "name": "procurement_concept",
+      "ts_files": 26,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 26
     },
     {
-      "name": "product-specs"
+      "name": "product-specs",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 9
     },
     {
-      "name": "progress"
+      "name": "progress",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "project-catalogue"
+      "name": "project-catalogue",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "project-controls"
+      "name": "project-controls",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 10
     },
     {
-      "name": "project-intelligence"
+      "name": "project-intelligence",
+      "ts_files": 20,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 20
     },
     {
-      "name": "project-route"
+      "name": "project-route",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 4
     },
     {
-      "name": "project-skills"
+      "name": "project-skills",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 3
     },
     {
-      "name": "project_governance"
+      "name": "project_governance",
+      "ts_files": 29,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 29
     },
     {
-      "name": "project_handbook"
+      "name": "project_handbook",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 9
     },
     {
-      "name": "projects"
+      "name": "projects",
+      "ts_files": 63,
+      "css_files": 0,
+      "test_files": 27,
+      "total_files": 63
     },
     {
-      "name": "property-dev"
+      "name": "property-dev",
+      "ts_files": 61,
+      "css_files": 0,
+      "test_files": 18,
+      "total_files": 61
     },
     {
-      "name": "punchlist"
+      "name": "punchlist",
+      "ts_files": 27,
+      "css_files": 0,
+      "test_files": 11,
+      "total_files": 27
     },
     {
-      "name": "qms"
+      "name": "qms",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 12
     },
     {
-      "name": "quality_concept"
+      "name": "quality_concept",
+      "ts_files": 27,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 27
     },
     {
-      "name": "quantities"
+      "name": "quantities",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 5
     },
     {
-      "name": "quote-capture"
+      "name": "quote-capture",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 8
     },
     {
-      "name": "rebar-schedule"
+      "name": "rebar-schedule",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 8
     },
     {
-      "name": "reconciliation"
+      "name": "reconciliation",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 4
     },
     {
-      "name": "record-publishing"
+      "name": "record-publishing",
+      "ts_files": 2,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 2
     },
     {
-      "name": "reporting"
+      "name": "reporting",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "reports"
+      "name": "reports",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "requirement_spec"
+      "name": "requirement_spec",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 11
     },
     {
-      "name": "requirements"
+      "name": "requirements",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 5
     },
     {
-      "name": "resource-summary"
+      "name": "resource-summary",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "resources"
+      "name": "resources",
+      "ts_files": 12,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 12
     },
     {
-      "name": "retrieval"
+      "name": "retrieval",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 10
     },
     {
-      "name": "review-authority"
+      "name": "review-authority",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "rfi"
+      "name": "rfi",
+      "ts_files": 14,
+      "css_files": 0,
+      "test_files": 6,
+      "total_files": 14
     },
     {
-      "name": "rfq-bidding"
+      "name": "rfq-bidding",
+      "ts_files": 15,
+      "css_files": 0,
+      "test_files": 9,
+      "total_files": 15
     },
     {
-      "name": "risk"
+      "name": "risk",
+      "ts_files": 14,
+      "css_files": 0,
+      "test_files": 6,
+      "total_files": 14
     },
     {
-      "name": "rom-estimate"
+      "name": "rom-estimate",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 5
     },
     {
-      "name": "safety"
+      "name": "safety",
+      "ts_files": 9,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 9
     },
     {
-      "name": "saved-views"
+      "name": "saved-views",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 3
     },
     {
-      "name": "schedule"
+      "name": "schedule",
+      "ts_files": 126,
+      "css_files": 0,
+      "test_files": 54,
+      "total_files": 126
     },
     {
-      "name": "schedule-advanced"
+      "name": "schedule-advanced",
+      "ts_files": 16,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 16
     },
     {
-      "name": "search"
+      "name": "search",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 5
     },
     {
-      "name": "service"
+      "name": "service",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 8
     },
     {
-      "name": "service-charges"
+      "name": "service-charges",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 4
     },
     {
-      "name": "setting-out"
+      "name": "setting-out",
+      "ts_files": 13,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 13
     },
     {
-      "name": "settings"
+      "name": "settings",
+      "ts_files": 77,
+      "css_files": 0,
+      "test_files": 27,
+      "total_files": 77
     },
     {
-      "name": "setup"
+      "name": "setup",
+      "ts_files": 3,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 3
     },
     {
-      "name": "signing"
+      "name": "signing",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "site-inventory"
+      "name": "site-inventory",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "site-logistics"
+      "name": "site-logistics",
+      "ts_files": 34,
+      "css_files": 0,
+      "test_files": 7,
+      "total_files": 34
     },
     {
-      "name": "site-notices"
+      "name": "site-notices",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 8
     },
     {
-      "name": "site-prep"
+      "name": "site-prep",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "site-supervision"
+      "name": "site-supervision",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 4
     },
     {
-      "name": "site_sensors"
+      "name": "site_sensors",
+      "ts_files": 24,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 24
     },
     {
-      "name": "smart_views"
+      "name": "smart_views",
+      "ts_files": 14,
+      "css_files": 0,
+      "test_files": 6,
+      "total_files": 14
     },
     {
-      "name": "solution_packages"
+      "name": "solution_packages",
+      "ts_files": 15,
+      "css_files": 0,
+      "test_files": 4,
+      "total_files": 15
     },
     {
-      "name": "source-data"
+      "name": "source-data",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 4
     },
     {
-      "name": "staffing"
+      "name": "staffing",
+      "ts_files": 20,
+      "css_files": 0,
+      "test_files": 3,
+      "total_files": 20
     },
     {
-      "name": "stakeholders"
+      "name": "stakeholders",
+      "ts_files": 36,
+      "css_files": 0,
+      "test_files": 7,
+      "total_files": 36
     },
     {
-      "name": "styles-lab"
+      "name": "styles-lab",
+      "ts_files": 1,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 1
     },
     {
-      "name": "subcontractors"
+      "name": "subcontractors",
+      "ts_files": 48,
+      "css_files": 0,
+      "test_files": 16,
+      "total_files": 48
     },
     {
-      "name": "submittals"
+      "name": "submittals",
+      "ts_files": 26,
+      "css_files": 0,
+      "test_files": 9,
+      "total_files": 26
     },
     {
-      "name": "supplier-catalogs"
+      "name": "supplier-catalogs",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 5,
+      "total_files": 11
     },
     {
-      "name": "survey"
+      "name": "survey",
+      "ts_files": 47,
+      "css_files": 0,
+      "test_files": 10,
+      "total_files": 47
     },
     {
-      "name": "survey-calc"
+      "name": "survey-calc",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 10
     },
     {
-      "name": "survey-plan"
+      "name": "survey-plan",
+      "ts_files": 80,
+      "css_files": 0,
+      "test_files": 19,
+      "total_files": 81
     },
     {
-      "name": "sustainability"
+      "name": "sustainability",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "takeoff"
+      "name": "takeoff",
+      "ts_files": 222,
+      "css_files": 0,
+      "test_files": 71,
+      "total_files": 228
     },
     {
-      "name": "tasks"
+      "name": "tasks",
+      "ts_files": 10,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 10
     },
     {
-      "name": "tax-rates"
+      "name": "tax-rates",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 8
     },
     {
-      "name": "tax-withholding"
+      "name": "tax-withholding",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     },
     {
-      "name": "teams"
+      "name": "teams",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "temporary-works"
+      "name": "temporary-works",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 0,
+      "total_files": 4
     },
     {
-      "name": "tendering"
+      "name": "tendering",
+      "ts_files": 62,
+      "css_files": 0,
+      "test_files": 24,
+      "total_files": 62
     },
     {
-      "name": "tenders"
+      "name": "tenders",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "timeline"
+      "name": "timeline",
+      "ts_files": 5,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 5
     },
     {
-      "name": "translation"
+      "name": "translation",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "transmittals"
+      "name": "transmittals",
+      "ts_files": 7,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 7
     },
     {
-      "name": "users"
+      "name": "users",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "validation"
+      "name": "validation",
+      "ts_files": 18,
+      "css_files": 0,
+      "test_files": 7,
+      "total_files": 18
     },
     {
-      "name": "value"
+      "name": "value",
+      "ts_files": 8,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 8
     },
     {
-      "name": "variations"
+      "name": "variations",
+      "ts_files": 18,
+      "css_files": 0,
+      "test_files": 8,
+      "total_files": 18
     },
     {
-      "name": "videos"
+      "name": "videos",
+      "ts_files": 49,
+      "css_files": 0,
+      "test_files": 14,
+      "total_files": 49
     },
     {
-      "name": "voice"
+      "name": "voice",
+      "ts_files": 11,
+      "css_files": 0,
+      "test_files": 2,
+      "total_files": 11
     },
     {
-      "name": "waste-factors"
+      "name": "waste-factors",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "win-loss"
+      "name": "win-loss",
+      "ts_files": 4,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 4
     },
     {
-      "name": "wip_report"
+      "name": "wip_report",
+      "ts_files": 6,
+      "css_files": 0,
+      "test_files": 1,
+      "total_files": 6
     }
   ],
   "dependency_graph": {
@@ -370561,6 +371712,8 @@
     ],
     "qms": [
       "approval_routes",
+      "boq",
+      "documents",
       "hse_advanced",
       "projects",
       "punchlist",
@@ -370924,6 +372077,7 @@
       "projects",
       "tax_withholding",
       "tendering",
+      "us_pack",
       "users",
       "variations"
     ],
@@ -371098,6 +372252,19 @@
       "finance",
       "projects"
     ]
+  },
+  "statistics": {
+    "backend_modules": 276,
+    "modules_with_manifests": 276,
+    "total_models": 1051,
+    "total_columns": 12317,
+    "total_relationships": 274,
+    "total_routes": 5966,
+    "total_schemas": 5624,
+    "total_python_files": 4496,
+    "frontend_features": 267,
+    "frontend_ts_files": 5244,
+    "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {
     "about": null,

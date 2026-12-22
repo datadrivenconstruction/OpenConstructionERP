@@ -52,3 +52,8 @@ package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+openconstructionerp_turkey_tr_mep = [
+    "onboarding.yaml",
+]

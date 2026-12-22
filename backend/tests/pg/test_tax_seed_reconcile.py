@@ -132,6 +132,10 @@ _PERU_LINES = {"PE/IGV"}
 _SENEGAL_ADDED_2026_12 = {("SN", "TVA", "2013-01-01"), ("SN", "TVA_RED", "2013-01-01")}
 _SENEGAL_LINES = {"SN/TVA", "SN/TVA_RED"}
 
+#: Indonesia's PPN, both lines open from 2025, delivered whole like Senegal's.
+_INDONESIA_ADDED_2026_12 = {("ID", "PPN", "2025-01-01"), ("ID", "PPN_LUX", "2025-01-01")}
+_INDONESIA_LINES = {"ID/PPN", "ID/PPN_LUX"}
+
 #: Poland's 5 % and zero tiers. Both old cohorts hold the 23 % standard rate, so
 #: they join a filled country-wide slot as tiers, the Croatian way.
 _POLISH_TIERS_ADDED_2026_10 = {("PL", "VAT_5", "2011-01-01"), ("PL", "VAT_ZERO", "2011-01-01")}
@@ -202,6 +206,7 @@ _ADDED_AFTER_V15_4_0 = {
     *_EGYPT_ADDED_2026_10,
     *_PERU_ADDED_2026_10,
     *_SENEGAL_ADDED_2026_12,
+    *_INDONESIA_ADDED_2026_12,
     *_POLISH_TIERS_ADDED_2026_10,
     *_PAKISTAN_ADDED_2026_10,
 }
@@ -248,6 +253,7 @@ _ADDED_AFTER_V15_9_1 = {
     *_EGYPT_ADDED_2026_10,
     *_PERU_ADDED_2026_10,
     *_SENEGAL_ADDED_2026_12,
+    *_INDONESIA_ADDED_2026_12,
     *_POLISH_TIERS_ADDED_2026_10,
     *_PAKISTAN_ADDED_2026_10,
 }
@@ -314,6 +320,7 @@ _EXPECTED_DELIVERY = {
     *_EGYPT_LINES,
     *_PERU_LINES,
     *_SENEGAL_LINES,
+    *_INDONESIA_LINES,
     *_POLISH_TIERS,
     *_PAKISTAN_LINES,
 }
@@ -329,6 +336,7 @@ _EXPECTED_AFTER_V15_9_1 = {
     *_EGYPT_LINES,
     *_PERU_LINES,
     *_SENEGAL_LINES,
+    *_INDONESIA_LINES,
     *_POLISH_TIERS,
     *_PAKISTAN_LINES,
 }

@@ -695,10 +695,10 @@ function FieldCard({ field, index, total, allFields, onPatch, onRemove, onDuplic
         </div>
 
         <div className="flex shrink-0 flex-col items-center gap-0.5">
-          <IconBtn label="Move up" disabled={index === 0} onClick={() => onMove(-1)}>
+          <IconBtn label={t('forms.move_up', { defaultValue: 'Move up' })} disabled={index === 0} onClick={() => onMove(-1)}>
             <ArrowUp size={14} />
           </IconBtn>
-          <IconBtn label="Move down" disabled={index === total - 1} onClick={() => onMove(1)}>
+          <IconBtn label={t('forms.move_down', { defaultValue: 'Move down' })} disabled={index === total - 1} onClick={() => onMove(1)}>
             <ArrowDown size={14} />
           </IconBtn>
           <IconBtn label="Duplicate field" onClick={onDuplicate}>
@@ -1085,7 +1085,7 @@ function OptionsEditor({ options, onChange }: { options: string[]; onChange: (ne
             onChange={(e) => set(i, e.target.value)}
             placeholder={t('forms.option_ph', { defaultValue: 'Option label' })}
           />
-          <IconBtn label="Remove option" onClick={() => remove(i)} disabled={options.length <= 1}>
+          <IconBtn label={t('forms.remove_option', { defaultValue: 'Remove option' })} onClick={() => remove(i)} disabled={options.length <= 1}>
             <X size={14} />
           </IconBtn>
         </div>

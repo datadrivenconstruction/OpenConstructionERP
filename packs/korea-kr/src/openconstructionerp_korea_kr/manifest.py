@@ -33,7 +33,7 @@ MANIFEST = PartnerPackManifest(
         "molit_specifications",
         "construction_cost_estimation",
     ],
-    validation_rule_sets=[],
+    validation_rule_sets=["boq_quality"],
     default_modules=[],
     hidden_modules=[],
     demo_template_ids=["residential-seoul"],

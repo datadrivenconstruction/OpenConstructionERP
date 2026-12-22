@@ -48,3 +48,8 @@ package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+openconstructionerp_belgium_be = [
+    "onboarding.yaml",
+]

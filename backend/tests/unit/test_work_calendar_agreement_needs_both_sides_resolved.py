@@ -94,7 +94,13 @@ UNMEASURED = "unmeasured"
 #:
 #: PE joined with the Peruvian holiday table and Monday to Friday week in core.calendar;
 #: the planning table has no Peruvian calendar, for the same reason as HU.
-_KNOWN_UNMEASURED: frozenset[str] = frozenset({"BG", "HU", "JP", "NG", "PE"})
+#:
+#: BE, GR, HK, HR, ID, IE, RO, SG and SN joined with their pack holiday tables and Monday to
+#: Friday week in core.calendar; the planning table has no calendar for them, for the same
+#: reason as HU.
+_KNOWN_UNMEASURED: frozenset[str] = frozenset(
+    {"BE", "BG", "GR", "HK", "HR", "HU", "ID", "IE", "JP", "NG", "PE", "RO", "SG", "SN"}
+)
 
 
 def _population(core_weeks: Mapping[str, Any], country_map: Mapping[str, Any]) -> list[str]:

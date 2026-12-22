@@ -86,7 +86,6 @@ pytestmark = pytest.mark.asyncio
 _NO_SEED_ROW: dict[str, str] = {
     "AR": "sole country of region AR, whose line carries Argentina's own 21",
     "CL": "sole country of region CL, whose line carries Chile's own 19",
-    "ID": "sole country of region ID, whose line carries Indonesia's own 11",
     "KE": "sole country of region KE, whose line carries Kenya's own 16",
     "MA": "sole country of region MA, whose line carries Morocco's own 20",
     "PH": "sole country of region PH, whose line carries the Philippines' own 12",

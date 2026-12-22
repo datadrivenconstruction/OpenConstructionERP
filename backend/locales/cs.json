@@ -3259,7 +3259,10 @@
     "upload_empty": "Nahraný soubor je prázdný.",
     "ai_agents_project_halted": "Všichni agenti jsou v tomto projektu zastaveni. Žádné spuštění nelze zahájit.",
     "ai_agents_run_already_applied": "Tyto návrhy již byly použity v tomto rozpočtu. Opětovné použití by zdvojilo každou položku.",
-    "photo_too_large": "Fotografie je příliš velká (max. {max_mb} MB). Zmenšete obrázek nebo jej nahrajte v nižším rozlišení."
+    "photo_too_large": "Fotografie je příliš velká (max. {max_mb} MB). Zmenšete obrázek nebo jej nahrajte v nižším rozlišení.",
+    "user_not_found": "Uživatel nenalezen",
+    "form_template_archived": "Archivovanou šablonu nelze vyplnit.",
+    "calibration_tenant_write_required": "Změna kalibrace platné pro celého nájemce vyžaduje qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

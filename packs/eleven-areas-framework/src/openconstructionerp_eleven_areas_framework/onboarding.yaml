@@ -1,0 +1,34 @@
+# Eleven Areas Framework Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: de
+title: "Willkommen bei OpenConstructionERP: Bauherrnseitige Projektsteuerung"
+title_en: "Welcome to OpenConstructionERP: owner-side project control"
+subtitle: "Drei Schritte, um Phasen, Tor und die elf Managementbereiche einzurichten. Three steps to set up the phases, the gate and the eleven management areas."
+
+steps:
+  - id: organisation
+    title: "Organisation / Organisation"
+    body: "Wer steuert das Projekt? Who controls the project?"
+    fields:
+      - { key: company_name, label: "Organisation / Organisation", type: text, required: true }
+      - { key: role, label: "Rolle / Role", type: radio, options: ["Bauherr / Owner", "Projektsteuerer / Project controller", "Generalunternehmer / General contractor"], required: true, default: "Bauherr / Owner" }
+      - { key: federal_state, label: "Bundesland für Genehmigungswege / Federal state for permit routes", type: select, options: ["Bayern", "Baden-Württemberg", "Other / Sonstige"], required: true, default: "Bayern", help: "Permit catalogues ship for Bayern and Baden-Württemberg; other states use the national set." }
+
+  - id: framework
+    title: "Phasen und Bereiche / Phases and areas"
+    body: "Das Rahmenwerk hat zwei Phasen (Projektentwicklung, Bauausführung) mit einem Tor dazwischen. The framework has two phases with one gate between them."
+    fields:
+      - { key: start_phase, label: "Startphase / Starting phase", type: radio, options: ["Projektentwicklung / Development", "Bauausführung / Execution"], required: true, default: "Projektentwicklung / Development" }
+      - { key: areas, label: "Aktive Bereiche / Active areas", type: multiselect, options: ["Projektmanagement", "Vertragsmanagement", "Technik und Terminplanung", "Betriebsmittel", "Personal", "Logistik", "Planungsmanagement", "Beschaffung", "Kaufmännisches Management", "Qualitätsmanagement", "Arbeits- und Umweltschutz (HSE)"], required: true, default: ["Projektmanagement", "Vertragsmanagement", "Technik und Terminplanung", "Betriebsmittel", "Personal", "Logistik", "Planungsmanagement", "Beschaffung", "Kaufmännisches Management", "Qualitätsmanagement", "Arbeits- und Umweltschutz (HSE)"] }
+      - { key: frame_documents, label: "Je Bereich ein Rahmendokument führen / One frame document per area", type: checkbox, default: true }
+
+  - id: review
+    title: "Prüfen und abschließen / Review and finish"
+    body: "Wir legen den Arbeitsbereich mit Ihren Einstellungen an. Alles lässt sich später ändern. Everything can be changed later in Settings."
+    action:
+      label: "Arbeitsbereich anlegen / Create my workspace"
+      apply:
+        - set_default_currency: EUR

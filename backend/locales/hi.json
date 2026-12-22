@@ -3260,7 +3260,10 @@
     "upload_empty": "अपलोड की गई फ़ाइल खाली है।",
     "ai_agents_project_halted": "इस परियोजना में सभी एजेंट रोके गए हैं। कोई रन शुरू नहीं हो सकता।",
     "ai_agents_run_already_applied": "ये प्रस्ताव पहले ही इस BOQ पर लागू किए जा चुके हैं। फिर से लागू करने पर हर पंक्ति दोहराई जाएगी।",
-    "photo_too_large": "फ़ोटो बहुत बड़ी है (अधिकतम {max_mb} MB)। छवि का आकार घटाएँ या कम रिज़ॉल्यूशन में अपलोड करें।"
+    "photo_too_large": "फ़ोटो बहुत बड़ी है (अधिकतम {max_mb} MB)। छवि का आकार घटाएँ या कम रिज़ॉल्यूशन में अपलोड करें।",
+    "user_not_found": "उपयोगकर्ता नहीं मिला",
+    "form_template_archived": "संग्रहीत टेम्पलेट भरा नहीं जा सकता।",
+    "calibration_tenant_write_required": "संगठन-स्तर के कैलिब्रेशन को बदलने के लिए qms.calibration.tenant_write (MANAGER+) चाहिए।"
   },
   "product_specs": {
     "errors": {

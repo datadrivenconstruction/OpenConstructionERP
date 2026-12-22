@@ -3255,7 +3255,10 @@
     "upload_empty": "Den uploadede fil er tom.",
     "ai_agents_project_halted": "Alle agenter er stoppet i dette projekt. Ingen kørsel kan starte.",
     "ai_agents_run_already_applied": "Disse forslag er allerede anvendt på denne tilbudsliste. Anvendes de igen, bliver hver linje dubleret.",
-    "photo_too_large": "Billedet er for stort (maks. {max_mb} MB). Gør billedet mindre, eller upload det i lavere opløsning."
+    "photo_too_large": "Billedet er for stort (maks. {max_mb} MB). Gør billedet mindre, eller upload det i lavere opløsning.",
+    "user_not_found": "Bruger ikke fundet",
+    "form_template_archived": "En arkiveret skabelon kan ikke udfyldes.",
+    "calibration_tenant_write_required": "Ændring af en kalibrering for hele organisationen kræver qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {
