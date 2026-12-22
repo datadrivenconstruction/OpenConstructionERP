@@ -154,3 +154,13 @@ def test_a_section_names_its_parent_for_the_router() -> None:
     assert _resolve_import_parent(row, ids, None) == ids["01#"]
     top = {"is_section": True, "ordinal": "02#", "metadata": {"import_parent_section": ""}}
     assert _resolve_import_parent(top, ids, ids["01#"]) is None
+
+
+def test_line_with_dimensions_and_empty_units_is_a_reference_line() -> None:
+    from app.modules.boq.importers.bc3 import _line_value, _measurement_lines, _sheet_total
+
+    lines = _measurement_lines("\\Ref\\\\2\\3\\\\\\Real\\2\\1\\1\\\\\\Zero\\0\\5\\5\\")
+    assert [ln.get("reference", False) for ln in lines] == [True, False, False]
+    assert lines[0]["variables"] == {"L": "2", "B": "3"}
+    assert _line_value(lines[0]) == 0.0
+    assert _sheet_total(lines, None) == 2.0

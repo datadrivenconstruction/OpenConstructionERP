@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -33,10 +34,11 @@ from typing import Any
 # ---------------------------------------------------------------------------
 
 
-def _safe_parse(filepath: Path) -> ast.Module | None:
+def _safe_parse(filepath: Path, source: str | None = None) -> ast.Module | None:
     """‌⁠‍Parse a Python file into an AST, returning None on failure."""
     try:
-        source = filepath.read_text(encoding="utf-8", errors="replace")
+        if source is None:
+            source = filepath.read_text(encoding="utf-8", errors="replace")
         return ast.parse(source, filename=str(filepath))
     except (SyntaxError, UnicodeDecodeError, OSError) as exc:
         print(f"  [WARN] Could not parse {filepath}: {exc}")
@@ -485,25 +487,28 @@ def scan_imports(module_dir: Path, modules_root: Path) -> list[str]:
     this_module = module_dir.name
 
     for py_file in module_dir.rglob("*.py"):
-        tree = _safe_parse(py_file)
-        if tree is None:
+        try:
+            source = py_file.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            source = None
+        tree = _safe_parse(py_file, source)
+        if tree is None or source is None:
+            continue
+        # An import of app.modules.X needs that literal text in the source, so
+        # the (slow) full AST walk is skipped for the large majority of files.
+        if "app.modules" not in source:
             continue
 
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and node.module:
-                # Match imports like "from app.modules.projects.models import ..."
                 match = re.match(r"app\.modules\.(\w+)", node.module)
-                if match:
-                    dep_module = match.group(1)
-                    if dep_module != this_module:
-                        deps.add(dep_module)
+                if match and match.group(1) != this_module:
+                    deps.add(match.group(1))
             elif isinstance(node, ast.Import):
                 for alias in node.names:
                     match = re.match(r"app\.modules\.(\w+)", alias.name)
-                    if match:
-                        dep_module = match.group(1)
-                        if dep_module != this_module:
-                            deps.add(dep_module)
+                    if match and match.group(1) != this_module:
+                        deps.add(match.group(1))
 
     return sorted(deps)
 
@@ -514,31 +519,28 @@ def scan_imports(module_dir: Path, modules_root: Path) -> list[str]:
 
 
 def scan_frontend_features(features_dir: Path) -> list[dict[str, Any]]:
-    """Scan frontend/src/features/ and list feature directories with file counts."""
+    """List feature directories under frontend/src/features/.
+
+    Only the name is recorded. File counts change with every added test or
+    component and are not structure, so they live in ``volatile_stats``.
+    """
     if not features_dir.is_dir():
         return []
+    return [
+        {"name": entry.name}
+        for entry in sorted(features_dir.iterdir())
+        if entry.is_dir() and not entry.name.startswith(".")
+    ]
 
-    features: list[dict[str, Any]] = []
-    for entry in sorted(features_dir.iterdir()):
-        if not entry.is_dir() or entry.name.startswith("."):
-            continue
 
-        # Count file types
-        ts_files = list(entry.rglob("*.ts")) + list(entry.rglob("*.tsx"))
-        css_files = list(entry.rglob("*.css"))
-        test_files = [f for f in ts_files if ".test." in f.name or ".spec." in f.name]
-
-        features.append(
-            {
-                "name": entry.name,
-                "ts_files": len(ts_files),
-                "css_files": len(css_files),
-                "test_files": len(test_files),
-                "total_files": len(list(entry.rglob("*.*"))),
-            }
-        )
-
-    return features
+def scan_frontend_counts(features_dir: Path) -> dict[str, int]:
+    """Count TypeScript files per run; volatile, never committed."""
+    if not features_dir.is_dir():
+        return {"frontend_ts_files": 0}
+    total = 0
+    for _, _, names in os.walk(features_dir):
+        total += sum(1 for n in names if n.endswith((".ts", ".tsx")))
+    return {"frontend_ts_files": total}
 
 
 # ---------------------------------------------------------------------------
@@ -564,16 +566,9 @@ def generate_manifest(root: Path) -> dict[str, Any]:
         "modules": [],
         "frontend_features": [],
         "dependency_graph": {},
-        "statistics": {},
     }
 
     # ── Scan backend modules ────────────────────────────────────────────
-    total_models = 0
-    total_routes = 0
-    total_schemas = 0
-    total_columns = 0
-    total_relationships = 0
-    modules_with_manifests = 0
 
     module_dirs = sorted(
         d
@@ -613,30 +608,24 @@ def generate_manifest(root: Path) -> dict[str, Any]:
                 module_entry["manifest"] = mdata
                 module_entry["module_label"] = mdata.get("display_name") or module_entry["module_label"]
                 module_entry["module_category"] = mdata.get("category") or "core"
-                modules_with_manifests += 1
 
         # Models
         models_path = module_dir / "models.py"
         if models_path.is_file():
             models = scan_models(models_path)
             module_entry["models"] = models
-            total_models += len(models)
-            total_columns += sum(len(m["columns"]) for m in models)
-            total_relationships += sum(len(m["relationships"]) for m in models)
 
         # Routes
         router_path = module_dir / "router.py"
         if router_path.is_file():
             routes = scan_routes(router_path)
             module_entry["routes"] = routes
-            total_routes += len(routes)
 
         # Schemas
         schemas_path = module_dir / "schemas.py"
         if schemas_path.is_file():
             schemas = scan_schemas(schemas_path)
             module_entry["schemas"] = schemas
-            total_schemas += len(schemas)
 
         # Import dependencies
         import_deps = scan_imports(module_dir, backend_modules_dir)
@@ -722,22 +711,33 @@ def generate_manifest(root: Path) -> dict[str, Any]:
     mapped_count = sum(1 for v in frontend_mapping.values() if v is not None)
     print(f"  {mapped_count} mapped to backend modules")
 
-    # ── Statistics ──────────────────────────────────────────────────────
-    manifest["statistics"] = {
-        "backend_modules": len(module_dirs),
-        "modules_with_manifests": modules_with_manifests,
-        "total_models": total_models,
-        "total_columns": total_columns,
-        "total_relationships": total_relationships,
-        "total_routes": total_routes,
-        "total_schemas": total_schemas,
-        "total_python_files": sum(len(m["files"]) for m in manifest["modules"]),
-        "frontend_features": len(frontend_features),
-        "frontend_ts_files": sum(f["ts_files"] for f in frontend_features),
-        "frontend_backend_mapped": mapped_count,
-    }
-
     return manifest
+
+
+def volatile_stats(manifest: dict[str, Any], root: Path) -> dict[str, int]:
+    """Counters derived from the manifest plus tree-wide file counts.
+
+    None of this is committed: every merge moves it, which used to make every
+    open pull request fail the guard. The page and the API derive the same
+    totals from the manifest when they render; CI uploads this as an artifact.
+    """
+    modules = manifest["modules"]
+    models = [m for mod in modules for m in mod["models"]]
+    mapping = manifest["frontend_backend_mapping"]
+    stats = {
+        "backend_modules": len(modules),
+        "modules_with_manifests": sum(1 for mod in modules if mod["manifest"]),
+        "total_models": len(models),
+        "total_columns": sum(len(m["columns"]) for m in models),
+        "total_relationships": sum(len(m["relationships"]) for m in models),
+        "total_routes": sum(len(mod["routes"]) for mod in modules),
+        "total_schemas": sum(len(mod["schemas"]) for mod in modules),
+        "total_python_files": sum(len(mod["files"]) for mod in modules),
+        "frontend_features": len(manifest["frontend_features"]),
+        "frontend_backend_mapped": sum(1 for v in mapping.values() if v is not None),
+    }
+    stats.update(scan_frontend_counts(root / "frontend" / "src" / "features"))
+    return stats
 
 
 def render_manifest(manifest: dict[str, Any]) -> str:
@@ -766,6 +766,11 @@ def main() -> None:
         default=Path.cwd(),
         help="Repository root directory (default: current directory)",
     )
+    parser.add_argument(
+        "--stats-out",
+        type=Path,
+        help="Also write the volatile counters (not part of the committed manifest) to this JSON file",
+    )
     args = parser.parse_args()
     root = args.root.resolve()
 
@@ -792,22 +797,14 @@ def main() -> None:
 
     print(f"\nOutput written to: {output_path}")
 
-    # Print summary
-    stats = manifest["statistics"]
+    stats = volatile_stats(manifest, root)
+    if args.stats_out:
+        args.stats_out.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
     print("\n" + "=" * 60)
-    print("  ARCHITECTURE MANIFEST — SUMMARY")
+    print("  ARCHITECTURE MANIFEST - SUMMARY (counters are not committed)")
     print("=" * 60)
-    print(f"  Backend modules:       {stats['backend_modules']}")
-    print(f"    with manifest.py:    {stats['modules_with_manifests']}")
-    print(f"    Python files:        {stats['total_python_files']}")
-    print(f"  SQLAlchemy models:     {stats['total_models']}")
-    print(f"    columns:             {stats['total_columns']}")
-    print(f"    relationships:       {stats['total_relationships']}")
-    print(f"  FastAPI routes:        {stats['total_routes']}")
-    print(f"  Pydantic schemas:      {stats['total_schemas']}")
-    print(f"  Frontend features:     {stats['frontend_features']}")
-    print(f"    TypeScript files:    {stats['frontend_ts_files']}")
-    print(f"    mapped to backend:   {stats['frontend_backend_mapped']}")
+    for key, value in stats.items():
+        print(f"  {key:<26} {value}")
     print("=" * 60)
 
 

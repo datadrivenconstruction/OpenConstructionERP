@@ -114,14 +114,13 @@ FIXTURE_MANIFEST: dict[str, Any] = {
             "import_dependencies": [],
         },
     ],
-    "frontend_features": [{"name": "billing", "total_files": 4}],
+    "frontend_features": [{"name": "billing"}],
     "dependency_graph": {
         "billing": ["projects", "users"],
         "projects": ["users"],
         "users": [],
     },
     "frontend_backend_mapping": {"billing": "billing"},
-    "statistics": {"backend_modules": 3, "total_models": 0, "frontend_features": 1},
 }
 
 
@@ -441,13 +440,12 @@ class TestStats:
         finally:
             router_module.invalidate_cache()
 
-    def test_the_generators_own_statistics_are_passed_through(self, app, fixture_manifest):
+    def test_statistics_are_derived_from_the_modules_not_stored(self, app, fixture_manifest):
         body = _admin(app).get(f"{PREFIX}/stats/").json()
-        assert body["manifest_statistics"] == {
-            "backend_modules": 3,
-            "total_models": 0,
-            "frontend_features": 1,
-        }
+        assert body["manifest_statistics"]["backend_modules"] == 3
+        assert body["manifest_statistics"]["total_models"] == 0
+        assert body["manifest_statistics"]["frontend_features"] == 1
+        assert body["manifest_statistics"]["frontend_backend_mapped"] == 1
 
     def test_the_layer_counters_are_gone(self, app, fixture_manifest):
         body = _admin(app).get(f"{PREFIX}/stats/").json()

@@ -361,7 +361,7 @@ class PurchaseOrderRepository:
         out: dict[uuid.UUID, tuple[Decimal, int]] = {}
         for column, meta, currency, subtotal in (await self.session.execute(stmt)).all():
             po_id = invoice_po_link(column, meta)
-            if po_id not in wanted or (currency or "").strip().upper() != wanted[po_id]:
+            if po_id not in wanted or (currency or "").strip().upper() not in {wanted[po_id], ""}:
                 continue
             net, count = out.get(po_id, (Decimal("0"), 0))
             out[po_id] = (net + Decimal(str(subtotal or 0)), count + 1)

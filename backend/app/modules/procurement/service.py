@@ -2112,9 +2112,11 @@ class ProcurementService:
         invoiced_before_net = Decimal("0")
         invoiced_before: dict[uuid.UUID, Decimal] = {}
         for inv in await self.po_repo.linked_payable_invoices(po_id, po.project_id):
-            if inv.id == exclude_invoice_id or inv.status not in INVOICED_STATUSES:
+            # A draft already claims the order: two drafts that each fit can still overbill it together.
+            if inv.id == exclude_invoice_id or inv.status not in INVOICED_STATUSES | {"draft"}:
                 continue
-            if (inv.currency_code or "").strip().upper() != currency:
+            # A blank currency is the order's own (an invoice entered without one); a foreign one cannot be summed.
+            if (inv.currency_code or "").strip().upper() not in {currency, ""}:
                 continue
             invoiced_before_net += _to_decimal(inv.amount_subtotal)
             for line in inv.line_items or []:
