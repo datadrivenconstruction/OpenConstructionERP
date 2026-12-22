@@ -280137,6 +280137,7 @@
         "capacity_core.py",
         "capacity_export.py",
         "data_paths.py",
+        "effort_history.py",
         "events.py",
         "intl.py",
         "labour_budget.py",
@@ -321051,7 +321052,7 @@
               "nullable": false
             },
             {
-              "name": "source_document_id",
+              "name": "source_record_id",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
               "nullable": true
@@ -321145,7 +321146,7 @@
               "nullable": false
             },
             {
-              "name": "source_document_id",
+              "name": "source_record_id",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
               "nullable": true
@@ -322426,7 +322427,7 @@
               "default": "''"
             },
             {
-              "name": "source_document_id",
+              "name": "source_record_id",
               "type": "uuid.UUID | None",
               "default": "None"
             },
@@ -322495,7 +322496,7 @@
               "default": "None"
             },
             {
-              "name": "source_document_id",
+              "name": "source_record_id",
               "type": "uuid.UUID | None",
               "default": "None"
             },
@@ -322575,7 +322576,7 @@
               "type": "str"
             },
             {
-              "name": "source_document_id",
+              "name": "source_record_id",
               "type": "uuid.UUID | None"
             },
             {
@@ -322641,7 +322642,7 @@
               "default": "'submitted'"
             },
             {
-              "name": "source_document_id",
+              "name": "source_record_id",
               "type": "uuid.UUID | None",
               "default": "None"
             },
