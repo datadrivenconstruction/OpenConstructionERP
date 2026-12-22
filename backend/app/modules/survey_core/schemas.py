@@ -70,6 +70,8 @@ class ProjectCrsState(BaseModel):
     crs: ProjectCrsOut | None = None
     suggestions: list[CrsSuggestion] = Field(default_factory=list)
     point_count: int = 0
+    #: EPSG a selected country pack presets while no CRS is set; the user may pick any other.
+    default_epsg: int | None = None
 
 
 class ProjectCrsSet(BaseModel):
