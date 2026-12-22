@@ -19,12 +19,14 @@ from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verif
 from app.modules.requirement_spec import rules
 from app.modules.requirement_spec.boq_source import read_boq
 from app.modules.requirement_spec.errors import RequirementSpecError
+from app.modules.requirement_spec.impact import MAX_REQUIREMENTS, change_impact
 from app.modules.requirement_spec.messages import translate
 from app.modules.requirement_spec.schemas import (
     ArticleCreate,
     ArticlePatch,
     BoqSource,
     ElementQuery,
+    ImpactQuery,
     ProfileActive,
     ProfileCreate,
     ReleaseCheck,
@@ -271,6 +273,15 @@ async def resolve_element(
     """The article specifications that apply to one element, by element key or by IFC class and GUID."""
     svc = await _svc(project_id, user_id, session)
     return await _run(svc.resolve_element(project_id, body.model_dump(exclude_none=True)))
+
+
+@router.post("/projects/{project_id}/impact", dependencies=[READ])
+async def requirement_impact(
+    project_id: uuid.UUID, body: ImpactQuery, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    """Articles, release state, verifications and BOQ items touched by changing the given requirements."""
+    await _svc(project_id, user_id, session)
+    return await change_impact(session, project_id, body.requirement_ids[:MAX_REQUIREMENTS])
 
 
 @router.get("/projects/{project_id}/resolution", dependencies=[READ])
