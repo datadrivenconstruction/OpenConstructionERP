@@ -60,6 +60,13 @@ describe('CRS picker', () => {
     expect(preselect([UTM33], 25833)).toBe(25833);
   });
 
+  it('prefers the pack default, but never over an existing CRS or an unlisted code', () => {
+    const PR: CrsSuggestion = { ...UTM33, epsg: 32161, reason: 'pack' };
+    expect(preselect([UTM33, PR], null, 32161)).toBe(32161);
+    expect(preselect([UTM33, PR], 25833, 32161)).toBe(25833);
+    expect(preselect([UTM33], null, 32161)).toBe(32633);
+  });
+
   it('asks for the code typed again only when points would move', () => {
     expect(changeNeedsTypedConfirm(CURRENT, 0, 25833, false)).toBe(false);
     expect(changeNeedsTypedConfirm(CURRENT, 81, 32633, false)).toBe(false);

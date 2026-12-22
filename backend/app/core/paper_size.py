@@ -111,7 +111,7 @@ DEFAULT_PAPER_SIZE: Final[str] = "A4"
 #: family. Derived from the regional packs' own ``paper_size`` declarations;
 #: see the module docstring for MX (declared twice, in conflict) and CA (not
 #: declared at all).
-LETTER_COUNTRIES: Final[frozenset[str]] = frozenset({"US", "CA", "MX"})
+LETTER_COUNTRIES: Final[frozenset[str]] = frozenset({"US", "CA", "MX", "PR"})
 
 #: What a Letter-family country resolves to under ``"auto"``. Letter and not
 #: Legal: Legal is a US size but not the US default, and a document that
