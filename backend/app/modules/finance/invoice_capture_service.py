@@ -29,6 +29,7 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import HTTPException, UploadFile, status
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -214,6 +215,7 @@ class InvoiceCaptureService:
         self._apply_fields(row, fields)
         if fields.get("line_items"):
             row.line_items = list(fields["line_items"])
+        await self._fill_currency(row, user_id)
         self.session.add(row)
         await self.session.flush()
         await self._resolve_po_reference(row)
@@ -226,6 +228,27 @@ class InvoiceCaptureService:
             metadata={"engine": engine, "filename": filename, "sha256": sha, "source": source},
         )
         return row
+
+    async def _fill_currency(self, row: CapturedInvoice, user_id: str | None) -> None:
+        """A document without a currency takes the project's, else the tenant market's; never a fixed one."""
+        if (row.currency_code or "").strip():
+            row.currency_code = row.currency_code.strip().upper()
+            return
+        from app.core.tenant_currency import resolve_default_currency
+
+        actor: str | uuid.UUID | None = user_id
+        if not actor:
+            # Mailbox intake runs without a user: the project owner stands for the tenant.
+            from app.modules.projects.models import Project
+
+            actor = await self.session.scalar(select(Project.owner_id).where(Project.id == row.project_id))
+        code = await resolve_default_currency(
+            self.session,
+            project_id=row.project_id,
+            payload={"sub": str(actor)} if actor else None,
+            user_id=actor,
+        )
+        row.currency_code = code or ""
 
     async def find_by_hash(self, project_id: uuid.UUID, sha256: str) -> CapturedInvoice | None:
         stmt = (
@@ -315,6 +338,7 @@ class InvoiceCaptureService:
             created_by=uuid.UUID(user_id) if user_id else None,
         )
         row.po_reference = (data.po_reference or "").strip() or None
+        await self._fill_currency(row, user_id)
         self.session.add(row)
         await self.session.flush()
         await self._resolve_po_reference(row)
@@ -532,7 +556,7 @@ class InvoiceCaptureService:
     async def code(self, capture_id: uuid.UUID, booking: BookingInput, user_id: str | None) -> CapturedInvoice:
         row = await self.get(capture_id)
         self._require_transition(row, "coded")
-        findings = await self._validate(row, require_booking=True, override_booking=booking)
+        findings = await self._validate(row, require_booking=True, require_approval=False, override_booking=booking)
         self._raise_on_errors(findings)
         before = self._snapshot(row)
         if row.status == "approved":
@@ -555,7 +579,12 @@ class InvoiceCaptureService:
         return row
 
     async def approve(
-        self, capture_id: uuid.UUID, user_id: str | None, *, acknowledge_match: bool = False
+        self,
+        capture_id: uuid.UUID,
+        user_id: str | None,
+        *,
+        acknowledge_match: bool = False,
+        match_reason: str | None = None,
     ) -> CapturedInvoice:
         row = await self.get(capture_id)
         self._require_transition(row, "approved")
@@ -568,7 +597,7 @@ class InvoiceCaptureService:
             # Reassign, not mutate: a JSON column does not track in-place edits.
             row.metadata_ = {
                 **(row.metadata_ or {}),
-                "po_match_ack": {"codes": match_codes, "by": user_id, "at": _utcnow_iso()},
+                "po_match_ack": {"codes": match_codes, "by": user_id, "at": _utcnow_iso(), "reason": match_reason},
             }
         prior = row.status
         row.status = "approved"
@@ -585,7 +614,7 @@ class InvoiceCaptureService:
             from_status=prior,
             to_status="approved",
             actor_id=user_id,
-            metadata={"acknowledged_match": match_codes} if match_codes else None,
+            metadata={"acknowledged_match": match_codes, "reason": match_reason} if match_codes else None,
         )
         return row
 
@@ -643,8 +672,9 @@ class InvoiceCaptureService:
         tax = logic.to_decimal(row.amount_tax)
         gross = logic.to_decimal(row.amount_gross)
         booking_project = row.booking_project_id or row.project_id
-        linked = await self.finance.create_invoice(
-            InvoiceCreate(
+        document_ids = await self._register_document(row, booking_project, user_id)
+        try:
+            data = InvoiceCreate(
                 project_id=booking_project,
                 contact_id=row.supplier_contact_id,
                 invoice_direction="payable",
@@ -658,14 +688,25 @@ class InvoiceCaptureService:
                 status="approved",
                 category=row.category,
                 purchase_order_id=row.purchase_order_id,
-                document_ids=await self._register_document(row, booking_project, user_id),
+                document_ids=document_ids,
                 line_items=self._invoice_line_items(row, cost_lines),
                 metadata={
                     "captured_invoice_id": str(row.id),
                     "gl_transaction_ref": transaction_ref,
                     "source": "invoice_capture",
                 },
-            ),
+            )
+        except ValidationError as exc:
+            # A field the reviewer left blank or malformed: say which, never a 500.
+            fields = sorted({str(e["loc"][-1]) for e in exc.errors() if e.get("loc")})
+            raise _po_err(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "capture_fields_invalid",
+                f"Complete or correct these fields before approval: {', '.join(fields)}.",
+                fields=fields,
+            ) from exc
+        linked = await self.finance.create_invoice(
+            data,
             user_id=user_id,
             # The lines here are what the reader could make out of a scanned
             # document, while the net is the figure the document states in its
@@ -693,16 +734,18 @@ class InvoiceCaptureService:
         backend = get_storage_backend()
         local = backend.local_path(row.storage_key)
         try:
-            doc = await DocumentService(self.session).register_stored_file(
-                project_id,
-                name=row.original_filename or "invoice",
-                mime_type=row.mime_type or "",
-                user_id=user_id or "",
-                source_ref=f"captured_invoice:{row.id}",
-                local_path=local,
-                chunks=None if local else backend.open_stream(row.storage_key),
-                tags=["invoice"],
-            )
+            # A savepoint, so a failed insert leaves the approval's transaction usable.
+            async with self.session.begin_nested():
+                doc = await DocumentService(self.session).register_stored_file(
+                    project_id,
+                    name=row.original_filename or "invoice",
+                    mime_type=row.mime_type or "",
+                    user_id=user_id or "",
+                    source_ref=f"captured_invoice:{row.id}",
+                    local_path=local,
+                    chunks=None if local else backend.open_stream(row.storage_key),
+                    tags=["invoice"],
+                )
         except Exception:
             logger.warning("Could not register the document of capture %s", row.id, exc_info=True)
             return []
@@ -1007,7 +1050,7 @@ class InvoiceCaptureService:
         row: CapturedInvoice,
         *,
         require_booking: bool,
-        require_approval: bool,
+        require_approval: bool = False,
         override_booking: BookingInput | None = None,
         enforce_match_ack: bool = False,
         ack_all: bool = False,
@@ -1041,7 +1084,9 @@ class InvoiceCaptureService:
             )
         )
         findings.extend(logic.negative_line_findings(row.line_items or []))
-        findings.extend(await self._cost_code_findings(row))
+        cost_code = override_booking.cost_code if override_booking else row.booking_cost_code
+        project = (override_booking.booking_project_id if override_booking else None) or row.booking_project_id
+        findings.extend(await self._cost_code_findings(cost_code, project or row.project_id))
         match = logic.match_report_findings(match_results)
         findings.extend(match)
         if enforce_match_ack:
@@ -1050,16 +1095,15 @@ class InvoiceCaptureService:
             findings.extend(logic.match_unacknowledged(match, acked))
         return findings
 
-    async def _cost_code_findings(self, row: CapturedInvoice) -> list[logic.Finding]:
+    async def _cost_code_findings(self, cost_code: str | None, project: uuid.UUID) -> list[logic.Finding]:
         """Warn when the booking cost code names no cost line of the project, so the actuals would not land."""
-        code = (row.booking_cost_code or "").strip()
+        code = (cost_code or "").strip()
         if not code:
             return []
         try:
             from app.modules.costmodel.models import CostLine
         except ImportError:
             return []
-        project = row.booking_project_id or row.project_id
         found = await self.session.scalar(
             select(CostLine.id).where(CostLine.project_id == project, CostLine.code == code).limit(1)
         )
