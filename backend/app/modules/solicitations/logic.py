@@ -157,3 +157,115 @@ def reconciles_with_program(
     return all(
         str(g.get("facility_id") or "") == program_facility_id and g.get("currency") == program_currency for g in items
     )
+
+
+# -- owner results: offers, ranking, lowest price and award stay separate ----------------------------------------
+
+
+def summarize_results(
+    offers: Iterable[Mapping[str, Any]], awards: Iterable[Mapping[str, Any]], our_result: str = "pending"
+) -> dict[str, Any]:
+    """Offers, the lowest submitted price per currency, the published ranking and the actual award.
+
+    ``lowest_submitted`` counts every offer with a known amount that was not withdrawn; ``lowest_responsive``
+    also drops disqualified and non-responsive ones. Neither is the award: the award rows are reported as
+    the owner recorded them. A missing amount is counted as unknown and never compared as zero.
+    """
+    items = list(offers)
+    lowest_submitted: dict[str, Mapping[str, Any]] = {}
+    lowest_responsive: dict[str, Mapping[str, Any]] = {}
+    for offer in items:
+        amount = offer.get("amount")
+        if amount is None or offer.get("status") == "withdrawn":
+            continue
+        currency = offer.get("currency", "")
+        if currency not in lowest_submitted or amount < lowest_submitted[currency]["amount"]:
+            lowest_submitted[currency] = offer
+        if offer.get("status") != "disqualified" and offer.get("responsiveness") != "non_responsive":
+            if currency not in lowest_responsive or amount < lowest_responsive[currency]["amount"]:
+                lowest_responsive[currency] = offer
+    ranked = sorted((o for o in items if o.get("published_rank") is not None), key=lambda o: o["published_rank"])
+
+    def _ref(offer: Mapping[str, Any]) -> dict[str, Any]:
+        return {
+            "offer_id": str(offer["id"]),
+            "proponent_name": offer.get("proponent_name", ""),
+            "amount": offer["amount"],
+            "currency": offer.get("currency", ""),
+        }
+
+    return {
+        "offer_count": len(items),
+        "unknown_amount_count": sum(1 for o in items if o.get("amount") is None),
+        "lowest_submitted": [_ref(o) for _, o in sorted(lowest_submitted.items())],
+        "lowest_responsive": [_ref(o) for _, o in sorted(lowest_responsive.items())],
+        "published_ranking": [
+            {"rank": o["published_rank"], "offer_id": str(o["id"]), "proponent_name": o.get("proponent_name", "")}
+            for o in ranked
+        ],
+        "awards": [dict(a) for a in awards],
+        "our_result": our_result,
+        "our_offer_ids": [str(o["id"]) for o in items if o.get("is_ours")],
+    }
+
+
+def rate_benchmarks(
+    lines: Iterable[Mapping[str, Any]], description: str, unit: str, currency: str
+) -> list[dict[str, Any]]:
+    """Verified, comparable unit prices from earlier offers, tagged with where they came from.
+
+    Comparable means the same item text, unit and currency; unverified or price-less lines never appear.
+    Submitted and awarded prices keep their own ``price_kind``. These inform an estimate; they are not quotes.
+    """
+    key = description.strip().casefold()
+    unit = unit.strip().casefold()
+    return [
+        {
+            "kind": "benchmark",
+            "substitute_for_quote": False,
+            "description": line["description"],
+            "unit": line["unit"],
+            "unit_price": line["unit_price"],
+            "currency": line["currency"],
+            "price_kind": line["price_kind"],
+            "solicitation_title": line.get("solicitation_title", ""),
+            "proponent_name": line.get("proponent_name", ""),
+            "source_record_id": str(line["source_record_id"]) if line.get("source_record_id") else None,
+            "source_page": line.get("source_page"),
+        }
+        for line in lines
+        if line.get("verification") == "verified"
+        and line.get("unit_price") is not None
+        and line["description"].strip().casefold() == key
+        and line["unit"].strip().casefold() == unit
+        and line["currency"] == currency
+    ]
+
+
+# -- pre-bid estimate ----------------------------------------------------------------------------------------------
+
+
+def line_amount(
+    quantity: Decimal | None, unit_cost: Decimal | None, amount: Decimal | None, currency: str
+) -> Decimal | None:
+    """A stated amount (allowance, lump sum) wins; otherwise quantity times unit cost; otherwise unknown."""
+    if amount is not None:
+        return amount
+    if quantity is None or unit_cost is None:
+        return None
+    return quantize(quantity * unit_cost, currency)
+
+
+def estimate_totals(lines: Iterable[Mapping[str, Any]], currency: str) -> dict[str, Any]:
+    """Total and per-kind sums; lines without a computable amount are counted, not treated as zero."""
+    by_kind: dict[str, Decimal] = {}
+    total = ZERO
+    unpriced = 0
+    for line in lines:
+        value = line_amount(line.get("quantity"), line.get("unit_cost"), line.get("amount"), currency)
+        if value is None:
+            unpriced += 1
+            continue
+        total += value
+        by_kind[line["kind"]] = by_kind.get(line["kind"], ZERO) + value
+    return {"currency": currency, "total": total, "by_kind": by_kind, "unpriced_lines": unpriced}

@@ -320571,7 +320571,9 @@
         "category": "business",
         "depends": [
           "oe_users",
-          "oe_guarantees"
+          "oe_guarantees",
+          "oe_projects",
+          "oe_boq"
         ],
         "auto_install": true,
         "enabled": true
@@ -320658,6 +320660,60 @@
               "name": "sources",
               "annotation": "Mapped[list]",
               "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "assigned_to",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "estimating_approved_at",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "estimating_approved_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "bid_decision",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "bid_decision_reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "bid_decided_at",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "bid_decided_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "our_result",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "our_result_reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
               "nullable": false
             },
             {
@@ -320879,6 +320935,479 @@
             }
           ],
           "relationships": []
+        },
+        {
+          "class_name": "SolicitationDocument",
+          "tablename": "oe_solicitation_document",
+          "docstring": "A document of the solicitation, or of one proponent's offer when ``offer_id`` is set.",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "offer_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_offer.id"
+            },
+            {
+              "name": "kind",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "title",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "file_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "published_on",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationOffer",
+          "tablename": "oe_solicitation_offer",
+          "docstring": "One proponent's offer. A NULL amount is unknown or not published, never zero.",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "parent_offer_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_offer.id"
+            },
+            {
+              "name": "proponent_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "is_ours",
+              "annotation": "Mapped[bool]",
+              "nullable": false
+            },
+            {
+              "name": "revision_label",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "amount_status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "published_rank",
+              "annotation": "Mapped[int | None]",
+              "sql_type": "Integer",
+              "nullable": true
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "responsiveness",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status_reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "source_record_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "source_page",
+              "annotation": "Mapped[int | None]",
+              "sql_type": "Integer",
+              "nullable": true
+            },
+            {
+              "name": "verification",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationOfferLine",
+          "tablename": "oe_solicitation_offer_line",
+          "docstring": "One priced line of an offer: a submitted price or an awarded one, never merged.",
+          "columns": [
+            {
+              "name": "offer_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_offer.id"
+            },
+            {
+              "name": "lot_code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "item_code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "description",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "unit",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "quantity",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "unit_price",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "price_kind",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "source_record_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "source_page",
+              "annotation": "Mapped[int | None]",
+              "sql_type": "Integer",
+              "nullable": true
+            },
+            {
+              "name": "verification",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationAward",
+          "tablename": "oe_solicitation_award",
+          "docstring": "The owner's award of one lot or package (``lot_code`` empty = the whole solicitation).",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "lot_code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "offer_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_offer.id"
+            },
+            {
+              "name": "awardee_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "awarded_on",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationEstimate",
+          "tablename": "oe_solicitation_estimate",
+          "docstring": "One revision of the pre-bid estimate of a solicitation; earlier revisions are kept.",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "revision_no",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "method",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "assumptions",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "approved_at",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "approved_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "promoted_boq_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationEstimateLine",
+          "tablename": "oe_solicitation_estimate_line",
+          "docstring": "One estimate line: top-down allowance, bottom-up resource line, or anything between.",
+          "columns": [
+            {
+              "name": "estimate_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_estimate.id"
+            },
+            {
+              "name": "line_no",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "kind",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "description",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "unit",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "quantity",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "unit_cost",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "assumptions",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "attachments",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "wbs_code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "schedule_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "baseline_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            }
+          ],
+          "relationships": []
         }
       ],
       "routes": [
@@ -320973,6 +321502,80 @@
         },
         {
           "method": "GET",
+          "path": "/rate-benchmarks/",
+          "handler": "rate_benchmarks",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PATCH",
+          "path": "/offers/{offer_id}/",
+          "handler": "update_offer",
+          "response_model": "OfferOut",
+          "request_schema": "OfferUpdate"
+        },
+        {
+          "method": "GET",
+          "path": "/offers/{offer_id}/lines/",
+          "handler": "list_lines",
+          "response_model": "Page[OfferLineOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/offers/{offer_id}/lines/",
+          "handler": "add_lines",
+          "response_model": "list[OfferLineOut]",
+          "request_schema": "list[OfferLineCreate]"
+        },
+        {
+          "method": "GET",
+          "path": "/estimates/{estimate_id}/",
+          "handler": "get_estimate",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PATCH",
+          "path": "/estimates/{estimate_id}/",
+          "handler": "update_estimate",
+          "response_model": "EstimateOut",
+          "request_schema": "EstimateUpdate"
+        },
+        {
+          "method": "POST",
+          "path": "/estimates/{estimate_id}/approve/",
+          "handler": "approve_estimate",
+          "response_model": "EstimateOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/estimates/{estimate_id}/lines/",
+          "handler": "add_estimate_lines",
+          "response_model": "list[EstimateLineOut]",
+          "request_schema": "list[EstimateLineCreate]"
+        },
+        {
+          "method": "PATCH",
+          "path": "/estimate-lines/{line_id}/",
+          "handler": "update_estimate_line",
+          "response_model": "EstimateLineOut",
+          "request_schema": "EstimateLineUpdate"
+        },
+        {
+          "method": "DELETE",
+          "path": "/estimate-lines/{line_id}/",
+          "handler": "delete_estimate_line",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/estimates/{estimate_id}/promote/",
+          "handler": "promote_estimate",
+          "response_model": "EstimateOut",
+          "request_schema": "PromoteRequest"
+        },
+        {
+          "method": "GET",
           "path": "/",
           "handler": "list_solicitations",
           "response_model": "Page[SolicitationOut]",
@@ -320998,6 +321601,89 @@
           "handler": "update_solicitation",
           "response_model": "SolicitationOut",
           "request_schema": "SolicitationUpdate"
+        },
+        {
+          "method": "PUT",
+          "path": "/{solicitation_id}/our-result/",
+          "handler": "set_our_result",
+          "response_model": "SolicitationOut",
+          "request_schema": "OurResultSet"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/offers/",
+          "handler": "list_offers",
+          "response_model": "Page[OfferOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/offers/",
+          "handler": "add_offer",
+          "response_model": "OfferOut",
+          "request_schema": "OfferCreate"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/documents/",
+          "handler": "list_documents",
+          "response_model": "Page[DocumentOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/documents/",
+          "handler": "add_document",
+          "response_model": "DocumentOut",
+          "request_schema": "DocumentCreate"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/awards/",
+          "handler": "list_awards",
+          "response_model": "Page[AwardOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PUT",
+          "path": "/{solicitation_id}/awards/",
+          "handler": "set_award",
+          "response_model": "AwardOut",
+          "request_schema": "AwardSet"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/results/",
+          "handler": "results",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/approve-estimating/",
+          "handler": "approve_estimating",
+          "response_model": "SolicitationOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PUT",
+          "path": "/{solicitation_id}/bid-decision/",
+          "handler": "set_bid_decision",
+          "response_model": "SolicitationOut",
+          "request_schema": "BidDecisionSet"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/estimates/",
+          "handler": "list_estimates",
+          "response_model": "Page[EstimateOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/estimates/",
+          "handler": "create_estimate",
+          "response_model": "EstimateOut",
+          "request_schema": "EstimateCreate"
         }
       ],
       "schemas": [
@@ -321152,6 +321838,10 @@
               "default": "None"
             },
             {
+              "name": "assigned_to",
+              "type": "str | None"
+            },
+            {
               "name": "sources",
               "type": "list[dict[str, Any]] | None",
               "default": "None"
@@ -321178,6 +321868,46 @@
               "name": "project_id",
               "type": "uuid.UUID | None",
               "default": "None"
+            },
+            {
+              "name": "assigned_to",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "estimating_approved_at",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "estimating_approved_by",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_decision",
+              "type": "str",
+              "default": "'pending'"
+            },
+            {
+              "name": "bid_decision_reason",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "bid_decided_at",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "our_result",
+              "type": "str",
+              "default": "'pending'"
+            },
+            {
+              "name": "our_result_reason",
+              "type": "str",
+              "default": "''"
             },
             {
               "name": "created_at",
@@ -321586,10 +322316,730 @@
               "type": "list[uuid.UUID]"
             }
           ]
+        },
+        {
+          "class_name": "OurResultSet",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "our_result",
+              "type": "OurResult"
+            },
+            {
+              "name": "our_result_reason",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "DocumentCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "offer_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "kind",
+              "type": "DocumentKind"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "file_ref",
+              "type": "str"
+            },
+            {
+              "name": "published_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "DocumentOut",
+          "bases": [
+            "DocumentCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "proponent_name",
+              "type": "str"
+            },
+            {
+              "name": "is_ours",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "parent_offer_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "revision_label",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount_status",
+              "type": "AmountStatus | None",
+              "default": "None"
+            },
+            {
+              "name": "published_rank",
+              "type": "int | None"
+            },
+            {
+              "name": "status",
+              "type": "OfferStatus",
+              "default": "'submitted'"
+            },
+            {
+              "name": "responsiveness",
+              "type": "Responsiveness",
+              "default": "'unknown'"
+            },
+            {
+              "name": "status_reason",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "source_record_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "source_page",
+              "type": "int | None"
+            },
+            {
+              "name": "verification",
+              "type": "Verification",
+              "default": "'unverified'"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "proponent_name",
+              "type": "str | None"
+            },
+            {
+              "name": "revision_label",
+              "type": "str | None"
+            },
+            {
+              "name": "currency",
+              "type": "str | None"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount_status",
+              "type": "AmountStatus | None",
+              "default": "None"
+            },
+            {
+              "name": "published_rank",
+              "type": "int | None"
+            },
+            {
+              "name": "status",
+              "type": "OfferStatus | None",
+              "default": "None"
+            },
+            {
+              "name": "responsiveness",
+              "type": "Responsiveness | None",
+              "default": "None"
+            },
+            {
+              "name": "status_reason",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "source_record_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "source_page",
+              "type": "int | None"
+            },
+            {
+              "name": "verification",
+              "type": "Verification | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "parent_offer_id",
+              "type": "uuid.UUID | None"
+            },
+            {
+              "name": "proponent_name",
+              "type": "str"
+            },
+            {
+              "name": "is_ours",
+              "type": "bool"
+            },
+            {
+              "name": "revision_label",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "amount_status",
+              "type": "str"
+            },
+            {
+              "name": "published_rank",
+              "type": "int | None"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "responsiveness",
+              "type": "str"
+            },
+            {
+              "name": "status_reason",
+              "type": "str"
+            },
+            {
+              "name": "source_record_id",
+              "type": "uuid.UUID | None"
+            },
+            {
+              "name": "source_page",
+              "type": "int | None"
+            },
+            {
+              "name": "verification",
+              "type": "str"
+            },
+            {
+              "name": "notes",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferLineCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "lot_code",
+              "type": "str"
+            },
+            {
+              "name": "item_code",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "quantity",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "unit_price",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "price_kind",
+              "type": "Literal['submitted', 'awarded']",
+              "default": "'submitted'"
+            },
+            {
+              "name": "source_record_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "source_page",
+              "type": "int | None"
+            },
+            {
+              "name": "verification",
+              "type": "Verification",
+              "default": "'unverified'"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferLineOut",
+          "bases": [
+            "OfferLineCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "offer_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "AwardSet",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "lot_code",
+              "type": "str"
+            },
+            {
+              "name": "offer_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "awardee_name",
+              "type": "str"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "awarded_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "AwardOut",
+          "bases": [
+            "AwardSet"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "BidDecisionSet",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "decision",
+              "type": "Literal['pending', 'bid', 'no_bid']"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "method",
+              "type": "EstimateMethod",
+              "default": "'hybrid'"
+            },
+            {
+              "name": "currency",
+              "type": "Currency | None",
+              "default": "None"
+            },
+            {
+              "name": "assumptions",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "copy_previous",
+              "type": "bool",
+              "default": "True"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "method",
+              "type": "EstimateMethod | None",
+              "default": "None"
+            },
+            {
+              "name": "assumptions",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateLineCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "LineKind",
+              "default": "'other'"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "quantity",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "unit_cost",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "assumptions",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "attachments",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "wbs_code",
+              "type": "str"
+            },
+            {
+              "name": "schedule_ref",
+              "type": "str"
+            },
+            {
+              "name": "baseline_ref",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateLineUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "LineKind | None",
+              "default": "None"
+            },
+            {
+              "name": "description",
+              "type": "str | None"
+            },
+            {
+              "name": "unit",
+              "type": "str | None"
+            },
+            {
+              "name": "quantity",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "unit_cost",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "assumptions",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "attachments",
+              "type": "list[dict[str, Any]] | None",
+              "default": "None"
+            },
+            {
+              "name": "wbs_code",
+              "type": "str | None"
+            },
+            {
+              "name": "schedule_ref",
+              "type": "str | None"
+            },
+            {
+              "name": "baseline_ref",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateLineOut",
+          "bases": [
+            "EstimateLineCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "estimate_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "line_no",
+              "type": "int"
+            },
+            {
+              "name": "computed_amount",
+              "type": "Decimal | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "revision_no",
+              "type": "int"
+            },
+            {
+              "name": "method",
+              "type": "str"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "assumptions",
+              "type": "str"
+            },
+            {
+              "name": "notes",
+              "type": "str"
+            },
+            {
+              "name": "approved_at",
+              "type": "date | None"
+            },
+            {
+              "name": "promoted_boq_id",
+              "type": "uuid.UUID | None"
+            },
+            {
+              "name": "totals",
+              "type": "dict[str, Any]"
+            }
+          ]
+        },
+        {
+          "class_name": "PromoteRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "uuid.UUID"
+            }
+          ]
         }
       ],
       "import_dependencies": [
-        "guarantees"
+        "boq",
+        "guarantees",
+        "projects"
       ]
     },
     {
@@ -372023,7 +373473,9 @@
       "users"
     ],
     "solicitations": [
+      "boq",
       "guarantees",
+      "projects",
       "users"
     ],
     "source_data": [

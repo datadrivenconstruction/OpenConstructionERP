@@ -64,6 +64,7 @@ class SolicitationUpdate(BaseModel):
     bond_required_pct: Pct | None = None
     opportunity_id: uuid.UUID | None = None
     tender_id: uuid.UUID | None = None
+    assigned_to: str | None = Field(default=None, max_length=36)
     sources: list[dict[str, Any]] | None = None
     notes: str | None = None
 
@@ -72,6 +73,14 @@ class SolicitationOut(SolicitationCreate):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     project_id: uuid.UUID | None = None
+    assigned_to: str | None = None
+    estimating_approved_at: date | None = None
+    estimating_approved_by: str | None = None
+    bid_decision: str = "pending"
+    bid_decision_reason: str = ""
+    bid_decided_at: date | None = None
+    our_result: str = "pending"
+    our_result_reason: str = ""
     created_at: datetime
 
 
@@ -174,3 +183,212 @@ class ConfirmRelease(BaseModel):
 
 class LinkAward(BaseModel):
     guarantee_ids: list[uuid.UUID] = Field(min_length=1, max_length=20)
+
+
+OfferStatus = Literal["submitted", "withdrawn", "disqualified", "rejected"]
+Responsiveness = Literal["responsive", "non_responsive", "unknown"]
+AmountStatus = Literal["published", "not_published", "unknown"]
+Verification = Literal["unverified", "verified", "disputed"]
+OurResult = Literal["pending", "won", "lost", "not_submitted"]
+DocumentKind = Literal[
+    "opening_minutes",
+    "bid_tab",
+    "evaluation_report",
+    "award_notice",
+    "offer",
+    "itemized_schedule",
+    "cost_form",
+    "other",
+]
+
+
+class OurResultSet(BaseModel):
+    our_result: OurResult
+    our_result_reason: str = Field(default="", max_length=2000)
+
+
+class DocumentCreate(BaseModel):
+    offer_id: uuid.UUID | None = None
+    kind: DocumentKind
+    title: str = Field(default="", max_length=255)
+    file_ref: str = Field(default="", max_length=500)
+    published_on: date | None = None
+    notes: str = ""
+
+
+class DocumentOut(DocumentCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    solicitation_id: uuid.UUID
+
+
+class OfferCreate(BaseModel):
+    proponent_name: str = Field(min_length=1, max_length=255)
+    is_ours: bool = False
+    parent_offer_id: uuid.UUID | None = None
+    revision_label: str = Field(default="", max_length=60)
+    currency: str = Field(default="", max_length=3)
+    amount: Money | None = None
+    amount_status: AmountStatus | None = None
+    published_rank: int | None = Field(default=None, ge=1)
+    status: OfferStatus = "submitted"
+    responsiveness: Responsiveness = "unknown"
+    status_reason: str = ""
+    source_record_id: uuid.UUID | None = None
+    source_page: int | None = Field(default=None, ge=1)
+    verification: Verification = "unverified"
+    notes: str = ""
+
+
+class OfferUpdate(BaseModel):
+    proponent_name: str | None = Field(default=None, min_length=1, max_length=255)
+    revision_label: str | None = Field(default=None, max_length=60)
+    currency: str | None = Field(default=None, max_length=3)
+    amount: Money | None = None
+    amount_status: AmountStatus | None = None
+    published_rank: int | None = Field(default=None, ge=1)
+    status: OfferStatus | None = None
+    responsiveness: Responsiveness | None = None
+    status_reason: str | None = None
+    source_record_id: uuid.UUID | None = None
+    source_page: int | None = Field(default=None, ge=1)
+    verification: Verification | None = None
+    notes: str | None = None
+
+
+class OfferOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    solicitation_id: uuid.UUID
+    parent_offer_id: uuid.UUID | None
+    proponent_name: str
+    is_ours: bool
+    revision_label: str
+    currency: str
+    amount: Decimal | None
+    amount_status: str
+    published_rank: int | None
+    status: str
+    responsiveness: str
+    status_reason: str
+    source_record_id: uuid.UUID | None
+    source_page: int | None
+    verification: str
+    notes: str
+
+
+class OfferLineCreate(BaseModel):
+    lot_code: str = Field(default="", max_length=60)
+    item_code: str = Field(default="", max_length=60)
+    description: str = ""
+    unit: str = Field(default="", max_length=20)
+    quantity: Money | None = None
+    unit_price: Money | None = None
+    amount: Money | None = None
+    currency: str = Field(default="", max_length=3)
+    price_kind: Literal["submitted", "awarded"] = "submitted"
+    source_record_id: uuid.UUID | None = None
+    source_page: int | None = Field(default=None, ge=1)
+    verification: Verification = "unverified"
+
+
+class OfferLineOut(OfferLineCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    offer_id: uuid.UUID
+
+
+class AwardSet(BaseModel):
+    lot_code: str = Field(default="", max_length=60)
+    offer_id: uuid.UUID | None = None
+    awardee_name: str = Field(default="", max_length=255)
+    amount: Money | None = None
+    currency: str = Field(default="", max_length=3)
+    awarded_on: date | None = None
+    notes: str = ""
+
+
+class AwardOut(AwardSet):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    solicitation_id: uuid.UUID
+
+
+EstimateMethod = Literal["top_down", "bottom_up", "hybrid"]
+LineKind = Literal[
+    "allowance", "assembly", "labor", "equipment", "material", "subcontractor", "markup", "contingency", "other"
+]
+
+
+class BidDecisionSet(BaseModel):
+    decision: Literal["pending", "bid", "no_bid"]
+    reason: str = Field(default="", max_length=2000)
+
+
+class EstimateCreate(BaseModel):
+    method: EstimateMethod = "hybrid"
+    currency: Currency | None = None
+    assumptions: str = ""
+    notes: str = ""
+    copy_previous: bool = True
+
+
+class EstimateUpdate(BaseModel):
+    method: EstimateMethod | None = None
+    assumptions: str | None = None
+    notes: str | None = None
+
+
+class EstimateLineCreate(BaseModel):
+    kind: LineKind = "other"
+    description: str = Field(default="", max_length=2000)
+    unit: str = Field(default="", max_length=20)
+    quantity: Money | None = None
+    unit_cost: Money | None = None
+    amount: Money | None = None
+    assumptions: str = ""
+    attachments: list[dict[str, Any]] = Field(default_factory=list)
+    wbs_code: str = Field(default="", max_length=60)
+    schedule_ref: str = Field(default="", max_length=120)
+    baseline_ref: str = Field(default="", max_length=120)
+
+
+class EstimateLineUpdate(BaseModel):
+    kind: LineKind | None = None
+    description: str | None = Field(default=None, max_length=2000)
+    unit: str | None = Field(default=None, max_length=20)
+    quantity: Money | None = None
+    unit_cost: Money | None = None
+    amount: Money | None = None
+    assumptions: str | None = None
+    attachments: list[dict[str, Any]] | None = None
+    wbs_code: str | None = Field(default=None, max_length=60)
+    schedule_ref: str | None = Field(default=None, max_length=120)
+    baseline_ref: str | None = Field(default=None, max_length=120)
+
+
+class EstimateLineOut(EstimateLineCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    estimate_id: uuid.UUID
+    line_no: int
+    computed_amount: Decimal | None = None
+
+
+class EstimateOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    solicitation_id: uuid.UUID
+    revision_no: int
+    method: str
+    status: str
+    currency: str
+    assumptions: str
+    notes: str
+    approved_at: date | None
+    promoted_boq_id: uuid.UUID | None
+    totals: dict[str, Any] = Field(default_factory=dict)
+
+
+class PromoteRequest(BaseModel):
+    project_id: uuid.UUID

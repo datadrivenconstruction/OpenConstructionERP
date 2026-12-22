@@ -14,18 +14,37 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 
-from app.dependencies import CurrentUserId, RequirePermission, SessionDep
+from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.modules.solicitations import logic
 from app.modules.solicitations.schemas import (
+    AwardOut,
+    AwardSet,
+    BidDecisionSet,
     BondCreate,
     BondOut,
     BondUpdate,
     ConfirmRelease,
+    DocumentCreate,
+    DocumentOut,
+    EstimateCreate,
+    EstimateLineCreate,
+    EstimateLineOut,
+    EstimateLineUpdate,
+    EstimateOut,
+    EstimateUpdate,
     ExtendBond,
     LinkAward,
+    OfferCreate,
+    OfferLineCreate,
+    OfferLineOut,
+    OfferOut,
+    OfferUpdate,
+    OurResultSet,
     Page,
     ProgramCreate,
     ProgramOut,
     ProgramUpdate,
+    PromoteRequest,
     SolicitationCreate,
     SolicitationOut,
     SolicitationUpdate,
@@ -126,6 +145,97 @@ async def estimating_cost(bond_id: uuid.UUID, svc: SolicitationsService = Svc) -
     return await svc.estimating_cost(bond_id)
 
 
+@router.get("/rate-benchmarks/", dependencies=[_READ])
+async def rate_benchmarks(
+    description: str = Query(min_length=1, max_length=500),
+    unit: str = Query(min_length=1, max_length=20),
+    currency: str = Query(min_length=3, max_length=3),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=1000),
+    svc: SolicitationsService = Svc,
+) -> dict[str, Any]:
+    """Verified, comparable prices from earlier offers, with their source; benchmarks, not quotes."""
+    return paginate(await svc.rate_benchmarks(description, unit, currency), offset, limit)
+
+
+@router.patch("/offers/{offer_id}/", response_model=OfferOut, dependencies=[_UPDATE])
+async def update_offer(offer_id: uuid.UUID, data: OfferUpdate, svc: SolicitationsService = Svc):
+    return await svc.update_offer(offer_id, data)
+
+
+@router.get("/offers/{offer_id}/lines/", response_model=Page[OfferLineOut], dependencies=[_READ])
+async def list_lines(
+    offer_id: uuid.UUID,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=1000, ge=1, le=5000),
+    svc: SolicitationsService = Svc,
+):
+    return paginate(await svc.list_lines(offer_id), offset, limit)
+
+
+@router.post("/offers/{offer_id}/lines/", response_model=list[OfferLineOut], status_code=201, dependencies=[_CREATE])
+async def add_lines(offer_id: uuid.UUID, data: list[OfferLineCreate], svc: SolicitationsService = Svc):
+    return await svc.add_lines(offer_id, data)
+
+
+async def _estimate_out(svc: SolicitationsService, estimate) -> EstimateOut:
+    out = EstimateOut.model_validate(estimate)
+    out.totals = (await svc.estimate_view(estimate))["totals"]
+    return out
+
+
+@router.get("/estimates/{estimate_id}/", dependencies=[_READ])
+async def get_estimate(estimate_id: uuid.UUID, svc: SolicitationsService = Svc) -> dict[str, Any]:
+    view = await svc.estimate_view(await svc._estimate(estimate_id))
+    lines = []
+    for line in view["lines"]:
+        item = EstimateLineOut.model_validate(line)
+        item.computed_amount = logic.line_amount(line.quantity, line.unit_cost, line.amount, view["estimate"].currency)
+        lines.append(item)
+    return {"estimate": EstimateOut.model_validate(view["estimate"]), "lines": lines, "totals": view["totals"]}
+
+
+@router.patch("/estimates/{estimate_id}/", response_model=EstimateOut, dependencies=[_UPDATE])
+async def update_estimate(estimate_id: uuid.UUID, data: EstimateUpdate, svc: SolicitationsService = Svc):
+    return await _estimate_out(svc, await svc.update_estimate(estimate_id, data))
+
+
+@router.post("/estimates/{estimate_id}/approve/", response_model=EstimateOut, dependencies=[_UPDATE])
+async def approve_estimate(estimate_id: uuid.UUID, user_id: CurrentUserId, svc: SolicitationsService = Svc):
+    return await _estimate_out(svc, await svc.approve_estimate(estimate_id, user_id))
+
+
+@router.post(
+    "/estimates/{estimate_id}/lines/", response_model=list[EstimateLineOut], status_code=201, dependencies=[_CREATE]
+)
+async def add_estimate_lines(estimate_id: uuid.UUID, data: list[EstimateLineCreate], svc: SolicitationsService = Svc):
+    return await svc.add_estimate_lines(estimate_id, data)
+
+
+@router.patch("/estimate-lines/{line_id}/", response_model=EstimateLineOut, dependencies=[_UPDATE])
+async def update_estimate_line(line_id: uuid.UUID, data: EstimateLineUpdate, svc: SolicitationsService = Svc):
+    return await svc.update_estimate_line(line_id, data)
+
+
+@router.delete(
+    "/estimate-lines/{line_id}/", status_code=204, dependencies=[Depends(RequirePermission("solicitations.delete"))]
+)
+async def delete_estimate_line(line_id: uuid.UUID, svc: SolicitationsService = Svc) -> None:
+    await svc.delete_estimate_line(line_id)
+
+
+@router.post("/estimates/{estimate_id}/promote/", response_model=EstimateOut, dependencies=[_UPDATE])
+async def promote_estimate(
+    estimate_id: uuid.UUID,
+    data: PromoteRequest,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    svc: SolicitationsService = Svc,
+):
+    await verify_project_access(data.project_id, user_id, session)
+    return await _estimate_out(svc, await svc.promote_estimate(estimate_id, data.project_id))
+
+
 @router.get("/", response_model=Page[SolicitationOut], dependencies=[_READ])
 async def list_solicitations(
     status: str | None = Query(default=None, max_length=20),
@@ -149,3 +259,89 @@ async def get_solicitation(solicitation_id: uuid.UUID, svc: SolicitationsService
 @router.patch("/{solicitation_id}/", response_model=SolicitationOut, dependencies=[_UPDATE])
 async def update_solicitation(solicitation_id: uuid.UUID, data: SolicitationUpdate, svc: SolicitationsService = Svc):
     return await svc.update_solicitation(solicitation_id, data)
+
+
+@router.put("/{solicitation_id}/our-result/", response_model=SolicitationOut, dependencies=[_UPDATE])
+async def set_our_result(solicitation_id: uuid.UUID, data: OurResultSet, svc: SolicitationsService = Svc):
+    return await svc.set_our_result(solicitation_id, data)
+
+
+@router.get("/{solicitation_id}/offers/", response_model=Page[OfferOut], dependencies=[_READ])
+async def list_offers(
+    solicitation_id: uuid.UUID,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=2000),
+    svc: SolicitationsService = Svc,
+):
+    return paginate(await svc.list_offers(solicitation_id), offset, limit)
+
+
+@router.post("/{solicitation_id}/offers/", response_model=OfferOut, status_code=201, dependencies=[_CREATE])
+async def add_offer(solicitation_id: uuid.UUID, data: OfferCreate, svc: SolicitationsService = Svc):
+    return await svc.add_offer(solicitation_id, data)
+
+
+@router.get("/{solicitation_id}/documents/", response_model=Page[DocumentOut], dependencies=[_READ])
+async def list_documents(
+    solicitation_id: uuid.UUID,
+    offer_id: uuid.UUID | None = None,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=2000),
+    svc: SolicitationsService = Svc,
+):
+    return paginate(await svc.list_documents(solicitation_id, offer_id), offset, limit)
+
+
+@router.post("/{solicitation_id}/documents/", response_model=DocumentOut, status_code=201, dependencies=[_CREATE])
+async def add_document(solicitation_id: uuid.UUID, data: DocumentCreate, svc: SolicitationsService = Svc):
+    return await svc.add_document(solicitation_id, data)
+
+
+@router.get("/{solicitation_id}/awards/", response_model=Page[AwardOut], dependencies=[_READ])
+async def list_awards(
+    solicitation_id: uuid.UUID,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=2000),
+    svc: SolicitationsService = Svc,
+):
+    return paginate(await svc.list_awards(solicitation_id), offset, limit)
+
+
+@router.put("/{solicitation_id}/awards/", response_model=AwardOut, dependencies=[_UPDATE])
+async def set_award(solicitation_id: uuid.UUID, data: AwardSet, svc: SolicitationsService = Svc):
+    return await svc.set_award(solicitation_id, data)
+
+
+@router.get("/{solicitation_id}/results/", dependencies=[_READ])
+async def results(solicitation_id: uuid.UUID, svc: SolicitationsService = Svc) -> dict[str, Any]:
+    return await svc.results(solicitation_id)
+
+
+@router.post("/{solicitation_id}/approve-estimating/", response_model=SolicitationOut, dependencies=[_UPDATE])
+async def approve_estimating(solicitation_id: uuid.UUID, user_id: CurrentUserId, svc: SolicitationsService = Svc):
+    return await svc.approve_estimating(solicitation_id, user_id)
+
+
+@router.put("/{solicitation_id}/bid-decision/", response_model=SolicitationOut, dependencies=[_UPDATE])
+async def set_bid_decision(
+    solicitation_id: uuid.UUID, data: BidDecisionSet, user_id: CurrentUserId, svc: SolicitationsService = Svc
+):
+    return await svc.set_bid_decision(solicitation_id, data, user_id)
+
+
+@router.get("/{solicitation_id}/estimates/", response_model=Page[EstimateOut], dependencies=[_READ])
+async def list_estimates(
+    solicitation_id: uuid.UUID,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=1000),
+    svc: SolicitationsService = Svc,
+):
+    rows = [await _estimate_out(svc, e) for e in await svc.list_estimates(solicitation_id)]
+    return paginate(rows, offset, limit)
+
+
+@router.post("/{solicitation_id}/estimates/", response_model=EstimateOut, status_code=201, dependencies=[_CREATE])
+async def create_estimate(
+    solicitation_id: uuid.UUID, data: EstimateCreate, user_id: CurrentUserId, svc: SolicitationsService = Svc
+):
+    return await _estimate_out(svc, await svc.create_estimate(solicitation_id, data, user_id))

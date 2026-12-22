@@ -10,18 +10,39 @@ from decimal import Decimal
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.guarantees import logic as guarantee_logic
 from app.modules.guarantees.models import Guarantee
 from app.modules.solicitations import logic
-from app.modules.solicitations.models import PursuitBond, Solicitation, SuretyProgram
+from app.modules.solicitations.models import (
+    PursuitBond,
+    Solicitation,
+    SolicitationAward,
+    SolicitationDocument,
+    SolicitationEstimate,
+    SolicitationEstimateLine,
+    SolicitationOffer,
+    SolicitationOfferLine,
+    SuretyProgram,
+)
 from app.modules.solicitations.schemas import (
+    AwardSet,
+    BidDecisionSet,
     BondCreate,
     BondOut,
     BondUpdate,
+    DocumentCreate,
+    EstimateCreate,
+    EstimateLineCreate,
+    EstimateLineUpdate,
+    EstimateUpdate,
     ExtendBond,
+    OfferCreate,
+    OfferLineCreate,
+    OfferUpdate,
+    OurResultSet,
     ProgramCreate,
     ProgramUpdate,
     SolicitationCreate,
@@ -285,3 +306,393 @@ class SolicitationsService:
             if b.program_id is None and b.release_status != "released_confirmed"
         ]
         return {"as_of": today, "programs": out, "unassigned_bonds": unassigned}
+
+    # -- owner results: offers, documents, awards ----------------------------
+
+    async def set_our_result(self, solicitation_id: uuid.UUID, data: OurResultSet) -> Solicitation:
+        row = await self.get_solicitation(solicitation_id)
+        row.our_result = data.our_result
+        row.our_result_reason = data.our_result_reason
+        await self.session.flush()
+        return row
+
+    async def _offer(self, offer_id: uuid.UUID, solicitation_id: uuid.UUID | None = None) -> SolicitationOffer:
+        row = await self.session.get(SolicitationOffer, offer_id)
+        if row is None or (solicitation_id is not None and row.solicitation_id != solicitation_id):
+            raise _not_found("Offer")
+        return row
+
+    @staticmethod
+    def _amount_state(amount: Decimal | None, state: str | None) -> str:
+        if amount is not None:
+            if state not in (None, "published"):
+                raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "amount_status_conflict")
+            return "published"
+        return state if state in ("not_published", "unknown") else "unknown"
+
+    async def add_offer(self, solicitation_id: uuid.UUID, data: OfferCreate) -> SolicitationOffer:
+        await self.get_solicitation(solicitation_id)
+        if data.parent_offer_id:
+            await self._offer(data.parent_offer_id, solicitation_id)
+        payload = data.model_dump()
+        payload["amount_status"] = self._amount_state(data.amount, data.amount_status)
+        payload["currency"] = (data.currency or "").upper()
+        row = SolicitationOffer(solicitation_id=solicitation_id, **payload)
+        self.session.add(row)
+        await self.session.flush()
+        return row
+
+    async def list_offers(self, solicitation_id: uuid.UUID) -> list[SolicitationOffer]:
+        stmt = (
+            select(SolicitationOffer)
+            .where(SolicitationOffer.solicitation_id == solicitation_id)
+            .order_by(SolicitationOffer.created_at)
+        )
+        return list((await self.session.execute(stmt)).scalars())
+
+    async def update_offer(self, offer_id: uuid.UUID, data: OfferUpdate) -> SolicitationOffer:
+        row = await self._offer(offer_id)
+        changes = data.model_dump(exclude_unset=True)
+        amount = changes.get("amount", row.amount)
+        if "amount" in changes or "amount_status" in changes:
+            explicit = changes.get("amount_status")
+            changes["amount_status"] = self._amount_state(
+                amount, explicit or (None if amount is not None else row.amount_status)
+            )
+        if changes.get("currency"):
+            changes["currency"] = changes["currency"].upper()
+        for key, value in changes.items():
+            setattr(row, key, value)
+        await self.session.flush()
+        return row
+
+    async def add_document(self, solicitation_id: uuid.UUID, data: DocumentCreate) -> SolicitationDocument:
+        await self.get_solicitation(solicitation_id)
+        if data.offer_id:
+            await self._offer(data.offer_id, solicitation_id)
+        row = SolicitationDocument(solicitation_id=solicitation_id, **data.model_dump())
+        self.session.add(row)
+        await self.session.flush()
+        return row
+
+    async def list_documents(
+        self, solicitation_id: uuid.UUID, offer_id: uuid.UUID | None = None
+    ) -> list[SolicitationDocument]:
+        stmt = select(SolicitationDocument).where(SolicitationDocument.solicitation_id == solicitation_id)
+        if offer_id:
+            stmt = stmt.where(SolicitationDocument.offer_id == offer_id)
+        return list((await self.session.execute(stmt.order_by(SolicitationDocument.created_at))).scalars())
+
+    async def add_lines(self, offer_id: uuid.UUID, lines: list[OfferLineCreate]) -> list[SolicitationOfferLine]:
+        offer = await self._offer(offer_id)
+        rows = []
+        for line in lines:
+            payload = line.model_dump()
+            payload["currency"] = (line.currency or offer.currency).upper()
+            row = SolicitationOfferLine(offer_id=offer_id, **payload)
+            self.session.add(row)
+            rows.append(row)
+        await self.session.flush()
+        return rows
+
+    async def list_lines(self, offer_id: uuid.UUID) -> list[SolicitationOfferLine]:
+        stmt = select(SolicitationOfferLine).where(SolicitationOfferLine.offer_id == offer_id)
+        return list((await self.session.execute(stmt.order_by(SolicitationOfferLine.created_at))).scalars())
+
+    async def set_award(self, solicitation_id: uuid.UUID, data: AwardSet) -> SolicitationAward:
+        """Create or replace the award of one lot; the owner may award lots to different proponents."""
+        await self.get_solicitation(solicitation_id)
+        if data.offer_id:
+            await self._offer(data.offer_id, solicitation_id)
+        stmt = select(SolicitationAward).where(
+            SolicitationAward.solicitation_id == solicitation_id, SolicitationAward.lot_code == data.lot_code
+        )
+        row = (await self.session.execute(stmt)).scalar_one_or_none()
+        payload = {**data.model_dump(), "currency": (data.currency or "").upper()}
+        if row is None:
+            row = SolicitationAward(solicitation_id=solicitation_id, **payload)
+            self.session.add(row)
+        else:
+            for key, value in payload.items():
+                setattr(row, key, value)
+        await self.session.flush()
+        return row
+
+    async def list_awards(self, solicitation_id: uuid.UUID) -> list[SolicitationAward]:
+        stmt = select(SolicitationAward).where(SolicitationAward.solicitation_id == solicitation_id)
+        return list((await self.session.execute(stmt.order_by(SolicitationAward.lot_code))).scalars())
+
+    async def results(self, solicitation_id: uuid.UUID) -> dict[str, Any]:
+        solicitation = await self.get_solicitation(solicitation_id)
+        offers = await self.list_offers(solicitation_id)
+        awards = await self.list_awards(solicitation_id)
+        return logic.summarize_results(
+            [
+                {
+                    "id": o.id,
+                    "proponent_name": o.proponent_name,
+                    "amount": o.amount,
+                    "currency": o.currency,
+                    "status": o.status,
+                    "responsiveness": o.responsiveness,
+                    "published_rank": o.published_rank,
+                    "is_ours": o.is_ours,
+                }
+                for o in offers
+            ],
+            [
+                {
+                    "lot_code": a.lot_code,
+                    "offer_id": str(a.offer_id) if a.offer_id else None,
+                    "awardee_name": a.awardee_name,
+                    "amount": a.amount,
+                    "currency": a.currency,
+                    "awarded_on": a.awarded_on,
+                }
+                for a in awards
+            ],
+            solicitation.our_result,
+        )
+
+    async def rate_benchmarks(self, description: str, unit: str, currency: str) -> list[dict[str, Any]]:
+        stmt = (
+            select(SolicitationOfferLine, SolicitationOffer, Solicitation)
+            .join(SolicitationOffer, SolicitationOffer.id == SolicitationOfferLine.offer_id)
+            .join(Solicitation, Solicitation.id == SolicitationOffer.solicitation_id)
+            .where(SolicitationOfferLine.verification == "verified", SolicitationOfferLine.currency == currency.upper())
+        )
+        lines = [
+            {
+                "description": line.description,
+                "unit": line.unit,
+                "unit_price": line.unit_price,
+                "currency": line.currency,
+                "price_kind": line.price_kind,
+                "verification": line.verification,
+                "solicitation_title": sol.title,
+                "proponent_name": offer.proponent_name,
+                "source_record_id": line.source_record_id,
+                "source_page": line.source_page,
+            }
+            for line, offer, sol in (await self.session.execute(stmt)).all()
+        ]
+        return logic.rate_benchmarks(lines, description, unit, currency.upper())
+
+    # -- pre-bid estimate: approval to estimate, revisions, no-bid, award carry-over ---------------------------------
+
+    async def approve_estimating(self, solicitation_id: uuid.UUID, user_id: str) -> Solicitation:
+        """Approval to spend estimating time; it is not a decision to bid."""
+        row = await self.get_solicitation(solicitation_id)
+        if row.estimating_approved_at is None:
+            row.estimating_approved_at = _today()
+            row.estimating_approved_by = user_id
+        if row.status == "screening":
+            row.status = "estimating"
+        await self.session.flush()
+        return row
+
+    async def set_bid_decision(self, solicitation_id: uuid.UUID, data: BidDecisionSet, user_id: str) -> Solicitation:
+        row = await self.get_solicitation(solicitation_id)
+        if data.decision == "no_bid" and not data.reason.strip():
+            raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "no_bid_needs_reason")
+        row.bid_decision = data.decision
+        row.bid_decision_reason = data.reason
+        row.bid_decided_at = _today() if data.decision != "pending" else None
+        row.bid_decided_by = user_id if data.decision != "pending" else None
+        if data.decision == "no_bid":
+            row.status = "no_bid"  # estimates are kept as they are
+        elif data.decision == "bid" and row.status in ("screening", "no_bid"):
+            row.status = "estimating"
+        await self.session.flush()
+        return row
+
+    async def _estimate(self, estimate_id: uuid.UUID) -> SolicitationEstimate:
+        row = await self.session.get(SolicitationEstimate, estimate_id)
+        if row is None:
+            raise _not_found("Estimate")
+        return row
+
+    async def list_estimates(self, solicitation_id: uuid.UUID) -> list[SolicitationEstimate]:
+        stmt = select(SolicitationEstimate).where(SolicitationEstimate.solicitation_id == solicitation_id)
+        return list((await self.session.execute(stmt.order_by(SolicitationEstimate.revision_no))).scalars())
+
+    async def list_estimate_lines(self, estimate_id: uuid.UUID) -> list[SolicitationEstimateLine]:
+        stmt = select(SolicitationEstimateLine).where(SolicitationEstimateLine.estimate_id == estimate_id)
+        return list((await self.session.execute(stmt.order_by(SolicitationEstimateLine.line_no))).scalars())
+
+    async def create_estimate(
+        self, solicitation_id: uuid.UUID, data: EstimateCreate, user_id: str
+    ) -> SolicitationEstimate:
+        solicitation = await self.get_solicitation(solicitation_id)
+        if solicitation.estimating_approved_at is None:
+            raise _problem(status.HTTP_409_CONFLICT, "estimating_not_approved")
+        previous = await self.list_estimates(solicitation_id)
+        row = SolicitationEstimate(
+            solicitation_id=solicitation_id,
+            revision_no=(previous[-1].revision_no + 1) if previous else 1,
+            method=data.method,
+            currency=(data.currency or solicitation.currency or "").upper(),
+            assumptions=data.assumptions,
+            notes=data.notes,
+            created_by=user_id,
+        )
+        self.session.add(row)
+        await self.session.flush()
+        if previous:
+            last = previous[-1]
+            if data.copy_previous:
+                for line in await self.list_estimate_lines(last.id):
+                    self.session.add(
+                        SolicitationEstimateLine(
+                            estimate_id=row.id,
+                            **{
+                                k: getattr(line, k)
+                                for k in (
+                                    "line_no",
+                                    "kind",
+                                    "description",
+                                    "unit",
+                                    "quantity",
+                                    "unit_cost",
+                                    "amount",
+                                    "assumptions",
+                                    "attachments",
+                                    "wbs_code",
+                                    "schedule_ref",
+                                    "baseline_ref",
+                                )
+                            },
+                        )
+                    )
+            for old in previous:
+                if old.status in ("draft", "submitted"):
+                    old.status = "superseded"
+        await self.session.flush()
+        return row
+
+    async def update_estimate(self, estimate_id: uuid.UUID, data: EstimateUpdate) -> SolicitationEstimate:
+        row = await self._editable(estimate_id)
+        for key, value in data.model_dump(exclude_unset=True).items():
+            setattr(row, key, value)
+        await self.session.flush()
+        return row
+
+    async def _editable(self, estimate_id: uuid.UUID) -> SolicitationEstimate:
+        row = await self._estimate(estimate_id)
+        if row.status in ("approved", "superseded") or row.promoted_boq_id:
+            raise _problem(status.HTTP_409_CONFLICT, "revision_closed")
+        return row
+
+    async def approve_estimate(self, estimate_id: uuid.UUID, user_id: str) -> SolicitationEstimate:
+        row = await self._estimate(estimate_id)
+        if row.status == "superseded":
+            raise _problem(status.HTTP_409_CONFLICT, "superseded_not_approvable")
+        row.status = "approved"
+        row.approved_at = _today()
+        row.approved_by = user_id
+        await self.session.flush()
+        return row
+
+    async def add_estimate_lines(
+        self, estimate_id: uuid.UUID, lines: list[EstimateLineCreate]
+    ) -> list[SolicitationEstimateLine]:
+        await self._editable(estimate_id)
+        top = (
+            await self.session.execute(
+                select(func.coalesce(func.max(SolicitationEstimateLine.line_no), 0)).where(
+                    SolicitationEstimateLine.estimate_id == estimate_id
+                )
+            )
+        ).scalar_one()
+        rows = []
+        for offset, line in enumerate(lines, start=1):
+            row = SolicitationEstimateLine(estimate_id=estimate_id, line_no=top + offset, **line.model_dump())
+            self.session.add(row)
+            rows.append(row)
+        await self.session.flush()
+        return rows
+
+    async def update_estimate_line(self, line_id: uuid.UUID, data: EstimateLineUpdate) -> SolicitationEstimateLine:
+        row = await self.session.get(SolicitationEstimateLine, line_id)
+        if row is None:
+            raise _not_found("Estimate line")
+        await self._editable(row.estimate_id)
+        for key, value in data.model_dump(exclude_unset=True).items():
+            setattr(row, key, value)
+        await self.session.flush()
+        return row
+
+    async def delete_estimate_line(self, line_id: uuid.UUID) -> None:
+        row = await self.session.get(SolicitationEstimateLine, line_id)
+        if row is None:
+            raise _not_found("Estimate line")
+        await self._editable(row.estimate_id)
+        await self.session.delete(row)
+        await self.session.flush()
+
+    async def estimate_view(self, estimate: SolicitationEstimate) -> dict[str, Any]:
+        lines = await self.list_estimate_lines(estimate.id)
+        totals = logic.estimate_totals(
+            [
+                {"kind": line.kind, "quantity": line.quantity, "unit_cost": line.unit_cost, "amount": line.amount}
+                for line in lines
+            ],
+            estimate.currency,
+        )
+        return {"estimate": estimate, "lines": lines, "totals": totals}
+
+    async def promote_estimate(self, estimate_id: uuid.UUID, project_id: uuid.UUID) -> SolicitationEstimate:
+        """Carry an approved estimate into an execution project's BOQ, keeping the link to each source line."""
+        from app.modules.boq.models import BOQ, Position  # noqa: PLC0415
+        from app.modules.projects.models import Project  # noqa: PLC0415
+
+        estimate = await self._estimate(estimate_id)
+        if estimate.status != "approved":
+            raise _problem(status.HTTP_409_CONFLICT, "estimate_not_approved")
+        if estimate.promoted_boq_id:
+            raise _problem(status.HTTP_409_CONFLICT, "already_carried_to_project")
+        if await self.session.get(Project, project_id) is None:
+            raise _not_found("Project")
+        solicitation = await self.get_solicitation(estimate.solicitation_id)
+        boq = BOQ(
+            project_id=project_id,
+            name=f"{solicitation.reference or solicitation.title} - pursuit estimate rev {estimate.revision_no}"[:255],
+            description=estimate.assumptions,
+            status="draft",
+            estimate_type="pursuit",
+        )
+        self.session.add(boq)
+        await self.session.flush()
+        for index, line in enumerate(await self.list_estimate_lines(estimate.id), start=1):
+            total = logic.line_amount(line.quantity, line.unit_cost, line.amount, estimate.currency)
+            quantity = line.quantity if line.quantity is not None else Decimal(1)
+            rate = line.unit_cost if line.unit_cost is not None else (total if total is not None else Decimal(0))
+            self.session.add(
+                Position(
+                    boq_id=boq.id,
+                    ordinal=line.wbs_code or str(line.line_no or index),
+                    description=line.description or line.kind,
+                    unit=line.unit or "lsum",
+                    quantity=str(quantity),
+                    unit_rate=str(rate),
+                    total=str(total if total is not None else Decimal(0)),
+                    source="pursuit_estimate",
+                    sort_order=index,
+                    metadata_={
+                        "solicitation_id": str(solicitation.id),
+                        "estimate_id": str(estimate.id),
+                        "estimate_line_id": str(line.id),
+                        "kind": line.kind,
+                        "wbs_code": line.wbs_code,
+                        "schedule_ref": line.schedule_ref,
+                        "baseline_ref": line.baseline_ref,
+                        "assumptions": line.assumptions,
+                        "attachments": line.attachments,
+                    },
+                )
+            )
+        estimate.promoted_boq_id = boq.id
+        solicitation.project_id = project_id
+        solicitation.status = "awarded"
+        await self.session.flush()
+        return estimate
