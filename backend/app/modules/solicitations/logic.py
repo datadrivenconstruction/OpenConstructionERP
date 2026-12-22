@@ -230,7 +230,7 @@ def rate_benchmarks(
             "price_kind": line["price_kind"],
             "solicitation_title": line.get("solicitation_title", ""),
             "proponent_name": line.get("proponent_name", ""),
-            "source_document_id": str(line["source_document_id"]) if line.get("source_document_id") else None,
+            "source_record_id": str(line["source_record_id"]) if line.get("source_record_id") else None,
             "source_page": line.get("source_page"),
         }
         for line in lines

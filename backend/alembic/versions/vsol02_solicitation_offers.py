@@ -64,7 +64,7 @@ def upgrade() -> None:
             sa.Column("status", sa.String(20), nullable=False, server_default="submitted"),
             sa.Column("responsiveness", sa.String(20), nullable=False, server_default="unknown"),
             sa.Column("status_reason", sa.Text(), nullable=False, server_default=""),
-            sa.Column("source_document_id", sa.String(36), nullable=True),
+            sa.Column("source_record_id", sa.String(36), nullable=True),
             sa.Column("source_page", sa.Integer(), nullable=True),
             sa.Column("verification", sa.String(20), nullable=False, server_default="unverified"),
             sa.Column("notes", sa.Text(), nullable=False, server_default=""),
@@ -98,7 +98,7 @@ def upgrade() -> None:
             sa.Column("amount", sa.Numeric(18, 4), nullable=True),
             sa.Column("currency", sa.String(3), nullable=False, server_default=""),
             sa.Column("price_kind", sa.String(12), nullable=False, server_default="submitted"),
-            sa.Column("source_document_id", sa.String(36), nullable=True),
+            sa.Column("source_record_id", sa.String(36), nullable=True),
             sa.Column("source_page", sa.Integer(), nullable=True),
             sa.Column("verification", sa.String(20), nullable=False, server_default="unverified"),
         )

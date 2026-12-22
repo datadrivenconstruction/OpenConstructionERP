@@ -149,7 +149,7 @@ class SolicitationOffer(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="submitted", server_default="submitted")
     responsiveness: Mapped[str] = mapped_column(String(20), nullable=False, default="unknown", server_default="unknown")
     status_reason: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
-    source_document_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    source_record_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     source_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     verification: Mapped[str] = mapped_column(
         String(20), nullable=False, default="unverified", server_default="unverified"
@@ -174,7 +174,7 @@ class SolicitationOfferLine(Base):
     amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="", server_default="")
     price_kind: Mapped[str] = mapped_column(String(12), nullable=False, default="submitted", server_default="submitted")
-    source_document_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    source_record_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     source_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     verification: Mapped[str] = mapped_column(
         String(20), nullable=False, default="unverified", server_default="unverified"

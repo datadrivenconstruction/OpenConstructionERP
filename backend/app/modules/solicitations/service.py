@@ -471,7 +471,7 @@ class SolicitationsService:
                 "verification": line.verification,
                 "solicitation_title": sol.title,
                 "proponent_name": offer.proponent_name,
-                "source_document_id": line.source_document_id,
+                "source_record_id": line.source_record_id,
                 "source_page": line.source_page,
             }
             for line, offer, sol in (await self.session.execute(stmt)).all()

@@ -234,7 +234,7 @@ class OfferCreate(BaseModel):
     status: OfferStatus = "submitted"
     responsiveness: Responsiveness = "unknown"
     status_reason: str = ""
-    source_document_id: uuid.UUID | None = None
+    source_record_id: uuid.UUID | None = None
     source_page: int | None = Field(default=None, ge=1)
     verification: Verification = "unverified"
     notes: str = ""
@@ -250,7 +250,7 @@ class OfferUpdate(BaseModel):
     status: OfferStatus | None = None
     responsiveness: Responsiveness | None = None
     status_reason: str | None = None
-    source_document_id: uuid.UUID | None = None
+    source_record_id: uuid.UUID | None = None
     source_page: int | None = Field(default=None, ge=1)
     verification: Verification | None = None
     notes: str | None = None
@@ -271,7 +271,7 @@ class OfferOut(BaseModel):
     status: str
     responsiveness: str
     status_reason: str
-    source_document_id: uuid.UUID | None
+    source_record_id: uuid.UUID | None
     source_page: int | None
     verification: str
     notes: str
@@ -287,7 +287,7 @@ class OfferLineCreate(BaseModel):
     amount: Money | None = None
     currency: str = Field(default="", max_length=3)
     price_kind: Literal["submitted", "awarded"] = "submitted"
-    source_document_id: uuid.UUID | None = None
+    source_record_id: uuid.UUID | None = None
     source_page: int | None = Field(default=None, ge=1)
     verification: Verification = "unverified"
 

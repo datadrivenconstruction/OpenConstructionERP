@@ -156,7 +156,7 @@ async def test_benchmarks_are_verified_comparable_and_keep_submitted_apart_from_
                 unit_price=D("118.50"),
                 price_kind="submitted",
                 verification="verified",
-                source_document_id=doc.id,
+                source_record_id=doc.id,
                 source_page=4,
             ),
             OfferLineCreate(
@@ -193,8 +193,6 @@ async def test_benchmarks_are_verified_comparable_and_keep_submitted_apart_from_
     assert all(b["kind"] == "benchmark" and b["substitute_for_quote"] is False for b in usd)
     sub = next(b for b in usd if b["price_kind"] == "submitted")
     assert (
-        sub["source_document_id"] == str(doc.id)
-        and sub["source_page"] == 4
-        and sub["solicitation_title"] == "Water main"
+        sub["source_record_id"] == str(doc.id) and sub["source_page"] == 4 and sub["solicitation_title"] == "Water main"
     )
     assert [b["unit_price"] for b in await svc.rate_benchmarks("Ductile iron pipe DN300", "m", "KWD")] == [D("35.125")]
