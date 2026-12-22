@@ -58,6 +58,9 @@ class _Result:
     def first(self) -> Any:
         return self._row
 
+    def scalar_one_or_none(self) -> Any:
+        return None
+
 
 class _Session:
     """Remembers added rows; ``execute`` answers the duplicate-hash lookup from them."""
@@ -74,6 +77,10 @@ class _Session:
         self.rows.append(row)
 
     async def flush(self) -> None:
+        return None
+
+    async def scalar(self, _stmt: Any) -> Any:
+        # The project owner / currency lookups: no project row in this fake.
         return None
 
     async def execute(self, stmt: Any) -> _Result:

@@ -54,6 +54,14 @@ export function OrderInvoicedSummary({
           style={{ width: `${over ? 100 : pct}%` }}
         />
       </div>
+      {orderedN > 0 && !over && (
+        <div className="mt-0.5 flex items-center justify-end gap-1 whitespace-nowrap" data-testid="po-remaining">
+          <span>{t('procurement.po_remaining_label', { defaultValue: 'Remaining' })}</span>
+          <span className="tabular-nums">
+            <MoneyDisplay amount={Math.max(0, orderedN - invoicedN)} currency={currency} />
+          </span>
+        </div>
+      )}
       {over && (
         <div className="mt-0.5 text-semantic-warning">
           {t('procurement.po_invoiced_over', { defaultValue: 'Invoiced above the order value' })}

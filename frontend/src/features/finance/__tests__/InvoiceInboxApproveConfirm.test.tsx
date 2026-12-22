@@ -121,7 +121,10 @@ describe('invoice inbox approve', () => {
 
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Approve' }));
     await waitFor(() =>
-      expect(api.apiPost).toHaveBeenCalledWith('/v1/finance/inbox/c1/approve', { acknowledge_match: false }),
+      expect(api.apiPost).toHaveBeenCalledWith('/v1/finance/inbox/c1/approve', {
+        acknowledge_match: false,
+        match_reason: null,
+      }),
     );
   });
 
@@ -139,12 +142,18 @@ describe('invoice inbox approve', () => {
     const approve = (await openReview()) as HTMLButtonElement;
     expect(approve.disabled).toBe(true);
     fireEvent.click(within(await screen.findByTestId('inbox-po-ack')).getByRole('checkbox'));
+    // Accepting an order mismatch needs a reason before approval.
+    expect(approve.disabled).toBe(true);
+    fireEvent.change(screen.getByTestId('inbox-po-ack-reason'), { target: { value: 'Extra work agreed' } });
     expect(approve.disabled).toBe(false);
     fireEvent.click(approve);
     await screen.findByRole('alertdialog');
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Approve' }));
     await waitFor(() =>
-      expect(api.apiPost).toHaveBeenCalledWith('/v1/finance/inbox/c1/approve', { acknowledge_match: true }),
+      expect(api.apiPost).toHaveBeenCalledWith('/v1/finance/inbox/c1/approve', {
+        acknowledge_match: true,
+        match_reason: 'Extra work agreed',
+      }),
     );
   });
 });
