@@ -73,7 +73,7 @@ generator = _load(GENERATOR_PATH, "generate_architecture_manifest")
 
 # ---------------------------------------------------------------------------
 # Fixture manifests, small enough to read at a glance and shaped like the real
-# one: a modules list, a frontend_features list, a statistics block and _meta.
+# one: a modules list, a frontend_features list and _meta. No counters, on purpose.
 # ---------------------------------------------------------------------------
 
 
@@ -81,7 +81,6 @@ def _manifest(
     modules: list[str],
     features: list[str],
     *,
-    stats_override: dict[str, Any] | None = None,
     docstring: str = "Prose.",
 ) -> str:
     """Render a manifest carrying exactly these modules and features."""
@@ -105,19 +104,10 @@ def _manifest(
             }
             for m in modules
         ],
-        "frontend_features": [
-            {"name": f, "ts_files": 1, "css_files": 0, "test_files": 0, "total_files": 1} for f in features
-        ],
+        "frontend_features": [{"name": f} for f in features],
         "dependency_graph": {m: [] for m in modules},
         "frontend_backend_mapping": dict.fromkeys(features),
-        "statistics": {
-            "backend_modules": len(modules),
-            "frontend_features": len(features),
-            "total_models": len(modules),
-        },
     }
-    if stats_override:
-        payload["statistics"].update(stats_override)
     return generator.render_manifest(payload)
 
 
@@ -130,19 +120,17 @@ FRESH = _manifest(BASELINE_MODULES, BASELINE_FEATURES)
 class TestReaders:
     """What the guard's reader sees in a manifest."""
 
-    def test_summarise_reads_all_three_populations(self) -> None:
-        modules, features, stats = guard.summarise(json.loads(FRESH))
+    def test_summarise_reads_both_populations(self) -> None:
+        modules, features = guard.summarise(json.loads(FRESH))
         assert modules == set(BASELINE_MODULES)
         assert features == set(BASELINE_FEATURES)
-        assert stats["backend_modules"] == 4
 
     def test_a_manifest_that_lost_a_whole_section_reads_empty_rather_than_raising(self) -> None:
         # A guard that crashed here would report a broken guard rather than a
         # broken manifest, and the two need different answers.
-        modules, features, stats = guard.summarise({"_meta": {}})
+        modules, features = guard.summarise({"_meta": {}})
         assert modules == set()
         assert features == set()
-        assert stats == {}
 
     def test_render_manifest_ends_with_one_newline_and_uses_lf(self) -> None:
         # The committed file's shape. If this changes, every comparison below
@@ -193,11 +181,6 @@ class TestBothDirections:
         assert "m000" in named[0]
         assert "m069" in named[0]
 
-    def test_a_drifted_statistic_is_reported_with_both_values(self) -> None:
-        stale = _manifest(BASELINE_MODULES, BASELINE_FEATURES, stats_override={"total_models": 999})
-        failures = guard.compare(stale, FRESH)
-        assert any("total_models 999 -> 4" in f for f in failures)
-
 
 class TestContentDriftWithMatchingPopulations:
     """The subtle case: every count agrees and the file is still wrong."""
@@ -211,7 +194,7 @@ class TestContentDriftWithMatchingPopulations:
         stale = _manifest(BASELINE_MODULES, BASELINE_FEATURES, docstring="The old wording.")
         failures = guard.compare(stale, FRESH)
         assert len(failures) == 1
-        assert "same modules, features and statistics" in failures[0]
+        assert "same modules and features" in failures[0]
         assert "First difference at line" in failures[0]
 
     def test_the_first_difference_names_both_sides(self) -> None:
@@ -396,18 +379,17 @@ class TestTheRealTree:
 
     def test_the_shipped_manifest_parses_and_is_not_empty(self) -> None:
         text = guard.MANIFEST_PATH.read_text(encoding="utf-8")
-        modules, features, stats = guard.summarise(json.loads(text))
+        modules, features = guard.summarise(json.loads(text))
         # Printed rather than asserted: these numbers move with every module
         # added, so pinning them would fail for the one reason this guard is
         # not about.
         print(
             f"committed manifest: {len(modules)} modules, {len(features)} frontend features, "
-            f"{len(stats)} statistics, {len(text.encode('utf-8'))} bytes"
+            f"{len(text.encode('utf-8'))} bytes"
         )
         assert modules, "the committed manifest parsed to no modules at all"
         assert features, "the committed manifest parsed to no frontend features at all"
-        assert stats.get("backend_modules") == len(modules)
-        assert stats.get("frontend_features") == len(features)
+        assert "statistics" not in json.loads(text), "counters must not be committed: they churn on every merge"
 
     def test_the_guard_names_the_command_that_fixes_it(self) -> None:
         # The house rule the neighbouring checks follow: a failure message that
@@ -416,7 +398,9 @@ class TestTheRealTree:
         assert failures
         assert guard.FIX_COMMAND == "python scripts/generate_architecture_manifest.py"
 
-    @pytest.mark.parametrize("section", ["modules", "frontend_features", "statistics"])
+    @pytest.mark.parametrize(
+        "section", ["modules", "frontend_features", "dependency_graph", "frontend_backend_mapping"]
+    )
     def test_the_shipped_manifest_carries_every_section_the_guard_reads(self, section: str) -> None:
         data = json.loads(guard.MANIFEST_PATH.read_text(encoding="utf-8"))
         assert section in data, f"the committed manifest has no {section} section"
@@ -431,7 +415,6 @@ class TestDriftAgainstABase:
             {
                 "modules": [{"module_id": name, "doc": doc} for name, doc in modules],
                 "frontend_features": [],
-                "statistics": {"modules": len(modules)},
             }
         )
 
@@ -459,3 +442,82 @@ class TestDriftAgainstABase:
         fresh = self._manifest(("a", "new"))
         assert guard.drift_items(fresh, fresh) == set()
         assert not guard.drift_items(fresh, fresh) - guard.drift_items(stale, fresh)
+
+    def test_an_unrelated_module_changing_does_not_move_other_entries(self) -> None:
+        # dependency_graph and frontend_backend_mapping are compared per key, so a
+        # change to module b never shows up as drift on module a's entries.
+        def build(b_deps: list[str]) -> str:
+            return json.dumps(
+                {
+                    "modules": [],
+                    "frontend_features": [],
+                    "dependency_graph": {"a": ["x"], "b": b_deps},
+                    "frontend_backend_mapping": {"a": "a"},
+                }
+            )
+
+        committed = build(["y"])
+        items = guard.drift_items(committed, build(["z"]))
+        assert {i.split(":")[1] for i in items} == {"b"}
+
+
+class TestRealGeneratorOnASyntheticTree:
+    """End to end through the real generator: structure fails the guard, line churn does not."""
+
+    @staticmethod
+    def _tree(root: Path) -> None:
+        mod = root / "backend" / "app" / "modules" / "alpha"
+        mod.mkdir(parents=True)
+        (mod / "__init__.py").write_text("", encoding="utf-8")
+        (mod / "router.py").write_text(
+            "from fastapi import APIRouter\nrouter = APIRouter()\n\n"
+            "@router.get('/ping')\nasync def ping():\n    return 1\n",
+            encoding="utf-8",
+        )
+        feat = root / "frontend" / "src" / "features" / "alpha"
+        feat.mkdir(parents=True)
+        (feat / "Page.tsx").write_text("export const A = 1;\n", encoding="utf-8")
+
+    @staticmethod
+    def _render(root: Path) -> str:
+        text, warnings = guard.render_tree(root)
+        assert warnings == []
+        return text
+
+    def test_committed_output_carries_no_counters(self, tmp_path: Path) -> None:
+        self._tree(tmp_path)
+        data = json.loads(self._render(tmp_path))
+        assert "statistics" not in data
+        assert data["frontend_features"] == [{"name": "alpha"}]
+
+    def test_adding_a_module_fails_the_guard(self, tmp_path: Path) -> None:
+        self._tree(tmp_path)
+        committed = self._render(tmp_path)
+        fake = tmp_path / "backend" / "app" / "modules" / "fake_new_module"
+        fake.mkdir()
+        (fake / "__init__.py").write_text("", encoding="utf-8")
+        failures = guard.compare(committed, self._render(tmp_path))
+        assert any("fake_new_module" in f for f in failures)
+        before = guard.drift_items(committed, committed)
+        after = guard.drift_items(committed, self._render(tmp_path))
+        assert any(i.startswith("modules:fake_new_module:") for i in after - before)
+
+    def test_adding_a_feature_directory_fails_the_guard(self, tmp_path: Path) -> None:
+        self._tree(tmp_path)
+        committed = self._render(tmp_path)
+        (tmp_path / "frontend" / "src" / "features" / "beta").mkdir()
+        assert any("beta" in f for f in guard.compare(committed, self._render(tmp_path)))
+
+    def test_unrelated_line_and_file_churn_does_not_fail(self, tmp_path: Path) -> None:
+        self._tree(tmp_path)
+        committed = self._render(tmp_path)
+        # More lines in an existing frontend file, plus new frontend files and tests.
+        page = tmp_path / "frontend" / "src" / "features" / "alpha" / "Page.tsx"
+        page.write_text(page.read_text(encoding="utf-8") + "export const B = 2;\n", encoding="utf-8")
+        (page.parent / "Page.test.tsx").write_text("test('x', () => {});\n", encoding="utf-8")
+        # A comment line and a helper in an existing backend file that is not a route or model.
+        helper = tmp_path / "backend" / "app" / "modules" / "alpha" / "__init__.py"
+        helper.write_text("# a new line\nVALUE = 1\n", encoding="utf-8")
+        regenerated = self._render(tmp_path)
+        assert guard.compare(committed, regenerated) == []
+        assert guard.drift_items(committed, regenerated) == set()
