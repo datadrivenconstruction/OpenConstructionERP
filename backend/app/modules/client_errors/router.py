@@ -45,6 +45,7 @@ from pydantic import ValidationError
 from starlette.requests import ClientDisconnect
 
 from app.core.rate_limiter import RateLimiter, client_identifier
+from app.core.upload_streaming import read_body_bounded
 from app.modules.client_errors.schemas import ClientErrorReport
 
 router = APIRouter(tags=["client_errors"])
@@ -86,7 +87,7 @@ async def submit_client_error(
 
     # ── 2. Read + cap body, then validate ─────────────────────────────────
     try:
-        raw = await request.body()
+        raw = await read_body_bounded(request, _MAX_BODY_BYTES, what="Client-error payload")
     except ClientDisconnect:
         # The reporter is fire-and-forget (``void fetch(...)`` in
         # errorLogger.ts) and commonly fires right as the page navigates
@@ -97,15 +98,6 @@ async def submit_client_error(
         # way, so there is nothing to log and no error to report - treat it
         # exactly like a malformed body.
         return {"status": "accepted"}
-    if len(raw) > _MAX_BODY_BYTES:
-        # Silently truncate oversized payloads rather than surfacing a 413 —
-        # a legitimate reporter will never be this large; an attacker gets
-        # dropped cleanly.
-        raise HTTPException(
-            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            "Client-error payload exceeds maximum allowed size.",
-        )
-
     try:
         data = json.loads(raw)
         payload = ClientErrorReport.model_validate(data)

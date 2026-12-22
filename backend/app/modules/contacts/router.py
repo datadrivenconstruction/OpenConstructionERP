@@ -38,6 +38,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.upload_guards import reject_if_xlsx_bomb
+from app.core.upload_streaming import read_upload_bounded
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.contacts.models import Contact
 from app.modules.contacts.schemas import (
@@ -51,6 +52,9 @@ from app.modules.contacts.schemas import (
     PickableContactsResponse,
 )
 from app.modules.contacts.service import ContactService
+
+# Largest upload read into memory; the global body limit is far too high for this.
+_MAX_CONTACTS_IMPORT_BYTES = 50 * 1024 * 1024
 
 router = APIRouter(tags=["contacts"])
 # Included first: ``/parties/...`` must be matched before the ``/{contact_id}/...`` routes.
@@ -732,7 +736,7 @@ async def import_contacts_file(
         )
 
     # Read file content
-    content = await file.read()
+    content = await read_upload_bounded(file, _MAX_CONTACTS_IMPORT_BYTES, what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

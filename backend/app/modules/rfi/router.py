@@ -1013,7 +1013,7 @@ async def upload_rfi_attachment(
     await verify_project_access(existing.project_id, str(user_id), session)
 
     try:
-        content = await file.read()
+        content = await file.read(_MAX_ATTACHMENT_BYTES + 1)
     except Exception as exc:
         logger.exception(
             "Unable to read RFI attachment upload",

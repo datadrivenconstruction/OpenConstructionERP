@@ -33,6 +33,7 @@ from sqlalchemy import select
 
 from app.core.content_disposition import attachment_disposition
 from app.core.i18n import get_locale
+from app.core.upload_streaming import read_upload_bounded
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -64,6 +65,9 @@ from app.modules.boq.gaeb_x89 import (
     x89_figures,
 )
 from app.modules.boq.importers._base import ImporterParseError
+
+# Largest upload read into memory; the global body limit is far too high for this.
+_MAX_GAEB_UPLOAD_BYTES = 100 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
@@ -103,7 +107,7 @@ async def _read_upload(file: UploadFile, *, extensions: tuple[str, ...], label: 
                 params={"format": label, "extensions": ", ".join(extensions)},
             ).as_detail(),
         )
-    content = await file.read()
+    content = await read_upload_bounded(file, _MAX_GAEB_UPLOAD_BYTES, what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

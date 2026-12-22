@@ -215,6 +215,10 @@ class SolicitationsService:
         await self.session.flush()
         return row
 
+    async def guarantee_projects(self, ids: list[uuid.UUID]) -> set[uuid.UUID]:
+        """Projects the named guarantees sit on (unknown ids are left to :meth:`link_award`)."""
+        return {g.project_id for g in await self._guarantees(ids) if g.project_id is not None}
+
     async def _guarantees(self, ids: list[uuid.UUID]) -> list[Guarantee]:
         if not ids:
             return []

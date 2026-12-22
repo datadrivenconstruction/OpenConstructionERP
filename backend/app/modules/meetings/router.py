@@ -30,6 +30,7 @@ from fastapi.responses import Response, StreamingResponse
 from app.core.content_disposition import attachment_disposition
 from app.core.i18n import with_response_language
 from app.core.regional_format import format_date_text, format_timestamp, project_country
+from app.core.upload_streaming import read_upload_bounded
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.meetings import ics as ics_builder
 from app.modules.meetings.audio_router import router as audio_router
@@ -68,6 +69,9 @@ from app.modules.meetings.schemas import (
     SeriesActionRegisterResponse,
 )
 from app.modules.meetings.service import MeetingService
+
+# Largest upload read into memory; the global body limit is far too high for this.
+_MAX_TRANSCRIPT_UPLOAD_BYTES = 50 * 1024 * 1024
 
 router = APIRouter(tags=["meetings"])
 # Minutes-from-audio routes go first: their fixed segments must win over /{meeting_id}.
@@ -974,7 +978,7 @@ async def import_meeting_summary(
             detail=f"Unsupported file format '.{ext}'. Accepted: {', '.join(sorted(allowed_extensions))}",
         )
 
-    content = await file.read()
+    content = await read_upload_bounded(file, _MAX_TRANSCRIPT_UPLOAD_BYTES, what="File")
 
     if not content:
         raise HTTPException(status_code=400, detail="File is empty")

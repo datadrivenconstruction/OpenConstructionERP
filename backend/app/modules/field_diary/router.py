@@ -486,7 +486,7 @@ async def upload_attachment(
         )
 
     try:
-        content = await file.read()
+        content = await file.read(MAX_ATTACHMENT_BYTES + 1)
     except Exception as exc:
         logger.exception(
             "Unable to read field-diary attachment upload",

@@ -225,7 +225,7 @@ async def upload_attachment(
     await verify_project_access(existing.project_id, user_id, session)
 
     try:
-        content = await file.read()
+        content = await file.read(_MAX_ATTACHMENT_BYTES + 1)
     except Exception:
         logger.exception(
             "Unable to read attachment upload for compliance doc %s",

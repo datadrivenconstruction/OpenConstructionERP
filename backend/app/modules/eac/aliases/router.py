@@ -644,7 +644,7 @@ async def import_aliases_route(
     """
     _check_scope(scope)
     tenant_id = await _resolve_tenant_id(session, user_id)
-    raw = await file.read()
+    raw = await file.read(ALIAS_UPLOAD_MAX_BYTES + 1)
 
     # R7 audit (Wave 3): size cap + magic-byte sniff gate before any
     # parser sees the bytes. See :func:`validate_alias_upload_bytes`.

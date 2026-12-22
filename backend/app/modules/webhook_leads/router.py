@@ -17,6 +17,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 
+from app.core.upload_streaming import read_body_bounded
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
 from app.modules.webhook_leads.schemas import (
     IngestionResponse,
@@ -35,6 +36,9 @@ from app.modules.webhook_leads.schemas import (
     WebhookSourceUpdate,
 )
 from app.modules.webhook_leads.service import WebhookLeadsService
+
+# A lead form delivery is a few KB; refuse anything near the global body limit before hashing it.
+_MAX_WEBHOOK_BODY_BYTES = 1024 * 1024
 
 router = APIRouter(tags=["webhook_leads"])
 
@@ -68,7 +72,7 @@ async def ingest_webhook(
     verification) and only then parses JSON. Every attempt is audit
     logged inside the service before any response is returned.
     """
-    raw_body = await request.body()
+    raw_body = await read_body_bounded(request, _MAX_WEBHOOK_BODY_BYTES)
     try:
         parsed = json.loads(raw_body) if raw_body else {}
     except (ValueError, TypeError):

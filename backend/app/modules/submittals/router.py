@@ -725,7 +725,7 @@ async def upload_submittal_attachment(
     project_id_s = str(submittal.project_id)
 
     try:
-        content = await file.read()
+        content = await file.read(_MAX_UPLOAD_BYTES + 1)
     except Exception as exc:
         logger.exception(
             "Unable to read attachment upload for submittal %s",

@@ -38,6 +38,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from app.core.upload_streaming import read_body_bounded
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -64,6 +65,9 @@ from app.modules.inbound_capture.service import (
 )
 
 logger = logging.getLogger(__name__)
+
+# A chat or SMS delivery is a few KB; refuse anything near the global body limit before hashing it.
+_MAX_WEBHOOK_BODY_BYTES = 1024 * 1024
 
 router = APIRouter(tags=["Inbound Capture"])
 
@@ -237,7 +241,7 @@ async def capture_inbound_webhook(
     ``request.body()`` itself rather than taking a parsed model parameter -
     re-serializing a parsed body would change the bytes and break verification.
     """
-    raw_body = await request.body()
+    raw_body = await read_body_bounded(request, _MAX_WEBHOOK_BODY_BYTES)
     if not verify_provider_signature(provider, raw_body, request.headers):
         raise HTTPException(status_code=401, detail="Invalid or missing webhook signature")
 

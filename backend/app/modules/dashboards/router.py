@@ -26,6 +26,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse, Response
 
+from app.core.upload_streaming import read_upload_bounded
 from app.dependencies import CurrentUserPayload, SessionDep, verify_project_access
 from app.modules.dashboards import messages
 from app.modules.dashboards.cad2data_bridge import (
@@ -97,6 +98,9 @@ from app.modules.dashboards.sync_protocol import (
     load_current_meta,
 )
 
+# Largest upload read into memory; the global body limit is far too high for this.
+_MAX_SNAPSHOT_FILE_BYTES = 200 * 1024 * 1024
+
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Dashboards"])
@@ -160,7 +164,7 @@ async def create_snapshot(
     disciplines = disciplines or []
     uploaded: list[UploadedFile] = []
     for idx, f in enumerate(files):
-        content = await f.read()
+        content = await read_upload_bounded(f, _MAX_SNAPSHOT_FILE_BYTES, what="File")
         ext = (f.filename or "").rsplit(".", 1)[-1].lower() if f.filename else ""
         uploaded.append(
             UploadedFile(

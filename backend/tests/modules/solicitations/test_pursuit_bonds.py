@@ -283,3 +283,48 @@ async def test_extension_is_recorded_and_premium_flows_as_its_own_cost(ctx) -> N
     assert got.expiry_date == TODAY + timedelta(days=120) and got.extensions[0]["note"] == "owner asked"
     cost = await svc.estimating_cost(bond.id)
     assert cost["amount"] == D("120000") and cost["covers"] == ["bid", "payment", "performance"]
+
+
+@pytest.mark.asyncio
+async def test_award_link_refuses_a_guarantee_on_a_project_the_caller_cannot_open(ctx) -> None:
+    from fastapi import FastAPI
+    from httpx import ASGITransport, AsyncClient
+
+    from app.dependencies import get_current_user_id, get_current_user_payload, get_session
+    from app.modules.solicitations.permissions import register_solicitations_permissions
+    from app.modules.solicitations.router import router
+
+    session, project = ctx
+    register_solicitations_permissions()
+    svc = SolicitationsService(session)
+    sol = await _solicitation(svc)
+    bond = await svc.create_bond(
+        BondCreate(solicitation_id=sol.id, reference="BB-9", currency="USD", face_amount=D("100000")), "tester"
+    )
+    guarantee = await GuaranteesService(session).create(
+        project.id,
+        GuaranteeCreate(guarantee_type="performance_bond", amount=D("500000"), currency="USD", reference="PB-9"),
+        "tester",
+    )
+    outsider = User(email=f"x-{uuid.uuid4().hex[:6]}@example.com", hashed_password="x", role="editor")
+    session.add(outsider)
+    await session.flush()
+
+    app = FastAPI()
+    app.include_router(router, prefix="/s")
+
+    async def _session():
+        yield session
+
+    app.dependency_overrides[get_session] = _session
+    app.dependency_overrides[get_current_user_id] = lambda: str(outsider.id)
+    app.dependency_overrides[get_current_user_payload] = lambda: {
+        "sub": str(outsider.id),
+        "role": "editor",
+        "permissions": [],
+    }
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as client:
+        resp = await client.post(f"/s/bonds/{bond.id}/link-award/", json={"guarantee_ids": [str(guarantee.id)]})
+    assert resp.status_code in (403, 404), resp.text
+    assert (await svc.get_solicitation(sol.id)).project_id is None
+    assert (await svc.get_bond(bond.id)).awarded_guarantee_ids == []

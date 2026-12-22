@@ -136,7 +136,12 @@ async def confirm_release(bond_id: uuid.UUID, data: ConfirmRelease, svc: Solicit
 
 
 @router.post("/bonds/{bond_id}/link-award/", response_model=BondOut, dependencies=[_UPDATE])
-async def link_award(bond_id: uuid.UUID, data: LinkAward, svc: SolicitationsService = Svc):
+async def link_award(
+    bond_id: uuid.UUID, data: LinkAward, session: SessionDep, user_id: CurrentUserId, svc: SolicitationsService = Svc
+):
+    # The award guarantees belong to projects, and linking one files the solicitation under it.
+    for project_id in await svc.guarantee_projects(data.guarantee_ids):
+        await verify_project_access(project_id, user_id, session)
     return await svc.bond_out(await svc.link_award(bond_id, data.guarantee_ids))
 
 

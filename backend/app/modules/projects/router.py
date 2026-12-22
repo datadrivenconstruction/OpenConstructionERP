@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.background import BackgroundTask
 
 from app.core.content_disposition import attachment_disposition
+from app.core.upload_streaming import read_upload_bounded
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -117,6 +118,9 @@ from app.modules.projects.service import (
     reset_match_settings,
     update_match_settings,
 )
+
+# Largest upload read into memory; the global body limit is far too high for this.
+_MAX_BUNDLE_UPLOAD_BYTES = 2048 * 1024 * 1024
 
 router = APIRouter(tags=["projects"])
 logger = logging.getLogger(__name__)
@@ -3225,7 +3229,7 @@ async def post_import_validate(
     """Read the manifest, sanity-check format/version compatibility, and
     return what the bundle *would* import. The frontend uses this to drive
     the import wizard's confirmation screen."""
-    raw = await file.read()
+    raw = await read_upload_bounded(file, _MAX_BUNDLE_UPLOAD_BYTES, what="Bundle")
     try:
         return fm_validate_bundle(raw)
     except BundleError as exc:
@@ -3285,7 +3289,7 @@ async def post_import_bundle(
             ) from exc
         await _verify_project_owner(service, target_uuid, user_id, payload)
 
-    raw = await file.read()
+    raw = await read_upload_bounded(file, _MAX_BUNDLE_UPLOAD_BYTES, what="Bundle")
     try:
         result = await fm_import_bundle(
             session,
