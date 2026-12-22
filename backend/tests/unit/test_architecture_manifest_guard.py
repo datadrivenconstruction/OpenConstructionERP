@@ -104,9 +104,7 @@ def _manifest(
             }
             for m in modules
         ],
-        "frontend_features": [
-            {"name": f} for f in features
-        ],
+        "frontend_features": [{"name": f} for f in features],
         "dependency_graph": {m: [] for m in modules},
         "frontend_backend_mapping": dict.fromkeys(features),
     }
@@ -400,7 +398,9 @@ class TestTheRealTree:
         assert failures
         assert guard.FIX_COMMAND == "python scripts/generate_architecture_manifest.py"
 
-    @pytest.mark.parametrize("section", ["modules", "frontend_features", "dependency_graph", "frontend_backend_mapping"])
+    @pytest.mark.parametrize(
+        "section", ["modules", "frontend_features", "dependency_graph", "frontend_backend_mapping"]
+    )
     def test_the_shipped_manifest_carries_every_section_the_guard_reads(self, section: str) -> None:
         data = json.loads(guard.MANIFEST_PATH.read_text(encoding="utf-8"))
         assert section in data, f"the committed manifest has no {section} section"
