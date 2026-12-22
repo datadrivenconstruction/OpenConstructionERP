@@ -73545,7 +73545,6 @@ const resource = {
     "modules.catalog.requirement_spec": "आवश्यकता विनिर्देश",
     "modules.catalog.product_specs": "उत्पाद विनिर्देश",
     "modules.catalog.us_pr_pack": "क्षेत्रीय पैक, प्यूर्टो रिको",
-    "modules.catalog.solicitations": "निविदा आमंत्रण और बिड बॉन्ड",
     "data_paths.entity.agent_rule": "एजेंट नियम",
     "data_paths.entity.agent_rule_run": "एजेंट नियम का रन",
     "data_paths.entity.product_spec": "उत्पाद विनिर्देश",

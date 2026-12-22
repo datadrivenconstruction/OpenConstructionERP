@@ -73560,7 +73560,6 @@ const resource = {
     "modules.catalog.requirement_spec": "Шаардлагын техникийн тодорхойлолт",
     "modules.catalog.product_specs": "Бүтээгдэхүүний шаардлага",
     "modules.catalog.us_pr_pack": "Regional Pack, Пуэрто-Рико",
-    "modules.catalog.solicitations": "Тендерийн урилга ба тендерийн батлан даалт",
     "data_paths.entity.agent_rule": "Агентын дүрэм",
     "data_paths.entity.agent_rule_run": "Агентын дүрмийн ажиллагаа",
     "data_paths.entity.product_spec": "Бүтээгдэхүүний шаардлага",

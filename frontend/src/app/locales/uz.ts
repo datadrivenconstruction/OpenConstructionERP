@@ -74473,7 +74473,6 @@ const resource = {
     "modules.catalog.requirement_spec": "Talablar spetsifikatsiyasi",
     "modules.catalog.product_specs": "Mahsulot spetsifikatsiyalari",
     "modules.catalog.us_pr_pack": "Mintaqaviy paket - Puerto-Riko",
-    "modules.catalog.solicitations": "Tender takliflari va taklif kafolatlari",
     "data_paths.entity.agent_rule": "Agent qoidasi",
     "data_paths.entity.agent_rule_run": "Agent qoidasini ishga tushirish",
     "data_paths.entity.product_spec": "Mahsulot spetsifikatsiyasi",

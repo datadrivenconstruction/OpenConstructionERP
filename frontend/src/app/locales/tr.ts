@@ -74423,7 +74423,6 @@ const resource = {
     "modules.catalog.requirement_spec": "Gereksinim şartnamesi",
     "modules.catalog.product_specs": "Ürün şartnameleri",
     "modules.catalog.us_pr_pack": "Bölgesel Paket, Porto Riko",
-    "modules.catalog.solicitations": "İhale Davetleri ve Teklif Teminatları",
     "data_paths.entity.agent_rule": "Ajan kuralı",
     "data_paths.entity.agent_rule_run": "Ajan kuralı çalıştırması",
     "data_paths.entity.product_spec": "Ürün şartnamesi",

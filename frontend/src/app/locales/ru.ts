@@ -77102,7 +77102,6 @@ const resource = {
     "modules.catalog.requirement_spec": "Спецификация требований",
     "modules.catalog.product_specs": "Спецификации продуктов",
     "modules.catalog.us_pr_pack": "Региональный пакет, Пуэрто-Рико",
-    "modules.catalog.solicitations": "Тендерные приглашения и тендерные гарантии",
     "data_paths.entity.agent_rule": "Правило агента",
     "data_paths.entity.agent_rule_run": "Запуск правила агента",
     "data_paths.entity.product_spec": "Спецификация продукта",

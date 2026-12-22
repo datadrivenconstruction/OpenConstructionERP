@@ -73812,7 +73812,6 @@ const resource = {
     "modules.catalog.requirement_spec": "চাহিদা বিনির্দেশ",
     "modules.catalog.product_specs": "পণ্যের স্পেসিফিকেশন",
     "modules.catalog.us_pr_pack": "আঞ্চলিক প্যাক, পুয়ের্তো রিকো",
-    "modules.catalog.solicitations": "দরপত্র আহ্বান ও বিড বন্ড",
     "data_paths.entity.agent_rule": "এজেন্ট নিয়ম",
     "data_paths.entity.agent_rule_run": "এজেন্ট নিয়মের রান",
     "data_paths.entity.product_spec": "পণ্যের স্পেসিফিকেশন",

@@ -74823,7 +74823,6 @@ const resource = {
     "modules.catalog.requirement_spec": "Specifica dei requisiti",
     "modules.catalog.product_specs": "Specifiche di prodotto",
     "modules.catalog.us_pr_pack": "Pacchetto regionale, Porto Rico",
-    "modules.catalog.solicitations": "Gare d'appalto e garanzie provvisorie",
     "data_paths.entity.agent_rule": "Regola dell'agente",
     "data_paths.entity.agent_rule_run": "Esecuzione di una regola dell'agente",
     "data_paths.entity.product_spec": "Specifica di prodotto",

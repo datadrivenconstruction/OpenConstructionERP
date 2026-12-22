@@ -73507,7 +73507,6 @@ const resource = {
     "modules.catalog.requirement_spec": "تقاضوں کی تفصیل",
     "modules.catalog.product_specs": "پروڈکٹ کی وضاحتیں",
     "modules.catalog.us_pr_pack": "علاقائی پیک، پیوئرٹو ریکو",
-    "modules.catalog.solicitations": "ٹینڈر دعوتیں اور بڈ بانڈز",
     "data_paths.entity.agent_rule": "ایجنٹ کا اصول",
     "data_paths.entity.agent_rule_run": "ایجنٹ کے اصول کا رن",
     "data_paths.entity.product_spec": "پروڈکٹ کی وضاحت",

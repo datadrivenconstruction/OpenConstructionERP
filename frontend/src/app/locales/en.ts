@@ -67844,7 +67844,6 @@ const resource = {
     "modules.catalog.requirement_spec": "Requirement specification",
     "modules.catalog.product_specs": "Product Specs",
     "modules.catalog.us_pr_pack": "Regional Pack - Puerto Rico",
-    "modules.catalog.solicitations": "Solicitations and Pursuit Bonds",
     "data_paths.entity.agent_rule": "Agent rule",
     "data_paths.entity.agent_rule_run": "Agent rule run",
     "data_paths.entity.product_spec": "Product spec",

@@ -73869,7 +73869,6 @@ const resource = {
     "modules.catalog.requirement_spec": "요구사항 명세",
     "modules.catalog.product_specs": "제품 사양",
     "modules.catalog.us_pr_pack": "지역 팩, 푸에르토리코",
-    "modules.catalog.solicitations": "입찰 공고 및 입찰 보증",
     "data_paths.entity.agent_rule": "에이전트 규칙",
     "data_paths.entity.agent_rule_run": "에이전트 규칙 실행",
     "data_paths.entity.product_spec": "제품 사양",
