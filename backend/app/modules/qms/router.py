@@ -38,6 +38,7 @@ from app.core.file_signature import (
 from app.core.i18n import t
 from app.core.permissions import permission_registry
 from app.core.storage import module_uploads_dir
+from app.core.upload_streaming import read_upload_bounded
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -113,6 +114,9 @@ from app.modules.qms.schemas import (
     SupplierAuditLink,
 )
 from app.modules.qms.service import QMSConflictError, QMSNotFoundError, QMSService
+
+# Largest upload read into memory; the global body limit is far too high for this.
+_MAX_QMS_ATTACHMENT_BYTES = 200 * 1024 * 1024
 
 router = APIRouter(tags=["qms"])
 logger = logging.getLogger(__name__)
@@ -515,7 +519,9 @@ async def upload_inspection_attachment(
     await verify_project_access(inspection.project_id, user_id, session)
 
     try:
-        content = await file.read()
+        content = await read_upload_bounded(file, _MAX_QMS_ATTACHMENT_BYTES, what="Attachment")
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception(
             "Unable to read attachment upload for inspection %s",
@@ -1116,7 +1122,9 @@ async def upload_ncr_attachment(
     await verify_project_access(ncr.project_id, user_id, session)
 
     try:
-        content = await file.read()
+        content = await read_upload_bounded(file, _MAX_QMS_ATTACHMENT_BYTES, what="Attachment")
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.exception(
             "Unable to read attachment upload for NCR %s",

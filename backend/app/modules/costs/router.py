@@ -5204,7 +5204,7 @@ async def preview_cost_file(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unsupported file type. Please upload an Excel (.xlsx) or CSV (.csv) file.",
         )
-    content = await file.read()
+    content = await file.read(_MAX_COST_UPLOAD_BYTES + 1)
     is_csv = _validate_cost_upload(content, filename)
     try:
         headers, sample = _csv_headers_and_sample(content) if is_csv else _excel_headers_and_sample(content)
@@ -5395,7 +5395,7 @@ async def import_cost_file(
         )
 
     # Read file content
-    content = await file.read()
+    content = await file.read(_MAX_COST_UPLOAD_BYTES + 1)
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

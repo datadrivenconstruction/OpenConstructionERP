@@ -44,12 +44,43 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from fastapi import HTTPException, status
+
 if TYPE_CHECKING:
-    from fastapi import UploadFile
+    from fastapi import Request, UploadFile
 
 
 _CHUNK = 1 * 1024 * 1024  # 1 MiB
 _HEAD_BYTES = 64  # enough for every magic-byte check we run
+
+
+# ── Bounded in-memory reads ─────────────────────────────────────────────────
+
+
+def _too_large(what: str, max_bytes: int) -> HTTPException:
+    limit = f"{max_bytes // (1024 * 1024)} MB" if max_bytes >= 1024 * 1024 else f"{max_bytes} bytes"
+    return HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail=f"{what} too large (max {limit})")
+
+
+async def read_upload_bounded(file: UploadFile, max_bytes: int, *, what: str = "File") -> bytes:
+    """Read an upload into memory, answering 413 past ``max_bytes`` instead of loading all of it."""
+    data = await file.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise _too_large(what, max_bytes)
+    return data
+
+
+async def read_body_bounded(request: Request, max_bytes: int, *, what: str = "Request body") -> bytes:
+    """The raw request body, refused with 413 once it passes ``max_bytes`` (declared or streamed)."""
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > max_bytes:
+        raise _too_large(what, max_bytes)
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf.extend(chunk)
+        if len(buf) > max_bytes:
+            raise _too_large(what, max_bytes)
+    return bytes(buf)
 
 
 # ── Proportional subprocess timeout ─────────────────────────────────────────

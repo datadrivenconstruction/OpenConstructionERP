@@ -50,7 +50,7 @@ async def import_container(
     await verify_project_access(project_id, user_id, session)
 
     try:
-        payload = await file.read()
+        payload = await file.read(_MAX_UPLOAD_BYTES + 1)
     except Exception as exc:
         logger.exception("Unable to read BIM-LV container upload")
         raise HTTPException(

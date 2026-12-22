@@ -92,6 +92,8 @@ class DispatchService:
         if loc is None:
             raise _not_found("Location")
         for key, value in data.model_dump(exclude_unset=True).items():
+            if value is None:
+                continue  # every editable column is NOT NULL
             setattr(loc, key, value)
         await self.session.flush()
         return loc
@@ -115,6 +117,8 @@ class DispatchService:
         if crew is None:
             raise _not_found("Crew")
         for key, value in data.model_dump(exclude_unset=True).items():
+            if value is None and key not in ("foreman_resource_id", "foreman_user_id"):
+                continue  # the other crew columns are NOT NULL
             if key == "member_ids" and value is not None:
                 value = [str(m) for m in value]
             if key == "foreman_resource_id" and value is not None:

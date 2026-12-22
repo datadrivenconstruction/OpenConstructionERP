@@ -277,7 +277,9 @@ async def push(connection_id: uuid.UUID, body: PushRequest, session: SessionDep,
     return SyncCounts(**counts)
 
 
-@router.post("/connections/{connection_id}/pull-payments", response_model=SyncCounts, dependencies=[_WRITE])
+# A pull books payments on every project's invoices and advances the connection's watermark,
+# so it cannot be narrowed to one caller's projects: only an admin runs it.
+@router.post("/connections/{connection_id}/pull-payments", response_model=SyncCounts, dependencies=[_ADMIN])
 async def pull_payments(connection_id: uuid.UUID, session: SessionDep) -> SyncCounts:
     svc = AccountingSyncService(session)
     counts = await svc.pull_payments(await svc.get_connection(connection_id))

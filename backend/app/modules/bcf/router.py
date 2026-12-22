@@ -615,7 +615,7 @@ async def import_project_bcf(
             ),
         )
     try:
-        payload = await file.read()
+        payload = await file.read(_MAX_UPLOAD_BYTES + 1)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -749,7 +749,7 @@ async def import_clashes_bcfzip(
     # Stream-read with a 100 MiB cap. We trust starlette's spool boundary
     # (1 MiB default) - anything larger is rejected outright.
     try:
-        payload = await file.read()
+        payload = await file.read(_BCF_IMPORT_MAX_BYTES + 1)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -558,7 +558,7 @@ async def import_field_reports_file(
             detail="Unsupported file type. Please upload an Excel (.xlsx) or CSV (.csv) file.",
         )
 
-    content = await file.read()
+    content = await file.read(IMPORT_MAX_BYTES + 1)
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

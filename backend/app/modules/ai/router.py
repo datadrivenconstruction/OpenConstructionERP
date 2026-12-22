@@ -34,6 +34,7 @@ from app.core.file_signature import (
     require as require_signature,
 )
 from app.core.i18n import get_locale, prompt_language, t
+from app.core.upload_streaming import read_upload_bounded
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -531,7 +532,7 @@ async def photo_estimate(
         )
 
     # No upload size cap - per product policy.
-    image_bytes = await file.read()
+    image_bytes = await read_upload_bounded(file, MAX_PHOTO_SIZE, what="Photo")
     if not image_bytes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -616,7 +617,7 @@ async def photo_category_suggest(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(f"Unsupported image type: {content_type}. Accepted: {', '.join(sorted(ALLOWED_IMAGE_TYPES))}"),
         )
-    image_bytes = await file.read()
+    image_bytes = await read_upload_bounded(file, MAX_PHOTO_SIZE, what="Photo")
     if not image_bytes:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
     try:
@@ -688,7 +689,7 @@ async def file_estimate(
         )
 
     # No upload size cap - per product policy.
-    content = await file.read()
+    content = await read_upload_bounded(file, MAX_FILE_SIZE, what="File")
     if not content:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty.")
 

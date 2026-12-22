@@ -5,9 +5,10 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
+from typing import Any
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.capital_plan.models import (
@@ -96,8 +97,20 @@ class CapitalPlanRepository:
     async def get_item(self, item_id: uuid.UUID) -> CapitalPlanItem | None:
         return await self.session.get(CapitalPlanItem, item_id)
 
+    @staticmethod
+    def _visible(stmt: Any, projects: Collection[uuid.UUID] | None) -> Any:
+        """Items of unlinked rows or of ``projects``; ``None`` means no restriction."""
+        if projects is None:
+            return stmt
+        return stmt.where(or_(CapitalPlanItem.project_id.is_(None), CapitalPlanItem.project_id.in_(list(projects))))
+
     async def list_items(
-        self, scenario_id: uuid.UUID, *, offset: int = 0, limit: int | None = None
+        self,
+        scenario_id: uuid.UUID,
+        *,
+        offset: int = 0,
+        limit: int | None = None,
+        projects: Collection[uuid.UUID] | None = None,
     ) -> list[CapitalPlanItem]:
         stmt = (
             select(CapitalPlanItem)
@@ -106,8 +119,8 @@ class CapitalPlanRepository:
             .offset(offset)
             .limit(limit)
         )
-        return list((await self.session.execute(stmt)).scalars().all())
+        return list((await self.session.execute(self._visible(stmt, projects))).scalars().all())
 
-    async def count_items(self, scenario_id: uuid.UUID) -> int:
+    async def count_items(self, scenario_id: uuid.UUID, *, projects: Collection[uuid.UUID] | None = None) -> int:
         stmt = select(func.count()).select_from(CapitalPlanItem).where(CapitalPlanItem.scenario_id == scenario_id)
-        return int((await self.session.execute(stmt)).scalar_one())
+        return int((await self.session.execute(self._visible(stmt, projects))).scalar_one())

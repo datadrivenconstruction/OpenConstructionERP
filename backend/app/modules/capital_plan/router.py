@@ -189,8 +189,9 @@ async def list_items(
     offset: int = Query(0, ge=0),
     limit: int = Query(1000, ge=1, le=5000),
     service: CapitalPlanService = Svc,
+    user_id: CurrentUserId = None,  # type: ignore[assignment]
 ) -> ItemListResponse:
-    rows, total = await service.list_items(scenario_id, offset=offset, limit=limit)
+    rows, total = await service.list_items(scenario_id, offset=offset, limit=limit, user_id=user_id)
     return ItemListResponse(
         items=[ItemResponse.model_validate(i) for i in rows], total=total, offset=offset, limit=limit
     )
@@ -215,9 +216,9 @@ async def create_item(
     summary="Apply item statuses in bulk (accepting a funding suggestion)",
 )
 async def apply_statuses(
-    scenario_id: uuid.UUID, body: ApplyStatuses, service: CapitalPlanService = Svc
+    scenario_id: uuid.UUID, body: ApplyStatuses, user_id: CurrentUserId, service: CapitalPlanService = Svc
 ) -> list[ItemResponse]:
-    return [ItemResponse.model_validate(i) for i in await service.apply_statuses(scenario_id, body)]
+    return [ItemResponse.model_validate(i) for i in await service.apply_statuses(scenario_id, body, user_id)]
 
 
 @router.patch("/items/{item_id}/", response_model=ItemResponse, dependencies=_WRITE)
@@ -228,8 +229,8 @@ async def patch_item(
 
 
 @router.delete("/items/{item_id}/", status_code=status.HTTP_204_NO_CONTENT, dependencies=_WRITE)
-async def delete_item(item_id: uuid.UUID, service: CapitalPlanService = Svc) -> Response:
-    await service.delete_item(item_id)
+async def delete_item(item_id: uuid.UUID, user_id: CurrentUserId, service: CapitalPlanService = Svc) -> Response:
+    await service.delete_item(item_id, user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -254,8 +255,10 @@ async def import_projects(
 
 
 @router.get("/scenarios/{scenario_id}/summary/", response_model=SummaryResponse, dependencies=_READ)
-async def get_summary(scenario_id: uuid.UUID, service: CapitalPlanService = Svc) -> SummaryResponse:
-    return SummaryResponse.model_validate(await service.summary(scenario_id))
+async def get_summary(
+    scenario_id: uuid.UUID, user_id: CurrentUserId, service: CapitalPlanService = Svc
+) -> SummaryResponse:
+    return SummaryResponse.model_validate(await service.summary(scenario_id, user_id))
 
 
 @router.post(
@@ -264,18 +267,23 @@ async def get_summary(scenario_id: uuid.UUID, service: CapitalPlanService = Svc)
     dependencies=_READ,
     summary="Suggest which items to fund; changes nothing",
 )
-async def autofund(scenario_id: uuid.UUID, service: CapitalPlanService = Svc) -> AutofundResponse:
-    return AutofundResponse.model_validate(await service.autofund(scenario_id))
+async def autofund(
+    scenario_id: uuid.UUID, user_id: CurrentUserId, service: CapitalPlanService = Svc
+) -> AutofundResponse:
+    return AutofundResponse.model_validate(await service.autofund(scenario_id, user_id))
 
 
 @router.get("/plans/{plan_id}/compare/", response_model=CompareResponse, dependencies=_READ)
-async def compare(plan_id: uuid.UUID, a: uuid.UUID, b: uuid.UUID, service: CapitalPlanService = Svc) -> CompareResponse:
-    return CompareResponse.model_validate(await service.compare(plan_id, a, b))
+async def compare(
+    plan_id: uuid.UUID, a: uuid.UUID, b: uuid.UUID, user_id: CurrentUserId, service: CapitalPlanService = Svc
+) -> CompareResponse:
+    return CompareResponse.model_validate(await service.compare(plan_id, a, b, user_id))
 
 
 @router.get("/scenarios/{scenario_id}/export/", dependencies=_READ, summary="Scenario as a workbook")
 async def export_scenario(
     scenario_id: uuid.UUID,
+    user_id: CurrentUserId,
     format: str = Query(default="xlsx", pattern="^xlsx$"),  # noqa: A002 - the query parameter every export takes
     service: CapitalPlanService = Svc,
 ) -> Response:
@@ -284,7 +292,7 @@ async def export_scenario(
 
     stamp = datetime.now(UTC).strftime("%Y%m%d")
     return Response(
-        content=await service.export_xlsx(scenario_id, get_locale()),
+        content=await service.export_xlsx(scenario_id, get_locale(), user_id),
         media_type=_XLSX,
         headers={"Content-Disposition": attachment_disposition(f"capital_plan_{stamp}.{format}")},
     )

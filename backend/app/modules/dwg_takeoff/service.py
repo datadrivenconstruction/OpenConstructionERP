@@ -26,6 +26,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import get_locale
+from app.core.upload_streaming import read_upload_bounded
 from app.core.validation.messages import translate
 from app.database import async_session_factory
 from app.modules.boq.link_quantity import LinkedQuantity, plan_linked_quantity, write_linked_quantity
@@ -49,6 +50,9 @@ from app.modules.dwg_takeoff.schemas import (
     DwgEntityGroupCreate,
     GroupBoqLinkRequest,
 )
+
+# Largest upload read into memory; the global body limit is far too high for this.
+_MAX_DRAWING_UPLOAD_BYTES = 500 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
@@ -1123,7 +1127,7 @@ class DwgTakeoffService:
             )
 
         file_format = ext.lstrip(".")
-        content = await file.read()
+        content = await read_upload_bounded(file, _MAX_DRAWING_UPLOAD_BYTES, what="Drawing")
         size_bytes = len(content)
 
         # Magic-byte validation - reject renamed PDFs/ZIPs/images BEFORE
@@ -1276,7 +1280,7 @@ class DwgTakeoffService:
             )
 
         file_format = ext.lstrip(".")
-        content = await file.read()
+        content = await read_upload_bounded(file, _MAX_DRAWING_UPLOAD_BYTES, what="Drawing")
         size_bytes = len(content)
 
         # Same magic-byte gate as the direct upload path - reject a renamed

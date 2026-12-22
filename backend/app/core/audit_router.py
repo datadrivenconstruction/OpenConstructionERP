@@ -38,10 +38,13 @@ from app.core.audit import (
     count_audit_entries,
     get_audit_entries,
 )
-from app.dependencies import CurrentTenantId, CurrentUserId, RequirePermission, SessionDep
+from app.dependencies import CurrentTenantId, CurrentUserId, RequirePermission, RequireRole, SessionDep
 
 router = APIRouter(prefix="/api/v1/audit", tags=["Audit"])
 logger = logging.getLogger(__name__)
+
+# oe_core_audit_log rows carry no tenant, so these reads stay admin-only whatever the matrix grants.
+_ADMIN_ONLY = Depends(RequireRole("admin"))
 
 
 def _entry_to_dict(entry: AuditEntry) -> dict[str, Any]:
@@ -63,6 +66,7 @@ async def list_audit_entries(
     session: SessionDep,
     _user_id: CurrentUserId,
     _perm: None = Depends(RequirePermission("audit.view")),
+    _admin: None = _ADMIN_ONLY,
     entity_type: str | None = Query(default=None),
     entity_id: str | None = Query(default=None),
     user_id: str | None = Query(default=None, alias="user_id_filter"),
@@ -94,6 +98,7 @@ async def count_audit(
     session: SessionDep,
     _user_id: CurrentUserId,
     _perm: None = Depends(RequirePermission("audit.view")),
+    _admin: None = _ADMIN_ONLY,
     entity_type: str | None = Query(default=None),
     entity_id: str | None = Query(default=None),
     user_id: str | None = Query(default=None, alias="user_id_filter"),
@@ -121,6 +126,7 @@ async def entity_audit_trail(
     session: SessionDep,
     _user_id: CurrentUserId,
     _perm: None = Depends(RequirePermission("audit.view")),
+    _admin: None = _ADMIN_ONLY,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> list[dict[str, Any]]:

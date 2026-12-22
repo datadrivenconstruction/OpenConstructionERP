@@ -82,6 +82,7 @@ from app.core.demo_heavy import require_heavy_allowed
 from app.core.host_disclosure import without_host_fields
 from app.core.i18n import get_locale
 from app.core.rate_limiter import ai_limiter, upload_limiter
+from app.core.upload_streaming import read_upload_bounded
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -1502,7 +1503,7 @@ async def cad_extract(
         except ConverterUnavailableError as exc:
             raise HTTPException(status_code=400, detail=converter_error_detail(exc)) from exc
 
-    content = await file.read()
+    content = await read_upload_bounded(file, MAX_CAD_SIZE, what="Drawing")
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
 
@@ -1769,7 +1770,7 @@ async def cad_columns(
         except ConverterUnavailableError as exc:
             raise HTTPException(status_code=400, detail=converter_error_detail(exc)) from exc
 
-    content = await file.read()
+    content = await read_upload_bounded(file, MAX_CAD_SIZE, what="Drawing")
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
 

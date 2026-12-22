@@ -27,6 +27,7 @@ from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, Up
 from app.config import get_settings
 from app.core.demo_heavy import require_heavy_allowed
 from app.core.i18n import get_locale
+from app.core.upload_streaming import read_upload_bounded
 from app.core.validation.messages import translate
 from app.dependencies import CurrentUserPayload, RequirePermission, SessionDep
 from app.modules.geo_hub.ogc_router import ogc_router
@@ -77,6 +78,10 @@ from app.modules.geo_hub.schemas import (
 )
 from app.modules.geo_hub.service import GeoHubService
 from app.modules.geo_hub.survey_router import survey_router
+
+# Largest uploads read into memory; the global body limit is far too high for these.
+_MAX_IMAGE_OVERLAY_BYTES = 100 * 1024 * 1024
+_MAX_PDF_OVERLAY_BYTES = 200 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
@@ -1686,7 +1691,7 @@ async def upload_pdf_raster_overlay(
     _perm: None = Depends(RequirePermission("geo_hub.write")),
 ) -> RasterOverlayUploadResponse:
     """Upload a PDF, rasterise page ``page`` to PNG, persist an overlay."""
-    content = await file.read()
+    content = await read_upload_bounded(file, _MAX_PDF_OVERLAY_BYTES, what="PDF")
     overlay, page_count = await service.upload_pdf_overlay(
         project_id,
         filename=file.filename or "upload.pdf",
@@ -1715,7 +1720,7 @@ async def upload_image_raster_overlay(
     _perm: None = Depends(RequirePermission("geo_hub.write")),
 ) -> GeoRasterOverlayResponse:
     """Upload a PNG/JPEG image and pin it to the project anchor bbox."""
-    content = await file.read()
+    content = await read_upload_bounded(file, _MAX_IMAGE_OVERLAY_BYTES, what="Image")
     overlay = await service.upload_image_overlay(
         project_id,
         filename=file.filename or "upload.png",

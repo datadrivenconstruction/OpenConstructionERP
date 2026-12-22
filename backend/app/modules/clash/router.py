@@ -842,7 +842,7 @@ async def import_bcf(
     """
     await _require_project_access(session, project_id, user_id)
     try:
-        payload = await file.read()
+        payload = await file.read(_MAX_BCF_UPLOAD_BYTES + 1)
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
