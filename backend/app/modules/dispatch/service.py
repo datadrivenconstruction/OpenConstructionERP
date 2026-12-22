@@ -458,12 +458,14 @@ class DispatchService:
     async def remove(self, ids: list[uuid.UUID]) -> int:
         return await self.repo.delete_placements(ids)
 
-    async def copy_day(self, data: CopyDayRequest, user_id: str | None) -> int:
-        """Repeat a day's board on another day. Without ``replace`` existing cards stay."""
+    async def copy_day(
+        self, data: CopyDayRequest, user_id: str | None, hidden: frozenset[uuid.UUID] | set[uuid.UUID] = frozenset()
+    ) -> int:
+        """Repeat a day's board on another day. Without ``replace`` existing cards stay; ``hidden`` columns are left alone."""
         if data.from_day == data.to_day:
             raise HTTPException(status_code=422, detail="Pick two different days")
-        source = await self.repo.placements_on(data.from_day)
-        target = await self.repo.placements_on(data.to_day)
+        source = [p for p in await self.repo.placements_on(data.from_day) if p.location_id not in hidden]
+        target = [p for p in await self.repo.placements_on(data.to_day) if p.location_id not in hidden]
         if data.replace:
             await self.repo.delete_placements([p.id for p in target])
             target = []

@@ -290,7 +290,8 @@ from app.modules.costs.resource_type import resource_type_of
 from app.modules.measurement.presets import PRESETS as MEASUREMENT_PRESETS
 from app.modules.price_breakdown.presets import PRESETS as PRICE_BREAKDOWN_PRESETS
 
-# Largest upload read into memory; the global body limit is far too high for this.
+# Largest uploads read into memory; the global body limit is far too high for these.
+_MAX_BOQ_ANY_FILE_BYTES = 500 * 1024 * 1024  # smart import also takes CAD/BIM models
 _MAX_BOQ_UPLOAD_BYTES = 100 * 1024 * 1024
 
 router = APIRouter(tags=["boq"])
@@ -9679,7 +9680,7 @@ async def import_boq_auto(
     # came back as a row error (or a 200 with nothing imported) instead.
     await service._ensure_boq_writable(boq_id)
 
-    content = await read_upload_bounded(file, _MAX_BOQ_UPLOAD_BYTES, what="File")
+    content = await read_upload_bounded(file, _MAX_BOQ_ANY_FILE_BYTES, what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -10633,7 +10634,7 @@ async def smart_import(
     filename = (file.filename or "unknown").lower()
     ext = filename.rsplit(".", 1)[-1] if "." in filename else ""
 
-    content = await read_upload_bounded(file, _MAX_BOQ_UPLOAD_BYTES, what="File")
+    content = await read_upload_bounded(file, _MAX_BOQ_ANY_FILE_BYTES, what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

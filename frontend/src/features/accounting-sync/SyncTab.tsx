@@ -40,11 +40,14 @@ export function SyncTab({
   range,
   onRange,
   canEdit,
+  canPull = false,
 }: {
   connection: Connection;
   range: DateRange;
   onRange: (r: DateRange) => void;
   canEdit: boolean;
+  /** Pulling payments books them on every project's invoices, so the server lets only an admin run it. */
+  canPull?: boolean;
 }) {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
@@ -82,6 +85,7 @@ export function SyncTab({
   const total = log?.total ?? 0;
   const blocked = needsAuthorisation(connection);
   const postReason = useRoleReason(canEdit, 'manager');
+  const pullReason = useRoleReason(canPull, 'admin');
 
   return (
     <div className="space-y-4" data-testid="accounting-sync-sync">
@@ -104,8 +108,8 @@ export function SyncTab({
             <Button
               variant="secondary"
               icon={<Download size={14} />}
-              disabledReason={postReason}
-              disabled={!canEdit || blocked}
+              disabledReason={pullReason}
+              disabled={!canPull || blocked}
               loading={pullMut.isPending}
               onClick={() => pullMut.mutate(undefined, { onSuccess: resultToast, onError })}
             >

@@ -167,6 +167,15 @@ describe('AccountingSyncPage', () => {
     expect(add).toBeDisabled();
     expect(add).toHaveAttribute('title', 'Only an administrator can do this.');
   });
+
+  it('lets a manager post but leaves pulling payments to an admin', async () => {
+    useAuthStore.setState({ userRole: 'manager' });
+    wrap(<AccountingSyncPage />);
+    await screen.findByTestId('accounting-sync-docs');
+    const pull = screen.getByRole('button', { name: 'Pull payments' });
+    expect(pull).toBeDisabled();
+    expect(pull).toHaveAttribute('title', 'Only an administrator can do this.');
+  });
 });
 
 describe('AccountingSyncCard', () => {

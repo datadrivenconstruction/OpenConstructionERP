@@ -1,4 +1,4 @@
-"""Dispatch: copying a day and listing booked moves respect the project behind a column."""
+"""Dispatch: copying a day and listing booked moves leave out columns of projects the caller cannot open."""
 
 from __future__ import annotations
 
@@ -53,12 +53,13 @@ async def test_copy_day_and_move_list_hide_a_foreign_project_column(db):
         )
         assert booked.status_code == 201, booked.text
         assert (await mine.get(f"{B}/moves")).json()["total"] == 1
+        assert (await mine.post(f"{B}/copy-day", json={"from_day": day, "to_day": later})).json()["copied"] == 1
     async with http(make_app(router, B, db, stranger.id, role="manager")) as c:
+        # A replace-copy by someone outside the project neither copies nor wipes its column.
         copied = await c.post(f"{B}/copy-day", json={"from_day": day, "to_day": later, "replace": True})
-        assert copied.status_code == 404
+        assert copied.status_code == 200 and copied.json()["copied"] == 0
         moves = (await c.get(f"{B}/moves")).json()
         assert moves["items"] == [] and moves["total"] == 0
     async with http(make_app(router, B, db, owner.id, role="manager")) as mine:
-        board = (await mine.get(f"{B}/board", params={"day": day})).json()
+        board = (await mine.get(f"{B}/board", params={"day": later})).json()
         assert len(board["placements"]) == 1
-        assert (await mine.post(f"{B}/copy-day", json={"from_day": day, "to_day": later})).status_code == 200

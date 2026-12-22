@@ -445,7 +445,7 @@ async def test_photo_estimate_rejects_html_masquerading_as_png(
         filename = "evil.png"
         content_type = "image/png"
 
-        async def read(self) -> bytes:
+        async def read(self, size: int = -1) -> bytes:
             return html_bytes
 
     with patch("app.modules.ai.router.call_ai", new_callable=AsyncMock) as mocked:
@@ -486,7 +486,7 @@ async def test_photo_estimate_rejects_empty_body(
         filename = "blank.png"
         content_type = "image/png"
 
-        async def read(self) -> bytes:
+        async def read(self, size: int = -1) -> bytes:
             return b""
 
     with pytest.raises(HTTPException) as exc_info:

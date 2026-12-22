@@ -310,10 +310,8 @@ async def copy_day(
     _perm: None = _WRITE,  # type: ignore[assignment]
 ) -> dict:
     """Repeat one day's board on another, e.g. yesterday onto today."""
-    repo = DispatchService(session).repo
-    touched = [*await repo.placements_on(data.from_day), *await repo.placements_on(data.to_day)]
-    await _guard_locations(session, {p.location_id for p in touched}, user_id)
-    return {"copied": await DispatchService(session).copy_day(data, _uid(user_id))}
+    hidden = await _hidden_locations(session, user_id)
+    return {"copied": await DispatchService(session).copy_day(data, _uid(user_id), hidden)}
 
 
 @router.get("/moves", response_model=ScheduledMoveListResponse)

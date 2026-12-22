@@ -280,7 +280,7 @@ export function AccountingSyncPage() {
                 idPrefix="accounting-sync"
               />
               <div role="tabpanel" id={tabIds('accounting-sync').panelId(activeTab)} aria-labelledby={tabIds('accounting-sync').tabId(activeTab)}>
-                {activeTab === 'sync' && <SyncTab connection={selected} range={range} onRange={setRange} canEdit={canPost} />}
+                {activeTab === 'sync' && <SyncTab connection={selected} range={range} onRange={setRange} canEdit={canPost} canPull={isAdmin} />}
                 {activeTab === 'mapping' && <MappingTab connectionId={selected.id} canEdit={isAdmin} />}
                 {activeTab === 'exports' && <ExportsTab connection={selected} range={range} onRange={setRange} />}
                 {activeTab === 'settings' && (

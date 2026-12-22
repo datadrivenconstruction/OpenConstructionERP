@@ -99,7 +99,7 @@ from app.modules.dashboards.sync_protocol import (
 )
 
 # Largest upload read into memory; the global body limit is far too high for this.
-_MAX_SNAPSHOT_FILE_BYTES = 200 * 1024 * 1024
+_MAX_SNAPSHOT_FILE_BYTES = 500 * 1024 * 1024  # IFC / RVT models
 
 logger = logging.getLogger(__name__)
 
