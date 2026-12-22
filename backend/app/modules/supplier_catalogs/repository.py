@@ -210,8 +210,16 @@ class CatalogItemRepository:
         if category_id:
             base = base.where(CatalogItem.category_id == category_id)
         if search:
-            like = f"%{search.lower()}%"
-            base = base.where(func.lower(CatalogItem.name).like(like))
+            # SKU, MPN, manufacturer and GTIN are what buyers paste in; "%" and "_" are literal text.
+            escaped = search.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            like = f"%{escaped}%"
+            base = base.where(
+                func.lower(CatalogItem.name).like(like, escape="\\")
+                | func.lower(CatalogItem.sku).like(like, escape="\\")
+                | func.lower(func.coalesce(CatalogItem.mpn, "")).like(like, escape="\\")
+                | func.lower(func.coalesce(CatalogItem.manufacturer, "")).like(like, escape="\\")
+                | func.lower(func.coalesce(CatalogItem.gtin, "")).like(like, escape="\\")
+            )
         total = (
             await self.session.execute(
                 select(func.count()).select_from(base.subquery()),

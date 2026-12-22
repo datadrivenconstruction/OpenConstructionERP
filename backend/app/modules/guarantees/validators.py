@@ -225,15 +225,15 @@ class AmountMatchesContractPercent(ValidationRule):
             if value is None:
                 value = _dec((contracts.get(str(g.get("contract_id"))) or {}).get("value"))
             amount = _dec(g.get("original_amount")) or _dec(g.get("amount")) or Decimal("0")
-            verdict = logic.amount_matches_percent(amount, value, percent)
+            currency = g.get("currency") or ""
+            verdict = logic.amount_matches_percent(amount, value, percent, currency=currency)
             if verdict is None:
                 continue
             ref = g.get("reference")
             if verdict:
                 results.append(_result(self, True, "OK", ref))
                 continue
-            currency = g.get("currency") or ""
-            expected = logic.expected_amount(value, percent)
+            expected = logic.expected_amount(value, percent, currency)
             results.append(
                 _result(
                     self,

@@ -65286,6 +65286,7 @@ const resource = {
     "guarantees.source_progress_claim": "صورت‌وضعیت",
     "guarantees.source_manual": "دستی",
     "guarantees.source_alert": "هشدار انقضا",
+    "guarantees.load_failed": "بارگذاری ضمانت‌نامه‌ها ممکن نشد",
     "field_clock.add_corners": "افزودن گوشه‌ها روی نقشه",
     "field_clock.approvals_empty": "چیزی در انتظار تأیید نیست.",
     "field_clock.approve": "تأیید",

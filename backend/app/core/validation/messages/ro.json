@@ -1603,7 +1603,10 @@
     "discount_not_found": "Acordul de discount nu a fost găsit",
     "discount_basis": "Indicați fie un procent de discount, fie un preț net fix (prețul net fix necesită un articol)",
     "attachment_not_found": "Atașamentul nu a fost găsit",
-    "price_missing": "Nu există preț curent pentru linia \"{line}\": introduceți un preț unitar sau importați lista de prețuri a furnizorului"
+    "price_missing": "Nu există preț curent pentru linia \"{line}\": introduceți un preț unitar sau importați lista de prețuri a furnizorului",
+    "category_code_exists": "Există deja o categorie cu codul {code}",
+    "warehouse_code_exists": "Există deja un depozit cu codul {code}",
+    "price_list_item_twice": "Un articol apare de mai multe ori în lista de prețuri"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Indicele trece de la {previous} în {previous_period} la {factor} în {period}, o variație de {change} %.",
       "suggestion": "Verificați valoarea față de indicele publicat; cauza obișnuită este o virgulă zecimală mutată."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Această linie de credit există deja"
   }
 }
