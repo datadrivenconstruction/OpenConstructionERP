@@ -36,7 +36,7 @@ MANIFEST = PartnerPackManifest(
         "ns3451_classification",
         "ns8405_contract",
     ],
-    validation_rule_sets=[],
+    validation_rule_sets=["boq_quality"],
     default_modules=[],
     hidden_modules=[],
     demo_template_ids=[

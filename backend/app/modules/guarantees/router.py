@@ -57,14 +57,30 @@ def _out(row: Guarantee, as_of: date | None = None) -> GuaranteeResponse:
     return resp.model_copy(update=derived(row, as_of))
 
 
+async def _accessible_projects(session: SessionDep, user_id: str, project_ids: list[uuid.UUID]) -> list[uuid.UUID]:
+    allowed: list[uuid.UUID] = []
+    for pid in project_ids:
+        try:
+            await verify_project_access(pid, user_id, session)
+        except HTTPException:
+            continue
+        allowed.append(pid)
+    return allowed
+
+
 # -- company level ---------------------------------------------------------
 
 
 @router.get("/exposure", response_model=ExposureResponse, dependencies=[_READ])
-async def company_exposure(session: SessionDep, as_of: date | None = None) -> ExposureResponse:
-    """Live guarantees of the whole company by bank, by type and against credit lines."""
+async def company_exposure(session: SessionDep, user_id: CurrentUserId, as_of: date | None = None) -> ExposureResponse:
+    """Live guarantees of the whole company by bank, by type and against credit lines.
+
+    The figures are company-level (a credit line is shared by every project). The list of
+    individual expiring guarantees is limited to projects the caller can open.
+    """
     data = await GuaranteesService(session).exposure(None, as_of)
-    data["expiring"] = [_out(r, as_of) for r in data["expiring"]]
+    allowed = set(await _accessible_projects(session, user_id, list({r.project_id for r in data["expiring"]})))
+    data["expiring"] = [_out(r, as_of) for r in data["expiring"] if r.project_id in allowed]
     return ExposureResponse.model_validate(data)
 
 
@@ -125,13 +141,7 @@ async def portfolio(
 
     service = GuaranteesService(session)
     ids = (await session.execute(select(distinct(Guarantee.project_id)))).scalars().all()
-    allowed: list[uuid.UUID] = []
-    for pid in ids:
-        try:
-            await verify_project_access(pid, user_id, session)
-        except HTTPException:
-            continue
-        allowed.append(pid)
+    allowed = await _accessible_projects(session, user_id, list(ids))
     page = allowed[offset : offset + limit]
     return PortfolioResponse(
         items=[SummaryResponse.model_validate(await service.summary(pid)) for pid in page],

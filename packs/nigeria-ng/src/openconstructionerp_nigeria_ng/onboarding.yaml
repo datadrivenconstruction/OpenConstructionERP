@@ -1,0 +1,38 @@
+# Nigeria Construction Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: en-NG
+title: "Welcome to OpenConstructionERP - Nigeria"
+title_ha: "Barka da zuwa OpenConstructionERP - Najeriya"
+subtitle: "Three steps to align the workspace with Nigerian quantity surveying practice: BESMM, NIQS, VAT, withholding tax."
+
+steps:
+  - id: company_profile
+    title: "Company details"
+    body: "Used on tenders, bills of quantities and reports."
+    fields:
+      - { key: company_name, label: "Company name", type: text, required: true }
+      - { key: rc_number, label: "CAC registration number (RC)", type: text, required: false }
+      - { key: tin, label: "Tax identification number (TIN)", type: text, required: false }
+      - { key: state, label: "State of head office", type: select, options: ["Lagos", "FCT Abuja", "Rivers", "Kano", "Oyo", "Ogun", "Kaduna", "Delta", "Enugu", "Other"], required: true, default: "Lagos" }
+
+  - id: standards_tax
+    title: "Measurement, tax and procurement"
+    body: "Choose the measurement rules and tax defaults for new projects."
+    fields:
+      - { key: measurement_rules, label: "Measurement rules", type: radio, options: ["BESMM", "Own rules"], required: true, default: "BESMM" }
+      - { key: default_vat_rate, label: "Default VAT rate", type: radio, options: ["7.5% (standard rate)", "0% (zero-rated or exempt)"], required: true, default: "7.5% (standard rate)", help: "Confirm current rates and exemptions with your tax adviser." }
+      - { key: withholding_tax, label: "Track withholding tax on contract payments", type: checkbox, default: true, help: "The deduction rate depends on the type of work and the payer; set it per contract." }
+      - { key: public_projects, label: "We bid for federal or state public works", type: checkbox, default: false, help: "Public procurement follows the Public Procurement Act 2007 and the Bureau of Public Procurement guidelines." }
+
+  - id: review
+    title: "Review and finish"
+    body: "We will create the workspace in naira with the settings you chose. Everything can be changed later in Settings."
+    action:
+      label: "Create my workspace"
+      apply:
+        - set_default_currency: NGN
+        - preload_cwicr_regions:
+            - cwicr-eng-lagos

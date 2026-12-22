@@ -3266,7 +3266,10 @@
     "upload_empty": "Walang laman ang na-upload na file.",
     "ai_agents_project_halted": "Lahat ng agent ay nakahinto sa proyektong ito. Walang run na maaaring magsimula.",
     "ai_agents_run_already_applied": "Nailapat na ang mga mungkahing ito sa BOQ na ito. Kapag inilapat muli, madodoble ang bawat linya.",
-    "photo_too_large": "Masyadong malaki ang larawan (max {max_mb} MB). Paliitin ang larawan o i-upload ito sa mas mababang resolution."
+    "photo_too_large": "Masyadong malaki ang larawan (max {max_mb} MB). Paliitin ang larawan o i-upload ito sa mas mababang resolution.",
+    "user_not_found": "Hindi nahanap ang user",
+    "form_template_archived": "Hindi maaaring punan ang naka-archive na template.",
+    "calibration_tenant_write_required": "Ang pagbabago ng calibration na para sa buong organisasyon ay nangangailangan ng qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

@@ -25,7 +25,7 @@ import {
   Upload,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { Button, Card, Badge, EmptyState, TabBar, ConfirmDialog, SkeletonGrid } from '@/shared/ui';
+import { Button, Card, Badge, EmptyState, TabBar, ConfirmDialog, SkeletonGrid, RecoveryCard } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
@@ -101,6 +101,8 @@ export function FormsPage() {
   const {
     data: templates = [],
     isLoading: templatesLoading,
+    error: templatesError,
+    refetch: refetchTemplates,
   } = useQuery({
     queryKey: ['forms', 'templates', projectId, category, search],
     queryFn: () => fetchTemplates({ projectId, category, q: search }),
@@ -110,6 +112,8 @@ export function FormsPage() {
   const {
     data: submissions = [],
     isLoading: submissionsLoading,
+    error: submissionsError,
+    refetch: refetchSubmissions,
   } = useQuery({
     queryKey: ['forms', 'submissions', projectId, subStatus],
     queryFn: () => fetchSubmissions({ projectId: projectId as string, status: subStatus }),
@@ -243,13 +247,15 @@ export function FormsPage() {
           defaultValue: 'Pick a project from the header to fill in and track forms.',
         })}
       >
-        <TabBar tabs={tabs} activeId={tab} onChange={setTab} ariaLabel="Forms sections" idPrefix="forms" />
+        <TabBar tabs={tabs} activeId={tab} onChange={setTab} ariaLabel={t('forms.sections', { defaultValue: 'Forms sections' })} idPrefix="forms" />
 
         {tab === 'library' ? (
           <LibraryTab
             categories={categories}
             templates={templates}
             loading={templatesLoading}
+            error={templatesError}
+            onRetry={() => void refetchTemplates()}
             category={category}
             onCategory={setCategory}
             search={search}
@@ -265,6 +271,8 @@ export function FormsPage() {
           <SubmissionsTab
             submissions={submissions}
             loading={submissionsLoading}
+            error={submissionsError}
+            onRetry={() => void refetchSubmissions()}
             status={subStatus}
             onStatus={setSubStatus}
             onOpen={(s) => {
@@ -317,6 +325,8 @@ interface LibraryTabProps {
   categories: { key: TemplateCategory; label: string; template_count: number }[];
   templates: TemplateSummary[];
   loading: boolean;
+  error: unknown;
+  onRetry: () => void;
   category: TemplateCategory | '';
   onCategory: (c: TemplateCategory | '') => void;
   search: string;
@@ -333,6 +343,8 @@ function LibraryTab({
   categories,
   templates,
   loading,
+  error,
+  onRetry,
   category,
   onCategory,
   search,
@@ -380,6 +392,16 @@ function LibraryTab({
 
       {loading ? (
         <SkeletonGrid items={6} />
+      ) : error ? (
+        <RecoveryCard error={error} onRetry={onRetry} />
+      ) : templates.length === 0 && (search.trim() !== '' || category !== '') ? (
+        <EmptyState
+          icon={<Search size={28} strokeWidth={1.5} />}
+          title={t('forms.no_templates_match', { defaultValue: 'No matching templates' })}
+          description={t('forms.no_templates_match_desc', {
+            defaultValue: 'Try a different search or clear the category filter.',
+          })}
+        />
       ) : templates.length === 0 ? (
         <EmptyState
           icon={<LibraryBig size={28} strokeWidth={1.5} />}
@@ -490,6 +512,8 @@ function TemplateCard({
 interface SubmissionsTabProps {
   submissions: SubmissionSummary[];
   loading: boolean;
+  error: unknown;
+  onRetry: () => void;
   status: SubmissionStatus | '';
   onStatus: (s: SubmissionStatus | '') => void;
   onOpen: (s: SubmissionSummary) => void;
@@ -502,6 +526,8 @@ interface SubmissionsTabProps {
 function SubmissionsTab({
   submissions,
   loading,
+  error,
+  onRetry,
   status,
   onStatus,
   onOpen,
@@ -528,6 +554,8 @@ function SubmissionsTab({
 
       {loading ? (
         <SkeletonGrid items={4} />
+      ) : error ? (
+        <RecoveryCard error={error} onRetry={onRetry} />
       ) : submissions.length === 0 ? (
         <EmptyState
           icon={<ClipboardList size={28} strokeWidth={1.5} />}

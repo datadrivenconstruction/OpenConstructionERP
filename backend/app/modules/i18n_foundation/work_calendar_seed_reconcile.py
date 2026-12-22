@@ -130,6 +130,17 @@ CALENDAR_FIRST_SHIPPED: Final[dict[CalendarSlot, str]] = {
     # Egypt, Sunday to Thursday with the Decree 294/2025 holidays and the
     # announced 2026 Thursday moves, with the engine's Egyptian function.
     ("EG", "2026"): "2026-10-19",
+    # Pack calendars: Belgium, Croatia, Greece, Hong Kong, Indonesia, Ireland,
+    # Romania, Singapore and Senegal.
+    ("BE", "2026"): "2026-12-21",
+    ("HR", "2026"): "2026-12-21",
+    ("GR", "2026"): "2026-12-21",
+    ("HK", "2026"): "2026-12-21",
+    ("ID", "2026"): "2026-12-21",
+    ("IE", "2026"): "2026-12-21",
+    ("RO", "2026"): "2026-12-21",
+    ("SG", "2026"): "2026-12-21",
+    ("SN", "2026"): "2026-12-21",
 }
 
 

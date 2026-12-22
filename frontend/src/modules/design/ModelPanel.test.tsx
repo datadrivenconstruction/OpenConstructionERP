@@ -173,7 +173,9 @@ describe('ModelPanel', () => {
     await waitFor(() => expect(fetchGeneration.mock.calls.length).toBeGreaterThan(before));
     expect(screen.queryByRole('link', { name: 'Open acceptance' })).toBeNull();
     api.gen = { enabled: true, reason: null, job: { job_id: 'j1', status: 'done', progress: 1, log_tail: [], revision_id: 'r9' } };
-    const link = await screen.findByRole('link', { name: 'Open acceptance' }, { timeout: 5000 });
+    // the poll fires on a 2s wall clock; drive the same refetch directly so no real time is waited on
+    await client.refetchQueries({ queryKey: ['design-generation', 'p1'] });
+    const link = await screen.findByRole('link', { name: 'Open acceptance' });
     expect(link).toHaveAttribute('href', '/design/acceptance?revision=r9');
   });
 

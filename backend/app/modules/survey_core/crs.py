@@ -216,6 +216,25 @@ def pack_crs_for(markets: Iterable[str]) -> list[tuple[int, str, str]]:
     return [(s.epsg, s.note, c) for s, c in national_crs_for(markets)]
 
 
+def pack_default_epsg(markets: Iterable[str]) -> tuple[int, str] | None:
+    """``(epsg, country)`` a selected country pack presets for new projects, else ``None``.
+
+    Only a pack declaring ``survey_defaults`` presets anything; a project that already has a CRS is never
+    touched by this (the caller consults it only while none is set).
+    """
+    from app.core.regional_packs import packs_for_country  # noqa: PLC0415
+
+    wanted = [m.strip().upper() for m in markets if m and m.strip()]
+    if "*" in wanted:
+        return None
+    for country in sorted(set(wanted)):
+        for config in packs_for_country(country):
+            epsg = (config.get("survey_defaults") or {}).get("horizontal_epsg")
+            if epsg:
+                return int(epsg), country
+    return None
+
+
 # ── National reference data (core, works without a pack) ──────────────────────────────────────────────────────────
 
 REFERENCE_PATH = Path(__file__).resolve().parents[2] / "core" / "country_data" / "survey_reference.json"
@@ -378,6 +397,7 @@ __all__ = [
     "geoid_name_for",
     "legacy_note",
     "load_survey_reference",
+    "pack_default_epsg",
     "national_crs_for",
     "pack_crs_for",
     "register_pack_crs",

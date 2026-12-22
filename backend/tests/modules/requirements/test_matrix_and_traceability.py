@@ -3,8 +3,8 @@
 Scope:
     1. Matrix endpoint integration test:
        - loads 20 requirements (many-row stress test) into a project
-       - calls service.get_project_matrix() and verifies it completes
-         under 1 second (performance regression guard)
+       - calls service.get_project_matrix() and verifies the SQL statement
+         count is constant in the row count (N+1 regression guard)
        - verifies the response shape: project_id, deliverable_types,
          rows, coverage_pct all present and correct
     2. Matrix HTTP route: GET /projects/{project_id}/matrix/ returns 200
@@ -25,7 +25,6 @@ migration (the shared test database carries the full schema).
 
 from __future__ import annotations
 
-import time
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -204,48 +203,79 @@ async def _http(app: FastAPI) -> AsyncIterator[AsyncClient]:
 # ── 1. Matrix endpoint: many-row performance + shape correctness ──────────────
 
 
-class TestMatrixPerformance:
-    @pytest.mark.asyncio
-    async def test_matrix_with_twenty_requirements_under_one_second(self, session: AsyncSession) -> None:
-        """Matrix must resolve 20 requirements + deliverables under 1 second.
+def _count_statements(session: AsyncSession):
+    """Context manager counting SQL statements issued through *session*'s engine."""
+    from contextlib import contextmanager
 
-        This is a regression guard for the server-error fixed in #140. If the
-        endpoint hits an N+1 query or falls over without deliverables, it will
-        either raise or exceed the time bound.
-        """
-        project_id = uuid.uuid4()
-        svc = RequirementsService(session)
+    from sqlalchemy import event
 
-        req_set = await _make_req_set(session, project_id, name="Performance Set")
-        await session.commit()
+    @contextmanager
+    def _cm():
+        engine = session.bind.sync_engine if hasattr(session.bind, "sync_engine") else session.bind
+        counter = {"n": 0}
 
-        now = datetime.now(UTC)
-        # Create 20 requirements, each with one "model" deliverable (submitted).
-        req_ids: list[uuid.UUID] = []
-        for i in range(20):
-            req = await _make_requirement(
-                session,
-                req_set.id,
-                entity=f"element_{i:02d}",
-                attribute="u_value",
-            )
-            d = RequirementDeliverable(
+        def _on(conn, cursor, statement, parameters, context, executemany):
+            counter["n"] += 1
+
+        event.listen(engine, "before_cursor_execute", _on)
+        try:
+            yield counter
+        finally:
+            event.remove(engine, "before_cursor_execute", _on)
+
+    return _cm()
+
+
+async def _seed_matrix(session: AsyncSession, count: int) -> uuid.UUID:
+    project_id = uuid.uuid4()
+    req_set = await _make_req_set(session, project_id, name=f"Perf Set {count}")
+    await session.commit()
+    now = datetime.now(UTC)
+    for i in range(count):
+        req = await _make_requirement(session, req_set.id, entity=f"element_{i:02d}", attribute="u_value")
+        session.add(
+            RequirementDeliverable(
                 requirement_id=req.id,
                 deliverable_type="model",
                 lod="300",
                 submitted_at=now,
             )
-            session.add(d)
-            req_ids.append(req.id)
-        await session.commit()
-
-        start = time.perf_counter()
-        payload = await svc.get_project_matrix(project_id)
-        elapsed = time.perf_counter() - start
-
-        assert elapsed < 1.0, (
-            f"get_project_matrix took {elapsed:.2f}s — expected < 1s. Possible N+1 query or missing eager load."
         )
+    await session.commit()
+    return project_id
+
+
+class TestMatrixPerformance:
+    @pytest.mark.asyncio
+    async def test_matrix_query_count_is_independent_of_requirement_count(self, session: AsyncSession) -> None:
+        """get_project_matrix must issue the same number of SQL statements for 20 and 60 rows.
+
+        Deterministic replacement for a wall-clock bound: an N+1 or a missing
+        eager load makes the statement count grow with the row count.
+        """
+        svc = RequirementsService(session)
+        small_id = await _seed_matrix(session, 20)
+        large_id = await _seed_matrix(session, 60)
+
+        await svc.get_project_matrix(small_id)  # warm-up: first call pays one-off connection statements
+        with _count_statements(session) as small:
+            small_payload = await svc.get_project_matrix(small_id)
+        with _count_statements(session) as large:
+            large_payload = await svc.get_project_matrix(large_id)
+
+        assert len(small_payload["rows"]) == 20
+        assert len(large_payload["rows"]) == 60
+        assert small["n"] == large["n"], (
+            f"matrix issued {small['n']} statements for 20 rows but {large['n']} for 60: N+1 or missing eager load"
+        )
+        assert large["n"] <= 3, f"matrix issued {large['n']} statements, expected a small constant"
+
+    @pytest.mark.asyncio
+    async def test_matrix_with_twenty_requirements_shape(self, session: AsyncSession) -> None:
+        """Matrix resolves 20 requirements + deliverables with the expected shape."""
+        project_id = await _seed_matrix(session, 20)
+        svc = RequirementsService(session)
+        payload = await svc.get_project_matrix(project_id)
 
         assert payload["project_id"] == project_id
         assert "model" in payload["deliverable_types"]

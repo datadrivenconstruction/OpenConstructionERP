@@ -3,7 +3,6 @@ integration/test_finance_ageing_api.py
 integration/test_finance_payment_runs_api.py
 integration/test_finance_payment_withholding_route.py
 modules/daily_diary/test_validators.py
-modules/dispatch/test_dispatch_api.py
 modules/hse_advanced/test_validators.py
 modules/issues/test_issues_opening_notice.py
 modules/issues/test_issues_register.py

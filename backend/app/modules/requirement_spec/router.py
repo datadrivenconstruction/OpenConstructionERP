@@ -17,11 +17,13 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from app.core.i18n import get_locale
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.requirement_spec import rules
+from app.modules.requirement_spec.boq_source import read_boq
 from app.modules.requirement_spec.errors import RequirementSpecError
 from app.modules.requirement_spec.messages import translate
 from app.modules.requirement_spec.schemas import (
     ArticleCreate,
     ArticlePatch,
+    BoqSource,
     ElementQuery,
     ProfileActive,
     ProfileCreate,
@@ -153,6 +155,18 @@ async def parse_xlsx_source(
         "truncated": parsed.truncated,
         "source_hash": parsed.source_hash,
     }
+
+
+@router.post(
+    "/projects/{project_id}/sources/parse-boq",
+    dependencies=[EDIT, Depends(RequirePermission("boq.read"))],
+)
+async def parse_boq_source(
+    project_id: uuid.UUID, body: BoqSource, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    """Read a bill of quantities into rows for the preview; only technical text, never rates or totals."""
+    await _svc(project_id, user_id, session)
+    return await _run(read_boq(session, project_id, body.boq_id))
 
 
 @router.post("/projects/{project_id}/sources/check", dependencies=[EDIT])

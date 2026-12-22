@@ -55,7 +55,7 @@ export function CrsDialog({ open, projectId, state, onClose }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    setSelected(preselect(options, current?.horizontal_epsg ?? null));
+    setSelected(preselect(options, current?.horizontal_epsg ?? null, state?.default_epsg ?? null));
     setLocal(current?.is_local_grid ?? false);
     setVerticalEpsg(current?.vertical_epsg ? String(current.vertical_epsg) : '');
     setTyped('');

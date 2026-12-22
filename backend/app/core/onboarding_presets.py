@@ -127,6 +127,7 @@ _REGIONAL = [
     "uk_pack",
     "us_ca_pack",
     "us_pack",
+    "us_pr_pack",
     "us_tx_pack",
 ]
 

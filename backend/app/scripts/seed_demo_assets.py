@@ -360,6 +360,7 @@ BUNDLE_MAP: dict[str, str] = {
     "office-amsterdam": "commercial_rvt",
     "office-debrecen": "commercial_rvt",
     "office-frankfurt": "commercial_rvt",
+    "office-houston": "commercial_rvt",
     "office-montreal": "commercial_rvt",
     "office-rio": "commercial_rvt",
     "office-tokyo": "commercial_rvt",

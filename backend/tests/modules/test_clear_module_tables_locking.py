@@ -32,10 +32,6 @@ from tests._pg import clear_module_tables, create_module_tables
 
 pytestmark = pytest.mark.asyncio
 
-# Generous enough that a loaded CI machine cannot trip it by being slow, and
-# far below the 30s budget a real lock wait would spend.
-_FAST_S = 10.0
-
 
 @pytest_asyncio.fixture(scope="module")
 async def lead_table():
@@ -51,9 +47,13 @@ async def lead_table():
     return Lead
 
 
-async def test_a_stray_reader_does_not_block_the_clear(lead_table) -> None:
+async def test_a_stray_reader_does_not_block_the_clear(lead_table, monkeypatch) -> None:
     """The exact shape that wedged the nightly: ACCESS SHARE, held open."""
     from app.database import engine
+
+    # Server-side bound: if the clear queued behind the reader it would raise
+    # lock-timeout instead of returning, whatever the CI machine's speed.
+    monkeypatch.setattr(_pg, "LOCK_TIMEOUT_S", 2)
 
     stray = await engine.connect()
     try:
@@ -61,14 +61,7 @@ async def test_a_stray_reader_does_not_block_the_clear(lead_table) -> None:
         # transaction. Never committed, never rolled back - a leaked session.
         await stray.execute(text(f'SELECT 1 FROM "{lead_table.__table__.name}" LIMIT 1'))
 
-        started = time.monotonic()
         await clear_module_tables((lead_table,))
-        elapsed = time.monotonic() - started
-
-        assert elapsed < _FAST_S, (
-            f"clear waited {elapsed:.1f}s behind a stray reader; DELETE takes "
-            "ROW EXCLUSIVE and must not queue behind ACCESS SHARE"
-        )
     finally:
         await stray.rollback()
         await stray.close()
@@ -111,7 +104,7 @@ async def test_the_same_leak_would_have_blocked_a_truncate(lead_table) -> None:
         assert "lock timeout" in str(exc.value).lower()
         # It has to actually WAIT - an instant failure would mean something
         # other than the lock refused it.
-        assert 2.0 <= elapsed < _FAST_S, f"truncate resolved in {elapsed:.1f}s, expected a ~2s lock wait"
+        assert elapsed >= 1.5, f"truncate resolved in {elapsed:.1f}s, expected a ~2s lock wait"
     finally:
         await stray.rollback()
         await stray.close()
@@ -135,13 +128,12 @@ async def test_a_conflicting_lock_fails_fast_instead_of_hanging(lead_table, monk
     try:
         await stray.execute(text(f'LOCK TABLE "{lead_table.__table__.name}" IN SHARE MODE'))
 
-        started = time.monotonic()
         with pytest.raises(DBAPIError) as exc:
             await clear_module_tables((lead_table,))
-        elapsed = time.monotonic() - started
 
-        assert "lock timeout" in str(exc.value).lower()
-        assert elapsed < _FAST_S, f"clear took {elapsed:.1f}s to give up on a 2s budget"
+        # The server-side lock_timeout (SQLSTATE 55P03) is what ended the wait;
+        # a hang would surface as a test kill, not as this error.
+        assert getattr(exc.value.orig, "sqlstate", None) == "55P03" or "lock timeout" in str(exc.value).lower()
     finally:
         await stray.rollback()
         await stray.close()

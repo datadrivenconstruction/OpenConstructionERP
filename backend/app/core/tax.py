@@ -185,6 +185,7 @@ _RAW: dict[str, dict[str, str]] = {
     # tourism services). The UEMOA VAT directive allows a band, not a rate, so
     # each member state adds its own row; none is assumed from this one.
     "SN": {"standard": "0.18", "reduced": "0.10", "zero": "0.00"},
+    "ID": {"standard": "0.11", "zero": "0.00"},  # PPN 12% on DPP 11/12 (PMK 131/2024)
     # ── Eastern Europe ────────────────────────────────────────────────────
     # Reformed on 2025-08-01: standard 19 → 21, and the 5 % / 9 % reduced pair
     # replaced by a single 11 % band. This table carries only what is in force

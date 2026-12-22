@@ -3257,7 +3257,10 @@
     "upload_empty": "הקובץ שהועלה ריק.",
     "ai_agents_project_halted": "כל הסוכנים עצורים בפרויקט זה. לא ניתן להתחיל הרצה.",
     "ai_agents_run_already_applied": "ההצעות האלה כבר הוחלו על כתב הכמויות הזה. החלה חוזרת תשכפל כל שורה.",
-    "photo_too_large": "התמונה גדולה מדי (עד {max_mb} MB). הקטינו את התמונה או העלו אותה ברזולוציה נמוכה יותר."
+    "photo_too_large": "התמונה גדולה מדי (עד {max_mb} MB). הקטינו את התמונה או העלו אותה ברזולוציה נמוכה יותר.",
+    "user_not_found": "המשתמש לא נמצא",
+    "form_template_archived": "לא ניתן למלא תבנית שהועברה לארכיון.",
+    "calibration_tenant_write_required": "שינוי כיול ברמת הארגון דורש את ההרשאה qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

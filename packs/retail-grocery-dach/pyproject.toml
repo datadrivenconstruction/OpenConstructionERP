@@ -55,5 +55,6 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 openconstructionerp_retail_grocery_dach = [
+    "onboarding.yaml",
     "rule_packs/*.json",
 ]

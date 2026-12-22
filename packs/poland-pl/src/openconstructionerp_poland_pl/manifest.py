@@ -51,6 +51,7 @@ MANIFEST = PartnerPackManifest(
     onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "PL",
+        "measurement_system": "metric",
         "country_name_en": "Poland",
         "country_name_pl": "Polska",
         "classification_standard": "knr",

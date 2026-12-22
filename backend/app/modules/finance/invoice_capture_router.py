@@ -405,7 +405,12 @@ async def approve_capture(
     if not allowed:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Rate limit exceeded. Try again later.")
     await _require_capture_access(session, capture_id, user_id)
-    row = await service.approve(capture_id, user_id, acknowledge_match=bool(data and data.acknowledge_match))
+    row = await service.approve(
+        capture_id,
+        user_id,
+        acknowledge_match=bool(data and data.acknowledge_match),
+        match_reason=(data.match_reason or "").strip() or None if data else None,
+    )
     return await _detailed_response(service, row)
 
 

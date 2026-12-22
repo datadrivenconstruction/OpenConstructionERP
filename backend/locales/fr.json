@@ -3231,7 +3231,10 @@
     "upload_empty": "Le fichier importé est vide.",
     "ai_agents_project_halted": "Tous les agents sont arrêtés sur ce projet. Aucune exécution ne peut démarrer.",
     "ai_agents_run_already_applied": "Ces propositions ont déjà été appliquées à ce DQE. Les appliquer à nouveau dupliquerait chaque ligne.",
-    "photo_too_large": "Photo trop volumineuse (max. {max_mb} Mo). Réduisez l'image ou envoyez-la en plus basse résolution."
+    "photo_too_large": "Photo trop volumineuse (max. {max_mb} Mo). Réduisez l'image ou envoyez-la en plus basse résolution.",
+    "user_not_found": "Utilisateur introuvable",
+    "form_template_archived": "Un modèle archivé ne peut pas être rempli.",
+    "calibration_tenant_write_required": "Modifier un étalonnage commun à toute l'organisation exige qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

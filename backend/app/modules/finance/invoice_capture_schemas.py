@@ -134,6 +134,11 @@ class ApproveInput(BaseModel):
         default=False,
         description="Accept the open order / goods-receipt mismatches of this invoice.",
     )
+    match_reason: str | None = Field(
+        default=None,
+        max_length=2000,
+        description="Why the mismatches are accepted (for example an agreed extra); kept in the audit trail.",
+    )
 
 
 class RejectInput(BaseModel):
