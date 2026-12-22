@@ -1424,6 +1424,7 @@ class FinanceService:
             return
         raw_meta = getattr(invoice, "metadata_", None)
         meta = raw_meta if isinstance(raw_meta, dict) else {}
+        await self._check_lien_waiver(meta)
         po_id = getattr(invoice, "purchase_order_id", None) or meta.get("po_id")
         if not po_id:
             return
@@ -1432,6 +1433,27 @@ class FinanceService:
         except ImportError:  # pragma: no cover - procurement is optional for finance
             return
         await check_payment_release(self.session, po_id, invoice_ref=getattr(invoice, "invoice_number", "") or "")
+
+    async def _check_lien_waiver(self, meta: dict[str, Any]) -> None:
+        """Hold the payable raised from a subcontractor pay application to the lien-waiver gate.
+
+        The pay application's own approve/pay steps run the gate; this keeps the invoice from being
+        released around them (payment run, PATCH, mark-paid) once a waiver is withdrawn or short.
+        """
+        pay_app_id = (
+            meta.get("payment_application_id") if meta.get("source") == "subcontract_payment_application" else None
+        )
+        if not pay_app_id:
+            return
+        try:
+            from app.modules.subcontractors.service import SubcontractorService
+        except ImportError:  # pragma: no cover - subcontractors is optional for finance
+            return
+        try:
+            await SubcontractorService(self.session)._assert_lien_waiver_ok(uuid.UUID(str(pay_app_id)))  # noqa: SLF001
+        except HTTPException as exc:
+            if exc.status_code != status.HTTP_404_NOT_FOUND:  # a pay application that is gone gates nothing
+                raise
 
     async def _check_po_lines(self, purchase_order_id: uuid.UUID | None, items: Sequence[Any] | None) -> None:
         """Refuse (422) an invoice line naming an order line that is not on the invoice's order."""
