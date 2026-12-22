@@ -1,0 +1,36 @@
+# Belgium Construction Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: nl
+title: "Welkom bij OpenConstructionERP - België"
+title_en: "Welcome to OpenConstructionERP - Belgium"
+subtitle: "Drie stappen om uw werkruimte af te stemmen op de Belgische meetstaatpraktijk (BB/SfB, BTW). Three steps to align the workspace with Belgian bill-of-quantities practice."
+
+steps:
+  - id: company_profile
+    title: "Bedrijfsgegevens / Company details"
+    body: "Deze gegevens verschijnen op offertes, meetstaten en rapporten. These details appear on tenders, bills and reports."
+    fields:
+      - { key: company_name, label: "Bedrijfsnaam / Company name", type: text, required: true }
+      - { key: ondernemingsnummer, label: "Ondernemingsnummer (KBO/BCE) / Enterprise number", type: text, required: false, placeholder: "0123.456.789" }
+      - { key: btw_nummer, label: "BTW-nummer / VAT number", type: text, required: false, placeholder: "BE0123456789" }
+      - { key: home_region, label: "Gewest van de zetel / Region of the head office", type: select, options: ["Vlaams Gewest", "Waals Gewest", "Brussels Hoofdstedelijk Gewest", "Other"], required: true, default: "Vlaams Gewest" }
+      - { key: working_language, label: "Voertaal van documenten / Document language", type: radio, options: ["Nederlands", "Français", "Both / Beide"], required: true, default: "Nederlands" }
+
+  - id: standards_tax
+    title: "Meetstaat en BTW / Bill of quantities and VAT"
+    body: "Kies de indeling en het BTW-tarief waarmee nieuwe projecten starten. Het tarief kan per project en per factuur afwijken. Pick the classification and default VAT rate for new projects; both can be overridden per project."
+    fields:
+      - { key: classification, label: "Elementenindeling / Element classification", type: radio, options: ["BB/SfB", "Own structure / Eigen structuur"], required: true, default: "BB/SfB" }
+      - { key: default_btw_rate, label: "Standaard BTW-tarief / Default VAT rate", type: radio, options: ["21% (standaardtarief / standard)", "6% (renovatie woningen / dwelling renovation)", "0% (verlegging / reverse charge)"], required: true, default: "21% (standaardtarief / standard)", help: "Whether a reduced rate applies depends on the dwelling and the works; confirm with your accountant. Controleer met uw boekhouder." }
+      - { key: public_tenders, label: "Wij nemen deel aan overheidsopdrachten / We bid for public contracts", type: checkbox, default: false, help: "Public contracts follow the law of 17 June 2016 on public procurement." }
+
+  - id: review
+    title: "Review and finish / Nakijken en afronden"
+    body: "We maken uw werkruimte aan met euro en de gekozen instellingen. Alles kan later in de instellingen worden gewijzigd. Everything can be changed later in Settings."
+    action:
+      label: "Mijn werkruimte aanmaken / Create my workspace"
+      apply:
+        - set_default_currency: EUR

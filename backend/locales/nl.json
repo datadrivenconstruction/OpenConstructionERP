@@ -3229,7 +3229,10 @@
     "upload_empty": "Het geüploade bestand is leeg.",
     "ai_agents_project_halted": "Alle agents zijn gestopt in dit project. Er kan geen run starten.",
     "ai_agents_run_already_applied": "Deze voorstellen zijn al op deze begroting toegepast. Opnieuw toepassen zou elke regel dupliceren.",
-    "photo_too_large": "Foto te groot (max. {max_mb} MB). Verklein de afbeelding of upload deze in een lagere resolutie."
+    "photo_too_large": "Foto te groot (max. {max_mb} MB). Verklein de afbeelding of upload deze in een lagere resolutie.",
+    "user_not_found": "Gebruiker niet gevonden",
+    "form_template_archived": "Een gearchiveerd sjabloon kan niet worden ingevuld.",
+    "calibration_tenant_write_required": "Het wijzigen van een organisatiebrede kalibratie vereist qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

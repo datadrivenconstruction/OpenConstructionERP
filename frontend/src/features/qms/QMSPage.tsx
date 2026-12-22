@@ -50,6 +50,7 @@ import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { SectionIntro } from '@/features/validation';
 import { getAuthToken, getErrorMessage, triggerDownload } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
+import { fmtList } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
 import { ProjectPeopleSelect } from '@/shared/ui/ProjectPeopleSelect';
@@ -507,13 +508,15 @@ export function QMSPage() {
       <HowQmsWork />
 
       <div className="border-b border-border-light">
-        <nav className="flex gap-1 -mb-px overflow-x-auto">
+        <nav role="tablist" className="flex gap-1 -mb-px overflow-x-auto">
           {tabsDef(t).map((it) => {
             const Icon = it.icon;
             return (
               <button
                 key={it.id}
                 type="button"
+                role="tab"
+                aria-selected={tab === it.id}
                 onClick={() => {
                   setTab(it.id);
                   clearFilters();
@@ -567,6 +570,28 @@ export function QMSPage() {
               />
             </div>
           </div>
+          {Object.keys(copqQ.data.ncr_by_currency ?? {}).length > 1 && (
+            <div className="mt-3 text-xs" data-testid="qms-copq-ncr-by-currency">
+              <p className="text-content-tertiary">
+                {t('qms.ncr_by_currency', { defaultValue: 'NCR cost by currency' })}
+              </p>
+              <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+                {Object.entries(copqQ.data.ncr_by_currency ?? {}).map(([code, amount]) => (
+                  <li key={code}>
+                    <MoneyDisplay amount={Number(amount) || 0} currency={code} />
+                  </li>
+                ))}
+              </ul>
+              {(copqQ.data.ncr_unconverted_currencies ?? []).length > 0 && (
+                <p className="mt-1 text-content-tertiary">
+                  {t('qms.ncr_unconverted', {
+                    defaultValue: 'Not in the total above, no exchange rate set: {{codes}}',
+                    codes: fmtList(copqQ.data.ncr_unconverted_currencies ?? []),
+                  })}
+                </p>
+              )}
+            </div>
+          )}
           {/* What the rework figure leaves out. The server folds only the
               money already in this currency, so an empty figure can mean
               nothing open, nothing priced, or nothing priced in this

@@ -82,7 +82,7 @@ def test_an_unshipped_portugal_year_keeps_the_existing_unknown_jurisdiction(year
     assert answer["omitted"] == answer["placeholder_spans"] == ()
 
 
-@pytest.mark.parametrize("country", ["BE", "IE"])
+@pytest.mark.parametrize("country", ["SE", "NZ"])
 def test_the_portugal_bridge_does_not_cover_another_pending_country(country):
     answer = cal.resolve_holidays(country, 2026)
     assert answer["dates"] == frozenset()
@@ -202,7 +202,7 @@ def test_a_different_seed_year_is_not_a_duplicate_or_automatically_enabled(monke
     assert future_answer["jurisdiction"].answered is False
 
 
-@pytest.mark.parametrize("country, year", [("PT", 2027), ("BE", 2026), ("IE", 2026), ("DE", 2026)])
+@pytest.mark.parametrize("country, year", [("PT", 2027), ("SE", 2026), ("NZ", 2026), ("DE", 2026)])
 def test_other_country_years_do_not_open_the_portugal_seed(monkeypatch, country, year):
     original_read = Path.read_text
 

@@ -502,7 +502,7 @@ export function InvoiceInboxTab({ projectId }: { projectId: string }) {
                       {c.invoice_date ? <DateDisplay value={c.invoice_date} /> : '-'}
                     </td>
                     <td className="text-right">
-                      <MoneyDisplay amount={c.amount_gross} currency={c.currency_code || 'EUR'} />
+                      <MoneyDisplay amount={c.amount_gross} currency={c.currency_code || undefined} />
                     </td>
                     <td className="text-content-secondary" title={c.source_sender ?? undefined}>
                       {t(`finance.inbox.source_${captureSourceOf(c.source)}`, {
@@ -597,6 +597,7 @@ function CaptureDetail({
   const [rejectReason, setRejectReason] = useState('');
   const [queryNote, setQueryNote] = useState('');
   const [ackMatch, setAckMatch] = useState(false);
+  const [ackReason, setAckReason] = useState('');
   const [confirmApprove, setConfirmApprove] = useState(false);
 
   // Seed the local form once the capture loads or changes identity.
@@ -626,6 +627,7 @@ function CaptureDetail({
     });
     setVerify(null);
     setAckMatch(false);
+    setAckReason('');
   }
 
   const refresh = () => {
@@ -664,6 +666,7 @@ function CaptureDetail({
       apiPut<Capture>(`/v1/finance/inbox/${captureId}/purchase-order`, { purchase_order_id: poId || null }),
     onSuccess: () => {
       setAckMatch(false);
+      setAckReason('');
       refresh();
     },
     onError: (e: Error) =>
@@ -824,7 +827,7 @@ function CaptureDetail({
           <Button
             onClick={() => setConfirmApprove(true)}
             data-testid="inbox-approve"
-            disabled={actionMut.isPending || (mismatch && !ackMatch)}
+            disabled={actionMut.isPending || (mismatch && (!ackMatch || !ackReason.trim()))}
           >
             <CheckCircle2 size={16} />
             {t('finance.inbox.approve', { defaultValue: 'Approve' })}
@@ -1095,6 +1098,18 @@ function CaptureDetail({
                 </span>
               </label>
             )}
+            {mismatch && status === 'coded' && ackMatch && (
+              <input
+                type="text"
+                className="mt-2 w-full rounded-lg border border-border bg-surface-primary px-3 py-2 text-sm"
+                value={ackReason}
+                maxLength={2000}
+                onChange={(e) => setAckReason(e.target.value)}
+                placeholder={t('finance.inbox.po_ack_reason', { defaultValue: 'Reason for accepting the mismatch' })}
+                aria-label={t('finance.inbox.po_ack_reason', { defaultValue: 'Reason for accepting the mismatch' })}
+                data-testid="inbox-po-ack-reason"
+              />
+            )}
           </section>
 
           {/* Booking */}
@@ -1292,7 +1307,10 @@ function CaptureDetail({
       onCancel={() => setConfirmApprove(false)}
       onConfirm={() => {
         setConfirmApprove(false);
-        actionMut.mutate({ path: 'approve', body: { acknowledge_match: ackMatch } });
+        actionMut.mutate({
+          path: 'approve',
+          body: { acknowledge_match: ackMatch, match_reason: ackMatch ? ackReason.trim() || null : null },
+        });
       }}
     />
     </>

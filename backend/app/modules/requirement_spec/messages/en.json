@@ -3,6 +3,7 @@
   "requirement_spec.errors.article_kind_unknown": "Unknown article kind.",
   "requirement_spec.errors.article_not_found": "Article not found.",
   "requirement_spec.errors.article_not_released": "The article has no release yet.",
+  "requirement_spec.errors.boq_not_found": "Bill of quantities not found in this project.",
   "requirement_spec.errors.element_scheme_unknown": "Unknown element scheme.",
   "requirement_spec.errors.link_source_unknown": "Unknown link source.",
   "requirement_spec.errors.mapping_invalid": "The column mapping names a field that is not a requirement field.",

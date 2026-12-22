@@ -33,7 +33,7 @@ MANIFEST = PartnerPackManifest(
         "bsab_classification",
         "ab04_contract",
     ],
-    validation_rule_sets=[],
+    validation_rule_sets=["boq_quality"],
     default_modules=[],
     hidden_modules=[],
     demo_template_ids=[

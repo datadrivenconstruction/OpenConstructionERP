@@ -22,8 +22,16 @@ describe('OrderInvoicedSummary', () => {
     expect(box.textContent).not.toContain('Invoiced above the order value');
   });
 
+  it('shows what is still open on the order', () => {
+    render(<OrderInvoicedSummary invoiced="21.20" ordered="144.00" currency="USD" />);
+    const remaining = screen.getByTestId('po-remaining');
+    expect(remaining.textContent).toContain('Remaining');
+    expect(remaining.textContent).toContain('122.80');
+  });
+
   it('flags an order invoiced above its value', () => {
     render(<OrderInvoicedSummary invoiced="55000" ordered="50000" currency="EUR" />);
     expect(screen.getByText('Invoiced above the order value')).toBeInTheDocument();
+    expect(screen.queryByTestId('po-remaining')).toBeNull();
   });
 });

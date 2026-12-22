@@ -276,6 +276,9 @@ LINE_FIRST_SHIPPED: Final[dict[RateLine, str]] = {
     # Senegal's TVA, 18 percent standard and 10 percent reduced, since 2013.
     ("SN", "TVA"): "2026-12-15",
     ("SN", "TVA_RED"): "2026-12-15",
+    # Indonesia's PPN: 12 percent on a DPP of 11/12, and the full-base luxury rate.
+    ("ID", "PPN"): "2026-12-20",
+    ("ID", "PPN_LUX"): "2026-12-20",
 }
 
 #: Rate lines another repair owns. Two repairs writing one line would each see

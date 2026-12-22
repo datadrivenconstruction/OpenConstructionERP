@@ -42,6 +42,15 @@ class _Session:
     async def flush(self) -> None:
         return None
 
+    def begin_nested(self) -> Any:
+        import contextlib
+
+        @contextlib.asynccontextmanager
+        async def _savepoint() -> Any:
+            yield
+
+        return _savepoint()
+
 
 class _Finance:
     def __init__(self, existing: Any = None) -> None:
@@ -215,10 +224,10 @@ async def test_an_unknown_contact_is_refused_and_null_clears_the_pick() -> None:
 
 @pytest.mark.asyncio
 async def test_a_cost_code_without_a_cost_line_warns() -> None:
-    found = await _service(_Session(scalar=None), _Finance())._cost_code_findings(_row())
+    found = await _service(_Session(scalar=None), _Finance())._cost_code_findings("03.10", uuid.uuid4())
     assert [(f.severity, f.code, f.field) for f in found] == [("warning", "cost_code_unknown", "cost_code")]
-    assert await _service(_Session(scalar=uuid.uuid4()), _Finance())._cost_code_findings(_row()) == []
-    assert await _service(_Session(), _Finance())._cost_code_findings(_row(booking_cost_code=None)) == []
+    assert await _service(_Session(scalar=uuid.uuid4()), _Finance())._cost_code_findings("03.10", uuid.uuid4()) == []
+    assert await _service(_Session(), _Finance())._cost_code_findings(None, uuid.uuid4()) == []
 
 
 # ── Category and attachments ─────────────────────────────────────────────────

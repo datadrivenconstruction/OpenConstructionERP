@@ -1,0 +1,37 @@
+# Singapore Construction Pack - first-login onboarding wizard.
+# Streamed by /api/v1/partner-pack/onboarding-script; declarative, the apply verbs are
+# read by the partner-pack tooling only.
+
+version: 2
+locale: en-SG
+title: "Welcome to OpenConstructionERP - Singapore"
+title_zh: "欢迎使用 OpenConstructionERP - 新加坡"
+subtitle: "Three steps to align the workspace with Singapore practice: BCA registration, SMM, SIA and PSSCOC contracts, GST."
+
+steps:
+  - id: company_profile
+    title: "Company details"
+    body: "Used on tenders, bills of quantities and reports."
+    fields:
+      - { key: company_name, label: "Company name", type: text, required: true }
+      - { key: uen, label: "Unique Entity Number (UEN)", type: text, required: false, placeholder: "201912345A" }
+      - { key: gst_number, label: "GST registration number", type: text, required: false }
+      - { key: bca_workheads, label: "BCA registered workheads", type: multiselect, options: ["CW01 General building", "CW02 Civil engineering", "Specialist workhead", "Not registered"], required: true, default: ["Not registered"], help: "Registration with the Building and Construction Authority sets the contract value you may tender for." }
+
+  - id: standards_tax
+    title: "Measurement, contracts and GST"
+    body: "Choose measurement rules, contract forms and the GST default."
+    fields:
+      - { key: measurement_rules, label: "Measurement rules", type: radio, options: ["SMM (Standard Method of Measurement)", "Own rules"], required: true, default: "SMM (Standard Method of Measurement)" }
+      - { key: contract_forms, label: "Predominant contract form", type: select, options: ["SIA conditions", "PSSCOC (public sector)", "Owner's own form", "Mixed"], required: true, default: "SIA conditions" }
+      - { key: default_gst_rate, label: "Default GST rate", type: radio, options: ["9% (standard rate)", "0% (zero-rated)"], required: true, default: "9% (standard rate)" }
+      - { key: conquas, label: "Track CONQUAS quality scoring", type: checkbox, default: false }
+      - { key: sopa, label: "Track Security of Payment Act claims", type: checkbox, default: true }
+
+  - id: review
+    title: "Review and finish"
+    body: "We will create the workspace in Singapore dollars with the settings you chose. Everything can be changed later in Settings."
+    action:
+      label: "Create my workspace"
+      apply:
+        - set_default_currency: SGD

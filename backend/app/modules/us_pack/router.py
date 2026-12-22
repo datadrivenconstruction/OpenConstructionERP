@@ -21,3 +21,11 @@ logger = logging.getLogger(__name__)
 async def get_config() -> dict:
     """Return the US regional pack configuration."""
     return PACK_CONFIG
+
+
+@router.get("/lien-waiver-states/")
+async def lien_waiver_states() -> dict:
+    """States whose statute prescribes the lien-waiver form, with the form sections."""
+    from app.modules.us_pack import lien_waivers
+
+    return {"states": {code: lien_waivers.describe(f"US-{code}") for code in sorted(lien_waivers.STATE_RULES)}}

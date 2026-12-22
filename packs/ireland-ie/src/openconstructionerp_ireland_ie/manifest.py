@@ -40,7 +40,7 @@ MANIFEST = PartnerPackManifest(
         favicon_path=None,
         powered_by_text=None,
     ),
-    onboarding_script_path=None,
+    onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "IE",
         "country_name_en": "Ireland",

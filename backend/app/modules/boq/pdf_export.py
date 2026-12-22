@@ -1047,7 +1047,7 @@ def _build_cover_page(
     prepared_label, approved_label = lb["prepared_by"], lb["approved_by"]
     signers = signers_for(
         "boq",
-        branded_appearance("boq"),
+        branded_appearance(None),  # no "boq" entry in DOCUMENT_TYPES: workspace look
         names={prepared_label: prepared_by or ""},
         defaults=(prepared_label, approved_label),
     )

@@ -3255,7 +3255,10 @@
     "upload_empty": "Den opplastede filen er tom.",
     "ai_agents_project_halted": "Alle agenter er stoppet i dette prosjektet. Ingen kjøring kan starte.",
     "ai_agents_run_already_applied": "Disse forslagene er allerede brukt på denne mengdebeskrivelsen. Å bruke dem igjen ville duplisert hver linje.",
-    "photo_too_large": "Bildet er for stort (maks. {max_mb} MB). Gjør bildet mindre eller last det opp i lavere oppløsning."
+    "photo_too_large": "Bildet er for stort (maks. {max_mb} MB). Gjør bildet mindre eller last det opp i lavere oppløsning.",
+    "user_not_found": "Brukeren ble ikke funnet",
+    "form_template_archived": "En arkivert mal kan ikke fylles ut.",
+    "calibration_tenant_write_required": "Endring av en kalibrering for hele organisasjonen krever qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

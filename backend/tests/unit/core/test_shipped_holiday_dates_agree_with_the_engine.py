@@ -358,7 +358,32 @@ def test_the_countries_that_agree_are_named() -> None:
     """
     agreeing = sorted(c for c in BOUND if c not in _DIVERGENCES)
     print(f"seed equals engine exactly for {len(agreeing)} of {len(BOUND)} bound countries: {agreeing}")
-    assert agreeing == ["AE", "AT", "BG", "DE", "EG", "FR", "GB", "HU", "IT", "NG", "PL", "PT", "SA", "TR", "US"], (
+    assert agreeing == [
+        "AE",
+        "AT",
+        "BE",
+        "BG",
+        "DE",
+        "EG",
+        "FR",
+        "GB",
+        "GR",
+        "HK",
+        "HR",
+        "HU",
+        "ID",
+        "IE",
+        "IT",
+        "NG",
+        "PL",
+        "PT",
+        "RO",
+        "SA",
+        "SG",
+        "SN",
+        "TR",
+        "US",
+    ], (
         f"the set of countries whose two sources agree exactly has changed, now {agreeing}. "
         f"A country that LEFT this list started disagreeing with the engine, and belongs in "
         f"_DIVERGENCES only with a reason. A country that JOINED it either had its divergence "

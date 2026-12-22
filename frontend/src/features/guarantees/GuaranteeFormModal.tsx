@@ -19,6 +19,7 @@ import {
   useGuaranteeDefaults,
   type GuaranteeCreate,
   type GuaranteeDirection,
+  normaliseDecimal,
   type GuaranteeType,
 } from './api';
 import { directionLabel, typeLabel } from './labels';
@@ -157,7 +158,7 @@ export function GuaranteeFormModal({
 
   const type = form.guarantee_type;
   const refMissing = form.reference.trim() === '';
-  const amountBad = !AMOUNT_RE.test(form.amount.trim());
+  const amountBad = !AMOUNT_RE.test(normaliseDecimal(form.amount));
   const currencyBad = !/^[A-Za-z]{3}$/.test(form.currency.trim());
   const canSubmit = !refMissing && !amountBad && !currencyBad;
 
@@ -169,20 +170,20 @@ export function GuaranteeFormModal({
         bank_reference: form.bank_reference.trim(),
         beneficiary: form.beneficiary.trim(),
         applicant: form.applicant.trim(),
-        percent_of_contract: form.percent_of_contract.trim(),
-        contract_value: form.contract_value.trim(),
+        percent_of_contract: normaliseDecimal(form.percent_of_contract),
+        contract_value: normaliseDecimal(form.contract_value),
         issue_date: form.issue_date,
         expiry_date: form.expiry_date,
         extension_months: toInt(form.extension_months),
         claim_period_days: toInt(form.claim_period_days),
         defects_period_months: toInt(form.defects_period_months),
-        commission_rate_pct: form.commission_rate_pct.trim(),
+        commission_rate_pct: normaliseDecimal(form.commission_rate_pct),
         form_code: form.form_code.trim(),
         contract_id: form.contract_id.trim(),
         facility_id: form.facility_id,
         notes: form.notes.trim(),
         ...(type === 'advance_payment'
-          ? { advance_amount: form.advance_amount.trim(), advance_recovery_pct: form.advance_recovery_pct.trim() }
+          ? { advance_amount: normaliseDecimal(form.advance_amount), advance_recovery_pct: normaliseDecimal(form.advance_recovery_pct) }
           : {}),
         ...(type === 'bid_bond' ? { tender_id: form.tender_id.trim(), bid_id: form.bid_id.trim() } : {}),
         ...(form.direction === 'received' ? { subcontractor_id: form.subcontractor_id.trim() } : {}),
@@ -190,7 +191,7 @@ export function GuaranteeFormModal({
       reference: form.reference.trim(),
       guarantee_type: type,
       direction: form.direction,
-      amount: form.amount.trim(),
+      amount: normaliseDecimal(form.amount),
       currency: form.currency.trim().toUpperCase(),
       auto_extend: form.auto_extend,
       ...(type === 'retention_bond' ? { replaces_cash_retention: form.replaces_cash_retention } : {}),

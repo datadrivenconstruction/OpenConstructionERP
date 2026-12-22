@@ -21,7 +21,7 @@ import {
   Upload,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { Button, Badge, SideDrawer } from '@/shared/ui';
+import { Button, Badge, SideDrawer, RecoveryCard } from '@/shared/ui';
 import { useToastStore } from '@/stores/useToastStore';
 import { ApiError, getErrorMessage } from '@/shared/lib/api';
 import {
@@ -66,7 +66,12 @@ export function FormFiller({ open, onClose, submissionId, onChanged }: FormFille
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
 
-  const { data: submission, isLoading } = useQuery({
+  const {
+    data: submission,
+    isLoading,
+    error: loadError,
+    refetch,
+  } = useQuery({
     queryKey: ['forms', 'submission', submissionId],
     queryFn: () => fetchSubmission(submissionId as string),
     enabled: open && !!submissionId,
@@ -233,7 +238,9 @@ export function FormFiller({ open, onClose, submissionId, onChanged }: FormFille
         ) : undefined
       }
     >
-      {isLoading || !submission ? (
+      {loadError && !submission ? (
+        <RecoveryCard error={loadError} onRetry={() => void refetch()} />
+      ) : isLoading || !submission ? (
         <div className="flex items-center justify-center p-10 text-content-tertiary">
           <Loader2 className="animate-spin" size={20} />
         </div>

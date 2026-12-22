@@ -69,6 +69,8 @@ export interface ProjectCrsState {
   crs: ProjectCrs | null;
   suggestions: CrsSuggestion[];
   point_count: number;
+  /** EPSG a selected country pack presets while no CRS is set. */
+  default_epsg?: number | null;
 }
 
 export interface ProjectCrsInput {

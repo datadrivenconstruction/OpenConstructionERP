@@ -1603,7 +1603,10 @@
     "discount_not_found": "Rabattavtalet hittades inte",
     "discount_basis": "Ange antingen en rabattprocent eller ett fast nettopris (fast nettopris kräver en artikel)",
     "attachment_not_found": "Bilagan hittades inte",
-    "price_missing": "Inget aktuellt pris för raden \"{line}\": ange ett á-pris eller importera leverantörens prislista"
+    "price_missing": "Inget aktuellt pris för raden \"{line}\": ange ett á-pris eller importera leverantörens prislista",
+    "category_code_exists": "En kategori med koden {code} finns redan",
+    "warehouse_code_exists": "Ett lager med koden {code} finns redan",
+    "price_list_item_twice": "En artikel förekommer mer än en gång i prislistan"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Indexet går från {previous} i {previous_period} till {factor} i {period}, en ändring på {change} %.",
       "suggestion": "Kontrollera värdet mot det publicerade indexet; en förskjuten decimal är vanlig orsak."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Den här kreditlinjen finns redan"
   }
 }

@@ -14,7 +14,9 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.content_disposition import attachment_disposition
+from app.core.i18n import t
 from app.core.json_merge import merge_metadata
+from app.modules.forms.conditional import evaluate_visibility
 from app.modules.forms.formula import compute_formulas
 from app.modules.forms.models import FormSubmission, FormTemplate
 from app.modules.forms.repository import FormsRepository
@@ -156,6 +158,8 @@ class FormsService:
         deletion of the template cannot change or corrupt this filled form.
         """
         template = await self.get_template(data.template_id)
+        if template.status == "archived":
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=t("api_errors.form_template_archived"))
 
         submission = FormSubmission(
             project_id=data.project_id,
@@ -352,6 +356,22 @@ def _clean_tags(tags: Any) -> list[str]:
     return out
 
 
+def visible_checklist_fields(fields: list[dict[str, Any]], answers: dict[str, Any]) -> list[dict[str, Any]]:
+    """The ``pass_fail_na`` fields still in play: one hidden by a ``visible_if``
+    branch is out, so a stale answer left in it can neither fail the form nor
+    end up on an NCR or inspection."""
+    visibility = evaluate_visibility(fields, answers or {})
+    out: list[dict[str, Any]] = []
+    for field in fields:
+        if str(field.get("type")) != "pass_fail_na":
+            continue
+        state = visibility.get(str(field.get("key", "")).strip())
+        if state is not None and not state["visible"]:
+            continue
+        out.append(field)
+    return out
+
+
 def _derive_result(fields: list[dict[str, Any]], answers: dict[str, Any]) -> str | None:
     """Roll pass_fail_na answers into one result: fail > pass > na > None.
 
@@ -360,9 +380,7 @@ def _derive_result(fields: list[dict[str, Any]], answers: dict[str, Any]) -> str
     pass/fail fields has no result.
     """
     saw_pass = saw_na = saw_field = False
-    for field in fields:
-        if str(field.get("type")) != "pass_fail_na":
-            continue
+    for field in visible_checklist_fields(fields, answers):
         saw_field = True
         value = str(answers.get(str(field.get("key")), "")).strip().lower()
         if value == "fail":
@@ -396,9 +414,14 @@ def _submission_pdf_lines(submission: FormSubmission) -> list[str]:
     lines.append("")
 
     answers = submission.answers_data or {}
-    for field in submission.template_snapshot or []:
+    snapshot = list(submission.template_snapshot or [])
+    visibility = evaluate_visibility(snapshot, answers)
+    for field in snapshot:
         ftype = str(field.get("type", ""))
         label = str(field.get("label", ""))
+        state = visibility.get(str(field.get("key", "")).strip())
+        if state is not None and not state["visible"]:
+            continue
         if ftype in LAYOUT_TYPES:
             lines.append("")
             lines.append(f"== {label} ==")

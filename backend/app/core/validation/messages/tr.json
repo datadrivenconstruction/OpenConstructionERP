@@ -1603,7 +1603,10 @@
     "discount_not_found": "İskonto anlaşması bulunamadı",
     "discount_basis": "İskonto yüzdesi veya sabit net fiyat girin (sabit net fiyat için kalem gerekir)",
     "attachment_not_found": "Ek bulunamadı",
-    "price_missing": "\"{line}\" satırı için geçerli fiyat yok: birim fiyat girin veya tedarikçinin fiyat listesini içe aktarın"
+    "price_missing": "\"{line}\" satırı için geçerli fiyat yok: birim fiyat girin veya tedarikçinin fiyat listesini içe aktarın",
+    "category_code_exists": "{code} kodlu bir kategori zaten var",
+    "warehouse_code_exists": "{code} kodlu bir depo zaten var",
+    "price_list_item_twice": "Bir kalem fiyat listesinde birden fazla kez geçiyor"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Endeks {previous_period} döneminde {previous} değerinden {period} döneminde {factor} değerine çıkıyor, değişim {change} %.",
       "suggestion": "Değeri yayımlanan endeksle karşılaştırın; genellikle kayan bir ondalık ayracı nedendir."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Bu kredi limiti zaten var"
   }
 }

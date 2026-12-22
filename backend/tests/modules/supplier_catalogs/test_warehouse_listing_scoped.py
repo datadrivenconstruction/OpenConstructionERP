@@ -144,8 +144,13 @@ async def test_stocktake_below_reserved_clamps_reservation() -> None:
         async def record_movement(self, mv):
             return mv
 
+    class _Items:
+        async def get(self, _id):
+            return object()
+
     svc = _svc_denying_foreign(uuid.uuid4())
     svc.stock = _St()
+    svc.items = _Items()
     payload = StocktakePayload(counts=[StocktakeCount(catalog_item_id=uuid.uuid4(), counted_qty=3)])
     await svc.stocktake(uuid.uuid4(), payload, user_id="u")
     assert updates[0]["quantity_reserved"] == Decimal("3")

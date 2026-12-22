@@ -355,7 +355,9 @@ def _measurement_lines(blob: str) -> list[dict[str, Any]]:
     Type 1 and 2 are subtotals: without dimensions they repeat earlier lines and
     are left out, with dimensions (Presto writes some that way) they are lines.
     Type 3 holds an expression in the comment. A line with a comment only is a
-    heading: kept for the text, counted for nothing.
+    heading: kept for the text, counted for nothing. Dimensions with an empty
+    units field (not 0, not 1) are a reference line: kept, flagged
+    ``reference`` and counted for nothing.
     """
     parts = blob.split("\\")
     lines: list[dict[str, Any]] = []
@@ -373,18 +375,22 @@ def _measurement_lines(blob: str) -> list[dict[str, Any]]:
         product = 1.0
         for v in dims.values():
             product *= v
+        # Dimensions with an empty units field are informational: kept, never counted.
+        reference = bool(dims) and "N" not in dims
         negative = bool(dims) and product < 0
         variables = {k: _num(abs(v)) for k, v in dims.items() if k != "N"}
         line = {
             "description": comment,
             "sign": "-" if negative else "+",
             "ref": "",
-            "factor": _num(abs(dims["N"])) if "N" in dims else ("1" if dims else "0"),
+            "factor": _num(abs(dims["N"])) if "N" in dims else "0",
             "variables": variables,
             "formula": " * ".join(variables) or "1",
             "has_dimensions": bool(dims),
         }
-        if ltype == "3" and comment and dims:
+        if reference:
+            line["reference"] = True
+        elif ltype == "3" and comment and dims:
             _apply_expression(line, comment, dims)
         lines.append(line)
     return lines

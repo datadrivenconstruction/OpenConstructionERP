@@ -29,7 +29,8 @@ def test_units_length_width_height_product() -> None:
 
 
 def test_empty_dimensions_are_skipped_not_zero() -> None:
-    assert _sheet(("", "", "", "6", "12", "")) == 72.0
+    assert _sheet(("", "", "1", "6", "12", "")) == 72.0
+    assert _sheet(("", "", "", "6", "12", "")) == 0.0  # empty units: reference line
     assert _sheet(("", "", "3", "2.5", "", "")) == 7.5
 
 
@@ -99,7 +100,7 @@ async def test_consistent_sheet_raises_no_warning() -> None:
 
 @pytest.mark.asyncio
 async def test_inconsistent_sheet_keeps_file_total_and_warns() -> None:
-    blob = _blob(("", "", "1", "6", "12", ""), ("", "E06", "", "6", "", ""))
+    blob = _blob(("", "", "1", "6", "12", ""), ("", "E06", "1", "6", "", ""))
     result = await BC3Importer.parse(_bc3(f"~M|01#\\01.01|1\\1\\|72|{blob}|\n"))
     item = next(p for p in result.positions if p.ordinal == "01.01")
     assert item.quantity == 72.0

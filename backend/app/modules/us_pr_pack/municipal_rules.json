@@ -1,0 +1,14 @@
+{
+ "_comment": "Reviewed municipal charge rules. Add an entry only with its source ordinance; verified stays false until a reviewer and a date are recorded. Nothing here is a default: a municipality without a verified entry is reported as missing.",
+ "municipalities": [
+  {"slug": "san-juan", "name": "San Juan"},
+  {"slug": "bayamon", "name": "Bayamon"},
+  {"slug": "ponce", "name": "Ponce"},
+  {"slug": "mayaguez", "name": "Mayaguez"},
+  {"slug": "caguas", "name": "Caguas"},
+  {"slug": "carolina", "name": "Carolina"},
+  {"slug": "arecibo", "name": "Arecibo"},
+  {"slug": "guaynabo", "name": "Guaynabo"}
+ ],
+ "rules": []
+}

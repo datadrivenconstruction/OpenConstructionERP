@@ -34,7 +34,7 @@ MANIFEST = PartnerPackManifest(
         "sfb_ccs_classification",
         "ab18_contract",
     ],
-    validation_rule_sets=[],
+    validation_rule_sets=["boq_quality"],
     default_modules=[],
     hidden_modules=[],
     demo_template_ids=[

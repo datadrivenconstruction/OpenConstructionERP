@@ -54,6 +54,7 @@ MANIFEST = PartnerPackManifest(
     onboarding_script_path="onboarding.yaml",
     metadata={
         "country": "IT",
+        "measurement_system": "metric",
         "country_name_en": "Italy",
         "country_name_it": "Italia",
         "classification_standard": "voci",

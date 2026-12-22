@@ -3254,7 +3254,10 @@
     "upload_empty": "Yuklangan fayl bo‘sh.",
     "ai_agents_project_halted": "Ushbu loyihada barcha agentlar to‘xtatilgan. Hech qanday ishga tushirish boshlanmaydi.",
     "ai_agents_run_already_applied": "Bu takliflar ushbu smetaga allaqachon qo‘llangan. Qayta qo‘llash har bir qatorni takrorlaydi.",
-    "photo_too_large": "Rasm juda katta (ko'pi bilan {max_mb} MB). Rasmni kichiklashtiring yoki pastroq aniqlikda yuklang."
+    "photo_too_large": "Rasm juda katta (ko'pi bilan {max_mb} MB). Rasmni kichiklashtiring yoki pastroq aniqlikda yuklang.",
+    "user_not_found": "Foydalanuvchi topilmadi",
+    "form_template_archived": "Arxivlangan shablonni to‘ldirib bo‘lmaydi.",
+    "calibration_tenant_write_required": "Butun tashkilot uchun kalibrlashni o‘zgartirish qms.calibration.tenant_write (MANAGER+) huquqini talab qiladi."
   },
   "product_specs": {
     "errors": {

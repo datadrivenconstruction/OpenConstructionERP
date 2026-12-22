@@ -3231,7 +3231,10 @@
     "upload_empty": "Die hochgeladene Datei ist leer.",
     "ai_agents_project_halted": "Alle Agenten sind in diesem Projekt gestoppt. Es kann kein Lauf starten.",
     "ai_agents_run_already_applied": "Diese Vorschläge wurden bereits in dieses LV übernommen. Eine erneute Übernahme würde jede Position verdoppeln.",
-    "photo_too_large": "Foto zu groß (max. {max_mb} MB). Verkleinern Sie das Bild oder laden Sie es in geringerer Auflösung hoch."
+    "photo_too_large": "Foto zu groß (max. {max_mb} MB). Verkleinern Sie das Bild oder laden Sie es in geringerer Auflösung hoch.",
+    "user_not_found": "Benutzer nicht gefunden",
+    "form_template_archived": "Eine archivierte Vorlage kann nicht ausgefüllt werden.",
+    "calibration_tenant_write_required": "Das Ändern einer organisationsweiten Kalibrierung erfordert qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

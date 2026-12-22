@@ -3258,7 +3258,10 @@
     "upload_empty": "Ladattu tiedosto on tyhjä.",
     "ai_agents_project_halted": "Kaikki agentit on pysäytetty tässä projektissa. Suoritusta ei voi aloittaa.",
     "ai_agents_run_already_applied": "Nämä ehdotukset on jo lisätty tähän määräluetteloon. Uudelleen lisääminen kahdentaisi jokaisen rivin.",
-    "photo_too_large": "Kuva on liian suuri (enintään {max_mb} Mt). Pienennä kuvaa tai lataa se pienemmällä tarkkuudella."
+    "photo_too_large": "Kuva on liian suuri (enintään {max_mb} Mt). Pienennä kuvaa tai lataa se pienemmällä tarkkuudella.",
+    "user_not_found": "Käyttäjää ei löytynyt",
+    "form_template_archived": "Arkistoitua mallia ei voi täyttää.",
+    "calibration_tenant_write_required": "Koko organisaation kalibroinnin muuttaminen vaatii oikeuden qms.calibration.tenant_write (MANAGER+)."
   },
   "product_specs": {
     "errors": {

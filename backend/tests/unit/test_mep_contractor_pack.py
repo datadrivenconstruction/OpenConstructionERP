@@ -222,7 +222,8 @@ def test_the_reference_documents_stay_the_country_packs() -> None:
 
 def test_the_pack_promises_no_file_it_does_not_carry() -> None:
     pack = _pack()
-    assert pack.onboarding_script_path is None
+    assert pack.onboarding_script_path == "onboarding.yaml"
+    assert (PACK_MANIFEST.parent / "onboarding.yaml").is_file()
     assert pack.branding.logo_path is None
     assert pack.branding.favicon_path is None
     assert pack.additional_locales == {}
@@ -270,7 +271,7 @@ def test_the_module_reader_sees_the_tree_it_is_asked_about() -> None:
 
 def test_the_two_lists_are_non_empty_distinct_and_disjoint() -> None:
     pack = _pack()
-    assert len(pack.hidden_modules) == 24
+    assert len(pack.hidden_modules) == 25
     assert pack.default_modules
     assert len(set(pack.hidden_modules)) == len(pack.hidden_modules)
     assert len(set(pack.default_modules)) == len(pack.default_modules)

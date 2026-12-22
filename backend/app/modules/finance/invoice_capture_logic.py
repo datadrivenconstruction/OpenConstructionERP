@@ -223,7 +223,26 @@ def extract_fields_from_text(text: str) -> tuple[dict, dict[str, float]]:
         fields["amount_gross"] = money_str(gross)
         conf["amount_gross"] = 0.55
 
+    if currency := detect_currency(text):
+        fields["currency_code"] = currency
+        conf["currency_code"] = 0.5
+
     return fields, conf
+
+
+_ISO_CURRENCY_RE = re.compile(r"(?<![A-Z])([A-Z]{3})(?![A-Z])")
+# Symbols that name one currency; a bare "$" or "kr" names several and is left to the fallback.
+_CURRENCY_SYMBOLS = {"€": "EUR", "£": "GBP", "US$": "USD", "₹": "INR", "₽": "RUB", "₺": "TRY", "zł": "PLN", "R$": "BRL"}
+
+
+def detect_currency(text: str) -> str | None:
+    """The one currency a document names (ISO code or unambiguous symbol), ``None`` when absent or mixed."""
+    from app.core.i18n_data import COUNTRY_DEFAULTS
+
+    known = {str(v.get("currency") or "").upper() for v in COUNTRY_DEFAULTS.values()} - {""}
+    found = {code for code in _ISO_CURRENCY_RE.findall(text or "") if code in known}
+    found |= {code for sym, code in _CURRENCY_SYMBOLS.items() if sym in (text or "")}
+    return found.pop() if len(found) == 1 else None
 
 
 def _normalize_date(raw: str) -> str | None:
