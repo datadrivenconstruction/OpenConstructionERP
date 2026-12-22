@@ -280137,6 +280137,7 @@
         "capacity_core.py",
         "capacity_export.py",
         "data_paths.py",
+        "effort_history.py",
         "events.py",
         "intl.py",
         "labour_budget.py",
@@ -320525,6 +320526,1051 @@
       "import_dependencies": [
         "bim_hub",
         "projects"
+      ]
+    },
+    {
+      "module_id": "solicitations",
+      "module_label": "Solicitations and Pursuit Bonds",
+      "module_category": "business",
+      "files": [
+        "__init__.py",
+        "data_paths.py",
+        "logic.py",
+        "manifest.py",
+        "models.py",
+        "permissions.py",
+        "router.py",
+        "schemas.py",
+        "service.py"
+      ],
+      "manifest": {
+        "name": "oe_solicitations",
+        "version": "0.1.0",
+        "display_name": "Solicitations and Pursuit Bonds",
+        "description": "One record per bid invitation before any project exists, with bid bonds registered on the pursuit and company-wide surety capacity that counts bonds on bids still awaiting the owner's decision",
+        "author": "OpenConstructionERP Core Team",
+        "category": "business",
+        "depends": [
+          "oe_users",
+          "oe_guarantees"
+        ],
+        "auto_install": true,
+        "enabled": true
+      },
+      "models": [
+        {
+          "class_name": "Solicitation",
+          "tablename": "oe_solicitation",
+          "docstring": "",
+          "columns": [
+            {
+              "name": "title",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "reference",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "owner_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "country",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "bid_due_date",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "bid_validity_until",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "bond_required_pct",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "opportunity_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "tender_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "sources",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SuretyProgram",
+          "tablename": "oe_surety_program",
+          "docstring": "",
+          "columns": [
+            {
+              "name": "surety_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "program_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "aggregate_limit",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "single_job_limit",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "capacity_confirmed_on",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "facility_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "PursuitBond",
+          "tablename": "oe_pursuit_bond",
+          "docstring": "",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "program_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_surety_program.id"
+            },
+            {
+              "name": "reference",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "issuer",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "obligee",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "bid_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "face_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "premium",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "premium_covers_payment_performance",
+              "annotation": "Mapped[bool]",
+              "nullable": false
+            },
+            {
+              "name": "reserved_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "bid_validity_until",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "expiry_date",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "extensions",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "outcome",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "release_status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "release_confirmed_on",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "last_owner_followup",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "next_followup_date",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "awarded_guarantee_ids",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "version",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/capacity/",
+          "handler": "capacity",
+          "request_schema": "date | None"
+        },
+        {
+          "method": "GET",
+          "path": "/surety-programs/",
+          "handler": "list_programs",
+          "response_model": "Page[ProgramOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/surety-programs/",
+          "handler": "create_program",
+          "response_model": "ProgramOut",
+          "request_schema": "ProgramCreate"
+        },
+        {
+          "method": "PATCH",
+          "path": "/surety-programs/{program_id}/",
+          "handler": "update_program",
+          "response_model": "ProgramOut",
+          "request_schema": "ProgramUpdate"
+        },
+        {
+          "method": "GET",
+          "path": "/bonds/",
+          "handler": "list_bonds",
+          "response_model": "Page[BondOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/",
+          "handler": "create_bond",
+          "response_model": "BondOut",
+          "request_schema": "BondCreate"
+        },
+        {
+          "method": "GET",
+          "path": "/bonds/{bond_id}/",
+          "handler": "get_bond",
+          "response_model": "BondOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PATCH",
+          "path": "/bonds/{bond_id}/",
+          "handler": "update_bond",
+          "response_model": "BondOut",
+          "request_schema": "BondUpdate"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/{bond_id}/extend/",
+          "handler": "extend_bond",
+          "response_model": "BondOut",
+          "request_schema": "ExtendBond"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/{bond_id}/request-release/",
+          "handler": "request_release",
+          "response_model": "BondOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/{bond_id}/confirm-release/",
+          "handler": "confirm_release",
+          "response_model": "BondOut",
+          "request_schema": "ConfirmRelease"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/{bond_id}/link-award/",
+          "handler": "link_award",
+          "response_model": "BondOut",
+          "request_schema": "LinkAward"
+        },
+        {
+          "method": "GET",
+          "path": "/bonds/{bond_id}/estimating-cost/",
+          "handler": "estimating_cost",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "GET",
+          "path": "/",
+          "handler": "list_solicitations",
+          "response_model": "Page[SolicitationOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/",
+          "handler": "create_solicitation",
+          "response_model": "SolicitationOut",
+          "request_schema": "SolicitationCreate"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/",
+          "handler": "get_solicitation",
+          "response_model": "SolicitationOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PATCH",
+          "path": "/{solicitation_id}/",
+          "handler": "update_solicitation",
+          "response_model": "SolicitationOut",
+          "request_schema": "SolicitationUpdate"
+        }
+      ],
+      "schemas": [
+        {
+          "class_name": "Page",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The list envelope every register in this module answers with.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[T]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int"
+            },
+            {
+              "name": "limit",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "SolicitationCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "reference",
+              "type": "str"
+            },
+            {
+              "name": "owner_name",
+              "type": "str"
+            },
+            {
+              "name": "country",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "status",
+              "type": "SolicitationStatus",
+              "default": "'screening'"
+            },
+            {
+              "name": "bid_due_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "bond_required_pct",
+              "type": "Pct | None",
+              "default": "None"
+            },
+            {
+              "name": "opportunity_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "tender_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "sources",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "SolicitationUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "title",
+              "type": "str | None"
+            },
+            {
+              "name": "reference",
+              "type": "str | None"
+            },
+            {
+              "name": "owner_name",
+              "type": "str | None"
+            },
+            {
+              "name": "country",
+              "type": "str | None"
+            },
+            {
+              "name": "currency",
+              "type": "str | None"
+            },
+            {
+              "name": "status",
+              "type": "SolicitationStatus | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_due_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "bond_required_pct",
+              "type": "Pct | None",
+              "default": "None"
+            },
+            {
+              "name": "opportunity_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "tender_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "sources",
+              "type": "list[dict[str, Any]] | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "SolicitationOut",
+          "bases": [
+            "SolicitationCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "project_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "ProgramCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "surety_name",
+              "type": "str"
+            },
+            {
+              "name": "program_name",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "Currency"
+            },
+            {
+              "name": "aggregate_limit",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "single_job_limit",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "capacity_confirmed_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "facility_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "ProgramUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "surety_name",
+              "type": "str | None"
+            },
+            {
+              "name": "program_name",
+              "type": "str | None"
+            },
+            {
+              "name": "aggregate_limit",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "single_job_limit",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "capacity_confirmed_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "facility_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ProgramOut",
+          "bases": [
+            "ProgramCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "BondCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "program_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "reference",
+              "type": "str"
+            },
+            {
+              "name": "issuer",
+              "type": "str"
+            },
+            {
+              "name": "obligee",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "Currency"
+            },
+            {
+              "name": "bid_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "face_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "premium",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "premium_covers_payment_performance",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "reserved_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "expiry_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "BondUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "program_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "issuer",
+              "type": "str | None"
+            },
+            {
+              "name": "obligee",
+              "type": "str | None"
+            },
+            {
+              "name": "bid_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "face_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "premium",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "premium_covers_payment_performance",
+              "type": "bool | None",
+              "default": "None"
+            },
+            {
+              "name": "reserved_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "expiry_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "outcome",
+              "type": "BondOutcome | None",
+              "default": "None"
+            },
+            {
+              "name": "last_owner_followup",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "next_followup_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "BondOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "program_id",
+              "type": "uuid.UUID | None"
+            },
+            {
+              "name": "reference",
+              "type": "str"
+            },
+            {
+              "name": "issuer",
+              "type": "str"
+            },
+            {
+              "name": "obligee",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "bid_amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "face_amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "premium",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "premium_covers_payment_performance",
+              "type": "bool"
+            },
+            {
+              "name": "reserved_amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None"
+            },
+            {
+              "name": "expiry_date",
+              "type": "date | None"
+            },
+            {
+              "name": "extensions",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "outcome",
+              "type": "str"
+            },
+            {
+              "name": "release_status",
+              "type": "str"
+            },
+            {
+              "name": "release_confirmed_on",
+              "type": "date | None"
+            },
+            {
+              "name": "last_owner_followup",
+              "type": "date | None"
+            },
+            {
+              "name": "next_followup_date",
+              "type": "date | None"
+            },
+            {
+              "name": "awarded_guarantee_ids",
+              "type": "list[str]"
+            },
+            {
+              "name": "notes",
+              "type": "str"
+            },
+            {
+              "name": "review_flags",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "ExtendBond",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "expiry_date",
+              "type": "date"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "note",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "ConfirmRelease",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "on",
+              "type": "date | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "LinkAward",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "guarantee_ids",
+              "type": "list[uuid.UUID]"
+            }
+          ]
+        }
+      ],
+      "import_dependencies": [
+        "guarantees"
       ]
     },
     {
@@ -371012,6 +372058,10 @@
     "smart_views": [
       "bim_hub",
       "projects",
+      "users"
+    ],
+    "solicitations": [
+      "guarantees",
       "users"
     ],
     "source_data": [
