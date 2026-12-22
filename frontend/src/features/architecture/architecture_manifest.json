@@ -26306,13 +26306,6 @@
         },
         {
           "method": "GET",
-          "path": "/projects/{project_id}/completeness/",
-          "handler": "project_completeness",
-          "response_model": "CompletenessReportResponse",
-          "request_schema": "None"
-        },
-        {
-          "method": "GET",
           "path": "/models/{model_id}/unlinked-elements/",
           "handler": "model_unlinked_elements",
           "response_model": "BIMUnlinkedElementsResponse",
@@ -28022,180 +28015,6 @@
             {
               "name": "findings",
               "type": "list[dict[str, Any]]"
-            }
-          ]
-        },
-        {
-          "class_name": "CompletenessElement",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A model element linked to no BOQ position.",
-          "fields": [
-            {
-              "name": "id",
-              "type": "str"
-            },
-            {
-              "name": "stable_id",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "name",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "element_type",
-              "type": "str",
-              "default": "''"
-            }
-          ]
-        },
-        {
-          "class_name": "CompletenessModel",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Link coverage of one model.",
-          "fields": [
-            {
-              "name": "name",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "version",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "element_total",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "unlinked_total",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "unlinked_by_type",
-              "type": "list[BIMLinkCheckType]"
-            },
-            {
-              "name": "unlinked_elements",
-              "type": "list[CompletenessElement]"
-            }
-          ]
-        },
-        {
-          "class_name": "CompletenessPosition",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A measurable BOQ position linked to no model element.",
-          "fields": [
-            {
-              "name": "id",
-              "type": "str"
-            },
-            {
-              "name": "boq_id",
-              "type": "str"
-            },
-            {
-              "name": "ordinal",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "description",
-              "type": "str",
-              "default": "''"
-            },
-            {
-              "name": "unit",
-              "type": "str | None",
-              "default": "None"
-            }
-          ]
-        },
-        {
-          "class_name": "CompletenessElements",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "total",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "unlinked",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "coverage_pct",
-              "type": "float",
-              "default": "100.0"
-            },
-            {
-              "name": "models",
-              "type": "list[CompletenessModel]"
-            }
-          ]
-        },
-        {
-          "class_name": "CompletenessPositions",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "total",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "unlinked",
-              "type": "int",
-              "default": "0"
-            },
-            {
-              "name": "coverage_pct",
-              "type": "float",
-              "default": "100.0"
-            },
-            {
-              "name": "items",
-              "type": "list[CompletenessPosition]"
-            }
-          ]
-        },
-        {
-          "class_name": "CompletenessReportResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "Both directions of the model/bill link: elements without a position, positions without an element.",
-          "fields": [
-            {
-              "name": "project_id",
-              "type": "str"
-            },
-            {
-              "name": "elements",
-              "type": "CompletenessElements"
-            },
-            {
-              "name": "positions",
-              "type": "CompletenessPositions"
             }
           ]
         },
@@ -126216,7 +126035,6 @@
         "manifest.py",
         "pdf_embed.py",
         "pdf_translations.py",
-        "peppol_transport.py",
         "profiles.py",
         "router.py",
         "rules.py",
@@ -126234,7 +126052,7 @@
         "name": "oe_einvoice",
         "version": "1.0.0",
         "display_name": "E-invoice",
-        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.4, Factur-X 1.08, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
+        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.1, Factur-X 1.0, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
         "author": "OpenConstructionERP Core Team",
         "category": "core",
         "depends": [],
@@ -277162,7 +276980,6 @@
         "boq_source.py",
         "data_paths.py",
         "errors.py",
-        "feed.py",
         "impact.py",
         "manifest.py",
         "messages/__init__.py",
@@ -277687,11 +277504,6 @@
           "method": "POST",
           "path": "/projects/{project_id}/impact",
           "handler": "requirement_impact"
-        },
-        {
-          "method": "GET",
-          "path": "/projects/{project_id}/changes",
-          "handler": "requirement_changes"
         },
         {
           "method": "GET",
@@ -282594,18 +282406,7 @@
             },
             {
               "name": "project_name",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "masked",
-              "type": "bool",
-              "default": "False"
-            },
-            {
-              "name": "inactive",
-              "type": "bool",
-              "default": "False"
+              "type": "str"
             },
             {
               "name": "allocation_percent",
@@ -282695,11 +282496,6 @@
               "type": "bool"
             },
             {
-              "name": "is_free",
-              "type": "bool",
-              "default": "False"
-            },
-            {
               "name": "cells",
               "type": "list[PortfolioCell]"
             }
@@ -282743,11 +282539,6 @@
             {
               "name": "conflict_resources",
               "type": "int"
-            },
-            {
-              "name": "free_resources",
-              "type": "int",
-              "default": "0"
             }
           ]
         },
@@ -282769,18 +282560,7 @@
             },
             {
               "name": "project_name",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "masked",
-              "type": "bool",
-              "default": "False"
-            },
-            {
-              "name": "inactive",
-              "type": "bool",
-              "default": "False"
+              "type": "str"
             },
             {
               "name": "allocation_percent",
@@ -329497,12 +329277,6 @@
               "fk_target": "oe_subcontractors_payment_application.id"
             },
             {
-              "name": "invoice_id",
-              "annotation": "Mapped[uuid.UUID | None]",
-              "sql_type": "GUID",
-              "nullable": true
-            },
-            {
               "name": "waiver_type",
               "annotation": "Mapped[str]",
               "sql_type": "String",
@@ -330043,16 +329817,9 @@
         },
         {
           "method": "GET",
-          "path": "/payment-applications/{payment_id}/lien-waivers",
-          "handler": "list_payment_application_lien_waivers",
-          "response_model": "LienWaiverListResponse",
-          "request_schema": "None"
-        },
-        {
-          "method": "GET",
-          "path": "/invoices/{invoice_id}/lien-waivers",
-          "handler": "list_invoice_lien_waivers",
-          "response_model": "LienWaiverListResponse",
+          "path": "/payment-applications/{payment_id}/lien-waiver-request",
+          "handler": "lien_waiver_request",
+          "response_model": "LienWaiverRequestResponse",
           "request_schema": "None"
         },
         {
@@ -332401,11 +332168,6 @@
               "type": "UUID"
             },
             {
-              "name": "subcontractor_id",
-              "type": "UUID | None",
-              "default": "None"
-            },
-            {
               "name": "waiver_required",
               "type": "bool"
             },
@@ -332729,29 +332491,56 @@
           ]
         },
         {
-          "class_name": "LienWaiverListResponse",
+          "class_name": "LienWaiverRequestResponse",
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Lien waivers of one pay application or invoice.",
+          "docstring": "A waiver prepared for a pay application: the form the project's state prescribes, fields filled.",
           "fields": [
             {
-              "name": "items",
-              "type": "list[LienWaiverResponse]"
+              "name": "waiver_type",
+              "type": "str"
             },
             {
-              "name": "total",
-              "type": "int"
+              "name": "conditional",
+              "type": "bool"
             },
             {
-              "name": "offset",
-              "type": "int",
-              "default": "0"
+              "name": "final",
+              "type": "bool"
             },
             {
-              "name": "limit",
-              "type": "int",
-              "default": "0"
+              "name": "state",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "mandate",
+              "type": "str",
+              "default": "'none'"
+            },
+            {
+              "name": "statute_reference",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "form_section",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "wording",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "fields",
+              "type": "dict[str, str | None]"
+            },
+            {
+              "name": "warnings",
+              "type": "list[str]"
             }
           ]
         },
@@ -332772,11 +332561,6 @@
             },
             {
               "name": "payment_application_id",
-              "type": "UUID | None",
-              "default": "None"
-            },
-            {
-              "name": "invoice_id",
               "type": "UUID | None",
               "default": "None"
             },
@@ -334481,6 +334265,7 @@
         "projects",
         "tax_withholding",
         "tendering",
+        "us_pack",
         "variations"
       ]
     },
@@ -359910,6 +359695,7 @@
         "billing_forms.py",
         "config.py",
         "data_paths.py",
+        "lien_waivers.py",
         "manifest.py",
         "router.py"
       ],
@@ -359930,6 +359716,11 @@
           "method": "GET",
           "path": "/config/",
           "handler": "get_config"
+        },
+        {
+          "method": "GET",
+          "path": "/lien-waiver-states/",
+          "handler": "lien_waiver_states"
         }
       ],
       "schemas": [],
@@ -367660,10 +367451,6 @@
               "type": "Decimal"
             },
             {
-              "name": "amount_due",
-              "type": "Decimal"
-            },
-            {
               "name": "currency",
               "type": "str",
               "default": "''"
@@ -367862,10 +367649,6 @@
             },
             {
               "name": "final_value",
-              "type": "Decimal"
-            },
-            {
-              "name": "amount_due",
               "type": "Decimal"
             },
             {
@@ -371023,9 +370806,6 @@
       "name": "economics"
     },
     {
-      "name": "einvoice"
-    },
-    {
       "name": "einvoice-clearance"
     },
     {
@@ -371465,6 +371245,9 @@
     },
     {
       "name": "smart_views"
+    },
+    {
+      "name": "solicitations"
     },
     {
       "name": "solution_packages"
@@ -373750,6 +373533,7 @@
       "projects",
       "tax_withholding",
       "tendering",
+      "us_pack",
       "users",
       "variations"
     ],
@@ -374014,7 +373798,6 @@
     "dwg-takeoff": "dwg_takeoff",
     "eac": "eac",
     "economics": "economics",
-    "einvoice": "einvoice",
     "einvoice-clearance": "einvoice_clearance",
     "engineering_brief": "engineering_brief",
     "enterprise-workflows": "enterprise_workflows",
@@ -374162,6 +373945,7 @@
     "site-supervision": "site_supervision",
     "site_sensors": "site_sensors",
     "smart_views": "smart_views",
+    "solicitations": "solicitations",
     "solution_packages": null,
     "source-data": "source_data",
     "staffing": "staffing",
