@@ -18,8 +18,10 @@ import calendar
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
+
+from app.core.currency_registry import money_quantum
 
 ZERO = Decimal("0")
 
@@ -156,11 +158,18 @@ def reduced_advance_amount(
     return min(original_amount, outstanding_advance(advance_amount, recovered))
 
 
-def expected_amount(contract_value: Decimal | None, percent: Decimal | None) -> Decimal | None:
+def round_money(value: Decimal, currency: str | None) -> Decimal:
+    """``value`` rounded half-up to the currency's own minor unit (0 for JPY, 3 for KWD)."""
+    return value.quantize(money_quantum(currency), rounding=ROUND_HALF_UP)
+
+
+def expected_amount(
+    contract_value: Decimal | None, percent: Decimal | None, currency: str | None = None
+) -> Decimal | None:
     """Face value the contract percentage implies, or ``None`` when either side is missing."""
     if contract_value is None or percent is None or contract_value <= ZERO:
         return None
-    return (contract_value * percent / Decimal("100")).quantize(Decimal("0.01"))
+    return round_money(contract_value * percent / Decimal("100"), currency)
 
 
 def amount_matches_percent(
@@ -168,12 +177,13 @@ def amount_matches_percent(
     contract_value: Decimal | None,
     percent: Decimal | None,
     tolerance: Decimal = Decimal("0.005"),
+    currency: str | None = None,
 ) -> bool | None:
     """Whether ``amount`` agrees with the percentage of contract value (0.5 percent tolerance)."""
-    expected = expected_amount(contract_value, percent)
+    expected = expected_amount(contract_value, percent, currency)
     if expected is None:
         return None
-    return abs(amount - expected) <= max(Decimal("0.01"), expected * tolerance)
+    return abs(amount - expected) <= max(money_quantum(currency), expected * tolerance)
 
 
 def required_until(contract_completion: date | None, defects_months: int | None) -> date | None:
@@ -183,11 +193,11 @@ def required_until(contract_completion: date | None, defects_months: int | None)
     return add_months(contract_completion, defects_months or 0)
 
 
-def commission_for(amount: Decimal, annual_rate_pct: Decimal | None, days: int) -> Decimal:
+def commission_for(amount: Decimal, annual_rate_pct: Decimal | None, days: int, currency: str | None = None) -> Decimal:
     """Bank commission for ``days`` at an annual percentage rate on ``amount`` (actual/365)."""
     if not annual_rate_pct or days <= 0:
         return ZERO
-    return (amount * annual_rate_pct / Decimal("100") * Decimal(days) / Decimal("365")).quantize(Decimal("0.01"))
+    return round_money(amount * annual_rate_pct / Decimal("100") * Decimal(days) / Decimal("365"), currency)
 
 
 def parse_date(value: Any) -> date | None:
@@ -229,7 +239,7 @@ def exposure(rows: Iterable[ExposureRow], facilities: Iterable[Mapping[str, Any]
     """
     by_bank: dict[tuple[str, str], Decimal] = {}
     by_type: dict[tuple[str, str], Decimal] = {}
-    by_facility: dict[str, Decimal] = {}
+    by_facility_ccy: dict[str, dict[str, Decimal]] = {}
     held: dict[tuple[str, str], Decimal] = {}
     totals: dict[str, Decimal] = {}
     live_count = 0
@@ -244,12 +254,15 @@ def exposure(rows: Iterable[ExposureRow], facilities: Iterable[Mapping[str, Any]
         _bucket(by_type, (row.guarantee_type, row.currency), row.amount)
         totals[row.currency] = totals.get(row.currency, ZERO) + row.amount
         if row.facility_id:
-            by_facility[row.facility_id] = by_facility.get(row.facility_id, ZERO) + row.amount
+            per = by_facility_ccy.setdefault(row.facility_id, {})
+            per[row.currency] = per.get(row.currency, ZERO) + row.amount
     lines = []
     for facility in facilities:
         fid = str(facility["id"])
+        used_by_currency = by_facility_ccy.get(fid, {})
         limit = Decimal(str(facility.get("limit_amount") or 0))
-        used = by_facility.get(fid, ZERO)
+        # A line is in one currency; a guarantee in another never counts against it.
+        used = used_by_currency.get(str(facility.get("currency", "")), ZERO)
         lines.append(
             {
                 "facility_id": fid,

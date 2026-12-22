@@ -1603,7 +1603,10 @@
     "discount_not_found": "Slevová dohoda nebyla nalezena",
     "discount_basis": "Zadejte buď procento slevy, nebo pevnou čistou cenu (pevná čistá cena vyžaduje položku)",
     "attachment_not_found": "Příloha nebyla nalezena",
-    "price_missing": "Pro řádek \"{line}\" není platná cena: zadejte jednotkovou cenu nebo importujte ceník dodavatele"
+    "price_missing": "Pro řádek \"{line}\" není platná cena: zadejte jednotkovou cenu nebo importujte ceník dodavatele",
+    "category_code_exists": "Kategorie s kódem {code} již existuje",
+    "warehouse_code_exists": "Sklad s kódem {code} již existuje",
+    "price_list_item_twice": "Položka se v ceníku vyskytuje vícekrát"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Index se mění z {previous} v {previous_period} na {factor} v {period}, tedy o {change} %.",
       "suggestion": "Ověřte hodnotu podle zveřejněného indexu; obvyklou příčinou je posunutá desetinná čárka."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Tento úvěrový rámec již existuje"
   }
 }

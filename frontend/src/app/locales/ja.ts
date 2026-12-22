@@ -66605,6 +66605,7 @@ const resource = {
     "guarantees.source_progress_claim": "出来高請求",
     "guarantees.source_manual": "手動",
     "guarantees.source_alert": "満了アラート",
+    "guarantees.load_failed": "保証を読み込めませんでした",
     "field_clock.add_corners": "地図上に頂点を追加",
     "field_clock.approvals_empty": "承認待ちはありません。",
     "field_clock.approve": "承認",

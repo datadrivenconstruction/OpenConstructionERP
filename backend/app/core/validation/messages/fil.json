@@ -1603,7 +1603,10 @@
     "discount_not_found": "Hindi nahanap ang kasunduan sa diskwento",
     "discount_basis": "Maglagay ng porsyento ng diskwento o nakapirming net na presyo (kailangan ng item ang nakapirming net na presyo)",
     "attachment_not_found": "Hindi nahanap ang attachment",
-    "price_missing": "Walang umiiral na presyo para sa linyang \"{line}\": maglagay ng unit price o i-import ang listahan ng presyo ng vendor"
+    "price_missing": "Walang umiiral na presyo para sa linyang \"{line}\": maglagay ng unit price o i-import ang listahan ng presyo ng vendor",
+    "category_code_exists": "May kategorya nang may code na {code}",
+    "warehouse_code_exists": "May bodega nang may code na {code}",
+    "price_list_item_twice": "Lumilitaw nang higit sa isang beses ang isang item sa listahan ng presyo"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Ang index ay mula {previous} noong {previous_period} papuntang {factor} noong {period}, pagbabagong {change} %.",
       "suggestion": "Suriin ang numero sa nailathalang index; karaniwang sanhi ang nalipat na decimal point."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Umiiral na ang credit line na ito"
   }
 }

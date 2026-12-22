@@ -1603,7 +1603,10 @@
     "discount_not_found": "A kedvezménymegállapodás nem található",
     "discount_basis": "Adjon meg kedvezményszázalékot vagy fix nettó árat (fix nettó árhoz tétel szükséges)",
     "attachment_not_found": "A melléklet nem található",
-    "price_missing": "Nincs érvényes ár a(z) \"{line}\" sorhoz: adjon meg egységárat, vagy importálja a beszállító árlistáját"
+    "price_missing": "Nincs érvényes ár a(z) \"{line}\" sorhoz: adjon meg egységárat, vagy importálja a beszállító árlistáját",
+    "category_code_exists": "Már létezik {code} kódú kategória",
+    "warehouse_code_exists": "Már létezik {code} kódú raktár",
+    "price_list_item_twice": "Egy tétel többször szerepel az árlistában"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "Az index {previous} értékről ({previous_period}) {factor} értékre ({period}) változik, ez {change} % változás.",
       "suggestion": "Vesse össze az értéket a közzétett indexszel; általában elcsúszott tizedesvessző az oka."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "Ez a hitelkeret már létezik"
   }
 }

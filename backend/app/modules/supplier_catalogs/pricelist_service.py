@@ -519,7 +519,11 @@ class PriceListOps:
                 name=(name or filename or "Imported price list")[:255],
                 valid_from=vf,
                 valid_to=vt,
-                currency=(currency or (preview.currencies[0] if len(preview.currencies) == 1 else None) or "EUR")[:10],
+                currency=(
+                    currency
+                    or (preview.currencies[0] if len(preview.currencies) == 1 else None)
+                    or (await self._vendor_or_404(vendor_id)).currency
+                )[:10],
                 status="active",
                 uploaded_by=user_id,
             )

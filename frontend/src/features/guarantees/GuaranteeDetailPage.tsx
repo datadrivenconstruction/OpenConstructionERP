@@ -5,15 +5,15 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, FileText, Trash2, Unlink } from 'lucide-react';
-import { Badge, Button, Card, ConfirmDialog, WideModal, WideModalField } from '@/shared/ui';
+import { AlertOctagon, ArrowLeft, FileText, Trash2, Unlink } from 'lucide-react';
+import { Badge, Button, Card, ConfirmDialog, EmptyState, WideModal, WideModalField } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
-import { getErrorMessage } from '@/shared/lib/api';
+import { ApiError, getErrorMessage } from '@/shared/lib/api';
 import { todayLocalISO } from '@/shared/lib/dates';
 import { fetchDocuments } from '@/features/documents/api';
 import {
@@ -21,6 +21,7 @@ import {
   advanceRecovery,
   deleteGuarantee,
   isDeletable,
+  normaliseDecimal,
   linkDocument,
   postCommission,
   transitionGuarantee,
@@ -80,6 +81,8 @@ function Timeline({ events, currency }: { events: GuaranteeEvent[]; currency: st
   );
 }
 
+const isNotFound = (err: unknown): boolean => err instanceof ApiError && err.status === 404;
+
 export function GuaranteeDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -127,7 +130,7 @@ export function GuaranteeDetailPage() {
   const deleteMut = useGuaranteeMutation(() => deleteGuarantee(projectId, guaranteeId));
 
   const need = transitionTo ? transitionNeeds(transitionTo) : null;
-  const transitionReady = need === 'expiry' ? newExpiry !== '' : need === 'amount' ? /^\d+(\.\d+)?$/.test(newAmount.trim()) : true;
+  const transitionReady = need === 'expiry' ? newExpiry !== '' : need === 'amount' ? /^\d+(\.\d+)?$/.test(normaliseDecimal(newAmount)) : true;
 
   const closeTransition = () => {
     setTransitionTo(null);
@@ -142,7 +145,7 @@ export function GuaranteeDetailPage() {
       {
         status: transitionTo,
         ...(need === 'expiry' ? { new_expiry_date: newExpiry } : {}),
-        ...(need === 'amount' ? { new_amount: newAmount.trim() } : {}),
+        ...(need === 'amount' ? { new_amount: normaliseDecimal(newAmount) } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       },
       {
@@ -156,9 +159,9 @@ export function GuaranteeDetailPage() {
   };
 
   const submitRecovery = () => {
-    if (!/^\d+(\.\d+)?$/.test(recovered.trim())) return;
+    if (!/^\d+(\.\d+)?$/.test(normaliseDecimal(recovered))) return;
     recoveryMut.mutate(
-      { recovered_amount: recovered.trim(), ...(recoveryNote.trim() ? { note: recoveryNote.trim() } : {}) },
+      { recovered_amount: normaliseDecimal(recovered), ...(recoveryNote.trim() ? { note: recoveryNote.trim() } : {}) },
       {
         onSuccess: () => {
           setRecovered('');
@@ -232,6 +235,13 @@ export function GuaranteeDetailPage() {
       <RequiresProject emptyHint={t('guarantees.select_project', { defaultValue: 'Open a project first to manage its guarantees and bonds.' })}>
         {q.isLoading ? (
           <Card padding="lg" className="text-center text-sm text-content-tertiary">{t('guarantees.loading', { defaultValue: 'Loading...' })}</Card>
+        ) : q.isError && !isNotFound(q.error) ? (
+          <EmptyState
+            icon={<AlertOctagon size={28} strokeWidth={1.5} />}
+            title={t('guarantees.load_failed', { defaultValue: 'Could not load the guarantees' })}
+            description={getErrorMessage(q.error)}
+            action={{ label: t('common.retry', { defaultValue: 'Retry' }), onClick: () => void q.refetch() }}
+          />
         ) : !g ? (
           <Card padding="lg" className="text-center text-sm text-content-tertiary">{t('guarantees.not_found', { defaultValue: 'Guarantee not found' })}</Card>
         ) : (
@@ -287,7 +297,7 @@ export function GuaranteeDetailPage() {
                   <WideModalField label={t('guarantees.note', { defaultValue: 'Note' })}>
                     <input className={inputCls} value={recoveryNote} onChange={(e) => setRecoveryNote(e.target.value)} />
                   </WideModalField>
-                  <Button variant="primary" onClick={submitRecovery} loading={recoveryMut.isPending} disabled={!/^\d+(\.\d+)?$/.test(recovered.trim())}>
+                  <Button variant="primary" onClick={submitRecovery} loading={recoveryMut.isPending} disabled={!/^\d+(\.\d+)?$/.test(normaliseDecimal(recovered))}>
                     {t('guarantees.record_recovery', { defaultValue: 'Record recovery' })}
                   </Button>
                 </div>

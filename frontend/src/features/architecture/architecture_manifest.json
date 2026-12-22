@@ -276962,6 +276962,7 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "boq_source.py",
         "data_paths.py",
         "errors.py",
         "manifest.py",
@@ -277420,6 +277421,12 @@
         },
         {
           "method": "POST",
+          "path": "/projects/{project_id}/sources/parse-boq",
+          "handler": "parse_boq_source",
+          "request_schema": "BoqSource"
+        },
+        {
+          "method": "POST",
           "path": "/projects/{project_id}/sources/check",
           "handler": "check_source",
           "request_schema": "SourceCheck"
@@ -277599,6 +277606,19 @@
               "name": "dry_run",
               "type": "bool",
               "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "BoqSource",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "boq_id",
+              "type": "uuid.UUID"
             }
           ]
         },
@@ -277820,6 +277840,7 @@
         }
       ],
       "import_dependencies": [
+        "boq",
         "engineering_brief",
         "requirements"
       ]
@@ -327265,13 +327286,6 @@
           "request_schema": "None"
         },
         {
-          "method": "GET",
-          "path": "/payment-applications/{payment_id}/lien-waiver-request",
-          "handler": "lien_waiver_request",
-          "response_model": "LienWaiverRequestResponse",
-          "request_schema": "None"
-        },
-        {
           "method": "POST",
           "path": "/payment-applications/{payment_id}/reject",
           "handler": "reject_payment_application",
@@ -329940,60 +329954,6 @@
           ]
         },
         {
-          "class_name": "LienWaiverRequestResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A waiver prepared for a pay application: the form the project's state prescribes, fields filled.",
-          "fields": [
-            {
-              "name": "waiver_type",
-              "type": "str"
-            },
-            {
-              "name": "conditional",
-              "type": "bool"
-            },
-            {
-              "name": "final",
-              "type": "bool"
-            },
-            {
-              "name": "state",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "mandate",
-              "type": "str",
-              "default": "'none'"
-            },
-            {
-              "name": "statute_reference",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "form_section",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "wording",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "fields",
-              "type": "dict[str, str | None]"
-            },
-            {
-              "name": "warnings",
-              "type": "list[str]"
-            }
-          ]
-        },
-        {
           "class_name": "LienWaiverResponse",
           "bases": [
             "BaseModel"
@@ -331714,7 +331674,6 @@
         "projects",
         "tax_withholding",
         "tendering",
-        "us_pack",
         "variations"
       ]
     },
@@ -335076,7 +335035,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -335137,7 +335097,8 @@
             },
             {
               "name": "currency",
-              "type": "str | None"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -335691,7 +335652,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "entries",
@@ -336415,7 +336377,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "approval_chain",
@@ -336611,7 +336574,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "tax",
@@ -336984,7 +336948,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "subtotal",
@@ -357138,7 +357103,6 @@
         "billing_forms.py",
         "config.py",
         "data_paths.py",
-        "lien_waivers.py",
         "manifest.py",
         "router.py"
       ],
@@ -357159,11 +357123,6 @@
           "method": "GET",
           "path": "/config/",
           "handler": "get_config"
-        },
-        {
-          "method": "GET",
-          "path": "/lien-waiver-states/",
-          "handler": "lien_waiver_states"
         }
       ],
       "schemas": [],
@@ -368847,10 +368806,10 @@
     },
     {
       "name": "guarantees",
-      "ts_files": 12,
+      "ts_files": 17,
       "css_files": 0,
-      "test_files": 1,
-      "total_files": 12
+      "test_files": 5,
+      "total_files": 17
     },
     {
       "name": "haul-tickets",
@@ -369680,10 +369639,10 @@
     },
     {
       "name": "supplier-catalogs",
-      "ts_files": 8,
+      "ts_files": 11,
       "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "test_files": 5,
+      "total_files": 11
     },
     {
       "name": "survey",
@@ -371754,6 +371713,7 @@
       "users"
     ],
     "requirement_spec": [
+      "boq",
       "engineering_brief",
       "projects",
       "requirements",
@@ -372032,7 +371992,6 @@
       "projects",
       "tax_withholding",
       "tendering",
-      "us_pack",
       "users",
       "variations"
     ],
@@ -372214,11 +372173,11 @@
     "total_models": 1051,
     "total_columns": 12317,
     "total_relationships": 274,
-    "total_routes": 5965,
+    "total_routes": 5964,
     "total_schemas": 5623,
     "total_python_files": 4495,
     "frontend_features": 267,
-    "frontend_ts_files": 5231,
+    "frontend_ts_files": 5239,
     "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {

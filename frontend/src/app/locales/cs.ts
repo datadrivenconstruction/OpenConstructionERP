@@ -66618,6 +66618,7 @@ const resource = {
     "guarantees.source_progress_claim": "Průběžná faktura",
     "guarantees.source_manual": "Ručně",
     "guarantees.source_alert": "Upozornění na expiraci",
+    "guarantees.load_failed": "Záruky se nepodařilo načíst",
     "field_clock.add_corners": "Přidat vrcholy na mapě",
     "field_clock.approvals_empty": "Nic nečeká na schválení.",
     "field_clock.approve": "Schválit",

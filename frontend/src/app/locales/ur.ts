@@ -65292,6 +65292,7 @@ const resource = {
     "guarantees.source_progress_claim": "پیش رفت بل",
     "guarantees.source_manual": "دستی",
     "guarantees.source_alert": "میعاد کا انتباہ",
+    "guarantees.load_failed": "ضمانتیں لوڈ نہیں ہو سکیں",
     "field_clock.add_corners": "نقشے پر کونے شامل کریں",
     "field_clock.approvals_empty": "منظوری کے انتظار میں کچھ نہیں۔",
     "field_clock.approve": "منظور کریں",

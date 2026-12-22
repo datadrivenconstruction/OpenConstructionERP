@@ -1603,7 +1603,10 @@
     "discount_not_found": "할인 계약을 찾을 수 없습니다",
     "discount_basis": "할인율 또는 고정 순단가 중 하나를 입력하세요(고정 순단가에는 품목이 필요합니다)",
     "attachment_not_found": "첨부 파일을 찾을 수 없습니다",
-    "price_missing": "\"{line}\" 항목에 유효한 단가가 없습니다. 단가를 입력하거나 협력업체 단가표를 가져오세요"
+    "price_missing": "\"{line}\" 항목에 유효한 단가가 없습니다. 단가를 입력하거나 협력업체 단가표를 가져오세요",
+    "category_code_exists": "코드 {code}의 카테고리가 이미 있습니다",
+    "warehouse_code_exists": "코드 {code}의 창고가 이미 있습니다",
+    "price_list_item_twice": "가격표에 같은 품목이 두 번 이상 있습니다"
   },
   "boq_drawing": {
     "takeoff_without_revision": {
@@ -3379,5 +3382,8 @@
       "fail": "지수가 {previous_period}의 {previous}에서 {period}의 {factor}(으)로 {change} % 변했습니다.",
       "suggestion": "공표된 지수와 대조하세요. 소수점 위치가 밀린 경우가 흔한 원인입니다."
     }
+  },
+  "guarantees": {
+    "credit_line_exists": "이 신용 한도는 이미 있습니다"
   }
 }

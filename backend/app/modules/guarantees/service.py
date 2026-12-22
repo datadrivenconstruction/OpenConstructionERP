@@ -22,16 +22,19 @@ Cross-module behaviour:
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.guarantees import logic
 from app.modules.guarantees.models import Guarantee, GuaranteeDocument, GuaranteeEvent, GuaranteeFacility
 from app.modules.guarantees.repository import GuaranteeRepository
@@ -48,6 +51,12 @@ _REF_PREFIX = {
     "warranty_bond": "WB",
     "parent_company": "PCG",
 }
+_CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
+# Columns that cannot be null: an explicit null in a PATCH is a client error, not a 500.
+_NOT_NULL_FIELDS = frozenset(
+    {"issuer_bank", "beneficiary", "applicant", "amount", "auto_extend", "replaces_cash_retention"}
+)
+_MONEY_FIELDS = ("amount", "advance_amount", "contract_value")
 _TRACKED_FIELDS = (
     "reference",
     "issuer_bank",
@@ -109,6 +118,25 @@ def derived(row: Guarantee, as_of: date | None = None) -> dict[str, Any]:
         else None
     )
     return {"days_to_expiry": days, "alert_band": logic.alert_band(days), "outstanding_advance": outstanding}
+
+
+def _unprocessable(detail: str) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail)
+
+
+def _clean_currency(value: str | None) -> str:
+    code = (value or "").strip().upper()
+    if code and not _CURRENCY_RE.match(code):
+        raise _unprocessable(f"Invalid currency code: {value!r}")
+    return code
+
+
+def _round_row_money(row: Guarantee) -> None:
+    """Round the stored amounts to the minor unit of the guarantee's own currency."""
+    for name in _MONEY_FIELDS:
+        value = getattr(row, name)
+        if value is not None:
+            setattr(row, name, logic.round_money(value, row.currency))
 
 
 def snapshot_row(row: Guarantee) -> dict[str, Any]:
@@ -211,14 +239,33 @@ class GuaranteesService:
     async def _fill_from_contract(self, row: Guarantee) -> None:
         """Take contract value and currency from the linked contract when not given."""
         contract = await self._contract(row.contract_id)
-        if contract is None:
+        if contract is None and row.contract_id is None:
             return
-        if contract.project_id != row.project_id:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Contract belongs to another project")
+        if contract is None or contract.project_id != row.project_id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Contract not found")
         if row.contract_value is None:
             row.contract_value = contract.total_value
         if not row.currency:
             row.currency = (contract.currency or "")[:3]
+
+    async def _project_currency(self, project_id: uuid.UUID) -> str:
+        from app.core.tenant_currency import project_currency
+
+        return await project_currency(self.session, project_id) or ""
+
+    async def _facility_or_404(self, facility_id: uuid.UUID) -> GuaranteeFacility:
+        row = await self.session.get(GuaranteeFacility, facility_id)
+        if row is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Credit line not found")
+        return row
+
+    async def _check_facility(self, row: Guarantee) -> None:
+        """A credit line must exist and be in the guarantee's currency, or its utilisation is meaningless."""
+        if row.facility_id is None:
+            return
+        facility = await self._facility_or_404(row.facility_id)
+        if row.currency and facility.currency != row.currency:
+            raise _unprocessable(f"The credit line is in {facility.currency}, the guarantee in {row.currency}")
 
     async def _project_to_contract(self, row: Guarantee) -> None:
         """Write the contract security row this guarantee stands behind (register is the only writer)."""
@@ -255,17 +302,22 @@ class GuaranteesService:
             raise HTTPException(status.HTTP_409_CONFLICT, detail=f"Reference {reference} already exists")
         if data.expiry_date and data.issue_date and data.expiry_date < data.issue_date:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Expiry date is before the issue date")
+        payload["currency"] = _clean_currency(payload.get("currency"))
         if data.subcontractor_id is not None and data.direction != "received":
             # A subcontractor's bond is security the company holds: it is the beneficiary.
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A bond from a subcontractor has direction 'received'"
             )
         row = Guarantee(project_id=project_id, reference=reference, created_by=actor_id, documents=[], **payload)
-        row.currency = (row.currency or "").upper()
-        row.original_amount = row.amount
         row.advance_recovered = Decimal("0")
         row.metadata_ = dict(data.metadata or {})
         await self._fill_from_contract(row)
+        row.currency = _clean_currency(row.currency) or await self._project_currency(project_id)
+        await self._check_facility(row)
+        _round_row_money(row)
+        row.original_amount = row.amount
+        if row.status == "issued" and row.issue_date is None:
+            row.issue_date = _today()
         self.session.add(row)
         await self.session.flush()
         self._audit(row, "created", actor_id=actor_id, to_status=row.status, amount_after=row.amount)
@@ -291,6 +343,9 @@ class GuaranteesService:
             raise HTTPException(status.HTTP_409_CONFLICT, detail=f"A {row.status} guarantee can no longer be edited")
         values = data.model_dump(exclude_unset=True)
         meta = values.pop("metadata", None)
+        for key in _NOT_NULL_FIELDS & values.keys():
+            if values[key] is None:
+                raise _unprocessable(f"{key} cannot be null")
         if "reference" in values and values["reference"] and values["reference"] != row.reference:
             if await self.repo.reference_taken(project_id, values["reference"], exclude=row.id):
                 raise HTTPException(status.HTTP_409_CONFLICT, detail="Reference already exists")
@@ -299,11 +354,14 @@ class GuaranteesService:
         for key, value in values.items():
             if key == "reference" and not value:
                 continue
-            if key == "currency" and value:
-                value = value.upper()
+            if key == "currency":
+                value = _clean_currency(value)
             if getattr(row, key) != value:
                 changes[key] = {"from": _jsonable(getattr(row, key)), "to": _jsonable(value)}
                 setattr(row, key, value)
+        if row.subcontractor_id is not None and row.direction != "received":
+            raise _unprocessable("A bond from a subcontractor has direction 'received'")
+        _round_row_money(row)
         if "amount" in changes and row.status in ("draft", "requested"):
             row.original_amount = row.amount
         if meta is not None:
@@ -311,7 +369,10 @@ class GuaranteesService:
         if row.expiry_date and row.issue_date and row.expiry_date < row.issue_date:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Expiry date is before the issue date")
         if "contract_id" in changes:
+            await self._drop_projection(row)
             await self._fill_from_contract(row)
+        if {"facility_id", "currency"} & changes.keys():
+            await self._check_facility(row)
         if changes:
             self._audit(
                 row,
@@ -325,6 +386,17 @@ class GuaranteesService:
             await self.session.flush()
             self._publish("updated", row, fields=sorted(changes))
         return row
+
+    async def _drop_projection(self, row: Guarantee) -> None:
+        """Remove the contract security row of a guarantee that moves to another contract (or none)."""
+        if not row.contract_security_id:
+            return
+        from app.modules.contracts.models import ContractSecurity
+
+        sec = await self.session.get(ContractSecurity, row.contract_security_id)
+        row.contract_security_id = None
+        if sec is not None:
+            await self.session.delete(sec)
 
     async def delete(self, project_id: uuid.UUID, guarantee_id: uuid.UUID) -> None:
         row = await self.require(project_id, guarantee_id)
@@ -362,7 +434,7 @@ class GuaranteesService:
         if target == "reduced":
             if req.new_amount is None or req.new_amount >= row.amount:
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A reduction needs a lower amount")
-            row.amount = req.new_amount
+            row.amount = logic.round_money(req.new_amount, row.currency)
         if target == "issued" and row.issue_date is None:
             row.issue_date = _today()
         if target == "issued":
@@ -450,7 +522,7 @@ class GuaranteesService:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Not an advance payment guarantee")
         if guarantee.advance_amount is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="The advance amount is not recorded")
-        recovered_to_date = min(recovered_to_date, guarantee.advance_amount)
+        recovered_to_date = min(logic.round_money(recovered_to_date, guarantee.currency), guarantee.advance_amount)
         if recovered_to_date <= (guarantee.advance_recovered or Decimal("0")):
             return guarantee
         before_amount, before_status = guarantee.amount, guarantee.status
@@ -518,7 +590,9 @@ class GuaranteesService:
                 continue
             to_date = stated
             if to_date is None and row.advance_recovery_pct:
-                to_date = (claim.gross_amount * row.advance_recovery_pct / Decimal("100")).quantize(Decimal("0.01"))
+                to_date = logic.round_money(
+                    claim.gross_amount * row.advance_recovery_pct / Decimal("100"), row.currency
+                )
             if to_date is None:
                 continue
             await self.record_advance_recovery(
@@ -628,7 +702,11 @@ class GuaranteesService:
             )
         return out
 
-    async def exposure(self, project_id: uuid.UUID | None = None, as_of: date | None = None) -> dict[str, Any]:
+    async def exposure(
+        self,
+        project_id: uuid.UUID | None = None,
+        as_of: date | None = None,
+    ) -> dict[str, Any]:
         rows = await self.repo.list(project_id=project_id)
         facilities = await self.repo.facilities()
         data = logic.exposure(
@@ -679,24 +757,44 @@ class GuaranteesService:
 
     async def create_facility(self, data: Any) -> GuaranteeFacility:
         row = GuaranteeFacility(**data.model_dump())
-        row.currency = row.currency.upper()
+        row.currency = _clean_currency(row.currency)
+        if not row.currency:
+            raise _unprocessable("A credit line needs a currency")
+        row.limit_amount = logic.round_money(row.limit_amount, row.currency)
+        await self._facility_name_free(row.bank_name, row.currency, row.name)
         self.session.add(row)
         await self.session.flush()
         return row
 
     async def update_facility(self, facility_id: uuid.UUID, data: Any) -> GuaranteeFacility:
-        row = await self.session.get(GuaranteeFacility, facility_id)
-        if row is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Credit line not found")
-        for key, value in data.model_dump(exclude_unset=True).items():
+        row = await self._facility_or_404(facility_id)
+        values = data.model_dump(exclude_unset=True)
+        for key in ("name", "bank_name", "limit_amount"):
+            if key in values and values[key] is None:
+                raise _unprocessable(f"{key} cannot be null")
+        for key, value in values.items():
             setattr(row, key, value)
+        row.limit_amount = logic.round_money(row.limit_amount, row.currency)
+        if {"name", "bank_name"} & values.keys():
+            await self._facility_name_free(row.bank_name, row.currency, row.name, exclude=row.id)
         await self.session.flush()
         return row
 
+    async def _facility_name_free(
+        self, bank_name: str, currency: str, name: str, exclude: uuid.UUID | None = None
+    ) -> None:
+        for other in await self.repo.facilities():
+            if (other.bank_name, other.currency, other.name) == (bank_name, currency, name) and other.id != exclude:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, detail=translate("guarantees.credit_line_exists", locale=get_locale())
+                )
+
     async def delete_facility(self, facility_id: uuid.UUID) -> None:
-        row = await self.session.get(GuaranteeFacility, facility_id)
-        if row is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Credit line not found")
+        row = await self._facility_or_404(facility_id)
+        # The guarantees keep their history; they just stop counting against a line that is gone.
+        await self.session.execute(
+            update(Guarantee).where(Guarantee.facility_id == facility_id).values(facility_id=None)
+        )
         await self.session.delete(row)
         await self.session.flush()
 
@@ -711,16 +809,22 @@ class GuaranteesService:
         ledger key from the transaction reference.
         """
         row = await self.require(project_id, guarantee_id)
+        if row.direction != "given":
+            raise _unprocessable("Commission is paid on guarantees the company gave, not on bonds it holds")
+        if row.status in ("draft", "requested"):
+            raise HTTPException(status.HTTP_409_CONFLICT, detail="A guarantee not yet issued accrues no commission")
+        if not row.currency:
+            raise _unprocessable("The guarantee has no currency")
         start = row.issue_date
         if start is None or not row.commission_rate_pct:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Issue date and commission rate are both needed"
             )
         end = min(period_end, row.expiry_date) if row.expiry_date else period_end
-        posted = _dec((row.metadata_ or {}).get("commission_posted_to"))
+        posted = _dec((row.metadata_ or {}).get("commission_posted_total"))
         last = logic.parse_date((row.metadata_ or {}).get("commission_posted_until")) or start
         days = (end - last).days
-        amount = logic.commission_for(row.amount, row.commission_rate_pct, days)
+        amount = logic.commission_for(row.amount, row.commission_rate_pct, days, row.currency)
         if amount <= 0:
             return {"posted": False, "amount": Decimal("0"), "days": 0}
         from app.modules.finance.schemas import LedgerEntryCreate

@@ -66549,6 +66549,7 @@ const resource = {
     "guarantees.source_progress_claim": "Stato di avanzamento",
     "guarantees.source_manual": "Manuale",
     "guarantees.source_alert": "Avviso di scadenza",
+    "guarantees.load_failed": "Impossibile caricare le garanzie",
     "field_clock.add_corners": "Aggiungi vertici sulla mappa",
     "field_clock.approvals_empty": "Nulla in attesa di approvazione.",
     "field_clock.approve": "Approva",
