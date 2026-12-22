@@ -492,3 +492,20 @@ export function listBoardConflicts(params: {
   qs.set('end', params.end);
   return apiGet<BoardConflict[]>(`/v1/resources/board/conflicts?${qs.toString()}`);
 }
+
+export interface BulkAssignmentEdit {
+  ids: string[];
+  priority?: number;
+  status?: 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
+  shift_days?: number;
+}
+
+export interface BulkEditResult {
+  updated: Assignment[];
+  failed: { id: string; code: string; message: string }[];
+}
+
+/** Set priority/status or shift the window of many bookings; rows that cannot change come back under ``failed``. */
+export function bulkUpdateAssignments(body: BulkAssignmentEdit): Promise<BulkEditResult> {
+  return apiPost<BulkEditResult>('/v1/resources/assignments/bulk-update', body);
+}
