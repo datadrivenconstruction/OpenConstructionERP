@@ -126035,7 +126035,6 @@
         "manifest.py",
         "pdf_embed.py",
         "pdf_translations.py",
-        "peppol_transport.py",
         "profiles.py",
         "router.py",
         "rules.py",
@@ -126053,7 +126052,7 @@
         "name": "oe_einvoice",
         "version": "1.0.0",
         "display_name": "E-invoice",
-        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.4, Factur-X 1.08, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
+        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.1, Factur-X 1.0, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
         "author": "OpenConstructionERP Core Team",
         "category": "core",
         "depends": [],
@@ -276963,6 +276962,7 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "boq_source.py",
         "data_paths.py",
         "errors.py",
         "manifest.py",
@@ -277421,6 +277421,12 @@
         },
         {
           "method": "POST",
+          "path": "/projects/{project_id}/sources/parse-boq",
+          "handler": "parse_boq_source",
+          "request_schema": "BoqSource"
+        },
+        {
+          "method": "POST",
           "path": "/projects/{project_id}/sources/check",
           "handler": "check_source",
           "request_schema": "SourceCheck"
@@ -277600,6 +277606,19 @@
               "name": "dry_run",
               "type": "bool",
               "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "BoqSource",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "boq_id",
+              "type": "uuid.UUID"
             }
           ]
         },
@@ -277821,6 +277840,7 @@
         }
       ],
       "import_dependencies": [
+        "boq",
         "engineering_brief",
         "requirements"
       ]
@@ -371687,6 +371707,7 @@
       "users"
     ],
     "requirement_spec": [
+      "boq",
       "engineering_brief",
       "projects",
       "requirements",
@@ -372146,8 +372167,8 @@
     "total_models": 1051,
     "total_columns": 12317,
     "total_relationships": 274,
-    "total_routes": 5963,
-    "total_schemas": 5622,
+    "total_routes": 5964,
+    "total_schemas": 5623,
     "total_python_files": 4495,
     "frontend_features": 267,
     "frontend_ts_files": 5231,
