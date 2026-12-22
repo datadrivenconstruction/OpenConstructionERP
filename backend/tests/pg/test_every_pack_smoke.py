@@ -50,7 +50,9 @@ def test_the_pr_subset_names_shipped_packs() -> None:
 @pytest.mark.asyncio
 @pytest.mark.timeout(900)
 @pytest.mark.parametrize("pack_dir", SMOKE_PACKS)
-async def test_a_pack_carries_a_project_from_install_to_printed_bill(pack_dir: str, fresh_db, caplog) -> None:
+async def test_a_pack_carries_a_project_from_install_to_printed_bill(
+    pack_dir: str, fresh_db, caplog, monkeypatch
+) -> None:
     from app.config import Settings
     from app.core.events import event_bus
     from app.core.partner_pack.discovery import get_active_pack
@@ -72,7 +74,7 @@ async def test_a_pack_carries_a_project_from_install_to_printed_bill(pack_dir: s
 
     country = (m.metadata or {}).get("country")
     is_country = str(getattr(m.pack_type, "value", m.pack_type)) == "country"
-    event_bus.publish_detached = lambda *a, **k: None  # type: ignore[method-assign]
+    monkeypatch.setattr(event_bus, "publish_detached", lambda *a, **k: None)
 
     async with fresh_db() as s:
         owner = User(email=f"smoke-{uuid.uuid4().hex[:8]}@example.test", hashed_password="x", full_name="Smoke")
