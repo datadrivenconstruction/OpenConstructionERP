@@ -73253,6 +73253,7 @@ const resource = {
     "modules.catalog.requirement_spec": "ข้อกำหนดความต้องการ",
     "modules.catalog.product_specs": "ข้อกำหนดผลิตภัณฑ์",
     "modules.catalog.us_pr_pack": "แพ็กระดับภูมิภาค เปอร์โตริโก",
+    "modules.catalog.solicitations": "ประกาศประกวดราคาและหลักประกันซอง",
     "data_paths.entity.agent_rule": "กฎของเอเจนต์",
     "data_paths.entity.agent_rule_run": "การรันกฎของเอเจนต์",
     "data_paths.entity.product_spec": "ข้อกำหนดผลิตภัณฑ์",

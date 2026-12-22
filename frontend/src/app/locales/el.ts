@@ -73508,6 +73508,7 @@ const resource = {
     "modules.catalog.requirement_spec": "Προδιαγραφή απαιτήσεων",
     "modules.catalog.product_specs": "Προδιαγραφές προϊόντων",
     "modules.catalog.us_pr_pack": "Περιφερειακό Πακέτο, Πουέρτο Ρίκο",
+    "modules.catalog.solicitations": "Προσκλήσεις υποβολής προσφορών και εγγυήσεις συμμετοχής",
     "data_paths.entity.agent_rule": "Κανόνας πράκτορα",
     "data_paths.entity.agent_rule_run": "Εκτέλεση κανόνα πράκτορα",
     "data_paths.entity.product_spec": "Προδιαγραφή προϊόντος",

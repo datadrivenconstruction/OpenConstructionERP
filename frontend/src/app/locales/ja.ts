@@ -74785,6 +74785,7 @@ const resource = {
     "modules.catalog.requirement_spec": "要求仕様",
     "modules.catalog.product_specs": "製品仕様",
     "modules.catalog.us_pr_pack": "地域パック、プエルトリコ",
+    "modules.catalog.solicitations": "入札案件と入札保証",
     "data_paths.entity.agent_rule": "エージェントルール",
     "data_paths.entity.agent_rule_run": "エージェントルールの実行",
     "data_paths.entity.product_spec": "製品仕様",
