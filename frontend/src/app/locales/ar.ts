@@ -76860,6 +76860,7 @@ const resource = {
     "modules.catalog.requirement_spec": "مواصفات المتطلبات",
     "modules.catalog.product_specs": "مواصفات المنتجات",
     "modules.catalog.us_pr_pack": "حزمة إقليمية، بورتوريكو",
+    "modules.catalog.solicitations": "طلبات العطاءات وكفالات المناقصة",
     "data_paths.entity.agent_rule": "قاعدة وكيل",
     "data_paths.entity.agent_rule_run": "تشغيل قاعدة وكيل",
     "data_paths.entity.product_spec": "مواصفة المنتج",

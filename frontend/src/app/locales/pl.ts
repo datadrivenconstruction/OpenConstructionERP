@@ -75198,6 +75198,7 @@ const resource = {
     "modules.catalog.requirement_spec": "Specyfikacja wymagań",
     "modules.catalog.product_specs": "Specyfikacje produktów",
     "modules.catalog.us_pr_pack": "Pakiet regionalny, Portoryko",
+    "modules.catalog.solicitations": "Zapytania ofertowe i wadia",
     "data_paths.entity.agent_rule": "Reguła agenta",
     "data_paths.entity.agent_rule_run": "Uruchomienie reguły agenta",
     "data_paths.entity.product_spec": "Specyfikacja produktu",

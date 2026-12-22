@@ -73903,6 +73903,7 @@ const resource = {
     "modules.catalog.requirement_spec": "מפרט דרישות",
     "modules.catalog.product_specs": "מפרטי מוצרים",
     "modules.catalog.us_pr_pack": "חבילה אזורית, פוארטו ריקו",
+    "modules.catalog.solicitations": "הזמנות להצעות וערבויות מכרז",
     "data_paths.entity.agent_rule": "כלל סוכן",
     "data_paths.entity.agent_rule_run": "הרצת כלל סוכן",
     "data_paths.entity.product_spec": "מפרט מוצר",

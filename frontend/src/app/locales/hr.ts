@@ -73942,6 +73942,7 @@ const resource = {
     "modules.catalog.requirement_spec": "Specifikacija zahtjeva",
     "modules.catalog.product_specs": "Specifikacije proizvoda",
     "modules.catalog.us_pr_pack": "Regionalni paket, Portoriko",
+    "modules.catalog.solicitations": "Pozivi na nadmetanje i jamstva za ponudu",
     "data_paths.entity.agent_rule": "Pravilo agenta",
     "data_paths.entity.agent_rule_run": "Pokretanje pravila agenta",
     "data_paths.entity.product_spec": "Specifikacija proizvoda",
