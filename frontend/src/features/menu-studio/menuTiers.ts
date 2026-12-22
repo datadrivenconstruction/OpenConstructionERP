@@ -81,6 +81,7 @@ export const MENU_ROW_TIERS: readonly MenuRowTier[] = [
   { route: '/postcalc', module: 'postcalc', tier: 'advanced' },
   { route: '/crm', module: 'crm', tier: 'common' },
   { route: '/win-loss', module: 'win_loss', tier: 'advanced' },
+  { route: '/solicitations', module: 'solicitations', tier: 'advanced' },
   { route: '/contracts', module: 'contracts', tier: 'essentials' },
   { route: '/framework-agreements', module: 'framework_agreements', tier: 'advanced' },
   { route: '/central-purchasing', module: 'central_purchasing', tier: 'advanced' },
