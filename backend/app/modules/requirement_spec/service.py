@@ -865,6 +865,15 @@ class RequirementSpecService:
         )
         await self.repo.add(row)
         await self._audit(actor_id, "requirement_spec_verification", row.id, "create")
+        self._publish(
+            "verification.recorded",
+            {
+                "project_id": str(project_id),
+                "article_id": str(article.id),
+                "requirement_id": str(requirement_id),
+                "outcome": outcome,
+            },
+        )
         return row
 
     async def check_release(

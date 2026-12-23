@@ -12,13 +12,14 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 
 from app.core.i18n import get_locale
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.requirement_spec import rules
 from app.modules.requirement_spec.boq_source import read_boq
 from app.modules.requirement_spec.errors import RequirementSpecError
+from app.modules.requirement_spec.feed import KINDS, BadCursor, change_feed
 from app.modules.requirement_spec.impact import MAX_REQUIREMENTS, change_impact
 from app.modules.requirement_spec.messages import translate
 from app.modules.requirement_spec.schemas import (
@@ -282,6 +283,24 @@ async def requirement_impact(
     """Articles, release state, verifications and BOQ items touched by changing the given requirements."""
     await _svc(project_id, user_id, session)
     return await change_impact(session, project_id, body.requirement_ids[:MAX_REQUIREMENTS])
+
+
+@router.get("/projects/{project_id}/changes", dependencies=[READ])
+async def requirement_changes(
+    project_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    cursor: str | None = Query(default=None, max_length=100),
+    limit: int = Query(default=100, ge=1, le=500),
+    kind: list[str] | None = Query(default=None),
+) -> dict[str, Any]:
+    """Released specifications and verifications since ``cursor``, oldest first; poll with ``next_cursor``."""
+    await _svc(project_id, user_id, session)
+    kinds = tuple(k for k in (kind or KINDS) if k in KINDS)
+    try:
+        return await change_feed(session, project_id, cursor, limit, kinds)
+    except BadCursor as exc:
+        raise HTTPException(status_code=422, detail={"code": "bad_cursor"}) from exc
 
 
 @router.get("/projects/{project_id}/resolution", dependencies=[READ])
