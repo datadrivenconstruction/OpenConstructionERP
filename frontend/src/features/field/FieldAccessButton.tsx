@@ -1,7 +1,7 @@
 /**
  * "Field access": a manager lets a worker onto the field app of a project by
- * phone number. The one-time link and PIN come back to the manager to pass on,
- * so the flow works without an SMS gateway.
+ * phone number. The one-time link comes back to the manager to pass on, so the
+ * flow works without an SMS gateway; the worker picks the PIN on opening it.
  */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,6 @@ export interface FieldInvite {
   grant_id: string;
   phone: string;
   link_url: string;
-  pin: string;
   expires_at: string;
 }
 
@@ -54,8 +53,9 @@ export function FieldAccessButton({ projectId }: { projectId: string }) {
   });
 
   const inviteMut = useMutation({
-    mutationFn: () =>
-      apiPost<FieldInvite>('/v1/field-diary/invitations/', { phone: normalisePhone(phone), project_id: projectId }),
+    mutationFn: (number: string) =>
+      apiPost<FieldInvite>('/v1/field-diary/invitations/', { phone: number, project_id: projectId }),
+    onMutate: () => setInvite(null),
     onSuccess: (res) => {
       setInvite(res);
       setPhone('');
@@ -104,7 +104,7 @@ export function FieldAccessButton({ projectId }: { projectId: string }) {
         title={t('field.access_title', { defaultValue: 'Field app access' })}
         subtitle={t('field.access_hint', {
           defaultValue:
-            "Enter a worker's mobile number to give them the field app. Pass on the one-time link and PIN; they expire soon.",
+            "Enter a worker's mobile number to create a one-time link and pass it on. The worker chooses their own PIN when opening it. The link expires soon. A new link for the same number signs the worker out and cancels their old PIN.",
         })}
         testId="field-access-modal"
       >
@@ -113,7 +113,7 @@ export function FieldAccessButton({ projectId }: { projectId: string }) {
             className="flex flex-wrap items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (phoneOk) inviteMut.mutate();
+              if (phoneOk) inviteMut.mutate(normalisePhone(phone));
             }}
           >
             <label className="min-w-[14rem] flex-1 text-sm text-content-secondary">
@@ -137,18 +137,11 @@ export function FieldAccessButton({ projectId }: { projectId: string }) {
 
           {invite && (
             <div className="space-y-2 rounded-lg border border-border bg-surface-secondary/40 p-3" data-testid="field-access-result">
+              <p className="text-sm text-content-secondary">{invite.phone}</p>
               <p className="break-all text-sm text-content-primary">{invite.link_url}</p>
-              <p className="text-sm text-content-secondary">
-                PIN <span className="font-mono text-content-primary">{invite.pin}</span>
-              </p>
-              <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => copy(invite.link_url)}>
-                  {t('common.copy', { defaultValue: 'Copy' })}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => copy(invite.pin)}>
-                  PIN: {t('common.copy', { defaultValue: 'Copy' })}
-                </Button>
-              </div>
+              <Button variant="ghost" size="sm" onClick={() => copy(invite.link_url)}>
+                {t('common.copy', { defaultValue: 'Copy' })}
+              </Button>
             </div>
           )}
 
@@ -165,9 +158,21 @@ export function FieldAccessButton({ projectId }: { projectId: string }) {
               {(grants.data ?? []).map((g) => (
                 <li key={g.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                   <span className="text-content-primary">{g.phone ?? g.id}</span>
-                  <Button variant="ghost" size="sm" onClick={() => revokeMut.mutate(g.id)} loading={revokeMut.isPending}>
-                    {t('common.revoke', { defaultValue: 'Revoke' })}
-                  </Button>
+                  <span className="flex shrink-0 gap-1">
+                    {g.phone && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => inviteMut.mutate(g.phone as string)}
+                        disabled={inviteMut.isPending}
+                      >
+                        {t('field.access_new_link', { defaultValue: 'New link' })}
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="sm" onClick={() => revokeMut.mutate(g.id)} loading={revokeMut.isPending}>
+                      {t('common.revoke', { defaultValue: 'Revoke' })}
+                    </Button>
+                  </span>
                 </li>
               ))}
             </ul>

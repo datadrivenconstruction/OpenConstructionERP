@@ -210,14 +210,19 @@ class FieldMagicLinkRequest(BaseModel):
         return cleaned
 
 
+class FieldInviteRequest(FieldMagicLinkRequest):
+    """An invitation opens the field diary and nothing else; other module grants are an admin's."""
+
+    module_key: Literal["field_diary"] = "field_diary"
+
+
 class FieldInviteResponse(BaseModel):
-    """What the inviter passes on to the worker: the one-time link and its PIN."""
+    """What the inviter passes on to the worker: the one-time link. The worker picks the PIN."""
 
     user_id: uuid.UUID
     grant_id: uuid.UUID
     phone: str
     link_url: str
-    pin: str
     expires_at: datetime
 
 

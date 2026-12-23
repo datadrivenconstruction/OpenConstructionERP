@@ -350,7 +350,8 @@ class FieldMagicLink(Base):
         index=True,
     )
     # SHA-256 of the 6-digit PIN. The plaintext is shown to the field
-    # worker via the same SMS as a separate line ("PIN: 482910").
+    # worker via the same SMS as a separate line ("PIN: 482910"). Empty on a
+    # manager's invitation: the worker chooses the PIN when opening the link.
     pin_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     pin_attempts: Mapped[int] = mapped_column(
         Integer,

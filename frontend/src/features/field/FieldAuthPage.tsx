@@ -4,7 +4,8 @@
  * Field-worker PIN redemption screen.
  *
  * The SMS magic link points at `/field/{token}`; this screen collects the
- * 6-digit PIN, exchanges `(token, pin)` for a long-lived field session via
+ * 6-digit PIN (a manager's invitation adds `?setup=1`: the worker chooses the
+ * PIN here), exchanges `(token, pin)` for a long-lived field session via
  * `POST /v1/field-diary/auth/consume/`, persists it into sessionStorage (the
  * keys the field shell reads), then routes to `/field`.
  *
@@ -14,7 +15,7 @@
 
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Loader2, LogIn } from 'lucide-react';
 import { persistFieldSession } from './fieldApi';
 
@@ -29,13 +30,19 @@ export function FieldAuthPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { token = '' } = useParams<{ token: string }>();
+  const setup = useSearchParams()[0].get('setup') === '1';
   const [pin, setPin] = useState('');
+  const [repeat, setRepeat] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = useCallback(async () => {
     if (!/^\d{6}$/.test(pin)) {
       setError(t('field.auth_pin_invalid', { defaultValue: 'Enter the 6-digit PIN from your SMS.' }));
+      return;
+    }
+    if (setup && repeat !== pin) {
+      setError(t('field.auth_pin_mismatch', { defaultValue: 'The two PINs do not match.' }));
       return;
     }
     setBusy(true);
@@ -69,17 +76,23 @@ export function FieldAuthPage() {
     } finally {
       setBusy(false);
     }
-  }, [pin, token, navigate, t]);
+  }, [pin, repeat, setup, token, navigate, t]);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-surface-primary px-6">
       <div className="flex w-full max-w-sm flex-col gap-5">
         <div className="text-center">
           <h1 className="text-xl font-semibold text-content-primary">
-            {t('field.auth_title', { defaultValue: 'Field sign-in' })}
+            {setup
+              ? t('field.auth_setup_title', { defaultValue: 'Choose your PIN' })
+              : t('field.auth_title', { defaultValue: 'Field sign-in' })}
           </h1>
           <p className="mt-1 text-sm text-content-tertiary">
-            {t('field.auth_subtitle', { defaultValue: 'Enter the 6-digit PIN from your SMS to start.' })}
+            {setup
+              ? t('field.auth_setup_hint', {
+                  defaultValue: 'Choose 6 digits only you know. Nobody else, not even your manager, can see them.',
+                })
+              : t('field.auth_subtitle', { defaultValue: 'Enter the 6-digit PIN from your SMS to start.' })}
           </p>
         </div>
 
@@ -87,7 +100,8 @@ export function FieldAuthPage() {
           <span className="text-sm text-content-secondary">{t('field.auth_pin', { defaultValue: 'PIN' })}</span>
           <input
             inputMode="numeric"
-            autoComplete="one-time-code"
+            type={setup ? 'password' : 'text'}
+            autoComplete={setup ? 'new-password' : 'one-time-code'}
             maxLength={6}
             value={pin}
             onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -100,12 +114,33 @@ export function FieldAuthPage() {
           />
         </label>
 
+        {setup && (
+          <label className="flex flex-col gap-1">
+            <span className="text-sm text-content-secondary">
+              {t('field.auth_pin_repeat', { defaultValue: 'Repeat the PIN' })}
+            </span>
+            <input
+              type="password"
+              inputMode="numeric"
+              autoComplete="new-password"
+              maxLength={6}
+              value={repeat}
+              onChange={(e) => setRepeat(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void submit();
+              }}
+              placeholder="000000"
+              className="oe-input oe-input-lg text-center text-2xl tracking-wider"
+            />
+          </label>
+        )}
+
         {error && <p className="text-sm text-semantic-error">{error}</p>}
 
         <button
           type="button"
           onClick={() => void submit()}
-          disabled={busy || pin.length !== 6}
+          disabled={busy || pin.length !== 6 || (setup && repeat.length !== 6)}
           className="flex h-14 items-center justify-center gap-2 rounded-xl bg-semantic-info text-base font-semibold text-white disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <LogIn size={20} aria-hidden="true" />}

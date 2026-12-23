@@ -10,9 +10,9 @@ Auth model:
       (validates ``Authorization: Bearer <session-token>`` AND
       ``X-Field-PIN`` header) AND :class:`RequireFieldModuleGrant`
       (dedicated permission stack, bypasses standard RBAC).
-    * Admin grant endpoints (``POST /grants/``, ``DELETE /grants/...``)
-      use the standard internal RBAC (``RequireRole("admin")``) because
-      they are operator-facing.
+    * Grant endpoints use the standard internal RBAC because they are
+      operator-facing: ``POST /grants/`` is admin-only; inviting, listing
+      and revoking are for managers with access to the project.
 """
 
 from __future__ import annotations
@@ -42,6 +42,7 @@ from app.dependencies import (
     CurrentUserId,
     RequireRole,
     SessionDep,
+    accessible_project_ids,
     verify_project_access,
 )
 from app.modules.field_diary.queue_owner import check_queue_owner
@@ -59,6 +60,7 @@ from app.modules.field_diary.schemas import (
     FieldGrantListResponse,
     FieldHaulTicketCreate,
     FieldInspectionCreate,
+    FieldInviteRequest,
     FieldInviteResponse,
     FieldMagicLinkConsume,
     FieldMagicLinkRequest,
@@ -1100,7 +1102,7 @@ async def sync_ops(
     dependencies=[Depends(RequireRole("manager"))],
 )
 async def invite_field_worker(
-    payload: FieldMagicLinkRequest,
+    payload: FieldInviteRequest,
     user_id: CurrentUserId,
     session: SessionDep,
     service: FieldDiaryService = Depends(_get_service),
@@ -1108,29 +1110,29 @@ async def invite_field_worker(
     """Let a worker onto a project's field app by phone number.
 
     Provisions the worker, grants the module (re-using a live grant) and mints
-    a one-time link + PIN, which come back to the inviter to pass on - the SMS
-    gateway is optional, so the link must not depend on it. The secrets are
-    shown once; only their hashes are kept.
+    a one-time link, which comes back to the inviter to pass on - the SMS
+    gateway is optional, so the link must not depend on it. The worker chooses
+    the PIN on opening it; the inviter never learns it. Inviting somebody again
+    resets their access: the old PIN, sessions and unused links stop working.
     """
     from app.modules.field_diary.service import field_link_url
 
     await verify_project_access(payload.project_id, user_id, session)
     worker = await _provision_field_user(session, payload.phone)
-    grant = await service.grant_repo.get_active(worker.id, payload.project_id, payload.module_key)
+    grant = await service.get_live_grant(worker.id, payload.project_id, payload.module_key)
     if grant is None:
         grant = await service.create_grant(
             FieldModuleGrantCreate(user_id=worker.id, project_id=payload.project_id, module_key=payload.module_key),
             granted_by=uuid.UUID(user_id),
         )
-    link, token, pin = await service.request_magic_link(
+    link, token = await service.invite(
         phone=payload.phone, project_id=payload.project_id, module_key=payload.module_key, user_id=worker.id
     )
     return FieldInviteResponse(
         user_id=worker.id,
         grant_id=grant.id,
         phone=payload.phone,
-        link_url=field_link_url(token),
-        pin=pin,
+        link_url=field_link_url(token, setup=True),
         expires_at=link.expires_at,
     )
 
@@ -1154,8 +1156,7 @@ async def list_grants(
     from app.modules.users.models import User
 
     await verify_project_access(project_id, user_id, session)
-    every = await service.grant_repo.list_for_project(project_id)
-    grants = every[offset : offset + limit]
+    grants, total = await service.grant_repo.list_for_project(project_id, offset=offset, limit=limit)
     users = {}
     if grants:
         rows = await session.execute(select(User.id, User.email).where(User.id.in_([g.user_id for g in grants])))
@@ -1165,7 +1166,7 @@ async def list_grants(
         email = users.get(g.user_id, "")
         phone = "+" + email[len("field+") : -len("@field.local")] if email.startswith("field+") else None
         out.append(FieldGrantListItem(**FieldModuleGrantResponse.model_validate(g).model_dump(), phone=phone))
-    return FieldGrantListResponse(items=out, total=len(every), offset=offset, limit=limit)
+    return FieldGrantListResponse(items=out, total=total, offset=offset, limit=limit)
 
 
 # ── Admin grant endpoints (internal RBAC) ─────────────────────────────────
@@ -1195,10 +1196,20 @@ async def create_grant(
 @router.delete(
     "/grants/{grant_id}/",
     status_code=204,
-    dependencies=[Depends(RequireRole("admin"))],
+    dependencies=[Depends(RequireRole("manager"))],
 )
 async def revoke_grant(
     grant_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
     service: FieldDiaryService = Depends(_get_service),
 ) -> None:
+    """Take a worker's field access away. A grant on a project the caller cannot open answers as missing."""
+    grant = await service.grant_repo.get_by_id(grant_id)
+    reachable = await accessible_project_ids(session, user_id)
+    if grant is not None and reachable is not None and grant.project_id not in reachable:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Grant not found or already revoked",
+        )
     await service.revoke_grant(grant_id)

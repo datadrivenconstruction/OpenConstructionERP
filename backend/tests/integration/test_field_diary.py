@@ -166,6 +166,10 @@ async def _open_session(client, token: str, pin: str) -> str:
     return r.json()["session_token"]
 
 
+def _link_token(invite: dict) -> str:
+    return invite["link_url"].rsplit("/field/", 1)[1].split("?")[0]
+
+
 # ── Tests ─────────────────────────────────────────────────────────────────
 
 
@@ -1002,14 +1006,13 @@ async def test_a_manager_invites_a_worker_and_the_link_signs_them_in(app_and_cli
     r = await client.post("/v1/field-diary/invitations/", json=body)
     assert r.status_code == 201, r.text
     invite = r.json()
-    token = invite["link_url"].rsplit("/field/", 1)[1]
-    assert invite["link_url"].startswith("http") and "/field/" in invite["link_url"] and len(invite["pin"]) == 6
+    assert invite["link_url"].startswith("http") and "/field/" in invite["link_url"]
 
-    session_token = await _open_session(client, token, invite["pin"])
-    headers = {"Authorization": f"Bearer {session_token}", "X-Field-PIN": invite["pin"]}
+    session_token = await _open_session(client, _link_token(invite), "482913")
+    headers = {"Authorization": f"Bearer {session_token}", "X-Field-PIN": "482913"}
     assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 200
 
-    # inviting again re-uses the grant and mints a fresh link
+    # inviting again re-uses the grant, mints a fresh link and ends the old session
     again = await client.post("/v1/field-diary/invitations/", json=body)
     assert again.status_code == 201 and again.json()["grant_id"] == invite["grant_id"]
     assert again.json()["link_url"] != invite["link_url"]
@@ -1018,6 +1021,10 @@ async def test_a_manager_invites_a_worker_and_the_link_signs_them_in(app_and_cli
     grants = page["items"]
     assert page["total"] == 1 and [g["phone"] for g in grants] == [phone] and grants[0]["revoked_at"] is None
 
+    assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 401
+    session_token = await _open_session(client, _link_token(again.json()), "135790")
+    headers = {"Authorization": f"Bearer {session_token}", "X-Field-PIN": "135790"}
+    assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 200
     assert (await client.delete(f"/v1/field-diary/grants/{invite['grant_id']}/")).status_code == 204
     assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 403
 
@@ -1044,3 +1051,216 @@ async def test_invitations_are_for_managers_of_the_project(app_and_client) -> No
 
     _act_as(app, owner_id, "admin")
     assert (await client.post("/v1/field-diary/invitations/", json={**body, "phone": "0170 123"})).status_code == 422
+
+
+async def _seed_managed_project(SessionFactory) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:  # noqa: N803
+    """A project owned by a manager (no admin bypass), plus a manager without access to it."""
+    async with SessionFactory() as s:
+        users = [
+            User(email=f"{n}-{uuid.uuid4().hex[:6]}@example.com", hashed_password="x", role="manager")
+            for n in ("mine", "stranger")
+        ]
+        s.add_all(users)
+        await s.flush()
+        project = Project(name="Managed", owner_id=users[0].id)
+        s.add(project)
+        await s.flush()
+        ids = users[0].id, users[1].id, project.id
+        await s.commit()
+    return ids
+
+
+async def _expire_grant(SessionFactory, grant_id: str) -> None:  # noqa: N803
+    from datetime import UTC, datetime, timedelta
+
+    async with SessionFactory() as s:
+        grant = await s.get(fd_models.FieldModuleGrant, uuid.UUID(grant_id))
+        grant.expires_at = datetime.now(UTC) - timedelta(days=1)
+        await s.commit()
+
+
+@pytest.mark.asyncio
+async def test_a_projects_manager_revokes_a_grant_and_other_managers_cannot(app_and_client) -> None:
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    manager_id, stranger_id, project_id = await _seed_managed_project(SessionFactory)
+    _act_as(app, manager_id, "manager")
+    body = {"phone": "+491701234567", "project_id": str(project_id)}
+    grant_id = (await client.post("/v1/field-diary/invitations/", json=body)).json()["grant_id"]
+    url = f"/v1/field-diary/grants/{grant_id}/"
+
+    _act_as(app, stranger_id, "manager")
+    foreign = await client.delete(url)
+    missing = await client.delete(f"/v1/field-diary/grants/{uuid.uuid4()}/")
+    assert foreign.status_code == missing.status_code == 404 and foreign.json() == missing.json()
+    _act_as(app, manager_id, "editor")
+    assert (await client.delete(url)).status_code == 403
+
+    _act_as(app, manager_id, "manager")
+    listed = await client.get("/v1/field-diary/grants/", params={"project_id": str(project_id)})
+    assert [g["id"] for g in listed.json()["items"]] == [grant_id]
+    assert (await client.delete(url)).status_code == 204
+    assert (await client.delete(url)).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_inviting_again_after_expiry_gives_a_link_that_works(app_and_client) -> None:
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    manager_id, stranger_id, project_id = await _seed_managed_project(SessionFactory)
+    _act_as(app, manager_id, "manager")
+    body = {"phone": "+14155550134", "project_id": str(project_id)}
+    first = (await client.post("/v1/field-diary/invitations/", json=body)).json()
+    await _expire_grant(SessionFactory, first["grant_id"])
+
+    _act_as(app, stranger_id, "manager")
+    assert (await client.post("/v1/field-diary/invitations/", json=body)).status_code == 404
+
+    _act_as(app, manager_id, "manager")
+    again = await client.post("/v1/field-diary/invitations/", json=body)
+    assert again.status_code == 201, again.text
+    invite = again.json()
+    session_token = await _open_session(client, _link_token(invite), "482913")
+    headers = {"Authorization": f"Bearer {session_token}", "X-Field-PIN": "482913"}
+    assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 200
+
+    assert invite["grant_id"] != first["grant_id"]
+    async with SessionFactory() as s:
+        old = await s.get(fd_models.FieldModuleGrant, uuid.UUID(first["grant_id"]))
+        assert old.revoked_at is not None
+    listed = await client.get("/v1/field-diary/grants/", params={"project_id": str(project_id)})
+    assert [g["id"] for g in listed.json()["items"]] == [invite["grant_id"]]
+
+
+@pytest.mark.asyncio
+async def test_grants_are_paged_newest_first(app_and_client) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    manager_id, _stranger, project_id = await _seed_managed_project(SessionFactory)
+    _act_as(app, manager_id, "manager")
+    now = datetime.now(UTC)
+    # Inserted out of order, so insertion order cannot pass for a sort.
+    ages = {"+491701234501": 2, "+491701234502": 0, "+491701234503": 3, "+491701234504": 1}
+    for phone, age in ages.items():
+        body = {"phone": phone, "project_id": str(project_id)}
+        grant_id = (await client.post("/v1/field-diary/invitations/", json=body)).json()["grant_id"]
+        async with SessionFactory() as s:
+            (await s.get(fd_models.FieldModuleGrant, uuid.UUID(grant_id))).granted_at = now - timedelta(days=age)
+            await s.commit()
+    seen = []
+    for offset in (0, 2):
+        params = {"project_id": str(project_id), "limit": 2, "offset": offset}
+        page = (await client.get("/v1/field-diary/grants/", params=params)).json()
+        assert page["total"] == 4 and len(page["items"]) == 2
+        seen += [g["phone"] for g in page["items"]]
+    assert seen == sorted(ages, key=ages.__getitem__)
+
+
+@pytest.mark.asyncio
+async def test_an_invitation_is_for_the_field_diary_only(app_and_client) -> None:
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    manager_id, _stranger, project_id = await _seed_managed_project(SessionFactory)
+    _act_as(app, manager_id, "manager")
+    body = {"phone": "+491701234567", "project_id": str(project_id)}
+    assert (await client.post("/v1/field-diary/invitations/", json={**body, "module_key": "other"})).status_code == 422
+    ok = await client.post("/v1/field-diary/invitations/", json={**body, "module_key": "field_diary"})
+    assert ok.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_the_worker_chooses_the_pin_and_the_inviter_never_sees_one(app_and_client) -> None:
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    manager_id, _stranger, project_id = await _seed_managed_project(SessionFactory)
+    _act_as(app, manager_id, "manager")
+    clear_sms_log()
+    body = {"phone": "+491701234567", "project_id": str(project_id)}
+    invite = (await client.post("/v1/field-diary/invitations/", json=body)).json()
+    assert "pin" not in invite
+    assert all("PIN: " not in sms["body"] for sms in get_sms_log())
+
+    consume = "/v1/field-diary/auth/consume/"
+    token = _link_token(invite)
+    assert (await client.post(consume, json={"token": token, "pin": "12ab56"})).status_code == 422
+    session_token = await _open_session(client, token, "482913")
+    bearer = {"Authorization": f"Bearer {session_token}"}
+    entries = "/v1/field-diary/entries/"
+    assert (await client.get(entries, headers={**bearer, "X-Field-PIN": "482913"})).status_code == 200
+    assert (await client.get(entries, headers={**bearer, "X-Field-PIN": "482914"})).status_code == 401
+    # The link set the PIN once; whoever holds it now cannot set another.
+    for pin in ("482913", "111222"):
+        assert (await client.post(consume, json={"token": token, "pin": pin})).status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_an_unused_invitation_expires(app_and_client) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    manager_id, _stranger, project_id = await _seed_managed_project(SessionFactory)
+    _act_as(app, manager_id, "manager")
+    body = {"phone": "+491701234567", "project_id": str(project_id)}
+    token = _link_token((await client.post("/v1/field-diary/invitations/", json=body)).json())
+    async with SessionFactory() as s:
+        link = (await s.execute(select(fd_models.FieldMagicLink))).scalars().one()
+        link.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+        await s.commit()
+    r = await client.post("/v1/field-diary/auth/consume/", json={"token": token, "pin": "482913"})
+    assert r.status_code == 400 and "expired" in r.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_a_new_link_retires_the_old_pin_sessions_and_links_of_that_worker_only(app_and_client) -> None:
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    manager_id, stranger_id, project_id = await _seed_managed_project(SessionFactory)
+    _act_as(app, manager_id, "manager")
+    entries, consume = "/v1/field-diary/entries/", "/v1/field-diary/auth/consume/"
+
+    async def invite(phone: str) -> dict:
+        r = await client.post("/v1/field-diary/invitations/", json={"phone": phone, "project_id": str(project_id)})
+        assert r.status_code == 201, r.text
+        return r.json()
+
+    async def sign_in(link: dict, pin: str) -> dict:
+        return {"Authorization": f"Bearer {await _open_session(client, _link_token(link), pin)}", "X-Field-PIN": pin}
+
+    worker = await sign_in(await invite("+491701234501"), "482913")
+    colleague = await sign_in(await invite("+491701234502"), "135790")
+
+    # A manager without the project cannot reset anybody.
+    _act_as(app, stranger_id, "manager")
+    foreign = {"phone": "+491701234501", "project_id": str(project_id)}
+    assert (await client.post("/v1/field-diary/invitations/", json=foreign)).status_code == 404
+    assert (await client.get(entries, headers=worker)).status_code == 200
+
+    _act_as(app, manager_id, "manager")
+    unused = await invite("+491701234501")
+    assert (await client.get(entries, headers=worker)).status_code == 401
+    latest = await invite("+491701234501")
+    late = await client.post(consume, json={"token": _link_token(unused), "pin": "482913"})
+    assert late.status_code == 400
+    assert (await client.get(entries, headers=await sign_in(latest, "246802"))).status_code == 200
+    assert (await client.get(entries, headers=colleague)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_a_link_that_came_with_a_pin_still_needs_that_pin(app_and_client) -> None:
+    _app, client, SessionFactory = app_and_client  # noqa: N806
+    _owner_id, project_id = await _seed_user_and_project(SessionFactory)
+    token, pin, _user_id = await _request_link_and_grant(client, SessionFactory, project_id=project_id)
+    consume = "/v1/field-diary/auth/consume/"
+    wrong = "000000" if pin != "000000" else "111111"
+    assert (await client.post(consume, json={"token": token, "pin": wrong})).status_code == 401
+    session_token = await _open_session(client, token, pin)
+    headers = {"Authorization": f"Bearer {session_token}", "X-Field-PIN": pin}
+    assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_five_wrong_pins_burn_the_link(app_and_client) -> None:
+    _app, client, SessionFactory = app_and_client  # noqa: N806
+    _owner_id, project_id = await _seed_user_and_project(SessionFactory)
+    token, pin, _user_id = await _request_link_and_grant(client, SessionFactory, project_id=project_id)
+    consume = "/v1/field-diary/auth/consume/"
+    wrong = "000000" if pin != "000000" else "111111"
+    for _ in range(5):
+        assert (await client.post(consume, json={"token": token, "pin": wrong})).status_code == 401
+    assert (await client.post(consume, json={"token": token, "pin": pin})).status_code == 400

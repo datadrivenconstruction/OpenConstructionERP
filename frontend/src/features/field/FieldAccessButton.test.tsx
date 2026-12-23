@@ -51,9 +51,9 @@ describe('FieldAccessButton', () => {
     expect(screen.getByRole('button', { name: 'Create link' })).toBeDisabled();
   });
 
-  it('creates the link and shows it with its PIN', async () => {
+  it('creates the link and shows nothing but the link', async () => {
     postMock.mockResolvedValue({
-      user_id: 'u1', grant_id: 'g1', phone: '+491701234567', link_url: 'https://erp.test/field/abc', pin: '123456',
+      user_id: 'u1', grant_id: 'g1', phone: '+491701234567', link_url: 'https://erp.test/field/abc?setup=1',
       expires_at: '2026-12-22T10:00:00Z',
     });
     wrap();
@@ -61,8 +61,24 @@ describe('FieldAccessButton', () => {
     fireEvent.change(await screen.findByTestId('field-access-phone'), { target: { value: '+49 170 1234567' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create link' }));
     expect(await screen.findByTestId('field-access-result')).toHaveTextContent('https://erp.test/field/abc');
-    expect(screen.getByTestId('field-access-result')).toHaveTextContent('123456');
+    expect(screen.getByTestId('field-access-result')).not.toHaveTextContent('PIN');
     expect(postMock).toHaveBeenCalledWith('/v1/field-diary/invitations/', { phone: '+491701234567', project_id: 'p1' });
+  });
+
+  it('makes a new link for somebody who already has access', async () => {
+    getMock.mockResolvedValue({
+      items: [{ id: 'g1', phone: '+14155550134', module_key: 'field_diary', expires_at: null }],
+      total: 1, offset: 0, limit: 200,
+    });
+    postMock.mockResolvedValue({
+      user_id: 'u1', grant_id: 'g1', phone: '+14155550134', link_url: 'https://erp.test/field/new?setup=1',
+      expires_at: '2026-12-22T10:00:00Z',
+    });
+    wrap();
+    fireEvent.click(screen.getByTestId('field-access-open'));
+    fireEvent.click(await screen.findByRole('button', { name: 'New link' }));
+    expect(await screen.findByTestId('field-access-result')).toHaveTextContent('https://erp.test/field/new?setup=1');
+    expect(postMock).toHaveBeenCalledWith('/v1/field-diary/invitations/', { phone: '+14155550134', project_id: 'p1' });
   });
 
   it('lists who has access and revokes', async () => {
