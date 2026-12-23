@@ -9,6 +9,7 @@ small fakes so the file runs in seconds.
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -169,6 +170,9 @@ class _FakeSession:
 
     def add(self, obj: Any) -> None:
         self.added.append(obj)
+
+    def begin_nested(self) -> Any:
+        return contextlib.nullcontext()
 
     async def flush(self) -> None:
         return None
