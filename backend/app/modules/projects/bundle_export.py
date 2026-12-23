@@ -86,6 +86,7 @@ _BUNDLE_TABLES_CORE: list[tuple[str, str, str, bool]] = [
     ("assembly_components", "app.modules.assemblies.models", "Component", True),
     ("schedules", "app.modules.schedule.models", "Schedule", True),
     ("activities", "app.modules.schedule.models", "Activity", True),
+    ("schedule_relationships", "app.modules.schedule.models", "ScheduleRelationship", True),
     ("budget_lines", "app.modules.costmodel.models", "BudgetLine", True),
     ("cash_flows", "app.modules.costmodel.models", "CashFlow", True),
     ("cost_snapshots", "app.modules.costmodel.models", "CostSnapshot", True),
@@ -112,6 +113,31 @@ _BUNDLE_TABLES_DWG: list[tuple[str, str, str, bool]] = [
     ("dwg_drawings", "app.modules.dwg_takeoff.models", "DwgDrawing", True),
     ("dwg_drawing_versions", "app.modules.dwg_takeoff.models", "DwgDrawingVersion", True),
 ]
+
+
+# Tables with no project_id of their own: key -> (parent table key, FK to the parent).
+_PARENT_SCOPED: dict[str, tuple[str, str]] = {
+    "positions": ("boqs", "boq_id"),
+    "markups": ("boqs", "boq_id"),
+    "activities": ("schedules", "schedule_id"),
+    "schedule_relationships": ("schedules", "schedule_id"),
+    "assembly_components": ("assemblies", "assembly_id"),
+    "change_order_items": ("change_orders", "change_order_id"),
+    "tender_bids": ("tender_packages", "package_id"),
+    "document_bim_links": ("documents", "document_id"),
+    "bim_elements": ("bim_models", "model_id"),
+    "dwg_drawing_versions": ("dwg_drawings", "drawing_id"),
+}
+
+_TABLE_CLASSES: dict[str, tuple[str, str]] = {
+    key: (module_path, class_name)
+    for key, module_path, class_name, _optional in (
+        _BUNDLE_TABLES_CORE + _BUNDLE_TABLES_DOCUMENTS + _BUNDLE_TABLES_BIM + _BUNDLE_TABLES_DWG
+    )
+}
+
+# Written even when empty, so an archive without the file is one an earlier version made.
+_ALWAYS_WRITTEN = ("positions", "markups", "activities", "schedule_relationships")
 
 
 def _import_class(module_path: str, class_name: str) -> type | None:
@@ -199,11 +225,8 @@ async def _rows_for_table(
 ) -> list[dict[str, Any]]:
     """Pull rows for one table scoped to ``project_id``.
 
-    The "projects" table itself is filtered by id; everything else by
-    project_id; BIM elements are filtered by their model_id being in the
-    project's set; assembly_components are filtered by their parent
-    assembly's project; same for change_order_items / tender_bids /
-    dwg_drawing_versions.
+    The "projects" table is filtered by id, the tables in ``_PARENT_SCOPED``
+    through their parent's project, everything else by ``project_id``.
     """
     cls = _import_class(module_path, class_name)
     if cls is None:
@@ -220,173 +243,25 @@ async def _rows_for_table(
             .scalars()
             .all()
         )
-    elif key == "bim_elements":
-        BIMModel = _import_class("app.modules.bim_hub.models", "BIMModel")
-        if BIMModel is None:
+    elif key in _PARENT_SCOPED:
+        parent_key, fk = _PARENT_SCOPED[key]
+        parent_module, parent_name = _TABLE_CLASSES[parent_key]
+        parent = _import_class(parent_module, parent_name)
+        if parent is None:
             return []
-        model_ids = (
-            (
-                await session.execute(
-                    select(BIMModel.id).where(BIMModel.project_id == project_id),
-                )
-            )
-            .scalars()
-            .all()
-        )
-        if not model_ids:
-            return []
-        rows = (
-            (
-                await session.execute(
-                    select(cls).where(cls.model_id.in_(model_ids)),
-                )
-            )
-            .scalars()
-            .all()
-        )
-    elif key == "assembly_components":
-        Assembly = _import_class("app.modules.assemblies.models", "Assembly")
-        if Assembly is None:
-            return []
-        assembly_ids = (
-            (
-                await session.execute(
-                    select(Assembly.id).where(Assembly.project_id == project_id),
-                )
-            )
-            .scalars()
-            .all()
-        )
-        if not assembly_ids:
-            return []
-        rows = (
-            (
-                await session.execute(
-                    select(cls).where(cls.assembly_id.in_(assembly_ids)),
-                )
-            )
-            .scalars()
-            .all()
-        )
-    elif key == "change_order_items":
-        ChangeOrder = _import_class(
-            "app.modules.changeorders.models",
-            "ChangeOrder",
-        )
-        if ChangeOrder is None:
-            return []
-        co_ids = (
-            (
-                await session.execute(
-                    select(ChangeOrder.id).where(
-                        ChangeOrder.project_id == project_id,
-                    ),
-                )
-            )
-            .scalars()
-            .all()
-        )
-        if not co_ids:
-            return []
-        rows = (
-            (
-                await session.execute(
-                    select(cls).where(cls.change_order_id.in_(co_ids)),
-                )
-            )
-            .scalars()
-            .all()
-        )
-    elif key == "tender_bids":
-        TenderPackage = _import_class(
-            "app.modules.tendering.models",
-            "TenderPackage",
-        )
-        if TenderPackage is None:
-            return []
-        pkg_ids = (
-            (
-                await session.execute(
-                    select(TenderPackage.id).where(
-                        TenderPackage.project_id == project_id,
-                    ),
-                )
-            )
-            .scalars()
-            .all()
-        )
-        try:
-            from app.modules.tendering.sealed import SealedTenderService
+        parent_ids = (await session.execute(select(parent.id).where(parent.project_id == project_id))).scalars().all()
+        if key == "tender_bids":
+            try:
+                from app.modules.tendering.sealed import SealedTenderService
 
-            # Bids of a sealed package stay out of every export until it is opened.
-            hidden = await SealedTenderService(session).closed_package_ids(pkg_ids)
-            pkg_ids = [pid for pid in pkg_ids if pid not in hidden]
-        except ImportError:
-            pass
-        if not pkg_ids:
+                # Bids of a sealed package stay out of every export until it is opened.
+                hidden = await SealedTenderService(session).closed_package_ids(parent_ids)
+                parent_ids = [pid for pid in parent_ids if pid not in hidden]
+            except ImportError:
+                pass
+        if not parent_ids:
             return []
-        rows = (
-            (
-                await session.execute(
-                    select(cls).where(cls.package_id.in_(pkg_ids)),
-                )
-            )
-            .scalars()
-            .all()
-        )
-    elif key == "dwg_drawing_versions":
-        DwgDrawing = _import_class(
-            "app.modules.dwg_takeoff.models",
-            "DwgDrawing",
-        )
-        if DwgDrawing is None:
-            return []
-        drw_ids = (
-            (
-                await session.execute(
-                    select(DwgDrawing.id).where(
-                        DwgDrawing.project_id == project_id,
-                    ),
-                )
-            )
-            .scalars()
-            .all()
-        )
-        if not drw_ids:
-            return []
-        rows = (
-            (
-                await session.execute(
-                    select(cls).where(cls.drawing_id.in_(drw_ids)),
-                )
-            )
-            .scalars()
-            .all()
-        )
-    elif key == "document_bim_links":
-        Document = _import_class("app.modules.documents.models", "Document")
-        if Document is None:
-            return []
-        doc_ids = (
-            (
-                await session.execute(
-                    select(Document.id).where(Document.project_id == project_id),
-                )
-            )
-            .scalars()
-            .all()
-        )
-        if not doc_ids:
-            return []
-        rows = (
-            (
-                await session.execute(
-                    select(cls).where(cls.document_id.in_(doc_ids)),
-                )
-            )
-            .scalars()
-            .all()
-        )
+        rows = (await session.execute(select(cls).where(getattr(cls, fk).in_(parent_ids)))).scalars().all()
     elif pid_col is not None:
         rows = (
             (
@@ -398,7 +273,8 @@ async def _rows_for_table(
             .all()
         )
     else:
-        return []
+        # An empty result here would drop the table from every bundle unnoticed.
+        raise RuntimeError(f"Bundle table {key!r} has no project_id and no rule in _PARENT_SCOPED")
 
     return [serialize_row(r) for r in rows]
 
@@ -692,7 +568,7 @@ async def _write_bundle(
     record_counts: dict[str, int] = {}
     for key, mod, cls, _opt in all_tables:
         rows = await _rows_for_table(session, project_id, key, mod, cls)
-        if rows:
+        if rows or key in _ALWAYS_WRITTEN:
             table_data[key] = rows
         record_counts[key] = len(rows)
 

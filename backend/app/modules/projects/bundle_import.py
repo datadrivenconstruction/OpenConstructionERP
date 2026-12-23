@@ -197,18 +197,18 @@ def _build_uuid_map(
 
 
 def _remap_row(row: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
-    """Walk every value once; remap any string that looks like a UUID we know."""
-    out: dict[str, Any] = {}
-    for k, v in row.items():
-        if isinstance(v, str) and v in mapping:
-            out[k] = mapping[v]
-        elif isinstance(v, list):
-            out[k] = [mapping[item] if isinstance(item, str) and item in mapping else item for item in v]
-        elif isinstance(v, dict):
-            out[k] = {kk: (mapping[vv] if isinstance(vv, str) and vv in mapping else vv) for kk, vv in v.items()}
-        else:
-            out[k] = v
-    return out
+    """Remap every known id in the row, however deeply a JSON column nests it."""
+
+    def walk(value: Any) -> Any:
+        if isinstance(value, str):
+            return mapping.get(value, value)
+        if isinstance(value, list):
+            return [walk(item) for item in value]
+        if isinstance(value, dict):
+            return {k: walk(v) for k, v in value.items()}
+        return value
+
+    return {k: walk(v) for k, v in row.items()}
 
 
 # ── Attachment extraction ──────────────────────────────────────────────────
@@ -538,6 +538,80 @@ async def _existing_ids(
     return {row[0] for row in res.all()}
 
 
+# Id columns with no foreign key behind them: (table, column) -> bundled table.
+_SOFT_REFS: dict[tuple[str, str], str] = {
+    ("positions", "wbs_id"): "project_wbs",
+    ("positions", "image_document_id"): "documents",
+    ("positions", "cad_model_id"): "bim_models",
+    ("activities", "boq_position_ids"): "positions",
+    ("budget_lines", "boq_position_id"): "positions",
+    ("budget_lines", "activity_id"): "activities",
+}
+# These may hold ids from outside the database (CAD ids), which are left alone.
+_ELEMENT_REFS = {("positions", "cad_element_ids"), ("activities", "bim_element_ids")}
+
+
+async def _drop_outside_refs(
+    session: AsyncSession,
+    table_key: str,
+    rows: list[dict[str, Any]],
+    allowed: dict[str, set[str]],
+    warnings: list[str],
+) -> None:
+    """Clear id references to rows this import does not carry."""
+    for (key, column), target in _SOFT_REFS.items():
+        if key != table_key:
+            continue
+        inside = allowed.get(target, set())
+        cleared = 0
+        for row in rows:
+            value = row.get(column)
+            if isinstance(value, list):
+                kept = [v for v in value if not _is_uuidlike(str(v)) or str(v) in inside]
+                cleared += len(value) - len(kept)
+                row[column] = kept
+            elif value is not None and _is_uuidlike(str(value)) and str(value) not in inside:
+                row[column] = None
+                cleared += 1
+        if cleared:
+            warnings.append(f"Cleared {cleared} {key}.{column} link(s) to rows that are not in the archive")
+
+    columns = [column for key, column in _ELEMENT_REFS if key == table_key]
+    if not columns:
+        return
+    element = _import_class("app.modules.bim_hub.models", "BIMElement")
+    if element is None:
+        return
+    for column in columns:
+        ids = {str(v) for row in rows if isinstance(row.get(column), list) for v in row[column]}
+        candidates = [v for v in ids - allowed.get("bim_elements", set()) if _is_uuidlike(v)]
+        foreign = {str(i) for i in await _existing_ids(session, element, candidates)}
+        if not foreign:
+            continue
+        for row in rows:
+            if isinstance(row.get(column), list):
+                row[column] = [v for v in row[column] if str(v) not in foreign]
+        warnings.append(f"Cleared {table_key}.{column} links to BIM elements outside the imported project")
+
+
+def _parents_first(rows: list[dict[str, Any]], self_columns: list[str]) -> list[dict[str, Any]]:
+    """Order a self-referencing table so every row follows the rows it points at."""
+    if not self_columns:
+        return rows
+    ordered: list[dict[str, Any]] = []
+    pending = list(rows)
+    while pending:
+        waiting = {str(r.get("id")) for r in pending}
+        ready = [r for r in pending if not any(str(r.get(c)) in waiting for c in self_columns)]
+        if not ready:
+            # A cycle: keep the rows as they came and let the database judge.
+            return ordered + pending
+        ordered += ready
+        taken = {id(r) for r in ready}
+        pending = [r for r in pending if id(r) not in taken]
+    return ordered
+
+
 def _bundle_parent_columns(cls: type, table_keys: dict[str, str]) -> list[tuple[str, str, bool]]:
     """``(column key, bundle table key, nullable)`` for each FK into a bundled table."""
     out: list[tuple[str, str, bool]] = []
@@ -556,6 +630,7 @@ async def _existing_in_project(
     project_id: str,
     parents: list[tuple[str, str, bool]],
     allowed: dict[str, set[str]],
+    table_key: str,
 ) -> set[str]:
     """Which already-present rows belong to ``project_id``, directly or through their parents."""
     if not ids:
@@ -572,13 +647,21 @@ async def _existing_in_project(
         return set()
     cols = [getattr(cls, c) for c, _t, _n in parents]
     res = await session.execute(select(cls.id, *cols).where(cls.id.in_(list(ids))))
+    pending = res.all()
     owned: set[str] = set()
-    for row in res.all():
-        values = row[1:]
-        linked = [(v, t) for v, (_c, t, _n) in zip(values, parents, strict=True) if v is not None]
-        if linked and all(str(v) in allowed.get(t, set()) for v, t in linked):
-            owned.add(str(row[0]))
-    return owned
+    # Repeated because a row's parent may be another existing row of this table.
+    while True:
+        found = set()
+        for row in pending:
+            values = row[1:]
+            linked = [(v, t) for v, (_c, t, _n) in zip(values, parents, strict=True) if v is not None]
+            if linked and all(
+                str(v) in allowed.get(t, set()) or (t == table_key and str(v) in owned) for v, t in linked
+            ):
+                found.add(str(row[0]))
+        if found <= owned:
+            return owned
+        owned |= found
 
 
 async def _delete_project_rows(
@@ -749,10 +832,13 @@ async def import_bundle(
             skipped_counts[key] = len(rows) - len(keep_rows)
             rows = keep_rows
             if key != "projects":
-                owned = await _existing_in_project(session, cls, existing, effective_project_id, parents, allowed)
+                owned = await _existing_in_project(session, cls, existing, effective_project_id, parents, allowed, key)
                 allowed[key] = allowed.get(key, set()) | owned
         else:
             skipped_counts.setdefault(key, 0)
+
+        await _drop_outside_refs(session, key, rows, allowed, warnings)
+        rows = _parents_first(rows, [col for col, target, _nullable in parents if target == key])
 
         damaged = damaged_metadata_warning(key, rows)
         if damaged:
@@ -784,12 +870,21 @@ async def import_bundle(
 
         imported_counts[key] = count
 
-    # 5. Flush before extracting files so the transaction ordering is sane.
-    try:
-        await session.flush()
-    except Exception as exc:  # noqa: BLE001
-        await session.rollback()
-        raise BundleError(f"Database write failed: {exc}") from exc
+        # Per table: the unit of work does not order tables that lack a relationship().
+        try:
+            await session.flush()
+        except Exception as exc:  # noqa: BLE001
+            await session.rollback()
+            raise BundleError(f"Database write failed: {exc}") from exc
+
+    # 5. Say what an archive from an earlier version did not carry.
+    for parent, children in (("boqs", ("positions", "markups")), ("schedules", ("activities",))):
+        missing = [child for child in children if child not in table_data]
+        if table_data.get(parent) and missing:
+            warnings.append(
+                f"{' and '.join(missing)} were not in this archive: it was made by an earlier version "
+                f"that left them out, so the imported {parent} may be incomplete"
+            )
 
     # 6. Extract attachments to the right roots.
     attachment_count, attach_warnings = _extract_attachments(

@@ -45,7 +45,7 @@ async def _seed(session, project_meta):
     user = User(id=uuid.uuid4(), email=f"{uuid.uuid4().hex}@example.com", hashed_password="x", full_name="U")
     session.add(user)
     project = Project(id=uuid.uuid4(), name="Tower", owner_id=user.id, currency="EUR", metadata_=project_meta)
-    boq = BOQ(id=uuid.uuid4(), project_id=project.id, name="Main", metadata_=CHILD_META)
+    boq = BOQ(id=uuid.uuid4(), project_id=project.id, name="Main")
     position = Position(
         id=uuid.uuid4(),
         boq_id=boq.id,
@@ -87,8 +87,7 @@ async def _imported(session, project_id):
     session.expire_all()
     pid = uuid.UUID(project_id)
     project_meta = (await session.execute(select(Project.metadata_).where(Project.id == pid))).scalar_one()
-    # Positions are not collected by a project bundle, so the BOQ is the child row.
-    stmt = select(BOQ.metadata_).where(BOQ.project_id == pid)
+    stmt = select(Position.metadata_).join(BOQ, BOQ.id == Position.boq_id).where(BOQ.project_id == pid)
     return project_meta, (await session.execute(stmt)).scalar_one()
 
 
@@ -111,7 +110,7 @@ async def test_damaged_bundle_imports_without_metadata_and_says_so(session):
 
     assert await _imported(session, result.project_id) == ({}, {})
     warned = sorted(w.split(":")[0] for w in result.warnings if "metadata was not stored" in w)
-    assert warned == ["boqs", "projects"]
+    assert warned == ["boqs", "positions", "projects"]
 
 
 async def _backup_then_restore(session, *, damaged: bool):
