@@ -901,6 +901,8 @@ async def board(
 
 @router.get("/portfolio/capacity", response_model=PortfolioCapacityResponse)
 async def portfolio_capacity(
+    user_id: CurrentUserId,
+    session: SessionDep,
     start: datetime = Query(...),
     end: datetime = Query(...),
     bucket: str = Query(default="week", pattern=r"^(week|month)$"),
@@ -911,20 +913,23 @@ async def portfolio_capacity(
 
     Returns, per resource per time bucket, the total allocation across every
     project plus the per-project breakdown, flagging over-allocation and
-    cross-project competition. Gated by ``resources.read`` only - like the
-    org-wide dispatcher board, this is a portfolio (not project-scoped) view.
+    cross-project competition. Gated by ``resources.read``; projects the caller
+    cannot open are masked while their load still counts.
     """
     if end <= start:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="end must be after start",
         )
-    payload = await service.portfolio_capacity(start, end, bucket=bucket)
+    visible = await accessible_project_ids(session, user_id)
+    payload = await service.portfolio_capacity(start, end, bucket=bucket, visible_project_ids=visible)
     return PortfolioCapacityResponse.model_validate(payload)
 
 
 @router.get("/portfolio/capacity/export")
 async def portfolio_capacity_export(
+    user_id: CurrentUserId,
+    session: SessionDep,
     start: datetime = Query(...),
     end: datetime = Query(...),
     bucket: str = Query(default="week", pattern=r"^(week|month)$"),
@@ -936,7 +941,8 @@ async def portfolio_capacity_export(
 
     if end <= start:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="end must be after start")
-    payload = await service.portfolio_capacity(start, end, bucket=bucket)
+    visible = await accessible_project_ids(session, user_id)
+    payload = await service.portfolio_capacity(start, end, bucket=bucket, visible_project_ids=visible)
     body = capacity_csv(PortfolioCapacityResponse.model_validate(payload).model_dump())
     return Response(
         content="\ufeff" + body,
@@ -983,10 +989,9 @@ async def portfolio_leveling(
     exceeded; resources with no declared capacity are returned as
     ``capacity_unknown`` and never as overloaded. For each overloaded bucket a
     leveling suggestion (shift / spread) is attached. Nothing is moved - the
-    planner confirms each action. The unscoped (portfolio) view is gated by
-    ``resources.read`` like the org-wide dispatcher board; the project-scoped
-    view additionally verifies access to that project so it cannot be used as a
-    cross-tenant oracle.
+    planner confirms each action. In the unscoped (portfolio) view, projects the
+    caller cannot open are masked; the project-scoped view verifies access to
+    that project so it cannot be used as a cross-tenant oracle.
     """
     if end <= start:
         raise HTTPException(
@@ -995,7 +1000,10 @@ async def portfolio_leveling(
         )
     if project_id is not None:
         await verify_project_access(project_id, user_id, session)
-    payload = await service.portfolio_leveling(start, end, bucket=bucket, project_id=project_id)
+    visible = await accessible_project_ids(session, user_id)
+    payload = await service.portfolio_leveling(
+        start, end, bucket=bucket, project_id=project_id, visible_project_ids=visible
+    )
     return PortfolioLevelingResponse.model_validate(payload)
 
 

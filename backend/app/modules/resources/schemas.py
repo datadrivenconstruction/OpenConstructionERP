@@ -458,7 +458,12 @@ class PortfolioCellProject(BaseModel):
     """Per-project share of a resource's allocation inside one bucket."""
 
     project_id: UUID | None = None
-    project_name: str
+    # None when ``masked`` or ``inactive``.
+    project_name: str | None = None
+    # The caller cannot open this project.
+    masked: bool = False
+    # The project is not ``active``.
+    inactive: bool = False
     allocation_percent: int
 
 
@@ -488,6 +493,8 @@ class PortfolioResourceRow(BaseModel):
     is_floating: bool
     peak_allocation_percent: int
     has_conflict: bool
+    # No booking in the window.
+    is_free: bool = False
     cells: list[PortfolioCell] = Field(default_factory=list)
 
 
@@ -502,6 +509,7 @@ class PortfolioCapacityResponse(BaseModel):
     total_resources: int
     floating_resources: int
     conflict_resources: int
+    free_resources: int = 0
 
 
 # ── Portfolio resource leveling ─────────────────────────────────────────
@@ -516,7 +524,9 @@ class LevelingBooking(BaseModel):
 
     assignment_id: UUID
     project_id: UUID | None = None
-    project_name: str
+    project_name: str | None = None
+    masked: bool = False
+    inactive: bool = False
     allocation_percent: int
     status: str
     start_at: datetime

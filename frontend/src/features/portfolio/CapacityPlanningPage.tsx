@@ -26,6 +26,7 @@ import {
   type PortfolioResourceRow,
 } from './api';
 import { portfolioGuide } from './portfolioGuide';
+import { projectLabel } from './projectLabel';
 import { TradeDemandPanel } from './TradeDemandPanel';
 import { LevelResourcesDialog } from './LevelResourcesDialog';
 
@@ -211,7 +212,7 @@ export function CapacityPlanningPage() {
         <div className="flex flex-wrap gap-3">
           <SummaryChip
             label={t('capacity.summary_resources', { defaultValue: 'Resources booked' })}
-            value={data.total_resources}
+            value={data.total_resources - data.free_resources}
           />
           <SummaryChip
             label={t('capacity.summary_floating', { defaultValue: 'Shared (floating)' })}
@@ -254,6 +255,16 @@ export function CapacityPlanningPage() {
                   'Once resources are assigned to project activities, their utilization across all projects will show up here.',
               })}
             />
+          )}
+
+          {data && !isLoading && data.total_resources > resources.length && (
+            <p className="mb-3 text-xs text-content-tertiary" role="status">
+              {t('capacity.truncated', {
+                defaultValue: 'Showing {{shown}} of {{total}} resources',
+                shown: resources.length,
+                total: data.total_resources,
+              })}
+            </p>
           )}
 
           {data && !isLoading && resources.length > 0 && (
@@ -332,10 +343,10 @@ export function CapacityPlanningPage() {
                             that resolves the clash, instead of dead-ending. */}
                         {buckets.map((b) => {
                           const cell = cells.get(b.index);
-                          const tip = cell
+                          const tip = cell && cell.projects.length > 0
                             ? `${cell.allocation_percent}%\n` +
                               cell.projects
-                                .map((p) => `• ${p.project_name}: ${p.allocation_percent}%`)
+                                .map((p) => `• ${projectLabel(p, t)}: ${p.allocation_percent}%`)
                                 .join('\n')
                             : t('capacity.no_booking', { defaultValue: 'No booking' });
                           const value =

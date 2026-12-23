@@ -107,6 +107,7 @@ class LevellingInput:
     resources: dict[uuid.UUID, Resource]
     project_names: dict[uuid.UUID, str]
     base_hash: str = ""
+    active_projects: set[uuid.UUID] = field(default_factory=set)
 
 
 def _iso(d: date | None) -> str | None:
@@ -212,6 +213,9 @@ class LevellingService:
             else {}
         )
         schedule_project = await self._schedule_projects({a.schedule_id for a in activities.values()})
+        active_projects = await rsvc._active_project_ids(
+            [a.project_id for a in everything] + list(schedule_project.values())
+        )
 
         tasks: list[LevelTask] = []
         info: dict[str, _TaskInfo] = {}
@@ -222,7 +226,12 @@ class LevellingService:
                 continue
             first, last = booking_days(_as_aware(a.start_at), _as_aware(a.end_at))
             tid = f"asg:{a.id}"
-            movable = a.id in in_scope and a.status != "in_progress" and first >= params.start
+            movable = (
+                a.id in in_scope
+                and a.status != "in_progress"
+                and first >= params.start
+                and (a.project_id is None or a.project_id in active_projects)
+            )
             bk = LevelBooking(str(a.id), str(a.resource_id), first, last, float(a.allocation_percent or 0))
             tasks.append(
                 LevelTask(
@@ -270,7 +279,10 @@ class LevellingService:
                     tuple(sorted(bookings, key=lambda b: b.assignment_id)),
                     priority=min([int(a.priority or 3) for a in asgs] or [3]),
                     total_float=tflt,
-                    movable=not started and not out_of_scope and start >= params.start,
+                    movable=not started
+                    and not out_of_scope
+                    and start >= params.start
+                    and (pid is None or pid in active_projects),
                     project_id=str(pid) if pid else None,
                     label=tid,
                 )
@@ -293,6 +305,7 @@ class LevellingService:
             info,
             resources,
             {pid: n for pid, n in names.items()},
+            active_projects=active_projects,
         )
         inp.base_hash = fingerprint(inp)
         return inp
@@ -681,7 +694,7 @@ def _payload(inp: LevellingInput, result: LevelResult) -> dict[str, Any]:
     resources.sort(key=lambda r: (-r["overload_days_before"], -r["overload_days_after"], r["name"]))
     affected = sorted({m["project_id"] for m in moves if m["project_id"]})
     rank = inp.params.project_rank() or {}
-    competing = {i.project_id for i in inp.info.values() if i.project_id is not None}
+    competing = {i.project_id for i in inp.info.values() if i.project_id in inp.active_projects}
     projects = [
         {"id": str(pid), "name": names.get(pid, ""), "rank": rank.get(str(pid))}
         for pid in sorted(competing, key=lambda p: (rank.get(str(p), len(rank)), names.get(p, ""), str(p)))

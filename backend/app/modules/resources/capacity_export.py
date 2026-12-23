@@ -16,6 +16,14 @@ def estimate_at_completion(actual_h: Decimal | None, etc_h: Decimal | None) -> D
     return (actual_h or Decimal("0")) + (etc_h or Decimal("0"))
 
 
+def _project_label(share: dict[str, Any]) -> str:
+    if share.get("masked"):
+        return "Restricted project"
+    if share.get("inactive"):
+        return "Inactive project"
+    return str(share["project_name"])
+
+
 def capacity_csv(payload: dict[str, Any]) -> str:
     """One row per resource and bucket, same numbers as the on-screen grid."""
     buckets = {b["index"]: b for b in payload["buckets"]}
@@ -40,7 +48,7 @@ def capacity_csv(payload: dict[str, Any]) -> str:
         for cell in row["cells"]:
             b = buckets.get(cell["bucket_index"], {})
             cap = cell.get("capacity_percent")
-            projects = "; ".join(f"{p['project_name']} {p['allocation_percent']}%" for p in cell.get("projects", []))
+            projects = "; ".join(f"{_project_label(p)} {p['allocation_percent']}%" for p in cell.get("projects", []))
             w.writerow(
                 [
                     neutralise_formula(v)

@@ -40,6 +40,7 @@ import { PlanningCrossLinks } from '@/features/schedule/PlanningCrossLinks';
 import { useToastStore } from '@/stores/useToastStore';
 import { apiPatch, getErrorMessage } from '@/shared/lib/api';
 import { levelingGuide } from './levelingGuide';
+import { projectLabel } from './projectLabel';
 import {
   portfolioApi,
   type LevelingBooking,
@@ -389,6 +390,16 @@ export function ResourceLevelingPage() {
       {/* ── Heatmap ─────────────────────────────────────────────────────── */}
       <Card>
         <CardContent>
+          {data && !isLoading && data.total_resources > resources.length && (
+            <p className="mb-3 text-xs text-content-tertiary" role="status">
+              {t('capacity.truncated', {
+                defaultValue: 'Showing {{shown}} of {{total}} resources',
+                shown: resources.length,
+                total: data.total_resources,
+              })}
+            </p>
+          )}
+
           {isLoading && (
             <div className="space-y-2">
               {[1, 2, 3, 4, 5].map((i) => (
@@ -500,7 +511,7 @@ export function ResourceLevelingPage() {
                           const tip = cell
                             ? `${cell.allocation_percent}%${capTip}\n` +
                               cell.bookings
-                                .map((bk) => `• ${bk.project_name}: ${bk.allocation_percent}%`)
+                                .map((bk) => `• ${projectLabel(bk, t)}: ${bk.allocation_percent}%`)
                                 .join('\n')
                             : t('leveling.no_booking', { defaultValue: 'No booking' });
                           const value =
@@ -748,11 +759,11 @@ function BookingRow({
           title={t('leveling.open_project', { defaultValue: 'Open project' })}
           className="group inline-flex min-w-0 items-center gap-1 truncate text-left text-oe-blue-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue rounded"
         >
-          <span className="truncate">{booking.project_name}</span>
+          <span className="truncate">{projectLabel(booking, t)}</span>
           <ArrowUpRight size={12} className="shrink-0 opacity-60 group-hover:opacity-100" />
         </button>
       ) : (
-        <span className="truncate">{booking.project_name}</span>
+        <span className="truncate">{projectLabel(booking, t)}</span>
       )}
       <span className="tabular-nums">{booking.allocation_percent}%</span>
     </li>
