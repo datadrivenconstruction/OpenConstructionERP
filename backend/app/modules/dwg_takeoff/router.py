@@ -262,9 +262,6 @@ async def upload_drawing(
             detail="Invalid file type. Only .dwg and .dxf files are accepted.",
         )
 
-    # Per product policy, no upload size cap - memory-safety still
-    # comes from the streaming downstream pipeline.
-
     try:
         drawing = await service.upload_drawing(
             project_id,
