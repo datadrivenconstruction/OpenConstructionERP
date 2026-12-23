@@ -3169,6 +3169,7 @@
       "row": {
         "envelope": "Ram",
         "demand": "Behov",
+        "restricted_demand": "varav i projekt som du inte kan öppna",
         "gap": "Gap"
       }
     }

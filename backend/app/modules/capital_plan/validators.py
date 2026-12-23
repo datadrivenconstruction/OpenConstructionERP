@@ -7,6 +7,7 @@ The payload handed to every rule (``ValidationContext.data``)::
     {"plan": {currency, start_year, horizon_years},
      "envelopes": [{year, amount, label}],
      "items": [{id, project_id, title, start_year, duration_years, total_cost, phasing, status}],
+     "restricted": [same shape; items the reader may not see, counted in yearly demand only],
      "baseline_count": int,
      "project_currencies": {project_id: currency}}
 
@@ -29,7 +30,7 @@ from app.core.validation.engine import (
     rule_registry,
 )
 from app.modules.capital_plan.logic import (
-    ACTIVE_STATUSES,
+    demand_by_year,
     envelope_by_year,
     item_spend_by_year,
     money,
@@ -147,11 +148,7 @@ class YearOverEnvelope(_Rule):
     async def validate(self, context: ValidationContext) -> list[RuleResult]:
         plan = context.data["plan"]
         env = envelope_by_year(context.data.get("envelopes") or [])
-        demand: dict[int, Decimal] = {}
-        for item in _items(context):
-            if item.get("status") in ACTIVE_STATUSES:
-                for year, amount in item_spend_by_year(item).items():
-                    demand[year] = demand.get(year, Decimal(0)) + amount
+        demand = demand_by_year([*_items(context), *(context.data.get("restricted") or [])])
         out = []
         for year in plan_years(plan["start_year"], plan["horizon_years"]):
             # A year with no envelope at all is the job of cp.no_envelope_for_year.

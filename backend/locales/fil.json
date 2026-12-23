@@ -3181,6 +3181,7 @@
       "row": {
         "envelope": "Badyet",
         "demand": "Demand",
+        "restricted_demand": "Kung saan nasa mga proyektong hindi mo mabubuksan",
         "gap": "Gap"
       }
     }

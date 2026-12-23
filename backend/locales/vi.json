@@ -3167,6 +3167,7 @@
       "row": {
         "envelope": "Ngân sách",
         "demand": "Nhu cầu",
+        "restricted_demand": "Trong đó thuộc các dự án bạn không mở được",
         "gap": "Chênh lệch"
       }
     }

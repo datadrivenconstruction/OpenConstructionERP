@@ -3170,6 +3170,7 @@
       "row": {
         "envelope": "Ramme",
         "demand": "Behov",
+        "restricted_demand": "herav i prosjekter du ikke kan åpne",
         "gap": "Gap"
       }
     }

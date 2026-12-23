@@ -3147,6 +3147,7 @@
       "row": {
         "envelope": "Ramy budżetowe",
         "demand": "Zapotrzebowanie",
+        "restricted_demand": "w tym w projektach, których nie możesz otworzyć",
         "gap": "Luka"
       }
     }

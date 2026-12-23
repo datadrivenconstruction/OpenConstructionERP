@@ -3174,6 +3174,7 @@
       "row": {
         "envelope": "Rozpočtový rámec",
         "demand": "Potřeba",
+        "restricted_demand": "z toho v projektech, které nemůžete otevřít",
         "gap": "Schodek"
       }
     }

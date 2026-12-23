@@ -3188,6 +3188,7 @@
       "row": {
         "envelope": "Envelope",
         "demand": "Demand",
+        "restricted_demand": "Of which in projects you cannot open",
         "gap": "Gap"
       }
     }

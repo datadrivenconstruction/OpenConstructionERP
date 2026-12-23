@@ -273,6 +273,7 @@ export function CapitalPlanPage() {
     );
   }
 
+  const hasRestricted = (summary?.rows ?? []).some((r) => Number(r.restricted_demand ?? 0) > 0);
   const years = summary?.years ?? Array.from({ length: plan.horizon_years }, (_, i) => plan.start_year + i);
   const others = scenarios.filter((s) => s.id !== scenario?.id);
 
@@ -566,6 +567,18 @@ export function CapitalPlanPage() {
                     </td>
                   ))}
                 </tr>
+                {hasRestricted && (
+                  <tr className="text-content-tertiary">
+                    <th colSpan={5} className="font-normal">
+                      {t('capital_plan.row.restricted_demand', { defaultValue: 'Of which in projects you cannot open' })}
+                    </th>
+                    {years.map((y) => (
+                      <td key={y} className="px-2 py-1.5 text-right tabular-nums" data-testid={`restricted-${y}`}>
+                        {money(summary?.rows.find((r) => r.year === y)?.restricted_demand ?? 0)}
+                      </td>
+                    ))}
+                  </tr>
+                )}
                 <tr>
                   <th colSpan={5}>
                     {t('capital_plan.row.gap', { defaultValue: 'Gap' })}

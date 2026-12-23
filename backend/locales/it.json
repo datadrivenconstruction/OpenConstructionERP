@@ -3141,6 +3141,7 @@
       "row": {
         "envelope": "Budget",
         "demand": "Fabbisogno",
+        "restricted_demand": "di cui in progetti che non puoi aprire",
         "gap": "Divario"
       }
     }

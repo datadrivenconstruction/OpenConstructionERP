@@ -118,6 +118,22 @@ describe('CapitalPlanPage', () => {
     expect(screen.getByTestId('gap-2032')).toHaveAttribute('data-tone', 'ok');
   });
 
+  it('says how much of the demand sits in projects the reader cannot open, and only then', async () => {
+    const summary = summaryFor(2030);
+    api.summary.mockResolvedValue({
+      ...summary,
+      rows: summary.rows.map((r) => ({ ...r, restricted_demand: r.year === 2030 ? '40.00' : '0.00' })),
+    });
+    const { unmount } = renderPage();
+    expect((await screen.findByTestId('restricted-2030')).textContent).toContain('40');
+    unmount();
+    api.summary.mockResolvedValue(summary);
+    renderPage();
+    await screen.findByTestId('gap-2030');
+    await waitFor(() => expect(screen.getByTestId('cell-it1-2030').textContent).not.toBe('-'));
+    expect(screen.queryByTestId('restricted-2030')).toBeNull();
+  });
+
   it('moves the spend to the next column when the item is delayed a year', async () => {
     api.patchItem.mockResolvedValue({ ...ITEM, start_year: 2031 });
     renderPage();

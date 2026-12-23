@@ -3170,6 +3170,7 @@
       "row": {
         "envelope": "Budget",
         "demand": "Behov",
+        "restricted_demand": "heraf i projekter, du ikke kan åbne",
         "gap": "Forskel"
       }
     }

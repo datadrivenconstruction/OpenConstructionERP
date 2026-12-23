@@ -3170,6 +3170,7 @@
       "row": {
         "envelope": "Buget anual",
         "demand": "Cerere",
+        "restricted_demand": "din care în proiecte pe care nu le puteți deschide",
         "gap": "Diferență"
       }
     }

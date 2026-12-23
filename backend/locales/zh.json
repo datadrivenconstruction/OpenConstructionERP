@@ -3164,6 +3164,7 @@
       "row": {
         "envelope": "预算额度",
         "demand": "需求",
+        "restricted_demand": "其中属于您无法打开的项目",
         "gap": "缺口"
       }
     }

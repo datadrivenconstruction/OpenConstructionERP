@@ -192,6 +192,8 @@ class Finding(BaseModel):
 class YearRow(BaseModel):
     year: int
     demand: FiniteDecimal
+    #: The part of ``demand`` that sits in projects the caller cannot open.
+    restricted_demand: FiniteDecimal = Decimal("0.00")
     envelope: FiniteDecimal
     gap: FiniteDecimal
     cumulative_gap: FiniteDecimal
