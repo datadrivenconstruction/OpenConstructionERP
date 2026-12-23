@@ -844,6 +844,15 @@ async def test_run_match_lexical_no_match_returns_empty(
     (group,) = resp.json()
     assert (group["status"], group["suggested_code"], group["confidence_band"]) == ("unmatched", None, "none")
 
+    # Re-activate so later tests still see catalogue rows.
+    async with async_session_factory() as s:
+        from sqlalchemy import update as sa_update
+
+        await s.execute(
+            sa_update(CostItem).values(is_active=True),
+        )
+        await s.commit()
+
 
 # ═════════════════════════════════════════════════════════════════════════
 #  7. POST /bulk-confirm — _BULK_BATCH_LIMIT=1000 cap
