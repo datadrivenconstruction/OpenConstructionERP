@@ -276980,6 +276980,7 @@
         "boq_source.py",
         "data_paths.py",
         "errors.py",
+        "feed.py",
         "impact.py",
         "manifest.py",
         "messages/__init__.py",
@@ -277504,6 +277505,11 @@
           "method": "POST",
           "path": "/projects/{project_id}/impact",
           "handler": "requirement_impact"
+        },
+        {
+          "method": "GET",
+          "path": "/projects/{project_id}/changes",
+          "handler": "requirement_changes"
         },
         {
           "method": "GET",
