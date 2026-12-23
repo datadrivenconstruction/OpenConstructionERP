@@ -15,8 +15,11 @@ based on this template with terms adapted to the specific engagement
 
 ## 1. Definitions
 
-- **"Licensor"** means DataDrivenConstruction, represented by
-  Artem Boiko, and any successor or assign.
+- **"Licensor"** means DataDrivenConstruction UG (haftungsbeschränkt),
+  Kraichgaustraße 3, 76676 Graben-Neudorf, Germany (Amtsgericht
+  Mannheim, HRB 761078), represented by its managing director Artem
+  Boiko, exclusive licensee of the author Artem Boiko, and any
+  successor or assign.
 - **"Licensee"** means the legal entity identified in the signed order
   form.
 - **"Software"** means the OpenConstructionERP source code and binaries
@@ -259,8 +262,8 @@ no event less than reasonable care.
 ## 13. Governing law
 
 This Agreement is governed by the laws of the Federal Republic of
-Germany, excluding conflict-of-laws rules. The competent courts of
-Berlin have exclusive jurisdiction, subject to mandatory consumer-forum
+Germany, excluding conflict-of-laws rules. The courts responsible for
+Graben-Neudorf, Germany, have exclusive jurisdiction, subject to mandatory consumer-forum
 rules.
 
 ## 14. Entire agreement

@@ -23,13 +23,12 @@ following terms.
   entity submitting the Contribution. If you submit on behalf of
   your employer, you represent that you are authorised to do so.
 
-- **"Project Owner"** means Artem Boiko, operating
-  DataDrivenConstruction (currently as a registered small business,
-  Kleingewerbe / Einzelunternehmen, in Germany), and any
-  successor or assign, including without limitation a future
-  German Unternehmergesellschaft (UG (haftungsbeschränkt)) or
-  Gesellschaft mit beschränkter Haftung (GmbH) formed by
-  Artem Boiko. Your grants under this Agreement flow to the
+- **"Project Owner"** means Artem Boiko, his exclusive licensee
+  DataDrivenConstruction UG (haftungsbeschränkt), Kraichgaustraße 3,
+  76676 Graben-Neudorf, Germany (Amtsgericht Mannheim, HRB 761078),
+  and any successor or assign of either of them, including without
+  limitation a Gesellschaft mit beschränkter Haftung (GmbH) formed
+  by Artem Boiko. Your grants under this Agreement flow to the
   Project Owner in each of these forms without additional
   consent.
 
@@ -148,7 +147,7 @@ warranties or conditions of any kind, express or implied.
 This Agreement is governed by the laws of the Federal Republic
 of Germany, excluding conflict-of-laws rules and the UN
 Convention on Contracts for the International Sale of Goods.
-The competent courts of Berlin have exclusive jurisdiction for
+The courts responsible for Graben-Neudorf, Germany, have exclusive jurisdiction for
 disputes arising from this Agreement, subject to mandatory
 consumer-forum rules.
 

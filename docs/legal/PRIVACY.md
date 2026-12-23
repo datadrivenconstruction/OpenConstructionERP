@@ -5,7 +5,7 @@
 
 This Privacy Policy describes how OpenConstructionERP ("the Software", "we")
 handles personal data when you self-host the Software or use an instance
-operated by DataDrivenConstruction ("DDC", the "Operator"). It is written
+operated by DataDrivenConstruction UG (haftungsbeschränkt) ("DDC", the "Operator"). It is written
 to satisfy the baseline transparency obligations of the EU General Data
 Protection Regulation 2016/679 ("GDPR"), the United Kingdom Data
 Protection Act 2018, the California Consumer Privacy Act / CPRA, and the
@@ -210,7 +210,9 @@ days before taking effect.
 
 ## 10. Contact
 
-- **Data controller (DDC instance):** DataDrivenConstruction, Artem Boiko
+- **Data controller (DDC instance):** DataDrivenConstruction UG (haftungsbeschränkt),
+  managing director Artem Boiko, Kraichgaustraße 3, 76676 Graben-Neudorf,
+  Germany (Amtsgericht Mannheim, HRB 761078)
 - **Email:** info@datadrivenconstruction.io
 - **Supervisory authority:** the data-protection authority in your EU
   member state; for users in the UK, the Information Commissioner's

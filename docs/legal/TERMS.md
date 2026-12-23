@@ -5,7 +5,7 @@
 
 These Terms of Use ("Terms") govern use of the OpenConstructionERP
 software ("the Software") and, where applicable, the hosted instance
-operated by DataDrivenConstruction ("DDC") at
+operated by DataDrivenConstruction UG (haftungsbeschränkt) ("DDC") at
 `https://openconstructionerp.com` ("the Service"). By downloading,
 installing, or using the Software or the Service you agree to these
 Terms.
@@ -115,7 +115,7 @@ constitutes acceptance.
 
 These Terms are governed by the laws of the Federal Republic of Germany,
 excluding its conflict-of-laws rules, and the UN Convention on Contracts
-for the International Sale of Goods. The competent courts of Berlin have
+for the International Sale of Goods. The courts responsible for Graben-Neudorf, Germany, have
 exclusive jurisdiction, except that consumers may bring proceedings in
 their habitual-residence courts where mandatory local law so requires.
 
