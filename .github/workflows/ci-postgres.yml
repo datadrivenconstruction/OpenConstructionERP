@@ -1766,10 +1766,23 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,server]"
       - name: Restore the downloaded cost bases
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        id: cost-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.openestimator/cache
-          key: cwicr-parquet-${{ matrix.shard }}-${{ hashFiles('backend/app/modules/costs/base_registry.py') }}
+          key: cwicr-parquet-${{ matrix.shard }}-${{ hashFiles('backend/app/modules/costs/base_registry.py', 'packs/*/src/*/manifest.py') }}
+      - name: Download the missing cost bases, retrying dropped connections
+        id: prefetch
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python tests/pg/prefetch_cost_bases.py
+      # Saved before the loads so a failing one keeps the downloads. Main only: every
+      # branch can read main's cache, and per-PR copies would crowd the 10 GB quota.
+      - name: Keep the downloaded cost bases
+        if: ${{ !cancelled() && steps.prefetch.outcome == 'success' && steps.cost-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.openestimator/cache
+          key: ${{ steps.cost-cache.outputs.cache-primary-key }}
       - name: Load every pack cost base and measure the import
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: >-

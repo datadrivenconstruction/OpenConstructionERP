@@ -47,6 +47,10 @@ pytestmark = [
     ),
 ]
 
+# The directory the workflow caches. conftest points the loader's own cache at a
+# throwaway home, so without this every run downloads everything again.
+_CACHE_DIR = pathlib.Path.home() / ".openestimator" / "cache"
+
 _MIB = 1024 * 1024
 # The floor from CLAUDE.md principle 1: 3 GB, minus the app with every module
 # loaded (~800 MB) and PostgreSQL beside it (up to 400 MB). What is left is what
@@ -163,6 +167,9 @@ async def fresh_db(pg_async_url, monkeypatch):
     from sqlalchemy.pool import NullPool
 
     from app.database import Base
+    from app.modules.costs import router
+
+    monkeypatch.setattr(router, "_CWICR_CACHE_DIR", _CACHE_DIR)
 
     base = make_url(pg_async_url)
     admin = create_engine(base.set(drivername="postgresql+psycopg2"), isolation_level="AUTOCOMMIT")
