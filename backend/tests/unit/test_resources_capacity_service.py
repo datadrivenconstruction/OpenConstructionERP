@@ -86,7 +86,8 @@ async def test_public_holiday_and_weekend_carry_no_demand() -> None:
         # 25-26 Dec 2026: Christmas Day (Fri) and a Saturday
         await _book(session, r.id, _dt(2026, 12, 25), _dt(2026, 12, 27), 200)
         heat = await svc.portfolio_capacity(_dt(2026, 12, 21), _dt(2026, 12, 28), bucket="week")
-        assert heat["resources"] == []
+        (row,) = heat["resources"]
+        assert row["peak_allocation_percent"] == 0 and row["has_conflict"] is False
         # the same booking with no country knows no holiday: Friday is a worked day
         r2 = await _resource(session, capacity=100)
         await _book(session, r2.id, _dt(2026, 12, 25), _dt(2026, 12, 27), 200)

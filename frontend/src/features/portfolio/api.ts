@@ -11,7 +11,11 @@ export interface PortfolioBucket {
 
 export interface PortfolioCellProject {
   project_id: string | null;
-  project_name: string;
+  project_name: string | null;
+  /** The caller cannot open this project. */
+  masked: boolean;
+  /** The project is not active. */
+  inactive: boolean;
   allocation_percent: number;
 }
 
@@ -31,6 +35,7 @@ export interface PortfolioResourceRow {
   is_floating: boolean;
   peak_allocation_percent: number;
   has_conflict: boolean;
+  is_free: boolean;
   cells: PortfolioCell[];
 }
 
@@ -43,6 +48,7 @@ export interface PortfolioCapacityResponse {
   total_resources: number;
   floating_resources: number;
   conflict_resources: number;
+  free_resources: number;
 }
 
 // ── Portfolio resource leveling ───────────────────────────────────────────
@@ -50,7 +56,9 @@ export interface PortfolioCapacityResponse {
 export interface LevelingBooking {
   assignment_id: string;
   project_id: string | null;
-  project_name: string;
+  project_name: string | null;
+  masked: boolean;
+  inactive: boolean;
   allocation_percent: number;
   status: string;
   start_at: string;

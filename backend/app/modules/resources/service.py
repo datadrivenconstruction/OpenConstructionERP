@@ -172,6 +172,17 @@ def _bucket_day_range(b_start: datetime, b_end: datetime) -> tuple[date, date]:
     return first, last + timedelta(days=1)
 
 
+def _project_flags(
+    project_id: uuid.UUID | None,
+    visible: set[uuid.UUID] | None,
+    active: set[uuid.UUID],
+) -> tuple[bool, bool]:
+    """``(masked, inactive)`` of a booking's project; an unassigned booking is neither."""
+    if project_id is None:
+        return False, False
+    return visible is not None and project_id not in visible, project_id not in active
+
+
 # Assignment states that consume capacity for leveling purposes. Cancelled
 # bookings never consumed the resource; completed bookings are in the past and
 # cannot be re-levelled, so neither contributes to a forward-looking overload.
@@ -192,7 +203,8 @@ def build_leveling_suggestions(
 
     Each ``bucket_bookings`` entry is a dict with at least:
         ``assignment_id`` (uuid), ``project_id`` (uuid | None),
-        ``project_name`` (str), ``allocation_percent`` (int).
+        ``project_name`` (str), ``allocation_percent`` (int). A booking flagged
+        ``masked`` or ``inactive`` counts in the total but is never a target.
 
     Strategy (deterministic so the same input always yields the same advice):
         1. ``shift``  the smallest contributing booking out of the bucket if it
@@ -212,7 +224,10 @@ def build_leveling_suggestions(
 
     suggestions: list[dict[str, Any]] = []
     # Sort smallest-first for the shift candidate, largest-first for spread.
-    by_alloc_asc = sorted(bucket_bookings, key=lambda b: int(b.get("allocation_percent") or 0))
+    movable = [b for b in bucket_bookings if not (b.get("masked") or b.get("inactive"))]
+    if not movable:
+        return []
+    by_alloc_asc = sorted(movable, key=lambda b: int(b.get("allocation_percent") or 0))
     smallest = by_alloc_asc[0]
     smallest_alloc = int(smallest.get("allocation_percent") or 0)
 
@@ -1732,6 +1747,16 @@ class ResourcesService:
         ).all()
         return {pid: name for pid, name, _c in rows}, {pid: c for pid, _n, c in rows}
 
+    async def _active_project_ids(self, ids: Iterable[uuid.UUID | None]) -> set[uuid.UUID]:
+        """Those of ``ids`` whose project is ``active``; only they yield project rows and moves."""
+        wanted = {i for i in ids if i is not None}
+        if not wanted:
+            return set()
+        from app.modules.projects.models import Project
+
+        stmt = select(Project.id).where(Project.id.in_(wanted), Project.status == "active")
+        return set((await self.session.execute(stmt)).scalars().all())
+
     async def _capacity_loads(
         self,
         resources: dict[uuid.UUID, Resource],
@@ -1835,6 +1860,7 @@ class ResourcesService:
         *,
         bucket: str = "week",
         max_resources: int = 200,
+        visible_project_ids: set[uuid.UUID] | None = None,
     ) -> dict[str, Any]:
         """Org-wide resource utilization heatmap across every project.
 
@@ -1843,8 +1869,11 @@ class ResourcesService:
         bucket, grouped by project. A bucket is *over-allocated* when the total
         exceeds 100% and *cross-project* when more than one distinct project
         competes for the resource in that bucket - the exact signal portfolio
-        leveling exists to resolve. Only resources with at least one assignment
-        in the window are returned, conflicts first.
+        leveling exists to resolve. Active resources without bookings are listed
+        with zero cells. Order: conflicts, booked, free.
+
+        ``visible_project_ids`` (``None`` = unrestricted) masks the identity of
+        other projects; their load still counts.
         """
         start = _as_aware(start)
         end = _as_aware(end)
@@ -1860,21 +1889,25 @@ class ResourcesService:
             "total_resources": 0,
             "floating_resources": 0,
             "conflict_resources": 0,
+            "free_resources": 0,
         }
         if end <= start or not buckets:
             return empty
 
         assignments = await self.assignment_repo.list_in_window(start, end)
         active = [a for a in assignments if a.status not in ("cancelled", "completed")]
-        if not active:
-            return empty
 
         by_resource: dict[uuid.UUID, list[Assignment]] = {}
         for a in active:
             by_resource.setdefault(a.resource_id, []).append(a)
         resources = await self._load_resources(by_resource)
-        by_resource = {rid: v for rid, v in by_resource.items() if rid in resources}
+        free = (await self.session.execute(select(Resource).where(Resource.status == "active"))).scalars().all()
+        resources.update({r.id: r for r in free})
+        if not resources:
+            return empty
+        by_resource = {rid: by_resource.get(rid, []) for rid in resources}
         name_by_project, country_by_project = await self._project_names_and_countries(active, resources.values())
+        active_projects = await self._active_project_ids(a.project_id for a in active)
         loads = await self._capacity_loads(
             resources,
             by_resource,
@@ -1886,6 +1919,7 @@ class ResourcesService:
         rows_out: list[dict[str, Any]] = []
         floating_count = 0
         conflict_count = 0
+        free_count = 0
         for rid, asgns in by_resource.items():
             resource = resources[rid]
             is_floating = resource.home_project_id is None
@@ -1897,11 +1931,18 @@ class ResourcesService:
             has_conflict = False
             for load in loads[rid]:
                 worst = load.worst_day
-                if worst is None:
-                    continue
-                per_project: dict[uuid.UUID | None, int] = {}
-                for aid in worst.booking_ids:
-                    per_project[asg_project[aid]] = per_project.get(asg_project[aid], 0) + pct_by_asg[aid]
+                # (shown project id, masked, inactive) -> percent
+                per_project: dict[tuple[uuid.UUID | None, bool, bool], int] = {}
+                for aid in worst.booking_ids if worst else ():
+                    pid = asg_project[aid]
+                    masked, inactive = _project_flags(pid, visible_project_ids, active_projects)
+                    key = (None if masked or inactive else pid, masked, inactive)
+                    per_project[key] = per_project.get(key, 0) + pct_by_asg[aid]
+                capacity = (
+                    worst.capacity
+                    if worst
+                    else max((d.capacity for d in load.days if d.capacity is not None), default=None)
+                )
                 cross = any(
                     len({asg_project[i] for i in d.booking_ids if asg_project[i] is not None}) > 1 for d in load.days
                 )
@@ -1914,7 +1955,7 @@ class ResourcesService:
                     {
                         "bucket_index": load.index,
                         "allocation_percent": total,
-                        "capacity_percent": int(worst.capacity) if worst.capacity is not None else None,
+                        "capacity_percent": int(capacity) if capacity is not None else None,
                         "over_allocated": over,
                         "cross_project": cross,
                         "overload_days": load.over_days,
@@ -1923,16 +1964,24 @@ class ResourcesService:
                             {
                                 "project_id": pid,
                                 "project_name": (
-                                    name_by_project.get(pid, "Unknown project") if pid is not None else "Unassigned"
+                                    None
+                                    if masked or inactive
+                                    else name_by_project.get(pid, "Unknown project")
+                                    if pid is not None
+                                    else "Unassigned"
                                 ),
+                                "masked": masked,
+                                "inactive": inactive,
                                 "allocation_percent": pct,
                             }
-                            for pid, pct in sorted(per_project.items(), key=lambda kv: kv[1], reverse=True)
+                            for (pid, masked, inactive), pct in sorted(
+                                per_project.items(), key=lambda kv: kv[1], reverse=True
+                            )
                         ],
                     }
                 )
-            if not cells:
-                continue
+            if not asgns:
+                free_count += 1
             if is_floating:
                 floating_count += 1
             if has_conflict:
@@ -1946,12 +1995,13 @@ class ResourcesService:
                     "is_floating": is_floating,
                     "peak_allocation_percent": peak,
                     "has_conflict": has_conflict,
+                    "is_free": not asgns,
                     "cells": cells,
                 }
             )
 
-        # Conflicts first, then highest peak, then name - the order a planner reads.
-        rows_out.sort(key=lambda r: (not r["has_conflict"], -r["peak_allocation_percent"], r["name"]))
+        # Conflicts, then booked, then free: the row limit drops the least urgent.
+        rows_out.sort(key=lambda r: (not r["has_conflict"], r["is_free"], -r["peak_allocation_percent"], r["name"]))
         total_resources = len(rows_out)
         rows_out = rows_out[:max_resources]
 
@@ -1964,6 +2014,7 @@ class ResourcesService:
             "total_resources": total_resources,
             "floating_resources": floating_count,
             "conflict_resources": conflict_count,
+            "free_resources": free_count,
         }
 
     async def portfolio_leveling(
@@ -1974,6 +2025,7 @@ class ResourcesService:
         bucket: str = "week",
         project_id: uuid.UUID | None = None,
         max_resources: int = 200,
+        visible_project_ids: set[uuid.UUID] | None = None,
     ) -> dict[str, Any]:
         """Read-only portfolio resource-leveling grid with overload + suggestions.
 
@@ -1989,6 +2041,8 @@ class ResourcesService:
 
         When ``project_id`` is set the grid is scoped to that project's
         assignments only; otherwise it spans every project (portfolio view).
+        Projects outside ``visible_project_ids`` are masked, and neither they
+        nor non-active projects are offered as a suggestion target.
         """
         start = _as_aware(start)
         end = _as_aware(end)
@@ -2028,11 +2082,7 @@ class ResourcesService:
             country_by_project=country_by_project,
             default_capacity=None,
         )
-
-        def _pname(pid: uuid.UUID | None) -> str:
-            if pid is None:
-                return "Unassigned"
-            return name_by_project.get(pid, "Unknown project")
+        active_projects = await self._active_project_ids(a.project_id for a in active)
 
         rows_out: list[dict[str, Any]] = []
         overloaded_count = 0
@@ -2058,10 +2108,17 @@ class ResourcesService:
                     booked_ids.extend(i for i in d.booking_ids if i not in booked_ids)
 
                 def _booking(a: Assignment) -> dict[str, Any]:
+                    pid = a.project_id
+                    masked, inactive = _project_flags(pid, visible_project_ids, active_projects)
+                    # The project the caller asked for keeps its name whatever its status.
+                    hidden = masked or (inactive and pid != project_id)
+                    name = "Unassigned" if pid is None else name_by_project.get(pid, "Unknown project")
                     return {
                         "assignment_id": a.id,
-                        "project_id": a.project_id,
-                        "project_name": _pname(a.project_id),
+                        "project_id": None if hidden else pid,
+                        "project_name": None if hidden else name,
+                        "masked": masked,
+                        "inactive": inactive,
                         "allocation_percent": int(a.allocation_percent or 0),
                         "status": a.status,
                         "start_at": _as_aware(a.start_at),

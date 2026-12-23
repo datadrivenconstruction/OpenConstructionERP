@@ -359,3 +359,42 @@ async def test_api_stranger_sees_no_rows_of_a_project_outside_their_reach(sessio
         detail = await c.get(f"/v1/resources/portfolio/leveling/scenarios/{wide}")
         assert {m["label"] for m in detail.json()["preview"]["moves"]} == {"A2", "A3"}
         assert (await c.delete(f"/v1/resources/portfolio/leveling/scenarios/{own}")).status_code == 204
+
+
+@pytest.mark.asyncio
+async def test_on_hold_project_is_not_moved(session: AsyncSession) -> None:
+    w = await _two_sites(session)
+    (harbour, _), (school, _) = w["Harbour Offices"], w["School Annex"]
+    school.status = "on_hold"
+    await session.flush()
+    # Ranked first, the live site would push the other one back if it could move.
+    params = LevellingParams(PARAMS.start, PARAMS.end, project_priority=(harbour.id, school.id))
+    data = await LevellingService(session).preview(params)
+    assert [(m["project_name"], m["delay_days"]) for m in data["moves"]] == [(harbour.name, 7)]
+    assert [p["name"] for p in data["projects"]] == [harbour.name]
+
+
+@pytest.mark.asyncio
+async def test_api_capacity_masks_projects_out_of_reach(session: AsyncSession) -> None:
+    w = await _two_sites(session)
+    stranger = User(email=f"st{uuid.uuid4().hex[:8]}@test.com", hashed_password="x")
+    session.add(stranger)
+    await session.flush()
+    harbour = w["Harbour Offices"][0]
+    harbour.owner_id = stranger.id
+    await session.flush()
+    query = "?start=2027-01-04T00:00:00Z&end=2027-01-11T00:00:00Z"
+    async with _client(_app(session, stranger.id, "editor", EDITOR)) as c:
+        grid = await c.get(f"/v1/resources/portfolio/capacity{query}")
+        csv_body = await c.get(f"/v1/resources/portfolio/capacity/export{query}")
+        leveling = await c.get(f"/v1/resources/portfolio/leveling{query}")
+    assert grid.status_code == csv_body.status_code == leveling.status_code == 200
+    (cell,) = grid.json()["resources"][0]["cells"]
+    assert cell["allocation_percent"] == 200
+    assert sorted((p["project_name"] or "", p["masked"], p["project_id"] or "") for p in cell["projects"]) == [
+        ("", True, ""),
+        (harbour.name, False, str(harbour.id)),
+    ]
+    for response in (grid, csv_body, leveling):
+        assert "School Annex" not in response.text and str(w["School Annex"][0].id) not in response.text
+    assert "Restricted project 100%" in csv_body.text
