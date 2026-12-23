@@ -100,8 +100,11 @@ def drawn_runs(pdf_bytes: bytes, page_number: int = 0) -> list[Run]:
         face = str(font_dict.get("/BaseFont", "") if isinstance(font_dict, dict) else "").lstrip("/")
         face = face.split("+", 1)[1] if "+" in face else face
         here = (tm[4] + cm[4], tm[5] + cm[5])
-        x0 = previous[1] if previous is not None and previous[0] == here else here[0]
-        x1 = x0 + stringWidth("".join(text.splitlines()), face, font_size)
+        continues = previous is not None and previous[0] == here
+        x0 = previous[1] if continues else here[0]
+        drawn = "".join(text.splitlines())
+        # At a new origin a leading space is pypdf's word separator, not ink.
+        x1 = x0 + stringWidth(drawn if continues else drawn.lstrip(), face, font_size)
         previous = (here, x1)
         found.append(Run(text.strip(), x0, x1, here[1], font_size, face))
 
