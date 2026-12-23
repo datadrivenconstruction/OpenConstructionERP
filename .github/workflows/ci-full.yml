@@ -294,6 +294,8 @@ jobs:
         # integration test should approach 15 minutes. pytest-split partitions
         # the collected tree deterministically, so every test runs in exactly
         # one shard and the union of the 32 shards is the whole tree.
+        # Ends before the job limit, so the steps after it still run.
+        timeout-minutes: 110
         run: >-
           python -m pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
           -p tests.nightly_split
@@ -520,6 +522,8 @@ jobs:
           # Same reason as the sharded job above: keep a killed or timed-out run
           # from swallowing the output that says where it was.
           PYTHONUNBUFFERED: "1"
+        # Ends before the job limit, so the steps after it still run.
+        timeout-minutes: 340
         run: >-
           python -m pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
           -p tests.nightly_split
