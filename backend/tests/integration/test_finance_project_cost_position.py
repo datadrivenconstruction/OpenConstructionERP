@@ -332,9 +332,7 @@ async def _supplier_invoices(
             headers=h,
         )
     )
-    # The payment covered the invoice, which marks it paid by itself.
-    settled = await _ok(await client.get(f"{API}/finance/{linked['id']}", headers=h))
-    assert settled["status"] == "paid", settled
+    await _ok(await client.post(f"{API}/finance/{linked['id']}/pay/", headers=h))
 
     direct = await _ok(
         await client.post(
@@ -928,7 +926,9 @@ async def test_a_subcontract_billed_through_a_payable_invoice_is_committed_and_i
     assert (_money(dash["total_committed"]), _money(dash["total_actual"])) == (Decimal("84000"), Decimal("36000"))
     assert _money(dash["total_paid"]) == Decimal("34200")
 
-    await _ok(await client.post(f"{API}/finance/{invoice['id']}/pay/", headers=h))
+    # Cash plus the retention held covered the invoice, so recording the payment already marked it paid.
+    settled = await _ok(await client.get(f"{API}/finance/{invoice['id']}", headers=h))
+    assert settled["status"] == "paid", settled
     dash = await _assert_rows_match_dashboard(client, h, project_id)
     assert (_money(dash["total_committed"]), _money(dash["total_actual"])) == (Decimal("84000"), Decimal("36000"))
 
