@@ -109,6 +109,8 @@ import sys
 from collections.abc import Container
 
 LOCALE_GLOB = "frontend/src/app/locales/*.ts"
+# Feature overlays answer keys at runtime exactly like the shared bundle (i18n.ts).
+FEATURE_LOCALE_GLOB = "frontend/src/features/*/locales/*.ts"
 SOURCE_GLOB = "frontend/src/**/*.ts*"
 BASELINE_PATH = "scripts/i18n_orphan_baseline.json"
 I18N_TS_PATH = "frontend/src/app/i18n.ts"
@@ -282,6 +284,12 @@ def _read_locales() -> dict[str, set[str]]:
             continue
         with open(path, encoding="utf-8") as fh:
             by_locale[stem] = set(_KEY_LINE.findall(fh.read()))
+    for path in sorted(glob.glob(FEATURE_LOCALE_GLOB)):
+        stem = os.path.splitext(os.path.basename(path))[0]
+        if stem not in by_locale or ".test." in path:
+            continue
+        with open(path, encoding="utf-8") as fh:
+            by_locale[stem] |= set(_KEY_LINE.findall(fh.read()))
     return by_locale
 
 
