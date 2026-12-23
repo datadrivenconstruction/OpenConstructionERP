@@ -39,7 +39,7 @@ export function SolicitationsPage() {
   const current = rows.find((r) => r.id === selected) ?? null;
 
   return (
-    <div className="space-y-4 p-4" data-testid="solicitations-page">
+    <div className="space-y-5 animate-fade-in" data-testid="solicitations-page">
       <PageHeader srTitle={t('solicitations.title', { defaultValue: 'Solicitations' })} />
       <form
         className="flex flex-wrap items-end gap-2"
@@ -240,8 +240,8 @@ function EstimateTab({ row }: { row: Solicitation }) {
       </ul>
       {last && last.status === 'draft' && (
         <div className="flex flex-wrap items-end gap-2">
-          <input className="oe-input" aria-label="description" value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} />
-          <input className="oe-input w-32" aria-label="amount" inputMode="decimal" value={line.amount} onChange={(e) => setLine({ ...line, amount: e.target.value })} />
+          <input className="oe-input" aria-label={t('solicitations.add_line', { defaultValue: 'Add line' })} value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} />
+          <input className="oe-input w-32" aria-label={t('solicitations.amount', { defaultValue: 'Amount' })} inputMode="decimal" value={line.amount} onChange={(e) => setLine({ ...line, amount: e.target.value })} />
           <Button disabled={!line.amount.trim()} onClick={() => addLine.mutate()}>
             {t('solicitations.add_line', { defaultValue: 'Add line' })}
           </Button>
