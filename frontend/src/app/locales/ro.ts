@@ -7522,7 +7522,6 @@ const resource = {
     "howto.finance.how.4": "Folosiți fila de conectori pentru a lega o sursă financiară externă și legați liniile de factură de rândurile de cost, astfel încât cheltuielile reale să fie înregistrate la bugetul corect.",
     "howto.finance.summary": "Urmăriți bugetul proiectului, emiteți și decontați facturi și urmăriți poziția de numerar.",
     "howto.finance.tip.1": "Sumele poartă întotdeauna codul lor de monedă - platforma nu combină niciodată monede, deci verificați codul înainte de a compara totaluri.",
-    "howto.finance.tip.2": "Facturi electronice: acțiunea e-factură de pe un rând de factură emite XRechnung sau ZUGFeRD 2.4 și o verifică mai întâi; poate fi atașată o antemăsurătoare GAEB X31. În Germania, firmele cu cifră de afaceri peste 800.000 EUR trebuie să le emită de la 1 ianuarie 2027 - vezi ghidul docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finanțe",
     "howto.finance.what": "Finanțele sunt locul unde se urmăresc banii unui proiect: bugetul pe linie, facturile de plătit și de încasat, plățile față de ele și fluxul de numerar care rezultă. Leagă facturile înapoi de coloana vertebrală a costurilor, astfel încât cheltuielile reale să ajungă unde le este locul, iar conectorii vă permit să aduceți cifre din sisteme externe.",
     "howto.finance.when": "Folosiți-le pentru a gestiona facturarea și consumul bugetului odată ce un proiect este în derulare și banii se mișcă.",

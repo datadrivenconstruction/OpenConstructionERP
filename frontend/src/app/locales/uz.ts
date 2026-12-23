@@ -8055,7 +8055,6 @@ const resource = {
     "howto.finance.how.4": "Tashqi moliya manbaini bogʻlash uchun konnektorlar boʻlimidan foydalaning, va haqiqiy raqamlar toʻgʻri byudjetga yozilishi uchun hisob-faktura qatorlarini xarajat qatorlariga bogʻlang.",
     "howto.finance.summary": "Loyiha byudjetini kuzating, hisob-fakturalarni koʻtaring va hal qiling, va pul holatini kuzating.",
     "howto.finance.tip.1": "Summalar har doim valyuta kodini olib yuradi - platforma valyutalarni hech qachon aralashtirmaydi, shuning uchun summalarni solishtirishdan oldin kodni tekshiring.",
-    "howto.finance.tip.2": "Elektron hisob-fakturalar: hisob qatoridagi e-hisob amali XRechnung yoki ZUGFeRD 2.4 tuzadi va avval tekshiradi; unga GAEB X31 oʻlchovini ilova qilish mumkin. Germaniyada aylanmasi 800 000 EUR dan oshgan kompaniyalar 2027-yil 1-yanvardan ularni chiqarishi shart - docs/e-invoicing-germany-2027.md qoʻllanmasiga qarang.",
     "howto.finance.title": "Moliya",
     "howto.finance.what": "Moliya loyihadagi pul kuzatiladigan joy: qator boʻyicha byudjet, toʻlanadigan va olinadigan hisob-fakturalar, ularga qarshi toʻlovlar va natijadagi pul oqimi. U hisob-fakturalarni xarajat ustunkasiga qayta bogʻlaydi, shunda haqiqiy raqamlar tegishli joyga tushadi, va konnektorlar tashqi tizimlardan raqamlarni olib kirish imkonini beradi.",
     "howto.finance.when": "Loyiha ishga tushib pul harakatlanayotganda hisob-faktura va byudjet sarfini boshqarish uchun undan foydalaning.",

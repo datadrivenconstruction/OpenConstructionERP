@@ -7488,7 +7488,6 @@ const resource = {
     "howto.finance.how.4": "Gebruik het tabblad connectoren om een externe financiële bron te koppelen, en koppel factuurregels aan kostenregels zodat werkelijke bedragen op het juiste budget worden geboekt.",
     "howto.finance.summary": "Volg het projectbudget, maak en verreken facturen, en bewaak de kaspositie.",
     "howto.finance.tip.1": "Bedragen dragen altijd hun valutacode - het platform mengt nooit valuta's, dus controleer de code voordat u totalen vergelijkt.",
-    "howto.finance.tip.2": "E-facturen: de e-factuuractie op een factuurregel maakt een XRechnung of ZUGFeRD 2.4 en controleert die eerst; een GAEB X31-hoeveelhedenstaat kan mee. Duitse bedrijven met meer dan 800.000 EUR omzet moeten ze vanaf 1 januari 2027 uitreiken - zie de handleiding docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Financiën",
     "howto.finance.what": "Financiën is waar het geld op een project wordt gevolgd: het budget per regel, de in- en verkoopfacturen, de betalingen daartegen en de daaruit voortvloeiende kasstroom. Het koppelt facturen terug aan de kostenstructuur zodat werkelijke bedragen terechtkomen waar ze horen, en connectoren laten u cijfers uit externe systemen binnenhalen.",
     "howto.finance.when": "Gebruik dit om facturering en budgetbesteding te beheren zodra een project live is en er geld stroomt.",

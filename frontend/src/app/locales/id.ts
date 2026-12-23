@@ -7410,7 +7410,6 @@ const resource = {
     "howto.finance.how.4": "Gunakan tab konektor untuk menautkan sumber keuangan luar, dan tautkan baris faktur ke baris biaya sehingga realisasi diposting ke anggaran yang tepat.",
     "howto.finance.summary": "Lacak anggaran proyek, ajukan dan selesaikan faktur, dan amati posisi kas.",
     "howto.finance.tip.1": "Jumlah selalu membawa kode mata uangnya - platform tidak pernah mencampur mata uang, jadi periksa kodenya sebelum membandingkan total.",
-    "howto.finance.tip.2": "Faktur elektronik: tindakan e-faktur pada baris faktur menerbitkan XRechnung atau ZUGFeRD 2.4 dan memeriksanya terlebih dahulu; perhitungan volume GAEB X31 dapat dilampirkan. Di Jerman, perusahaan dengan omzet di atas 800.000 EUR wajib menerbitkannya mulai 1 Januari 2027 - lihat panduan docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Keuangan",
     "howto.finance.what": "Keuangan adalah tempat uang pada sebuah proyek dilacak: anggaran per baris, faktur utang dan piutang, pembayaran terhadapnya, dan arus kas yang dihasilkan. Ia mengaitkan faktur kembali ke tulang punggung biaya sehingga realisasi mendarat pada tempatnya, dan konektor memungkinkan Anda membawa angka dari sistem luar.",
     "howto.finance.when": "Gunakan untuk mengelola pemfakturan dan konsumsi anggaran setelah sebuah proyek aktif dan uang bergerak.",

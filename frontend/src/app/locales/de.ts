@@ -8119,7 +8119,6 @@ const resource = {
     "howto.finance.how.4": "Nutzen Sie die Registerkarte Konnektoren, um eine externe Finanzquelle zu verbinden, und verknüpfen Sie Rechnungszeilen mit Kostenzeilen, sodass Ist-Werte auf das richtige Budget gebucht werden.",
     "howto.finance.summary": "Verfolgen Sie das Projektbudget, stellen und begleichen Sie Rechnungen und beobachten Sie die Liquiditätslage.",
     "howto.finance.tip.1": "Beträge tragen stets ihren Währungscode - die Plattform mischt nie Währungen, also prüfen Sie den Code, bevor Sie Summen vergleichen.",
-    "howto.finance.tip.2": "E-Rechnungen: Die E-Rechnungs-Aktion in der Rechnungszeile erzeugt XRechnung oder ZUGFeRD 2.4 und prüft sie vorher; ein GAEB-X31-Aufmaß kann mitgeschickt werden. Unternehmen mit mehr als 800.000 EUR Umsatz müssen ab 1. Januar 2027 E-Rechnungen ausstellen - siehe Leitfaden docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finanzen",
     "howto.finance.what": "Finanzen ist der Ort, an dem das Geld eines Projekts verfolgt wird: das Budget nach Zeile, die Eingangs- und Ausgangsrechnungen, die Zahlungen dagegen und der daraus resultierende Cashflow. Es verknüpft Rechnungen zurück mit dem Kostenrückgrat, sodass Ist-Werte dort landen, wohin sie gehören, und Konnektoren lassen Sie Zahlen aus externen Systemen einbringen.",
     "howto.finance.when": "Nutzen Sie es, um Rechnungsstellung und Budgetverbrauch zu verwalten, sobald ein Projekt läuft und Geld in Bewegung ist.",

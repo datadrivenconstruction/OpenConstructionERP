@@ -7414,7 +7414,6 @@ const resource = {
     "howto.finance.how.4": "Käytä liitäntä-välilehteä linkittääksesi ulkoisen talouslähteen, ja linkitä laskurivit kustannusriveihin, jotta toteumat kirjautuvat oikeaan budjettiin.",
     "howto.finance.summary": "Seuraa projektin budjettia, luo ja kuittaa laskuja sekä tarkkaile kassatilannetta.",
     "howto.finance.tip.1": "Summat kantavat aina valuuttakoodinsa - alusta ei koskaan sekoita valuuttoja, joten tarkista koodi ennen summien vertailua.",
-    "howto.finance.tip.2": "Verkkolaskut: laskurivin verkkolaskutoiminto luo XRechnungin tai ZUGFeRD 2.4:n ja tarkistaa sen ensin; mukaan voi liittää GAEB X31 -määräluettelon. Saksalaisten yli 800 000 EUR:n liikevaihdon yritysten on laadittava niitä 1.1.2027 alkaen - katso opas docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Taloushallinto",
     "howto.finance.what": "Taloushallinto on paikka, jossa projektin rahaa seurataan: budjetti riveittäin, ostovelka- ja myyntisaamislaskut, niitä vastaan kirjatut maksut sekä niistä syntyvä kassavirta. Se sitoo laskut takaisin kustannusrunkoon, jotta toteumat osuvat sinne, minne ne kuuluvat, ja liitännät antavat sinun tuoda lukuja ulkoisista järjestelmistä.",
     "howto.finance.when": "Käytä sitä laskutuksen ja budjetin kulutuksen hallintaan, kun projekti on käynnissä ja rahaa liikkuu.",

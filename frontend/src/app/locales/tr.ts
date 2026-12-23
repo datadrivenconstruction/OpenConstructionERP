@@ -7582,7 +7582,6 @@ const resource = {
     "howto.finance.how.4": "Dışarıdaki bir finans kaynağını bağlamak için bağlayıcılar sekmesini kullanın ve gerçekleşenlerin doğru bütçeye işlenmesi için fatura kalemlerini maliyet satırlarıyla ilişkilendirin.",
     "howto.finance.summary": "Proje bütçesini izleyin, faturaları kesip kapatın ve nakit durumunu gözlemleyin.",
     "howto.finance.tip.1": "Tutarlar her zaman para birimi kodunu taşır - platform para birimlerini asla harmanlamaz, bu yüzden toplamları karşılaştırmadan önce kodu kontrol edin.",
-    "howto.finance.tip.2": "E-faturalar: fatura satırındaki e-fatura eylemi XRechnung veya ZUGFeRD 2.4 düzenler ve önce kontrol eder; yanına GAEB X31 metrajı eklenebilir. Almanya'da cirosu 800.000 EUR'yu aşan şirketler 1 Ocak 2027'den itibaren bunları düzenlemek zorundadır - bkz. kılavuz docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finans",
     "howto.finance.what": "Finans, bir projedeki paranın izlendiği yerdir: satır bazında bütçe, ödenecek ve tahsil edilecek faturalar, bunlara karşılık yapılan ödemeler ve bunlardan doğan nakit akışı. Gerçekleşenlerin ait oldukları yere inmesi için faturaları maliyet omurgasına bağlar ve bağlayıcılar dışarıdaki sistemlerden rakamları getirmenizi sağlar.",
     "howto.finance.when": "Bir proje canlı olduktan ve para hareket etmeye başladıktan sonra faturalandırmayı ve bütçe tüketimini yönetmek için kullanın.",

@@ -7541,7 +7541,6 @@ const resource = {
     "howto.finance.how.4": "Pomocí záložky konektorů propojte vnější finanční zdroj a propojte řádky faktur s nákladovými řádky, aby se skutečné náklady zaúčtovaly do správného rozpočtu.",
     "howto.finance.summary": "Sledujte rozpočet projektu, vystavujte a vyrovnavejte faktury a sledujte peněžní pozici.",
     "howto.finance.tip.1": "Částky vždy nesou svůj kód měny - platforma nikdy nemíchá měny, takže před porovnáním součtů zkontrolujte kód.",
-    "howto.finance.tip.2": "E-faktury: akce e-faktura na řádku faktury vytvoří XRechnung nebo ZUGFeRD 2.4 a nejprve ji zkontroluje; lze přiložit výkaz výměr GAEB X31. Německé firmy s obratem nad 800 000 EUR je musí vystavovat od 1. ledna 2027 - viz průvodce docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finance",
     "howto.finance.what": "Finance jsou místo, kde se sledují peníze na projektu: rozpočet po řádcích, závazkové a pohledávkové faktury, platby vůči nim a výsledný peněžní tok. Váže faktury zpět na nákladovou kostru, aby skutečné náklady dopadly tam, kam patří, a konektory vám umožní přinášet čísla z vnějších systémů.",
     "howto.finance.when": "Použijte je ke správě fakturace a čerpání rozpočtu, jakmile je projekt v běhu a peníze se pohybují.",

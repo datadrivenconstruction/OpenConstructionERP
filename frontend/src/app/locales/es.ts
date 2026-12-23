@@ -7486,7 +7486,6 @@ const resource = {
     "howto.finance.how.4": "Use la pestaña de conectores para enlazar una fuente financiera externa, y vincule las líneas de factura a las filas de coste para que los importes reales se imputen al presupuesto correcto.",
     "howto.finance.summary": "Controle el presupuesto del proyecto, emita y liquide facturas, y vigile la posición de tesorería.",
     "howto.finance.tip.1": "Los importes siempre llevan su código de moneda: la plataforma nunca mezcla monedas, así que compruebe el código antes de comparar totales.",
-    "howto.finance.tip.2": "Facturas electrónicas: la acción de e-factura en una fila de factura emite XRechnung o ZUGFeRD 2.4 y la valida antes; se puede adjuntar una medición GAEB X31. En Alemania, las empresas con más de 800.000 EUR de facturación deben emitirlas desde el 1 de enero de 2027; consulte la guía docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finanzas",
     "howto.finance.what": "Finanzas es donde se controla el dinero de un proyecto: el presupuesto por línea, las facturas a pagar y a cobrar, los pagos contra ellas y el flujo de caja resultante. Vincula las facturas con la espina dorsal de costes para que los importes reales aterricen donde corresponde, y los conectores le permiten traer cifras de sistemas externos.",
     "howto.finance.when": "Úselo para gestionar la facturación y el consumo del presupuesto una vez que un proyecto esta en marcha y el dinero se mueve.",

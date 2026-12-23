@@ -7616,7 +7616,6 @@ const resource = {
     "howto.finance.how.4": "Usa la scheda connettori per collegare una fonte finanziaria esterna, e collega le righe delle fatture alle righe di costo così i consuntivi vengono registrati sul budget corretto.",
     "howto.finance.summary": "Monitora il budget di progetto, emetti e liquida le fatture e tieni d'occhio la posizione di cassa.",
     "howto.finance.tip.1": "Gli importi portano sempre il loro codice valuta - la piattaforma non mescola mai le valute, quindi controlla il codice prima di confrontare i totali.",
-    "howto.finance.tip.2": "Fatture elettroniche: l'azione e-fattura sulla riga di una fattura emette XRechnung o ZUGFeRD 2.4 e la controlla prima; può accompagnarla un computo GAEB X31. In Germania le imprese con fatturato oltre 800.000 EUR devono emetterle dal 1° gennaio 2027 - vedere la guida docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finanza",
     "howto.finance.what": "Finanza e dove si monitora il denaro su un progetto: il budget per voce, le fatture passive e attive, i pagamenti a fronte di esse e il flusso di cassa che ne risulta. Collega le fatture alla struttura dei costi così i consuntivi atterrano dove devono, e i connettori ti permettono di importare valori da sistemi esterni.",
     "howto.finance.when": "Usalo per gestire la fatturazione e il consumo del budget una volta che un progetto e attivo e il denaro inizia a muoversi.",

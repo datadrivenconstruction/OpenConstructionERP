@@ -7522,7 +7522,6 @@ const resource = {
     "howto.finance.how.4": "Use o separador de conectores para vincular uma fonte financeira externa e associe as linhas das faturas às linhas de custo, para que os valores realizados sejam lançados no orçamento correto.",
     "howto.finance.summary": "Acompanhe o orçamento do projeto, emita e liquide faturas e monitore a posição de caixa.",
     "howto.finance.tip.1": "Os valores sempre carregam seu código de moeda - a plataforma nunca mistura moedas, então verifique o código antes de comparar totais.",
-    "howto.finance.tip.2": "Faturas eletrónicas: a ação de e-fatura numa linha de fatura emite XRechnung ou ZUGFeRD 2.4 e verifica-a antes; pode seguir com ela uma medição GAEB X31. Na Alemanha, as empresas com volume de negócios acima de 800.000 EUR têm de as emitir a partir de 1 de janeiro de 2027 - ver o guia docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Financeiro",
     "howto.finance.what": "O Financeiro é onde o dinheiro de um projeto é acompanhado: o orçamento por linha, as faturas a pagar e a receber, os pagamentos correspondentes e o fluxo de caixa resultante. Ele vincula as faturas à estrutura de custos para que os valores realizados sejam lançados onde devem, e os conectores permitem trazer números de sistemas externos.",
     "howto.finance.when": "Use para gerir o faturamento e o consumo do orçamento assim que um projeto estiver em andamento e o dinheiro começar a se movimentar.",
