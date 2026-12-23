@@ -10,6 +10,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import func, select
 
+from app.modules.bim_hub.models import BIMModel
 from app.modules.boq.models import BOQ, BOQMarkup, Position
 from app.modules.costmodel.models import BudgetLine
 from app.modules.projects.bundle_export import (
@@ -203,6 +204,55 @@ async def test_merge_is_idempotent_and_restores_a_nested_row(session):
     assert restored.imported_counts["positions"] == 1
     after = await _snapshot(session, source.id)
     assert after["positions"] == expected["positions"]
+
+
+@pytest.mark.asyncio
+async def test_a_copy_does_not_point_back_at_rows_of_the_source(session):
+    source = await _seed(session)
+    boqs = select(BOQ.id).where(BOQ.project_id == source.id)
+    shared, variation, left = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    positions = await _rows(session, select(Position).where(Position.boq_id.in_(boqs)).order_by(Position.ordinal))
+    for row in positions[:2]:
+        row.link_group_id = shared
+    positions[0].cost_line_id = left
+    positions[0].contract_id = str(left)
+    (await _rows(session, select(BOQ).where(BOQ.project_id == source.id)))[0].variation_request_id = variation
+    stmt = select(Activity).join(Schedule, Schedule.id == Activity.schedule_id).where(Schedule.project_id == source.id)
+    (await _rows(session, stmt))[0].calendar_id = left
+    await session.flush()
+
+    result = await import_bundle(session, await _bundle(session, source), mode="new_project")
+
+    session.expire_all()
+    pid = uuid.UUID(result.project_id)
+    boq = (await _rows(session, select(BOQ).where(BOQ.project_id == pid)))[0]
+    copied = await _rows(session, select(Position).where(Position.boq_id == boq.id).order_by(Position.ordinal))
+    groups = [p.link_group_id for p in copied]
+    assert groups[0] == groups[1] != shared and groups[0] is not None and groups[2] is None
+    assert boq.variation_request_id not in (None, variation)
+    assert (copied[0].cost_line_id, copied[0].contract_id) == (None, None)
+    stmt = select(Activity.calendar_id).join(Schedule, Schedule.id == Activity.schedule_id)
+    assert set(await _rows(session, stmt.where(Schedule.project_id == pid))) == {None}
+
+
+@pytest.mark.asyncio
+async def test_merge_keeps_a_link_the_target_project_owns(session):
+    source = await _seed(session)
+    model = BIMModel(id=uuid.uuid4(), project_id=source.id, name="Arch")
+    await _add(session, model)
+    boqs = select(BOQ.id).where(BOQ.project_id == source.id)
+    stmt = select(Position).where(Position.boq_id.in_(boqs), Position.ordinal == "01.01.001")
+    leaf = (await _rows(session, stmt))[0]
+    leaf.cad_model_id = str(model.id)
+    await session.flush()
+    raw = await _bundle(session, source)
+    await session.delete(leaf)
+    await session.flush()
+
+    await import_bundle(session, raw, mode="merge_into_existing", target_project_id=str(source.id))
+
+    session.expire_all()
+    assert (await _rows(session, stmt))[0].cad_model_id == str(model.id)
 
 
 @pytest.mark.asyncio

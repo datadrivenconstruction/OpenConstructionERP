@@ -49,6 +49,8 @@ from app.modules.projects.bundle_export import (
     _BUNDLE_TABLES_CORE,
     _BUNDLE_TABLES_DOCUMENTS,
     _BUNDLE_TABLES_DWG,
+    _PARENT_SCOPED,
+    _TABLE_CLASSES,
     BUNDLE_FORMAT,
     BUNDLE_FORMAT_VERSION,
     ENGINE_VERSION,
@@ -189,6 +191,9 @@ def _build_uuid_map(
     mapping: dict[str, str] = {old_project_id: new_project_id}
     for key, rows in table_data.items():
         for r in rows:
+            group = r.get(_GROUP_REFS.get(key, ""))
+            if isinstance(group, str) and group not in mapping and _is_uuidlike(group):
+                mapping[group] = str(uuid.uuid4())
             old = r.get("id")
             if isinstance(old, str) and old not in mapping:
                 if _is_uuidlike(old):
@@ -547,8 +552,30 @@ _SOFT_REFS: dict[tuple[str, str], str] = {
     ("budget_lines", "boq_position_id"): "positions",
     ("budget_lines", "activity_id"): "activities",
 }
+# Rows of the source project that no bundle carries: a copy must not keep pointing at them.
+_LEFT_BEHIND_REFS: dict[str, tuple[str, ...]] = {
+    "positions": ("cost_line_id", "contract_id", "funding_source_id"),
+    "activities": ("calendar_id",),
+}
+# Grouping ids looked up without a project filter: a copy gets its own, consistently.
+_GROUP_REFS = {"positions": "link_group_id", "boqs": "variation_request_id"}
 # These may hold ids from outside the database (CAD ids), which are left alone.
 _ELEMENT_REFS = {("positions", "cad_element_ids"), ("activities", "bim_element_ids")}
+
+
+async def _owned_ids(session: AsyncSession, table_key: str, ids: list[str], project_id: str) -> set[str]:
+    """Which of ``ids`` are rows of ``table_key`` that already belong to the project."""
+    cls = _import_class(*_TABLE_CLASSES[table_key])
+    if cls is None or not ids:
+        return set()
+    stmt = select(cls.id).where(cls.id.in_(ids))
+    if table_key in _PARENT_SCOPED:
+        parent_key, fk = _PARENT_SCOPED[table_key]
+        parent = _import_class(*_TABLE_CLASSES[parent_key])
+        stmt = stmt.join(parent, parent.id == getattr(cls, fk)).where(parent.project_id == uuid.UUID(project_id))
+    else:
+        stmt = stmt.where(cls.project_id == uuid.UUID(project_id))
+    return {str(row[0]) for row in (await session.execute(stmt)).all()}
 
 
 async def _drop_outside_refs(
@@ -557,12 +584,28 @@ async def _drop_outside_refs(
     rows: list[dict[str, Any]],
     allowed: dict[str, set[str]],
     warnings: list[str],
+    project_id: str,
+    mode: ImportMode,
 ) -> None:
-    """Clear id references to rows this import does not carry."""
+    """Clear id references to rows that are neither imported nor the target's own."""
+    if mode == "new_project":
+        for column in _LEFT_BEHIND_REFS.get(table_key, ()):
+            cleared = sum(1 for row in rows if row.get(column))
+            for row in rows:
+                if row.get(column):
+                    row[column] = None
+            if cleared:
+                warnings.append(f"Cleared {table_key}.{column} on {cleared} row(s): the archive does not carry it")
     for (key, column), target in _SOFT_REFS.items():
         if key != table_key:
             continue
         inside = allowed.get(target, set())
+        if mode != "new_project":
+            named = [
+                v for row in rows for v in (row[column] if isinstance(row.get(column), list) else [row.get(column)])
+            ]
+            candidates = [str(v) for v in named if v is not None and _is_uuidlike(str(v)) and str(v) not in inside]
+            inside = inside | await _owned_ids(session, target, candidates, project_id)
         cleared = 0
         for row in rows:
             value = row.get(column)
@@ -586,6 +629,8 @@ async def _drop_outside_refs(
         ids = {str(v) for row in rows if isinstance(row.get(column), list) for v in row[column]}
         candidates = [v for v in ids - allowed.get("bim_elements", set()) if _is_uuidlike(v)]
         foreign = {str(i) for i in await _existing_ids(session, element, candidates)}
+        if mode != "new_project":
+            foreign -= await _owned_ids(session, "bim_elements", list(foreign), project_id)
         if not foreign:
             continue
         for row in rows:
@@ -837,7 +882,7 @@ async def import_bundle(
         else:
             skipped_counts.setdefault(key, 0)
 
-        await _drop_outside_refs(session, key, rows, allowed, warnings)
+        await _drop_outside_refs(session, key, rows, allowed, warnings, effective_project_id, mode)
         rows = _parents_first(rows, [col for col, target, _nullable in parents if target == key])
 
         damaged = damaged_metadata_warning(key, rows)
