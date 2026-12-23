@@ -145,6 +145,7 @@ export const TITLE_I18N_MAP: Record<string, string> = {
   // Commercial
   'CRM': 'nav.crm',
   'Bid outcomes': 'winloss.title',
+  'Solicitations': 'solicitations.title',
   'Codes & Norms': 'nav.norms_registry',
   'Contracts': 'nav.contracts',
   'Framework Agreements': 'framework.title',

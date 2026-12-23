@@ -371747,6 +371747,9 @@
       "name": "smart_views"
     },
     {
+      "name": "solicitations"
+    },
+    {
       "name": "solution_packages"
     },
     {
@@ -374445,6 +374448,7 @@
     "site-supervision": "site_supervision",
     "site_sensors": "site_sensors",
     "smart_views": "smart_views",
+    "solicitations": "solicitations",
     "solution_packages": null,
     "source-data": "source_data",
     "staffing": "staffing",

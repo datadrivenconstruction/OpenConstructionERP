@@ -706,6 +706,7 @@ const EstimateArchivePage = lazy(() =>
 );
 const SealPage = lazy(() => import('@/features/estimate-archive').then((m) => ({ default: m.SealPage })));
 const WinLossPage = lazy(() => import('@/features/win-loss').then((m) => ({ default: m.WinLossPage })));
+const SolicitationsPage = lazy(() => import('@/features/solicitations').then((m) => ({ default: m.SolicitationsPage })));
 const NormsRegistryPage = lazy(() => import('@/features/norms-registry').then((m) => ({ default: m.NormsRegistryPage })));
 const VariationsPage = lazy(() =>
   import('@/features/variations').then((m) => ({ default: m.VariationsPage }))
@@ -1982,6 +1983,7 @@ export default function App() {
         <Route path="/projects/:projectId/bid-management" element={<P title="Bid Management"><BidManagementPage /></P>} />
         <Route path="/crm" element={<P title="CRM"><CRMPage /></P>} />
         <Route path="/win-loss" element={<P title="Bid outcomes"><WinLossPage /></P>} />
+        <Route path="/tendering/solicitations" element={<P title="Solicitations"><SolicitationsPage /></P>} />
         <Route path="/norms-registry" element={<P title="Codes & Norms"><NormsRegistryPage /></P>} />
         <Route path="/property-dev" element={<P title="Property Development"><PropertyDevPage /></P>} />
         <Route path="/property-dev/developments/:devId/geo" element={<P title="Development map"><DevelopmentGeoPage /></P>} />

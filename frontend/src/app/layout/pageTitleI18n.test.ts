@@ -67,6 +67,20 @@ for (const entry of sliceBetween(
   TITLE_I18N_MAP[entry[1]!] = entry[2]!;
 }
 
+/** Feature strings live beside the feature and are merged over the shared bundle at run time (`src/app/i18n.ts`). */
+const FEATURE_LOCALES = import.meta.glob<{ default: { translation: Record<string, string> } }>(
+  '../../features/*/locales/{en,de}.ts',
+  { eager: true },
+);
+const withFeatures = (shared: Record<string, string>, locale: string): Record<string, string> =>
+  Object.assign(
+    {},
+    shared,
+    ...Object.entries(FEATURE_LOCALES)
+      .filter(([path]) => path.endsWith(`/${locale}.ts`))
+      .map(([, file]) => file.default.translation),
+  );
+
 const routeTitles = new Set<string>();
 for (const match of APP_SOURCE.matchAll(/<P\s+title=(["'])(.*?)\1/gs)) {
   if (match[2]) routeTitles.add(match[2]);
@@ -123,8 +137,8 @@ describe('page titles and the locale bundle', () => {
     // English is where a key is born; German is the language the map exists
     // for, and a key present in en and missing in de renders English anyway.
     const bundles: Array<[string, Record<string, string>]> = [
-      ['en', en.translation],
-      ['de', de.translation],
+      ['en', withFeatures(en.translation, 'en')],
+      ['de', withFeatures(de.translation, 'de')],
     ];
     const dangling: string[] = [];
     for (const [title, key] of Object.entries(TITLE_I18N_MAP)) {

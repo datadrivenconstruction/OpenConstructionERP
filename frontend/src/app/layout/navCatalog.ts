@@ -555,6 +555,15 @@ export const navGroups: NavGroup[] = [
         helpKey: 'sidebar.help.win_loss',
         defaultHelp: 'How each bid ended: winning price, money left on the table, hit rate by client, trade and size.',
       },
+      {
+        labelKey: 'nav.solicitations',
+        defaultLabel: 'Solicitations',
+        to: '/tendering/solicitations',
+        icon: Scale,
+        advancedOnly: true,
+        helpKey: 'sidebar.help.solicitations',
+        defaultHelp: 'Bid invitations before any project: offers, awards by lot, the pre-bid estimate and bid bonds.',
+      },
       { labelKey: 'nav.contracts', to: '/contracts', icon: FileSignature },
       {
         labelKey: 'nav.framework_agreements',

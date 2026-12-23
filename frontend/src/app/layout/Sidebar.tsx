@@ -312,6 +312,7 @@ export const ROUTE_BACKEND_MODULE: Record<string, string | readonly string[]> = 
   '/bid-management': 'oe_bid_management',
   '/tenders': 'oe_bid_management',
   '/win-loss': 'oe_win_loss',
+  '/tendering/solicitations': 'oe_solicitations',
   '/norms-registry': 'oe_norms_registry',
   '/estimate-archive': 'oe_estimate_archive',
   '/tendering': 'oe_tendering',
