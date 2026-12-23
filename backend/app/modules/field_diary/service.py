@@ -254,6 +254,7 @@ class FieldDiaryService:
         want to re-issue. An expired one is revoked here and replaced.
         """
         key = (data.user_id, data.project_id, data.module_key)
+        await self.grant_repo.lock_worker(data.user_id)
         if await self.get_live_grant(*key) is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,

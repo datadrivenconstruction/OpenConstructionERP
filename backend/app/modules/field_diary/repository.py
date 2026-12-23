@@ -206,18 +206,29 @@ class FieldModuleGrantRepository(_BaseRepo):
         """Return the live grant row (non-revoked) for the given tuple.
 
         Used to enforce uniqueness *and* by the access check. Expiry is
-        evaluated by the caller against current UTC ``now()``.
+        evaluated by the caller against current UTC ``now()``. A database
+        created without the unique index may hold several: the newest counts.
         """
-        stmt = select(FieldModuleGrant).where(
-            and_(
-                FieldModuleGrant.user_id == user_id,
-                FieldModuleGrant.project_id == project_id,
-                FieldModuleGrant.module_key == module_key,
-                FieldModuleGrant.revoked_at.is_(None),
+        stmt = (
+            select(FieldModuleGrant)
+            .where(
+                and_(
+                    FieldModuleGrant.user_id == user_id,
+                    FieldModuleGrant.project_id == project_id,
+                    FieldModuleGrant.module_key == module_key,
+                    FieldModuleGrant.revoked_at.is_(None),
+                )
             )
+            .order_by(FieldModuleGrant.granted_at.desc(), FieldModuleGrant.id)
+            .limit(1)
         )
-        result = await self.session.execute(stmt)
-        return result.scalar_one_or_none()
+        return (await self.session.execute(stmt)).scalars().first()
+
+    async def lock_worker(self, user_id: uuid.UUID) -> None:
+        """Hold the worker's row until commit, so changes to their access happen one after another."""
+        from app.modules.users.models import User
+
+        await self.session.execute(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
 
     async def list_for_project(
         self,
@@ -250,8 +261,17 @@ class FieldModuleGrantRepository(_BaseRepo):
         grant = await self.session.get(FieldModuleGrant, grant_id)
         if grant is None or grant.revoked_at is not None:
             return False
-        grant.revoked_at = revoked_at
-        await self.session.flush()
+        # Every live row for the same access goes, or a leftover duplicate would keep it open.
+        await self.session.execute(
+            update(FieldModuleGrant)
+            .where(
+                FieldModuleGrant.user_id == grant.user_id,
+                FieldModuleGrant.project_id == grant.project_id,
+                FieldModuleGrant.module_key == grant.module_key,
+                FieldModuleGrant.revoked_at.is_(None),
+            )
+            .values(revoked_at=revoked_at)
+        )
         return True
 
 

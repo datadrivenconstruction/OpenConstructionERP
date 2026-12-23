@@ -185,6 +185,7 @@ async def _provision_field_user(session, phone: str):
     main app: field access comes only from a ``oe_field_module_grant``.
     """
     from sqlalchemy import select
+    from sqlalchemy.exc import IntegrityError
 
     from app.modules.users.models import User
 
@@ -201,8 +202,11 @@ async def _provision_field_user(session, phone: str):
             role="viewer",
             is_active=True,
         )
-        session.add(user)
-        await session.flush()
+        try:
+            async with session.begin_nested():
+                session.add(user)
+        except IntegrityError:  # another request has just created the same worker
+            return (await session.execute(select(User).where(User.email == synth_email))).scalar_one()
         await session.refresh(user)
     return user
 
@@ -1119,6 +1123,7 @@ async def invite_field_worker(
 
     await verify_project_access(payload.project_id, user_id, session)
     worker = await _provision_field_user(session, payload.phone)
+    await service.grant_repo.lock_worker(worker.id)
     grant = await service.get_live_grant(worker.id, payload.project_id, payload.module_key)
     if grant is None:
         grant = await service.create_grant(

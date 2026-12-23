@@ -21,6 +21,7 @@ from typing import AsyncIterator
 import pytest
 import pytest_asyncio
 from fastapi import HTTPException
+from sqlalchemy.exc import IntegrityError
 
 from app.modules.field_diary.models import FieldModuleGrant
 from app.modules.field_diary.schemas import FieldModuleGrantCreate
@@ -264,3 +265,22 @@ async def test_grant_repo_lookup_uses_lookup_index(db_session) -> None:
     )
     assert grant is not None
     assert isinstance(grant, FieldModuleGrant)
+
+
+@pytest.mark.asyncio
+async def test_a_schema_built_from_the_models_refuses_a_second_live_grant(db_session) -> None:
+    owner = await _make_user(db_session, role="admin")
+    worker = await _make_user(db_session)
+    project = await _make_project(db_session, owner_id=owner.id)
+    now = datetime.now(UTC)
+
+    def row(**over) -> FieldModuleGrant:
+        return FieldModuleGrant(
+            user_id=worker.id, project_id=project.id, module_key="field_diary", granted_at=now, **over
+        )
+
+    db_session.add_all([row(revoked_at=now), row(revoked_at=now), row()])
+    await db_session.flush()
+    with pytest.raises(IntegrityError, match="uq_oe_field_module_grant_live"):
+        async with db_session.begin_nested():
+            db_session.add(row())

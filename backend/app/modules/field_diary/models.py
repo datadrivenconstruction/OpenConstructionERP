@@ -31,6 +31,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -234,24 +235,26 @@ class FieldModuleGrant(Base):
     of the user's standard RBAC role. Soft-revoke is via ``revoked_at``
     so historical audit data stays available.
 
-    Unique constraint on the active row is enforced PARTIALLY (only when
-    ``revoked_at IS NULL``). On SQLite this is implemented as a partial
-    index - see the migration for the exact predicate. On PostgreSQL the
-    same partial index applies.
+    At most one live row per (user, project, module): a partial unique index
+    over the rows with ``revoked_at IS NULL``.
     """
 
     __tablename__ = "oe_field_module_grant"
     __table_args__ = (
-        # Lookup hot path: "does this user have a non-revoked grant for
-        # (project, module)?" - covered by the partial unique index in
-        # the migration. The plain composite below is the SQLAlchemy
-        # metadata hint; the *unique* part is added in the migration as
-        # a partial index for portability.
         Index(
             "ix_oe_field_module_grant_lookup",
             "user_id",
             "project_id",
             "module_key",
+        ),
+        Index(
+            "uq_oe_field_module_grant_live",
+            "user_id",
+            "project_id",
+            "module_key",
+            unique=True,
+            postgresql_where=text("revoked_at IS NULL"),
+            sqlite_where=text("revoked_at IS NULL"),
         ),
     )
 

@@ -12,6 +12,7 @@ End-to-end exercises:
 
 from __future__ import annotations
 
+import asyncio
 import os
 import uuid
 from typing import AsyncIterator
@@ -22,17 +23,18 @@ import pytest  # noqa: E402
 import pytest_asyncio  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
-from sqlalchemy import select  # noqa: E402
+from sqlalchemy import select, text  # noqa: E402
 from sqlalchemy.ext.asyncio import async_sessionmaker  # noqa: E402
 
 from app.dependencies import get_session  # noqa: E402
 from app.modules.field_diary import models as fd_models  # noqa: E402,F401
-from app.modules.field_diary.models import DiaryEntry  # noqa: E402
+from app.modules.field_diary.models import DiaryEntry, FieldModuleGrant  # noqa: E402
 from app.modules.field_diary.router import router as fd_router  # noqa: E402
 from app.modules.field_diary.service import (  # noqa: E402
     FieldDiaryService,
     clear_sms_log,
     get_sms_log,
+    now_utc,
 )
 from app.modules.projects.models import Project  # noqa: E402
 from app.modules.users.models import User  # noqa: E402
@@ -1264,3 +1266,73 @@ async def test_five_wrong_pins_burn_the_link(app_and_client) -> None:
     for _ in range(5):
         assert (await client.post(consume, json={"token": token, "pin": wrong})).status_code == 401
     assert (await client.post(consume, json={"token": token, "pin": pin})).status_code == 400
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("known_worker", [True, False])
+async def test_simultaneous_invitations_leave_one_grant_and_one_link(app_and_client, known_worker) -> None:
+    app, client, SessionFactory = app_and_client  # noqa: N806
+    manager_id, _, project_id = await _seed_managed_project(SessionFactory)
+    _act_as(app, manager_id, "manager")
+    phone = "+491701234509"
+    if known_worker:
+        async with SessionFactory() as s:
+            s.add(User(email="field+491701234509@field.local", hashed_password="x", role="viewer"))
+            await s.commit()
+
+    async def slow_commit():
+        async with SessionFactory() as s:
+            try:
+                yield s
+                await asyncio.sleep(0.5)  # keeps the two requests overlapping
+                await s.commit()
+            except Exception:
+                await s.rollback()
+                raise
+
+    normal = app.dependency_overrides[get_session]
+    app.dependency_overrides[get_session] = slow_commit
+    body = {"phone": phone, "project_id": str(project_id)}
+    answers = await asyncio.gather(*(client.post("/v1/field-diary/invitations/", json=body) for _ in range(2)))
+    app.dependency_overrides[get_session] = normal
+    assert [r.status_code for r in answers] == [201, 201], [r.text for r in answers]
+
+    async with SessionFactory() as s:
+        live = (
+            await s.execute(
+                select(FieldModuleGrant).where(
+                    FieldModuleGrant.project_id == project_id, FieldModuleGrant.revoked_at.is_(None)
+                )
+            )
+        ).scalars()
+        assert len(live.all()) == 1
+
+    signed_in = []
+    for r in answers:
+        login = {"token": _link_token(r.json()), "pin": "482913"}
+        signed_in.append(await client.post("/v1/field-diary/auth/consume/", json=login))
+    assert sorted(r.status_code for r in signed_in) == [200, 400]
+    (session,) = [r.json()["session_token"] for r in signed_in if r.status_code == 200]
+    headers = {"Authorization": f"Bearer {session}", "X-Field-PIN": "482913"}
+    assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_leftover_duplicate_grants_neither_break_access_nor_survive_a_revoke(app_and_client) -> None:
+    """A database whose table predates the unique index may already hold two live rows."""
+    _app, client, SessionFactory = app_and_client  # noqa: N806
+    owner_id, project_id = await _seed_user_and_project(SessionFactory)
+    token, pin, worker_id = await _request_link_and_grant(client, SessionFactory, project_id=project_id)
+    async with SessionFactory() as s:
+        await s.execute(text("DROP INDEX IF EXISTS uq_oe_field_module_grant_live"))
+        s.add(FieldModuleGrant(user_id=worker_id, project_id=project_id, granted_by=owner_id, granted_at=now_utc()))
+        await s.commit()
+
+    headers = {"Authorization": f"Bearer {await _open_session(client, token, pin)}", "X-Field-PIN": pin}
+    assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 200
+    async with SessionFactory() as s:
+        svc = FieldDiaryService(s)
+        grant = await svc.get_live_grant(worker_id, project_id)
+        await svc.revoke_grant(grant.id)
+        await s.commit()
+    assert (await client.get("/v1/field-diary/entries/", headers=headers)).status_code == 403
