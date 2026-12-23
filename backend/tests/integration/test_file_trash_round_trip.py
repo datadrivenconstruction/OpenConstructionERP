@@ -49,7 +49,7 @@ _NAME_RULE_SUFFIXES = ("_id", "id", "_at", "_date", "date_")
 
 # String columns named the way that rule keyed off, counted across the eight
 # kinds. Pinned so the coverage check cannot pass by finding nothing.
-_NAME_SHAPED_STRING_COLUMNS = 13
+_NAME_SHAPED_STRING_COLUMNS = 14
 
 
 @pytest_asyncio.fixture
