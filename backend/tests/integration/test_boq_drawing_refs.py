@@ -23,6 +23,7 @@ from app.database import async_session_factory
 async def _schema():
     import app.modules.boq.models  # noqa: F401
     import app.modules.documents.models  # noqa: F401
+    import app.modules.dwg_takeoff.models  # noqa: F401
     import app.modules.projects.models  # noqa: F401
     import app.modules.takeoff.models  # noqa: F401
     import app.modules.users.models  # noqa: F401
