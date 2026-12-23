@@ -33,6 +33,7 @@ export interface Offer {
   amount: string | null;
   published_rank: number | null;
   status: string;
+  is_ours?: boolean;
 }
 
 export interface Results {

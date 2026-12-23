@@ -114,7 +114,7 @@ function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void 
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
   const result = useMutation({
-    mutationFn: (r: string) => solicitationsApi.setOurResult(row.id, r, reason),
+    mutationFn: (r: string) => solicitationsApi.setOurResult(row.id, r, row.our_result_reason ?? ''),
     onSuccess: onChange,
   });
   const approve = useMutation({ mutationFn: () => solicitationsApi.approveEstimating(row.id), onSuccess: onChange });
@@ -188,7 +188,10 @@ function OffersTab({ row }: { row: Solicitation }) {
         <tbody>
           {(offers.data?.items ?? []).map((o) => (
             <tr key={o.id}>
-              <td>{o.proponent_name}</td>
+              <td>
+                {o.proponent_name}
+                {o.is_ours && <em> ({t('solicitations.ours', { defaultValue: 'Our offer' })})</em>}
+              </td>
               <td>{o.amount === null ? t('solicitations.unknown', { defaultValue: 'Unknown' }) : formatCurrency(o.amount, o.currency)}</td>
               <td>{label(t, OFFER_STATUS, o.status)}</td>
               <td>

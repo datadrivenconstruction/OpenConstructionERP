@@ -194,4 +194,56 @@ describe('SolicitationsPage wiring', () => {
       }),
     );
   });
+
+  it('records our result without overwriting its reason with the bid reason', async () => {
+    const set_ = vi.spyOn(solicitationsApi, 'setOurResult').mockResolvedValue(row('KWD'));
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue(page([{ ...row('KWD'), our_result_reason: 'late form' }]));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Water main' }));
+    fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'margin' } });
+    fireEvent.change(screen.getByLabelText('Our result'), { target: { value: 'lost' } });
+    await waitFor(() => expect(set_).toHaveBeenCalledWith('s1', 'lost', 'late form'));
+  });
+
+  it('saves an offer with its published rank and marks ours', async () => {
+    vi.spyOn(solicitationsApi, 'offers').mockResolvedValue(
+      page([{ id: 'o1', proponent_name: 'Us', currency: 'JPY', amount: '900', published_rank: 2, status: 'submitted', is_ours: true }]),
+    );
+    const add = vi.spyOn(solicitationsApi, 'addOffer').mockResolvedValue({} as never);
+    await openTab('JPY', 'Offers');
+    const tab = await screen.findByTestId('offers-tab');
+    await waitFor(() => expect(tab.textContent).toContain('(Our offer)'));
+    expect(tab.textContent).toContain('Rank 2');
+    set('Proponent', 'Acme', tab);
+    set('Rank', '1', tab);
+    fireEvent.click(within(tab).getByLabelText('Our offer'));
+    fireEvent.click(within(tab).getAllByRole('button', { name: 'Save' })[0]!);
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith('s1', {
+        proponent_name: 'Acme', amount: null, currency: 'JPY', published_rank: 1, is_ours: true,
+      }),
+    );
+  });
+
+  it('adds a surety program and records the surety confirmation of a release', async () => {
+    vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(
+      page([{ id: 'b1', reference: 'BB-1', currency: 'KWD', face_amount: null, outcome: 'lost', release_status: 'release_requested', review_flags: [] }]),
+    );
+    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [] });
+    vi.spyOn(solicitationsApi, 'programs').mockResolvedValue(page([]));
+    const add = vi.spyOn(solicitationsApi, 'addProgram').mockResolvedValue({} as never);
+    const confirm = vi.spyOn(solicitationsApi, 'confirmRelease').mockResolvedValue({} as never);
+    await openTab('KWD', 'Bid bonds');
+    fireEvent.click(await screen.findByRole('button', { name: 'Surety confirmed release' }));
+    await waitFor(() => expect(confirm.mock.calls[0]![0]).toBe('b1'));
+    const form = screen.getByTestId('program-form');
+    set('Surety', 'Gulf Surety', form);
+    set('Aggregate limit', '5000.250', form);
+    fireEvent.click(within(form).getByRole('button', { name: 'Add surety program' }));
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith({
+        surety_name: 'Gulf Surety', currency: 'KWD', aggregate_limit: '5000.250', single_job_limit: null, capacity_confirmed_on: null,
+      }),
+    );
+  });
 });
