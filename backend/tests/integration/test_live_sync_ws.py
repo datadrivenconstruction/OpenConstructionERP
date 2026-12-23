@@ -39,8 +39,8 @@ def _project_with_boq(client: TestClient, token: str) -> tuple[str, str, str]:
         json={
             "boq_id": boq_id,
             "ordinal": "01.001",
-            "description": "Slab",
-            "unit": "m3",
+            "description": "Slab sleeves",
+            "unit": "pcs",
             "quantity": 1,
             "unit_rate": 2,
         },
@@ -117,6 +117,7 @@ def test_t5_two_clients_see_each_others_edits_and_presence(client: TestClient) -
                     "document_id": doc_id,
                     "type": "count",
                     "count_value": 3,
+                    "measurement_unit": "pcs",
                     "points": [{"x": 1, "y": 1}],
                 },
                 headers=_h(alice),
