@@ -102,6 +102,9 @@ _REQUIRED_BASE_DEPS = (
     # old unjoined, backwards output when either is missing and only logs it.
     "arabic-reshaper",
     "python-bidi",
+    # Imported inside the passkey ceremonies only, so its absence shows up when
+    # somebody adds or uses a passkey, not at start.
+    "webauthn",
 )
 
 # Vector-store clients from the [semantic-clients] extra. qdrant-client opens

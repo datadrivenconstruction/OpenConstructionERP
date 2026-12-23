@@ -7,6 +7,9 @@ The ceremony challenge travels in a short-lived signed state token (``type``
 once answered, so no worker accepts it twice. The relying party is the site's
 own host unless ``WEBAUTHN_RP_ID`` / ``WEBAUTHN_ORIGINS`` say otherwise
 (proxies, desktop).
+
+The ``webauthn`` library is imported inside the ceremonies only: every password
+sign-in loads this module to count passkeys and must not depend on the library.
 """
 
 from __future__ import annotations
@@ -16,30 +19,20 @@ import json
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
 from fastapi import HTTPException, Request, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from webauthn import (
-    generate_authentication_options,
-    generate_registration_options,
-    options_to_json,
-    verify_authentication_response,
-    verify_registration_response,
-)
-from webauthn.helpers.structs import (
-    AuthenticatorSelectionCriteria,
-    PublicKeyCredentialDescriptor,
-    ResidentKeyRequirement,
-    UserVerificationRequirement,
-)
 
 from app.core.jwt_keys import decode_jwt, encode_jwt
 from app.modules.users import mfa as _mfa
 from app.modules.users.models import User, UserMfa, UserWebAuthnChallenge, UserWebAuthnCredential
+
+if TYPE_CHECKING:
+    from webauthn.helpers.structs import PublicKeyCredentialDescriptor
 
 STATE_MINUTES = 5
 MAX_PASSKEYS = 10
@@ -191,6 +184,8 @@ async def step_up(
 
 
 def _descriptors(creds: list[UserWebAuthnCredential]) -> list[PublicKeyCredentialDescriptor]:
+    from webauthn.helpers.structs import PublicKeyCredentialDescriptor
+
     return [PublicKeyCredentialDescriptor(id=_unb64(c.credential_id)) for c in creds]
 
 
@@ -201,6 +196,13 @@ def _passkey_limit() -> HTTPException:
 async def registration_options(
     session: AsyncSession, settings: Any, request: Request, user: User, proof: Any
 ) -> dict[str, Any]:
+    from webauthn import generate_registration_options, options_to_json
+    from webauthn.helpers.structs import (
+        AuthenticatorSelectionCriteria,
+        ResidentKeyRequirement,
+        UserVerificationRequirement,
+    )
+
     rp_id, _origins = relying_party(settings, request)
     existing = await list_passkeys(session, user.id)
     if len(existing) >= MAX_PASSKEYS:
@@ -237,6 +239,8 @@ async def register(
     name: str,
 ) -> list[str] | None:
     """Store a verified passkey. Returns fresh recovery codes when it is the account's first factor."""
+    from webauthn import verify_registration_response
+
     rp_id, origins = relying_party(settings, request)
     payload = _read_state(state, settings, user=user, purpose="register", rp_id=rp_id)
     row = await _mfa.lock_mfa(session, user.id)
@@ -284,6 +288,9 @@ async def register(
 async def authentication_options(
     session: AsyncSession, settings: Any, request: Request, user: User, *, purpose: str = "login"
 ) -> dict[str, Any]:
+    from webauthn import generate_authentication_options, options_to_json
+    from webauthn.helpers.structs import UserVerificationRequirement
+
     rp_id, _origins = relying_party(settings, request)
     creds = await list_passkeys(session, user.id)
     if not creds:
@@ -312,6 +319,8 @@ async def authenticate(
     purpose: str = "login",
 ) -> None:
     """Verify an assertion for ``user``; wrong ones count toward the same lockout as wrong codes."""
+    from webauthn import verify_authentication_response
+
     row = await _mfa.lock_mfa(session, user.id)
     _mfa.assert_not_locked(row)
     rp_id, origins = relying_party(settings, request)

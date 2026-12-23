@@ -44,6 +44,7 @@ RECOVERY_CODE_COUNT = 10
 MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
 CHALLENGE_MINUTES = 5
+SETUP_MINUTES = 15
 ISSUER = "OpenConstructionERP"
 POLICY_FILENAME = "mfa_policy.json"
 KNOWN_ROLES = ("admin", "manager", "editor", "viewer")
@@ -288,10 +289,23 @@ async def check_code(session: AsyncSession, row: UserMfa, code: str, *, allow_re
     raise _wrong_code()
 
 
+def _pending_value(secret: str, user: User) -> str | None:
+    expires = int(time.time()) + SETUP_MINUTES * 60
+    return encrypt_secret(f"{expires}:{password_tag(user)}:{secret}")
+
+
+def _pending_secret(stored: str | None, user: User) -> str | None:
+    """The secret of an open setup. A bare secret, stored before starting one took the password, does not count."""
+    parts = (decrypt_secret(stored) or "").split(":")
+    if len(parts) != 3 or not parts[0].isdigit() or int(parts[0]) < time.time() or parts[1] != password_tag(user):
+        return None
+    return parts[2]
+
+
 async def begin_totp_setup(session: AsyncSession, user: User) -> dict[str, str]:
     row = await get_or_create_mfa(session, user.id)
     secret = new_secret()
-    row.totp_pending_secret = encrypt_secret(secret)
+    row.totp_pending_secret = _pending_value(secret, user)
     await session.flush()
     return {"secret": secret, "otpauth_uri": provisioning_uri(secret, user.email)}
 
@@ -303,7 +317,7 @@ async def confirm_totp_setup(session: AsyncSession, user: User, code: str, *, ke
     """
     row = await lock_mfa(session, user.id)
     assert_not_locked(row)
-    pending = decrypt_secret(row.totp_pending_secret) if row.totp_pending_secret else None
+    pending = _pending_secret(row.totp_pending_secret, user)
     if not pending:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -314,7 +328,7 @@ async def confirm_totp_setup(session: AsyncSession, user: User, code: str, *, ke
         await record_failure(session, row)
         await session.commit()
         raise _wrong_code()
-    row.totp_secret = row.totp_pending_secret
+    row.totp_secret = encrypt_secret(pending)
     row.totp_pending_secret = None
     row.totp_enabled = True
     row.totp_last_step = step

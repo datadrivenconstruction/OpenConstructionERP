@@ -23,11 +23,7 @@ _T = "oe_users_webauthn_challenge"
 
 
 def upgrade() -> None:
-    tables = set(sa.inspect(op.get_bind()).get_table_names())
-    if "oe_users_mfa" in tables:
-        # Starting an authenticator setup takes the password; open setups start over.
-        op.execute("UPDATE oe_users_mfa SET totp_pending_secret = NULL WHERE totp_pending_secret IS NOT NULL")
-    if _T in tables:
+    if _T in sa.inspect(op.get_bind()).get_table_names():
         return
     op.create_table(
         _T,

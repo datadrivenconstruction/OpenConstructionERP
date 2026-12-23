@@ -46,7 +46,7 @@ from pydantic import BaseModel, Field
 
 from app.core.demo_accounts import DEMO_ACCOUNT_EMAILS
 from app.core.demo_privacy import redact_model
-from app.core.rate_limiter import client_identifier, login_limiter, registration_limiter
+from app.core.rate_limiter import RateLimiter, client_identifier, login_limiter, registration_limiter
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -506,6 +506,22 @@ def _limit_by_ip(request: Request) -> None:
         )
 
 
+# Password guesses against one account from several addresses. Separate from the sign-in
+# lockout, so a borrowed session cannot lock the owner out of signing in.
+_step_up_limiter = RateLimiter(max_requests=10, window_seconds=900)
+
+
+def _limit_step_up(request: Request, user_id: str) -> None:
+    _limit_by_ip(request)
+    allowed, _remaining = _step_up_limiter.is_allowed(user_id)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={"code": "auth.too_many_attempts", "message": "Too many attempts. Try again later."},
+            headers={"Retry-After": str(_step_up_limiter.retry_after(user_id))},
+        )
+
+
 @router.post("/auth/mfa/verify/", response_model=TokenResponse)
 async def mfa_verify(
     data: MfaVerifyRequest,
@@ -576,7 +592,7 @@ async def my_passkey_options(
     """Start adding a passkey: needs the password, and an existing factor when the account has one."""
     from app.modules.users import webauthn as _wa
 
-    _limit_by_ip(request)
+    _limit_step_up(request, user_id)
     user = await session.get(User, uuid.UUID(user_id))
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
@@ -631,7 +647,7 @@ async def my_passkey_delete(
     """Remove a passkey; needs the password and any factor. Removing the last one also drops the recovery codes."""
     from app.modules.users import webauthn as _wa
 
-    _limit_by_ip(request)
+    _limit_step_up(request, user_id)
     user = await session.get(User, uuid.UUID(user_id))
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
@@ -692,7 +708,7 @@ async def my_mfa_setup(
     from app.modules.users import mfa as _mfa
     from app.modules.users import webauthn as _wa
 
-    _limit_by_ip(request)
+    _limit_step_up(request, user_id)
     user = await session.get(User, uuid.UUID(user_id))
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
@@ -736,7 +752,7 @@ async def my_mfa_disable(
     from app.modules.users import mfa as _mfa
     from app.modules.users import webauthn as _wa
 
-    _limit_by_ip(request)
+    _limit_step_up(request, user_id)
     user = await session.get(User, uuid.UUID(user_id))
     row = await _mfa.get_mfa(session, uuid.UUID(user_id))
     if user is None or not _mfa.is_enabled(row):
@@ -756,7 +772,7 @@ async def my_mfa_recovery_codes(
     from app.modules.users import mfa as _mfa
     from app.modules.users import webauthn as _wa
 
-    _limit_by_ip(request)
+    _limit_step_up(request, user_id)
     user = await session.get(User, uuid.UUID(user_id))
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
@@ -780,9 +796,10 @@ async def admin_mfa_reset(target_user_id: uuid.UUID, session: SessionDep) -> Res
     from app.modules.users import mfa as _mfa
     from app.modules.users.models import UserWebAuthnCredential
 
-    row = await _mfa.get_mfa(session, target_user_id)
-    if row is not None:
-        await _mfa.disable(session, row)
+    if await session.get(User, target_user_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
+    # Waits for a factor change in progress, so nothing it adds outlives the reset.
+    await _mfa.disable(session, await _mfa.lock_mfa(session, target_user_id))
     await session.execute(delete(UserWebAuthnCredential).where(UserWebAuthnCredential.user_id == target_user_id))
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

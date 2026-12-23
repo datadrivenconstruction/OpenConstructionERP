@@ -9,6 +9,9 @@ import base64
 import hashlib
 import json
 import os
+import sys
+import time
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 
@@ -18,8 +21,9 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from sqlalchemy import select
 
+from app.core.crypto import encrypt_secret
 from app.modules.users import mfa
-from app.modules.users.models import User
+from app.modules.users.models import User, UserWebAuthnCredential
 from app.modules.users.service import hash_password
 from tests.modules.oe_users_mfa.test_mfa import (  # noqa: F401
     BASE,
@@ -378,3 +382,81 @@ async def test_expired_challenges_are_purged(env) -> None:  # noqa: F811
     async with env["factory"]() as s:
         left = (await s.execute(select(UserWebAuthnChallenge.token_id))).scalars().all()
     assert len(left) == 1 and "old" not in left
+
+
+def _without_the_library(monkeypatch: pytest.MonkeyPatch) -> None:
+    """As in an install that lacks ``webauthn``: a fresh import of our module, the library not importable."""
+    import app.modules.users as users_pkg
+
+    monkeypatch.delitem(sys.modules, "app.modules.users.webauthn", raising=False)
+    monkeypatch.delattr(users_pkg, "webauthn", raising=False)
+    monkeypatch.setitem(sys.modules, "webauthn", None)
+
+
+@pytest.mark.asyncio
+async def test_sign_in_without_a_passkey_does_not_need_the_library(env, monkeypatch) -> None:  # noqa: F811
+    await _add_user(env, "nolib@corp.example")
+    _without_the_library(monkeypatch)
+    r = await _login(env, "nolib@corp.example")
+    assert r.status_code == 200 and "access_token" in r.json(), r.text
+
+    secret, _codes = await _enrol(env, "nolib@corp.example")
+    ch = (await _login(env, "nolib@corp.example")).json()
+    assert ch["methods"] == ["totp", "recovery"]
+    r = await env["client"].post(f"{BASE}/auth/mfa/verify/", json={"mfa_token": ch["mfa_token"], "code": _code(secret)})
+    assert r.status_code == 200, r.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["bare", "expired", "other_password"])
+async def test_an_authenticator_setup_must_be_recent_and_password_started(env, kind) -> None:  # noqa: F811
+    uid = await _add_user(env, "pend@corp.example")
+    tok = (await _login(env, "pend@corp.example")).json()["access_token"]
+    secret = mfa.new_secret()
+    async with env["factory"]() as s:
+        tag = mfa.password_tag(await s.get(User, uid))
+        stored = {
+            "bare": secret,
+            "expired": f"{int(time.time()) - 1}:{tag}:{secret}",
+            "other_password": f"{int(time.time()) + 600}:{'0' * 16}:{secret}",
+        }[kind]
+        (await mfa.get_or_create_mfa(s, uid)).totp_pending_secret = encrypt_secret(stored)
+        await s.commit()
+    r = await env["client"].post(f"{BASE}/me/mfa/totp/enable/", json={"code": _code(secret)}, headers=_auth(tok))
+    assert r.status_code == 409, r.text
+    assert r.json()["detail"]["code"] == "auth.mfa_setup_not_started"
+
+
+@pytest.mark.asyncio
+async def test_password_guesses_are_limited_per_account_without_blocking_sign_in(env) -> None:  # noqa: F811
+    await _add_user(env, "guess@corp.example")
+    tok = (await _login(env, "guess@corp.example")).json()["access_token"]
+    url = f"{BASE}/me/mfa/totp/setup/"
+    for _ in range(10):
+        _refused(await env["client"].post(url, json={"password": "nope"}, headers=_auth(tok)))
+    r = await env["client"].post(url, json={"password": PASSWORD}, headers=_auth(tok))
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
+    assert "access_token" in (await _login(env, "guess@corp.example")).json()
+
+
+@pytest.mark.asyncio
+async def test_admin_reset_waits_for_a_registration_in_progress(env) -> None:  # noqa: F811
+    await _add_user(env, "boss@corp.example", role="admin")
+    uid = await _add_user(env, "reset@corp.example")
+    admin = _auth((await _login(env, "boss@corp.example")).json()["access_token"])
+    c = env["client"]
+    async with env["factory"]() as s:
+        await mfa.lock_mfa(s, uid)
+        await s.commit()
+        await mfa.lock_mfa(s, uid)
+        s.add(UserWebAuthnCredential(user_id=uid, credential_id="late", public_key="x", name="Late"))
+        await s.flush()
+        reset = asyncio.create_task(c.post(f"{BASE}/{uid}/mfa/reset/", headers=admin))
+        await asyncio.wait({reset}, timeout=1.5)
+        assert not reset.done()
+        await s.commit()
+    assert (await reset).status_code == 204
+    async with env["factory"]() as s:
+        left = await s.execute(select(UserWebAuthnCredential).where(UserWebAuthnCredential.user_id == uid))
+        assert left.scalars().all() == []
+    assert (await c.post(f"{BASE}/{uuid.uuid4()}/mfa/reset/", headers=admin)).status_code == 404
