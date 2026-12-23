@@ -28,6 +28,9 @@ depends_on: str | Sequence[str] | None = None
 
 _T = "oe_variations_final_account"
 
+# data-rewrite-ack: table=oe_variations_final_account growth=bounded rows=one final account per contract, a few per project
+# boot-repair: gap - rows already closed keep the retention-net final_value on an install that boots without running this revision; the API derives amount_due from final_value, so they are re-derived on the next recompute
+
 
 def _dec(value: object) -> Decimal:
     return Decimal("0") if value is None else Decimal(str(value))
