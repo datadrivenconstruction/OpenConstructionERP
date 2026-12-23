@@ -33,6 +33,8 @@ import { useHasPermission } from '@/shared/lib/permissionGates';
 import { Network, ScrollText, ShieldCheck, Workflow, type LucideIcon } from 'lucide-react';
 import { Card } from '@/shared/ui';
 import { fetchPermissionsMatrix } from '@/features/admin/api';
+import { canViewAuditLog } from '@/features/admin/auditAccess';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { approvalRoutesKeys, listRoutes } from '@/features/approval-routes/api';
 import { listValidationRuleSets } from '@/features/property-dev/api';
 
@@ -58,6 +60,7 @@ function ModLink({ to, children }: { to: string; children: ReactNode }) {
  */
 function IntegrationRail() {
   const { t } = useTranslation();
+  const showAudit = canViewAuditLog(useAuthStore((s) => s.userRole));
   return (
     <Card padding="sm" className="animate-card-in">
       <nav
@@ -96,10 +99,14 @@ function IntegrationRail() {
             <ModLink to="/validation">
               {t('governance.mod_validation', { defaultValue: 'Validation' })}
             </ModLink>
-            {' · '}
-            <ModLink to="/admin/audit-log">
-              {t('governance.mod_audit', { defaultValue: 'Audit Log' })}
-            </ModLink>
+            {showAudit && (
+              <>
+                {' · '}
+                <ModLink to="/admin/audit-log">
+                  {t('governance.mod_audit', { defaultValue: 'Audit Log' })}
+                </ModLink>
+              </>
+            )}
           </span>
         </div>
       </nav>

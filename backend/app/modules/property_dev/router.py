@@ -43,7 +43,7 @@ from app.core.json_merge import merge_metadata
 from app.core.pdf_fonts import BODY_FONT, register_pdf_fonts
 from app.core.sanitize import strip_dangerous_html
 from app.core.storage import module_uploads_dir
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.core.validation.messages import translate
 from app.dependencies import CurrentUserPayload, RequirePermission, SessionDep
 from app.modules.portal.dependencies import RequirePortalSession
@@ -197,9 +197,6 @@ from app.modules.property_dev.service import (
     compute_plot_final_price,
     supported_jurisdictions,
 )
-
-# Largest upload read into memory; the global body limit is far too high for this.
-_MAX_SNAG_PHOTO_BYTES = 50 * 1024 * 1024
 
 router = APIRouter(tags=["property_dev"])
 
@@ -1334,7 +1331,7 @@ async def upload_snag_photo(
     await _verify_owner_via_snag(session, s_id, user_payload)
 
     try:
-        content = await read_upload_bounded(file, _MAX_SNAG_PHOTO_BYTES, what="Photo")
+        content = await read_upload_limited(file, "photo", what="Photo")
     except HTTPException:
         raise
     except Exception:

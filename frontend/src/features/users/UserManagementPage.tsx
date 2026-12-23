@@ -46,6 +46,7 @@ import { useHasPermission } from '@/shared/lib/permissionGates';
 import { usersGuide } from './usersGuide';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { canViewAuditLog } from '@/features/admin/auditAccess';
 import { useToastStore } from '@/stores/useToastStore';
 import { apiGet } from '@/shared/lib/api';
 import {
@@ -735,7 +736,8 @@ export function UserManagementPage() {
   // Creating users is ADMIN-only (POST /users/ is gated by users.create=ADMIN).
   // Managers can view the page (users.list) but must not see the invite control,
   // since the call would 403. Server-side gate is authoritative regardless.
-  const isAdmin = useAuthStore((s) => s.userRole) === 'admin';
+  const userRole = useAuthStore((s) => s.userRole);
+  const isAdmin = userRole === 'admin';
   // Below manager the directory itself is refused (users.list), so the page
   // says so instead of firing the call and rendering an empty table.
   const canListUsers = useHasPermission('users.list');
@@ -987,10 +989,14 @@ export function UserManagementPage() {
         }
         links={[
           { label: t('nav.governance', { defaultValue: 'Governance' }), onClick: () => navigate('/governance') },
-          {
-            label: t('nav.audit_log', { defaultValue: 'Audit Log' }),
-            onClick: () => navigate('/admin/audit-log'),
-          },
+          ...(canViewAuditLog(userRole)
+            ? [
+                {
+                  label: t('nav.audit_log', { defaultValue: 'Audit Log' }),
+                  onClick: () => navigate('/admin/audit-log'),
+                },
+              ]
+            : []),
         ]}
       >
         {t('users.intro_body', {

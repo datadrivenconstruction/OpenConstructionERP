@@ -27,7 +27,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.content_disposition import attachment_disposition
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.core.validation.engine import rule_registry
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
 from app.modules.validation.bim_validation_service import BIMValidationService
@@ -44,9 +44,6 @@ from app.modules.validation.schemas import (
 )
 from app.modules.validation.service import ValidationModuleService
 from app.modules.validation.tabular_exporter import report_to_csv, report_to_xlsx
-
-# Largest upload read into memory; the global body limit is far too high for this.
-_MAX_IDS_UPLOAD_BYTES = 50 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
@@ -483,7 +480,7 @@ async def import_ids(
     """
     await _require_project_access(session, project_id, user_id)
     try:
-        payload = await read_upload_bounded(file, _MAX_IDS_UPLOAD_BYTES, what="File")
+        payload = await read_upload_limited(file, "list", what="File")
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001

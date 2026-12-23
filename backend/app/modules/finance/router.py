@@ -61,7 +61,7 @@ from app.core.register_context import (
     record_download,
 )
 from app.core.upload_guards import reject_if_xlsx_bomb
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -143,9 +143,6 @@ from app.modules.finance.schemas import (
 )
 from app.modules.finance.service import FinanceService
 from app.modules.finance.variance import budget_variance
-
-# Largest upload read into memory; the global body limit is far too high for this.
-_MAX_FINANCE_IMPORT_BYTES = 50 * 1024 * 1024
 
 router = APIRouter(tags=["finance"])
 logger = logging.getLogger(__name__)
@@ -2094,7 +2091,7 @@ async def import_open_items(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unsupported file type. Please upload an Excel (.xlsx) or CSV (.csv) file.",
         )
-    content = await read_upload_bounded(file, _MAX_FINANCE_IMPORT_BYTES, what="File")
+    content = await read_upload_limited(file, "list", what="File")
     if not content:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
     if filename.endswith(".xlsx"):
@@ -2384,7 +2381,7 @@ async def import_budgets_file(
         )
 
     # Read file content
-    content = await read_upload_bounded(file, _MAX_FINANCE_IMPORT_BYTES, what="File")
+    content = await read_upload_limited(file, "list", what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -62,7 +62,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit_log import log_activity
 from app.core.events import event_bus
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.modules.property_dev.models import (
     Buyer,
     ContractParty,
@@ -82,9 +82,6 @@ from app.modules.property_dev.schemas import (
     PlotBulkStatusChange,
     ReservationBulkExtendExpiry,
 )
-
-# Largest upload read into memory; the global body limit is far too high for this.
-_MAX_BULK_CSV_BYTES = 50 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
@@ -778,7 +775,7 @@ async def bulk_import_leads_csv(
         raise HTTPException(status_code=401, detail="Auth required for bulk operations.")
 
     # ── Read + magic-byte sniff ─────────────────────────────────────
-    raw = await read_upload_bounded(file, _MAX_BULK_CSV_BYTES, what="File")
+    raw = await read_upload_limited(file, "list", what="File")
     _validate_csv_magic_bytes(raw, filename=file.filename or "")
 
     # Decode with the usual encoding fallbacks (mirrors contacts module).

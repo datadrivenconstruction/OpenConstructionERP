@@ -165,7 +165,7 @@ type AdminGridItem = NavItem & { onClick?: () => void };
 // (Settings -> Modules / Governance links), which declutters the left menu.
 // Their routes stay live, so any deep link or the Settings entries still work.
 // Audit Log used to sit here as a role-gated tile. It moved into Settings
-// (Settings -> Audit log, Manager+ only) so the admin grid stays short and
+// (Settings -> Audit log, admin only) so the admin grid stays short and
 // the security surfaces live together under Settings. Its route
 // (`/admin/audit-log`) stays live for deep links. The slot it vacated now
 // holds the "Edit menu" action tile (see `editMenuGridItem` below), which

@@ -50,20 +50,17 @@ from app.core.storage import (
     _verify_local_upload_token,
     get_storage_backend,
 )
-from app.core.upload_streaming import read_body_bounded
+from app.core.upload_limits import read_body_limited
 from app.modules.uploads.schemas import LocalUploadResponse
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Direct Uploads"])
 
-# A signed token names a key but no size; this bounds what one PUT (or one multipart part) may write.
-_MAX_LOCAL_PUT_BYTES: int = 2 * 1024 * 1024 * 1024  # 2 GiB
-
 
 async def _read_body(request: Request) -> bytes:
-    """The request body, refused with 413 past :data:`_MAX_LOCAL_PUT_BYTES`."""
-    return await read_body_bounded(request, _MAX_LOCAL_PUT_BYTES, what="Upload")
+    """The request body, bounded: a signed token names a key but no size."""
+    return await read_body_limited(request, "direct")
 
 
 @router.put(

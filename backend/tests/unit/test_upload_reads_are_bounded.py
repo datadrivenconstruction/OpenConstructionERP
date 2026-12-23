@@ -95,7 +95,7 @@ async def test_oversize_eml_and_lead_webhook_are_413(monkeypatch: pytest.MonkeyP
         async def has_time_map(self, _slug: str) -> bool:
             raise AssertionError("an oversize body must be refused before the source is looked up")
 
-    monkeypatch.setattr(eml, "_MAX_EML_BYTES", 100)
+    monkeypatch.setattr("app.core.upload_limits.read_limit", lambda _key: 100)
     app = FastAPI()
     app.include_router(eml.router, prefix="/eml")
     app.include_router(leads.router, prefix="/leads")

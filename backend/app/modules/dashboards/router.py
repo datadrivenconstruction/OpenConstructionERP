@@ -26,7 +26,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse, Response
 
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.dependencies import CurrentUserPayload, SessionDep, verify_project_access
 from app.modules.dashboards import messages
 from app.modules.dashboards.cad2data_bridge import (
@@ -98,9 +98,6 @@ from app.modules.dashboards.sync_protocol import (
     load_current_meta,
 )
 
-# Largest upload read into memory; the global body limit is far too high for this.
-_MAX_SNAPSHOT_FILE_BYTES = 500 * 1024 * 1024  # IFC / RVT models
-
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Dashboards"])
@@ -146,7 +143,7 @@ async def create_snapshot(
     Accepts a multipart upload of one or more CAD/BIM files plus a
     free-form label. The label must be unique within the project (409
     otherwise). The total upload count is capped at 16 to protect the
-    conversion process; there is no per-file size cap.
+    conversion process; an administrator sets the size limit per file.
     """
     if not files:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="At least one file is required.")
@@ -164,7 +161,7 @@ async def create_snapshot(
     disciplines = disciplines or []
     uploaded: list[UploadedFile] = []
     for idx, f in enumerate(files):
-        content = await read_upload_bounded(f, _MAX_SNAPSHOT_FILE_BYTES, what="File")
+        content = await read_upload_limited(f, "model", what="File")
         ext = (f.filename or "").rsplit(".", 1)[-1].lower() if f.filename else ""
         uploaded.append(
             UploadedFile(

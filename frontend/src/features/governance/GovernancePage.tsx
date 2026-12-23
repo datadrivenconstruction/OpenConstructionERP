@@ -30,6 +30,8 @@ import { Breadcrumb, DismissibleInfo, IntroRichText, ModuleGuideButton } from '@
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { useTabKeyboardNav } from '@/shared/hooks/useTabKeyboardNav';
 import { PermissionsMatrixPage } from '@/features/admin/PermissionsMatrixPage';
+import { canViewAuditLog } from '@/features/admin/auditAccess';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { ApprovalRoutesPage } from '@/features/approval-routes';
 import { ValidationRulesSettingsPage } from '@/features/property-dev';
 import { governanceGuide } from './governanceGuide';
@@ -72,6 +74,7 @@ function isTabKey(value: string | null): value is TabKey {
 export function GovernancePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const showAudit = canViewAuditLog(useAuthStore((s) => s.userRole));
   const [searchParams, setSearchParams] = useSearchParams();
 
   // The query param is the single source of truth for the active tab,
@@ -132,10 +135,14 @@ export function GovernancePage() {
         links={[
           { label: t('nav.users', { defaultValue: 'User Management' }), onClick: () => navigate('/users') },
           { label: t('nav.validation', { defaultValue: 'Validation' }), onClick: () => navigate('/validation') },
-          {
-            label: t('nav.audit_log', { defaultValue: 'Audit Log' }),
-            onClick: () => navigate('/admin/audit-log'),
-          },
+          ...(showAudit
+            ? [
+                {
+                  label: t('nav.audit_log', { defaultValue: 'Audit Log' }),
+                  onClick: () => navigate('/admin/audit-log'),
+                },
+              ]
+            : []),
         ]}
       >
         {t('governance.intro_body', {

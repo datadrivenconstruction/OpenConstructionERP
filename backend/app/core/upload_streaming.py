@@ -57,29 +57,31 @@ _HEAD_BYTES = 64  # enough for every magic-byte check we run
 # ── Bounded in-memory reads ─────────────────────────────────────────────────
 
 
-def _too_large(what: str, max_bytes: int) -> HTTPException:
+def _too_large(what: str, max_bytes: int, hint: str) -> HTTPException:
     limit = f"{max_bytes // (1024 * 1024)} MB" if max_bytes >= 1024 * 1024 else f"{max_bytes} bytes"
-    return HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail=f"{what} too large (max {limit})")
+    return HTTPException(
+        status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail=f"{what} too large (max {limit}). {hint}".rstrip()
+    )
 
 
-async def read_upload_bounded(file: UploadFile, max_bytes: int, *, what: str = "File") -> bytes:
+async def read_upload_bounded(file: UploadFile, max_bytes: int, *, what: str = "File", hint: str = "") -> bytes:
     """Read an upload into memory, answering 413 past ``max_bytes`` instead of loading all of it."""
     data = await file.read(max_bytes + 1)
     if len(data) > max_bytes:
-        raise _too_large(what, max_bytes)
+        raise _too_large(what, max_bytes, hint)
     return data
 
 
-async def read_body_bounded(request: Request, max_bytes: int, *, what: str = "Request body") -> bytes:
+async def read_body_bounded(request: Request, max_bytes: int, *, what: str = "Request body", hint: str = "") -> bytes:
     """The raw request body, refused with 413 once it passes ``max_bytes`` (declared or streamed)."""
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > max_bytes:
-        raise _too_large(what, max_bytes)
+        raise _too_large(what, max_bytes, hint)
     buf = bytearray()
     async for chunk in request.stream():
         buf.extend(chunk)
         if len(buf) > max_bytes:
-            raise _too_large(what, max_bytes)
+            raise _too_large(what, max_bytes, hint)
     return bytes(buf)
 
 

@@ -38,15 +38,12 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 
-# Largest upload read into memory; the global body limit is far too high for this.
-_MAX_SCHEDULE_IMPORT_BYTES = 200 * 1024 * 1024
-
 logger = logging.getLogger(__name__)
 
 from app.core.content_disposition import attachment_disposition
 from app.core.csv_safety import neutralise_formula
 from app.core.i18n import get_locale, t
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -1870,7 +1867,7 @@ async def import_xer(
     # page, and the pair this used to be, utf-8 then latin-1, could not fail:
     # latin-1 accepts every byte, so an Arabic, Russian, Greek or Hebrew
     # export imported silently with every name turned to mojibake.
-    raw = await read_upload_bounded(file, _MAX_SCHEDULE_IMPORT_BYTES, what="Schedule")
+    raw = await read_upload_limited(file, "schedule", what="Schedule")
     content, code_page = decode_xer(raw)
 
     tables = _parse_xer_tables(content)
@@ -2213,7 +2210,7 @@ async def preview_msp_xml(
     from app.modules.schedule.mspdi_import_service import preview_document, read_or_400, validation_issues
 
     await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
-    raw = await read_upload_bounded(file, _MAX_SCHEDULE_IMPORT_BYTES, what="Schedule")
+    raw = await read_upload_limited(file, "schedule", what="Schedule")
     doc = await asyncio.to_thread(read_or_400, raw)
     issues = await validation_issues(doc, schedule_id=schedule_id, locale=get_locale())
     return MspdiPreviewResponse(filename=file.filename or "", **preview_document(doc, issues))
@@ -2244,7 +2241,7 @@ async def import_msp_xml(
     schedule = await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
     # A duration the file does not state is counted on the project's working week.
     project_region = await service.resolve_project_region(schedule.project_id)
-    raw = await read_upload_bounded(file, _MAX_SCHEDULE_IMPORT_BYTES, what="Schedule")
+    raw = await read_upload_limited(file, "schedule", what="Schedule")
     max_seq = await service.activity_repo.get_max_activity_code_seq(schedule_id)
     result = await MspdiImportService(session).apply(
         schedule,
