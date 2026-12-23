@@ -282412,7 +282412,18 @@
             },
             {
               "name": "project_name",
-              "type": "str"
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "masked",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "inactive",
+              "type": "bool",
+              "default": "False"
             },
             {
               "name": "allocation_percent",
@@ -282502,6 +282513,11 @@
               "type": "bool"
             },
             {
+              "name": "is_free",
+              "type": "bool",
+              "default": "False"
+            },
+            {
               "name": "cells",
               "type": "list[PortfolioCell]"
             }
@@ -282545,6 +282561,11 @@
             {
               "name": "conflict_resources",
               "type": "int"
+            },
+            {
+              "name": "free_resources",
+              "type": "int",
+              "default": "0"
             }
           ]
         },
@@ -282566,7 +282587,18 @@
             },
             {
               "name": "project_name",
-              "type": "str"
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "masked",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "inactive",
+              "type": "bool",
+              "default": "False"
             },
             {
               "name": "allocation_percent",
