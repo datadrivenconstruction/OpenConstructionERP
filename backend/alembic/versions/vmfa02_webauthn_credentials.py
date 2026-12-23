@@ -3,7 +3,7 @@
 """passkeys (WebAuthn) registered as a second factor
 
 Revision ID: vmfa02_webauthn_credentials
-Revises: vvar01_final_value_gross
+Revises: vlw01_lien_waiver_invoice_link
 Create Date: 2026-12-21
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vmfa02_webauthn_credentials"
-down_revision: str | Sequence[str] | None = "vvar01_final_value_gross"
+down_revision: str | Sequence[str] | None = "vlw01_lien_waiver_invoice_link"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
