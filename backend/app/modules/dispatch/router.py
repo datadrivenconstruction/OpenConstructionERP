@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, timedelta
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
@@ -90,29 +91,12 @@ async def _guard_locations(session: SessionDep, location_ids, user_id: str | Non
             await verify_project_access(loc.project_id, user_id or "", session)
 
 
-async def _hidden_locations(session: SessionDep, user_id: str | None) -> set[uuid.UUID]:
+async def _hidden_locations(session: SessionDep, user_id: CurrentUserId = None) -> set[uuid.UUID]:  # type: ignore[assignment]
     """Columns bound to a project the caller cannot open; reads leave them out."""
-    from fastapi import HTTPException
-
-    repo = DispatchService(session).repo
-    verdict: dict[uuid.UUID, bool] = {}
-    hidden: set[uuid.UUID] = set()
-    for loc in await repo.list_locations(include_inactive=True):
-        if loc.project_id is None:
-            continue
-        if loc.project_id not in verdict:
-            try:
-                await verify_project_access(loc.project_id, user_id or "", session)
-                verdict[loc.project_id] = True
-            except HTTPException:
-                verdict[loc.project_id] = False
-        if not verdict[loc.project_id]:
-            hidden.add(loc.id)
-    return hidden
+    return await DispatchService(session).hidden_locations(user_id)
 
 
-def _loc_of(p) -> uuid.UUID:
-    return p["location_id"] if isinstance(p, dict) else p.location_id
+Hidden = Annotated[set[uuid.UUID], Depends(_hidden_locations)]
 
 
 async def _guard_placements(session: SessionDep, placement_ids, user_id: str | None) -> None:
@@ -123,7 +107,7 @@ async def _guard_placements(session: SessionDep, placement_ids, user_id: str | N
 @router.get("/locations", response_model=LocationListResponse)
 async def list_locations(
     session: SessionDep,
-    user_id: CurrentUserId = None,
+    hidden: Hidden,
     include_inactive: bool = False,
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=500, ge=1, le=500),
@@ -131,13 +115,8 @@ async def list_locations(
 ) -> LocationListResponse:
     """Board columns in display order."""
     repo = DispatchService(session).repo
-    rows = await repo.list_locations(include_inactive=include_inactive, limit=limit, offset=offset)
-    total = await repo.count_locations(include_inactive=include_inactive)
-    hidden = await _hidden_locations(session, user_id)
-    if hidden:
-        every = await repo.list_locations(include_inactive=include_inactive)
-        total -= len([x for x in every if x.id in hidden])
-        rows = [r for r in rows if r.id not in hidden]
+    rows = await repo.list_locations(include_inactive=include_inactive, limit=limit, offset=offset, exclude=hidden)
+    total = await repo.count_locations(include_inactive=include_inactive, exclude=hidden)
     return LocationListResponse(
         items=[LocationResponse.model_validate(r) for r in rows], total=total, offset=offset, limit=limit
     )
@@ -215,37 +194,25 @@ async def list_cards(
 @router.get("/board", response_model=BoardResponse)
 async def get_board(
     session: SessionDep,
-    user_id: CurrentUserId = None,
+    hidden: Hidden,
     day: date | None = None,
-    _perm: None = _READ,  # type: ignore[assignment]
+    _perm: None = _READ,
 ) -> BoardResponse:
     """One day's board. Moves booked for today or earlier are applied first."""
-    board = await DispatchService(session).board(day or _today())
-    hidden = await _hidden_locations(session, user_id)
-    if hidden:
-        gone = {str(p["id"]) for p in board["placements"] if _loc_of(p) in hidden}
-        board["locations"] = [x for x in board["locations"] if x.id not in hidden]
-        board["placements"] = [p for p in board["placements"] if _loc_of(p) not in hidden]
-        board["conflicts"] = [c for c in board["conflicts"] if not gone.intersection(map(str, c["placement_ids"]))]
-        board["pending_moves"] = [m for m in board["pending_moves"] if m.to_location_id not in hidden]
+    board = await DispatchService(session).board(day or _today(), hidden=hidden)
     return BoardResponse.model_validate(board, from_attributes=True)
 
 
 @router.get("/week", response_model=WeekResponse)
 async def get_week(
     session: SessionDep,
-    user_id: CurrentUserId = None,
+    hidden: Hidden,
     start: date | None = None,
-    _perm: None = _READ,  # type: ignore[assignment]
+    _perm: None = _READ,
 ) -> WeekResponse:
     """Seven days from ``start`` (default: this Monday)."""
     today = _today()
-    week = await DispatchService(session).week(start or today - timedelta(days=today.weekday()))
-    hidden = await _hidden_locations(session, user_id)
-    if hidden:
-        week["locations"] = [x for x in week["locations"] if x.id not in hidden]
-        for d in week["days"]:
-            d["placements"] = [p for p in d["placements"] if _loc_of(p) not in hidden]
+    week = await DispatchService(session).week(start or today - timedelta(days=today.weekday()), hidden=hidden)
     return WeekResponse.model_validate(week, from_attributes=True)
 
 
@@ -306,32 +273,27 @@ async def remove_cards(
 async def copy_day(
     data: CopyDayRequest,
     session: SessionDep,
+    hidden: Hidden,
     user_id: CurrentUserId = None,
     _perm: None = _WRITE,  # type: ignore[assignment]
 ) -> dict:
     """Repeat one day's board on another, e.g. yesterday onto today."""
-    hidden = await _hidden_locations(session, user_id)
     return {"copied": await DispatchService(session).copy_day(data, _uid(user_id), hidden)}
 
 
 @router.get("/moves", response_model=ScheduledMoveListResponse)
 async def list_moves(
     session: SessionDep,
+    hidden: Hidden,
     status: str | None = Query(default="pending", pattern="^(pending|applied|cancelled)$"),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=500, ge=1, le=500),
-    user_id: CurrentUserId = None,
-    _perm: None = _READ,  # type: ignore[assignment]
+    _perm: None = _READ,
 ) -> ScheduledMoveListResponse:
     """Moves booked ahead."""
     repo = DispatchService(session).repo
-    rows = await repo.list_moves(status=status, limit=limit, offset=offset)
-    total = await repo.count_moves(status=status)
-    hidden = await _hidden_locations(session, user_id)
-    if hidden:
-        every = await repo.list_moves(status=status, limit=1_000_000)
-        total -= len([m for m in every if m.to_location_id in hidden])
-        rows = [m for m in rows if m.to_location_id not in hidden]
+    rows = await repo.list_moves(status=status, limit=limit, offset=offset, exclude=hidden)
+    total = await repo.count_moves(status=status, exclude=hidden)
     return ScheduledMoveListResponse(
         items=[ScheduledMoveResponse.model_validate(r) for r in rows], total=total, offset=offset, limit=limit
     )
@@ -344,8 +306,11 @@ async def schedule_move(
     user_id: CurrentUserId = None,
     _perm: None = _WRITE,  # type: ignore[assignment]
 ) -> ScheduledMoveResponse:
-    """Book a move for a date; it is applied that day."""
+    """Book a move for a date; it is applied that day. The card leaves its other columns, so those are guarded too."""
     await _guard_locations(session, [data.to_location_id], user_id)
+    standing = await DispatchService(session).repo.placements_on(data.effective_date)
+    leaves = {p.location_id for p in standing if (p.card_kind, p.card_ref) == (data.card_kind, data.card_ref)}
+    await _guard_locations(session, leaves, user_id)
     return ScheduledMoveResponse.model_validate(await DispatchService(session).schedule_move(data, _uid(user_id)))
 
 
@@ -372,19 +337,13 @@ async def apply_moves(session: SessionDep, _perm: None = _WRITE) -> dict:
 @router.get("/plan", response_model=DailyPlanResponse)
 async def daily_plan(
     session: SessionDep,
-    user_id: CurrentUserId = None,
+    hidden: Hidden,
     day: date | None = None,
-    _perm: None = _READ,  # type: ignore[assignment]
+    _perm: None = _READ,
 ) -> DailyPlanResponse:
     """Per foreman: who, which machine, where, start time, notes (default: tomorrow)."""
     d = day or _today() + timedelta(days=1)
-    plans = await DispatchService(session).daily_plan(d)
-    hidden = await _hidden_locations(session, user_id)
-    if hidden:
-        for plan in plans:
-            plan["lines"] = [ln for ln in plan["lines"] if ln["location_id"] not in hidden]
-        plans = [plan for plan in plans if plan["lines"]]
-    return DailyPlanResponse(day=d, plans=plans)
+    return DailyPlanResponse(day=d, plans=await DispatchService(session).daily_plan(d, hidden=hidden))
 
 
 def _market_country(markets: list[str]) -> str | None:
@@ -394,11 +353,11 @@ def _market_country(markets: list[str]) -> str | None:
 
 @router.get("/plan/pdf")
 async def daily_plan_pdf(
-    session: SessionDep, markets: ActiveMarkets, day: date | None = None, _perm: None = _READ
+    session: SessionDep, markets: ActiveMarkets, hidden: Hidden, day: date | None = None, _perm: None = _READ
 ) -> Response:
     """The daily plan as a printable PDF, a page per foreman."""
     d = day or _today() + timedelta(days=1)
-    pdf = await DispatchService(session).daily_plan_pdf(d, _market_country(markets))
+    pdf = await DispatchService(session).daily_plan_pdf(d, _market_country(markets), hidden=hidden)
     return Response(
         content=pdf,
         media_type="application/pdf",
@@ -412,11 +371,11 @@ async def daily_plan_pdf(
 
 @router.get("/plan/week/pdf")
 async def weekly_plan_pdf(
-    session: SessionDep, markets: ActiveMarkets, day: date | None = None, _perm: None = _READ
+    session: SessionDep, markets: ActiveMarkets, hidden: Hidden, day: date | None = None, _perm: None = _READ
 ) -> Response:
     """The Monday-to-Sunday plan of the week holding ``day`` as a printable PDF, a page per day."""
     d = day or _today() + timedelta(days=1)
-    pdf = await DispatchService(session).weekly_plan_pdf(d, _market_country(markets))
+    pdf = await DispatchService(session).weekly_plan_pdf(d, _market_country(markets), hidden=hidden)
     monday = d - timedelta(days=d.weekday())
     return Response(
         content=pdf,
@@ -429,10 +388,12 @@ async def weekly_plan_pdf(
 
 
 @router.post("/plan/share", response_model=ShareResponse)
-async def share_plan(session: SessionDep, day: date | None = None, _perm: None = _WRITE) -> ShareResponse:
+async def share_plan(
+    session: SessionDep, hidden: Hidden, day: date | None = None, _perm: None = _WRITE
+) -> ShareResponse:
     """Notify each foreman; email and other channels follow their notification settings."""
     d = day or _today() + timedelta(days=1)
-    return ShareResponse.model_validate(await DispatchService(session).share_plan(d))
+    return ShareResponse.model_validate(await DispatchService(session).share_plan(d, hidden=hidden))
 
 
 @router.post("/timesheet-prefill", response_model=PrefillResponse)
@@ -468,10 +429,12 @@ async def utilisation(
 
 
 @router.get("/validate", response_model=ValidationResponse)
-async def validate_day(session: SessionDep, day: date | None = None, _perm: None = _READ) -> ValidationResponse:
+async def validate_day(
+    session: SessionDep, hidden: Hidden, day: date | None = None, _perm: None = _READ
+) -> ValidationResponse:
     """Run the dispatch rule set over one day."""
     return ValidationResponse.model_validate(
-        await DispatchService(session).validate_day(day or _today()), from_attributes=True
+        await DispatchService(session).validate_day(day or _today(), hidden=hidden), from_attributes=True
     )
 
 

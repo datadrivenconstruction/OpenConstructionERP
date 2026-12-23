@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 from datetime import date
 
 from sqlalchemy import delete, func, select
@@ -31,19 +32,33 @@ class DispatchRepository:
 
     # Locations
     async def list_locations(
-        self, *, include_inactive: bool = False, limit: int = 500, offset: int = 0
+        self,
+        *,
+        include_inactive: bool = False,
+        limit: int | None = None,
+        offset: int = 0,
+        exclude: Collection[uuid.UUID] = (),
     ) -> list[DispatchLocation]:
         stmt = select(DispatchLocation)
+        if exclude:
+            stmt = stmt.where(DispatchLocation.id.not_in(exclude))
         if not include_inactive:
             stmt = stmt.where(DispatchLocation.is_active.is_(True))
         stmt = stmt.order_by(DispatchLocation.sort_order, DispatchLocation.name).limit(limit).offset(offset)
         return list((await self.session.execute(stmt)).scalars().all())
 
-    async def count_locations(self, *, include_inactive: bool = False) -> int:
+    async def count_locations(self, *, include_inactive: bool = False, exclude: Collection[uuid.UUID] = ()) -> int:
         stmt = select(func.count()).select_from(DispatchLocation)
+        if exclude:
+            stmt = stmt.where(DispatchLocation.id.not_in(exclude))
         if not include_inactive:
             stmt = stmt.where(DispatchLocation.is_active.is_(True))
         return int((await self.session.execute(stmt)).scalar_one())
+
+    async def project_columns(self) -> list[tuple[uuid.UUID, uuid.UUID]]:
+        """``(location id, project id)`` of every project column, inactive ones included."""
+        stmt = select(DispatchLocation.id, DispatchLocation.project_id).where(DispatchLocation.project_id.is_not(None))
+        return [(loc_id, project_id) for loc_id, project_id in (await self.session.execute(stmt)).all()]
 
     async def get_location(self, location_id: uuid.UUID) -> DispatchLocation | None:
         return await self.session.get(DispatchLocation, location_id)
@@ -107,8 +122,12 @@ class DispatchRepository:
         end: date | None = None,
         limit: int = 500,
         offset: int = 0,
+        exclude: Collection[uuid.UUID] = (),
     ) -> list[DispatchScheduledMove]:
+        """Moves by date; ``exclude`` leaves out those bound for the given columns."""
         stmt = select(DispatchScheduledMove)
+        if exclude:
+            stmt = stmt.where(DispatchScheduledMove.to_location_id.not_in(exclude))
         if status:
             stmt = stmt.where(DispatchScheduledMove.status == status)
         if start:
@@ -122,8 +141,10 @@ class DispatchRepository:
         )
         return list((await self.session.execute(stmt)).scalars().all())
 
-    async def count_moves(self, *, status: str | None = None) -> int:
+    async def count_moves(self, *, status: str | None = None, exclude: Collection[uuid.UUID] = ()) -> int:
         stmt = select(func.count()).select_from(DispatchScheduledMove)
+        if exclude:
+            stmt = stmt.where(DispatchScheduledMove.to_location_id.not_in(exclude))
         if status:
             stmt = stmt.where(DispatchScheduledMove.status == status)
         return int((await self.session.execute(stmt)).scalar_one())
