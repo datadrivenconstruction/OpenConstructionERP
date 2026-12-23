@@ -387,7 +387,8 @@ class PortalService:
             )
         expires_at = _ensure_aware(link.expires_at)
         now = now_utc()
-        if expires_at is not None and expires_at < now:
+        # ``<=``: a re-invite expires the old link "as of now", and a coarse clock can give the same now here.
+        if expires_at is not None and expires_at <= now:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Magic link expired",
