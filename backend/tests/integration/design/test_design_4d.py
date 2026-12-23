@@ -134,9 +134,11 @@ async def test_links_resolve_to_design_elements(client):
     wall = els["b1/EG/wand/0"]
     assert wall["mesh_ref"] == "b1/EG/wand/0"  # the viewer binds the GLB node by this
     await _set_links(acts["Walls EG"], [wall["id"]])
-    found = [r for r in client._transport.app.routes if getattr(r, "path", "").endswith("/activities/by-bim-element/")]
-    assert found, "reverse link lookup is mounted"
-    r = await client.get(found[0].path, params={"element_id": wall["id"], "project_id": str(pid)}, headers=h)
+    r = await client.get(
+        "/api/v1/schedule/activities/by-bim-element/",
+        params={"element_id": wall["id"], "project_id": str(pid)},
+        headers=h,
+    )
     assert r.status_code == 200, r.text
     assert [a["name"] for a in r.json()] == ["Walls EG"]
     assert r.json()[0]["bim_element_ids"] == [wall["id"]]

@@ -182,16 +182,28 @@ async def test_admin_approve_inactive_user_cannot_login(session):
 
 
 @pytest.mark.asyncio
-async def test_email_verify_mode_creates_inactive_user(session):
-    """email-verify mirrors admin-approve until the verify-email flow lands."""
+@pytest.mark.parametrize("smtp", [True, False])
+async def test_email_verify_mode_is_gated_only_when_mail_can_be_sent(session, monkeypatch, smtp: bool):
+    """With SMTP the account waits for the link; without it no link could arrive, so the mode is ``open``."""
+    from app.modules.users import service as users_service
+
+    sent: list[str] = []
+
+    async def _record(to: str, verify_url: str, recipient_name: str) -> None:
+        sent.append(to)
+
+    monkeypatch.setattr(users_service, "_send_verification_email", _record)
     svc = _service(session, mode="email-verify")
+    monkeypatch.setattr(svc.settings, "email_backend", "smtp" if smtp else "console")
+    monkeypatch.setattr(svc.settings, "smtp_host", "mail.modes.io" if smtp else "")
     await svc.register(_payload(f"first-{uuid.uuid4().hex[:6]}@modes.io"))
     await session.commit()
 
     second = await svc.register(_payload(f"second-{uuid.uuid4().hex[:6]}@modes.io"))
     await session.commit()
 
-    assert second.is_active is False
+    assert second.is_active is (not smtp)
+    assert (second.email in sent) is smtp
 
 
 # ─────────────────────────────────────────────────────────────────────────

@@ -332,7 +332,9 @@ async def _supplier_invoices(
             headers=h,
         )
     )
-    await _ok(await client.post(f"{API}/finance/{linked['id']}/pay/", headers=h))
+    # The payment covered the invoice, which marks it paid by itself.
+    settled = await _ok(await client.get(f"{API}/finance/{linked['id']}", headers=h))
+    assert settled["status"] == "paid", settled
 
     direct = await _ok(
         await client.post(
@@ -467,12 +469,11 @@ def _assert_position(dash: dict) -> None:
     # Outturn 172k of 400k is 43 %, well under the caution line.
     assert dash["budget_warning_level"] == "normal"
     assert _money(dash["total_variance"]) == Decimal("228000")  # 400k budget less the 172k outturn
-    # The open balances. Nothing is receivable here, so the "net cash flow"
-    # the dashboard reports is receivable less unpaid payables, an open
-    # balance rather than money that moved.
+    # The open balances: nothing is receivable here.
     assert _money(dash["total_receivable"]) == Decimal("0")
     assert _money(dash["total_overdue"]) == Decimal("0")
-    assert _money(dash["cash_flow_net"]) == Decimal("-2500")
+    # Net cash flow is money that moved, not open balances: all 78 500 went out.
+    assert _money(dash["cash_flow_net"]) == Decimal("-78500")
     # Paid: the supplier invoice on the order and the payable the paid pay
     # application was raised as. Approved: the container hire.
     assert (dash["invoices_draft"], dash["invoices_pending"], dash["invoices_approved"], dash["invoices_paid"]) == (

@@ -8,6 +8,7 @@ the project, so ``verify_project_access`` passes for real.
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 from collections.abc import AsyncIterator
 
 import httpx
@@ -108,6 +109,9 @@ async def _doc(s, project_id: uuid.UUID, rev: str, *, parent: Document | None = 
         revision_code=rev,
         is_current_revision=current,
         parent_document_id=parent.id if parent else None,
+        # Uploads are separate transactions in the product. Inside one, both rows get the same now() and
+        # the chain order falls to the random id.
+        created_at=datetime(2026, 1 if parent is None else 2, 1, tzinfo=UTC),
     )
     s.add(doc)
     await s.flush()
