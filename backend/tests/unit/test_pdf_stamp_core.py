@@ -86,6 +86,8 @@ def test_expand_svg_placeholders_repeated_tokens_all_replaced():
 
 
 def test_burn_pdf_stamp_returns_valid_pdf_same_page_count():
+    from pypdf import PdfReader
+
     src = _make_pdf(num_pages=2)
     assert src.startswith(b"%PDF-")
 
@@ -100,6 +102,7 @@ def test_burn_pdf_stamp_returns_valid_pdf_same_page_count():
     assert out.startswith(b"%PDF-")
     # Every page is preserved (the stamp is merged onto each, not appended).
     assert _page_count(out) == _page_count(src) == 2
+    assert all("FOR CONSTRUCTION" in p.extract_text() for p in PdfReader(BytesIO(out)).pages)
 
 
 def test_burn_pdf_stamp_single_page():

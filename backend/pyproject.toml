@@ -157,8 +157,8 @@ dependencies = [
     # pypdf was imported but never declared, so a clean install only had it by
     # accident (transitively present in some environments, absent in others) -
     # which silently degraded the PDF stamp to the JSON sidecar fallback.
-    # 6.21.4 is the first release past the known advisories (it parses uploads).
-    "pypdf>=6.21.4,<7",
+    # The floor is past the known advisories and parser limits (it parses uploads).
+    "pypdf>=7.4.2,<8",
     # Image decoding for uploads, thumbnails and photo EXIF. It arrives with
     # reportlab and pdfplumber, but neither floors it past the known advisories
     # that 13.0.0 fixes, so the floor lives here.

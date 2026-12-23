@@ -279,6 +279,8 @@ def build_marked_pdf(
         ms = by_page.get(idx, [])
         if not ms and opt.only_marked_pages:
             continue
+        # pypdf merges only into pages the writer owns.
+        written = writer.add_page(page)
         if ms:
             (x0, y0, x1, y1), rot = page_geometry(page)
             vw, vh = viewport_size(x1 - x0, y1 - y0, rot)
@@ -299,11 +301,10 @@ def build_marked_pdf(
             c.showPage()
             c.save()
             buf.seek(0)
-            page.merge_page(PdfReader(buf).pages[0])
+            written.merge_page(PdfReader(buf).pages[0])
             report.drawn += drawn
             report.pages_marked += 1
             report.per_sheet[idx] = drawn
-        writer.add_page(page)
         report.pages_written += 1
 
     if opt.summary_page:

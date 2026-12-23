@@ -220,7 +220,7 @@ pyjwt==2.15.1
     # via openconstructionerp (pyproject.toml)
 pyparsing==3.3.2
     # via ezdxf
-pypdf==6.21.4
+pypdf==7.4.2
     # via openconstructionerp (pyproject.toml)
 pypdfium2==5.9.0
     # via
