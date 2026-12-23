@@ -89,8 +89,8 @@ PROFILES: dict[str, Profile] = {
         label="Peppol BIS Billing 3.0",
     ),
     # --- country flavours (all built on the same EN 16931 model) ---
-    "zugferd": Profile("zugferd", "cii", EN16931, region="DE/FR", label="ZUGFeRD 2.1"),
-    "facturx": Profile("facturx", "cii", EN16931, region="FR/DE", label="Factur-X 1.0"),
+    "zugferd": Profile("zugferd", "cii", EN16931, region="DE/FR", label="ZUGFeRD 2.4"),
+    "facturx": Profile("facturx", "cii", EN16931, region="FR/DE", label="Factur-X 1.08"),
     "xrechnung": Profile(
         "xrechnung",
         "cii",

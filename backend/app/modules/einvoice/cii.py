@@ -5,8 +5,8 @@
 Produces the UN/CEFACT CII XML that is the shared syntax behind the German
 electronic-invoice formats:
 
-    * ZUGFeRD 2.1 (the CII XML embedded in a PDF/A-3 hybrid invoice)
-    * Factur-X 1.0 (the French twin of ZUGFeRD, same CII)
+    * ZUGFeRD 2.4 (the CII XML embedded in a PDF/A-3 hybrid invoice)
+    * Factur-X 1.08 (the French twin of ZUGFeRD, same CII)
     * XRechnung (the German public-sector CII profile, EN 16931 compliant)
 
 All three share the EN 16931 semantic model; they differ only in the
@@ -20,7 +20,7 @@ money kept as ``Decimal``. The inbound counterpart is
 
 References:
     * EN 16931-1 semantic data model
-    * ZUGFeRD 2.1 / Factur-X 1.0 technical spec (CII D16B)
+    * ZUGFeRD 2.4 / Factur-X 1.08 technical spec (CII D22B, backwards compatible with D16B)
     * XRechnung 3.0 (KoSIT)
 """
 

@@ -311,7 +311,27 @@ export const useTranslation = useI18nTranslation;
 // English ships in the main bundle as the i18next fallback. Every other
 // locale lives in its own per-language chunk and is fetched on demand —
 // see ``loadLocaleResource`` below.
-import enResource from './locales/en';
+import baseEnResource from './locales/en';
+
+// A feature can ship its own strings under ``features/<name>/locales/<code>.ts``
+// instead of editing the shared locale files. They overlay the shared bundle of
+// the same language, English eagerly and every other language with its chunk.
+type FeatureLocale = { default: { translation: Record<string, string> } };
+const featureEnglish = import.meta.glob<FeatureLocale>('../features/*/locales/en.ts', { eager: true });
+const featureLocaleLoaders = import.meta.glob<FeatureLocale>([
+  '../features/*/locales/*.ts',
+  '!../features/*/locales/en.ts',
+  '!../features/*/locales/mn.ts',
+  '!../features/*/locales/*.test.ts',
+]);
+const enResource = {
+  ...baseEnResource,
+  translation: Object.assign(
+    {},
+    baseEnResource.translation,
+    ...Object.values(featureEnglish).map((m) => m.default.translation),
+  ),
+};
 
 // Module translations applied at runtime
 const moduleTranslations: Record<string, Record<string, Record<string, string>>> = {};
@@ -353,6 +373,11 @@ async function loadLocaleChunk(code: string): Promise<boolean> {
     // lookup the rest of the app expects (and breaks Header/Sidebar
     // translations for any locale loaded after init).
     i18n.addResourceBundle(code, 'translation', resource.translation, false, true);
+    for (const [path, loadFeature] of Object.entries(featureLocaleLoaders)) {
+      if (!path.endsWith(`/locales/${code}.ts`)) continue;
+      const feature = await loadFeature();
+      i18n.addResourceBundle(code, 'translation', feature.default.translation, false, true);
+    }
     loadedLocales.add(code);
     return true;
   } catch (err) {

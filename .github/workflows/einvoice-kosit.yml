@@ -1,14 +1,15 @@
-name: E-invoice KoSIT validator
+name: E-invoice validators (KoSIT, Factur-X)
 
 # Runs the official KoSIT validator with the XRechnung 3.0.x scenarios over
-# XRechnung documents built by backend/app/modules/einvoice. Validator and
-# configuration (Apache-2.0) are fetched at run time and pinned by SHA-256.
+# XRechnung and ZUGFeRD documents built by backend/app/modules/einvoice, and
+# checks the hybrid PDFs with the factur-x library (Factur-X EN 16931 XSD).
+# Validator and configuration (Apache-2.0) are fetched at run time and pinned.
 on:
   push:
     branches: [main]
-    paths: ["backend/app/modules/einvoice/**", "backend/scripts/einvoice_kosit_samples.py", ".github/workflows/einvoice-kosit.yml"]
+    paths: ["backend/app/modules/einvoice/**", "backend/scripts/einvoice_kosit_samples.py", "backend/scripts/einvoice_facturx_check.py", ".github/workflows/einvoice-kosit.yml"]
   pull_request:
-    paths: ["backend/app/modules/einvoice/**", "backend/scripts/einvoice_kosit_samples.py", ".github/workflows/einvoice-kosit.yml"]
+    paths: ["backend/app/modules/einvoice/**", "backend/scripts/einvoice_kosit_samples.py", "backend/scripts/einvoice_facturx_check.py", ".github/workflows/einvoice-kosit.yml"]
   workflow_call:
   workflow_dispatch:
 
@@ -25,10 +26,12 @@ env:
   XRECHNUNG_CONFIG_TAG: "v2026-08-31"
   XRECHNUNG_CONFIG_ZIP: "xrechnung-3.0.2-validator-configuration-2026-08-31.zip"
   XRECHNUNG_CONFIG_SHA256: "2530cd107c414511c5d0462ec10f886910395abfca820db82e83d70bf01221a8"
+  # Ships the Factur-X 1.09 XSD, which reads every 1.08 / ZUGFeRD 2.4 document.
+  FACTURX_LIB_VERSION: "7.10"
 
 jobs:
   kosit:
-    name: XRechnung samples pass the KoSIT validator
+    name: E-invoice samples pass KoSIT and Factur-X checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -49,12 +52,24 @@ jobs:
           unzip -q kosit/cfg.zip -d kosit/cfg
       - name: Build samples
         working-directory: backend
-        run: python scripts/einvoice_kosit_samples.py ../kosit/samples
+        run: python scripts/einvoice_kosit_samples.py ../kosit/samples ../kosit/pdf
       - name: Validate
         run: |
           n=$(ls kosit/samples/*.xml | wc -l)
           java -jar kosit/validator.jar -s kosit/cfg/scenarios.xml -r kosit/cfg -o kosit/reports kosit/samples/*.xml < /dev/null | tee kosit/out.txt
           grep -Eq "Acceptable: +${n} +Rejected: +0" kosit/out.txt || { echo "::error::KoSIT rejected an XRechnung sample (expected ${n} acceptable)"; exit 1; }
+      - name: Python rule runner over the official bundle (test_einvoice_de_2027 cases)
+        working-directory: backend
+        env:
+          XRECHNUNG_VALIDATOR_DIR: ${{ github.workspace }}/kosit/cfg
+        run: |
+          pip install -q saxonche lxml "pytest>=8"
+          python -m pytest -q --no-header tests/unit/test_einvoice_de_2027.py -k official_validation_rules
+      - name: Check hybrid PDFs and ZUGFeRD XML with factur-x
+        working-directory: backend
+        run: |
+          pip install -q "factur-x==${FACTURX_LIB_VERSION}"
+          python scripts/einvoice_facturx_check.py ../kosit/samples ../kosit/pdf
       - if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

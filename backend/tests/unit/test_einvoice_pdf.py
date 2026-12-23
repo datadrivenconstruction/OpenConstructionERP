@@ -85,7 +85,7 @@ def test_hybrid_pdf_embeds_the_cii_xml():
 def test_the_attachment_is_related_as_an_alternative_rendering():
     """The one property a lenient reader will not notice is missing.
 
-    Factur-X 1.0 and ZUGFeRD 2.1 require /AFRelationship /Alternative, because
+    Factur-X 1.08 and ZUGFeRD 2.4 require /AFRelationship /Alternative, because
     the XML is the same invoice in another form. Under /Data a receiver that
     picks its attachment by relationship finds no invoice at all, while the
     file still opens, still holds a correctly named factur-x.xml and still
