@@ -367671,6 +367671,10 @@
               "type": "Decimal"
             },
             {
+              "name": "amount_due",
+              "type": "Decimal"
+            },
+            {
               "name": "currency",
               "type": "str",
               "default": "''"
@@ -367869,6 +367873,10 @@
             },
             {
               "name": "final_value",
+              "type": "Decimal"
+            },
+            {
+              "name": "amount_due",
               "type": "Decimal"
             },
             {
