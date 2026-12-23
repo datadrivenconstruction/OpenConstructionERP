@@ -14,7 +14,12 @@ from .test_drafts import _member, _project_with_estimate, _put
 pytestmark = pytest.mark.asyncio
 
 
-async def test_the_editor_reads_estimate_rules_and_revision(client):
+async def test_the_editor_reads_estimate_rules_and_revision(client, monkeypatch):
+    # The estimate prices from whatever cost database is loaded; rows other tests leave there are not the subject.
+    async def _no_cost_item(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr("app.modules.design.estimate.resolve_cost_rate", _no_cost_item)
     owner, h, pid, rev1 = await _project_with_estimate(client)
     erp = f"{BASE}/projects/{pid}/editor/erp"
     assert (await client.get(erp, headers=h)).json() == {"read": ["estimate", "rules", "revision"]}
