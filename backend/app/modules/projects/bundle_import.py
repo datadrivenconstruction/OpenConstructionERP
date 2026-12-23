@@ -54,6 +54,7 @@ from app.modules.projects.bundle_export import (
     BUNDLE_FORMAT,
     BUNDLE_FORMAT_VERSION,
     ENGINE_VERSION,
+    _id_batches,
     _import_class,
 )
 from app.modules.projects.file_manager_schemas import (
@@ -537,10 +538,11 @@ async def _existing_ids(
     cls: type,
     ids: list[Any],
 ) -> set[Any]:
-    if not ids:
-        return set()
-    res = await session.execute(select(cls.id).where(cls.id.in_(ids)))
-    return {row[0] for row in res.all()}
+    found: set[Any] = set()
+    for batch in _id_batches(ids):
+        res = await session.execute(select(cls.id).where(cls.id.in_(batch)))
+        found.update(row[0] for row in res.all())
+    return found
 
 
 # Id columns with no foreign key behind them: (table, column) -> bundled table.
@@ -568,14 +570,17 @@ async def _owned_ids(session: AsyncSession, table_key: str, ids: list[str], proj
     cls = _import_class(*_TABLE_CLASSES[table_key])
     if cls is None or not ids:
         return set()
-    stmt = select(cls.id).where(cls.id.in_(ids))
+    stmt = select(cls.id)
     if table_key in _PARENT_SCOPED:
         parent_key, fk = _PARENT_SCOPED[table_key]
         parent = _import_class(*_TABLE_CLASSES[parent_key])
         stmt = stmt.join(parent, parent.id == getattr(cls, fk)).where(parent.project_id == uuid.UUID(project_id))
     else:
         stmt = stmt.where(cls.project_id == uuid.UUID(project_id))
-    return {str(row[0]) for row in (await session.execute(stmt)).all()}
+    owned: set[str] = set()
+    for batch in _id_batches(ids):
+        owned.update(str(row[0]) for row in (await session.execute(stmt.where(cls.id.in_(batch)))).all())
+    return owned
 
 
 async def _drop_outside_refs(
@@ -684,15 +689,19 @@ async def _existing_in_project(
     if keys != ["id"]:
         return set()
     if "project_id" in cls.__table__.columns:
-        res = await session.execute(
-            select(cls.id).where(cls.id.in_(list(ids)), cls.project_id == uuid.UUID(project_id)),
-        )
-        return {str(row[0]) for row in res.all()}
+        mine: set[str] = set()
+        for batch in _id_batches(ids):
+            res = await session.execute(
+                select(cls.id).where(cls.id.in_(batch), cls.project_id == uuid.UUID(project_id)),
+            )
+            mine.update(str(row[0]) for row in res.all())
+        return mine
     if not parents:
         return set()
     cols = [getattr(cls, c) for c, _t, _n in parents]
-    res = await session.execute(select(cls.id, *cols).where(cls.id.in_(list(ids))))
-    pending = res.all()
+    pending: list[Any] = []
+    for batch in _id_batches(ids):
+        pending.extend((await session.execute(select(cls.id, *cols).where(cls.id.in_(batch)))).all())
     owned: set[str] = set()
     # Repeated because a row's parent may be another existing row of this table.
     while True:

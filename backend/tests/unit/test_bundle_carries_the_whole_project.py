@@ -256,6 +256,22 @@ async def test_merge_keeps_a_link_the_target_project_owns(session):
 
 
 @pytest.mark.asyncio
+async def test_more_element_ids_than_one_statement_can_bind(session):
+    source = await _seed(session)
+    elements = [str(uuid.uuid4()) for _ in range(33_000)]
+    stmt = select(Position).join(BOQ, BOQ.id == Position.boq_id).where(Position.ordinal == "01.01.001")
+    (await _rows(session, stmt.where(BOQ.project_id == source.id)))[0].cad_element_ids = elements
+    await session.flush()
+
+    result = await import_bundle(session, await _bundle(session, source), mode="new_project")
+
+    session.expire_all()
+    copy = (await _rows(session, stmt.where(BOQ.project_id == uuid.UUID(result.project_id))))[0]
+    # Ids that name no database row are CAD ids and are kept.
+    assert copy.cad_element_ids == elements
+
+
+@pytest.mark.asyncio
 async def test_replace_twice_keeps_one_copy(session):
     source = await _seed(session)
     expected = await _snapshot(session, source.id)

@@ -45,9 +45,10 @@ import logging
 import os
 import tempfile
 import zipfile
+from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -138,6 +139,13 @@ _TABLE_CLASSES: dict[str, tuple[str, str]] = {
 
 # Written even when empty, so an archive without the file is one an earlier version made.
 _ALWAYS_WRITTEN = ("positions", "markups", "activities", "schedule_relationships")
+
+
+def _id_batches(ids: Iterable[Any], size: int = 10_000) -> Iterator[list[Any]]:
+    """Split ids for ``IN`` lists: asyncpg refuses over 32767 bind parameters per statement."""
+    items = list(ids)
+    for start in range(0, len(items), size):
+        yield items[start : start + size]
 
 
 def _import_class(module_path: str, class_name: str) -> type | None:
@@ -261,7 +269,9 @@ async def _rows_for_table(
                 pass
         if not parent_ids:
             return []
-        rows = (await session.execute(select(cls).where(getattr(cls, fk).in_(parent_ids)))).scalars().all()
+        rows = []
+        for batch in _id_batches(parent_ids):
+            rows.extend((await session.execute(select(cls).where(getattr(cls, fk).in_(batch)))).scalars().all())
     elif pid_col is not None:
         rows = (
             (
