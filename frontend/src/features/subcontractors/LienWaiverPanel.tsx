@@ -7,7 +7,7 @@
  * summary. Uploads go to
  *   POST /api/v1/subcontractors/subcontractors/{id}/lien-waivers/upload
  * which gates the file against the document magic-byte allow-list
- * (pdf, png, jpeg, gif, webp). The server returns 415 for any other
+ * (see ``waiverFiles.ts``). The server returns 415 for any other
  * format and we render that as a Toast.
  *
  * Free-standing W-9 / W-8 tax forms are stored alongside per-draw
@@ -36,6 +36,7 @@ import { useToastStore } from '@/stores/useToastStore';
 import { apiGet, apiDelete, getErrorMessage, getAuthToken, API_BASE } from '@/shared/lib/api';
 import { fmtFixed } from '@/shared/lib/formatters';
 import { listAgreements, listPaymentApplications, type PaymentApplication } from './api';
+import { WAIVER_FILE_ACCEPT } from './waiverFiles';
 
 // Six values to match the backend ``_VALID_WAIVER_TYPES`` enum. Each is
 // labelled by ``subcontractors.waiver_type.<value>``, kept short so it fits a
@@ -57,10 +58,6 @@ function isTaxForm(waiverType: string): boolean {
 function offersUsTaxForms(country: string | null | undefined): boolean {
   return (country ?? '').trim().toUpperCase() === 'US';
 }
-
-// MIME allow-list shown in the <input accept=…> attribute. The server
-// still re-validates by magic bytes — this is a UX nudge only.
-const ACCEPT = '.pdf,.png,.jpg,.jpeg,.gif,.webp,application/pdf,image/*';
 
 interface LienWaiver {
   id: string;
@@ -291,7 +288,7 @@ export function LienWaiverPanel({ subcontractorId, country }: LienWaiverPanelPro
           <input
             ref={fileInputRef}
             type="file"
-            accept={ACCEPT}
+            accept={WAIVER_FILE_ACCEPT}
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0];

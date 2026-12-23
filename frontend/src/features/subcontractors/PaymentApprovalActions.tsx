@@ -245,6 +245,22 @@ export function PaymentApprovalActions({
     </>
   );
 
+  // Also on a paid row: an unconditional waiver is collected after payment.
+  const waiverAction = (
+    <>
+      <Button
+        variant={waiverBlocked ? 'secondary' : 'ghost'}
+        size="sm"
+        icon={<FileText size={12} />}
+        onClick={() => setWaiverOpen(true)}
+        data-testid="pay-app-lien-waiver"
+      >
+        {t('subcontractors.lien_waiver.button', { defaultValue: 'Lien waiver' })}
+      </Button>
+      {waiverOpen && <PayAppLienWaiverDialog payment={payment} onClose={() => setWaiverOpen(false)} />}
+    </>
+  );
+
   // Past approval, or for a role that may not act, the lines are still worth
   // reading: that is where an approval below the claim shows.
   if (!open || !may('reject')) {
@@ -252,6 +268,7 @@ export function PaymentApprovalActions({
       <>
         {linesButton}
         {linesDialog}
+        {payment.status === 'paid' && may('reject') && waiverAction}
       </>
     );
   }
@@ -367,16 +384,7 @@ export function PaymentApprovalActions({
       </Button>
       {linesButton}
       {linesDialog}
-      <Button
-        variant={waiverBlocked ? 'secondary' : 'ghost'}
-        size="sm"
-        icon={<FileText size={12} />}
-        onClick={() => setWaiverOpen(true)}
-        data-testid="pay-app-lien-waiver"
-      >
-        {t('subcontractors.lien_waiver.button', { defaultValue: 'Lien waiver' })}
-      </Button>
-      {waiverOpen && <PayAppLienWaiverDialog payment={payment} onClose={() => setWaiverOpen(false)} />}
+      {waiverAction}
     </div>
   );
 }

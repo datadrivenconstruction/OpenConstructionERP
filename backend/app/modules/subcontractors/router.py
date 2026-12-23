@@ -2024,7 +2024,7 @@ async def delete_lien_waiver(
     sub_id: uuid.UUID,
     waiver_id: uuid.UUID,
     session: SessionDep,
-    _user: CurrentUserId,
+    user_id: CurrentUserId,
     _perm: None = Depends(RequirePermission("subcontractors.delete")),
 ) -> None:
     """Delete a lien waiver record (file remains on disk for audit).
@@ -2040,6 +2040,9 @@ async def delete_lien_waiver(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Lien waiver not found",
         )
+    # Stand-alone W-9 / W-8 forms belong to no project, as in the list route.
+    if entity.payment_application_id is not None:
+        await _verify_payment_application_project(entity.payment_application_id, user_id, session, svc)
     await svc.lien_waivers.delete(waiver_id)
     await session.commit()
 

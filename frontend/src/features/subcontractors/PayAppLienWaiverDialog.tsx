@@ -20,6 +20,7 @@ import {
   listPayAppLienWaivers,
   type PaymentApplication,
 } from './api';
+import { WAIVER_FILE_ACCEPT } from './waiverFiles';
 
 const TYPES = ['conditional_partial', 'unconditional_partial', 'conditional_final', 'unconditional_final'] as const;
 
@@ -100,29 +101,32 @@ export function PayAppLienWaiverDialog({ payment, onClose }: { payment: PaymentA
         </Button>
       }
     >
-      <WideModalSection title={t('subcontractors.lien_waiver.status', { defaultValue: 'Payment release' })} columns={1}>
-        {c && c.blocked && (
-          <div className="rounded-md border border-semantic-warning p-2 text-sm" role="alert" data-testid="lien-waiver-blocked">
-            <div className="font-medium">
-              {t('subcontractors.lien_waiver.blocked', {
-                defaultValue: 'Release is blocked until a signed lien waiver covering the net amount is received.',
-              })}
+      {/* A paid application has no release left to hold. */}
+      {payment.status !== 'paid' && (
+        <WideModalSection title={t('subcontractors.lien_waiver.status', { defaultValue: 'Payment release' })} columns={1}>
+          {c && c.blocked && (
+            <div className="rounded-md border border-semantic-warning p-2 text-sm" role="alert" data-testid="lien-waiver-blocked">
+              <div className="font-medium">
+                {t('subcontractors.lien_waiver.blocked', {
+                  defaultValue: 'Release is blocked until a signed lien waiver covering the net amount is received.',
+                })}
+              </div>
+              <ul className="list-disc pl-5">
+                {c.reasons.map((code) => (
+                  <li key={code}>{reasonText(code)}</li>
+                ))}
+              </ul>
             </div>
-            <ul className="list-disc pl-5">
-              {c.reasons.map((code) => (
-                <li key={code}>{reasonText(code)}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {c && !c.blocked && (
-          <p className="text-sm" data-testid="lien-waiver-clear">
-            {c.waiver_required
-              ? t('subcontractors.lien_waiver.clear', { defaultValue: 'A lien waiver covering the net amount is on file.' })
-              : t('subcontractors.lien_waiver.not_required', { defaultValue: 'The agreement does not require a lien waiver.' })}
-          </p>
-        )}
-      </WideModalSection>
+          )}
+          {c && !c.blocked && (
+            <p className="text-sm" data-testid="lien-waiver-clear">
+              {c.waiver_required
+                ? t('subcontractors.lien_waiver.clear', { defaultValue: 'A lien waiver covering the net amount is on file.' })
+                : t('subcontractors.lien_waiver.not_required', { defaultValue: 'The agreement does not require a lien waiver.' })}
+            </p>
+          )}
+        </WideModalSection>
+      )}
 
       <WideModalSection title={t('subcontractors.lien_waiver.upload', { defaultValue: 'Upload signed waiver' })} columns={1}>
         <p className="text-sm text-content-tertiary" data-testid="lien-waiver-own-form">
@@ -152,7 +156,7 @@ export function PayAppLienWaiverDialog({ payment, onClose }: { payment: PaymentA
             {t('subcontractors.lien_waiver.amount', { defaultValue: 'Amount covered' })}
             <input className="ml-2 w-32 rounded border border-border-light px-2 py-1" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
           </label>
-          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="lien-waiver-file" />
+          <input type="file" accept={WAIVER_FILE_ACCEPT} onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="lien-waiver-file" />
           <Button variant="primary" size="sm" icon={<Upload size={12} />} loading={busy} disabled={!file || !c?.subcontractor_id} onClick={upload} data-testid="lien-waiver-upload">
             {t('subcontractors.upload_waiver', { defaultValue: 'Upload' })}
           </Button>

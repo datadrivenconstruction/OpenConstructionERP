@@ -30,11 +30,11 @@ const payment = {
   status: 'foreman_approved',
 } as PaymentApplication;
 
-function open() {
+function open(over: Partial<PaymentApplication> = {}) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <PayAppLienWaiverDialog payment={payment} onClose={() => undefined} />
+      <PayAppLienWaiverDialog payment={{ ...payment, ...over }} onClose={() => undefined} />
     </QueryClientProvider>,
   );
 }
@@ -64,6 +64,17 @@ describe('PayAppLienWaiverDialog', () => {
     expect(screen.queryByTestId('lien-waiver-form')).toBeNull();
     expect(screen.queryByTestId('lien-waiver-neutral')).toBeNull();
     expect(document.body.textContent).not.toMatch(/statut/i);
+  });
+
+  it('claims no held release on an application already paid', async () => {
+    check(true);
+    open({ status: 'paid' });
+    await waitFor(() => expect(api.getPaymentReleaseCheck).toHaveBeenCalled());
+    await screen.findByText('None filed yet.');
+    expect(screen.queryByTestId('lien-waiver-blocked')).toBeNull();
+    expect(screen.getByTestId('lien-waiver-file').getAttribute('accept')).toBe(
+      '.pdf,.png,.jpg,.jpeg,.gif,.webp,.zip,.docx,.xlsx,.doc,.xls,.xml',
+    );
   });
 
   it('uploads the user form with type, amount, date and pay application', async () => {

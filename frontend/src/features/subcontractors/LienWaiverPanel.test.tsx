@@ -103,6 +103,13 @@ describe('LienWaiverPanel through-date', () => {
     expect(screen.queryByTestId('waiver-own-form')).toBeNull();
   });
 
+  it('lists exactly the file types the server accepts', () => {
+    renderPanel();
+    expect(screen.getByLabelText('Lien waiver file').getAttribute('accept')).toBe(
+      '.pdf,.png,.jpg,.jpeg,.gif,.webp,.zip,.docx,.xlsx,.doc,.xls,.xml',
+    );
+  });
+
   it('sends the date the waiver releases work through', async () => {
     renderPanel();
     fireEvent.change(await screen.findByTestId('waiver-through-date'), { target: { value: '2026-04-30' } });
