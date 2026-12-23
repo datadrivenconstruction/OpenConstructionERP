@@ -26306,6 +26306,13 @@
         },
         {
           "method": "GET",
+          "path": "/projects/{project_id}/completeness/",
+          "handler": "project_completeness",
+          "response_model": "CompletenessReportResponse",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
           "path": "/models/{model_id}/unlinked-elements/",
           "handler": "model_unlinked_elements",
           "response_model": "BIMUnlinkedElementsResponse",
@@ -28015,6 +28022,180 @@
             {
               "name": "findings",
               "type": "list[dict[str, Any]]"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessElement",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A model element linked to no BOQ position.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "str"
+            },
+            {
+              "name": "stable_id",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "element_type",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessModel",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Link coverage of one model.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "version",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "element_total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "unlinked_total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "unlinked_by_type",
+              "type": "list[BIMLinkCheckType]"
+            },
+            {
+              "name": "unlinked_elements",
+              "type": "list[CompletenessElement]"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessPosition",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A measurable BOQ position linked to no model element.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "str"
+            },
+            {
+              "name": "boq_id",
+              "type": "str"
+            },
+            {
+              "name": "ordinal",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "description",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "unit",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessElements",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "unlinked",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "coverage_pct",
+              "type": "float",
+              "default": "100.0"
+            },
+            {
+              "name": "models",
+              "type": "list[CompletenessModel]"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessPositions",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "unlinked",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "coverage_pct",
+              "type": "float",
+              "default": "100.0"
+            },
+            {
+              "name": "items",
+              "type": "list[CompletenessPosition]"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessReportResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Both directions of the model/bill link: elements without a position, positions without an element.",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "str"
+            },
+            {
+              "name": "elements",
+              "type": "CompletenessElements"
+            },
+            {
+              "name": "positions",
+              "type": "CompletenessPositions"
             }
           ]
         },
@@ -126039,6 +126220,7 @@
         "manifest.py",
         "pdf_embed.py",
         "pdf_translations.py",
+        "peppol_transport.py",
         "profiles.py",
         "router.py",
         "rules.py",
@@ -282416,7 +282598,18 @@
             },
             {
               "name": "project_name",
-              "type": "str"
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "masked",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "inactive",
+              "type": "bool",
+              "default": "False"
             },
             {
               "name": "allocation_percent",
@@ -282506,6 +282699,11 @@
               "type": "bool"
             },
             {
+              "name": "is_free",
+              "type": "bool",
+              "default": "False"
+            },
+            {
               "name": "cells",
               "type": "list[PortfolioCell]"
             }
@@ -282549,6 +282747,11 @@
             {
               "name": "conflict_resources",
               "type": "int"
+            },
+            {
+              "name": "free_resources",
+              "type": "int",
+              "default": "0"
             }
           ]
         },
@@ -282570,7 +282773,18 @@
             },
             {
               "name": "project_name",
-              "type": "str"
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "masked",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "inactive",
+              "type": "bool",
+              "default": "False"
             },
             {
               "name": "allocation_percent",
@@ -329287,6 +329501,12 @@
               "fk_target": "oe_subcontractors_payment_application.id"
             },
             {
+              "name": "invoice_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
               "name": "waiver_type",
               "annotation": "Mapped[str]",
               "sql_type": "String",
@@ -329827,9 +330047,16 @@
         },
         {
           "method": "GET",
-          "path": "/payment-applications/{payment_id}/lien-waiver-request",
-          "handler": "lien_waiver_request",
-          "response_model": "LienWaiverRequestResponse",
+          "path": "/payment-applications/{payment_id}/lien-waivers",
+          "handler": "list_payment_application_lien_waivers",
+          "response_model": "LienWaiverListResponse",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/invoices/{invoice_id}/lien-waivers",
+          "handler": "list_invoice_lien_waivers",
+          "response_model": "LienWaiverListResponse",
           "request_schema": "None"
         },
         {
@@ -332178,6 +332405,11 @@
               "type": "UUID"
             },
             {
+              "name": "subcontractor_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
               "name": "waiver_required",
               "type": "bool"
             },
@@ -332501,56 +332733,29 @@
           ]
         },
         {
-          "class_name": "LienWaiverRequestResponse",
+          "class_name": "LienWaiverListResponse",
           "bases": [
             "BaseModel"
           ],
-          "docstring": "A waiver prepared for a pay application: the form the project's state prescribes, fields filled.",
+          "docstring": "Lien waivers of one pay application or invoice.",
           "fields": [
             {
-              "name": "waiver_type",
-              "type": "str"
+              "name": "items",
+              "type": "list[LienWaiverResponse]"
             },
             {
-              "name": "conditional",
-              "type": "bool"
+              "name": "total",
+              "type": "int"
             },
             {
-              "name": "final",
-              "type": "bool"
+              "name": "offset",
+              "type": "int",
+              "default": "0"
             },
             {
-              "name": "state",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "mandate",
-              "type": "str",
-              "default": "'none'"
-            },
-            {
-              "name": "statute_reference",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "form_section",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "wording",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "fields",
-              "type": "dict[str, str | None]"
-            },
-            {
-              "name": "warnings",
-              "type": "list[str]"
+              "name": "limit",
+              "type": "int",
+              "default": "0"
             }
           ]
         },
@@ -332571,6 +332776,11 @@
             },
             {
               "name": "payment_application_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "invoice_id",
               "type": "UUID | None",
               "default": "None"
             },
@@ -334275,7 +334485,6 @@
         "projects",
         "tax_withholding",
         "tendering",
-        "us_pack",
         "variations"
       ]
     },
@@ -359705,7 +359914,6 @@
         "billing_forms.py",
         "config.py",
         "data_paths.py",
-        "lien_waivers.py",
         "manifest.py",
         "router.py"
       ],
@@ -359726,11 +359934,6 @@
           "method": "GET",
           "path": "/config/",
           "handler": "get_config"
-        },
-        {
-          "method": "GET",
-          "path": "/lien-waiver-states/",
-          "handler": "lien_waiver_states"
         }
       ],
       "schemas": [],
@@ -373830,7 +374033,6 @@
       "projects",
       "tax_withholding",
       "tendering",
-      "us_pack",
       "users",
       "variations"
     ],
