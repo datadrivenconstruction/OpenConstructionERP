@@ -139,7 +139,7 @@ export interface NavItem {
   defaultHelp?: string;
   /** Optional role gate — hide the entry unless the JWT role matches.
    *  Used for admin-only items like the Audit Log (`audit.view`
-   *  permission, MANAGER+ on the backend). */
+   *  permission, admin only on the backend). */
   roleGate?: ('admin' | 'manager' | 'editor' | 'viewer')[];
   /** Hide entirely unless the current JWT role is `admin`. Distinct
    *  from `roleGate` (which is a multi-role allow-list) — `adminOnly`

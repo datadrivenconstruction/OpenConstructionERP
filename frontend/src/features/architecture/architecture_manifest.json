@@ -38592,6 +38592,10 @@
               "type": "FiniteDecimal"
             },
             {
+              "name": "restricted_demand",
+              "type": "FiniteDecimal"
+            },
+            {
               "name": "envelope",
               "type": "FiniteDecimal"
             },
@@ -113084,7 +113088,7 @@
           "path": "/locations",
           "handler": "list_locations",
           "response_model": "LocationListResponse",
-          "request_schema": "None"
+          "request_schema": "Hidden"
         },
         {
           "method": "POST",
@@ -113133,14 +113137,14 @@
           "path": "/board",
           "handler": "get_board",
           "response_model": "BoardResponse",
-          "request_schema": "date | None"
+          "request_schema": "Hidden"
         },
         {
           "method": "GET",
           "path": "/week",
           "handler": "get_week",
           "response_model": "WeekResponse",
-          "request_schema": "date | None"
+          "request_schema": "Hidden"
         },
         {
           "method": "POST",
@@ -113177,7 +113181,7 @@
           "path": "/moves",
           "handler": "list_moves",
           "response_model": "ScheduledMoveListResponse",
-          "request_schema": "None"
+          "request_schema": "Hidden"
         },
         {
           "method": "POST",
@@ -113204,7 +113208,7 @@
           "path": "/plan",
           "handler": "daily_plan",
           "response_model": "DailyPlanResponse",
-          "request_schema": "date | None"
+          "request_schema": "Hidden"
         },
         {
           "method": "GET",
@@ -113223,7 +113227,7 @@
           "path": "/plan/share",
           "handler": "share_plan",
           "response_model": "ShareResponse",
-          "request_schema": "date | None"
+          "request_schema": "Hidden"
         },
         {
           "method": "POST",
@@ -113244,7 +113248,7 @@
           "path": "/validate",
           "handler": "validate_day",
           "response_model": "ValidationResponse",
-          "request_schema": "date | None"
+          "request_schema": "Hidden"
         },
         {
           "method": "GET",
@@ -367457,10 +367461,6 @@
               "type": "Decimal"
             },
             {
-              "name": "amount_due",
-              "type": "Decimal"
-            },
-            {
               "name": "currency",
               "type": "str",
               "default": "''"
@@ -367659,10 +367659,6 @@
             },
             {
               "name": "final_value",
-              "type": "Decimal"
-            },
-            {
-              "name": "amount_due",
               "type": "Decimal"
             },
             {
@@ -371333,6 +371329,9 @@
       "name": "transmittals"
     },
     {
+      "name": "upload-limits"
+    },
+    {
       "name": "users"
     },
     {
@@ -373983,6 +373982,7 @@
     "timeline": "timeline",
     "translation": null,
     "transmittals": "transmittals",
+    "upload-limits": null,
     "users": "users",
     "validation": "validation",
     "value": "value",
