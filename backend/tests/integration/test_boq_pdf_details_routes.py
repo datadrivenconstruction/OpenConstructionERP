@@ -104,7 +104,7 @@ async def test_put_then_get_round_trips_cleaned_values(client, team) -> None:
         "client_name": "  Acme   Build\x00 GmbH ",
         "client_address": "Main St 1\r\n10115 Berlin",
         "project_number": "P-2026-07",
-        "client_tax_id": " DE 123\t456 789 ",
+        "client_tax_id": " DE 123   456 789 ",
         "site_address": "Plot 4",
         "payment_terms": "30 days net\n2% discount in 10 days",
         "footer_note": "  Prices valid 30 days  ",
