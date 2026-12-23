@@ -190,6 +190,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 DEFAULT_EN_PATH = "frontend/src/app/locales/en.ts"
+# Feature overlays answer keys at runtime exactly like the shared bundle (i18n.ts).
+FEATURE_LOCALE_GLOB = "frontend/src/features/*/locales/*.ts"
 DEFAULT_SOURCE_GLOB = "frontend/src/**/*.ts*"
 DEFAULT_BASELINE_PATH = "scripts/i18n_computed_key_baseline.json"
 DEFAULT_LOCALE_GLOB = "frontend/src/app/locales/*.ts"
@@ -456,6 +458,23 @@ def read_en(en_path: str) -> set[str]:
         return set(_KEY_LINE.findall(fh.read()))
 
 
+def add_feature_keys(keys: set[str], by_locale: dict[str, set[str]]) -> None:
+    """Union each feature overlay into English and into its language's shared bundle."""
+    for stem, found in read_locale_keys_per_file(FEATURE_LOCALE_GLOB):
+        if stem == "en":
+            keys |= found
+        if stem in by_locale:
+            by_locale[stem] |= found
+
+
+def read_locale_keys_per_file(locale_glob: str) -> list[tuple[str, set[str]]]:
+    out = []
+    for path in sorted(glob.glob(locale_glob)):
+        if ".test." not in path:
+            out.append((os.path.splitext(os.path.basename(path))[0], read_en(path)))
+    return out
+
+
 def _base_of(stem: str, by_locale: dict[str, set[str]]) -> str | None:
     """The language file a regional variant resolves through, if there is one.
 
@@ -636,6 +655,8 @@ def main(argv: list[str] | None = None) -> int:
     if not by_locale:
         print(f"ERROR: no files matched {args.locales!r}", file=sys.stderr)
         return 2
+    if (args.en, args.locales) == (DEFAULT_EN_PATH, DEFAULT_LOCALE_GLOB):
+        add_feature_keys(keys, by_locale)
     empty_locales = sorted(stem for stem, ks in by_locale.items() if not ks)
     if empty_locales:
         print(
