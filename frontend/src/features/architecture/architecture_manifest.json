@@ -360262,6 +360262,26 @@
             }
           ],
           "relationships": []
+        },
+        {
+          "class_name": "UserWebAuthnChallenge",
+          "tablename": "oe_users_webauthn_challenge",
+          "docstring": "A WebAuthn challenge that has been answered; the unique id makes each one single use across workers.",
+          "columns": [
+            {
+              "name": "token_id",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "expires_at",
+              "annotation": "Mapped[datetime]",
+              "sql_type": "DateTime",
+              "nullable": false
+            }
+          ],
+          "relationships": []
         }
       ],
       "routes": [
@@ -360352,6 +360372,13 @@
           "path": "/me/mfa/passkeys/options/",
           "handler": "my_passkey_options",
           "response_model": "PasskeyOptionsResponse",
+          "request_schema": "MfaStepUpRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/me/mfa/step-up/options/",
+          "handler": "my_step_up_options",
+          "response_model": "PasskeyOptionsResponse",
           "request_schema": "Request"
         },
         {
@@ -360365,7 +360392,7 @@
           "method": "POST",
           "path": "/me/mfa/passkeys/{passkey_id}/delete/",
           "handler": "my_passkey_delete",
-          "request_schema": "PasskeyDeleteRequest"
+          "request_schema": "MfaStepUpRequest"
         },
         {
           "method": "GET",
@@ -360392,7 +360419,8 @@
           "method": "POST",
           "path": "/me/mfa/totp/setup/",
           "handler": "my_mfa_setup",
-          "response_model": "MfaSetupResponse"
+          "response_model": "MfaSetupResponse",
+          "request_schema": "MfaStepUpRequest"
         },
         {
           "method": "POST",
@@ -360405,14 +360433,14 @@
           "method": "POST",
           "path": "/me/mfa/totp/disable/",
           "handler": "my_mfa_disable",
-          "request_schema": "MfaDisableRequest"
+          "request_schema": "MfaStepUpRequest"
         },
         {
           "method": "POST",
           "path": "/me/mfa/recovery-codes/",
           "handler": "my_mfa_recovery_codes",
           "response_model": "MfaRecoveryCodesResponse",
-          "request_schema": "MfaCodeRequest"
+          "request_schema": "MfaStepUpRequest"
         },
         {
           "method": "POST",
@@ -361679,11 +361707,28 @@
           ]
         },
         {
-          "class_name": "MfaDisableRequest",
+          "class_name": "PasskeyAssertion",
           "bases": [
             "BaseModel"
           ],
           "docstring": "",
+          "fields": [
+            {
+              "name": "state",
+              "type": "str"
+            },
+            {
+              "name": "credential",
+              "type": "dict[str, Any]"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaStepUpRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Password, plus a code, a recovery code or a passkey once the account has a second factor.",
           "fields": [
             {
               "name": "password",
@@ -361691,7 +361736,12 @@
             },
             {
               "name": "code",
-              "type": "str"
+              "type": "str | None"
+            },
+            {
+              "name": "passkey",
+              "type": "PasskeyAssertion | None",
+              "default": "None"
             }
           ]
         },
@@ -361894,19 +361944,6 @@
             {
               "name": "total",
               "type": "int"
-            }
-          ]
-        },
-        {
-          "class_name": "PasskeyDeleteRequest",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "",
-          "fields": [
-            {
-              "name": "password",
-              "type": "str"
             }
           ]
         },
@@ -367696,6 +367733,10 @@
               "type": "Decimal"
             },
             {
+              "name": "amount_due",
+              "type": "Decimal"
+            },
+            {
               "name": "currency",
               "type": "str",
               "default": "''"
@@ -367894,6 +367935,10 @@
             },
             {
               "name": "final_value",
+              "type": "Decimal"
+            },
+            {
+              "name": "amount_due",
               "type": "Decimal"
             },
             {

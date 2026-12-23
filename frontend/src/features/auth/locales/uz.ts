@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Nom (masalan, ish noutbuki)",
     "settings.passkey_add": "Kirish kaliti qoʻshish",
     "settings.passkeys_unsupported": "Bu brauzer kirish kalitlarini qoʻllab-quvvatlamaydi.",
+    "settings.step_up_hint": "Parolingiz va ikkinchi omil bilan tasdiqlang: autentifikator ilovasidagi kod, tiklash kodi yoki kirish kaliti.",
+    "settings.step_up_password_hint": "Davom etish uchun parolingizni kiriting.",
+    "settings.step_up_no_recovery": "Bu bosqichda tiklash kodi qabul qilinmaydi.",
+    "settings.passkey_create": "Kirish kalitini yaratish",
+    "api_errors.auth.step_up_failed": "Tasdiqlanmadi. Parol va kodni tekshiring yoki kirish kalitini qayta sinab ko'ring.",
   },
 };

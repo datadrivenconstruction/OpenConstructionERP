@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Атауы (мысалы, жұмыс ноутбугі)",
     "settings.passkey_add": "Кіру кілтін қосу",
     "settings.passkeys_unsupported": "Бұл браузер кіру кілттерін қолдамайды.",
+    "settings.step_up_hint": "Құпиясөзбен және екінші фактормен растаңыз: аутентификатор қолданбасының коды, қалпына келтіру коды немесе кіру кілті.",
+    "settings.step_up_password_hint": "Жалғастыру үшін құпиясөзді енгізіңіз.",
+    "settings.step_up_no_recovery": "Бұл қадамда қалпына келтіру коды қабылданбайды.",
+    "settings.passkey_create": "Кіру кілтін жасау",
+    "api_errors.auth.step_up_failed": "Расталмады. Құпиясөз бен кодты тексеріңіз немесе кіру кілтін қайта қолданып көріңіз.",
   },
 };

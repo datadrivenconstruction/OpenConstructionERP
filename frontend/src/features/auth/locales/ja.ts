@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "名前（例：業務用ノートPC）",
     "settings.passkey_add": "パスキーを追加",
     "settings.passkeys_unsupported": "このブラウザーはパスキーに対応していません。",
+    "settings.step_up_hint": "パスワードと2つ目の要素（認証アプリのコード、リカバリーコード、またはパスキー）で確認してください。",
+    "settings.step_up_password_hint": "続行するにはパスワードを入力してください。",
+    "settings.step_up_no_recovery": "この手順ではリカバリーコードは使用できません。",
+    "settings.passkey_create": "パスキーを作成",
+    "api_errors.auth.step_up_failed": "確認できませんでした。パスワードとコードを確認するか、パスキーをもう一度お試しください。",
   },
 };

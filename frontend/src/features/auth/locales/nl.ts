@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Naam (bijv. werklaptop)",
     "settings.passkey_add": "Een passkey toevoegen",
     "settings.passkeys_unsupported": "Deze browser ondersteunt geen passkeys.",
+    "settings.step_up_hint": "Bevestig met uw wachtwoord en een tweede factor: een code uit uw authenticator-app, een herstelcode of een passkey.",
+    "settings.step_up_password_hint": "Voer uw wachtwoord in om door te gaan.",
+    "settings.step_up_no_recovery": "Een herstelcode wordt voor deze stap niet geaccepteerd.",
+    "settings.passkey_create": "Passkey aanmaken",
+    "api_errors.auth.step_up_failed": "Niet bevestigd. Controleer uw wachtwoord en de code, of probeer uw passkey opnieuw.",
   },
 };

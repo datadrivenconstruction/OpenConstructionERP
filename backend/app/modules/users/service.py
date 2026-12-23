@@ -873,8 +873,8 @@ class UserService:
         from app.modules.users import webauthn as _wa
 
         user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="verify")
-        row = await _mfa.get_mfa(self.session, user.id)
-        if row is None or not (_mfa.is_enabled(row) or await _wa.passkey_count(self.session, user.id)):
+        row = await _mfa.lock_mfa(self.session, user.id)
+        if not await _wa.has_factor(self.session, row, user.id):
             raise _mfa._invalid_challenge()  # noqa: SLF001
         method = await _mfa.check_code(self.session, row, code)
         await self._audit_mfa(user, "mfa_verified", {"method": method})
@@ -899,16 +899,26 @@ class UserService:
         await self._audit_mfa(user, "mfa_verified", {"method": "webauthn"})
         return await self._finish_password_login(user)
 
+    async def _enrolling_user(self, mfa_token: str) -> User:
+        """The user of an enrol token; refused once the account has a factor, which the password alone cannot add to."""
+        from app.modules.users import mfa as _mfa
+        from app.modules.users import webauthn as _wa
+
+        user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="enrol")
+        if await _wa.has_factor(self.session, await _mfa.lock_mfa(self.session, user.id), user.id):
+            raise _mfa._invalid_challenge()  # noqa: SLF001
+        return user
+
     async def start_mfa_enrolment(self, mfa_token: str) -> dict[str, str]:
         from app.modules.users import mfa as _mfa
 
-        user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="enrol")
+        user = await self._enrolling_user(mfa_token)
         return await _mfa.begin_totp_setup(self.session, user)
 
     async def complete_mfa_enrolment(self, mfa_token: str, code: str) -> MfaEnrolCompleteResponse:
         from app.modules.users import mfa as _mfa
 
-        user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="enrol")
+        user = await self._enrolling_user(mfa_token)
         codes = await _mfa.confirm_totp_setup(self.session, user, code)
         await self._audit_mfa(user, "mfa_enabled", {"at": "login"})
         tokens = await self._finish_password_login(user)

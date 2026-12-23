@@ -71,7 +71,9 @@ async def _enrol(env: dict, email: str) -> tuple[str, list[str]]:
     """Sign in with the password, turn TOTP on from the profile, return (secret, recovery codes)."""
     tokens = (await _login(env, email)).json()
     c = env["client"]
-    setup = (await c.post(f"{BASE}/me/mfa/totp/setup/", headers=_auth(tokens["access_token"]))).json()
+    setup = (
+        await c.post(f"{BASE}/me/mfa/totp/setup/", json={"password": PASSWORD}, headers=_auth(tokens["access_token"]))
+    ).json()
     # Enable with the previous step's code so the current one is still unused for the sign-in that follows.
     r = await c.post(
         f"{BASE}/me/mfa/totp/enable/",

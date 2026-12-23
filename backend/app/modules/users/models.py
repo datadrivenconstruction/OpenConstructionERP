@@ -280,3 +280,13 @@ class UserWebAuthnCredential(Base):
     )
     name: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class UserWebAuthnChallenge(Base):
+    """A WebAuthn challenge that has been answered; the unique id makes each one single use across workers."""
+
+    __tablename__ = "oe_users_webauthn_challenge"
+
+    token_id: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+    # Past this the signed state is refused anyway, so the row can go.
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)

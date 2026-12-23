@@ -28,6 +28,7 @@ from urllib.parse import quote
 
 from fastapi import HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import decrypt_secret, encrypt_secret
@@ -148,6 +149,11 @@ def save_required_roles(roles: list[str], data_dir: Path | None = None) -> froze
     return frozenset(clean)
 
 
+def password_tag(user: User) -> str:
+    """Ties a short-lived token to the password: a reset or change invalidates it."""
+    return hashlib.sha256(user.hashed_password.encode()).hexdigest()[:16]
+
+
 # ── Challenge token ─────────────────────────────────────────────────────────
 
 
@@ -161,8 +167,7 @@ def create_challenge_token(user: User, settings: Any, *, purpose: str) -> str:
         "type": "mfa",
         "purpose": purpose,  # "verify" or "enrol"
         "jti": uuid.uuid4().hex,
-        # Ties the challenge to the password: a reset or change invalidates it.
-        "pwd": hashlib.sha256(user.hashed_password.encode()).hexdigest()[:16],
+        "pwd": password_tag(user),
     }
     return encode_jwt(payload, settings)
 
@@ -187,7 +192,7 @@ async def user_from_challenge(session: AsyncSession, token: str, settings: Any, 
         raise _invalid_challenge() from exc
     if user is None or not user.is_active:
         raise _invalid_challenge()
-    if payload.get("pwd") != hashlib.sha256(user.hashed_password.encode()).hexdigest()[:16]:
+    if payload.get("pwd") != password_tag(user):
         raise _invalid_challenge()
     return user
 
@@ -206,6 +211,18 @@ async def get_or_create_mfa(session: AsyncSession, user_id: uuid.UUID) -> UserMf
         session.add(row)
         await session.flush()
     return row
+
+
+async def lock_mfa(session: AsyncSession, user_id: uuid.UUID) -> UserMfa:
+    """The user's row, created if missing and locked until commit: one factor check or change at a time."""
+    if await get_mfa(session, user_id) is None:
+        try:
+            async with session.begin_nested():
+                await get_or_create_mfa(session, user_id)
+        except IntegrityError:
+            logger.debug("MFA row for user %s was created by a parallel request", user_id)
+    stmt = select(UserMfa).where(UserMfa.user_id == user_id).with_for_update()
+    return (await session.execute(stmt.execution_options(populate_existing=True))).scalar_one()
 
 
 def is_enabled(row: UserMfa | None) -> bool:
@@ -279,9 +296,12 @@ async def begin_totp_setup(session: AsyncSession, user: User) -> dict[str, str]:
     return {"secret": secret, "otpauth_uri": provisioning_uri(secret, user.email)}
 
 
-async def confirm_totp_setup(session: AsyncSession, user: User, code: str) -> list[str]:
-    """Turn TOTP on once ``code`` proves the app holds the pending secret; returns fresh recovery codes."""
-    row = await get_or_create_mfa(session, user.id)
+async def confirm_totp_setup(session: AsyncSession, user: User, code: str, *, keep_recovery: bool = False) -> list[str]:
+    """Turn TOTP on once ``code`` proves the app holds the pending secret.
+
+    Returns fresh recovery codes, or none when ``keep_recovery`` and the account still has unused ones.
+    """
+    row = await lock_mfa(session, user.id)
     assert_not_locked(row)
     pending = decrypt_secret(row.totp_pending_secret) if row.totp_pending_secret else None
     if not pending:
@@ -294,15 +314,15 @@ async def confirm_totp_setup(session: AsyncSession, user: User, code: str) -> li
         await record_failure(session, row)
         await session.commit()
         raise _wrong_code()
-    plain, hashes = new_recovery_codes()
     row.totp_secret = row.totp_pending_secret
     row.totp_pending_secret = None
     row.totp_enabled = True
     row.totp_last_step = step
-    row.recovery_code_hashes = hashes
     row.failed_attempts = 0
-    await session.flush()
-    return plain
+    if keep_recovery and row.recovery_code_hashes:
+        await session.flush()
+        return []
+    return await regenerate_recovery_codes(session, row)
 
 
 async def disable(session: AsyncSession, row: UserMfa, *, keep_recovery: bool = False) -> None:

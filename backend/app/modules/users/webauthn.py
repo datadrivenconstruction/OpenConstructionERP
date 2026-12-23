@@ -3,9 +3,10 @@
 """Passkeys (WebAuthn) as a second factor beside TOTP.
 
 The ceremony challenge travels in a short-lived signed state token (``type``
-``webauthn``) instead of a server-side store, so any worker can finish what
-another started. The relying party is the site's own host unless
-``WEBAUTHN_RP_ID`` / ``WEBAUTHN_ORIGINS`` say otherwise (proxies, desktop).
+``webauthn``), so any worker can finish what another started; its id is stored
+once answered, so no worker accepts it twice. The relying party is the site's
+own host unless ``WEBAUTHN_RP_ID`` / ``WEBAUTHN_ORIGINS`` say otherwise
+(proxies, desktop).
 """
 
 from __future__ import annotations
@@ -19,7 +20,8 @@ from typing import Any
 from urllib.parse import urlparse
 
 from fastapi import HTTPException, Request, status
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from webauthn import (
     generate_authentication_options,
@@ -37,7 +39,7 @@ from webauthn.helpers.structs import (
 
 from app.core.jwt_keys import decode_jwt, encode_jwt
 from app.modules.users import mfa as _mfa
-from app.modules.users.models import User, UserWebAuthnCredential
+from app.modules.users.models import User, UserMfa, UserWebAuthnChallenge, UserWebAuthnCredential
 
 STATE_MINUTES = 5
 MAX_PASSKEYS = 10
@@ -73,7 +75,7 @@ def _bad(code: str, message: str, http: int = status.HTTP_400_BAD_REQUEST) -> HT
     return HTTPException(status_code=http, detail={"code": code, "message": message})
 
 
-def _state(user: User, settings: Any, *, purpose: str, challenge: bytes, rp_id: str) -> str:
+def _state(user: User, settings: Any, *, purpose: str, challenge: bytes, rp_id: str, stepped_up: bool = False) -> str:
     now = datetime.now(UTC)
     return encode_jwt(
         {
@@ -85,13 +87,15 @@ def _state(user: User, settings: Any, *, purpose: str, challenge: bytes, rp_id: 
             "purpose": purpose,
             "ch": _b64(challenge),
             "rp": rp_id,
+            "su": stepped_up,
+            "pwd": _mfa.password_tag(user),
             "jti": uuid.uuid4().hex,
         },
         settings,
     )
 
 
-def _read_state(token: str, settings: Any, *, user: User, purpose: str, rp_id: str) -> bytes:
+def _read_state(token: str, settings: Any, *, user: User, purpose: str, rp_id: str) -> dict[str, Any]:
     try:
         payload = decode_jwt(token, settings)
     except Exception as exc:  # noqa: BLE001
@@ -101,8 +105,27 @@ def _read_state(token: str, settings: Any, *, user: User, purpose: str, rp_id: s
         or payload.get("purpose") != purpose
         or payload.get("sub") != str(user.id)
         or payload.get("rp") != rp_id
+        or payload.get("pwd") != _mfa.password_tag(user)
     ):
         raise _bad("auth.passkey_state_invalid", "The passkey request expired. Try again.")
+    return payload
+
+
+async def _consume(session: AsyncSession, payload: dict[str, Any]) -> bytes:
+    """The challenge, once: a second insert of the same id waits for the first and then fails."""
+    now = datetime.now(UTC)
+    # Skip rows another worker is purging, so two purges never wait on each other.
+    stale = select(UserWebAuthnChallenge.id).where(UserWebAuthnChallenge.expires_at < now).limit(500)
+    ids = list((await session.execute(stale.with_for_update(skip_locked=True))).scalars().all())
+    if ids:
+        await session.execute(delete(UserWebAuthnChallenge).where(UserWebAuthnChallenge.id.in_(ids)))
+    try:
+        async with session.begin_nested():
+            # The margin covers clock drift between workers.
+            expires_at = datetime.fromtimestamp(payload["exp"], UTC) + timedelta(minutes=STATE_MINUTES)
+            session.add(UserWebAuthnChallenge(token_id=payload["jti"], expires_at=expires_at))
+    except IntegrityError as exc:
+        raise _bad("auth.passkey_state_invalid", "The passkey request expired. Try again.") from exc
     return _unb64(payload["ch"])
 
 
@@ -116,15 +139,73 @@ async def passkey_count(session: AsyncSession, user_id: uuid.UUID) -> int:
     return int((await session.execute(stmt)).scalar_one())
 
 
+async def has_factor(session: AsyncSession, row: UserMfa | None, user_id: uuid.UUID) -> bool:
+    return _mfa.is_enabled(row) or await passkey_count(session, user_id) > 0
+
+
+def _step_up_failed() -> HTTPException:
+    # 403, not 401: the web client reads a 401 as an ended session and signs the user out.
+    return _bad(
+        "auth.step_up_failed",
+        "Not confirmed. Enter your password and, if the account has a second factor, a code or passkey.",
+        status.HTTP_403_FORBIDDEN,
+    )
+
+
+async def step_up(
+    session: AsyncSession, settings: Any, request: Request, user: User, proof: Any, *, allow_recovery: bool = True
+) -> bool:
+    """Confirm a factor change: the password, plus an existing factor when there is one.
+
+    Returns whether a factor was proven. A used code or challenge is committed here,
+    so it stays used whatever happens to the change itself.
+    """
+    from app.modules.users.service import verify_password
+
+    if not verify_password(proof.password, user.hashed_password):
+        raise _step_up_failed()
+    row = await _mfa.lock_mfa(session, user.id)
+    if not await has_factor(session, row, user.id):
+        return False
+    try:
+        if proof.passkey is not None:
+            await authenticate(
+                session,
+                settings,
+                request,
+                user,
+                state=proof.passkey.state,
+                credential=proof.passkey.credential,
+                purpose="step_up",
+            )
+        elif proof.code:
+            await _mfa.check_code(session, row, proof.code, allow_recovery=allow_recovery)
+        else:
+            raise _step_up_failed()
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            raise _step_up_failed() from exc
+        raise
+    await session.commit()
+    return True
+
+
 def _descriptors(creds: list[UserWebAuthnCredential]) -> list[PublicKeyCredentialDescriptor]:
     return [PublicKeyCredentialDescriptor(id=_unb64(c.credential_id)) for c in creds]
 
 
-async def registration_options(session: AsyncSession, settings: Any, request: Request, user: User) -> dict[str, Any]:
+def _passkey_limit() -> HTTPException:
+    return _bad("auth.passkey_limit", "Remove a passkey before adding another.", status.HTTP_409_CONFLICT)
+
+
+async def registration_options(
+    session: AsyncSession, settings: Any, request: Request, user: User, proof: Any
+) -> dict[str, Any]:
     rp_id, _origins = relying_party(settings, request)
     existing = await list_passkeys(session, user.id)
     if len(existing) >= MAX_PASSKEYS:
-        raise _bad("auth.passkey_limit", "Remove a passkey before adding another.", status.HTTP_409_CONFLICT)
+        raise _passkey_limit()
+    stepped_up = await step_up(session, settings, request, user, proof)
     challenge = secrets.token_bytes(32)
     opts = generate_registration_options(
         rp_id=rp_id,
@@ -141,7 +222,7 @@ async def registration_options(session: AsyncSession, settings: Any, request: Re
     )
     return {
         "options": json.loads(options_to_json(opts)),
-        "state": _state(user, settings, purpose="register", challenge=challenge, rp_id=rp_id),
+        "state": _state(user, settings, purpose="register", challenge=challenge, rp_id=rp_id, stepped_up=stepped_up),
     }
 
 
@@ -157,21 +238,29 @@ async def register(
 ) -> list[str] | None:
     """Store a verified passkey. Returns fresh recovery codes when it is the account's first factor."""
     rp_id, origins = relying_party(settings, request)
-    challenge = _read_state(state, settings, user=user, purpose="register", rp_id=rp_id)
+    payload = _read_state(state, settings, user=user, purpose="register", rp_id=rp_id)
+    row = await _mfa.lock_mfa(session, user.id)
+    first_factor = not await has_factor(session, row, user.id)
+    if not first_factor and not payload.get("su"):
+        # Started with the password alone, before the account got its first factor.
+        raise _step_up_failed()
+    if await passkey_count(session, user.id) >= MAX_PASSKEYS:
+        raise _passkey_limit()
+    challenge = await _consume(session, payload)
     try:
         verified = verify_registration_response(
             credential=credential, expected_challenge=challenge, expected_rp_id=rp_id, expected_origin=origins
         )
     except Exception as exc:  # noqa: BLE001 - the library raises several types for one outcome
+        await session.commit()  # the challenge stays used
         raise _bad("auth.passkey_invalid", "The passkey could not be verified.") from exc
     cred_id = _b64(verified.credential_id)
     taken = await session.execute(
         select(UserWebAuthnCredential.id).where(UserWebAuthnCredential.credential_id == cred_id)
     )
     if taken.first() is not None:
+        await session.commit()
         raise _bad("auth.passkey_exists", "This passkey is already registered.", status.HTTP_409_CONFLICT)
-    row = await _mfa.get_or_create_mfa(session, user.id)
-    first_factor = not _mfa.is_enabled(row) and await passkey_count(session, user.id) == 0
     transports = credential.get("response", {}).get("transports") or []
     session.add(
         UserWebAuthnCredential(
@@ -183,14 +272,18 @@ async def register(
             name=(name or "").strip()[:100] or "Passkey",
         )
     )
+    # An authenticator setup begun with the password alone must not finish now that a factor exists.
+    row.totp_pending_secret = None
     codes = None
-    if first_factor:
+    if first_factor or not row.recovery_code_hashes:
         codes = await _mfa.regenerate_recovery_codes(session, row)
     await session.flush()
     return codes
 
 
-async def authentication_options(session: AsyncSession, settings: Any, request: Request, user: User) -> dict[str, Any]:
+async def authentication_options(
+    session: AsyncSession, settings: Any, request: Request, user: User, *, purpose: str = "login"
+) -> dict[str, Any]:
     rp_id, _origins = relying_party(settings, request)
     creds = await list_passkeys(session, user.id)
     if not creds:
@@ -204,7 +297,7 @@ async def authentication_options(session: AsyncSession, settings: Any, request: 
     )
     return {
         "options": json.loads(options_to_json(opts)),
-        "state": _state(user, settings, purpose="login", challenge=challenge, rp_id=rp_id),
+        "state": _state(user, settings, purpose=purpose, challenge=challenge, rp_id=rp_id),
     }
 
 
@@ -216,12 +309,13 @@ async def authenticate(
     *,
     state: str,
     credential: dict[str, Any],
+    purpose: str = "login",
 ) -> None:
     """Verify an assertion for ``user``; wrong ones count toward the same lockout as wrong codes."""
-    row = await _mfa.get_or_create_mfa(session, user.id)
+    row = await _mfa.lock_mfa(session, user.id)
     _mfa.assert_not_locked(row)
     rp_id, origins = relying_party(settings, request)
-    challenge = _read_state(state, settings, user=user, purpose="login", rp_id=rp_id)
+    challenge = await _consume(session, _read_state(state, settings, user=user, purpose=purpose, rp_id=rp_id))
     raw_id = str(credential.get("rawId") or credential.get("id") or "")
     stored = (
         await session.execute(
@@ -248,15 +342,27 @@ async def authenticate(
     stored.sign_count = verified.new_sign_count
     stored.last_used_at = datetime.now(UTC)
     row.failed_attempts = 0
-    await session.flush()
+    # Committed before the caller goes on: a later failure must not make the challenge usable again.
+    await session.commit()
+
+
+async def get_passkey(session: AsyncSession, user_id: uuid.UUID, passkey_id: uuid.UUID) -> UserWebAuthnCredential:
+    stored = (
+        await session.execute(
+            select(UserWebAuthnCredential).where(
+                UserWebAuthnCredential.id == passkey_id, UserWebAuthnCredential.user_id == user_id
+            )
+        )
+    ).scalar_one_or_none()
+    if stored is None:
+        raise _bad("auth.passkey_not_found", "Passkey not found.", status.HTTP_404_NOT_FOUND)
+    return stored
 
 
 async def delete_passkey(session: AsyncSession, user_id: uuid.UUID, passkey_id: uuid.UUID) -> None:
-    stored = await session.get(UserWebAuthnCredential, passkey_id)
-    if stored is None or stored.user_id != user_id:
-        raise _bad("auth.passkey_not_found", "Passkey not found.", status.HTTP_404_NOT_FOUND)
+    row = await _mfa.lock_mfa(session, user_id)
+    stored = await get_passkey(session, user_id, passkey_id)
     await session.delete(stored)
     await session.flush()
-    row = await _mfa.get_mfa(session, user_id)
-    if row is not None and not _mfa.is_enabled(row) and await passkey_count(session, user_id) == 0:
+    if not await has_factor(session, row, user_id):
         await _mfa.disable(session, row)

@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Nazwa (np. laptop służbowy)",
     "settings.passkey_add": "Dodaj klucz dostępu",
     "settings.passkeys_unsupported": "Ta przeglądarka nie obsługuje kluczy dostępu.",
+    "settings.step_up_hint": "Potwierdź hasłem i drugim składnikiem: kodem z aplikacji uwierzytelniającej, kodem odzyskiwania lub kluczem dostępu.",
+    "settings.step_up_password_hint": "Wpisz hasło, aby kontynuować.",
+    "settings.step_up_no_recovery": "Kod odzyskiwania nie jest akceptowany w tym kroku.",
+    "settings.passkey_create": "Utwórz klucz dostępu",
+    "api_errors.auth.step_up_failed": "Nie potwierdzono. Sprawdź hasło i kod albo spróbuj ponownie użyć klucza dostępu.",
   },
 };

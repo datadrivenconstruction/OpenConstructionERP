@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "이름(예: 업무용 노트북)",
     "settings.passkey_add": "패스키 추가",
     "settings.passkeys_unsupported": "이 브라우저는 패스키를 지원하지 않습니다.",
+    "settings.step_up_hint": "비밀번호와 두 번째 인증 수단(인증 앱 코드, 복구 코드 또는 패스키)으로 확인하세요.",
+    "settings.step_up_password_hint": "계속하려면 비밀번호를 입력하세요.",
+    "settings.step_up_no_recovery": "이 단계에서는 복구 코드를 사용할 수 없습니다.",
+    "settings.passkey_create": "패스키 만들기",
+    "api_errors.auth.step_up_failed": "확인되지 않았습니다. 비밀번호와 코드를 확인하거나 패스키를 다시 시도하세요.",
   },
 };
