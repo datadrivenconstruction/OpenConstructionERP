@@ -28,7 +28,7 @@ that perturbs each surface on its own and proves this test goes red.
 The same table carries the documented size cap. A description may stay silent
 about a limit, but if it names one in megabytes that number has to be the one
 the handler enforces - the AI photo endpoint documented a 10 MB maximum next
-to a comment reading "No upload size cap - per product policy".
+to a handler that enforced none.
 """
 
 from __future__ import annotations
@@ -112,8 +112,8 @@ CONTRACTS: tuple[UploadContract, ...] = (
         label="AI photo estimate",
         module="app.modules.ai.router",
         path="/photo-estimate/",
-        # Gated on the request content type, not on the filename, and the
-        # handler reads the body with no cap at all: it may promise neither.
+        # Gated on the request content type, not on the filename, and the size
+        # limit is an administrator's setting: it may promise neither.
         enforced=None,
         max_mb=None,
     ),

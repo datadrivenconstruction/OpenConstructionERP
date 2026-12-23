@@ -2,9 +2,8 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /**
  * Audit Log Page — read-only timeline of every audit-bearing change in
- * the system.  Gated on the backend by `audit.view` (Manager+) and
- * exposed in the sidebar's Admin group when the JWT role is admin or
- * manager (the SidebarItem-gated check mirrors backend perms).
+ * the system.  Admin only, on the server and in the UI
+ * (see `canViewAuditLog`).
  *
  * Surface (v4.3.2+):
  *   • Full-width layout mirroring PermissionsMatrixPage glass styling.

@@ -34,7 +34,7 @@ from app.core.file_signature import (
     require as require_signature,
 )
 from app.core.i18n import get_locale, prompt_language, t
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -66,10 +66,6 @@ from app.modules.ai.service import AIService
 
 router = APIRouter(tags=["ai"])
 
-# Maximum upload size for photos: 50 MB
-MAX_PHOTO_SIZE = 50 * 1024 * 1024
-# Maximum upload size for documents: 200 MB
-MAX_FILE_SIZE = 200 * 1024 * 1024
 
 ALLOWED_IMAGE_TYPES = {
     "image/jpeg",
@@ -515,13 +511,8 @@ async def photo_estimate(
     2. Estimate quantities based on visible elements
     3. Generate a BOQ with realistic unit prices
 
-    Accepted formats: JPEG, PNG, WebP, GIF. No upload size cap is enforced.
+    Accepted formats: JPEG, PNG, WebP, GIF. An administrator sets the size limit for photos.
     """
-    # This docstring used to promise a 10 MB maximum a few lines above the
-    # comment that says there is no cap, so the published contract refused
-    # nothing it advertised as refused. Sizes named here are checked against
-    # the enforcing constant by
-    # ``tests/unit/test_upload_endpoints_advertise_what_they_enforce.py``.
     response.headers["X-RateLimit-Remaining"] = str(remaining)
     # Validate file type
     content_type = file.content_type or ""
@@ -531,8 +522,7 @@ async def photo_estimate(
             detail=(f"Unsupported image type: {content_type}. Accepted: {', '.join(sorted(ALLOWED_IMAGE_TYPES))}"),
         )
 
-    # No upload size cap - per product policy.
-    image_bytes = await read_upload_bounded(file, MAX_PHOTO_SIZE, what="Photo")
+    image_bytes = await read_upload_limited(file, "photo", what="Photo")
     if not image_bytes:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -617,7 +607,7 @@ async def photo_category_suggest(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(f"Unsupported image type: {content_type}. Accepted: {', '.join(sorted(ALLOWED_IMAGE_TYPES))}"),
         )
-    image_bytes = await read_upload_bounded(file, MAX_PHOTO_SIZE, what="Photo")
+    image_bytes = await read_upload_limited(file, "photo", what="Photo")
     if not image_bytes:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
     try:
@@ -688,8 +678,7 @@ async def file_estimate(
             detail=(f"Unsupported file type: .{ext}. Accepted: {', '.join(f'.{e}' for e in sorted(_EXT_CATEGORY))}"),
         )
 
-    # No upload size cap - per product policy.
-    content = await read_upload_bounded(file, MAX_FILE_SIZE, what="File")
+    content = await read_upload_limited(file, "document", what="File")
     if not content:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File is empty.")
 

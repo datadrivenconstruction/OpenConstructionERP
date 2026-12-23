@@ -1,0 +1,17 @@
+// Upload limits an administrator sets; overlays the shared locale bundle.
+export default {
+  translation: {
+    "upload_limits.title": "محدودیت‌های بارگذاری (مگابایت)",
+    "upload_limits.hint": "بزرگ‌ترین فایل از هر نوع که می‌توان بارگذاری کرد. فقط اگر حافظه سرور کافی است آن را افزایش دهید.",
+    "upload_limits.range": "از {{min}} تا {{max}} مگابایت، پیش‌فرض {{standard}} مگابایت",
+    "upload_limits.saved": "محدودیت بارگذاری ذخیره شد",
+    "upload_limits.list": "فهرست‌ها و پیام‌ها",
+    "upload_limits.estimate": "برآوردها و الزامات",
+    "upload_limits.schedule": "برنامه‌های زمان‌بندی",
+    "upload_limits.model": "نقشه‌ها و مدل‌ها",
+    "upload_limits.document": "اسناد و پیوست‌ها",
+    "upload_limits.map_image": "تصاویر نقشه جغرافیایی",
+    "upload_limits.photo": "عکس‌ها",
+    "upload_limits.direct": "بارگذاری مستقیم در فضای ذخیره‌سازی",
+  },
+};

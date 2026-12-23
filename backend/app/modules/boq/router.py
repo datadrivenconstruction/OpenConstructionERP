@@ -105,7 +105,7 @@ from app.core.i18n import get_locale
 from app.core.i18n import t as translate
 from app.core.regional_format import format_date, project_country, sheet_date_pattern
 from app.core.upload_guards import reject_if_xlsx_bomb
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -289,10 +289,6 @@ from app.modules.costs.repository import CostItemRepository
 from app.modules.costs.resource_type import resource_type_of
 from app.modules.measurement.presets import PRESETS as MEASUREMENT_PRESETS
 from app.modules.price_breakdown.presets import PRESETS as PRICE_BREAKDOWN_PRESETS
-
-# Largest uploads read into memory; the global body limit is far too high for these.
-_MAX_BOQ_ANY_FILE_BYTES = 500 * 1024 * 1024  # smart import also takes CAD/BIM models
-_MAX_BOQ_UPLOAD_BYTES = 100 * 1024 * 1024
 
 router = APIRouter(tags=["boq"])
 
@@ -8293,7 +8289,7 @@ async def _read_excel_upload(file: UploadFile) -> tuple[bytes, list[dict[str, An
         )
 
     # Read file content
-    content = await read_upload_bounded(file, _MAX_BOQ_UPLOAD_BYTES, what="File")
+    content = await read_upload_limited(file, "estimate", what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -9106,14 +9102,12 @@ async def import_boq_gaeb(
             detail=translate("api_errors.gaeb_file_type_unsupported"),
         )
 
-    content = await read_upload_bounded(file, _MAX_BOQ_UPLOAD_BYTES, what="File")
+    content = await read_upload_limited(file, "estimate", what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=translate("api_errors.upload_empty"),
         )
-    # No upload size cap - per product policy.
-
     # ── Epic I5: this route runs the registered GAEB importer ──────────────
     # It used to walk the XML inline instead, and that walker never worked on
     # a conformant GAEB file. GAEB DA XML 3.3 puts an item's wording in
@@ -9680,7 +9674,7 @@ async def import_boq_auto(
     # came back as a row error (or a 200 with nothing imported) instead.
     await service._ensure_boq_writable(boq_id)
 
-    content = await read_upload_bounded(file, _MAX_BOQ_ANY_FILE_BYTES, what="File")
+    content = await read_upload_limited(file, "model", what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -10126,7 +10120,7 @@ async def import_preview(
     from app.modules.boq.importers import REGISTERED_IMPORTERS, ImportedBOQ, ImporterParseError
     from app.modules.boq.schemas import ImportPreviewPosition, ImportPreviewResponse
 
-    content = await read_upload_bounded(file, _MAX_BOQ_UPLOAD_BYTES, what="File")
+    content = await read_upload_limited(file, "estimate", what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -10634,14 +10628,12 @@ async def smart_import(
     filename = (file.filename or "unknown").lower()
     ext = filename.rsplit(".", 1)[-1] if "." in filename else ""
 
-    content = await read_upload_bounded(file, _MAX_BOQ_ANY_FILE_BYTES, what="File")
+    content = await read_upload_limited(file, "model", what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={"code": "spreadsheet_empty_file", "params": {}, "message": "Uploaded file is empty."},
         )
-
-    # No upload size cap - per product policy.
 
     # ── 1. Extract text/data based on file type ────────────────────────
     native: ImportedBOQ | None = None

@@ -86,6 +86,8 @@ import { apiGet, apiPatch, apiPost, apiPut, apiDelete } from '@/shared/lib/api';
 import { SUPPORTED_LANGUAGES } from '@/app/i18n';
 import { sortLanguagesByName } from '@/shared/lib/languageOrder';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { canViewAuditLog } from '@/features/admin/auditAccess';
+import { UploadLimitsCard } from '@/features/upload-limits/UploadLimitsCard';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { MfaCard, MfaPolicyPanel } from './MfaCard';
@@ -1563,9 +1565,7 @@ const TABS: readonly TabDef[] = [
   // admin-only inside the panel because `system.modules.enable/disable` is.
   { id: 'packages',     labelKey: 'settings.tab_packages',     defaultLabel: 'Packages & modules', icon: Boxes, descKey: 'settings.tab_packages_desc', descDefault: 'Installed solution packages, add a package, switch single modules' },
   { id: 'modules',      labelKey: 'settings.tab_modules',      defaultLabel: 'Modules',      icon: Package,  descKey: 'settings.tab_modules_desc',      descDefault: 'Install or remove modules and see what depends on what' },
-  // Audit log — moved here from the sidebar admin grid. Manager+ only; the
-  // page component enforces `audit.view` on the backend, and we role-gate the
-  // tab itself in the component so it never shows for viewers/editors.
+  // Audit log: admin only, as on the server; the component role-gates the tab.
   { id: 'governance',   labelKey: 'settings.tab_governance',   defaultLabel: 'Governance',   icon: Scale,    descKey: 'settings.tab_governance_desc',   descDefault: 'Permissions, approval routes, and validation rules' },
   // Single sign-on provisioning (SCIM). Admin only: it hands out a token that creates accounts.
   { id: 'identity',     labelKey: 'settings.tab_identity',     defaultLabel: 'Identity',     icon: KeyRound, descKey: 'settings.tab_identity_desc',     descDefault: 'Connect your identity provider: SCIM provisioning and group roles' },
@@ -1697,11 +1697,9 @@ export function SettingsPage() {
     // The Letters tab was folded into Documents & templates; its saved wording opens there.
     letters: 'company',
   };
-  // Audit log is Manager+ only. Hide the tab for everyone else so a viewer
-  // never lands on a section that 403s on load. The backend `audit.view`
-  // permission stays authoritative; this just keeps the strip tidy.
+  // Hide the audit tab from everyone the server refuses, so nobody lands on a 403.
   const userRole = useAuthStore((s) => s.userRole);
-  const canViewAudit = userRole === 'admin' || userRole === 'manager';
+  const canViewAudit = canViewAuditLog(userRole);
   // Seller identity and the bank account are Manager+ for the same reason:
   // saving them is `finance.einvoice_settings`, so the only action this panel
   // offers would 403 for anyone else, and a form that cannot be submitted is
@@ -2116,6 +2114,8 @@ export function SettingsPage() {
                   )}
 
                   {profile?.role === 'admin' && <MailNotConfiguredNotice />}
+
+                  {profile?.role === 'admin' && <UploadLimitsCard />}
 
                   {profile?.role === 'admin' && <DemoLeftoversPanel />}
 

@@ -21,7 +21,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.core.content_disposition import attachment_disposition
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -37,9 +37,6 @@ from app.modules.bim_requirements.schemas import (
     RequirementValidationResponse,
 )
 from app.modules.bim_requirements.service import BIMRequirementService
-
-# Largest upload read into memory; the global body limit is far too high for this.
-_MAX_REQUIREMENTS_UPLOAD_BYTES = 100 * 1024 * 1024
 
 router = APIRouter(tags=["bim_requirements"])
 logger = logging.getLogger(__name__)
@@ -136,7 +133,7 @@ async def import_requirements_file(
     rejected XXE/DTD payload returns a 400.
     """
     await verify_project_access(project_id, str(user_id), session)
-    content = await read_upload_bounded(file, _MAX_REQUIREMENTS_UPLOAD_BYTES, what="File")
+    content = await read_upload_limited(file, "estimate", what="File")
     filename = file.filename or "unknown"
 
     req_set, parse_result = await service.import_file(

@@ -26,7 +26,7 @@ from typing import Any
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.schedule.models import (
     EAC_LINK_MODES,
@@ -42,9 +42,6 @@ from app.modules.schedule.service_4d import (
     ScheduleSnapshotService,
     import_schedule_csv,
 )
-
-# Largest upload read into memory; the global body limit is far too high for this.
-_MAX_4D_LINK_CSV_BYTES = 50 * 1024 * 1024
 
 logger = logging.getLogger(__name__)
 
@@ -328,7 +325,7 @@ async def import_schedule(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             detail="Only CSV uploads are supported in this MVP slice. Use the v1 endpoints for PMXML/MSPDI.",
         )
-    raw = await read_upload_bounded(file, _MAX_4D_LINK_CSV_BYTES, what="File")
+    raw = await read_upload_limited(file, "list", what="File")
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:

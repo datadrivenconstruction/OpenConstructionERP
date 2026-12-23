@@ -31,7 +31,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from fastapi.responses import StreamingResponse
 
 from app.core.bulk_ops import BulkAssignRequest, BulkDeleteRequest, BulkStatusRequest
-from app.core.upload_streaming import read_upload_bounded
+from app.core.upload_limits import read_upload_limited
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.tasks.schemas import (
     TaskBimLinkRequest,
@@ -43,9 +43,6 @@ from app.modules.tasks.schemas import (
     TaskUpdate,
 )
 from app.modules.tasks.service import TaskService
-
-# Largest upload read into memory; the global body limit is far too high for this.
-_MAX_TASK_IMPORT_BYTES = 50 * 1024 * 1024
 
 router = APIRouter(tags=["tasks"])
 logger = logging.getLogger(__name__)
@@ -640,7 +637,7 @@ async def import_tasks_file(
             detail="Unsupported file type. Please upload an Excel (.xlsx) or CSV (.csv) file.",
         )
 
-    content = await read_upload_bounded(file, _MAX_TASK_IMPORT_BYTES, what="File")
+    content = await read_upload_limited(file, "list", what="File")
     if not content:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
