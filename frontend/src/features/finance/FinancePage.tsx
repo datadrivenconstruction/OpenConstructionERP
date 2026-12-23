@@ -2522,7 +2522,8 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
     form: { buyer_reference: string; direction: string } & EInvoiceKindForm,
   ) => {
     const withRef = invoiceMetadataWithBuyerReference(base, form.buyer_reference);
-    const issued = !!editingInvoice && editingInvoice.status !== 'draft';
+    // Same pre-issue states as _INVOICE_EDITABLE_STATUSES on the server.
+    const issued = !!editingInvoice && !['draft', 'pending'].includes(editingInvoice.status);
     return form.direction === 'receivable' ? metadataWithKind(withRef, form, earlier, issued) : withRef;
   };
 
