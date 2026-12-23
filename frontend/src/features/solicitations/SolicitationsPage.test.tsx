@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SolicitationsPage } from './SolicitationsPage';
 import { solicitationsApi, type Solicitation } from './api';
+import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { projectsApi } from '@/features/projects/api';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -92,5 +94,104 @@ describe('SolicitationsPage', () => {
     await waitFor(() => expect(decide).toHaveBeenCalledWith('s1', 'no_bid', 'margin'));
     fireEvent.click(screen.getByRole('button', { name: 'Estimate' }));
     expect((await screen.findByRole('button', { name: 'New revision' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+const approved = (currency: string): Solicitation => ({ ...row(currency), estimating_approved_at: '2026-01-05' });
+
+async function openTab(currency: string, tab: string) {
+  vi.spyOn(solicitationsApi, 'list').mockResolvedValue(page([approved(currency)]));
+  renderPage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Water main' }));
+  fireEvent.click(screen.getByRole('button', { name: tab }));
+}
+
+const set = (label: string, value: string, scope: HTMLElement) =>
+  fireEvent.change(within(scope).getByLabelText(label), { target: { value } });
+
+describe('SolicitationsPage wiring', () => {
+  it('pre-selects the currency the user works in', async () => {
+    usePreferencesStore.setState({ currency: 'CHF' });
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue(page([]));
+    renderPage();
+    expect(((await screen.findByLabelText('Currency')) as HTMLInputElement).value).toBe('CHF');
+  });
+
+  it.each(['KWD', 'JPY'])('lists estimate lines, adds a priced line and approves (%s)', async (currency) => {
+    vi.spyOn(solicitationsApi, 'estimates').mockResolvedValue(
+      page([{ id: 'e1', revision_no: 1, status: 'draft', currency, totals: { total: '40', unpriced_lines: 1 } }]),
+    );
+    vi.spyOn(solicitationsApi, 'estimate').mockResolvedValue({
+      lines: [
+        { id: 'l1', line_no: 1, kind: 'labor', description: 'Trench crew', unit: 'h', quantity: '8', unit_cost: '5', computed_amount: '40' },
+        { id: 'l2', line_no: 2, kind: 'material', description: 'Pipe', unit: 'm', quantity: null, unit_cost: null, computed_amount: null },
+      ],
+    });
+    const add = vi.spyOn(solicitationsApi, 'addLine').mockResolvedValue({});
+    const approve = vi.spyOn(solicitationsApi, 'approveEstimate').mockResolvedValue({
+      id: 'e1', revision_no: 1, status: 'approved', currency, totals: {},
+    });
+    await openTab(currency, 'Estimate');
+    const lines = await screen.findByTestId('estimate-lines');
+    await waitFor(() => expect(lines.textContent).toContain('Trench crew'));
+    expect(lines.textContent).toContain('Unknown');
+    expect(screen.getByTestId('estimate-unpriced').textContent).toContain('1');
+    const form = screen.getByTestId('line-form');
+    set('Type', 'subcontractor', form);
+    set('Description', 'Paving', form);
+    set('Quantity', '3', form);
+    set('Unit cost', '7', form);
+    fireEvent.click(within(form).getByRole('button', { name: 'Add line' }));
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith('e1', {
+        kind: 'subcontractor', description: 'Paving', unit: '', quantity: '3', unit_cost: '7', amount: null,
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(approve).toHaveBeenCalledWith('e1'));
+  });
+
+  it('carries an approved estimate into the chosen project', async () => {
+    vi.spyOn(solicitationsApi, 'estimates').mockResolvedValue(
+      page([{ id: 'e1', revision_no: 1, status: 'approved', currency: 'USD', totals: { total: '40' } }]),
+    );
+    vi.spyOn(solicitationsApi, 'estimate').mockResolvedValue({ lines: [] });
+    vi.spyOn(projectsApi, 'list').mockResolvedValue([{ id: 'p1', name: 'Awarded job' }] as never);
+    const promote = vi.spyOn(solicitationsApi, 'promoteEstimate').mockResolvedValue({
+      id: 'e1', revision_no: 1, status: 'approved', currency: 'USD', totals: {},
+    });
+    await openTab('USD', 'Estimate');
+    const box = await screen.findByTestId('carry-to-project');
+    await waitFor(() => expect(box.textContent).toContain('Awarded job'));
+    set('Project', 'p1', box);
+    fireEvent.click(within(box).getByRole('button', { name: 'Carry into project' }));
+    await waitFor(() => expect(promote).toHaveBeenCalledWith('e1', 'p1'));
+  });
+
+  it.each(['KWD', 'JPY'])('registers a bond with unknown amounts as null and shows review flags (%s)', async (currency) => {
+    vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(
+      page([
+        { id: 'b1', reference: 'BB-1', currency, face_amount: '100', outcome: 'lost', release_status: 'held', review_flags: ['release_review'] },
+      ]),
+    );
+    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [] });
+    vi.spyOn(solicitationsApi, 'programs').mockResolvedValue(page([]));
+    const add = vi.spyOn(solicitationsApi, 'addBond').mockResolvedValue({} as never);
+    const release = vi.spyOn(solicitationsApi, 'requestRelease').mockResolvedValue({} as never);
+    await openTab(currency, 'Bid bonds');
+    const list = await screen.findByTestId('bond-list');
+    await waitFor(() => expect(list.textContent).toContain('Release needs review'));
+    fireEvent.click(within(list).getByRole('button', { name: 'Request release' }));
+    await waitFor(() => expect(release.mock.calls[0]![0]).toBe('b1'));
+    const form = screen.getByTestId('bond-form');
+    set('Reference', 'BB-2', form);
+    set('Bond face amount', '500', form);
+    fireEvent.click(within(form).getByRole('button', { name: 'Register bid bond' }));
+    await waitFor(() =>
+      expect(add).toHaveBeenCalledWith({
+        solicitation_id: 's1', currency, reference: 'BB-2', program_id: null, bid_amount: null,
+        face_amount: '500', premium: null, reserved_amount: null, expiry_date: null,
+      }),
+    );
   });
 });

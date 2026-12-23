@@ -14,6 +14,10 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { formatCurrency } from '@/shared/lib/money';
 import { fmtList } from '@/shared/lib/formatters';
+import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { BondsTab } from './BondsTab';
+import { EstimateTab } from './EstimateTab';
+import { DECISION, OFFER_STATUS, RESULT, STATUS, label } from './labels';
 import { solicitationsApi, type Solicitation } from './api';
 
 type Tab = 'offers' | 'estimate' | 'bonds';
@@ -23,7 +27,8 @@ export function SolicitationsPage() {
   const qc = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('offers');
-  const [draft, setDraft] = useState({ title: '', owner_name: '', currency: 'USD' });
+  const preferred = usePreferencesStore((s) => s.currency);
+  const [draft, setDraft] = useState({ title: '', owner_name: '', currency: preferred });
 
   const list = useQuery({ queryKey: ['solicitations', 'list'], queryFn: solicitationsApi.list });
   const refresh = () => qc.invalidateQueries({ queryKey: ['solicitations'] });
@@ -77,7 +82,7 @@ export function SolicitationsPage() {
                   </button>
                 </td>
                 <td>{r.owner_name}</td>
-                <td>{r.status}</td>
+                <td>{label(t, STATUS, r.status)}</td>
               </tr>
             ))}
           </tbody>
@@ -86,7 +91,7 @@ export function SolicitationsPage() {
 
       {current && (
         <section data-testid="solicitation-detail" className="space-y-3">
-          <Decisions row={current} onChange={refresh} />
+          <Decisions key={`d-${current.id}`} row={current} onChange={refresh} />
           <div className="flex gap-2" role="tablist">
             {(['offers', 'estimate', 'bonds'] as Tab[]).map((k) => (
               <Button key={k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>
@@ -96,9 +101,9 @@ export function SolicitationsPage() {
               </Button>
             ))}
           </div>
-          {tab === 'offers' && <OffersTab row={current} />}
-          {tab === 'estimate' && <EstimateTab row={current} />}
-          {tab === 'bonds' && <BondsTab row={current} />}
+          {tab === 'offers' && <OffersTab key={current.id} row={current} />}
+          {tab === 'estimate' && <EstimateTab key={current.id} row={current} />}
+          {tab === 'bonds' && <BondsTab key={current.id} row={current} />}
         </section>
       )}
     </div>
@@ -108,6 +113,10 @@ export function SolicitationsPage() {
 function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void }) {
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
+  const result = useMutation({
+    mutationFn: (r: string) => solicitationsApi.setOurResult(row.id, r, reason),
+    onSuccess: onChange,
+  });
   const approve = useMutation({ mutationFn: () => solicitationsApi.approveEstimating(row.id), onSuccess: onChange });
   const decide = useMutation({
     mutationFn: (d: 'bid' | 'no_bid') => solicitationsApi.bidDecision(row.id, d, reason),
@@ -128,7 +137,21 @@ function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void 
       <Button variant="secondary" disabled={!reason.trim()} onClick={() => decide.mutate('no_bid')}>
         {t('solicitations.no_bid', { defaultValue: 'No bid' })}
       </Button>
-      <span className="text-sm">{row.bid_decision}</span>
+      <span className="text-sm">{label(t, DECISION, row.bid_decision)}</span>
+      <label className="text-sm">
+        {t('solicitations.our_result', { defaultValue: 'Our result' })}
+        <select
+          className="oe-input block"
+          value={row.our_result ?? 'pending'}
+          onChange={(e) => result.mutate(e.target.value)}
+        >
+          {Object.keys(RESULT).map((k) => (
+            <option key={k} value={k}>
+              {label(t, RESULT, k)}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }
@@ -138,14 +161,20 @@ function OffersTab({ row }: { row: Solicitation }) {
   const qc = useQueryClient();
   const offers = useQuery({ queryKey: ['solicitations', 'offers', row.id], queryFn: () => solicitationsApi.offers(row.id) });
   const results = useQuery({ queryKey: ['solicitations', 'results', row.id], queryFn: () => solicitationsApi.results(row.id) });
-  const [f, setF] = useState({ proponent_name: '', amount: '' });
+  const [f, setF] = useState({ proponent_name: '', amount: '', rank: '', is_ours: false });
   const [lot, setLot] = useState({ lot_code: '', awardee_name: '' });
   const done = () => qc.invalidateQueries({ queryKey: ['solicitations'] });
   const add = useMutation({
     mutationFn: () =>
-      solicitationsApi.addOffer(row.id, { proponent_name: f.proponent_name, amount: f.amount.trim() === '' ? null : f.amount, currency: row.currency }),
+      solicitationsApi.addOffer(row.id, {
+        proponent_name: f.proponent_name,
+        amount: f.amount.trim() === '' ? null : f.amount,
+        currency: row.currency,
+        published_rank: f.rank ? Number(f.rank) : null,
+        is_ours: f.is_ours,
+      }),
     onSuccess: () => {
-      setF({ proponent_name: '', amount: '' });
+      setF({ proponent_name: '', amount: '', rank: '', is_ours: false });
       void done();
     },
   });
@@ -161,7 +190,10 @@ function OffersTab({ row }: { row: Solicitation }) {
             <tr key={o.id}>
               <td>{o.proponent_name}</td>
               <td>{o.amount === null ? t('solicitations.unknown', { defaultValue: 'Unknown' }) : formatCurrency(o.amount, o.currency)}</td>
-              <td>{o.status}</td>
+              <td>{label(t, OFFER_STATUS, o.status)}</td>
+              <td>
+                {o.published_rank !== null && `${t('rfq_bidding.col_rank', { defaultValue: 'Rank' })} ${o.published_rank}`}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -174,6 +206,14 @@ function OffersTab({ row }: { row: Solicitation }) {
         <label className="text-sm">
           {t('solicitations.amount', { defaultValue: 'Amount' })}
           <input className="oe-input block" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+        </label>
+        <label className="text-sm">
+          {t('rfq_bidding.col_rank', { defaultValue: 'Rank' })}
+          <input className="oe-input block w-20" type="number" min={1} step={1} value={f.rank} onChange={(e) => setF({ ...f, rank: e.target.value })} />
+        </label>
+        <label className="flex items-center gap-1 text-sm">
+          <input type="checkbox" checked={f.is_ours} onChange={(e) => setF({ ...f, is_ours: e.target.checked })} />
+          {t('solicitations.ours', { defaultValue: 'Our offer' })}
         </label>
         <Button disabled={!f.proponent_name.trim()} onClick={() => add.mutate()}>
           {t('solicitations.save', { defaultValue: 'Save' })}
@@ -202,75 +242,6 @@ function OffersTab({ row }: { row: Solicitation }) {
         {(results.data?.awards ?? []).map((a) => (
           <li key={a.lot_code}>
             {a.lot_code || '-'}: {a.awardee_name}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function EstimateTab({ row }: { row: Solicitation }) {
-  const { t } = useTranslation();
-  const qc = useQueryClient();
-  const est = useQuery({ queryKey: ['solicitations', 'estimates', row.id], queryFn: () => solicitationsApi.estimates(row.id) });
-  const done = () => qc.invalidateQueries({ queryKey: ['solicitations', 'estimates'] });
-  const create = useMutation({ mutationFn: () => solicitationsApi.newEstimate(row.id), onSuccess: done });
-  const [line, setLine] = useState({ description: '', amount: '' });
-  const items = est.data?.items ?? [];
-  const last = items[items.length - 1];
-  const addLine = useMutation({
-    mutationFn: () => solicitationsApi.addLine(last!.id, { kind: 'allowance', description: line.description, amount: line.amount }),
-    onSuccess: () => {
-      setLine({ description: '', amount: '' });
-      void done();
-    },
-  });
-  return (
-    <div className="space-y-3" data-testid="estimate-tab">
-      <Button disabled={!row.estimating_approved_at} onClick={() => create.mutate()}>
-        {t('solicitations.new_revision', { defaultValue: 'New revision' })}
-      </Button>
-      <ul className="text-sm">
-        {items.map((e) => (
-          <li key={e.id}>
-            {t('solicitations.revision', { defaultValue: 'Revision' })} {e.revision_no} ({e.status}) -{' '}
-            {t('solicitations.total', { defaultValue: 'Total' })}: {formatCurrency(e.totals.total ?? '0', e.currency)}
-          </li>
-        ))}
-      </ul>
-      {last && last.status === 'draft' && (
-        <div className="flex flex-wrap items-end gap-2">
-          <input className="oe-input" aria-label={t('solicitations.add_line', { defaultValue: 'Add line' })} value={line.description} onChange={(e) => setLine({ ...line, description: e.target.value })} />
-          <input className="oe-input w-32" aria-label={t('solicitations.amount', { defaultValue: 'Amount' })} inputMode="decimal" value={line.amount} onChange={(e) => setLine({ ...line, amount: e.target.value })} />
-          <Button disabled={!line.amount.trim()} onClick={() => addLine.mutate()}>
-            {t('solicitations.add_line', { defaultValue: 'Add line' })}
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function BondsTab({ row }: { row: Solicitation }) {
-  const { t } = useTranslation();
-  const bonds = useQuery({ queryKey: ['solicitations', 'bonds', row.id], queryFn: () => solicitationsApi.bonds(row.id) });
-  const cap = useQuery({ queryKey: ['solicitations', 'capacity'], queryFn: solicitationsApi.capacity });
-  return (
-    <div className="space-y-3" data-testid="bonds-tab">
-      <ul className="text-sm">
-        {(bonds.data?.items ?? []).map((b) => (
-          <li key={b.id}>
-            {b.reference}: {b.face_amount === null ? t('solicitations.unknown', { defaultValue: 'Unknown' }) : formatCurrency(b.face_amount, b.currency)} ({b.release_status})
-          </li>
-        ))}
-      </ul>
-      <h3 className="font-medium">{t('solicitations.capacity', { defaultValue: 'Surety capacity' })}</h3>
-      <ul className="text-sm" data-testid="capacity-list">
-        {(cap.data?.programs ?? []).map((p) => (
-          <li key={p.program_id}>
-            {p.surety_name}: {t('solicitations.reserved', { defaultValue: 'Reserved' })} {formatCurrency(p.reserved_by_pursuits, p.currency)},{' '}
-            {t('solicitations.available', { defaultValue: 'Available' })} {p.available === null ? '-' : formatCurrency(p.available, p.currency)}
-            {p.confirmation_stale && <strong> {t('solicitations.stale', { defaultValue: 'Confirmation is stale' })}</strong>}
           </li>
         ))}
       </ul>

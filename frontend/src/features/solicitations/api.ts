@@ -21,6 +21,8 @@ export interface Solicitation {
   estimating_approved_at: string | null;
   bid_decision: 'pending' | 'bid' | 'no_bid';
   bid_decision_reason: string;
+  our_result?: string;
+  our_result_reason?: string;
 }
 
 export interface Offer {
@@ -46,6 +48,52 @@ export interface Estimate {
   status: string;
   currency: string;
   totals: { total?: string; unpriced_lines?: number };
+  promoted_boq_id?: string | null;
+}
+
+export interface EstimateLine {
+  id: string;
+  line_no: number;
+  kind: string;
+  description: string;
+  unit: string;
+  quantity: string | null;
+  unit_cost: string | null;
+  /** null = no amount and no quantity x unit cost yet. */
+  computed_amount: string | null;
+}
+
+export interface NewLine {
+  kind: string;
+  description: string;
+  unit: string;
+  quantity: string | null;
+  unit_cost: string | null;
+  amount: string | null;
+}
+
+export interface NewProgram {
+  surety_name: string;
+  currency: string;
+  aggregate_limit: string | null;
+  single_job_limit: string | null;
+  capacity_confirmed_on: string | null;
+}
+
+export interface Program extends NewProgram {
+  id: string;
+}
+
+export interface NewBond {
+  solicitation_id: string;
+  program_id: string | null;
+  reference: string;
+  currency: string;
+  bid_amount: string | null;
+  face_amount: string | null;
+  premium: string | null;
+  reserved_amount: string | null;
+  expiry_date: string | null;
 }
 
 export interface Bond {
@@ -78,14 +126,29 @@ export const solicitationsApi = {
   bidDecision: (id: string, decision: 'bid' | 'no_bid', reason: string) =>
     apiPut<Solicitation>(`/v1/solicitations/${id}/bid-decision/`, { decision, reason }),
   offers: (id: string) => apiGet<Page<Offer>>(`/v1/solicitations/${id}/offers/`),
-  addOffer: (id: string, body: { proponent_name: string; amount: string | null; currency: string }) =>
+  addOffer: (
+    id: string,
+    body: { proponent_name: string; amount: string | null; currency: string; published_rank: number | null; is_ours: boolean },
+  ) =>
     apiPost<Offer>(`/v1/solicitations/${id}/offers/`, body),
   results: (id: string) => apiGet<Results>(`/v1/solicitations/${id}/results/`),
   setAward: (id: string, body: { lot_code: string; awardee_name: string; currency: string }) =>
     apiPut(`/v1/solicitations/${id}/awards/`, body),
   estimates: (id: string) => apiGet<Page<Estimate>>(`/v1/solicitations/${id}/estimates/`),
   newEstimate: (id: string) => apiPost<Estimate>(`/v1/solicitations/${id}/estimates/`, {}),
-  addLine: (estimateId: string, line: { kind: string; description: string; amount: string }) =>
+  setOurResult: (id: string, our_result: string, our_result_reason: string) =>
+    apiPut<Solicitation>(`/v1/solicitations/${id}/our-result/`, { our_result, our_result_reason }),
+  estimate: (estimateId: string) =>
+    apiGet<{ lines: EstimateLine[] }>(`/v1/solicitations/estimates/${estimateId}/`),
+  approveEstimate: (estimateId: string) => apiPost<Estimate>(`/v1/solicitations/estimates/${estimateId}/approve/`, {}),
+  promoteEstimate: (estimateId: string, project_id: string) =>
+    apiPost<Estimate>(`/v1/solicitations/estimates/${estimateId}/promote/`, { project_id }),
+  programs: () => apiGet<Page<Program>>(`/v1/solicitations/surety-programs/`),
+  addProgram: (body: NewProgram) => apiPost<Program>(`/v1/solicitations/surety-programs/`, body),
+  addBond: (body: NewBond) => apiPost<Bond>(`/v1/solicitations/bonds/`, body),
+  requestRelease: (bondId: string) => apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/request-release/`, {}),
+  confirmRelease: (bondId: string) => apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/confirm-release/`, {}),
+  addLine: (estimateId: string, line: NewLine) =>
     apiPost(`/v1/solicitations/estimates/${estimateId}/lines/`, [line]),
   bonds: (id: string) => apiGet<Page<Bond>>(`/v1/solicitations/bonds/?solicitation_id=${id}`),
   capacity: () => apiGet<Capacity>(`/v1/solicitations/capacity/`),
