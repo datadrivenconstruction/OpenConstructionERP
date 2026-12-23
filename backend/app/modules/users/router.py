@@ -82,6 +82,14 @@ from app.modules.users.schemas import (
     MfaVerifyRequest,
     OnboardingRequest,
     OnboardingResponse,
+    PasskeyDeleteRequest,
+    PasskeyListResponse,
+    PasskeyLoginOptionsRequest,
+    PasskeyLoginVerifyRequest,
+    PasskeyOptionsResponse,
+    PasskeyRegisterRequest,
+    PasskeyRegisterResponse,
+    PasskeyResponse,
     RefreshRequest,
     ResetPasswordRequest,
     ResetPasswordResponse,
@@ -532,6 +540,85 @@ async def mfa_enrol_complete(
     return await service.complete_mfa_enrolment(data.mfa_token, data.code)
 
 
+@router.post("/auth/mfa/webauthn/options/", response_model=PasskeyOptionsResponse)
+async def mfa_passkey_options(
+    data: PasskeyLoginOptionsRequest,
+    request: Request,
+    service: UserService = Depends(_get_service),
+) -> PasskeyOptionsResponse:
+    """Second sign-in step with a passkey: the challenge for the browser."""
+    _limit_by_ip(request)
+    return PasskeyOptionsResponse(**await service.passkey_login_options(data.mfa_token, request))
+
+
+@router.post("/auth/mfa/webauthn/verify/", response_model=TokenResponse)
+async def mfa_passkey_verify(
+    data: PasskeyLoginVerifyRequest,
+    request: Request,
+    service: UserService = Depends(_get_service),
+) -> TokenResponse:
+    _limit_by_ip(request)
+    return await service.verify_mfa_passkey(data.mfa_token, data.state, data.credential, request)
+
+
+@router.get("/me/mfa/passkeys/", response_model=PasskeyListResponse)
+async def my_passkeys(user_id: CurrentUserId, session: SessionDep) -> PasskeyListResponse:
+    """The caller's passkeys, all of them (at most ``webauthn.MAX_PASSKEYS``)."""
+    from app.modules.users import webauthn as _wa
+
+    items = [PasskeyResponse.model_validate(c) for c in await _wa.list_passkeys(session, uuid.UUID(user_id))]
+    return PasskeyListResponse(items=items, total=len(items))
+
+
+@router.post("/me/mfa/passkeys/options/", response_model=PasskeyOptionsResponse)
+async def my_passkey_options(
+    request: Request, user_id: CurrentUserId, session: SessionDep, settings: SettingsDep
+) -> PasskeyOptionsResponse:
+    from app.modules.users import webauthn as _wa
+
+    user = await session.get(User, uuid.UUID(user_id))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
+    return PasskeyOptionsResponse(**await _wa.registration_options(session, settings, request, user))
+
+
+@router.post("/me/mfa/passkeys/", response_model=PasskeyRegisterResponse)
+async def my_passkey_register(
+    data: PasskeyRegisterRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    settings: SettingsDep,
+) -> PasskeyRegisterResponse:
+    """Store a passkey; the first factor on an account also returns its recovery codes (shown once)."""
+    from app.modules.users import webauthn as _wa
+
+    user = await session.get(User, uuid.UUID(user_id))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
+    codes = await _wa.register(
+        session, settings, request, user, state=data.state, credential=data.credential, name=data.name
+    )
+    await session.commit()
+    return PasskeyRegisterResponse(recovery_codes=codes or [])
+
+
+@router.post("/me/mfa/passkeys/{passkey_id}/delete/", status_code=status.HTTP_204_NO_CONTENT)
+async def my_passkey_delete(
+    passkey_id: uuid.UUID, data: PasskeyDeleteRequest, user_id: CurrentUserId, session: SessionDep
+) -> Response:
+    """Remove a passkey; needs the password. Removing the last factor also drops the recovery codes."""
+    from app.modules.users import webauthn as _wa
+    from app.modules.users.service import verify_password
+
+    user = await session.get(User, uuid.UUID(user_id))
+    if user is None or not verify_password(data.password, user.hashed_password):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "auth.invalid_password"})
+    await _wa.delete_passkey(session, user.id, passkey_id)
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.get("/auth/mfa-policy/", response_model=MfaPolicy, dependencies=[Depends(RequireRole("admin"))])
 async def get_mfa_policy(settings: SettingsDep) -> MfaPolicy:
     """Admin: which roles must use a second factor for password sign-in."""
@@ -559,9 +646,13 @@ async def my_mfa_status(user_id: CurrentUserId, session: SessionDep, settings: S
             _mfa.assert_not_locked(row)
         except HTTPException:
             locked = True
+    from app.modules.users import webauthn as _wa
+
+    passkeys = await _wa.passkey_count(session, uuid.UUID(user_id))
     return MfaStatusResponse(
         totp_enabled=_mfa.is_enabled(row),
-        recovery_codes_left=len(row.recovery_code_hashes or []) if _mfa.is_enabled(row) else 0,
+        passkeys=passkeys,
+        recovery_codes_left=len(row.recovery_code_hashes or []) if row is not None else 0,
         required=bool(user and user.role in _mfa.required_roles(settings)),
         locked=locked,
     )
@@ -609,8 +700,10 @@ async def my_mfa_disable(data: MfaDisableRequest, user_id: CurrentUserId, sessio
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "auth.mfa_not_enabled"})
     if not verify_password(data.password, user.hashed_password):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "auth.invalid_password"})
+    from app.modules.users import webauthn as _wa
+
     await _mfa.check_code(session, row, data.code)
-    await _mfa.disable(session, row)
+    await _mfa.disable(session, row, keep_recovery=await _wa.passkey_count(session, user.id) > 0)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -638,12 +731,16 @@ async def my_mfa_recovery_codes(
 )
 async def admin_mfa_reset(target_user_id: uuid.UUID, session: SessionDep) -> Response:
     """Admin: clear a user's second factor (lost phone and codes). Their next sign-in enrols again if required."""
+    from sqlalchemy import delete
+
     from app.modules.users import mfa as _mfa
+    from app.modules.users.models import UserWebAuthnCredential
 
     row = await _mfa.get_mfa(session, target_user_id)
     if row is not None:
         await _mfa.disable(session, row)
-        await session.commit()
+    await session.execute(delete(UserWebAuthnCredential).where(UserWebAuthnCredential.user_id == target_user_id))
+    await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

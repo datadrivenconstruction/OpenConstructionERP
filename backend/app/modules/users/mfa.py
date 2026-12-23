@@ -305,11 +305,13 @@ async def confirm_totp_setup(session: AsyncSession, user: User, code: str) -> li
     return plain
 
 
-async def disable(session: AsyncSession, row: UserMfa) -> None:
+async def disable(session: AsyncSession, row: UserMfa, *, keep_recovery: bool = False) -> None:
+    """Turn TOTP off; recovery codes stay only while another factor (a passkey) remains."""
     row.totp_enabled = False
     row.totp_secret = None
     row.totp_pending_secret = None
-    row.recovery_code_hashes = []
+    if not keep_recovery:
+        row.recovery_code_hashes = []
     row.totp_last_step = 0
     row.failed_attempts = 0
     row.locked_until = None

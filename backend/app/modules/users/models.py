@@ -258,3 +258,25 @@ class UserMfa(Base):
     )
     failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class UserWebAuthnCredential(Base):
+    """A passkey / security key registered as a second factor (WebAuthn)."""
+
+    __tablename__ = "oe_users_webauthn_credential"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_users_user.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    # base64url, as the browser reports it; unique across users.
+    credential_id: Mapped[str] = mapped_column(String(1024), nullable=False, unique=True)
+    public_key: Mapped[str] = mapped_column(Text, nullable=False)
+    sign_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    transports: Mapped[list] = mapped_column(  # type: ignore[assignment]
+        JSON, nullable=False, default=list, server_default="[]"
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

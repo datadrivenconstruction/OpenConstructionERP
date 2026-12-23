@@ -9,6 +9,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Input } from '@/shared/ui';
 import { extractErrorMessageFromBody } from '@/shared/lib/api';
+import { getPasskey, passkeysSupported } from './passkey';
 
 export interface MfaChallenge {
   mfa_required: true;
@@ -79,6 +80,31 @@ export function MfaLoginStep({
     else onSuccess(r.data);
   };
 
+  const usePasskey = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const o = await post<{ options: Record<string, unknown>; state: string }>('/api/v1/users/auth/mfa/webauthn/options/', {
+        mfa_token: challenge.mfa_token,
+      });
+      if (!o.ok || !o.data) throw new Error(o.error);
+      const credential = await getPasskey(o.data.options);
+      const r = await post<MfaTokens>('/api/v1/users/auth/mfa/webauthn/verify/', {
+        mfa_token: challenge.mfa_token,
+        state: o.data.state,
+        credential,
+      });
+      if (!r.ok || !r.data) throw new Error(r.error);
+      onSuccess(r.data);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setError(msg && !msg.includes('NotAllowed') ? msg : t('auth.passkey_failed', { defaultValue: 'The passkey was not accepted. Try again or use a code.' }));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const canPasskey = !enrol && challenge.methods.includes('webauthn') && passkeysSupported();
+
   if (codes) {
     return (
       <div className="space-y-3" data-testid="mfa-recovery-codes">
@@ -128,6 +154,11 @@ export function MfaLoginStep({
             defaultValue: 'Enter the 6-digit code from your authenticator app, or one of your recovery codes.',
           })}
         </p>
+      )}
+      {canPasskey && (
+        <Button type="button" variant="primary" className="w-full" onClick={usePasskey} loading={busy} data-testid="mfa-passkey">
+          {t('auth.passkey_use', { defaultValue: 'Use a passkey' })}
+        </Button>
       )}
       <Input
         label={t('auth.mfa_code_label', { defaultValue: 'Code' })}

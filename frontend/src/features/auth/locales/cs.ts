@@ -1,0 +1,13 @@
+// Passkey (WebAuthn) sign-in and settings strings; overlays the shared locale bundle.
+export default {
+  translation: {
+    "auth.passkey_failed": "Přístupový klíč nebyl přijat. Zkuste to znovu nebo použijte kód.",
+    "auth.passkey_use": "Použít přístupový klíč",
+    "settings.passkeys_title": "Přístupové klíče",
+    "settings.passkeys_hint": "Místo zadávání kódu použijte své zařízení (otisk prstu, obličej, PIN) nebo bezpečnostní klíč.",
+    "settings.passkey_remove": "Odebrat",
+    "settings.passkey_name": "Název (např. pracovní notebook)",
+    "settings.passkey_add": "Přidat přístupový klíč",
+    "settings.passkeys_unsupported": "Tento prohlížeč přístupové klíče nepodporuje.",
+  },
+};

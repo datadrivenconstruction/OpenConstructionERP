@@ -1,0 +1,13 @@
+// Passkey (WebAuthn) sign-in and settings strings; overlays the shared locale bundle.
+export default {
+  translation: {
+    "auth.passkey_failed": "Pääsuvõtit ei aktsepteeritud. Proovige uuesti või kasutage koodi.",
+    "auth.passkey_use": "Kasuta pääsuvõtit",
+    "settings.passkeys_title": "Pääsuvõtmed",
+    "settings.passkeys_hint": "Koodi sisestamise asemel kasutage oma seadet (sõrmejälg, nägu, PIN) või turvavõtit.",
+    "settings.passkey_remove": "Eemalda",
+    "settings.passkey_name": "Nimi (nt tööarvuti)",
+    "settings.passkey_add": "Lisa pääsuvõti",
+    "settings.passkeys_unsupported": "See brauser ei toeta pääsuvõtmeid.",
+  },
+};
