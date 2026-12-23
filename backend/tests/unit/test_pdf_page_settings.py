@@ -87,6 +87,14 @@ def _text(pdf: bytes) -> str:
     return "\n".join(page.extract_text() or "" for page in PdfReader(BytesIO(pdf)).pages)
 
 
+def _runs(pdf: bytes) -> list[str]:
+    """Each string drawn, apart: extracted text does not break two runs on one baseline."""
+    found: list[str] = []
+    for page in PdfReader(BytesIO(pdf)).pages:
+        page.extract_text(visitor_text=lambda text, *_: found.append(text.strip()))
+    return found
+
+
 def _content(pdf: bytes) -> bytes:
     return b"\n".join(page.get_contents().get_data() for page in PdfReader(BytesIO(pdf)).pages)
 
@@ -162,8 +170,7 @@ def test_the_default_sample_has_the_header_rule_and_no_second_footer_line(data_d
 )
 def test_the_page_number_format_changes_the_footer(data_dir: Path, fmt: str, expected: str) -> None:
     _save(data_dir, page_number_format=fmt)
-    text = _text(_furniture(read_appearance(data_dir)))
-    assert expected in text.split("\n")
+    assert expected in _runs(_furniture(read_appearance(data_dir)))
 
 
 def test_the_page_number_falls_back_when_the_count_is_unknown() -> None:
