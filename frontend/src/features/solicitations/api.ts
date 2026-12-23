@@ -4,7 +4,6 @@
 
 import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
 
-const B = '/v1/solicitations';
 
 export interface Page<T> {
   items: T[];
@@ -72,22 +71,22 @@ export interface Capacity {
 }
 
 export const solicitationsApi = {
-  list: () => apiGet<Page<Solicitation>>(`${B}/`),
+  list: () => apiGet<Page<Solicitation>>(`/v1/solicitations/`),
   create: (body: { title: string; owner_name: string; currency: string }) =>
-    apiPost<Solicitation>(`${B}/`, body),
-  approveEstimating: (id: string) => apiPost<Solicitation>(`${B}/${id}/approve-estimating/`, {}),
+    apiPost<Solicitation>(`/v1/solicitations/`, body),
+  approveEstimating: (id: string) => apiPost<Solicitation>(`/v1/solicitations/${id}/approve-estimating/`, {}),
   bidDecision: (id: string, decision: 'bid' | 'no_bid', reason: string) =>
-    apiPut<Solicitation>(`${B}/${id}/bid-decision/`, { decision, reason }),
-  offers: (id: string) => apiGet<Page<Offer>>(`${B}/${id}/offers/`),
+    apiPut<Solicitation>(`/v1/solicitations/${id}/bid-decision/`, { decision, reason }),
+  offers: (id: string) => apiGet<Page<Offer>>(`/v1/solicitations/${id}/offers/`),
   addOffer: (id: string, body: { proponent_name: string; amount: string | null; currency: string }) =>
-    apiPost<Offer>(`${B}/${id}/offers/`, body),
-  results: (id: string) => apiGet<Results>(`${B}/${id}/results/`),
+    apiPost<Offer>(`/v1/solicitations/${id}/offers/`, body),
+  results: (id: string) => apiGet<Results>(`/v1/solicitations/${id}/results/`),
   setAward: (id: string, body: { lot_code: string; awardee_name: string; currency: string }) =>
-    apiPut(`${B}/${id}/awards/`, body),
-  estimates: (id: string) => apiGet<Page<Estimate>>(`${B}/${id}/estimates/`),
-  newEstimate: (id: string) => apiPost<Estimate>(`${B}/${id}/estimates/`, {}),
+    apiPut(`/v1/solicitations/${id}/awards/`, body),
+  estimates: (id: string) => apiGet<Page<Estimate>>(`/v1/solicitations/${id}/estimates/`),
+  newEstimate: (id: string) => apiPost<Estimate>(`/v1/solicitations/${id}/estimates/`, {}),
   addLine: (estimateId: string, line: { kind: string; description: string; amount: string }) =>
-    apiPost(`${B}/estimates/${estimateId}/lines/`, [line]),
-  bonds: (id: string) => apiGet<Page<Bond>>(`${B}/bonds/?solicitation_id=${id}`),
-  capacity: () => apiGet<Capacity>(`${B}/capacity/`),
+    apiPost(`/v1/solicitations/estimates/${estimateId}/lines/`, [line]),
+  bonds: (id: string) => apiGet<Page<Bond>>(`/v1/solicitations/bonds/?solicitation_id=${id}`),
+  capacity: () => apiGet<Capacity>(`/v1/solicitations/capacity/`),
 };

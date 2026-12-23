@@ -558,7 +558,7 @@ export const navGroups: NavGroup[] = [
       {
         labelKey: 'nav.solicitations',
         defaultLabel: 'Solicitations',
-        to: '/solicitations',
+        to: '/tendering/solicitations',
         icon: Scale,
         advancedOnly: true,
         helpKey: 'sidebar.help.solicitations',
