@@ -1108,7 +1108,7 @@ async def test_new_elements_matching_the_rule_are_counted(client: AsyncClient, a
 
 @pytest.mark.asyncio
 async def test_a_rule_aimed_at_an_existing_position_offers_its_result(client: AsyncClient, auth: dict[str, str]):
-    """A rule pointed at a position links elements but sets no quantity.
+    """A rule pointed at a position with a typed quantity links elements and keeps the figure.
 
     Its result is offered on the first model version, without waiting for a
     second one, and once accepted the position is judged model against model.
@@ -1116,7 +1116,7 @@ async def test_a_rule_aimed_at_an_existing_position_offers_its_result(client: As
     project_id = await _project(client, auth)
     boq_id = await _boq(client, auth, project_id)
     kind = f"tile{uuid.uuid4().hex[:6]}"
-    target = await _position(client, auth, boq_id, ordinal="7", description="Tiling", unit="m2", unit_rate=10)
+    target = await _position(client, auth, boq_id, ordinal="7", description="Tiling", unit="m2", quantity=7, unit_rate=10)
     other = await _position(client, auth, boq_id, ordinal="8", description="Untouched", unit="m2", unit_rate=3)
     v1, _ = await _model(
         client, auth, project_id, version="1", elements=[_area("T1", kind, 12, "a"), _area("T2", kind, 18, "b")]
@@ -1125,7 +1125,7 @@ async def test_a_rule_aimed_at_an_existing_position_offers_its_result(client: As
     applied = await _apply_rules(client, auth, v1, boq_id)
     assert applied["links_created"] == 2
     before = await _positions(client, auth, boq_id)
-    assert _d(before[target["id"]]["quantity"]) == Decimal("0")
+    assert _d(before[target["id"]]["quantity"]) == Decimal("7")
 
     body = (await client.get(f"/api/v1/boq/boqs/{boq_id}/bim-quantity-proposals/", headers=auth)).json()
     assert [r["position_id"] for r in body["rows"]] == [target["id"]]
@@ -1134,10 +1134,10 @@ async def test_a_rule_aimed_at_an_existing_position_offers_its_result(client: As
         "rule",
         "rule_result",
         True,
-        False,
+        True,
     )
     assert _d(row["new_model_quantity"]) == Decimal("30")
-    assert _d(row["total_delta"]) == Decimal("300")
+    assert _d(row["total_delta"]) == Decimal("230")
 
     await _accept_all(client, auth, boq_id)
     after = await _positions(client, auth, boq_id)
@@ -1173,7 +1173,7 @@ async def test_a_rule_aimed_at_an_existing_position_offers_its_result(client: As
 async def test_a_rule_result_over_a_typed_quantity_warns_and_reads_every_match(
     client: AsyncClient, auth: dict[str, str]
 ):
-    """A rule result would replace 45 m2 someone typed, so the row says so.
+    """A rule result would replace 45 m2 someone typed, so the row says so; an empty position just takes it.
 
     The rule is matched case-insensitively, with a property filter and an
     underscore in its pattern, and a second rule names a Cyrillic type in
@@ -1228,9 +1228,9 @@ async def test_a_rule_result_over_a_typed_quantity_warns_and_reads_every_match(
     assert _d(typed_row["current_quantity"]) == Decimal("45")
     assert _d(typed_row["new_model_quantity"]) == Decimal("15")
     assert typed_row["manual_override"] is True
-    cyr_row = rows[cyr["id"]]
-    assert _d(cyr_row["new_model_quantity"]) == Decimal("4")
-    assert cyr_row["manual_override"] is False
+    # The empty position was filled by the apply itself, so it has nothing left to offer.
+    assert cyr["id"] not in rows
+    assert _d((await _positions(client, auth, boq_id))[cyr["id"]]["quantity"]) == Decimal("4")
 
 
 @pytest.mark.asyncio
