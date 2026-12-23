@@ -700,9 +700,53 @@ class MfaEnrolCompleteResponse(TokenResponse):
 
 class MfaStatusResponse(BaseModel):
     totp_enabled: bool
+    passkeys: int = 0
     recovery_codes_left: int
     required: bool
     locked: bool = False
+
+
+class PasskeyOptionsResponse(BaseModel):
+    options: dict[str, Any]
+    state: str
+
+
+class PasskeyLoginOptionsRequest(BaseModel):
+    mfa_token: str = Field(..., min_length=10, max_length=4096)
+
+
+class PasskeyLoginVerifyRequest(BaseModel):
+    mfa_token: str = Field(..., min_length=10, max_length=4096)
+    state: str = Field(..., min_length=10, max_length=4096)
+    credential: dict[str, Any]
+
+
+class PasskeyRegisterRequest(BaseModel):
+    state: str = Field(..., min_length=10, max_length=4096)
+    credential: dict[str, Any]
+    name: str = Field(default="", max_length=100)
+
+
+class PasskeyRegisterResponse(BaseModel):
+    recovery_codes: list[str] = Field(default_factory=list)
+
+
+class PasskeyResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    name: str
+    created_at: datetime
+    last_used_at: datetime | None = None
+
+
+class PasskeyListResponse(BaseModel):
+    items: list[PasskeyResponse]
+    total: int
+
+
+class PasskeyDeleteRequest(BaseModel):
+    password: str = Field(..., min_length=1, max_length=256)
 
 
 class MfaPolicy(BaseModel):

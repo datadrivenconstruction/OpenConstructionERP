@@ -118,6 +118,9 @@ dependencies = [
     # Declared directly since python-jose no longer brings it: Fernet at-rest
     # secrets, RS/ES token keys, e-invoice signing. 50.0.0 clears the advisories.
     "cryptography>=50.0.0",
+    # Passkeys (WebAuthn) as a second factor: registration and assertion verification
+    # (app/modules/users/webauthn.py). BSD-3; brings cbor2, pyOpenSSL, pyasn1.
+    "webauthn>=3.1.0,<4",
     # Arrives through qdrant-client and the lance client; floored here so an
     # upgrade in place cannot keep a release with known advisories.
     "urllib3>=2.8.0,<3",

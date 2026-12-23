@@ -841,12 +841,20 @@ class UserService:
     async def _mfa_challenge(self, user: User) -> MfaChallengeResponse | None:
         """A second-factor step for this password sign-in, or None when the password is enough."""
         from app.modules.users import mfa as _mfa
+        from app.modules.users import webauthn as _wa
 
         row = await _mfa.get_mfa(self.session, user.id)
-        if _mfa.is_enabled(row):
+        totp_on = _mfa.is_enabled(row)
+        passkeys = await _wa.passkey_count(self.session, user.id)
+        if totp_on or passkeys:
+            row = row or await _mfa.get_or_create_mfa(self.session, user.id)
             _mfa.assert_not_locked(row)
             step = "verify"
-            methods = ["totp", *(["recovery"] if row.recovery_code_hashes else [])]
+            methods = [
+                *(["totp"] if totp_on else []),
+                *(["webauthn"] if passkeys else []),
+                *(["recovery"] if row.recovery_code_hashes else []),
+            ]
         elif user.role in _mfa.required_roles(self.settings):
             # Enrol at sign-in rather than lock out: the password alone opens only the setup.
             step, methods = "enrol", ["totp"]
@@ -862,13 +870,33 @@ class UserService:
     async def verify_mfa_login(self, mfa_token: str, code: str) -> TokenResponse:
         """Second step of a password sign-in: a TOTP or recovery code for the challenge token."""
         from app.modules.users import mfa as _mfa
+        from app.modules.users import webauthn as _wa
 
         user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="verify")
         row = await _mfa.get_mfa(self.session, user.id)
-        if not _mfa.is_enabled(row):
+        if row is None or not (_mfa.is_enabled(row) or await _wa.passkey_count(self.session, user.id)):
             raise _mfa._invalid_challenge()  # noqa: SLF001
         method = await _mfa.check_code(self.session, row, code)
         await self._audit_mfa(user, "mfa_verified", {"method": method})
+        return await self._finish_password_login(user)
+
+    async def passkey_login_options(self, mfa_token: str, request: Any) -> dict[str, Any]:
+        from app.modules.users import mfa as _mfa
+        from app.modules.users import webauthn as _wa
+
+        user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="verify")
+        return await _wa.authentication_options(self.session, self.settings, request, user)
+
+    async def verify_mfa_passkey(
+        self, mfa_token: str, state: str, credential: dict[str, Any], request: Any
+    ) -> TokenResponse:
+        """Second step of a password sign-in with a passkey instead of a code."""
+        from app.modules.users import mfa as _mfa
+        from app.modules.users import webauthn as _wa
+
+        user = await _mfa.user_from_challenge(self.session, mfa_token, self.settings, purpose="verify")
+        await _wa.authenticate(self.session, self.settings, request, user, state=state, credential=credential)
+        await self._audit_mfa(user, "mfa_verified", {"method": "webauthn"})
         return await self._finish_password_login(user)
 
     async def start_mfa_enrolment(self, mfa_token: str) -> dict[str, str]:

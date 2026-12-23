@@ -79,6 +79,10 @@ _SOURCE_TO_MODULE = {
 # Modules holding a defect register the hub does not read. Each line is a work
 # item, so each carries what the register is and why it is still outside.
 KNOWN_ABSENT_FROM_HUB: dict[str, str] = {
+    "users": (
+        "UserWebAuthnCredential is a registered passkey; the census matches 'ncr' inside 'AuthnCredential'. "
+        "The users module holds no defect register."
+    ),
     "geo_hub": (
         "SurveyObservation is a surveyor's percent-complete reading for one activity on one capture, "
         "not a defect. The census matches it by name only; the module holds no defect register."

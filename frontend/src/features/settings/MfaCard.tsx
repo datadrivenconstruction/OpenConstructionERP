@@ -10,10 +10,109 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, Input } from '@/shared/ui';
 import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
+import { formatDateValue } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
+import { createPasskey, passkeysSupported } from '@/features/auth/passkey';
+
+interface Passkey {
+  id: string;
+  name: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+function PasskeysSection({ onCodes }: { onCodes: (codes: string[]) => void }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const addToast = useToastStore((s) => s.addToast);
+  const [name, setName] = useState('');
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
+  const { data: keys = [] } = useQuery({
+    queryKey: ['me', 'mfa', 'passkeys'],
+    queryFn: async () => (await apiGet<{ items: Passkey[]; total: number }>('/v1/users/me/mfa/passkeys/')).items,
+  });
+  const refresh = () => void qc.invalidateQueries({ queryKey: ['me', 'mfa'] });
+  const onError = (e: Error) => addToast({ type: 'error', title: t('toasts.error', { defaultValue: 'Error' }), message: e.message });
+  const add = useMutation({
+    mutationFn: async () => {
+      const o = await apiPost<{ options: Record<string, unknown>; state: string }>('/v1/users/me/mfa/passkeys/options/', {});
+      const credential = await createPasskey(o.options);
+      return apiPost<{ recovery_codes: string[] }>('/v1/users/me/mfa/passkeys/', { state: o.state, credential, name: name.trim() });
+    },
+    onSuccess: (d) => {
+      setName('');
+      if (d.recovery_codes.length) onCodes(d.recovery_codes);
+      refresh();
+    },
+    onError,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => apiPost(`/v1/users/me/mfa/passkeys/${id}/delete/`, { password }),
+    onSuccess: () => {
+      setRemoving(null);
+      setPassword('');
+      refresh();
+    },
+    onError,
+  });
+
+  return (
+    <div className="space-y-2 border-t border-border-light pt-3" data-testid="passkeys">
+      <p className="text-sm font-medium text-content-primary">{t('settings.passkeys_title', { defaultValue: 'Passkeys' })}</p>
+      <p className="text-xs text-content-secondary">
+        {t('settings.passkeys_hint', {
+          defaultValue: 'Use your device (fingerprint, face, PIN) or a security key instead of typing a code.',
+        })}
+      </p>
+      {keys.map((k) => (
+        <div key={k.id} className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-content-primary">{k.name}</span>
+          <span className="text-content-tertiary text-xs">{formatDateValue(k.created_at, { dateStyle: 'medium' })}</span>
+          {removing === k.id ? (
+            <>
+              <Input
+                type="password"
+                label={t('settings.current_password', { defaultValue: 'Current password' })}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+              <Button variant="danger" size="sm" onClick={() => remove.mutate(k.id)} loading={remove.isPending} disabled={!password}>
+                {t('settings.passkey_remove', { defaultValue: 'Remove' })}
+              </Button>
+            </>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={() => setRemoving(k.id)}>
+              {t('settings.passkey_remove', { defaultValue: 'Remove' })}
+            </Button>
+          )}
+        </div>
+      ))}
+      {passkeysSupported() ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <Input
+            label={t('settings.passkey_name', { defaultValue: 'Name (e.g. work laptop)' })}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={100}
+          />
+          <Button variant="secondary" onClick={() => add.mutate()} loading={add.isPending}>
+            {t('settings.passkey_add', { defaultValue: 'Add a passkey' })}
+          </Button>
+        </div>
+      ) : (
+        <p className="text-xs text-content-tertiary">
+          {t('settings.passkeys_unsupported', { defaultValue: 'This browser does not support passkeys.' })}
+        </p>
+      )}
+    </div>
+  );
+}
 
 interface MfaStatus {
   totp_enabled: boolean;
+  passkeys: number;
   recovery_codes_left: number;
   required: boolean;
   locked: boolean;
@@ -98,7 +197,7 @@ export function MfaCard() {
       <CardContent className="space-y-3">
         {status && (
           <p className="text-sm text-content-primary">
-            {status.totp_enabled
+            {status.totp_enabled || status.passkeys > 0
               ? t('settings.mfa_on', {
                   defaultValue: 'On. Recovery codes left: {{count}}.',
                   count: status.recovery_codes_left,
@@ -109,6 +208,7 @@ export function MfaCard() {
           </p>
         )}
         {codes && <RecoveryCodes codes={codes} />}
+        <PasskeysSection onCodes={setCodes} />
 
         {status && !status.totp_enabled && !setup && (
           <Button variant="secondary" onClick={() => start.mutate()} loading={start.isPending}>
