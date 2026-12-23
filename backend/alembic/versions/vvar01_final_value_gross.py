@@ -9,7 +9,7 @@ included, from its own frozen components, so the result is idempotent.
 Arithmetic runs in Decimal in Python because SQLite stores money as text.
 
 Revision ID: vvar01_final_value_gross
-Revises: vsol01_solicitations_bonds
+Revises: vsol03_solicitation_estimates
 Create Date: 2026-12-20
 """
 
@@ -22,7 +22,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "vvar01_final_value_gross"
-down_revision: str | Sequence[str] | None = "vsol01_solicitations_bonds"
+down_revision: str | Sequence[str] | None = "vsol03_solicitation_estimates"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
