@@ -6,7 +6,7 @@ A waiver filed against a pay application is also tied to the payable raised from
 payable shows which waivers cover it. Nullable soft link (no foreign key), inspector-guarded.
 
 Revision ID: vlw01_lien_waiver_invoice_link
-Revises: vmfa01_user_mfa
+Revises: vsol01_solicitations_bonds
 Create Date: 2026-12-21
 """
 
@@ -20,7 +20,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "vlw01_lien_waiver_invoice_link"
-down_revision: str | Sequence[str] | None = "vmfa01_user_mfa"
+down_revision: str | Sequence[str] | None = "vsol01_solicitations_bonds"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
