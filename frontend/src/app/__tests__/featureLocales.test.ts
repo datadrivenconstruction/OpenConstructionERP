@@ -30,16 +30,19 @@ const SHARED = dir('app', 'locales');
 
 describe('e-invoice feature locales', () => {
   it('has a file for every shared locale that names the standard versions', () => {
-    // en-US holds only US spellings and inherits the standard names from en.
-    const expected = codes(SHARED).filter((c) => c !== 'en-US');
-    expect(codes(EINVOICE)).toEqual(expected);
+    expect(codes(EINVOICE)).toEqual(codes(SHARED));
   });
 
   it('writes ZUGFeRD 2.4 and Factur-X 1.08 in every language', () => {
     for (const code of codes(EINVOICE)) {
       const src = readFileSync(resolve(EINVOICE, `${code}.ts`), 'utf8');
+      // The regional English files hold only the words that differ from en.
       if (code === 'en-GB') {
         expect(src, code).toContain('"data_paths.why.einvoice"');
+        continue;
+      }
+      if (code === 'en-US') {
+        expect(src, code).toMatch(/"howto\.finance\.tip\.2": ".*ZUGFeRD 2\.4/);
         continue;
       }
       expect(src, code).toMatch(/"einvoice\.profile\.zugferd": "ZUGFeRD 2\.4"/);
