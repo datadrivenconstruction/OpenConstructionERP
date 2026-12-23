@@ -30,9 +30,9 @@ name: CI Full Suite
 # CHECK NAMES ARE JOB NAMES. The names a branch protection rule or a workflow
 # condition can match are the job names below: "Backend Full Suite" for the
 # roll-up gate, "Backend Full Suite (shard N/32)" for the 32 shards, and
-# "Backend Full Suite (<os>, embedded PG)" for the cross-OS pair. The gate's
-# name is a strict PREFIX of all 34 test job names, the 32 shards and the
-# cross-OS pair alike, so a prefix or substring filter matches all 35 jobs in
+# "Backend Full Suite (<os> N/3, embedded PG)" for the six cross-OS jobs. The
+# gate's name is a strict PREFIX of all 38 test job names, the 32 shards and the
+# cross-OS jobs alike, so a prefix or substring filter matches all 39 jobs in
 # the run where an exact match finds the one that means "everything passed".
 # The workflow name, "CI Full Suite", is not a check name at all: a
 # condition written against it can never be satisfied and reports nothing when
@@ -100,9 +100,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Read once per run, so every shard divides the tree from the same file.
+  durations-restore:
+    name: Load recorded test durations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore the newest recording
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .test_durations
+          key: pytest-durations-none
+          restore-keys: pytest-durations-
+      # Artifacts leave out dot-files unless asked, so it travels without the dot.
+      - name: Share it with the shards
+        run: if [ -s .test_durations ]; then cp .test_durations test_durations.json; fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: test-durations
+          path: test_durations.json
+          if-no-files-found: ignore
+          retention-days: 1
+
   backend-full:
     name: Backend Full Suite (shard ${{ matrix.shard }}/32)
     runs-on: ubuntu-latest
+    needs: [durations-restore]
+    if: ${{ !cancelled() }}
     # Run serially this job never finished, so pytest-split fans the collected
     # tree across matrix shards, each on its own runner with its own throwaway
     # PostgreSQL service. Same mechanism the push gate uses for the unit tree.
@@ -239,6 +262,13 @@ jobs:
           mkdir -p ../frontend/dist
           touch ../frontend/dist/.gitkeep
 
+      - name: Fetch the recorded test durations
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-durations
+          path: backend
+
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
@@ -254,6 +284,8 @@ jobs:
           # log. Unbuffered plus -v means whatever a killed shard did reach is on
           # record, and the last line names the test it was inside.
           PYTHONUNBUFFERED: "1"
+          # Written test by test, so a shard cancelled at the limit keeps its times.
+          OE_DURATIONS_LOG: durations-${{ matrix.shard }}.jsonl
         # A per-test timeout so one hung test can no longer eat the whole
         # budget with the run cancelled and no signal of where it stalled - it
         # becomes a reported failure and the suite carries on. --durations and
@@ -263,16 +295,16 @@ jobs:
         # the collected tree deterministically, so every test runs in exactly
         # one shard and the union of the 32 shards is the whole tree.
         run: >-
-          pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
-          --splits 32 --group ${{ matrix.shard }}
-          --store-durations --durations-path .test_durations_${{ matrix.shard }}
+          python -m pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
+          -p tests.nightly_split
+          --splits 32 --group ${{ matrix.shard }} --durations-path test_durations.json
 
       - name: Keep this shard's durations
-        if: ${{ !cancelled() }}
+        if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: durations-${{ matrix.shard }}
-          path: backend/.test_durations_${{ matrix.shard }}
+          path: backend/durations-${{ matrix.shard }}.jsonl
           if-no-files-found: ignore
           retention-days: 1
 
@@ -324,7 +356,7 @@ jobs:
           set -u
           rows=$(gh api --paginate \
             "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=100" \
-            --jq '.jobs[] | select(.name != "Backend Full Suite") | [(.conclusion // .status), .name] | @tsv') \
+            --jq '.jobs[] | select(.name != "Backend Full Suite" and (.name | test("test durations") | not)) | [(.conclusion // .status), .name] | @tsv') \
             || rows=""
 
           if [ -z "$rows" ]; then
@@ -340,8 +372,8 @@ jobs:
           fi
 
           # The gate's own name is an exact-match exclusion above, deliberately.
-          # It is a strict prefix of all 34 test job names, the 32 shards and
-          # the cross-OS pair alike, so a prefix or substring filter here would
+          # It is a strict prefix of all 38 test job names, the 32 shards and
+          # the cross-OS jobs alike, so a prefix or substring filter here would
           # drop every row instead of the one.
           total=$(printf '%s\n' "$rows" | wc -l | tr -d ' ')
           passed=$(printf '%s\n' "$rows" | grep -c '^success' || true)
@@ -418,7 +450,7 @@ jobs:
           exit "$status"
 
   backend-full-cross-os:
-    name: Backend Full Suite (${{ matrix.os }}, embedded PG)
+    name: Backend Full Suite (${{ matrix.os }} ${{ matrix.group }}/3, embedded PG)
     # Nightly cross-OS deep run: the full backend suite on the embedded
     # PostgreSQL the desktop and self-hosted builds ship (pixeltable-pgserver,
     # no Docker), on the two OSes the Linux service-container job above cannot
@@ -426,12 +458,16 @@ jobs:
     # signal to fix rather than a merge blocker. This is where OS-specific
     # integration gaps (path handling, file locking, case sensitivity) surface.
     runs-on: ${{ matrix.os }}
+    needs: [durations-restore]
+    if: ${{ !cancelled() }}
+    # One job per OS ran five to six hours and was cancelled at this limit.
     timeout-minutes: 360
     strategy:
       max-parallel: 10
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
+        group: [1, 2, 3]
     defaults:
       run:
         working-directory: backend
@@ -466,6 +502,13 @@ jobs:
           mkdir -p ../frontend/dist
           touch ../frontend/dist/.gitkeep
 
+      - name: Fetch the recorded test durations
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-durations
+          path: backend
+
       - name: Install dependencies
         run: pip install -e ".[dev]"
 
@@ -477,7 +520,10 @@ jobs:
           # Same reason as the sharded job above: keep a killed or timed-out run
           # from swallowing the output that says where it was.
           PYTHONUNBUFFERED: "1"
-        run: pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
+        run: >-
+          python -m pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
+          -p tests.nightly_split
+          --splits 3 --group ${{ matrix.group }} --durations-path test_durations.json
 
   durations:
     name: Store test durations
@@ -488,22 +534,26 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
       - name: Collect the shard files
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: durations-*
           merge-multiple: true
           path: shards
+      - name: Fetch the previous recording
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: test-durations
+          path: previous
+      # A test no shard reached tonight keeps its earlier time.
       - name: Merge
         run: |
-          python3 - <<'PY'
-          import glob, json
-          merged = {}
-          for name in glob.glob("shards/.test_durations_*"):
-              merged.update(json.load(open(name)))
-          json.dump(merged, open(".test_durations", "w"), sort_keys=True)
-          print(f"{len(merged)} test durations")
-          PY
+          cp previous/test_durations.json .test_durations || true
+          python3 backend/tests/nightly_split.py .test_durations 'shards/durations-*.jsonl'
       - name: Save
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
