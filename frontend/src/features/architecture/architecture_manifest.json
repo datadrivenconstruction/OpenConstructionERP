@@ -1268,6 +1268,7 @@
         "postings.py",
         "providers/__init__.py",
         "providers/base.py",
+        "providers/intacct.py",
         "providers/qbo.py",
         "providers/xero.py",
         "repository.py",
@@ -1736,6 +1737,11 @@
           "handler": "export",
           "response_model": "None",
           "request_schema": "date | None"
+        },
+        {
+          "method": "GET",
+          "path": "/connections/{connection_id}/reconciliation",
+          "handler": "reconciliation"
         },
         {
           "method": "GET",
@@ -2387,11 +2393,13 @@
         }
       ],
       "import_dependencies": [
+        "changeorders",
         "contacts",
         "finance",
         "guarantees",
         "notifications",
         "payroll",
+        "procurement",
         "projects"
       ]
     },
@@ -5635,6 +5643,34 @@
           ]
         },
         {
+          "class_name": "SkippedProposalOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One proposal that was not applied: ``code`` is ``no_currency``, ``currency_mismatch`` or ``add_failed``.",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "currency",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "project_currency",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
           "class_name": "ApplyProposalsResponse",
           "bases": [
             "BaseModel"
@@ -5671,6 +5707,10 @@
             {
               "name": "skipped_reasons",
               "type": "list[str]"
+            },
+            {
+              "name": "skipped_items",
+              "type": "list[SkippedProposalOut]"
             }
           ]
         }
@@ -8383,7 +8423,8 @@
         "router.py",
         "schemas.py",
         "seed.py",
-        "service.py"
+        "service.py",
+        "validators.py"
       ],
       "manifest": {
         "name": "oe_allowances",
@@ -8698,6 +8739,10 @@
             {
               "name": "updated_at",
               "type": "datetime"
+            },
+            {
+              "name": "validation_warnings",
+              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -8755,6 +8800,10 @@
             {
               "name": "created_at",
               "type": "datetime"
+            },
+            {
+              "name": "validation_warnings",
+              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -14087,28 +14136,23 @@
             },
             {
               "name": "topic_type",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "topic_status",
-              "type": "str",
-              "default": "'Open'"
+              "type": "str"
             },
             {
               "name": "priority",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "stage",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "assigned_to",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "labels",
@@ -14120,8 +14164,7 @@
             },
             {
               "name": "bim_model_id",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "due_date",
@@ -14153,28 +14196,23 @@
             },
             {
               "name": "topic_type",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "topic_status",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "priority",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "stage",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "assigned_to",
-              "type": "str | None",
-              "default": "None"
+              "type": "str | None"
             },
             {
               "name": "labels",
@@ -53320,6 +53358,7 @@
         "doc_templates",
         "finance",
         "ncr",
+        "procurement",
         "projects",
         "rfi",
         "teams",
@@ -85843,36 +85882,36 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Full Earned Value Management calculation result.\n\nAll standard EVM metrics computed from budget lines and schedule progress.",
+          "docstring": "Full Earned Value Management calculation result.\n\nAll standard EVM metrics computed from budget lines and schedule progress.\nAmounts are Decimals rounded to the project currency (strings in JSON);\nthe indices stay floats.",
           "fields": [
             {
               "name": "bac",
-              "type": "float",
+              "type": "Decimal",
               "description": "Budget At Completion - total planned budget"
             },
             {
               "name": "pv",
-              "type": "float",
+              "type": "Decimal",
               "description": "Planned Value - budget x time_elapsed%"
             },
             {
               "name": "ev",
-              "type": "float",
+              "type": "Decimal",
               "description": "Earned Value - budget x schedule_progress%"
             },
             {
               "name": "ac",
-              "type": "float",
-              "description": "Actual Cost - sum of actual costs"
+              "type": "Decimal | None",
+              "description": "Actual Cost - sum of the actual costs on the budget lines. ``null`` when the project has no budget lines, so no actual is recorded where EVM reads it (unavailable, not zero)."
             },
             {
               "name": "sv",
-              "type": "float",
+              "type": "Decimal",
               "description": "Schedule Variance - EV - PV"
             },
             {
               "name": "cv",
-              "type": "float",
+              "type": "Decimal",
               "description": "Cost Variance - EV - AC"
             },
             {
@@ -85887,17 +85926,17 @@
             },
             {
               "name": "eac",
-              "type": "float",
+              "type": "Decimal",
               "description": "Estimate At Completion - BAC / CPI"
             },
             {
               "name": "etc",
-              "type": "float",
+              "type": "Decimal",
               "description": "Estimate To Complete - EAC - AC"
             },
             {
               "name": "vac",
-              "type": "float",
+              "type": "Decimal",
               "description": "Variance At Completion - BAC - EAC"
             },
             {
@@ -100543,6 +100582,10 @@
             {
               "name": "pct",
               "type": "int"
+            },
+            {
+              "name": "fx_missing",
+              "type": "list[str]"
             }
           ]
         },
@@ -131767,7 +131810,7 @@
           "path": "/rentals/{rental_id}/return",
           "handler": "return_rental",
           "response_model": "EquipmentRentalResponse",
-          "request_schema": "None"
+          "request_schema": "date | None"
         },
         {
           "method": "PATCH",
@@ -140389,7 +140432,7 @@
           "path": "/capture/photo/",
           "handler": "capture_photo",
           "response_model": "FieldCaptureResponse",
-          "request_schema": "UploadFile"
+          "request_schema": "Response"
         },
         {
           "method": "POST",
@@ -171513,7 +171556,7 @@
           "path": "/jsa/",
           "handler": "list_jsa",
           "response_model": "list[JSAResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171575,7 +171618,7 @@
           "path": "/permits/",
           "handler": "list_permits",
           "response_model": "list[PermitResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171644,7 +171687,7 @@
           "path": "/toolbox-talks/",
           "handler": "list_toolbox_talks",
           "response_model": "list[ToolboxTalkResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171753,7 +171796,7 @@
           "path": "/audits/",
           "handler": "list_audits",
           "response_model": "list[AuditResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171814,7 +171857,7 @@
           "path": "/capas/",
           "handler": "list_capas",
           "response_model": "list[CAPAResponse]",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "POST",
@@ -171910,21 +171953,21 @@
           "path": "/kpi/project/{project_id}",
           "handler": "project_kpi",
           "response_model": "KPIResponse",
-          "request_schema": "Decimal | None"
+          "request_schema": "None"
         },
         {
           "method": "GET",
           "path": "/dashboard/project/{project_id}",
           "handler": "project_dashboard",
           "response_model": "HSEDashboardResponse",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "GET",
           "path": "/permits/dashboard/{project_id}",
           "handler": "permit_dashboard",
           "response_model": "PermitDashboardResponse",
-          "request_schema": "HSEAdvancedService"
+          "request_schema": "None"
         },
         {
           "method": "GET",
@@ -231360,7 +231403,8 @@
         "router.py",
         "schemas.py",
         "seed.py",
-        "service.py"
+        "service.py",
+        "validators.py"
       ],
       "manifest": {
         "name": "oe_preliminaries",
@@ -231622,6 +231666,10 @@
             {
               "name": "updated_at",
               "type": "datetime"
+            },
+            {
+              "name": "validation_warnings",
+              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -231776,7 +231824,8 @@
         "schemas.py",
         "seed.py",
         "service.py",
-        "statssa_p0151.py"
+        "statssa_p0151.py",
+        "validators.py"
       ],
       "manifest": {
         "name": "oe_price_index",
@@ -232257,6 +232306,10 @@
             {
               "name": "updated_at",
               "type": "datetime"
+            },
+            {
+              "name": "validation_warnings",
+              "type": "list[dict[str, Any]]"
             }
           ]
         },
@@ -239536,7 +239589,8 @@
           "oe_boq",
           "oe_supplier_catalogs",
           "oe_allowances",
-          "oe_estimate_basis"
+          "oe_estimate_basis",
+          "oe_submittals"
         ],
         "auto_install": true,
         "enabled": true
@@ -269383,6 +269437,19 @@
               "name": "rework_currency_mixed",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "ncr_by_currency",
+              "type": "dict[str, FiniteDecimal]"
+            },
+            {
+              "name": "ncr_unconverted_currencies",
+              "type": "list[str]"
+            },
+            {
+              "name": "ncr_currency_mixed",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -270316,6 +270383,8 @@
       ],
       "import_dependencies": [
         "approval_routes",
+        "boq",
+        "documents",
         "hse_advanced",
         "projects",
         "punchlist",
@@ -276909,8 +276978,10 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "boq_source.py",
         "data_paths.py",
         "errors.py",
+        "impact.py",
         "manifest.py",
         "messages/__init__.py",
         "models.py",
@@ -277367,6 +277438,12 @@
         },
         {
           "method": "POST",
+          "path": "/projects/{project_id}/sources/parse-boq",
+          "handler": "parse_boq_source",
+          "request_schema": "BoqSource"
+        },
+        {
+          "method": "POST",
           "path": "/projects/{project_id}/sources/check",
           "handler": "check_source",
           "request_schema": "SourceCheck"
@@ -277423,6 +277500,11 @@
           "method": "POST",
           "path": "/projects/{project_id}/resolve",
           "handler": "resolve_element"
+        },
+        {
+          "method": "POST",
+          "path": "/projects/{project_id}/impact",
+          "handler": "requirement_impact"
         },
         {
           "method": "GET",
@@ -277546,6 +277628,32 @@
               "name": "dry_run",
               "type": "bool",
               "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "BoqSource",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "boq_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "ImpactQuery",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "requirement_ids",
+              "type": "list[uuid.UUID]"
             }
           ]
         },
@@ -277767,6 +277875,7 @@
         }
       ],
       "import_dependencies": [
+        "boq",
         "engineering_brief",
         "requirements"
       ]
@@ -280048,8 +280157,10 @@
         "capacity_core.py",
         "capacity_export.py",
         "data_paths.py",
+        "effort_history.py",
         "events.py",
         "intl.py",
+        "labour_budget.py",
         "levelling.py",
         "levelling_router.py",
         "levelling_schemas.py",
@@ -280910,6 +281021,13 @@
           "path": "/assignments/by-activity/{activity_id}",
           "handler": "list_assignments_for_activity",
           "response_model": "list[AssignmentResponse]",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/assignments/by-project/",
+          "handler": "list_assignments_for_project",
+          "response_model": "AssignmentListResponse",
           "request_schema": "None"
         },
         {
@@ -282119,6 +282237,33 @@
             {
               "name": "updated_at",
               "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "AssignmentListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A page of one project's assignments, and how many there are in all.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[AssignmentResponse]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "500"
             }
           ]
         },
@@ -291539,12 +291684,12 @@
             {
               "name": "rolling_12_month_ltifr",
               "type": "float | None",
-              "description": "Mean LTIFR across the trailing window of periods with a usable rate"
+              "description": "LTIFR over the trailing 12 months (52 weeks): lost-time incidents x 1e6 / hours"
             },
             {
               "name": "rolling_12_month_trir",
               "type": "float | None",
-              "description": "Mean TRIR across the trailing window of periods with a usable rate"
+              "description": "TRIR over the trailing 12 months (52 weeks): recordables x 2e5 / hours"
             },
             {
               "name": "current_period_ltifr",
@@ -320404,6 +320549,2501 @@
       ]
     },
     {
+      "module_id": "solicitations",
+      "module_label": "Solicitations and Pursuit Bonds",
+      "module_category": "business",
+      "files": [
+        "__init__.py",
+        "data_paths.py",
+        "logic.py",
+        "manifest.py",
+        "models.py",
+        "permissions.py",
+        "router.py",
+        "schemas.py",
+        "service.py"
+      ],
+      "manifest": {
+        "name": "oe_solicitations",
+        "version": "0.1.0",
+        "display_name": "Solicitations and Pursuit Bonds",
+        "description": "One record per bid invitation before any project exists, with bid bonds registered on the pursuit and company-wide surety capacity that counts bonds on bids still awaiting the owner's decision",
+        "author": "OpenConstructionERP Core Team",
+        "category": "business",
+        "depends": [
+          "oe_users",
+          "oe_guarantees",
+          "oe_projects",
+          "oe_boq"
+        ],
+        "auto_install": true,
+        "enabled": true
+      },
+      "models": [
+        {
+          "class_name": "Solicitation",
+          "tablename": "oe_solicitation",
+          "docstring": "",
+          "columns": [
+            {
+              "name": "title",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "reference",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "owner_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "country",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "bid_due_date",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "bid_validity_until",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "bond_required_pct",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "opportunity_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "tender_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "sources",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "assigned_to",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "estimating_approved_at",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "estimating_approved_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "bid_decision",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "bid_decision_reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "bid_decided_at",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "bid_decided_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "our_result",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "our_result_reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SuretyProgram",
+          "tablename": "oe_surety_program",
+          "docstring": "",
+          "columns": [
+            {
+              "name": "surety_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "program_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "aggregate_limit",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "single_job_limit",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "capacity_confirmed_on",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "facility_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "PursuitBond",
+          "tablename": "oe_pursuit_bond",
+          "docstring": "",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "program_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_surety_program.id"
+            },
+            {
+              "name": "reference",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "issuer",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "obligee",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "bid_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "face_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "premium",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "premium_covers_payment_performance",
+              "annotation": "Mapped[bool]",
+              "nullable": false
+            },
+            {
+              "name": "reserved_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "bid_validity_until",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "expiry_date",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "extensions",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "outcome",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "release_status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "release_confirmed_on",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "last_owner_followup",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "next_followup_date",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "awarded_guarantee_ids",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "version",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationDocument",
+          "tablename": "oe_solicitation_document",
+          "docstring": "A document of the solicitation, or of one proponent's offer when ``offer_id`` is set.",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "offer_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_offer.id"
+            },
+            {
+              "name": "kind",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "title",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "file_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "published_on",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationOffer",
+          "tablename": "oe_solicitation_offer",
+          "docstring": "One proponent's offer. A NULL amount is unknown or not published, never zero.",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "parent_offer_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_offer.id"
+            },
+            {
+              "name": "proponent_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "is_ours",
+              "annotation": "Mapped[bool]",
+              "nullable": false
+            },
+            {
+              "name": "revision_label",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "amount_status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "published_rank",
+              "annotation": "Mapped[int | None]",
+              "sql_type": "Integer",
+              "nullable": true
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "responsiveness",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status_reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "source_record_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "source_page",
+              "annotation": "Mapped[int | None]",
+              "sql_type": "Integer",
+              "nullable": true
+            },
+            {
+              "name": "verification",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationOfferLine",
+          "tablename": "oe_solicitation_offer_line",
+          "docstring": "One priced line of an offer: a submitted price or an awarded one, never merged.",
+          "columns": [
+            {
+              "name": "offer_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_offer.id"
+            },
+            {
+              "name": "lot_code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "item_code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "description",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "unit",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "quantity",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "unit_price",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "price_kind",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "source_record_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "source_page",
+              "annotation": "Mapped[int | None]",
+              "sql_type": "Integer",
+              "nullable": true
+            },
+            {
+              "name": "verification",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationAward",
+          "tablename": "oe_solicitation_award",
+          "docstring": "The owner's award of one lot or package (``lot_code`` empty = the whole solicitation).",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "lot_code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "offer_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_offer.id"
+            },
+            {
+              "name": "awardee_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "awarded_on",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationEstimate",
+          "tablename": "oe_solicitation_estimate",
+          "docstring": "One revision of the pre-bid estimate of a solicitation; earlier revisions are kept.",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "revision_no",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "method",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "assumptions",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "approved_at",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "approved_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "promoted_boq_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationEstimateLine",
+          "tablename": "oe_solicitation_estimate_line",
+          "docstring": "One estimate line: top-down allowance, bottom-up resource line, or anything between.",
+          "columns": [
+            {
+              "name": "estimate_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation_estimate.id"
+            },
+            {
+              "name": "line_no",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "kind",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "description",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "unit",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "quantity",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "unit_cost",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "assumptions",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "attachments",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "wbs_code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "schedule_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "baseline_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/capacity/",
+          "handler": "capacity",
+          "request_schema": "date | None"
+        },
+        {
+          "method": "GET",
+          "path": "/surety-programs/",
+          "handler": "list_programs",
+          "response_model": "Page[ProgramOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/surety-programs/",
+          "handler": "create_program",
+          "response_model": "ProgramOut",
+          "request_schema": "ProgramCreate"
+        },
+        {
+          "method": "PATCH",
+          "path": "/surety-programs/{program_id}/",
+          "handler": "update_program",
+          "response_model": "ProgramOut",
+          "request_schema": "ProgramUpdate"
+        },
+        {
+          "method": "GET",
+          "path": "/bonds/",
+          "handler": "list_bonds",
+          "response_model": "Page[BondOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/",
+          "handler": "create_bond",
+          "response_model": "BondOut",
+          "request_schema": "BondCreate"
+        },
+        {
+          "method": "GET",
+          "path": "/bonds/{bond_id}/",
+          "handler": "get_bond",
+          "response_model": "BondOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PATCH",
+          "path": "/bonds/{bond_id}/",
+          "handler": "update_bond",
+          "response_model": "BondOut",
+          "request_schema": "BondUpdate"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/{bond_id}/extend/",
+          "handler": "extend_bond",
+          "response_model": "BondOut",
+          "request_schema": "ExtendBond"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/{bond_id}/request-release/",
+          "handler": "request_release",
+          "response_model": "BondOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/{bond_id}/confirm-release/",
+          "handler": "confirm_release",
+          "response_model": "BondOut",
+          "request_schema": "ConfirmRelease"
+        },
+        {
+          "method": "POST",
+          "path": "/bonds/{bond_id}/link-award/",
+          "handler": "link_award",
+          "response_model": "BondOut",
+          "request_schema": "LinkAward"
+        },
+        {
+          "method": "GET",
+          "path": "/bonds/{bond_id}/estimating-cost/",
+          "handler": "estimating_cost",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "GET",
+          "path": "/rate-benchmarks/",
+          "handler": "rate_benchmarks",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PATCH",
+          "path": "/offers/{offer_id}/",
+          "handler": "update_offer",
+          "response_model": "OfferOut",
+          "request_schema": "OfferUpdate"
+        },
+        {
+          "method": "GET",
+          "path": "/offers/{offer_id}/lines/",
+          "handler": "list_lines",
+          "response_model": "Page[OfferLineOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/offers/{offer_id}/lines/",
+          "handler": "add_lines",
+          "response_model": "list[OfferLineOut]",
+          "request_schema": "list[OfferLineCreate]"
+        },
+        {
+          "method": "GET",
+          "path": "/estimates/{estimate_id}/",
+          "handler": "get_estimate",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PATCH",
+          "path": "/estimates/{estimate_id}/",
+          "handler": "update_estimate",
+          "response_model": "EstimateOut",
+          "request_schema": "EstimateUpdate"
+        },
+        {
+          "method": "POST",
+          "path": "/estimates/{estimate_id}/approve/",
+          "handler": "approve_estimate",
+          "response_model": "EstimateOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/estimates/{estimate_id}/lines/",
+          "handler": "add_estimate_lines",
+          "response_model": "list[EstimateLineOut]",
+          "request_schema": "list[EstimateLineCreate]"
+        },
+        {
+          "method": "PATCH",
+          "path": "/estimate-lines/{line_id}/",
+          "handler": "update_estimate_line",
+          "response_model": "EstimateLineOut",
+          "request_schema": "EstimateLineUpdate"
+        },
+        {
+          "method": "DELETE",
+          "path": "/estimate-lines/{line_id}/",
+          "handler": "delete_estimate_line",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/estimates/{estimate_id}/promote/",
+          "handler": "promote_estimate",
+          "response_model": "EstimateOut",
+          "request_schema": "PromoteRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/",
+          "handler": "list_solicitations",
+          "response_model": "Page[SolicitationOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/",
+          "handler": "create_solicitation",
+          "response_model": "SolicitationOut",
+          "request_schema": "SolicitationCreate"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/",
+          "handler": "get_solicitation",
+          "response_model": "SolicitationOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PATCH",
+          "path": "/{solicitation_id}/",
+          "handler": "update_solicitation",
+          "response_model": "SolicitationOut",
+          "request_schema": "SolicitationUpdate"
+        },
+        {
+          "method": "PUT",
+          "path": "/{solicitation_id}/our-result/",
+          "handler": "set_our_result",
+          "response_model": "SolicitationOut",
+          "request_schema": "OurResultSet"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/offers/",
+          "handler": "list_offers",
+          "response_model": "Page[OfferOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/offers/",
+          "handler": "add_offer",
+          "response_model": "OfferOut",
+          "request_schema": "OfferCreate"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/documents/",
+          "handler": "list_documents",
+          "response_model": "Page[DocumentOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/documents/",
+          "handler": "add_document",
+          "response_model": "DocumentOut",
+          "request_schema": "DocumentCreate"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/awards/",
+          "handler": "list_awards",
+          "response_model": "Page[AwardOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PUT",
+          "path": "/{solicitation_id}/awards/",
+          "handler": "set_award",
+          "response_model": "AwardOut",
+          "request_schema": "AwardSet"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/results/",
+          "handler": "results",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/approve-estimating/",
+          "handler": "approve_estimating",
+          "response_model": "SolicitationOut",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PUT",
+          "path": "/{solicitation_id}/bid-decision/",
+          "handler": "set_bid_decision",
+          "response_model": "SolicitationOut",
+          "request_schema": "BidDecisionSet"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/estimates/",
+          "handler": "list_estimates",
+          "response_model": "Page[EstimateOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/estimates/",
+          "handler": "create_estimate",
+          "response_model": "EstimateOut",
+          "request_schema": "EstimateCreate"
+        }
+      ],
+      "schemas": [
+        {
+          "class_name": "Page",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The list envelope every register in this module answers with.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[T]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int"
+            },
+            {
+              "name": "limit",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "SolicitationCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "reference",
+              "type": "str"
+            },
+            {
+              "name": "owner_name",
+              "type": "str"
+            },
+            {
+              "name": "country",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "status",
+              "type": "SolicitationStatus",
+              "default": "'screening'"
+            },
+            {
+              "name": "bid_due_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "bond_required_pct",
+              "type": "Pct | None",
+              "default": "None"
+            },
+            {
+              "name": "opportunity_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "tender_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "sources",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "SolicitationUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "title",
+              "type": "str | None"
+            },
+            {
+              "name": "reference",
+              "type": "str | None"
+            },
+            {
+              "name": "owner_name",
+              "type": "str | None"
+            },
+            {
+              "name": "country",
+              "type": "str | None"
+            },
+            {
+              "name": "currency",
+              "type": "str | None"
+            },
+            {
+              "name": "status",
+              "type": "SolicitationStatus | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_due_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "bond_required_pct",
+              "type": "Pct | None",
+              "default": "None"
+            },
+            {
+              "name": "opportunity_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "tender_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "assigned_to",
+              "type": "str | None"
+            },
+            {
+              "name": "sources",
+              "type": "list[dict[str, Any]] | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "SolicitationOut",
+          "bases": [
+            "SolicitationCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "project_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "assigned_to",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "estimating_approved_at",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "estimating_approved_by",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_decision",
+              "type": "str",
+              "default": "'pending'"
+            },
+            {
+              "name": "bid_decision_reason",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "bid_decided_at",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "our_result",
+              "type": "str",
+              "default": "'pending'"
+            },
+            {
+              "name": "our_result_reason",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "ProgramCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "surety_name",
+              "type": "str"
+            },
+            {
+              "name": "program_name",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "Currency"
+            },
+            {
+              "name": "aggregate_limit",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "single_job_limit",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "capacity_confirmed_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "facility_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "ProgramUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "surety_name",
+              "type": "str | None"
+            },
+            {
+              "name": "program_name",
+              "type": "str | None"
+            },
+            {
+              "name": "aggregate_limit",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "single_job_limit",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "capacity_confirmed_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "facility_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ProgramOut",
+          "bases": [
+            "ProgramCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "BondCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "program_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "reference",
+              "type": "str"
+            },
+            {
+              "name": "issuer",
+              "type": "str"
+            },
+            {
+              "name": "obligee",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "Currency"
+            },
+            {
+              "name": "bid_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "face_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "premium",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "premium_covers_payment_performance",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "reserved_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "expiry_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "BondUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "program_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "issuer",
+              "type": "str | None"
+            },
+            {
+              "name": "obligee",
+              "type": "str | None"
+            },
+            {
+              "name": "bid_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "face_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "premium",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "premium_covers_payment_performance",
+              "type": "bool | None",
+              "default": "None"
+            },
+            {
+              "name": "reserved_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "expiry_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "outcome",
+              "type": "BondOutcome | None",
+              "default": "None"
+            },
+            {
+              "name": "last_owner_followup",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "next_followup_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "BondOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "program_id",
+              "type": "uuid.UUID | None"
+            },
+            {
+              "name": "reference",
+              "type": "str"
+            },
+            {
+              "name": "issuer",
+              "type": "str"
+            },
+            {
+              "name": "obligee",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "bid_amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "face_amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "premium",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "premium_covers_payment_performance",
+              "type": "bool"
+            },
+            {
+              "name": "reserved_amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None"
+            },
+            {
+              "name": "expiry_date",
+              "type": "date | None"
+            },
+            {
+              "name": "extensions",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "outcome",
+              "type": "str"
+            },
+            {
+              "name": "release_status",
+              "type": "str"
+            },
+            {
+              "name": "release_confirmed_on",
+              "type": "date | None"
+            },
+            {
+              "name": "last_owner_followup",
+              "type": "date | None"
+            },
+            {
+              "name": "next_followup_date",
+              "type": "date | None"
+            },
+            {
+              "name": "awarded_guarantee_ids",
+              "type": "list[str]"
+            },
+            {
+              "name": "notes",
+              "type": "str"
+            },
+            {
+              "name": "review_flags",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "ExtendBond",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "expiry_date",
+              "type": "date"
+            },
+            {
+              "name": "bid_validity_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "note",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "ConfirmRelease",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "on",
+              "type": "date | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "LinkAward",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "guarantee_ids",
+              "type": "list[uuid.UUID]"
+            }
+          ]
+        },
+        {
+          "class_name": "OurResultSet",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "our_result",
+              "type": "OurResult"
+            },
+            {
+              "name": "our_result_reason",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "DocumentCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "offer_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "kind",
+              "type": "DocumentKind"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "file_ref",
+              "type": "str"
+            },
+            {
+              "name": "published_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "DocumentOut",
+          "bases": [
+            "DocumentCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "proponent_name",
+              "type": "str"
+            },
+            {
+              "name": "is_ours",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "parent_offer_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "revision_label",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount_status",
+              "type": "AmountStatus | None",
+              "default": "None"
+            },
+            {
+              "name": "published_rank",
+              "type": "int | None"
+            },
+            {
+              "name": "status",
+              "type": "OfferStatus",
+              "default": "'submitted'"
+            },
+            {
+              "name": "responsiveness",
+              "type": "Responsiveness",
+              "default": "'unknown'"
+            },
+            {
+              "name": "status_reason",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "source_record_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "source_page",
+              "type": "int | None"
+            },
+            {
+              "name": "verification",
+              "type": "Verification",
+              "default": "'unverified'"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "proponent_name",
+              "type": "str | None"
+            },
+            {
+              "name": "revision_label",
+              "type": "str | None"
+            },
+            {
+              "name": "currency",
+              "type": "str | None"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount_status",
+              "type": "AmountStatus | None",
+              "default": "None"
+            },
+            {
+              "name": "published_rank",
+              "type": "int | None"
+            },
+            {
+              "name": "status",
+              "type": "OfferStatus | None",
+              "default": "None"
+            },
+            {
+              "name": "responsiveness",
+              "type": "Responsiveness | None",
+              "default": "None"
+            },
+            {
+              "name": "status_reason",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "source_record_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "source_page",
+              "type": "int | None"
+            },
+            {
+              "name": "verification",
+              "type": "Verification | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "parent_offer_id",
+              "type": "uuid.UUID | None"
+            },
+            {
+              "name": "proponent_name",
+              "type": "str"
+            },
+            {
+              "name": "is_ours",
+              "type": "bool"
+            },
+            {
+              "name": "revision_label",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "amount_status",
+              "type": "str"
+            },
+            {
+              "name": "published_rank",
+              "type": "int | None"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "responsiveness",
+              "type": "str"
+            },
+            {
+              "name": "status_reason",
+              "type": "str"
+            },
+            {
+              "name": "source_record_id",
+              "type": "uuid.UUID | None"
+            },
+            {
+              "name": "source_page",
+              "type": "int | None"
+            },
+            {
+              "name": "verification",
+              "type": "str"
+            },
+            {
+              "name": "notes",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferLineCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "lot_code",
+              "type": "str"
+            },
+            {
+              "name": "item_code",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "quantity",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "unit_price",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "price_kind",
+              "type": "Literal['submitted', 'awarded']",
+              "default": "'submitted'"
+            },
+            {
+              "name": "source_record_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "source_page",
+              "type": "int | None"
+            },
+            {
+              "name": "verification",
+              "type": "Verification",
+              "default": "'unverified'"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferLineOut",
+          "bases": [
+            "OfferLineCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "offer_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "AwardSet",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "lot_code",
+              "type": "str"
+            },
+            {
+              "name": "offer_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "awardee_name",
+              "type": "str"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "awarded_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "AwardOut",
+          "bases": [
+            "AwardSet"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "BidDecisionSet",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "decision",
+              "type": "Literal['pending', 'bid', 'no_bid']"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "method",
+              "type": "EstimateMethod",
+              "default": "'hybrid'"
+            },
+            {
+              "name": "currency",
+              "type": "Currency | None",
+              "default": "None"
+            },
+            {
+              "name": "assumptions",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "notes",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "copy_previous",
+              "type": "bool",
+              "default": "True"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "method",
+              "type": "EstimateMethod | None",
+              "default": "None"
+            },
+            {
+              "name": "assumptions",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "notes",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateLineCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "LineKind",
+              "default": "'other'"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "quantity",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "unit_cost",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "assumptions",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "attachments",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "wbs_code",
+              "type": "str"
+            },
+            {
+              "name": "schedule_ref",
+              "type": "str"
+            },
+            {
+              "name": "baseline_ref",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateLineUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "LineKind | None",
+              "default": "None"
+            },
+            {
+              "name": "description",
+              "type": "str | None"
+            },
+            {
+              "name": "unit",
+              "type": "str | None"
+            },
+            {
+              "name": "quantity",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "unit_cost",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "assumptions",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "attachments",
+              "type": "list[dict[str, Any]] | None",
+              "default": "None"
+            },
+            {
+              "name": "wbs_code",
+              "type": "str | None"
+            },
+            {
+              "name": "schedule_ref",
+              "type": "str | None"
+            },
+            {
+              "name": "baseline_ref",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateLineOut",
+          "bases": [
+            "EstimateLineCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "estimate_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "line_no",
+              "type": "int"
+            },
+            {
+              "name": "computed_amount",
+              "type": "Decimal | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "EstimateOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "revision_no",
+              "type": "int"
+            },
+            {
+              "name": "method",
+              "type": "str"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "assumptions",
+              "type": "str"
+            },
+            {
+              "name": "notes",
+              "type": "str"
+            },
+            {
+              "name": "approved_at",
+              "type": "date | None"
+            },
+            {
+              "name": "promoted_boq_id",
+              "type": "uuid.UUID | None"
+            },
+            {
+              "name": "totals",
+              "type": "dict[str, Any]"
+            }
+          ]
+        },
+        {
+          "class_name": "PromoteRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        }
+      ],
+      "import_dependencies": [
+        "boq",
+        "guarantees",
+        "projects"
+      ]
+    },
+    {
       "module_id": "source_data",
       "module_label": "Source Data Register",
       "module_category": "core",
@@ -327177,6 +329817,13 @@
           "request_schema": "None"
         },
         {
+          "method": "GET",
+          "path": "/payment-applications/{payment_id}/lien-waiver-request",
+          "handler": "lien_waiver_request",
+          "response_model": "LienWaiverRequestResponse",
+          "request_schema": "None"
+        },
+        {
           "method": "POST",
           "path": "/payment-applications/{payment_id}/reject",
           "handler": "reject_payment_application",
@@ -329845,6 +332492,60 @@
           ]
         },
         {
+          "class_name": "LienWaiverRequestResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A waiver prepared for a pay application: the form the project's state prescribes, fields filled.",
+          "fields": [
+            {
+              "name": "waiver_type",
+              "type": "str"
+            },
+            {
+              "name": "conditional",
+              "type": "bool"
+            },
+            {
+              "name": "final",
+              "type": "bool"
+            },
+            {
+              "name": "state",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "mandate",
+              "type": "str",
+              "default": "'none'"
+            },
+            {
+              "name": "statute_reference",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "form_section",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "wording",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "fields",
+              "type": "dict[str, str | None]"
+            },
+            {
+              "name": "warnings",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
           "class_name": "LienWaiverResponse",
           "bases": [
             "BaseModel"
@@ -331565,6 +334266,7 @@
         "projects",
         "tax_withholding",
         "tendering",
+        "us_pack",
         "variations"
       ]
     },
@@ -334926,7 +337628,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -334987,7 +337690,8 @@
             },
             {
               "name": "currency",
-              "type": "str | None"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "payment_terms_days",
@@ -335541,7 +338245,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "entries",
@@ -336265,7 +338970,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "approval_chain",
@@ -336461,7 +339167,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "tax",
@@ -336834,7 +339541,8 @@
             },
             {
               "name": "currency",
-              "type": "str"
+              "type": "CurrencyOpt",
+              "default": "None"
             },
             {
               "name": "subtotal",
@@ -340765,6 +343473,11 @@
               "name": "point_count",
               "type": "int",
               "default": "0"
+            },
+            {
+              "name": "default_epsg",
+              "type": "int | None",
+              "default": "None"
             }
           ]
         },
@@ -356830,6 +359543,7 @@
       ],
       "import_dependencies": [
         "cde",
+        "documents",
         "project_governance",
         "projects"
       ]
@@ -356982,6 +359696,7 @@
         "billing_forms.py",
         "config.py",
         "data_paths.py",
+        "lien_waivers.py",
         "manifest.py",
         "router.py"
       ],
@@ -357002,6 +359717,11 @@
           "method": "GET",
           "path": "/config/",
           "handler": "get_config"
+        },
+        {
+          "method": "GET",
+          "path": "/lien-waiver-states/",
+          "handler": "lien_waiver_states"
         }
       ],
       "schemas": [],
@@ -357009,6 +359729,60 @@
         "assemblies",
         "contracts"
       ]
+    },
+    {
+      "module_id": "us_pr_pack",
+      "module_label": "Regional Pack - Puerto Rico",
+      "module_category": "regional",
+      "files": [
+        "__init__.py",
+        "config.py",
+        "data_paths.py",
+        "manifest.py",
+        "municipal.py",
+        "rates.py",
+        "router.py"
+      ],
+      "manifest": {
+        "name": "oe_us_pr_pack",
+        "version": "1.0.0",
+        "display_name": "Regional Pack - Puerto Rico",
+        "description": "Puerto Rico rules on top of the US pack: construction excise (arbitrios de construccion), municipal licence tax (patentes) and the sales and use tax (IVU) kept separate, with municipality rules, effective dates, exemptions and source ordinances; dated local labour, material, equipment, freight and subcontractor rates; and EPSG:32161 as the survey default.",
+        "author": "OpenConstructionERP Core Team",
+        "category": "regional",
+        "depends": [
+          "oe_us_pack"
+        ],
+        "auto_install": false,
+        "enabled": true
+      },
+      "models": [],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/config/",
+          "handler": "get_config"
+        },
+        {
+          "method": "GET",
+          "path": "/municipalities/",
+          "handler": "list_municipalities"
+        },
+        {
+          "method": "POST",
+          "path": "/municipal-charges/",
+          "handler": "municipal_charges",
+          "request_schema": "ChargeRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/rates/validate/",
+          "handler": "validate_rates",
+          "request_schema": "RateRows"
+        }
+      ],
+      "schemas": [],
+      "import_dependencies": []
     },
     {
       "module_id": "us_tx_pack",
@@ -357064,6 +359838,7 @@
         "avatar.py",
         "data_paths.py",
         "manifest.py",
+        "mfa.py",
         "models.py",
         "oidc.py",
         "permissions.py",
@@ -357371,6 +360146,64 @@
             }
           ],
           "relationships": []
+        },
+        {
+          "class_name": "UserMfa",
+          "tablename": "oe_users_mfa",
+          "docstring": "Second factor of one user: TOTP secret, recovery codes and the lockout counter.\n\nKept off ``oe_users_user`` so no user serialiser can ever carry a secret by accident.",
+          "columns": [
+            {
+              "name": "user_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_users_user.id"
+            },
+            {
+              "name": "totp_secret",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            },
+            {
+              "name": "totp_pending_secret",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            },
+            {
+              "name": "totp_enabled",
+              "annotation": "Mapped[bool]",
+              "sql_type": "Boolean",
+              "nullable": false
+            },
+            {
+              "name": "totp_last_step",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "recovery_code_hashes",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "failed_attempts",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "locked_until",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            }
+          ],
+          "relationships": []
         }
       ],
       "routes": [
@@ -357405,7 +360238,7 @@
           "method": "POST",
           "path": "/auth/login/",
           "handler": "login",
-          "response_model": "TokenResponse",
+          "response_model": "TokenResponse | MfaChallengeResponse",
           "request_schema": "LoginRequest"
         },
         {
@@ -357414,6 +360247,79 @@
           "handler": "refresh",
           "response_model": "TokenResponse",
           "request_schema": "RefreshRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/auth/mfa/verify/",
+          "handler": "mfa_verify",
+          "response_model": "TokenResponse",
+          "request_schema": "MfaVerifyRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/auth/mfa/enrol/start/",
+          "handler": "mfa_enrol_start",
+          "response_model": "MfaSetupResponse",
+          "request_schema": "MfaEnrolStartRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/auth/mfa/enrol/complete/",
+          "handler": "mfa_enrol_complete",
+          "response_model": "MfaEnrolCompleteResponse",
+          "request_schema": "MfaVerifyRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/auth/mfa-policy/",
+          "handler": "get_mfa_policy",
+          "response_model": "MfaPolicy",
+          "request_schema": "SettingsDep"
+        },
+        {
+          "method": "PUT",
+          "path": "/auth/mfa-policy/",
+          "handler": "put_mfa_policy",
+          "response_model": "MfaPolicy",
+          "request_schema": "MfaPolicy"
+        },
+        {
+          "method": "GET",
+          "path": "/me/mfa/",
+          "handler": "my_mfa_status",
+          "response_model": "MfaStatusResponse",
+          "request_schema": "SettingsDep"
+        },
+        {
+          "method": "POST",
+          "path": "/me/mfa/totp/setup/",
+          "handler": "my_mfa_setup",
+          "response_model": "MfaSetupResponse"
+        },
+        {
+          "method": "POST",
+          "path": "/me/mfa/totp/enable/",
+          "handler": "my_mfa_enable",
+          "response_model": "MfaRecoveryCodesResponse",
+          "request_schema": "MfaCodeRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/me/mfa/totp/disable/",
+          "handler": "my_mfa_disable",
+          "request_schema": "MfaDisableRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/me/mfa/recovery-codes/",
+          "handler": "my_mfa_recovery_codes",
+          "response_model": "MfaRecoveryCodesResponse",
+          "request_schema": "MfaCodeRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/{target_user_id}/mfa/reset/",
+          "handler": "admin_mfa_reset"
         },
         {
           "method": "GET",
@@ -358598,6 +361504,178 @@
               "name": "interface_mode",
               "type": "str | None",
               "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaChallengeResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Password accepted; a second factor (or its enrolment) is required before tokens are issued.",
+          "fields": [
+            {
+              "name": "mfa_required",
+              "type": "bool",
+              "default": "True"
+            },
+            {
+              "name": "mfa_token",
+              "type": "str"
+            },
+            {
+              "name": "step",
+              "type": "Literal['verify', 'enrol']"
+            },
+            {
+              "name": "methods",
+              "type": "list[str]"
+            },
+            {
+              "name": "expires_in",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaVerifyRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "mfa_token",
+              "type": "str"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaEnrolStartRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "mfa_token",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaCodeRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaDisableRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "password",
+              "type": "str"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaSetupResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "secret",
+              "type": "str"
+            },
+            {
+              "name": "otpauth_uri",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaRecoveryCodesResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "recovery_codes",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaEnrolCompleteResponse",
+          "bases": [
+            "TokenResponse"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "recovery_codes",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaStatusResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "totp_enabled",
+              "type": "bool"
+            },
+            {
+              "name": "recovery_codes_left",
+              "type": "int"
+            },
+            {
+              "name": "required",
+              "type": "bool"
+            },
+            {
+              "name": "locked",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "MfaPolicy",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "required_roles",
+              "type": "list[Literal['admin', 'manager', 'editor', 'viewer']]"
             }
           ]
         }
@@ -367465,1873 +370543,808 @@
   ],
   "frontend_features": [
     {
-      "name": "about",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "name": "about"
     },
     {
-      "name": "accommodation",
-      "ts_files": 13,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 13
+      "name": "accommodation"
     },
     {
-      "name": "accounting-sync",
-      "ts_files": 13,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 13
+      "name": "accounting-sync"
     },
     {
-      "name": "admin",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 9
+      "name": "admin"
     },
     {
-      "name": "agent-proposals",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 11
+      "name": "agent-proposals"
     },
     {
-      "name": "agent-rules",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "name": "agent-rules"
     },
     {
-      "name": "ai",
-      "ts_files": 26,
-      "css_files": 0,
-      "test_files": 6,
-      "total_files": 26
+      "name": "ai"
     },
     {
-      "name": "ai-agents",
-      "ts_files": 29,
-      "css_files": 0,
-      "test_files": 7,
-      "total_files": 29
+      "name": "ai-agents"
     },
     {
-      "name": "ai-estimator",
-      "ts_files": 27,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 27
+      "name": "ai-estimator"
     },
     {
-      "name": "allowances",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 6
+      "name": "allowances"
     },
     {
-      "name": "analytics",
-      "ts_files": 13,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 13
+      "name": "analytics"
     },
     {
-      "name": "approval-routes",
-      "ts_files": 22,
-      "css_files": 0,
-      "test_files": 6,
-      "total_files": 22
+      "name": "approval-routes"
     },
     {
-      "name": "architecture",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 6
+      "name": "architecture"
     },
     {
-      "name": "assemblies",
-      "ts_files": 21,
-      "css_files": 0,
-      "test_files": 7,
-      "total_files": 21
+      "name": "assemblies"
     },
     {
-      "name": "assets",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 7
+      "name": "assets"
     },
     {
-      "name": "auth",
-      "ts_files": 26,
-      "css_files": 0,
-      "test_files": 9,
-      "total_files": 26
+      "name": "auth"
     },
     {
-      "name": "authority-submission",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "name": "authority-submission"
     },
     {
-      "name": "bcf",
-      "ts_files": 14,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 14
+      "name": "bcf"
     },
     {
-      "name": "benchmarks",
-      "ts_files": 1,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 1
+      "name": "benchmarks"
     },
     {
-      "name": "bi-dashboards",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 10
+      "name": "bi-dashboards"
     },
     {
-      "name": "bid-day",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "bid-day"
     },
     {
-      "name": "bid-management",
-      "ts_files": 13,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 13
+      "name": "bid-management"
     },
     {
-      "name": "bid-no-bid",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "bid-no-bid"
     },
     {
-      "name": "bid-portal",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "bid-portal"
     },
     {
-      "name": "bim",
-      "ts_files": 165,
-      "css_files": 0,
-      "test_files": 66,
-      "total_files": 166
+      "name": "bim"
     },
     {
-      "name": "bim_requirements",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 10
+      "name": "bim_requirements"
     },
     {
-      "name": "boot",
-      "ts_files": 2,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 2
+      "name": "boot"
     },
     {
-      "name": "boq",
-      "ts_files": 362,
-      "css_files": 0,
-      "test_files": 176,
-      "total_files": 362
+      "name": "boq"
     },
     {
-      "name": "buyer-portal",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "buyer-portal"
     },
     {
-      "name": "cad-explorer",
-      "ts_files": 15,
-      "css_files": 0,
-      "test_files": 7,
-      "total_files": 15
+      "name": "cad-explorer"
     },
     {
-      "name": "capital_plan",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "capital_plan"
     },
     {
-      "name": "carbon",
-      "ts_files": 14,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 14
+      "name": "carbon"
     },
     {
-      "name": "cases",
-      "ts_files": 385,
-      "css_files": 0,
-      "test_files": 25,
-      "total_files": 408
+      "name": "cases"
     },
     {
-      "name": "catalog",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "catalog"
     },
     {
-      "name": "cde",
-      "ts_files": 18,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 18
+      "name": "cde"
     },
     {
-      "name": "central-purchasing",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 10
+      "name": "central-purchasing"
     },
     {
-      "name": "certified-payroll",
-      "ts_files": 2,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 2
+      "name": "certified-payroll"
     },
     {
-      "name": "change-intelligence",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 7
+      "name": "change-intelligence"
     },
     {
-      "name": "changeorders",
-      "ts_files": 22,
-      "css_files": 0,
-      "test_files": 12,
-      "total_files": 22
+      "name": "changeorders"
     },
     {
-      "name": "china-tax",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "china-tax"
     },
     {
-      "name": "claims-evidence",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 11
+      "name": "claims-evidence"
     },
     {
-      "name": "clash",
-      "ts_files": 27,
-      "css_files": 0,
-      "test_files": 10,
-      "total_files": 27
+      "name": "clash"
     },
     {
-      "name": "closeout",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "name": "closeout"
     },
     {
-      "name": "collab_locks",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 9
+      "name": "collab_locks"
     },
     {
-      "name": "commissioning",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "commissioning"
     },
     {
-      "name": "commitment_release",
-      "ts_files": 28,
-      "css_files": 0,
-      "test_files": 5,
-      "total_files": 28
+      "name": "commitment_release"
     },
     {
-      "name": "compliance",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 9
+      "name": "compliance"
     },
     {
-      "name": "compliance-docs",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 7
+      "name": "compliance-docs"
     },
     {
-      "name": "condition",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "condition"
     },
     {
-      "name": "connectors",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 8
+      "name": "connectors"
     },
     {
-      "name": "construction_control",
-      "ts_files": 18,
-      "css_files": 0,
-      "test_files": 7,
-      "total_files": 18
+      "name": "construction_control"
     },
     {
-      "name": "contacts",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 10
+      "name": "contacts"
     },
     {
-      "name": "contracts",
-      "ts_files": 93,
-      "css_files": 0,
-      "test_files": 42,
-      "total_files": 93
+      "name": "contracts"
     },
     {
-      "name": "coordination",
-      "ts_files": 12,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 12
+      "name": "coordination"
     },
     {
-      "name": "correspondence",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "correspondence"
     },
     {
-      "name": "cost-benchmarks",
-      "ts_files": 3,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 3
+      "name": "cost-benchmarks"
     },
     {
-      "name": "cost-control",
-      "ts_files": 28,
-      "css_files": 0,
-      "test_files": 6,
-      "total_files": 28
+      "name": "cost-control"
     },
     {
-      "name": "cost-explorer",
-      "ts_files": 20,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 20
+      "name": "cost-explorer"
     },
     {
-      "name": "cost-match",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "cost-match"
     },
     {
-      "name": "cost-plan",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "cost-plan"
     },
     {
-      "name": "cost-recovery",
-      "ts_files": 3,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 3
+      "name": "cost-recovery"
     },
     {
-      "name": "costmodel",
-      "ts_files": 36,
-      "css_files": 0,
-      "test_files": 11,
-      "total_files": 36
+      "name": "costmodel"
     },
     {
-      "name": "costs",
-      "ts_files": 64,
-      "css_files": 0,
-      "test_files": 29,
-      "total_files": 64
+      "name": "costs"
     },
     {
-      "name": "credentials",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 7
+      "name": "credentials"
     },
     {
-      "name": "crm",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 10
+      "name": "crm"
     },
     {
-      "name": "cutting",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "cutting"
     },
     {
-      "name": "cvr",
-      "ts_files": 13,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 13
+      "name": "cvr"
     },
     {
-      "name": "daily-diary",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "daily-diary"
     },
     {
-      "name": "dashboard",
-      "ts_files": 53,
-      "css_files": 0,
-      "test_files": 15,
-      "total_files": 53
+      "name": "dashboard"
     },
     {
-      "name": "dashboards",
-      "ts_files": 34,
-      "css_files": 0,
-      "test_files": 15,
-      "total_files": 34
+      "name": "dashboards"
     },
     {
-      "name": "data-paths",
-      "ts_files": 18,
-      "css_files": 0,
-      "test_files": 5,
-      "total_files": 18
+      "name": "data-paths"
     },
     {
-      "name": "data-security",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "data-security"
     },
     {
-      "name": "deadlines",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 6
+      "name": "deadlines"
     },
     {
-      "name": "defects-liability",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "defects-liability"
     },
     {
-      "name": "delivery_model",
-      "ts_files": 26,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 26
+      "name": "delivery_model"
     },
     {
-      "name": "demo",
-      "ts_files": 3,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 3
+      "name": "demo"
     },
     {
-      "name": "design-options",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 6
+      "name": "design-options"
     },
     {
-      "name": "design_management",
-      "ts_files": 29,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 29
+      "name": "design_management"
     },
     {
-      "name": "dispatch",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "dispatch"
     },
     {
-      "name": "doc-assistant",
-      "ts_files": 2,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 2
+      "name": "doc-assistant"
     },
     {
-      "name": "doc-templates",
-      "ts_files": 19,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 19
+      "name": "doc-templates"
     },
     {
-      "name": "document-agent",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "document-agent"
     },
     {
-      "name": "document-tables",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 6
+      "name": "document-tables"
     },
     {
-      "name": "documents",
-      "ts_files": 12,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 12
+      "name": "documents"
     },
     {
-      "name": "drawing-compare",
-      "ts_files": 19,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 19
+      "name": "drawing-compare"
     },
     {
-      "name": "dwg-takeoff",
-      "ts_files": 80,
-      "css_files": 0,
-      "test_files": 34,
-      "total_files": 80
+      "name": "dwg-takeoff"
     },
     {
-      "name": "eac",
-      "ts_files": 39,
-      "css_files": 0,
-      "test_files": 9,
-      "total_files": 39
+      "name": "eac"
     },
     {
-      "name": "economics",
-      "ts_files": 12,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 12
+      "name": "economics"
     },
     {
-      "name": "einvoice-clearance",
-      "ts_files": 19,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 19
+      "name": "einvoice"
     },
     {
-      "name": "engineering_brief",
-      "ts_files": 17,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 17
+      "name": "einvoice-clearance"
     },
     {
-      "name": "enterprise-workflows",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "engineering_brief"
     },
     {
-      "name": "equipment",
-      "ts_files": 28,
-      "css_files": 0,
-      "test_files": 6,
-      "total_files": 28
+      "name": "enterprise-workflows"
     },
     {
-      "name": "erp-chat",
-      "ts_files": 110,
-      "css_files": 2,
-      "test_files": 28,
-      "total_files": 112
+      "name": "equipment"
     },
     {
-      "name": "esg",
-      "ts_files": 3,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 3
+      "name": "erp-chat"
     },
     {
-      "name": "estimate-archive",
-      "ts_files": 15,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 15
+      "name": "esg"
     },
     {
-      "name": "estimate-basis",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "name": "estimate-archive"
     },
     {
-      "name": "estimate-checks",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 8
+      "name": "estimate-basis"
     },
     {
-      "name": "estimate-copilot",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "estimate-checks"
     },
     {
-      "name": "estimate-rollup",
-      "ts_files": 3,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 3
+      "name": "estimate-copilot"
     },
     {
-      "name": "field",
-      "ts_files": 32,
-      "css_files": 0,
-      "test_files": 9,
-      "total_files": 32
+      "name": "estimate-rollup"
     },
     {
-      "name": "field-time",
-      "ts_files": 38,
-      "css_files": 0,
-      "test_files": 9,
-      "total_files": 38
+      "name": "field"
     },
     {
-      "name": "fieldreports",
-      "ts_files": 18,
-      "css_files": 0,
-      "test_files": 5,
-      "total_files": 18
+      "name": "field-time"
     },
     {
-      "name": "file-approvals",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 12
+      "name": "fieldreports"
     },
     {
-      "name": "file-comments",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "name": "file-approvals"
     },
     {
-      "name": "file-distribution",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 10
+      "name": "file-comments"
     },
     {
-      "name": "file-manager",
-      "ts_files": 55,
-      "css_files": 0,
-      "test_files": 14,
-      "total_files": 55
+      "name": "file-distribution"
     },
     {
-      "name": "file-references",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 12
+      "name": "file-manager"
     },
     {
-      "name": "file-saved-views",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "name": "file-references"
     },
     {
-      "name": "file-search",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 8
+      "name": "file-saved-views"
     },
     {
-      "name": "file-tags",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "name": "file-search"
     },
     {
-      "name": "file-transmittals",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "name": "file-tags"
     },
     {
-      "name": "file-trash",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "name": "file-transmittals"
     },
     {
-      "name": "file-versions",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 9
+      "name": "file-trash"
     },
     {
-      "name": "finance",
-      "ts_files": 65,
-      "css_files": 0,
-      "test_files": 28,
-      "total_files": 65
+      "name": "file-versions"
     },
     {
-      "name": "forms",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 10
+      "name": "finance"
     },
     {
-      "name": "formwork",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "forms"
     },
     {
-      "name": "framework-agreements",
-      "ts_files": 12,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 12
+      "name": "formwork"
     },
     {
-      "name": "full-evm",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "framework-agreements"
     },
     {
-      "name": "funding",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 10
+      "name": "full-evm"
     },
     {
-      "name": "fx",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "funding"
     },
     {
-      "name": "geo-hub",
-      "ts_files": 53,
-      "css_files": 0,
-      "test_files": 15,
-      "total_files": 53
+      "name": "fx"
     },
     {
-      "name": "global_presence",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "geo-hub"
     },
     {
-      "name": "governance",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "name": "global_presence"
     },
     {
-      "name": "guarantees",
-      "ts_files": 12,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 12
+      "name": "governance"
     },
     {
-      "name": "haul-tickets",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 6
+      "name": "guarantees"
     },
     {
-      "name": "help",
-      "ts_files": 30,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 30
+      "name": "haul-tickets"
     },
     {
-      "name": "hse-advanced",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "help"
     },
     {
-      "name": "hse_frame",
-      "ts_files": 12,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 12
+      "name": "hse-advanced"
     },
     {
-      "name": "inbound",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "hse_frame"
     },
     {
-      "name": "inbound-email",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 6
+      "name": "inbound"
     },
     {
-      "name": "inbox",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 10
+      "name": "inbound-email"
     },
     {
-      "name": "inside",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "name": "inbox"
     },
     {
-      "name": "insights",
-      "ts_files": 12,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 12
+      "name": "inside"
     },
     {
-      "name": "inspections",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 9
+      "name": "insights"
     },
     {
-      "name": "integrations",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "inspections"
     },
     {
-      "name": "interface-management",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 7
+      "name": "integrations"
     },
     {
-      "name": "issue-anchors",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 7
+      "name": "interface-management"
     },
     {
-      "name": "issues",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 11
+      "name": "issue-anchors"
     },
     {
-      "name": "jobs",
-      "ts_files": 3,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 3
+      "name": "issues"
     },
     {
-      "name": "labor-rates",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "jobs"
     },
     {
-      "name": "land-parcels",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 10
+      "name": "labor-rates"
     },
     {
-      "name": "leasing",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 7
+      "name": "land-parcels"
     },
     {
-      "name": "legal-entities",
-      "ts_files": 13,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 13
+      "name": "leasing"
     },
     {
-      "name": "lessons-learned",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "legal-entities"
     },
     {
-      "name": "letter-templates",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 7
+      "name": "lessons-learned"
     },
     {
-      "name": "locations",
-      "ts_files": 12,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 12
+      "name": "letter-templates"
     },
     {
-      "name": "market",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "locations"
     },
     {
-      "name": "markups",
-      "ts_files": 15,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 15
+      "name": "market"
     },
     {
-      "name": "match",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 10
+      "name": "markups"
     },
     {
-      "name": "match-elements",
-      "ts_files": 43,
-      "css_files": 0,
-      "test_files": 15,
-      "total_files": 43
+      "name": "match"
     },
     {
-      "name": "mcp",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 6
+      "name": "match-elements"
     },
     {
-      "name": "measurement-book",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "mcp"
     },
     {
-      "name": "meetings",
-      "ts_files": 23,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 23
+      "name": "measurement-book"
     },
     {
-      "name": "menu-studio",
-      "ts_files": 24,
-      "css_files": 0,
-      "test_files": 5,
-      "total_files": 24
+      "name": "meetings"
     },
     {
-      "name": "methodology",
-      "ts_files": 16,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 16
+      "name": "menu-studio"
     },
     {
-      "name": "moc",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "methodology"
     },
     {
-      "name": "module-builder",
-      "ts_files": 37,
-      "css_files": 0,
-      "test_files": 13,
-      "total_files": 37
+      "name": "moc"
     },
     {
-      "name": "modules",
-      "ts_files": 40,
-      "css_files": 0,
-      "test_files": 15,
-      "total_files": 41
+      "name": "module-builder"
     },
     {
-      "name": "monitoring",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 9
+      "name": "modules"
     },
     {
-      "name": "ncr",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 7
+      "name": "monitoring"
     },
     {
-      "name": "norm-expansion",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "ncr"
     },
     {
-      "name": "norm-pricing",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "norm-expansion"
     },
     {
-      "name": "norms-registry",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "norm-pricing"
     },
     {
-      "name": "notifications",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "name": "norms-registry"
     },
     {
-      "name": "offers",
-      "ts_files": 13,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 13
+      "name": "notifications"
     },
     {
-      "name": "onboarding",
-      "ts_files": 50,
-      "css_files": 0,
-      "test_files": 25,
-      "total_files": 50
+      "name": "offers"
     },
     {
-      "name": "openings",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "onboarding"
     },
     {
-      "name": "owner-schedule",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "openings"
     },
     {
-      "name": "payment-clock",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "owner-schedule"
     },
     {
-      "name": "payroll",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "payment-clock"
     },
     {
-      "name": "permits",
-      "ts_files": 27,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 27
+      "name": "payroll"
     },
     {
-      "name": "phonelog",
-      "ts_files": 13,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 13
+      "name": "permits"
     },
     {
-      "name": "photos",
-      "ts_files": 23,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 23
+      "name": "phonelog"
     },
     {
-      "name": "pipelines",
-      "ts_files": 18,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 18
+      "name": "photos"
     },
     {
-      "name": "plan-room",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 10
+      "name": "pipelines"
     },
     {
-      "name": "plant_register",
-      "ts_files": 22,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 22
+      "name": "plan-room"
     },
     {
-      "name": "pointcloud",
-      "ts_files": 14,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 14
+      "name": "plant_register"
     },
     {
-      "name": "portal",
-      "ts_files": 26,
-      "css_files": 0,
-      "test_files": 8,
-      "total_files": 26
+      "name": "pointcloud"
     },
     {
-      "name": "portfolio",
-      "ts_files": 18,
-      "css_files": 0,
-      "test_files": 6,
-      "total_files": 18
+      "name": "portal"
     },
     {
-      "name": "postcalc",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 11
+      "name": "portfolio"
     },
     {
-      "name": "prefab",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "postcalc"
     },
     {
-      "name": "preliminaries",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "prefab"
     },
     {
-      "name": "price-index",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 9
+      "name": "preliminaries"
     },
     {
-      "name": "processes",
-      "ts_files": 12,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 12
+      "name": "price-index"
     },
     {
-      "name": "procurement",
-      "ts_files": 48,
-      "css_files": 0,
-      "test_files": 19,
-      "total_files": 48
+      "name": "processes"
     },
     {
-      "name": "procurement_concept",
-      "ts_files": 26,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 26
+      "name": "procurement"
     },
     {
-      "name": "product-specs",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "name": "procurement_concept"
     },
     {
-      "name": "progress",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "product-specs"
     },
     {
-      "name": "project-catalogue",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "progress"
     },
     {
-      "name": "project-controls",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 10
+      "name": "project-catalogue"
     },
     {
-      "name": "project-intelligence",
-      "ts_files": 20,
-      "css_files": 0,
-      "test_files": 5,
-      "total_files": 20
+      "name": "project-controls"
     },
     {
-      "name": "project-route",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "name": "project-intelligence"
     },
     {
-      "name": "project-skills",
-      "ts_files": 3,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 3
+      "name": "project-route"
     },
     {
-      "name": "project_governance",
-      "ts_files": 29,
-      "css_files": 0,
-      "test_files": 5,
-      "total_files": 29
+      "name": "project-skills"
     },
     {
-      "name": "project_handbook",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 9
+      "name": "project_governance"
     },
     {
-      "name": "projects",
-      "ts_files": 62,
-      "css_files": 0,
-      "test_files": 26,
-      "total_files": 62
+      "name": "project_handbook"
     },
     {
-      "name": "property-dev",
-      "ts_files": 59,
-      "css_files": 0,
-      "test_files": 17,
-      "total_files": 59
+      "name": "projects"
     },
     {
-      "name": "punchlist",
-      "ts_files": 26,
-      "css_files": 0,
-      "test_files": 10,
-      "total_files": 26
+      "name": "property-dev"
     },
     {
-      "name": "qms",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 11
+      "name": "punchlist"
     },
     {
-      "name": "quality_concept",
-      "ts_files": 27,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 27
+      "name": "qms"
     },
     {
-      "name": "quantities",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 5
+      "name": "quality_concept"
     },
     {
-      "name": "quote-capture",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 8
+      "name": "quantities"
     },
     {
-      "name": "rebar-schedule",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "name": "quote-capture"
     },
     {
-      "name": "reconciliation",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "name": "rebar-schedule"
     },
     {
-      "name": "record-publishing",
-      "ts_files": 2,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 2
+      "name": "reconciliation"
     },
     {
-      "name": "reporting",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "record-publishing"
     },
     {
-      "name": "reports",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "reporting"
     },
     {
-      "name": "requirement_spec",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 11
+      "name": "reports"
     },
     {
-      "name": "requirements",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 5
+      "name": "requirement_spec"
     },
     {
-      "name": "resource-summary",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "requirements"
     },
     {
-      "name": "resources",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 11
+      "name": "resource-summary"
     },
     {
-      "name": "retrieval",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 10
+      "name": "resources"
     },
     {
-      "name": "review-authority",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "retrieval"
     },
     {
-      "name": "rfi",
-      "ts_files": 14,
-      "css_files": 0,
-      "test_files": 6,
-      "total_files": 14
+      "name": "review-authority"
     },
     {
-      "name": "rfq-bidding",
-      "ts_files": 15,
-      "css_files": 0,
-      "test_files": 9,
-      "total_files": 15
+      "name": "rfi"
     },
     {
-      "name": "risk",
-      "ts_files": 14,
-      "css_files": 0,
-      "test_files": 6,
-      "total_files": 14
+      "name": "rfq-bidding"
     },
     {
-      "name": "rom-estimate",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 5
+      "name": "risk"
     },
     {
-      "name": "safety",
-      "ts_files": 9,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 9
+      "name": "rom-estimate"
     },
     {
-      "name": "saved-views",
-      "ts_files": 3,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 3
+      "name": "safety"
     },
     {
-      "name": "schedule",
-      "ts_files": 126,
-      "css_files": 0,
-      "test_files": 54,
-      "total_files": 126
+      "name": "saved-views"
     },
     {
-      "name": "schedule-advanced",
-      "ts_files": 16,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 16
+      "name": "schedule"
     },
     {
-      "name": "search",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 5
+      "name": "schedule-advanced"
     },
     {
-      "name": "service",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "name": "search"
     },
     {
-      "name": "service-charges",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "name": "service"
     },
     {
-      "name": "setting-out",
-      "ts_files": 13,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 13
+      "name": "service-charges"
     },
     {
-      "name": "settings",
-      "ts_files": 75,
-      "css_files": 0,
-      "test_files": 26,
-      "total_files": 75
+      "name": "setting-out"
     },
     {
-      "name": "setup",
-      "ts_files": 3,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 3
+      "name": "settings"
     },
     {
-      "name": "signing",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "setup"
     },
     {
-      "name": "site-inventory",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "signing"
     },
     {
-      "name": "site-logistics",
-      "ts_files": 34,
-      "css_files": 0,
-      "test_files": 7,
-      "total_files": 34
+      "name": "site-inventory"
     },
     {
-      "name": "site-notices",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 8
+      "name": "site-logistics"
     },
     {
-      "name": "site-prep",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "site-notices"
     },
     {
-      "name": "site-supervision",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "name": "site-prep"
     },
     {
-      "name": "site_sensors",
-      "ts_files": 24,
-      "css_files": 0,
-      "test_files": 5,
-      "total_files": 24
+      "name": "site-supervision"
     },
     {
-      "name": "smart_views",
-      "ts_files": 14,
-      "css_files": 0,
-      "test_files": 6,
-      "total_files": 14
+      "name": "site_sensors"
     },
     {
-      "name": "solution_packages",
-      "ts_files": 15,
-      "css_files": 0,
-      "test_files": 4,
-      "total_files": 15
+      "name": "smart_views"
     },
     {
-      "name": "source-data",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "name": "solution_packages"
     },
     {
-      "name": "staffing",
-      "ts_files": 20,
-      "css_files": 0,
-      "test_files": 3,
-      "total_files": 20
+      "name": "source-data"
     },
     {
-      "name": "stakeholders",
-      "ts_files": 36,
-      "css_files": 0,
-      "test_files": 7,
-      "total_files": 36
+      "name": "staffing"
     },
     {
-      "name": "styles-lab",
-      "ts_files": 1,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 1
+      "name": "stakeholders"
     },
     {
-      "name": "subcontractors",
-      "ts_files": 48,
-      "css_files": 0,
-      "test_files": 16,
-      "total_files": 48
+      "name": "styles-lab"
     },
     {
-      "name": "submittals",
-      "ts_files": 26,
-      "css_files": 0,
-      "test_files": 9,
-      "total_files": 26
+      "name": "subcontractors"
     },
     {
-      "name": "supplier-catalogs",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "name": "submittals"
     },
     {
-      "name": "survey",
-      "ts_files": 47,
-      "css_files": 0,
-      "test_files": 10,
-      "total_files": 47
+      "name": "supplier-catalogs"
     },
     {
-      "name": "survey-calc",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 10
+      "name": "survey"
     },
     {
-      "name": "survey-plan",
-      "ts_files": 80,
-      "css_files": 0,
-      "test_files": 19,
-      "total_files": 81
+      "name": "survey-calc"
     },
     {
-      "name": "sustainability",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "survey-plan"
     },
     {
-      "name": "takeoff",
-      "ts_files": 222,
-      "css_files": 0,
-      "test_files": 71,
-      "total_files": 228
+      "name": "sustainability"
     },
     {
-      "name": "tasks",
-      "ts_files": 10,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 10
+      "name": "takeoff"
     },
     {
-      "name": "tax-rates",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "name": "tasks"
     },
     {
-      "name": "tax-withholding",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "tax-rates"
     },
     {
-      "name": "teams",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "tax-withholding"
     },
     {
-      "name": "temporary-works",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 0,
-      "total_files": 4
+      "name": "teams"
     },
     {
-      "name": "tendering",
-      "ts_files": 62,
-      "css_files": 0,
-      "test_files": 24,
-      "total_files": 62
+      "name": "temporary-works"
     },
     {
-      "name": "tenders",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "tendering"
     },
     {
-      "name": "timeline",
-      "ts_files": 5,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 5
+      "name": "tenders"
     },
     {
-      "name": "translation",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "timeline"
     },
     {
-      "name": "transmittals",
-      "ts_files": 7,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 7
+      "name": "translation"
     },
     {
-      "name": "users",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "transmittals"
     },
     {
-      "name": "validation",
-      "ts_files": 17,
-      "css_files": 0,
-      "test_files": 6,
-      "total_files": 17
+      "name": "users"
     },
     {
-      "name": "value",
-      "ts_files": 8,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 8
+      "name": "validation"
     },
     {
-      "name": "variations",
-      "ts_files": 18,
-      "css_files": 0,
-      "test_files": 8,
-      "total_files": 18
+      "name": "value"
     },
     {
-      "name": "videos",
-      "ts_files": 49,
-      "css_files": 0,
-      "test_files": 14,
-      "total_files": 49
+      "name": "variations"
     },
     {
-      "name": "voice",
-      "ts_files": 11,
-      "css_files": 0,
-      "test_files": 2,
-      "total_files": 11
+      "name": "videos"
     },
     {
-      "name": "waste-factors",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "voice"
     },
     {
-      "name": "win-loss",
-      "ts_files": 4,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 4
+      "name": "waste-factors"
     },
     {
-      "name": "wip_report",
-      "ts_files": 6,
-      "css_files": 0,
-      "test_files": 1,
-      "total_files": 6
+      "name": "win-loss"
+    },
+    {
+      "name": "wip_report"
     }
   ],
   "dependency_graph": {
@@ -369343,11 +371356,13 @@
       "users"
     ],
     "accounting_sync": [
+      "changeorders",
       "contacts",
       "finance",
       "guarantees",
       "notifications",
       "payroll",
+      "procurement",
       "projects"
     ],
     "admin": [
@@ -369656,6 +371671,7 @@
       "doc_templates",
       "finance",
       "ncr",
+      "procurement",
       "projects",
       "rfi",
       "teams",
@@ -371147,6 +373163,8 @@
     ],
     "qms": [
       "approval_routes",
+      "boq",
+      "documents",
       "hse_advanced",
       "projects",
       "punchlist",
@@ -371231,6 +373249,7 @@
       "users"
     ],
     "requirement_spec": [
+      "boq",
       "engineering_brief",
       "projects",
       "requirements",
@@ -371457,6 +373476,12 @@
       "projects",
       "users"
     ],
+    "solicitations": [
+      "boq",
+      "guarantees",
+      "projects",
+      "users"
+    ],
     "source_data": [
       "projects",
       "users"
@@ -371509,6 +373534,7 @@
       "projects",
       "tax_withholding",
       "tendering",
+      "us_pack",
       "users",
       "variations"
     ],
@@ -371608,6 +373634,7 @@
     "transmittals": [
       "cde",
       "contacts",
+      "documents",
       "project_governance",
       "projects",
       "users"
@@ -371620,6 +373647,9 @@
     "us_pack": [
       "assemblies",
       "contracts"
+    ],
+    "us_pr_pack": [
+      "us_pack"
     ],
     "us_tx_pack": [
       "us_pack"
@@ -371679,19 +373709,6 @@
       "finance",
       "projects"
     ]
-  },
-  "statistics": {
-    "backend_modules": 275,
-    "modules_with_manifests": 275,
-    "total_models": 1050,
-    "total_columns": 12309,
-    "total_relationships": 274,
-    "total_routes": 5946,
-    "total_schemas": 5610,
-    "total_python_files": 4482,
-    "frontend_features": 267,
-    "frontend_ts_files": 5206,
-    "frontend_backend_mapped": 236
   },
   "frontend_backend_mapping": {
     "about": null,
@@ -371782,6 +373799,7 @@
     "dwg-takeoff": "dwg_takeoff",
     "eac": "eac",
     "economics": "economics",
+    "einvoice": "einvoice",
     "einvoice-clearance": "einvoice_clearance",
     "engineering_brief": "engineering_brief",
     "enterprise-workflows": "enterprise_workflows",

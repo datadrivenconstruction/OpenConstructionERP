@@ -7410,7 +7410,6 @@ const resource = {
     "howto.finance.how.4": "Dùng tab trình kết nối để liên kết một nguồn tài chính bên ngoài, và liên kết các dòng hóa đơn với các dòng chi phí để chi phí thực tế ghi vào đúng ngân sách.",
     "howto.finance.summary": "Theo dõi ngân sách dự án, lập và quyết toán hóa đơn, và theo dõi vị thế tiền mặt.",
     "howto.finance.tip.1": "Số tiền luôn mang mã tiền của chúng - nền tảng không bao giờ pha trộn các loại tiền, nên hãy kiểm tra mã trước khi so sánh các tổng.",
-    "howto.finance.tip.2": "Hóa đơn điện tử: thao tác hóa đơn điện tử trên dòng hóa đơn sẽ xuất XRechnung hoặc ZUGFeRD 2.4 và kiểm tra trước; có thể đính kèm bảng khối lượng GAEB X31. Tại Đức, doanh nghiệp có doanh thu trên 800.000 EUR phải xuất hóa đơn điện tử từ ngày 1/1/2027 - xem hướng dẫn docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Tài chính",
     "howto.finance.what": "Tài chính là nơi tiền trên một dự án được theo dõi: ngân sách theo dòng, các hóa đơn phải trả và phải thu, các khoản thanh toán đối với chúng, và dòng tiền kết quả. Nó gắn các hóa đơn trở lại với xương sống chi phí để chi phí thực tế ghi đúng nơi nó thuộc về, và các trình kết nối cho phép bạn đưa các con số vào từ các hệ thống bên ngoài.",
     "howto.finance.when": "Sử dụng để quản lý việc lập hóa đơn và tiêu thụ ngân sách một khi một dự án đã đi vào hoạt động và tiền đang luân chuyển.",

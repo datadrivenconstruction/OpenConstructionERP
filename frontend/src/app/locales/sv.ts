@@ -7488,7 +7488,6 @@ const resource = {
     "howto.finance.how.4": "Använd fliken anslutningar för att länka en extern ekonomikälla, och länka fakturarader till kostnadsrader så att utfall bokförs på rätt budget.",
     "howto.finance.summary": "Folj projektbudgeten, skapa och reglera fakturor och bevaka likviditetslaget.",
     "howto.finance.tip.1": "Belopp bar alltid sin valutakod - plattformen blandar aldrig valutor, sa kontrollera koden innan du jämför summor.",
-    "howto.finance.tip.2": "E-fakturor: e-fakturaåtgärden på en fakturarad skapar XRechnung eller ZUGFeRD 2.4 och kontrollerar den först; en GAEB X31-mängdberäkning kan följa med. Tyska företag med över 800 000 EUR i omsättning måste utfärda dem från 1 januari 2027 - se guiden docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Ekonomi",
     "howto.finance.what": "Ekonomi är där pengarna i ett projekt följs: budgeten per rad, leverantörs- och kundfakturorna, betalningarna mot dem och det kassaflöde som blir följden. Det knyter fakturor tillbaka till kostnadsryggraden så att utfall hamnar där de hör hemma, och anslutningar låter dig hämta in siffror från externa system.",
     "howto.finance.when": "Använd det för att hantera fakturering och budgetförbrukning när ett projekt är igång och pengar rörs.",

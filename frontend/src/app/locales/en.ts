@@ -2981,7 +2981,6 @@ const resource = {
     "howto.finance.how.4": "Use the connectors tab to link an outside finance source, and link invoice lines to cost rows so actuals post to the right budget.",
     "howto.finance.summary": "Track the project budget, raise and settle invoices, and watch the cash position.",
     "howto.finance.tip.1": "Amounts always carry their currency code - the platform never blends currencies, so check the code before comparing totals.",
-    "howto.finance.tip.2": "E-invoices: the e-invoice action on an invoice row issues XRechnung or ZUGFeRD 2.4 and checks it first; a GAEB X31 take-off can travel with it. German businesses above 800,000 EUR turnover must issue them from 1 January 2027 - see the guide docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finance",
     "howto.finance.what": "Finance is where the money on a project is tracked: the budget by line, the payable and receivable invoices, the payments against them, and the cash flow that results. It ties invoices back to the cost spine so actuals land where they belong, and connectors let you bring figures in from outside systems.",
     "howto.finance.when": "Use it to manage invoicing and budget consumption once a project is live and money is moving.",

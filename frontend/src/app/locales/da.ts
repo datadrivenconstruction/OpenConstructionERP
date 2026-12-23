@@ -7476,7 +7476,6 @@ const resource = {
     "howto.finance.how.4": "Brug fanen Forbindelser til at koble en ekstern økonomikilde, og knyt fakturalinjer til omkostningsrækker, så faktiske omkostninger posteres til det rette budget.",
     "howto.finance.summary": "Følg projektbudgettet, rejs og afregn fakturaer, og hold øje med likviditetspositionen.",
     "howto.finance.tip.1": "Beløb bærer altid deres valutakode - platformen blander aldrig valutaer, så tjek koden, før du sammenligner totaler.",
-    "howto.finance.tip.2": "E-fakturaer: e-fakturahandlingen på en fakturalinje udsteder XRechnung eller ZUGFeRD 2.4 og kontrollerer den først; en GAEB X31-opmåling kan følge med. Tyske virksomheder med over 800.000 EUR i omsætning skal udstede dem fra 1. januar 2027 - se vejledningen docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Økonomi",
     "howto.finance.what": "Økonomi er der, hvor pengene på et projekt følges: budgettet pr. linje, debitor- og kreditorfakturaerne, betalingerne mod dem og den likviditet, der følger af det. Det knytter fakturaer tilbage til omkostningsrygraden, så faktiske omkostninger lander, hvor de hører til, og forbindelser lader dig hente tal ind fra eksterne systemer.",
     "howto.finance.when": "Brug det til at styre fakturering og budgetforbrug, når et projekt er i drift, og penge er i bevægelse.",

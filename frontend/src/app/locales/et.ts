@@ -7406,7 +7406,6 @@ const resource = {
     "howto.finance.how.4": "Kasutage ühenduste vahekaarti välise finantsallika sidumiseks ning siduge arvete read kulureadega, nii et tegelikud kulud kanduvad õigesse eelarvesse.",
     "howto.finance.summary": "Jälgige projekti eelarvet, esitage ja lahendage arveid ning jälgige rahaseisu.",
     "howto.finance.tip.1": "Summad kannavad alati oma valuutakoodi - platvorm ei sega kunagi valuutasid, seega kontrollige koodi enne kogusummade võrdlemist.",
-    "howto.finance.tip.2": "E-arved: arverea e-arve toiming koostab XRechnungi või ZUGFeRD 2.4 ja kontrollib seda enne; kaasa saab lisada GAEB X31 mõõtmise. Saksa ettevõtted, mille käive ületab 800 000 EUR, peavad neid väljastama alates 1. jaanuarist 2027 - vt juhendit docs/e-invoicing-germany-2027.md.",
     "howto.finance.title": "Finants",
     "howto.finance.what": "Finants on koht, kus jälgitakse projekti raha: eelarve rea kaupa, makstavad ja laekuvad arved, nende vastu tehtud maksed ning sellest tulenev rahavoog. See seob arved tagasi kulude selgrooga, nii et tegelikud kulud jõuavad õigesse kohta, ning ühendused võimaldavad tuua näitajaid välistest süsteemidest.",
     "howto.finance.when": "Kasutage seda arvete haldamiseks ja eelarve kasutamise jälgimiseks, kui projekt on käimas ja raha liigub.",

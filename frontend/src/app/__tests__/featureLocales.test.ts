@@ -51,6 +51,7 @@ describe('e-invoice feature locales', () => {
   it('wins over the shared bundle in English straight away', () => {
     expect(i18n.getResource('en', 'translation', 'einvoice.profile.zugferd')).toBe('ZUGFeRD 2.4');
     expect(i18n.getResource('en', 'translation', 'einvoice.profile.facturx')).toBe('Factur-X 1.08');
+    expect(i18n.getResource('en', 'translation', 'howto.finance.tip.2')).toContain('GAEB X31');
   });
 
   it('wins over the shared bundle when another language loads', async () => {
