@@ -7,6 +7,7 @@ from app.modules.notifications.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_notifications",
+    maturity="beta",
     version="0.1.0",
     display_name="Notifications",
     description="In-app notification system with i18n keys and per-user preferences",

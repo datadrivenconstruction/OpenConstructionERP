@@ -7,6 +7,7 @@ from app.modules.ai_estimator.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_ai_estimator",
+    maturity="stable",
     version="0.1.0",
     display_name="AI Estimate Builder",
     description=(

@@ -7,6 +7,7 @@ from app.modules.methodology.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_methodology",
+    maturity="beta",
     version="0.1.0",
     display_name="Estimating Methodologies",
     description=(

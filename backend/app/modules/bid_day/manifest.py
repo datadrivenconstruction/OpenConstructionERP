@@ -7,6 +7,7 @@ from app.modules.bid_day.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_bid_day",
+    maturity="beta",
     version="1.0.0",
     display_name="Bid Day",
     description=(

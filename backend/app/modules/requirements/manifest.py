@@ -7,6 +7,7 @@ from app.modules.requirements.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_requirements",
+    maturity="stable",
     version="0.1.0",
     display_name="Requirements & Quality Gates",
     description="Extract, validate, and track construction requirements using EAC triplets",

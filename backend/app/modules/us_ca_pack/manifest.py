@@ -7,6 +7,7 @@ from app.modules.us_ca_pack.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_us_ca_pack",
+    maturity="beta",
     version="1.0.0",
     display_name="Regional Pack - California",
     display_name_i18n={

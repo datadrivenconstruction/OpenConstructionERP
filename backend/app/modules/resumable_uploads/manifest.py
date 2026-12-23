@@ -7,6 +7,7 @@ from app.modules.resumable_uploads.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_resumable_uploads",
+    maturity="beta",
     version="1.0.0",
     display_name="Resumable Uploads",
     description=(

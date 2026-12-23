@@ -6,6 +6,7 @@ from app.modules.geo_hub.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_geo_hub",
+    maturity="stable",
     version="0.2.0",
     display_name="Geo Hub",
     description=(

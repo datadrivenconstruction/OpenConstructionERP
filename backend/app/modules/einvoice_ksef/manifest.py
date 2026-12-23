@@ -7,6 +7,7 @@ from app.modules.einvoice_ksef.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_einvoice_ksef",
+    maturity="experimental",
     version="1.0.0",
     display_name="Poland KSeF e-invoicing",
     description=(

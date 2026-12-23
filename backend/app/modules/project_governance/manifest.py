@@ -7,6 +7,7 @@ from app.modules.project_governance.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_project_governance",
+    maturity="beta",
     version="0.1.0",
     display_name="Project governance",
     description=(

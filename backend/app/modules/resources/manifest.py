@@ -7,6 +7,7 @@ from app.modules.resources.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_resources",
+    maturity="stable",
     version="0.1.0",
     display_name="Resource Planning",
     description=(

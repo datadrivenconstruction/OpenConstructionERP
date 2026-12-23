@@ -7,6 +7,7 @@ from app.modules.einvoice_eta.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_einvoice_eta",
+    maturity="beta",
     version="1.0.0",
     display_name="Egypt ETA e-invoicing",
     description=(

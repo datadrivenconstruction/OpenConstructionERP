@@ -7,6 +7,7 @@ from app.modules.rom_estimate.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_rom_estimate",
+    maturity="experimental",
     version="0.1.0",
     display_name="Conceptual Estimate",
     description=(

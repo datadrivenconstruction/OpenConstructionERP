@@ -7,6 +7,7 @@ from app.modules.construction_control.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_construction_control",
+    maturity="beta",
     version="0.1.0",
     display_name="Construction Control",
     description=(

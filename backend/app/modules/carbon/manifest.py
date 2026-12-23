@@ -7,6 +7,7 @@ from app.modules.carbon.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_carbon",
+    maturity="stable",
     version="0.1.0",
     display_name="Carbon & Sustainability",
     description=(

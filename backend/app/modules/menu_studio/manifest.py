@@ -7,6 +7,7 @@ from app.modules.menu_studio.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_menu_studio",
+    maturity="beta",
     version="1.0.0",
     display_name="Menu Studio",
     description=(

@@ -7,6 +7,7 @@ from app.modules.changeorders.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_changeorders",
+    maturity="stable",
     version="0.1.0",
     display_name="Change Orders",
     description="Track scope changes, cost impacts, and approval workflows",

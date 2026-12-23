@@ -7,6 +7,7 @@ from app.modules.interface_management.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_interface_management",
+    maturity="beta",
     version="1.0.0",
     display_name="Interface Register",
     description=(

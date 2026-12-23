@@ -7,6 +7,7 @@ from app.modules.variations.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_variations",
+    maturity="stable",
     version="0.1.0",
     display_name="Variations & Site Measurements",
     description=(

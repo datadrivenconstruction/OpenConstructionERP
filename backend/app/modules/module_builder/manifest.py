@@ -7,6 +7,7 @@ from app.core.module_loader import InferenceDeclaration, InferenceRole, ModuleMa
 
 manifest = ModuleManifest(
     name="oe_module_builder",
+    maturity="beta",
     version="1.0.0",
     display_name="Module Builder",
     description="Describe a module in a few steps and have the platform build and install it.",

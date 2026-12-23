@@ -7,6 +7,7 @@ from app.core.module_loader import ModuleManifest
 
 manifest = ModuleManifest(
     name="oe_architecture_map",
+    maturity="experimental",
     version="1.0.0",
     display_name="Architecture Map",
     description="Interactive visual map of system architecture",

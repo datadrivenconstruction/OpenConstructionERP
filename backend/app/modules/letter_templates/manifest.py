@@ -7,6 +7,7 @@ from app.modules.letter_templates.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_letter_templates",
+    maturity="beta",
     version="1.0.0",
     display_name="Letter Templates",
     description=(

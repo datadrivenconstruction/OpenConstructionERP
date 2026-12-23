@@ -8,6 +8,7 @@ from app.modules.einvoice_clearance.regimes import SUPPORTED_COUNTRIES
 
 manifest = ModuleManifest(
     name="oe_einvoice_clearance",
+    maturity="beta",
     version="1.0.0",
     display_name="E-invoice clearance",
     description=(

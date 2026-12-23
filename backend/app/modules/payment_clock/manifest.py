@@ -7,6 +7,7 @@ from app.modules.payment_clock.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_payment_clock",
+    maturity="beta",
     version="1.0.0",
     display_name="Payment Clock",
     description=(

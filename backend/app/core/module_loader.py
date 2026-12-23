@@ -203,6 +203,9 @@ class InferenceDeclaration:
         return missing
 
 
+MATURITY_LEVELS = ("stable", "beta", "experimental")
+
+
 @dataclass
 class ModuleManifest:
     """Metadata for a module. Defined in each module's manifest.py."""
@@ -246,6 +249,10 @@ class ModuleManifest:
     # Menu Studio tier: "essentials", "common" or "advanced"; None reads as "common".
     # It only orders suggestions in Menu Studio and never enables or hides a module.
     tier: str | None = None
+    # Release maturity: "stable", "beta" or "experimental". Every shipped manifest
+    # must declare it (scripts/module_maturity.py --check). None only means a
+    # third-party manifest that has not said; the API reports that as "experimental".
+    maturity: str | None = None
 
     def inference_declarations(self) -> tuple[InferenceDeclaration, ...]:
         """Every declaration this manifest carries, in one shape.
@@ -814,6 +821,7 @@ class ModuleLoader:
                     "enabled": name not in self._disabled,
                     "is_core": manifest.category == "core",
                     "markets": list(manifest.markets),
+                    "maturity": manifest.maturity if manifest.maturity in MATURITY_LEVELS else "experimental",
                     "failed": name in self._failed,
                     "failure_reason": self._failed.get(name),
                 }

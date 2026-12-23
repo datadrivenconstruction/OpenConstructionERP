@@ -7,6 +7,7 @@ from app.modules.project_route.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_project_route",
+    maturity="beta",
     version="0.1.0",
     display_name="Work-type Route Classifier",
     description=(

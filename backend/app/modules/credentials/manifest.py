@@ -7,6 +7,7 @@ from app.modules.credentials.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_credentials",
+    maturity="beta",
     version="0.2.0",
     display_name="Credentials Registry",
     description=(

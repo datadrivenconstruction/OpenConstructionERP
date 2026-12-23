@@ -11,6 +11,7 @@ from app.modules.opencde_api.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_opencde_api",
+    maturity="beta",
     version="0.1.0",
     display_name="OpenCDE API",
     description="BuildingSMART OpenCDE Foundation API 1.1 + BCF API 3.0 compliance layer",

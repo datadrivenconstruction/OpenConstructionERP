@@ -7,6 +7,7 @@ from app.modules.service.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_service",
+    maturity="stable",
     version="0.1.0",
     display_name="Service & Maintenance",
     description=(

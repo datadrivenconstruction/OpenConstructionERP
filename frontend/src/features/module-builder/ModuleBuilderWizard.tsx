@@ -30,6 +30,7 @@
  * use, and ends on "Update module", which previews and applies through the
  * upgrade endpoints under the same key.
  */
+import { WizardMaturityBadge } from '@/features/modules/wizardMaturity';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -457,11 +458,14 @@ export function ModuleBuilderWizard({ open, onClose, onInstalled, upgrade = null
           : t('module_builder.title', { defaultValue: 'Module builder' })
       }
       subtitle={
-        upgrading
-          ? spec.display_name
-          : t('module_builder.subtitle_v2', {
-              defaultValue: 'A register for whatever your site keeps track of, ready in a couple of minutes.',
-            })
+        <>
+          {upgrading
+            ? spec.display_name
+            : t('module_builder.subtitle_v2', {
+                defaultValue: 'A register for whatever your site keeps track of, ready in a couple of minutes.',
+              })}{' '}
+          <WizardMaturityBadge id="moduleBuilder" />
+        </>
       }
       busy={drafting || installing}
       footer={

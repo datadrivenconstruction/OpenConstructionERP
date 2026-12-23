@@ -7,6 +7,7 @@ from app.modules.cost_plan.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_cost_plan",
+    maturity="beta",
     version="1.0.0",
     display_name="Elemental Cost Plan",
     display_name_i18n={"de": "Elementbasierter Kostenplan", "ru": "Поэлементный план затрат"},

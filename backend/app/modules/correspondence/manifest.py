@@ -7,6 +7,7 @@ from app.modules.correspondence.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_correspondence",
+    maturity="beta",
     version="0.1.0",
     display_name="Correspondence",
     description="Project correspondence tracking - letters, emails, notices, memos and reports with direction, contacts, and document cross-references",

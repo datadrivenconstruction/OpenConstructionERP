@@ -6,6 +6,7 @@ from app.core.module_loader import ModuleManifest
 
 manifest = ModuleManifest(
     name="oe_coordination_hub",
+    maturity="beta",
     version="1.0.0",
     display_name="Coordination Hub",
     description=(

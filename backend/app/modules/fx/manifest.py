@@ -7,6 +7,7 @@ from app.modules.fx.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_fx",
+    maturity="beta",
     version="1.0.0",
     display_name="Currency / FX",
     description=(

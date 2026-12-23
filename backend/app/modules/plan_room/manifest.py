@@ -7,6 +7,7 @@ from app.modules.plan_room.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_plan_room",
+    maturity="beta",
     version="1.0.0",
     display_name="Plan Room",
     description=(

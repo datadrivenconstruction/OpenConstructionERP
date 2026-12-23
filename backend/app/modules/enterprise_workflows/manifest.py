@@ -7,6 +7,7 @@ from app.modules.enterprise_workflows.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_enterprise_workflows",
+    maturity="beta",
     version="0.1.0",
     display_name="Enterprise Workflows",
     description="Configurable approval workflows for invoices, purchase orders, variations, and BOQs",

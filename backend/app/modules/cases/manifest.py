@@ -7,6 +7,7 @@ from app.core.module_loader import ModuleManifest
 
 manifest = ModuleManifest(
     name="oe_cases",
+    maturity="experimental",
     version="1.0.0",
     display_name="Cases",
     description=(

@@ -7,6 +7,7 @@ from app.modules.risk.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_risk",
+    maturity="beta",
     version="0.1.0",
     display_name="Risk Register",
     description="Track project risks, assess probability and impact, manage mitigation strategies",

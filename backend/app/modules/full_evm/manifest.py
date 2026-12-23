@@ -7,6 +7,7 @@ from app.modules.full_evm.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_full_evm",
+    maturity="beta",
     version="1.0.0",
     display_name="Full EVM",
     description=(

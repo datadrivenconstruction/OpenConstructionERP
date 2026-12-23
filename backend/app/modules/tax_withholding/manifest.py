@@ -7,6 +7,7 @@ from app.modules.tax_withholding.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_tax_withholding",
+    maturity="beta",
     version="1.0.0",
     display_name="Withholding Tax",
     description=(

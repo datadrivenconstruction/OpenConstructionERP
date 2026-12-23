@@ -7,6 +7,7 @@ from app.modules.document_tables.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_document_tables",
+    maturity="beta",
     version="1.0.0",
     display_name="Document Tables",
     description=(

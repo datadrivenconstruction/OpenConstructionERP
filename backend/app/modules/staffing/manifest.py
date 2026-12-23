@@ -7,6 +7,7 @@ from app.modules.staffing.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_staffing",
+    maturity="beta",
     version="0.1.0",
     display_name="Staffing",
     description=(

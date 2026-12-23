@@ -7,6 +7,7 @@ from app.modules.price_index.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_price_index",
+    maturity="beta",
     version="0.1.0",
     display_name="Price Index Adjustment",
     description=(

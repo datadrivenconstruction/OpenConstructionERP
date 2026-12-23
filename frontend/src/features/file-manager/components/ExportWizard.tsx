@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Modal wizard for exporting a project bundle (.ocep). */
 
+import { WizardMaturityBadge } from '@/features/modules/wizardMaturity';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Loader2, ChevronLeft, AlertTriangle, Upload } from 'lucide-react';
@@ -135,9 +136,12 @@ export function ExportWizard({ open, projectId, projectName, onClose }: ExportWi
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border-light">
-          <h2 className="oe-card-title">
-            {t('files.export.title', { defaultValue: 'Export project bundle' })}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="oe-card-title">
+              {t('files.export.title', { defaultValue: 'Export project bundle' })}
+            </h2>
+            <WizardMaturityBadge id="filesExport" />
+          </div>
           <button
             type="button"
             onClick={onClose}

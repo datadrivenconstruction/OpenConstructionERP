@@ -7,6 +7,7 @@ from app.modules.closeout.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_closeout",
+    maturity="stable",
     version="0.1.0",
     display_name="Handover & Closeout",
     description=(

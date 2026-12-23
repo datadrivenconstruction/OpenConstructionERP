@@ -7,6 +7,7 @@ from app.modules.takeoff.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_takeoff",
+    maturity="stable",
     version="0.1.0",
     display_name="Quantity Takeoff",
     description="Manual and AI-assisted quantity takeoff from drawings and models",

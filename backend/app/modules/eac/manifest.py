@@ -13,6 +13,7 @@ from app.modules.eac.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_eac",
+    maturity="stable",
     version="1.0.0",
     display_name="EAC v2 Engine",
     description=(

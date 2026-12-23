@@ -7,6 +7,7 @@ from app.modules.norm_pricing.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_norm_pricing",
+    maturity="experimental",
     version="0.1.0",
     display_name="Norm Pricing",
     description=(

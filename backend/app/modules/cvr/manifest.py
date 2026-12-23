@@ -7,6 +7,7 @@ from app.modules.cvr.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_cvr",
+    maturity="beta",
     version="1.0.0",
     display_name="Cost-Value Reconciliation & Cashflow",
     description=(

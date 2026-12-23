@@ -6,6 +6,7 @@ from app.modules.estimate_rollup.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_estimate_rollup",
+    maturity="experimental",
     version="1.0.0",
     display_name="Estimate Rollup",
     description=(

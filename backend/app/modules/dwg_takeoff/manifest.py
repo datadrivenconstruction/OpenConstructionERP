@@ -7,6 +7,7 @@ from app.modules.dwg_takeoff.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_dwg_takeoff",
+    maturity="stable",
     version="1.0.0",
     display_name="DWG Takeoff",
     description="2D DWG/DXF drawing viewer with measurements, annotations, and BOQ linking",

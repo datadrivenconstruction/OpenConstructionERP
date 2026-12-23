@@ -7,6 +7,7 @@ from app.modules.framework_agreements.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_framework_agreements",
+    maturity="beta",
     version="0.1.0",
     display_name="Framework Agreements",
     description=(

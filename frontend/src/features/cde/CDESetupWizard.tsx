@@ -11,6 +11,7 @@
 // those decisions and persists them to the per-project CDE settings. It mirrors
 // the multi-step OnboardingWizard shell (stepper + Back/Next/Finish footer).
 
+import { WizardMaturityBadge } from '@/features/modules/wizardMaturity';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -274,10 +275,15 @@ export function CDESetupWizard({ open, onClose, projectId }: CDESetupWizardProps
       onClose={onClose}
       size="lg"
       title={t('cde.wizard_title', { defaultValue: 'Set up the CDE' })}
-      subtitle={t('cde.wizard_subtitle', {
-        defaultValue:
-          'Agree the few things ISO 19650 asks for up front, then open the CDE to the team once it is ready.',
-      })}
+      subtitle={
+        <>
+          {t('cde.wizard_subtitle', {
+            defaultValue:
+              'Agree the few things ISO 19650 asks for up front, then open the CDE to the team once it is ready.',
+          })}{' '}
+          <WizardMaturityBadge id="cdeSetup" />
+        </>
+      }
       busy={saveMut.isPending || applyPresetMut.isPending}
       footer={
         <div className="flex items-center justify-between gap-2 w-full">

@@ -7,6 +7,7 @@ from app.modules.finance.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_finance",
+    maturity="stable",
     version="0.1.0",
     display_name="Finance",
     description="Invoicing, payments, budgets, and Earned Value Management for construction projects",

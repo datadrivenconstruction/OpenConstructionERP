@@ -7,6 +7,7 @@ from app.modules.costs.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_costs",
+    maturity="stable",
     version="0.1.0",
     display_name="Cost Database",
     description="Cost item management, rate databases (CWICR and regional catalogues), bulk import",

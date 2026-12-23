@@ -7,6 +7,7 @@ from app.modules.claims_evidence.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_claims_evidence",
+    maturity="beta",
     version="0.1.0",
     display_name="Claims Evidence",
     description=(

@@ -19,6 +19,7 @@ from app.modules.bi_dashboards.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_bi_dashboards",
+    maturity="stable",
     version="1.0.0",
     display_name="BI Dashboards & Reporting",
     description=(

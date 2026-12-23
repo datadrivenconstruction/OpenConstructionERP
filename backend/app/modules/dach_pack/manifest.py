@@ -7,6 +7,7 @@ from app.modules.dach_pack.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_dach_pack",
+    maturity="stable",
     version="1.0.0",
     display_name="Regional Pack - DACH (DE/AT/CH)",
     display_name_i18n={

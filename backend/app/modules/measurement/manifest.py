@@ -7,6 +7,7 @@ from app.modules.measurement.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_measurement",
+    maturity="stable",
     version="1.0.0",
     display_name="Measurement",
     description=(

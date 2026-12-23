@@ -7,6 +7,7 @@ from app.modules.authority_submission.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_authority_submission",
+    maturity="beta",
     version="0.1.0",
     display_name="Authority Submission Factory",
     description=(

@@ -7,6 +7,7 @@ from app.modules.rfq_bidding.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_rfq_bidding",
+    maturity="beta",
     version="0.1.0",
     display_name="Supplier RFQ",
     description="Requests for quotation to suppliers for materials and services, quote evaluation and award to a purchase order",

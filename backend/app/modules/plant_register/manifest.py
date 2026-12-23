@@ -7,6 +7,7 @@ from app.modules.plant_register.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_plant_register",
+    maturity="beta",
     version="0.1.0",
     display_name="Plant register",
     description=(

@@ -7,6 +7,7 @@ from app.modules.costmodel.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_costmodel",
+    maturity="beta",
     version="0.1.0",
     display_name="5D Cost Model",
     description=(

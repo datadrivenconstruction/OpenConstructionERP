@@ -7,6 +7,7 @@ from app.modules.review_authority.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_review_authority",
+    maturity="beta",
     version="0.1.0",
     display_name="Review Authority",
     description=(

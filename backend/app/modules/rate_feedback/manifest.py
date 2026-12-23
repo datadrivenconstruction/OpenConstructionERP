@@ -7,6 +7,7 @@ from app.modules.rate_feedback.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_rate_feedback",
+    maturity="beta",
     version="1.0.0",
     display_name="Rate feedback",
     description=(

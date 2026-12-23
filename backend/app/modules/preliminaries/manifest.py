@@ -6,6 +6,7 @@ from app.modules.preliminaries.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_preliminaries",
+    maturity="beta",
     version="1.0.0",
     display_name="Preliminaries",
     description=(

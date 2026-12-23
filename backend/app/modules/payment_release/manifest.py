@@ -7,6 +7,7 @@ from app.modules.payment_release.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_payment_release",
+    maturity="beta",
     version="1.0.0",
     display_name="Payment Release",
     description=(

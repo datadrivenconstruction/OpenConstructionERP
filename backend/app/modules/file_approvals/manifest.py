@@ -7,6 +7,7 @@ from app.modules.file_approvals.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_file_approvals",
+    maturity="beta",
     version="1.0.0",
     display_name="File Approvals",
     description=(

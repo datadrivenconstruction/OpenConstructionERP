@@ -33,6 +33,13 @@ import {
   Server,
   type LucideIcon,
 } from 'lucide-react';
+import {
+  MATURITY_FILTERS,
+  declaredMaturity,
+  filterByMaturity,
+  tallyMaturity,
+  type MaturityFilter,
+} from './moduleMaturity';
 import { Card, Badge, Button, Input, InfoHint, Breadcrumb, ConfirmDialog, DismissibleInfo, IntroRichText, ModuleGuideButton } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { modulesGuide } from './modulesGuide';
@@ -102,6 +109,7 @@ interface SystemModule {
   loaded: boolean;
   enabled: boolean;
   is_core: boolean;
+  maturity?: string;
 }
 
 /* ── Tab definitions ───────────────────────────────────────────────────── */
@@ -1278,6 +1286,27 @@ function DataPackagesTab() {
 /* ── Tab 3: System Modules ───────────────────────────────────────────── */
 /* ══════════════════════════════════════════════════════════════════════════ */
 
+function MaturityLabel({ level }: { level: MaturityFilter }) {
+  const { t } = useTranslation();
+  if (level === 'all') return <>{t('marketplace.category_all', { defaultValue: 'All' })}</>;
+  if (level === 'stable') return <>{t('modules.maturity.stable', { defaultValue: 'Stable' })}</>;
+  if (level === 'beta') return <>{t('modules.maturity.beta', { defaultValue: 'Beta' })}</>;
+  return <>{t('modules.maturity.experimental', { defaultValue: 'Experimental' })}</>;
+}
+
+function MaturityBadge({ mod }: { mod: { maturity?: string } }) {
+  const { t } = useTranslation();
+  const maturity = declaredMaturity(mod);
+  if (!maturity) return null;
+  if (maturity === 'stable') {
+    return <Badge variant="success" size="sm">{t('modules.maturity.stable', { defaultValue: 'Stable' })}</Badge>;
+  }
+  if (maturity === 'beta') {
+    return <Badge variant="warning" size="sm">{t('modules.maturity.beta', { defaultValue: 'Beta' })}</Badge>;
+  }
+  return <Badge variant="purple" size="sm">{t('modules.maturity.experimental', { defaultValue: 'Experimental' })}</Badge>;
+}
+
 interface SystemModulesTabProps {
   /** The page-level "Find a module" text. Owned above so it survives a tab switch. */
   query: string;
@@ -1292,6 +1321,7 @@ function SystemModulesTab({ query, onClearQuery }: SystemModulesTabProps) {
   const isAdmin = userRole === 'admin';
   const [togglingModule, setTogglingModule] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORIES);
+  const [maturityFilter, setMaturityFilter] = useState<MaturityFilter>('all');
   const { confirm, ...confirmProps } = useConfirm();
 
   const { data: systemModules, refetch, isLoading, isError: systemError } = useQuery({
@@ -1329,14 +1359,21 @@ function SystemModulesTab({ query, onClearQuery }: SystemModulesTabProps) {
   );
 
   const visibleModules = useMemo(
-    () => filterModules(systemModules ?? [], query, activeCategory, searchContext),
-    [systemModules, query, activeCategory, searchContext],
+    () =>
+      filterByMaturity(
+        filterModules(systemModules ?? [], query, activeCategory, searchContext),
+        maturityFilter,
+      ),
+    [systemModules, query, activeCategory, searchContext, maturityFilter],
   );
+  const maturityTally = useMemo(() => tallyMaturity(systemModules ?? []), [systemModules]);
 
-  const isFiltered = query.trim().length > 0 || activeCategory !== ALL_CATEGORIES;
+  const isFiltered =
+    query.trim().length > 0 || activeCategory !== ALL_CATEGORIES || maturityFilter !== 'all';
 
   function clearFilters(): void {
     setActiveCategory(ALL_CATEGORIES);
+    setMaturityFilter('all');
     onClearQuery();
   }
 
@@ -1540,6 +1577,31 @@ function SystemModulesTab({ query, onClearQuery }: SystemModulesTabProps) {
         )}
       </div>
 
+      {maturityTally.stable + maturityTally.beta + maturityTally.experimental > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2" role="group"
+          aria-label={t('modules.maturity.filter_label', { defaultValue: 'Maturity' })}>
+          <span className="text-xs text-content-tertiary">
+            {t('modules.maturity.filter_label', { defaultValue: 'Maturity' })}
+          </span>
+          {MATURITY_FILTERS.map((level) => (
+            <button
+              key={level}
+              onClick={() => setMaturityFilter(level)}
+              aria-pressed={maturityFilter === level}
+              className={clsx(
+                'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-fast ease-oe',
+                maturityFilter === level
+                  ? 'bg-oe-blue text-content-inverse shadow-xs'
+                  : 'bg-surface-secondary text-content-secondary hover:bg-surface-tertiary hover:text-content-primary',
+              )}
+            >
+              <MaturityLabel level={level} />
+              <span className="ml-0.5 text-2xs font-semibold opacity-80">{maturityTally[level]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {visibleModules.length === 0 ? (
         <div className="py-16 text-center animate-card-in">
           <Search size={40} className="mx-auto mb-3 text-content-tertiary" strokeWidth={1.5} />
@@ -1588,6 +1650,7 @@ function SystemModulesTab({ query, onClearQuery }: SystemModulesTabProps) {
                   ) : (
                     <Badge variant="neutral" size="sm">{t('modules.disabled_label', { defaultValue: 'Disabled' })}</Badge>
                   )}
+                  <MaturityBadge mod={mod} />
                 </div>
                 <div className="flex items-center gap-1.5 text-2xs text-content-tertiary">
                   <span className="font-mono">v{mod.version}</span>

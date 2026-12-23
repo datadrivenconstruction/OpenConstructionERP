@@ -7,6 +7,7 @@ from app.modules.global_presence.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_global_presence",
+    maturity="experimental",
     version="1.0.0",
     display_name="Global Presence",
     description=(

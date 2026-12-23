@@ -7,6 +7,7 @@ from app.modules.norms_registry.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_norms_registry",
+    maturity="beta",
     version="0.1.0",
     display_name="Building Codes & Norms Registry",
     description=(

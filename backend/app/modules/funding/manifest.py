@@ -7,6 +7,7 @@ from app.modules.funding.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_funding",
+    maturity="beta",
     version="0.1.0",
     display_name="Public Funding & Grants",
     description=(

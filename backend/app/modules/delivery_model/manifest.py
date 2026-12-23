@@ -7,6 +7,7 @@ from app.modules.delivery_model.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_delivery_model",
+    maturity="beta",
     version="0.1.0",
     display_name="Delivery model",
     description=(

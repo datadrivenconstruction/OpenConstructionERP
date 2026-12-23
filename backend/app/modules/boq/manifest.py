@@ -7,6 +7,7 @@ from app.modules.boq.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_boq",
+    maturity="stable",
     version="0.1.0",
     display_name="Bill of Quantities",
     description="Core BOQ editor with hierarchical structure, positions, and cost calculations",

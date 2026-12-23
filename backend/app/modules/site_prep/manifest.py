@@ -7,6 +7,7 @@ from app.modules.site_prep.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_site_prep",
+    maturity="beta",
     version="1.0.0",
     display_name="Site Mobilisation Readiness",
     description=(

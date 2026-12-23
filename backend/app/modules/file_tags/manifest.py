@@ -7,6 +7,7 @@ from app.modules.file_tags.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_file_tags",
+    maturity="beta",
     version="0.1.0",
     display_name="File Tags",
     description=(
