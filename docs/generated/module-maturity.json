@@ -2357,8 +2357,8 @@
    "maturity": "beta",
    "category": "core",
    "auto_install": true,
-   "endpoints": 26,
-   "test_files": 6,
+   "endpoints": 27,
+   "test_files": 7,
    "api_test_files": 1,
    "e2e_specs": 0
   },

@@ -9,7 +9,7 @@ browser (e2e / smoke) spec.
 
 - **stable**: shipped, covered by API tests and a browser spec; breaking changes follow semver.
 - **beta**: works and is tested, but coverage or the surface is still moving.
-- **experimental**: thin or lightly tested; hidden in the module list unless you switch it on.
+- **experimental**: thin or lightly tested; shown like any other, carrying this label.
 
 Evidence columns are counted from the tree: route handlers, test files importing the module,
 test files calling `/api/v1/<module>`, browser specs naming its route.
@@ -225,7 +225,7 @@ test files calling `/api/v1/<module>`, browser specs naming its route.
 | `quote_capture` | beta | 11 | 6 | 0 | 0 |
 | `rate_feedback` | beta | 4 | 4 | 0 | 0 |
 | `rebar_schedule` | beta | 28 | 14 | 2 | 0 |
-| `requirement_spec` | beta | 26 | 6 | 1 | 0 |
+| `requirement_spec` | beta | 27 | 7 | 1 | 0 |
 | `resource_summary` | beta | 5 | 5 | 2 | 0 |
 | `resumable_uploads` | beta | 6 | 7 | 1 | 0 |
 | `retrieval` | beta | 6 | 5 | 0 | 0 |

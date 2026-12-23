@@ -187,7 +187,7 @@ def render_md(data: dict) -> str:
         "",
         "- **stable**: shipped, covered by API tests and a browser spec; breaking changes follow semver.",
         "- **beta**: works and is tested, but coverage or the surface is still moving.",
-        "- **experimental**: thin or lightly tested; hidden in the module list unless you switch it on.",
+        "- **experimental**: thin or lightly tested; shown like any other, carrying this label.",
         "",
         "Evidence columns are counted from the tree: route handlers, test files importing the module,",
         "test files calling `/api/v1/<module>`, browser specs naming its route.",
@@ -207,6 +207,7 @@ def render_md(data: dict) -> str:
 CLAIM_FILES = [
     "README.md",
     "MODULES.md",
+    "backend/pyproject.toml",
     "CONTRIBUTING.md",
     "DEVELOPING.md",
     "llms.txt",

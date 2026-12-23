@@ -16,13 +16,14 @@ python scripts/module_maturity.py --check    # the CI guard (repo-hygiene)
 python scripts/module_maturity.py --suggest  # label suggested by the evidence, with borderline cases flagged
 ```
 
-In the module list (Modules, System tab) every card carries its label and experimental modules stay hidden until
-"Show experimental modules" is ticked. `GET /api/v1/modules/` returns `maturity` for each module.
+In the module list (Modules, System tab) every card carries its label and no module is hidden for being
+experimental; the maturity chips narrow the list to one level. `GET /api/v1/modules/` returns `maturity`
+for each module.
 
 ## Test coverage
 
-The `Coverage` workflow (`.github/workflows/coverage.yml`) runs the backend unit tree under coverage every night
-and on demand. Each run page carries a summary table; the artifact `backend-coverage-report` holds `coverage.xml`
+The `Coverage` workflow (`.github/workflows/coverage.yml`) runs the backend unit tree under coverage once a week
+(Sunday, 02:50 UTC) and on demand. Each run page carries a summary table; the artifact `backend-coverage-report` holds `coverage.xml`
 and the HTML report (kept 30 days).
 
 ## Performance results

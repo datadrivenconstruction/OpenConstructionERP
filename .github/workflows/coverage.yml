@@ -1,13 +1,14 @@
 name: Coverage
 
 # Line coverage of the backend unit tree, published as workflow artifacts and a
-# summary on the run page. Nightly and on demand only: pull requests already pay
-# for six unit shards, and coverage instrumentation makes each of them slower.
+# summary on the run page. Weekly (Sunday, off-peak UTC) and on demand only:
+# pull requests already pay for six unit shards, and coverage instrumentation
+# makes each of them slower.
 # docs/QUALITY.md says where to find the numbers.
 
 on:
   schedule:
-    - cron: "50 2 * * *"
+    - cron: "50 2 * * 0"
   workflow_dispatch:
 
 permissions:
