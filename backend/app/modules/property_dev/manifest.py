@@ -7,6 +7,7 @@ from app.modules.property_dev.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_property_dev",
+    maturity="stable",
     version="0.1.0",
     display_name="Property Development",
     description=(

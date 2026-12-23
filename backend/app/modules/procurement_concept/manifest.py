@@ -7,6 +7,7 @@ from app.modules.procurement_concept.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_procurement_concept",
+    maturity="beta",
     version="0.1.0",
     display_name="Procurement concept",
     description=(

@@ -7,6 +7,7 @@ from app.modules.asia_pac_pack.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_asia_pac_pack",
+    maturity="experimental",
     version="1.0.0",
     display_name="Regional Pack - Asia-Pacific",
     display_name_i18n={

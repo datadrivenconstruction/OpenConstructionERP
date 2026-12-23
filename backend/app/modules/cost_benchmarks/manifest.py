@@ -7,6 +7,7 @@ from app.modules.cost_benchmarks.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_cost_benchmarks",
+    maturity="beta",
     version="1.0.0",
     display_name="Past project benchmarks",
     description=(

@@ -7,6 +7,7 @@ from app.modules.stakeholders.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_stakeholders",
+    maturity="beta",
     version="0.1.0",
     display_name="Stakeholders and organisation",
     description=(

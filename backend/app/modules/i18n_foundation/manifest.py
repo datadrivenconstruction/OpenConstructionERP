@@ -7,6 +7,7 @@ from app.modules.i18n_foundation.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_i18n_foundation",
+    maturity="beta",
     version="0.1.0",
     display_name="Internationalization Foundation",
     description="Multi-currency exchange rates, country registry, work calendars, tax configurations",

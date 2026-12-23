@@ -7,6 +7,7 @@ from app.modules.einvoice_zatca.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_einvoice_zatca",
+    maturity="beta",
     version="1.0.0",
     display_name="Saudi Arabia ZATCA e-invoicing",
     description=(

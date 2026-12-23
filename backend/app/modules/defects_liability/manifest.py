@@ -7,6 +7,7 @@ from app.modules.defects_liability.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_defects_liability",
+    maturity="beta",
     version="1.0.0",
     display_name="Defects Liability Register",
     description=(

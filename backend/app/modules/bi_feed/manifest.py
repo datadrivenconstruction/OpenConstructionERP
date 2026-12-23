@@ -7,6 +7,7 @@ from app.modules.bi_feed.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_bi_feed",
+    maturity="beta",
     version="1.0.0",
     display_name="Data feeds",
     description=(

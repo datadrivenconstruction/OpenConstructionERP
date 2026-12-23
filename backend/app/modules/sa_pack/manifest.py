@@ -7,6 +7,7 @@ from app.modules.sa_pack.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_sa_pack",
+    maturity="beta",
     version="1.0.0",
     display_name="Regional Pack - South Africa",
     display_name_i18n={

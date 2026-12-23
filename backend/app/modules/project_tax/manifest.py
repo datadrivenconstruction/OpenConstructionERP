@@ -7,6 +7,7 @@ from app.modules.project_tax.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_project_tax",
+    maturity="experimental",
     version="1.0.0",
     display_name="Project Tax Profile",
     display_name_i18n={

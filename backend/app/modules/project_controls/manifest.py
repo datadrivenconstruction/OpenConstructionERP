@@ -15,6 +15,7 @@ from app.modules.project_controls.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_project_controls",
+    maturity="beta",
     version="1.0.0",
     display_name="Project Controls",
     description=(

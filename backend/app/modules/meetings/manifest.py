@@ -7,6 +7,7 @@ from app.modules.meetings.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_meetings",
+    maturity="stable",
     version="0.1.0",
     display_name="Meetings",
     description="Meeting minutes management - agendas, attendees, action items, and status tracking",

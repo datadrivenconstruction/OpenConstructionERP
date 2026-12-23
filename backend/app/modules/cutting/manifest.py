@@ -7,6 +7,7 @@ from app.modules.cutting.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_cutting",
+    maturity="beta",
     version="1.0.0",
     display_name="Cutting Optimisation",
     description=(

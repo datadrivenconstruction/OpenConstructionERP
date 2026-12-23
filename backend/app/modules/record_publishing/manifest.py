@@ -7,6 +7,7 @@ from app.modules.record_publishing.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_record_publishing",
+    maturity="experimental",
     version="1.0.0",
     display_name="Record Publishing",
     description=(

@@ -7,6 +7,7 @@ from app.modules.contracts.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_contracts",
+    maturity="stable",
     version="0.1.0",
     display_name="Contract Types Engine",
     description=(

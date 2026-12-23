@@ -7,6 +7,7 @@ from app.modules.issue_anchors.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_issue_anchors",
+    maturity="experimental",
     version="1.0.0",
     display_name="Issue Locations",
     description=(

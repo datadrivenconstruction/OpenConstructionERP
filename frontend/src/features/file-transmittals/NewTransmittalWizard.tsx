@@ -8,6 +8,7 @@
 //
 // On finish → POST create draft → POST send → toast success.
 
+import { WizardMaturityBadge } from '@/features/modules/wizardMaturity';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, FileText, Mail, Send } from 'lucide-react';
@@ -206,10 +207,15 @@ export function NewTransmittalWizard({
       title={t('files.transmittals.wizard.title', {
         defaultValue: 'New Transmittal',
       })}
-      subtitle={t('files.transmittals.wizard.subtitle', {
-        defaultValue: 'Step {{step}} of 3',
-        step,
-      })}
+      subtitle={
+        <>
+          {t('files.transmittals.wizard.subtitle', {
+            defaultValue: 'Step {{step}} of 3',
+            step,
+          })}{' '}
+          <WizardMaturityBadge id="newTransmittal" />
+        </>
+      }
       size="lg"
       busy={busy}
       footer={

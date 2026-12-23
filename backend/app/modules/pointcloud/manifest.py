@@ -17,6 +17,7 @@ from app.modules.pointcloud.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_pointcloud",
+    maturity="stable",
     version="1.0.0",
     display_name="Point Cloud / Reality Capture",
     description=(

@@ -7,6 +7,7 @@ from app.modules.approval_routes.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_approval_routes",
+    maturity="beta",
     version="1.0.0",
     display_name="Approval Routes",
     description=(

@@ -6,6 +6,7 @@ from app.modules.resource_summary.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_resource_summary",
+    maturity="beta",
     version="1.0.0",
     display_name="Resource Summary",
     description=(

@@ -7,6 +7,7 @@ from app.modules.commissioning.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_commissioning",
+    maturity="beta",
     version="1.0.0",
     display_name="Commissioning (Cx)",
     description=(

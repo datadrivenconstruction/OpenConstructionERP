@@ -7,6 +7,7 @@ from app.modules.locations.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_locations",
+    maturity="beta",
     version="1.0.0",
     display_name="Project Locations",
     description=(

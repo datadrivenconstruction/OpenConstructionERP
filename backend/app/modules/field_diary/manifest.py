@@ -6,6 +6,7 @@ from app.modules.field_diary.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_field_diary",
+    maturity="beta",
     version="0.1.0",
     display_name="Field Diary",
     description=(

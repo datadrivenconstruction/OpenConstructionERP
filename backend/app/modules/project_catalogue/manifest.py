@@ -7,6 +7,7 @@ from app.modules.project_catalogue.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_project_catalogue",
+    maturity="beta",
     version="0.1.0",
     display_name="Project Catalogue",
     description=(

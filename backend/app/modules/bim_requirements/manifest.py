@@ -7,6 +7,7 @@ from app.modules.bim_requirements.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_bim_requirements",
+    maturity="beta",
     version="1.0.0",
     display_name="BIM Requirements",
     description=(

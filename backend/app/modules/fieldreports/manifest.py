@@ -7,6 +7,7 @@ from app.modules.fieldreports.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_fieldreports",
+    maturity="beta",
     version="0.1.0",
     display_name="Field Reports",
     description="Daily field reports for construction sites - weather, workforce, delays, safety incidents, and approvals",

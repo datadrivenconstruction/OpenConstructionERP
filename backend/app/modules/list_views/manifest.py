@@ -7,6 +7,7 @@ from app.modules.list_views.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_list_views",
+    maturity="beta",
     version="1.0.0",
     display_name="List Views",
     description=(

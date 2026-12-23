@@ -7,6 +7,7 @@ from app.modules.site_sensors.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_site_sensors",
+    maturity="beta",
     version="0.1.0",
     display_name="Site sensors",
     description=(

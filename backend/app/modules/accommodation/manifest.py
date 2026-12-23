@@ -7,6 +7,7 @@ from app.modules.accommodation.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_accommodation",
+    maturity="stable",
     version="0.1.0",
     display_name="Accommodation",
     description=(

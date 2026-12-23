@@ -14,6 +14,7 @@ from app.modules.collaboration_locks.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_collaboration_locks",
+    maturity="beta",
     version="1.0.0",
     display_name="Real-time collaboration locks",
     description=(

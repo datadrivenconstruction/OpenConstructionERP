@@ -7,6 +7,7 @@ from app.modules.issues.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_issues",
+    maturity="beta",
     version="0.1.0",
     display_name="Issues Register",
     description="One register over every issue-like record (punch, NCR, RFI, clash, BCF, inspections, supervision remarks, issue tasks, defects, commissioning, neighbour complaints, markups, opening requests, site notices) with saved views, export and guest links",

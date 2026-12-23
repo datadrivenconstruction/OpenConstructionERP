@@ -5,6 +5,7 @@ from app.modules.backup.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_backup",
+    maturity="beta",
     version="1.0.0",
     display_name="Backup & Restore",
     description="Export and import user data backups",

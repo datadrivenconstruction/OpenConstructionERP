@@ -7,6 +7,7 @@ from app.modules.file_saved_views.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_file_saved_views",
+    maturity="experimental",
     version="1.0.0",
     display_name="File Saved Views",
     description=(

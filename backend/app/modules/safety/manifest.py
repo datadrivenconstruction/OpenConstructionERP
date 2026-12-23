@@ -7,6 +7,7 @@ from app.modules.safety.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_safety",
+    maturity="stable",
     version="0.1.0",
     display_name="Safety Management",
     description="Safety incident reporting and observation tracking with risk scoring, corrective actions, and regulatory compliance",

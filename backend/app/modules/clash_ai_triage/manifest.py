@@ -6,6 +6,7 @@ from app.modules.clash_ai_triage.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_clash_ai_triage",
+    maturity="beta",
     version="1.0.0",
     display_name="Clash AI Triage",
     description=(

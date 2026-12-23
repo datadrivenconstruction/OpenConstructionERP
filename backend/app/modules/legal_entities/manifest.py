@@ -7,6 +7,7 @@ from app.modules.legal_entities.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_legal_entities",
+    maturity="beta",
     version="0.1.0",
     display_name="Legal Entities",
     description="Companies of the group and their branches, each with its country and functional currency",

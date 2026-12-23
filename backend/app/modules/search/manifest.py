@@ -7,6 +7,7 @@ from app.modules.search.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_search",
+    maturity="beta",
     version="0.1.0",
     display_name="Semantic Search",
     description=(

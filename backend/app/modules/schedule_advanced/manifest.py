@@ -7,6 +7,7 @@ from app.modules.schedule_advanced.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_schedule_advanced",
+    maturity="stable",
     version="0.1.0",
     display_name="Schedule Advanced (Last Planner)",
     description=(

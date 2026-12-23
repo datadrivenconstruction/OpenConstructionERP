@@ -7,6 +7,7 @@ from app.modules.cost_match.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_cost_match",
+    maturity="beta",
     version="1.0.0",
     display_name="Cost Match",
     description=(

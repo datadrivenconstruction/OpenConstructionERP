@@ -7,6 +7,7 @@ from app.modules.daily_diary.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_daily_diary",
+    maturity="stable",
     version="0.1.0",
     display_name="Daily Site Diary",
     description=(

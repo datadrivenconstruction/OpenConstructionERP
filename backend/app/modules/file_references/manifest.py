@@ -15,6 +15,7 @@ from app.modules.file_references.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_file_references",
+    maturity="beta",
     version="1.0.0",
     display_name="File References",
     description=(

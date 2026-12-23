@@ -16,6 +16,7 @@ from app.modules.portfolio.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_portfolio",
+    maturity="stable",
     version="0.1.0",
     display_name="Portfolio",
     description=(

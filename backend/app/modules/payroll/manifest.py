@@ -6,6 +6,7 @@ from app.modules.payroll.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_payroll",
+    maturity="beta",
     version="0.1.0",
     display_name="Payroll",
     description=(

@@ -7,6 +7,7 @@ from app.modules.agent_rules.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_agent_rules",
+    maturity="beta",
     version="0.1.0",
     display_name="Agent Rules",
     description=(

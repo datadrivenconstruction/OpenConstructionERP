@@ -5,6 +5,7 @@ from app.modules.offers.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_offers",
+    maturity="stable",
     version="1.0.0",
     display_name="Customer offers",
     description=(

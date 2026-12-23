@@ -1,6 +1,6 @@
 # Repo hygiene gate.
 #
-# Guards: 89. They run on pull requests, merge queue entries and pushes to main, grouped into three
+# Guards: 90. They run on pull requests, merge queue entries and pushes to main, grouped into three
 # jobs. A guard is a named step that is not a tooling install, and that rule is
 # not a matter of taste: it is the one that reproduces both counts this header
 # carried when it was written on 2026-08-24 - twenty-one guards, over jobs of
@@ -401,6 +401,14 @@ jobs:
       - name: Check every module directory carries a manifest
         if: ${{ !cancelled() }}
         run: python scripts/check_module_manifests.py
+
+      # Every manifest declares stable, beta or experimental, the generated
+      # matrix (docs/MODULE_MATURITY.md, docs/generated/module-maturity.json)
+      # matches the tree, and every module count quoted in the docs is the
+      # generated one. Regenerate with `python scripts/module_maturity.py --write`.
+      - name: Check module maturity labels, the matrix and the quoted module count
+        if: ${{ !cancelled() }}
+        run: python scripts/module_maturity.py --check
 
       # AI Act Article 5 is in force and prohibits, among other things, a system
       # that infers emotion in a workplace. This platform is a workplace tool,

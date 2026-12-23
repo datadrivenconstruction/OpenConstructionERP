@@ -7,6 +7,7 @@ from app.modules.compliance_ai.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_compliance_ai",
+    maturity="experimental",
     version="0.1.0",
     display_name="Compliance AI",
     description=(

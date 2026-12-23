@@ -7,6 +7,7 @@ from app.modules.monitoring.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_monitoring",
+    maturity="beta",
     version="0.1.0",
     display_name="Deformation Monitoring",
     description=(

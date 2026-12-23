@@ -7,6 +7,7 @@ from app.modules.signing.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_signing",
+    maturity="beta",
     version="0.1.0",
     display_name="E-Signature Registry",
     description=(

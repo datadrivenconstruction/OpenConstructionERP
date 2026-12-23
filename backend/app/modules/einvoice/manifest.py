@@ -7,6 +7,7 @@ from app.modules.einvoice.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_einvoice",
+    maturity="stable",
     version="1.0.0",
     display_name="E-invoice",
     description=(

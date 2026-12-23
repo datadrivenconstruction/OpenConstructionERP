@@ -7,6 +7,7 @@ from app.modules.file_favorites.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_file_favorites",
+    maturity="experimental",
     version="1.0.0",
     display_name="File Favourites",
     description=(

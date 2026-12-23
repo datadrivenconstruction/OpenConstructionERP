@@ -9,6 +9,7 @@
  * Review is exactly what Commit writes (the digest ties the two together).
  */
 
+import { WizardMaturityBadge } from '@/features/modules/wizardMaturity';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
@@ -295,9 +296,14 @@ export function ImportWizard({ open, onClose, projectId, documents = [], onChang
       busy={busy === 'commit'}
       size="xl"
       title={t('takeoff.io.import_title', { defaultValue: 'Import measurements' })}
-      subtitle={t('takeoff.io.import_subtitle', {
-        defaultValue: 'Bring in quantities measured in another tool. They stay marked as measured outside and can be linked to your BOQ.',
-      })}
+      subtitle={
+        <>
+          {t('takeoff.io.import_subtitle', {
+            defaultValue: 'Bring in quantities measured in another tool. They stay marked as measured outside and can be linked to your BOQ.',
+          })}{' '}
+          <WizardMaturityBadge id="takeoffImport" />
+        </>
+      }
       footer={footer}
       testId="takeoff-import-wizard"
     >

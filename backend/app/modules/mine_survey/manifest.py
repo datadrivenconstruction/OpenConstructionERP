@@ -7,6 +7,7 @@ from app.modules.mine_survey.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_mine_survey",
+    maturity="beta",
     version="0.1.0",
     display_name="Mine Survey",
     description=(

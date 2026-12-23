@@ -7,6 +7,7 @@ from app.modules.timeline.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_timeline",
+    maturity="beta",
     version="0.2.0",
     display_name="Project Timeline",
     description=(

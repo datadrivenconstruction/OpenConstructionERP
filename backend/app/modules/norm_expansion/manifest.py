@@ -7,6 +7,7 @@ from app.modules.norm_expansion.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_norm_expansion",
+    maturity="beta",
     version="0.1.0",
     display_name="Production-Norm Expansion",
     description=(

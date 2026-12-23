@@ -7,6 +7,7 @@ from app.modules.rebar_schedule.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_rebar_schedule",
+    maturity="beta",
     version="1.0.0",
     display_name="Rebar Schedule",
     description=(

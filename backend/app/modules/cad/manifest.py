@@ -7,6 +7,7 @@ from app.modules.cad.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_cad",
+    maturity="experimental",
     version="0.1.0",
     display_name="CAD Import",
     description="CAD file import and conversion pipeline (DWG, RVT, IFC)",
