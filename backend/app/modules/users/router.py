@@ -46,6 +46,7 @@ from pydantic import BaseModel, Field
 
 from app.core.demo_accounts import DEMO_ACCOUNT_EMAILS
 from app.core.demo_privacy import redact_model
+from app.core.log_redaction import redact_url
 from app.core.rate_limiter import RateLimiter, client_identifier, login_limiter, registration_limiter
 from app.dependencies import (
     CurrentUserId,
@@ -283,7 +284,7 @@ async def register(
         data,
         client_ip=client_ip,
         user_agent=request.headers.get("user-agent", ""),
-        referrer=request.headers.get("referer", ""),
+        referrer=redact_url(request.headers.get("referer", "")),
     )
     return UserResponse.model_validate(user)
 
