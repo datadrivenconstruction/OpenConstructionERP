@@ -100,6 +100,11 @@ class _StubClaimLineRepo:
     async def delete(self, line_id: uuid.UUID) -> None:
         self.rows.pop(line_id, None)
 
+    async def update_fields_many(self, rows: dict[uuid.UUID, dict[str, Any]]) -> None:
+        for line_id, fields in rows.items():
+            for k, v in fields.items():
+                setattr(self.rows[line_id], k, v)
+
     async def bulk_create(self, lines: list[Any]) -> list[Any]:
         for ln in lines:
             if getattr(ln, "id", None) is None:
@@ -248,6 +253,7 @@ async def test_auto_generate_claim_lines_allows_draft_claim() -> None:
         contract_type="lump_sum",
         retention_percent=Decimal("5"),
         status="active",
+        currency="EUR",
     )
     svc.claim_repo.rows[claim_id] = SimpleNamespace(
         id=claim_id,
@@ -257,12 +263,21 @@ async def test_auto_generate_claim_lines_allows_draft_claim() -> None:
         retention_amount=Decimal("0"),
         net_due=Decimal("0"),
         metadata_={},
+        currency="",
     )
 
-    payload = AutoGenerateClaimRequest(completion={})
+    line_id = uuid.uuid4()
+    svc.line_repo.rows.append(
+        SimpleNamespace(id=line_id, parent_line_id=None, quantity=Decimal("10"), unit_rate=Decimal("100.333"))
+    )
+
+    payload = AutoGenerateClaimRequest(completion={str(line_id): Decimal("40")})
     # Should NOT raise.
     claim = await svc.auto_generate_claim_lines(claim_id, payload)
     assert claim.status == "draft"
+    # 40% of 10 x 100.333 is 401.332, billed in the contract's whole cents, less 5% retention.
+    assert claim.gross_amount == Decimal("401.33")
+    assert [ln.period_completed_value for ln in svc.claim_line_repo.rows.values()] == [Decimal("401.33")]
 
 
 # ── 2. attach_lien_waiver must reject draft / rejected claims ────────────
