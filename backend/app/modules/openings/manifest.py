@@ -7,6 +7,7 @@ from app.modules.openings.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_openings",
+    maturity="beta",
     version="0.1.0",
     display_name="Openings and Penetrations",
     description="Inter-discipline opening and penetration requests from clashes, BCF topics and sheet markups, with review, register and site verification",

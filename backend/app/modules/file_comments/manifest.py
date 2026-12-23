@@ -13,6 +13,7 @@ from app.modules.file_comments.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_file_comments",
+    maturity="experimental",
     version="1.0.0",
     display_name="File Comments",
     description=(

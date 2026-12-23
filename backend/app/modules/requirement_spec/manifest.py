@@ -7,6 +7,7 @@ from app.modules.requirement_spec.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_requirement_spec",
+    maturity="beta",
     version="0.1.0",
     display_name="Requirement specification",
     description=(

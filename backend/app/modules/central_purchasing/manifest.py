@@ -7,6 +7,7 @@ from app.modules.central_purchasing.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_central_purchasing",
+    maturity="beta",
     version="0.1.0",
     display_name="Central Purchasing",
     description=(

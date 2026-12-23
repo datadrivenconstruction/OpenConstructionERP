@@ -7,6 +7,7 @@ from app.modules.dispatch.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_dispatch",
+    maturity="beta",
     version="0.1.0",
     display_name="Dispatch board",
     description=(

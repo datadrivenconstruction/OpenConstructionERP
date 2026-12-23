@@ -6,6 +6,7 @@ from app.modules.clash_cost_impact.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_clash_cost_impact",
+    maturity="beta",
     version="1.0.0",
     display_name="Clash Cost Impact",
     description=(

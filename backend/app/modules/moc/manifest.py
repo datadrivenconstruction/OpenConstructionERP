@@ -7,6 +7,7 @@ from app.modules.moc.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_moc",
+    maturity="beta",
     version="1.0.0",
     display_name="Management of Change",
     description=(

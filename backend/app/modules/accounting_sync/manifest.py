@@ -7,6 +7,7 @@ from app.modules.accounting_sync.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_accounting_sync",
+    maturity="beta",
     version="1.0.0",
     display_name="Accounting Sync",
     description=(

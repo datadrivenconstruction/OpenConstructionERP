@@ -12,6 +12,7 @@ from app.core.module_loader import ModuleManifest
 
 manifest = ModuleManifest(
     name="oe_admin",
+    maturity="stable",
     version="0.1.0",
     display_name="Admin",
     description="Operator endpoints for QA pipelines (qa-reset, fixtures). Triple-gated by env+token+hostname.",

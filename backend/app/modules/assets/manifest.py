@@ -16,6 +16,7 @@ from app.modules.assets.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_assets",
+    maturity="beta",
     version="1.0.0",
     display_name="Asset Operations",
     description=(

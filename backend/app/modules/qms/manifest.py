@@ -7,6 +7,7 @@ from app.modules.qms.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_qms",
+    maturity="beta",
     version="1.0.0",
     display_name="Quality Management System (QMS)",
     description=("Unified ITP + Inspections + NCR + Punch List + Audits with COPQ analytics"),

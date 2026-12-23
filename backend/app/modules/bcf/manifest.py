@@ -7,6 +7,7 @@ from app.modules.bcf.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_bcf",
+    maturity="beta",
     version="1.0.0",
     display_name="BCF Issues & Viewpoints",
     description=(

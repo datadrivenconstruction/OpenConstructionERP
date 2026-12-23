@@ -7,6 +7,7 @@ from app.modules.scim.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_scim",
+    maturity="beta",
     version="1.0.0",
     display_name="SCIM Provisioning",
     description=(

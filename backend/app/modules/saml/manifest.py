@@ -7,6 +7,7 @@ from app.modules.saml.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_saml",
+    maturity="beta",
     version="1.0.0",
     display_name="SAML Single Sign-On",
     description=(

@@ -7,6 +7,7 @@ from app.core.module_loader import ModuleManifest
 
 manifest = ModuleManifest(
     name="oe_dataflow",
+    maturity="beta",
     version="0.1.0",
     display_name="Data paths",
     description=(

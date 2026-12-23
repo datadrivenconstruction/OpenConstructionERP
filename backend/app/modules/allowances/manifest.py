@@ -7,6 +7,7 @@ from app.modules.allowances.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_allowances",
+    maturity="beta",
     version="0.1.0",
     display_name="Allowances & Contingency",
     description=(

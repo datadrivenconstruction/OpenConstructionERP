@@ -7,6 +7,7 @@ from app.modules.quote_capture.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_quote_capture",
+    maturity="beta",
     version="1.0.0",
     display_name="Quote Capture and Levelling",
     description=(

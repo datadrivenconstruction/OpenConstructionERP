@@ -6,6 +6,7 @@ from app.modules.estimate_basis.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_estimate_basis",
+    maturity="beta",
     version="1.0.0",
     display_name="Basis of Estimate",
     description=(

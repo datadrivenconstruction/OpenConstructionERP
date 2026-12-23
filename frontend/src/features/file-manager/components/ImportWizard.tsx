@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Modal wizard for importing a project bundle (.ocep). */
 
+import { WizardMaturityBadge } from '@/features/modules/wizardMaturity';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -153,9 +154,12 @@ export function ImportWizard({ open, onClose }: ImportWizardProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border-light">
-          <h2 className="oe-card-title">
-            {t('files.import.title', { defaultValue: 'Import project bundle' })}
-          </h2>
+          <div className="flex items-center gap-2">
+            <h2 className="oe-card-title">
+              {t('files.import.title', { defaultValue: 'Import project bundle' })}
+            </h2>
+            <WizardMaturityBadge id="filesImport" />
+          </div>
           <button
             type="button"
             onClick={onClose}

@@ -7,6 +7,7 @@ from app.modules.condition.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_condition",
+    maturity="beta",
     version="0.1.0",
     display_name="Condition & Maintenance Plan",
     description=(

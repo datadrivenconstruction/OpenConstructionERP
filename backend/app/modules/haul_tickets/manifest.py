@@ -7,6 +7,7 @@ from app.modules.haul_tickets.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_haul_tickets",
+    maturity="beta",
     version="1.0.0",
     display_name="Haul Tickets",
     description=(

@@ -7,6 +7,7 @@ from app.modules.ai.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_ai",
+    maturity="beta",
     version="0.1.0",
     display_name="AI Estimation",
     description="AI-powered construction cost estimation from text descriptions and photos",

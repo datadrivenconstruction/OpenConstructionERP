@@ -7,6 +7,7 @@ from app.modules.validation.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_validation",
+    maturity="stable",
     version="1.0.0",
     display_name="Validation Engine",
     description=("Data quality validation with configurable rule sets (DIN 276, GAEB, NRM, MasterFormat, BOQ quality)"),

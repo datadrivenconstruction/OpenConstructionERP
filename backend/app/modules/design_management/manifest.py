@@ -7,6 +7,7 @@ from app.modules.design_management.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_design_management",
+    maturity="beta",
     version="0.1.0",
     display_name="Design management",
     description=(

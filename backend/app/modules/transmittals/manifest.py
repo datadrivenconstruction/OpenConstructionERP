@@ -7,6 +7,7 @@ from app.modules.transmittals.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_transmittals",
+    maturity="stable",
     version="0.1.0",
     display_name="Transmittals",
     description="Formal document transmittal management with recipients, acknowledgements, and responses",

@@ -7,6 +7,7 @@ from app.modules.dashboards.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_dashboards",
+    maturity="stable",
     version="0.1.0",
     display_name="Dashboards",
     description=(

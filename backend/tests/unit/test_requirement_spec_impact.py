@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 
 import pytest
@@ -63,7 +64,9 @@ async def test_impact_lists_articles_and_boq_items_without_money():
         assert item["known"] and [a["code"] for a in item["articles"]] == ["WALL-01"]
         assert item["articles"][0]["release_state"] == "none"
         assert item["boq_items"] == [{"ordinal": "03.01", "description": "Fire wall EI90", "unit": "m2"}]
-        assert "55" not in str(item) and "999" not in str(item)
+        # Random ids can contain any digit pair, so only the non-id text is checked for money.
+        text = re.sub(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", "", str(item))
+        assert "55" not in text and "999" not in text
         assert out["articles_to_rerelease"] == []
 
 

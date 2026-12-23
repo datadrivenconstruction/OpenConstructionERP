@@ -7,6 +7,7 @@ from app.modules.erp_chat.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_erp_chat",
+    maturity="beta",
     version="0.1.0",
     display_name="ERP Chat",
     description="AI chat over construction ERP data: reads through tools, proposes changes a person applies",

@@ -7,6 +7,7 @@ from app.modules.prefab.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_prefab",
+    maturity="beta",
     version="1.0.0",
     display_name="Off-site / Prefab / DfMA",
     description=(

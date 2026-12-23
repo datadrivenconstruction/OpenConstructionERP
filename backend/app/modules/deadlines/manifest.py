@@ -7,6 +7,7 @@ from app.modules.deadlines.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_deadlines",
+    maturity="beta",
     version="0.1.0",
     display_name="Deadlines",
     description=(

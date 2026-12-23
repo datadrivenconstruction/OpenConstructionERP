@@ -7,6 +7,7 @@ from app.modules.engineering_brief.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_engineering_brief",
+    maturity="beta",
     version="0.1.0",
     display_name="Engineering brief",
     description=(

@@ -128,7 +128,7 @@ modules/my_module/
 └── validators.py    # Validation rules this module contributes
 ```
 
-How common each one is across those 193 modules, so you can see what a normal module
+How common each one is across those 277 modules, so you can see what a normal module
 actually carries: `router.py` 192, `service.py` 175, `schemas.py` 175,
 `permissions.py` 153, `models.py` 152, `repository.py` 114, `events.py` 58,
 `validators.py` 44. To recount one, run

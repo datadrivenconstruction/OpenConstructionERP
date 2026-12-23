@@ -7,6 +7,7 @@ from app.modules.labor_rates.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_labor_rates",
+    maturity="beta",
     version="0.1.0",
     display_name="Labor & Crew Rates",
     description=(

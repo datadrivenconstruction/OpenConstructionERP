@@ -7,6 +7,7 @@ from app.modules.setting_out.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_setting_out",
+    maturity="beta",
     version="0.1.0",
     display_name="Setting-out",
     description=(

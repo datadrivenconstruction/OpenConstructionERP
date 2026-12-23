@@ -7,6 +7,7 @@ from app.modules.source_data.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_source_data",
+    maturity="beta",
     version="0.1.0",
     display_name="Source Data Register",
     description=(

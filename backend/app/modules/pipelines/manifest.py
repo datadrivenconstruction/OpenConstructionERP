@@ -7,6 +7,7 @@ from app.modules.pipelines.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_pipelines",
+    maturity="stable",
     version="0.1.0",
     display_name="Pipeline Builder",
     description=(

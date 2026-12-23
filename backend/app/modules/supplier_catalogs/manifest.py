@@ -7,6 +7,7 @@ from app.modules.supplier_catalogs.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_supplier_catalogs",
+    maturity="stable",
     version="1.0.0",
     display_name="Supplier Catalogs & Vendor Management",
     description=(

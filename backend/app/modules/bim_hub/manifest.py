@@ -7,6 +7,7 @@ from app.modules.bim_hub.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_bim_hub",
+    maturity="stable",
     version="0.1.0",
     display_name="BIM Hub",
     description="BIM data management: models, elements, BOQ linking, quantity maps, and model diffs",

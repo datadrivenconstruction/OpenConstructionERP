@@ -7,6 +7,7 @@ from app.modules.site_logistics.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_site_logistics",
+    maturity="beta",
     version="1.1.0",
     display_name="Site Logistics & Delivery",
     description=(

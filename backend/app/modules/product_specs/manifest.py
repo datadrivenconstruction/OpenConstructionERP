@@ -7,6 +7,7 @@ from app.modules.product_specs.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_product_specs",
+    maturity="beta",
     version="0.1.0",
     display_name="Product Specs",
     description=(

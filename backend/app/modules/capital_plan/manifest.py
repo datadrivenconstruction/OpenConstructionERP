@@ -7,6 +7,7 @@ from app.modules.capital_plan.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_capital_plan",
+    maturity="beta",
     version="0.1.0",
     display_name="Capital Plan",
     description=(

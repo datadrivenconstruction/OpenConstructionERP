@@ -6,6 +6,7 @@ from app.modules.postcalc.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_postcalc",
+    maturity="beta",
     version="1.0.0",
     display_name="Post-calculation",
     description=(

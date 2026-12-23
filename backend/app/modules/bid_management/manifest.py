@@ -7,6 +7,7 @@ from app.modules.bid_management.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_bid_management",
+    maturity="stable",
     version="0.1.0",
     display_name="Subcontract Packages",
     description=(

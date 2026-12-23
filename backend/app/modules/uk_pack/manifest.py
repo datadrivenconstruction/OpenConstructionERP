@@ -7,6 +7,7 @@ from app.modules.uk_pack.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_uk_pack",
+    maturity="stable",
     version="1.0.0",
     display_name="Regional Pack - United Kingdom",
     display_name_i18n={

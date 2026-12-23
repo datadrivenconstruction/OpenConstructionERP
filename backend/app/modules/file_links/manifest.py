@@ -7,6 +7,7 @@ from app.modules.file_links.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_file_links",
+    maturity="beta",
     version="1.0.0",
     display_name="Signed File Links",
     description=(

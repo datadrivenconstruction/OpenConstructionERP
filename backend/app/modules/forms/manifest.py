@@ -7,6 +7,7 @@ from app.modules.forms.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_forms",
+    maturity="beta",
     version="1.0.0",
     display_name="Forms & Checklists",
     description=(

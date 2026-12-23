@@ -7,6 +7,7 @@ from app.modules.file_trash.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_file_trash",
+    maturity="beta",
     version="1.0.0",
     display_name="Recycle Bin",
     description=(

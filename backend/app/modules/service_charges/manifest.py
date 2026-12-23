@@ -7,6 +7,7 @@ from app.modules.service_charges.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_service_charges",
+    maturity="beta",
     version="0.1.0",
     display_name="Service Charges",
     description=(

@@ -12,6 +12,7 @@ from app.core.module_loader import ModuleManifest
 
 manifest = ModuleManifest(
     name="oe_dashboard",
+    maturity="stable",
     version="1.1.0",
     display_name="Dashboard Rollup",
     description=(

@@ -19,6 +19,7 @@
  * surfaced on Step 1 so power users can skip the wizard entirely.
  */
 
+import { WizardMaturityBadge } from '@/features/modules/wizardMaturity';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -381,6 +382,7 @@ function StageStep({
         <h2 className="text-2xl font-semibold tracking-tight text-content-primary mb-1.5">
           {t('match_wizard.step1_title', 'What stage are you matching?')}
         </h2>
+        <div className="mb-1.5"><WizardMaturityBadge id="matchElements" /></div>
         <p className="text-sm text-content-secondary leading-relaxed max-w-2xl">
           {t(
             'match_wizard.step1_help',

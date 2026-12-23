@@ -7,6 +7,7 @@ from app.modules.contacts.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_contacts",
+    maturity="stable",
     version="0.1.0",
     display_name="Contacts Directory",
     description="Unified contacts directory for clients, subcontractors, suppliers, consultants",

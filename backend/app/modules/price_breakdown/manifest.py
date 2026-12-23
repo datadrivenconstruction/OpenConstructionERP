@@ -7,6 +7,7 @@ from app.modules.price_breakdown.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_price_breakdown",
+    maturity="beta",
     version="1.0.0",
     display_name="Price Breakdown",
     description=(

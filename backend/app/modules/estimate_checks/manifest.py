@@ -7,6 +7,7 @@ from app.modules.estimate_checks.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_estimate_checks",
+    maturity="beta",
     version="1.0.0",
     display_name="Estimate Check",
     description=(

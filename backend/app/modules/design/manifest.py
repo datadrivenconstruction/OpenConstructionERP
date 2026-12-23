@@ -5,6 +5,7 @@ from app.modules.design.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_design",
+    maturity="beta",
     version="0.1.0",
     display_name="Design",
     description=(

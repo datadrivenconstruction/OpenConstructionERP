@@ -7,6 +7,7 @@ from app.modules.markups.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_markups",
+    maturity="stable",
     version="0.1.0",
     display_name="Markups & Annotations",
     description="Drawing markups, scale calibration, and stamp templates for document annotation",

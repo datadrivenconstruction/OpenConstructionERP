@@ -7,6 +7,7 @@ from app.modules.lessons_learned.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_lessons_learned",
+    maturity="experimental",
     version="1.0.0",
     display_name="Lessons Learned",
     description=(

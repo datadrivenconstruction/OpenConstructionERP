@@ -8,6 +8,7 @@ from app.modules.estimate_archive.policy import markets
 
 manifest = ModuleManifest(
     name="oe_estimate_archive",
+    maturity="beta",
     version="0.1.0",
     display_name="Sealed Estimates",
     description=(

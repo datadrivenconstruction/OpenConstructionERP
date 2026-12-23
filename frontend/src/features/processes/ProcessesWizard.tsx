@@ -8,6 +8,7 @@
  * made) and reopenable from the panel at any time.
  */
 
+import { WizardMaturityBadge } from '@/features/modules/wizardMaturity';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -192,6 +193,7 @@ export function ProcessesWizard() {
             <h2 id="processes-wizard-title" className="oe-section-title">
               {t('processes.wizard.title', { defaultValue: 'What will you use?' })}
             </h2>
+            <WizardMaturityBadge id="processes" />
             <p className="mt-1 text-sm text-content-secondary">
               {t('processes.wizard.intro', {
                 defaultValue:

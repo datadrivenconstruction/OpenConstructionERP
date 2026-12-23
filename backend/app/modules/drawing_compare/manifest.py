@@ -7,6 +7,7 @@ from app.modules.drawing_compare.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_drawing_compare",
+    maturity="beta",
     version="1.0.0",
     display_name="Drawing Revision Compare",
     description=(

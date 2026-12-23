@@ -7,6 +7,7 @@ from app.modules.win_loss.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_win_loss",
+    maturity="experimental",
     version="0.1.0",
     display_name="Bid Outcome Ledger",
     description=(

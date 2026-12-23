@@ -7,6 +7,7 @@ from app.modules.mcp.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_mcp",
+    maturity="beta",
     version="1.0.0",
     display_name="MCP server",
     description=(

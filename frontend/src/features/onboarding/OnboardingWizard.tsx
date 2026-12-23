@@ -1,5 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+import { WizardMaturityBadge } from '@/features/modules/wizardMaturity';
 import { DesignOffer } from '@/modules/design/DesignOffer';
 import { useState, useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -1274,10 +1275,15 @@ function StepWelcome({
       <StepHeader
         as="h1"
         title={t('onboarding.welcome_title', { defaultValue: 'Welcome to OpenConstructionERP' })}
-        subtitle={t('onboarding.welcome_subtitle', {
-          defaultValue:
-            'The professional construction cost estimation platform. Set up your workspace in a few simple steps.',
-        })}
+        subtitle={
+          <>
+            {t('onboarding.welcome_subtitle', {
+              defaultValue:
+                'The professional construction cost estimation platform. Set up your workspace in a few simple steps.',
+            })}{' '}
+            <WizardMaturityBadge id="onboarding" />
+          </>
+        }
       />
 
       {/* Language grid: flag + native name on one line, no card frame; the

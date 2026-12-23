@@ -7,6 +7,7 @@ from app.modules.schedule.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_schedule",
+    maturity="stable",
     version="0.1.0",
     display_name="4D Schedule",
     description="4D construction scheduling - linking BOQ positions to a timeline",

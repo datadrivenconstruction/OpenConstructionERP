@@ -7,6 +7,7 @@ from app.modules.project_skills.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_project_skills",
+    maturity="beta",
     version="0.1.0",
     display_name="Project Skills",
     description=(

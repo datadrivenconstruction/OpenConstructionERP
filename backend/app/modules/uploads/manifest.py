@@ -13,6 +13,7 @@ from app.modules.uploads.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_uploads",
+    maturity="experimental",
     version="1.0.0",
     display_name="Direct Uploads",
     description="HMAC-signed direct PUT endpoint for LocalStorageBackend presigned URLs.",

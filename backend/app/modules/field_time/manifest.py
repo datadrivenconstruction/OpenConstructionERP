@@ -6,6 +6,7 @@ from app.modules.field_time.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_field_time",
+    maturity="beta",
     version="1.0.0",
     display_name="Field Time",
     description=(

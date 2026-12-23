@@ -7,6 +7,7 @@ from app.modules.latam_pack.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_latam_pack",
+    maturity="experimental",
     version="1.0.0",
     display_name="Regional Pack - Latin America",
     display_name_i18n={

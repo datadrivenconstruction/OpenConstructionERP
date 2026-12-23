@@ -7,6 +7,7 @@ from app.modules.wip_report.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_wip_report",
+    maturity="beta",
     version="1.0.0",
     display_name="WIP Report",
     description=(

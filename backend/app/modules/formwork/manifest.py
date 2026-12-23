@@ -7,6 +7,7 @@ from app.modules.formwork.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_formwork",
+    maturity="beta",
     version="1.0.0",
     display_name="Formwork",
     description=(

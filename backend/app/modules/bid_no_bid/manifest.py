@@ -7,6 +7,7 @@ from app.modules.bid_no_bid.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_bid_no_bid",
+    maturity="experimental",
     version="1.0.0",
     display_name="Bid / No-Bid",
     description=(

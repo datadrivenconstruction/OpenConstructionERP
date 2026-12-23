@@ -7,6 +7,7 @@ from app.modules.esg.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_esg",
+    maturity="experimental",
     version="1.0.0",
     display_name="ESG Site Performance",
     description=(

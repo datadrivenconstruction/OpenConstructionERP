@@ -7,6 +7,7 @@ from app.modules.photos.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_photos",
+    maturity="stable",
     version="1.0.0",
     display_name="Photos",
     description=(

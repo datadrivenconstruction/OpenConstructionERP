@@ -7,6 +7,7 @@ from app.modules.quality_concept.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_quality_concept",
+    maturity="beta",
     version="0.1.0",
     display_name="Quality and acceptance concept",
     description=(
