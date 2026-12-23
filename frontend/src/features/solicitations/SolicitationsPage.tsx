@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { formatCurrency } from '@/shared/lib/money';
+import { fmtList } from '@/shared/lib/formatters';
 import { solicitationsApi, type Solicitation } from './api';
 
 type Tab = 'offers' | 'estimate' | 'bonds';
@@ -181,7 +182,7 @@ function OffersTab({ row }: { row: Solicitation }) {
       {results.data && (
         <p className="text-sm" data-testid="offers-lowest">
           {t('solicitations.lowest', { defaultValue: 'Lowest submitted' })}:{' '}
-          {results.data.lowest_submitted.map((l) => `${l.proponent_name} ${formatCurrency(l.amount, l.currency)}`).join(', ') || '-'}
+          {fmtList(results.data.lowest_submitted.map((l) => `${l.proponent_name} ${formatCurrency(l.amount, l.currency)}`)) || '-'}
         </p>
       )}
       <div className="flex flex-wrap items-end gap-2">
