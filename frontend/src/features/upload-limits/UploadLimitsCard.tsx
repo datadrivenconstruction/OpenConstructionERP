@@ -9,7 +9,6 @@ import { Button } from '@/shared/ui';
 import { apiGet, apiPut } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 
-export const UPLOAD_LIMITS_URL = '/v1/upload-limits/';
 const MB = 1024 * 1024;
 
 export interface UploadLimit {
@@ -27,7 +26,7 @@ function UploadLimitRow({ limit, label }: { limit: UploadLimit; label: string })
   const [draft, setDraft] = useState<string | null>(null);
   const save = useMutation({
     mutationFn: (megabytes: number) =>
-      apiPut<UploadLimit[]>(`${UPLOAD_LIMITS_URL}${limit.key}/`, { limit_bytes: megabytes * MB }),
+      apiPut<UploadLimit[]>(`/v1/upload-limits/${limit.key}/`, { limit_bytes: megabytes * MB }),
     onSuccess: (saved) => {
       queryClient.setQueryData(['upload-limits'], saved);
       setDraft(null);
@@ -88,7 +87,7 @@ export function UploadLimitsCard() {
   const { t } = useTranslation();
   const { data } = useQuery({
     queryKey: ['upload-limits'],
-    queryFn: () => apiGet<UploadLimit[]>(UPLOAD_LIMITS_URL),
+    queryFn: () => apiGet<UploadLimit[]>('/v1/upload-limits/'),
   });
   if (!data) return null;
 
