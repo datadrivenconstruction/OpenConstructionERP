@@ -69,8 +69,13 @@ export function usePreview(projectId: string, briefVersion: number | undefined, 
 
   const key = JSON.stringify(values);
   useEffect(() => {
+    // No frame on screen: the same geometry coming back has to be shown again, not skipped as unchanged.
+    const drop = (reason: string, unconfirmed?: string[]) => {
+      lastGlb.current = null;
+      setState({ status: 'none', reason, unconfirmed });
+    };
     if (!ready || !worker.current || briefVersion === undefined) return;
-    if (!enabled) { setState({ status: 'none', reason: '' }); return; }
+    if (!enabled) { drop(''); return; }
     setState((s) => (s.status === 'ready' ? { ...s, building: true } : s));
     editMark('key', seq.current + 1);
     const now = performance.now();
@@ -85,7 +90,7 @@ export function usePreview(projectId: string, briefVersion: number | undefined, 
         editMark('brief', id);
         const w = worker.current;
         if (!w || id !== seq.current) return;
-        if (brief == null) { setState({ status: 'none', reason: problems?.message ?? '', unconfirmed: problems?.unconfirmed }); return; }
+        if (brief == null) { drop(problems?.message ?? '', problems?.unconfirmed); return; }
         const result = await new Promise<GenResult>((resolve) => {
           waiting.current.set(id, resolve);
           editMark('post', id);
@@ -93,18 +98,18 @@ export function usePreview(projectId: string, briefVersion: number | undefined, 
         });
         editMark('gen', id);
         if (id !== seq.current) return;
-        if (!result.ok) { setState({ status: 'none', reason: result.error }); return; }
+        if (!result.ok) { drop(result.error); return; }
         if (sameBytes(lastGlb.current, result.glb)) {
           setState((s) => (s.status === 'ready' ? { ...s, building: false } : s));
           return;
         }
-        lastGlb.current = result.glb;
         const nodes = glbNodes(result.glb);
         // A data: URL, not blob:. The ERP viewer asks for the type with HEAD first, which blob: URLs refuse
         // with a console error on every preview.
         const url = await asDataUrl(new Blob([result.glb as BlobPart], { type: 'model/gltf-binary' }));
         editMark('url', id);
         if (id !== seq.current) return;
+        lastGlb.current = result.glb;
         editMark('state', id);
         setState({
           status: 'ready', seq: id, url, ms: Math.round(result.ms), building: false, counts: countByClass(nodes),
@@ -112,7 +117,7 @@ export function usePreview(projectId: string, briefVersion: number | undefined, 
             discipline: 'architectural' })),
         });
       } catch (e) {
-        if (id === seq.current && !abort.signal.aborted) setState({ status: 'none', reason: e instanceof Error ? e.message : String(e) });
+        if (id === seq.current && !abort.signal.aborted) drop(e instanceof Error ? e.message : String(e));
       }
     }, delay);
     return () => { clearTimeout(timer); abort.abort(); };

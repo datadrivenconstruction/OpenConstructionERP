@@ -101,6 +101,34 @@ describe('OneClickLayer', () => {
     expect(props.onExit).toHaveBeenCalled();
   });
 
+  it('Enter pressed the moment the preview appears commits that room', async () => {
+    const props = base();
+    render(<OneClickLayer {...props} />);
+    const cv = screen.getByLabelText('One-click room detection');
+    await screen.findByText('Click inside a room');
+    // A MutationObserver runs between the DOM commit and React's passive effects: the earliest a key can arrive.
+    const pressed = new Promise<void>((resolve) => {
+      const seen = new MutationObserver(() => {
+        if (!screen.queryByText('Click or Enter to add')) return;
+        seen.disconnect();
+        fireEvent.keyDown(window, { key: 'Enter' });
+        resolve();
+      });
+      seen.observe(document.body, { childList: true, subtree: true });
+    });
+    // outside act(), as in a browser: act() would flush the effects before the observer runs
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const wasAct = env.IS_REACT_ACT_ENVIRONMENT;
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      hoverAt(cv);
+      await pressed;
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = wasAct;
+    }
+    expect(props.onCommitRoom).toHaveBeenCalledTimes(1);
+  });
+
   it('arrow keys move the virtual cursor so the layer works without a mouse', async () => {
     const props = base();
     render(<OneClickLayer {...props} />);
