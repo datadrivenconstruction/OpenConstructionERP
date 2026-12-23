@@ -44,7 +44,7 @@ def runtime_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         yield root
     finally:
         rr._package_path()[:] = before
-        for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{KEY}")]:
+        for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{KEY}.")]:
             del sys.modules[name]
         table = Base.metadata.tables.get(f"oe_{KEY}_hire")
         if table is not None:

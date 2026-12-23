@@ -116,7 +116,7 @@ def _long_spec() -> ModuleSpec:
 def _forget(key: str, class_name: str, table: str) -> None:
     from app.database import Base
 
-    for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{key}")]:
+    for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{key}.")]:
         del sys.modules[name]
     existing = Base.metadata.tables.get(table)
     if existing is not None:

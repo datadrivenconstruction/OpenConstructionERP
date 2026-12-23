@@ -83,7 +83,7 @@ def generated(tmp_path: Path):
         yield spec, schema
     finally:
         rr._package_path()[:] = before
-        for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{KEY}")]:
+        for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{KEY}.")]:
             del sys.modules[name]
         existing = Base.metadata.tables.get(spec.table_name)
         if existing is not None:
