@@ -59,6 +59,7 @@ import {
   SideDrawer,
   type SearchableSelectOption,
 } from '@/shared/ui';
+import { BulkEditControls } from './BulkEditControls';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -80,6 +81,7 @@ import {
   updateAssignment,
   getAssignmentActualHours,
   deleteAssignment,
+  bulkUpdateAssignments,
   listSkills,
   listWindows,
   listRequests,
@@ -3126,6 +3128,35 @@ function AssignmentsTab({
     onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
   });
 
+  const bulkEditMut = useMutation({
+    mutationFn: bulkUpdateAssignments,
+    onSuccess: ({ updated, failed }) => {
+      invalidate();
+      if (failed.length === 0) setSelected(new Set());
+      else setSelected(new Set(failed.map((f) => f.id)));
+      addToast(
+        failed.length === 0
+          ? {
+              type: 'success',
+              title: t('resources.bulk_edit_ok', {
+                defaultValue: '{{count}} assignments updated',
+                count: updated.length,
+              }),
+            }
+          : {
+              type: 'warning',
+              title: t('resources.bulk_edit_partial', {
+                defaultValue: '{{ok}} of {{total}} updated, {{failed}} not changed',
+                ok: updated.length,
+                total: updated.length + failed.length,
+                failed: failed.length,
+              }),
+            },
+      );
+    },
+    onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
+  });
+
   /* keyboard shortcuts — only when no modal/dialog is open */
   const [focusedId, setFocusedId] = useState<string | null>(null);
   useEffect(() => {
@@ -3214,6 +3245,11 @@ function AssignmentsTab({
                 >
                   {t('common.clear', { defaultValue: 'Clear' })}
                 </button>
+                <BulkEditControls
+                  ids={Array.from(selected)}
+                  pending={bulkEditMut.isPending}
+                  onApply={(body) => bulkEditMut.mutate(body)}
+                />
                 <Button
                   size="sm"
                   variant="ghost"
