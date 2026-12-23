@@ -827,6 +827,59 @@ class BIMLinkCheckResponse(BaseModel):
     findings: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class CompletenessElement(BaseModel):
+    """A model element linked to no BOQ position."""
+
+    id: str
+    stable_id: str = ""
+    name: str = ""
+    element_type: str = ""
+
+
+class CompletenessModel(BaseModel):
+    """Link coverage of one model."""
+
+    model_id: str
+    name: str = ""
+    version: str = ""
+    element_total: int = 0
+    unlinked_total: int = 0
+    unlinked_by_type: list[BIMLinkCheckType] = Field(default_factory=list)
+    unlinked_elements: list[CompletenessElement] = Field(default_factory=list)
+
+
+class CompletenessPosition(BaseModel):
+    """A measurable BOQ position linked to no model element."""
+
+    id: str
+    boq_id: str
+    ordinal: str | None = None
+    description: str = ""
+    unit: str | None = None
+
+
+class CompletenessElements(BaseModel):
+    total: int = 0
+    unlinked: int = 0
+    coverage_pct: float = 100.0
+    models: list[CompletenessModel] = Field(default_factory=list)
+
+
+class CompletenessPositions(BaseModel):
+    total: int = 0
+    unlinked: int = 0
+    coverage_pct: float = 100.0
+    items: list[CompletenessPosition] = Field(default_factory=list)
+
+
+class CompletenessReportResponse(BaseModel):
+    """Both directions of the model/bill link: elements without a position, positions without an element."""
+
+    project_id: str
+    elements: CompletenessElements
+    positions: CompletenessPositions
+
+
 class BIMUnlinkedElementsResponse(BaseModel):
     """Ids of a model's elements linked to no BOQ position."""
 

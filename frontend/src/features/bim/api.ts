@@ -821,6 +821,44 @@ export async function fetchBIMLinkCheck(modelId: string): Promise<BIMLinkCheckRe
   return apiGet<BIMLinkCheckResponse>(`/v1/bim_hub/models/${encodeURIComponent(modelId)}/link-check/`);
 }
 
+export interface BIMCompletenessReport {
+  project_id: string;
+  elements: {
+    total: number;
+    unlinked: number;
+    coverage_pct: number;
+    models: {
+      model_id: string;
+      name: string;
+      version: string;
+      element_total: number;
+      unlinked_total: number;
+      unlinked_by_type: { element_type: string; count: number }[];
+      unlinked_elements: { id: string; stable_id: string; name: string; element_type: string }[];
+    }[];
+  };
+  positions: {
+    total: number;
+    unlinked: number;
+    coverage_pct: number;
+    items: { id: string; boq_id: string; ordinal: string | null; description: string; unit: string | null }[];
+  };
+}
+
+/** Both directions of the model/bill link: elements without a position and positions without an element. */
+export async function fetchBIMCompleteness(
+  projectId: string,
+  opts: { modelId?: string; boqId?: string } = {},
+): Promise<BIMCompletenessReport> {
+  const params = new URLSearchParams();
+  if (opts.modelId) params.set('model_id', opts.modelId);
+  if (opts.boqId) params.set('boq_id', opts.boqId);
+  const qs = params.toString();
+  return apiGet<BIMCompletenessReport>(
+    `/v1/bim_hub/projects/${encodeURIComponent(projectId)}/completeness/${qs ? `?${qs}` : ''}`,
+  );
+}
+
 /** Ids of the model's elements linked to no BOQ position ("show in 3D" of the link check). */
 export async function fetchBIMUnlinkedElementIds(modelId: string): Promise<string[]> {
   const res = await apiGet<{ model_id: string; element_ids: string[] }>(

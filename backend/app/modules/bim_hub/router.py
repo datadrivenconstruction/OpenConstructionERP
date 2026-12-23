@@ -35,6 +35,7 @@ Endpoints:
         DELETE /links/{link_id}                  - Delete link
 
     Quantity Maps:
+        GET    /projects/{project_id}/completeness - Elements without position, positions without element
         GET    /quantity-maps                    - List quantity map rules
         POST   /quantity-maps                    - Create quantity map rule
         PATCH  /quantity-maps/{map_id}           - Update quantity map rule
@@ -118,6 +119,7 @@ from app.modules.bim_hub.schemas import (
     BOQElementLinkListResponse,
     BOQElementLinkResponse,
     BoqExportRequest,
+    CompletenessReportResponse,
     CreateModelFromDocumentRequest,
     FederationCreate,
     FederationDiffResponse,
@@ -4162,6 +4164,23 @@ async def model_link_check(
     """Unlinked elements, positions without elements and unit gaps of one model."""
     await _verify_model_access(service, model_id, user_id or "")
     return BIMLinkCheckResponse.model_validate(await service.link_check(model_id))
+
+
+@router.get("/projects/{project_id}/completeness/", response_model=CompletenessReportResponse)
+async def project_completeness(
+    project_id: uuid.UUID,
+    model_id: uuid.UUID | None = Query(default=None),
+    boq_id: uuid.UUID | None = Query(default=None),
+    limit: int = Query(default=200, ge=1, le=2000),
+    user_id: CurrentUserId = None,  # type: ignore[assignment]
+    _perm: None = Depends(RequirePermission("bim.read")),
+    service: BIMHubService = Depends(_get_service),
+) -> CompletenessReportResponse:
+    """Elements linked to no BOQ position and measurable positions linked to no element."""
+    await _verify_project_access(service.session, project_id, user_id or "")
+    return CompletenessReportResponse.model_validate(
+        await service.completeness_report(project_id, model_id=model_id, boq_id=boq_id, limit=limit)
+    )
 
 
 @router.get("/models/{model_id}/unlinked-elements/", response_model=BIMUnlinkedElementsResponse)

@@ -314,3 +314,36 @@ async def test_unlinked_ids_are_the_ids_the_viewer_loads_not_stable_ids(session)
     assert len(unlinked) == 2
     assert set(unlinked) <= viewer_ids
     assert not set(unlinked) & {e.stable_id for e in elems}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("unit", ["m3", "CY"])
+async def test_completeness_report_covers_both_directions(session, unit) -> None:
+    svc = BIMHubService(session)
+    pid = await _project(session)
+    other_pid = await _project(session)
+    model, elems = await _model(session, pid, [("Wall", {}), ("Wall", {}), ("Door", {})])
+    await _model(session, other_pid, [("Wall", {})])
+    linked = await _position(session, pid, unit=unit, ordinal="1")
+    await svc.create_links_bulk(linked.id, elems[:2])
+    lonely = await _position(session, pid, unit=unit, ordinal="2")
+    section = await _position(session, pid, unit="", rate="0", ordinal="3")
+
+    report = await svc.completeness_report(pid)
+    assert report["elements"]["total"] == 3
+    assert report["elements"]["unlinked"] == 1
+    assert report["elements"]["coverage_pct"] == 66.7
+    (m,) = report["elements"]["models"]
+    assert m["model_id"] == str(model.id)
+    assert m["unlinked_by_type"] == [{"element_type": "Door", "count": 1}]
+    assert [e["id"] for e in m["unlinked_elements"]] == [str(elems[2].id)]
+    assert report["positions"]["total"] == 2
+    assert report["positions"]["unlinked"] == 1
+    assert report["positions"]["coverage_pct"] == 50.0
+    assert [p["id"] for p in report["positions"]["items"]] == [str(lonely.id)]
+    assert str(section.id) not in {p["id"] for p in report["positions"]["items"]}
+
+    cut = await svc.completeness_report(pid, boq_id=linked.boq_id)
+    assert cut["positions"]["total"] == 1 and cut["positions"]["unlinked"] == 0
+    empty = await svc.completeness_report(uuid.uuid4())
+    assert empty["elements"]["coverage_pct"] == 100.0 and empty["positions"]["items"] == []

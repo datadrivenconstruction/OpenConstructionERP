@@ -26306,6 +26306,13 @@
         },
         {
           "method": "GET",
+          "path": "/projects/{project_id}/completeness/",
+          "handler": "project_completeness",
+          "response_model": "CompletenessReportResponse",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
           "path": "/models/{model_id}/unlinked-elements/",
           "handler": "model_unlinked_elements",
           "response_model": "BIMUnlinkedElementsResponse",
@@ -28015,6 +28022,180 @@
             {
               "name": "findings",
               "type": "list[dict[str, Any]]"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessElement",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A model element linked to no BOQ position.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "str"
+            },
+            {
+              "name": "stable_id",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "element_type",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessModel",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Link coverage of one model.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "version",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "element_total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "unlinked_total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "unlinked_by_type",
+              "type": "list[BIMLinkCheckType]"
+            },
+            {
+              "name": "unlinked_elements",
+              "type": "list[CompletenessElement]"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessPosition",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A measurable BOQ position linked to no model element.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "str"
+            },
+            {
+              "name": "boq_id",
+              "type": "str"
+            },
+            {
+              "name": "ordinal",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "description",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "unit",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessElements",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "unlinked",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "coverage_pct",
+              "type": "float",
+              "default": "100.0"
+            },
+            {
+              "name": "models",
+              "type": "list[CompletenessModel]"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessPositions",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "unlinked",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "coverage_pct",
+              "type": "float",
+              "default": "100.0"
+            },
+            {
+              "name": "items",
+              "type": "list[CompletenessPosition]"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletenessReportResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Both directions of the model/bill link: elements without a position, positions without an element.",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "str"
+            },
+            {
+              "name": "elements",
+              "type": "CompletenessElements"
+            },
+            {
+              "name": "positions",
+              "type": "CompletenessPositions"
             }
           ]
         },
@@ -367457,10 +367638,6 @@
               "type": "Decimal"
             },
             {
-              "name": "amount_due",
-              "type": "Decimal"
-            },
-            {
               "name": "currency",
               "type": "str",
               "default": "''"
@@ -367659,10 +367836,6 @@
             },
             {
               "name": "final_value",
-              "type": "Decimal"
-            },
-            {
-              "name": "amount_due",
               "type": "Decimal"
             },
             {
