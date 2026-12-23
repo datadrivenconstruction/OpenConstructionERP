@@ -119,4 +119,13 @@ describe('final invoice type code (UNTDID 1001)', () => {
     expect(kindFromCode('876')).toBe('final');
     expect(kindFromCode('877')).toBe('final');
   });
+
+  it('keeps the stored code of an issued invoice and corrects a draft', () => {
+    const stored = { einvoice: { type_code: '876' } };
+    const form = { ...EMPTY_KIND_FORM, einvoice_kind: 'final' as const, preceding_numbers: [] };
+    const code = (issued: boolean) =>
+      (metadataWithKind(stored, form, [], issued).einvoice as { type_code: string }).type_code;
+    expect(code(true)).toBe('876');
+    expect(code(false)).toBe('877');
+  });
 });

@@ -2522,7 +2522,8 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
     form: { buyer_reference: string; direction: string } & EInvoiceKindForm,
   ) => {
     const withRef = invoiceMetadataWithBuyerReference(base, form.buyer_reference);
-    return form.direction === 'receivable' ? metadataWithKind(withRef, form, earlier) : withRef;
+    const issued = !!editingInvoice && editingInvoice.status !== 'draft';
+    return form.direction === 'receivable' ? metadataWithKind(withRef, form, earlier, issued) : withRef;
   };
 
   const filtered = useMemo(() => {
