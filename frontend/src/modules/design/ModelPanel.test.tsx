@@ -291,6 +291,8 @@ describe('ModelPanel', () => {
     const user = await mount();
     const floors = await screen.findByLabelText('Storeys above ground');
     expect(await screen.findByTestId('model-preview')).toHaveTextContent('Preview — simplified; the revision is built by the generator');
+    // the first frame is on screen before the edit: clearing the field drops it, and the same geometry must come back
+    await screen.findByTestId('model-preview-counts');
     await user.clear(floors);
     await user.type(floors, '5');
     // debounced: the dry-run brief for the last value only goes to the worker

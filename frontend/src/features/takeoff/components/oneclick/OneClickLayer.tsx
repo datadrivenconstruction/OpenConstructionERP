@@ -10,7 +10,7 @@
  */
 
 import { Check, Info, TriangleAlert } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { loadVectorSheet, type VectorPageSource } from '../../lib/vector/sheet';
 import { createOneClick, type OneClickApi } from '../../lib/oneclick/client';
@@ -229,7 +229,8 @@ export function OneClickLayer(props: OneClickLayerProps) {
   }, [busyAll, closeGaps]);
 
   // Keyboard first. Capture phase so the viewer's one-letter tool shortcuts stay out of the way.
-  useEffect(() => {
+  // Layout effect: Enter must commit the preview already in the DOM, not the one before it.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
