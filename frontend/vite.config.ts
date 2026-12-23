@@ -509,6 +509,8 @@ export default defineConfig({
   },
   build: {
     target: BUILD_TARGET,
+    // Gzipping every chunk only for the size report got the build OOM-killed on 16 GB CI runners.
+    reportCompressedSize: false,
     // Keep heavy, route-only vendor chunks out of the entry HTML's eager
     // <link rel="modulepreload"> set. They are reached only through lazy()
     // routes (geo hub globe, flow editor, 3D viewer, PDF/takeoff, Excel
