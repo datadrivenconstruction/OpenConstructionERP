@@ -89,7 +89,9 @@ def test_documents_render_in_both_views() -> None:
         assert build_register_xlsx(doc).getvalue()[:2] == b"PK"
 
 
-def test_lump_sum_measures_of_a_gb50500_bill_are_site_costs_only_with_the_china_rule(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_lump_sum_measures_of_a_gb50500_bill_are_site_costs_only_with_the_china_rule(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from app.modules.china_pack import quote_tiers as cn
 
     # An application boot earlier in the run leaves the China rule registered.

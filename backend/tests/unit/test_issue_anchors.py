@@ -8,8 +8,8 @@ the project, so ``verify_project_access`` passes for real.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 
 import httpx
 import pytest

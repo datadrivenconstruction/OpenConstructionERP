@@ -75,7 +75,12 @@ async def world(client: AsyncClient, admin: dict[str, str]) -> dict[str, str]:
     await _ok(
         await client.post(
             "/api/v1/legal-entities/entities/",
-            json={"code": f"D{tag}", "name": "Default Holdings Inc.", "country_code": "CA", "functional_currency": "CAD"},
+            json={
+                "code": f"D{tag}",
+                "name": "Default Holdings Inc.",
+                "country_code": "CA",
+                "functional_currency": "CAD",
+            },
             headers=admin,
         ),
         201,

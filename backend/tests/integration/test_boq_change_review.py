@@ -1116,7 +1116,9 @@ async def test_a_rule_aimed_at_an_existing_position_offers_its_result(client: As
     project_id = await _project(client, auth)
     boq_id = await _boq(client, auth, project_id)
     kind = f"tile{uuid.uuid4().hex[:6]}"
-    target = await _position(client, auth, boq_id, ordinal="7", description="Tiling", unit="m2", quantity=7, unit_rate=10)
+    target = await _position(
+        client, auth, boq_id, ordinal="7", description="Tiling", unit="m2", quantity=7, unit_rate=10
+    )
     other = await _position(client, auth, boq_id, ordinal="8", description="Untouched", unit="m2", unit_rate=3)
     v1, _ = await _model(
         client, auth, project_id, version="1", elements=[_area("T1", kind, 12, "a"), _area("T2", kind, 18, "b")]
