@@ -43,6 +43,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage import resolve_within
 from app.modules.backup.router import deserialize_row
+from app.modules.backup.service import damaged_metadata_warning
 from app.modules.projects.bundle_export import (
     _BUNDLE_TABLES_BIM,
     _BUNDLE_TABLES_CORE,
@@ -59,6 +60,7 @@ from app.modules.projects.file_manager_schemas import (
     ImportPreview,
     ImportResult,
 )
+from app.modules.projects.service import _without_seed_tags
 
 logger = logging.getLogger(__name__)
 
@@ -713,6 +715,9 @@ async def import_bundle(
             for r in rows:
                 if "storage_path_override" in r:
                     r["storage_path_override"] = None
+                # An imported copy of a demo project is the user's own work.
+                if isinstance(r.get("metadata"), dict):
+                    r["metadata"] = _without_seed_tags(r["metadata"])
         elif "project_id" in cls.__table__.columns:
             for r in rows:
                 r["project_id"] = effective_project_id
@@ -748,6 +753,10 @@ async def import_bundle(
                 allowed[key] = allowed.get(key, set()) | owned
         else:
             skipped_counts.setdefault(key, 0)
+
+        damaged = damaged_metadata_warning(key, rows)
+        if damaged:
+            warnings.append(damaged)
 
         count = 0
         for data in rows:
