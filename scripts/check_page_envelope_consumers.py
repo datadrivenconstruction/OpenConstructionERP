@@ -24,6 +24,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import tempfile
@@ -459,12 +460,21 @@ def url_shape(url: str) -> str:
     return re.sub(r"/+", "/", url)
 
 
+def _ts_files(root: Path):
+    """Every ``*.ts*`` file under root, never descending into node_modules (a linked install is slow to walk)."""
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d != "node_modules"]
+        for name in filenames:
+            if ".ts" in name:
+                yield Path(dirpath) / name
+
+
 def scan(root: Path) -> tuple[dict[str, list[Path]], dict[str, list[Path]]]:
     """Return (consumers, unmigrated) keyed by migrated endpoint route."""
     consumers: dict[str, list[Path]] = {k: [] for k in MIGRATED_ENDPOINTS}
     unmigrated: dict[str, list[Path]] = {k: [] for k in MIGRATED_ENDPOINTS}
 
-    for path in root.rglob("*.ts*"):
+    for path in _ts_files(root):
         # Tests assert the URL a mocked client was called with; they never read the response.
         if "node_modules" in path.parts or "__tests__" in path.parts:
             continue
@@ -542,7 +552,7 @@ def scan_query_keys(root: Path) -> dict[str, tuple[list[Path], list[Path]]]:
         return out
     patterns = {k: re.compile(QUERY_KEY_RE.format(key=re.escape(k))) for k in SHARED_QUERY_KEYS}
 
-    for path in root.rglob("*.ts*"):
+    for path in _ts_files(root):
         if "node_modules" in path.parts:
             continue
         try:
