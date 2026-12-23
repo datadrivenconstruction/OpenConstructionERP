@@ -63,7 +63,19 @@ async def test_impact_lists_articles_and_boq_items_without_money():
         assert item["known"] and [a["code"] for a in item["articles"]] == ["WALL-01"]
         assert item["articles"][0]["release_state"] == "none"
         assert item["boq_items"] == [{"ordinal": "03.01", "description": "Fire wall EI90", "unit": "m2"}]
-        assert "55" not in str(item) and "999" not in str(item)
+        money_keys = {"unit_rate", "total", "amount", "price", "cost"}
+
+        def _keys(node):
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    yield k
+                    yield from _keys(v)
+            elif isinstance(node, list):
+                for v in node:
+                    yield from _keys(v)
+
+        assert money_keys.isdisjoint(_keys(item))
+        assert "55" not in [str(v) for v in item["boq_items"][0].values()]
         assert out["articles_to_rerelease"] == []
 
 
