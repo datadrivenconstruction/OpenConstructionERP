@@ -754,13 +754,9 @@ async def test_run_match_lexical_no_match_returns_empty(
     http_client,
     two_tenants,
 ):
-    """The standalone lexical matcher was removed in v3: sparse matching is
-    now fused into the vector matcher (BAAI/bge-m3 sparse vector + RRF
-    re-ranking). The "lexical" literal is still accepted by the request
-    schema for back-compat with stored MatchSession rows, but running it
-    must fail fast with a clean 501 that points the caller at
-    method="vector", never a silent empty result and never a 500. The
-    session scaffolding below is retained from the original test.
+    """``method="lexical"`` is the keyword search for installs without a vector
+    index. An element nothing in the cost database matches comes back unmatched,
+    with no suggestion made up for it.
     """
     a = two_tenants["a"]
 
@@ -844,24 +840,9 @@ async def test_run_match_lexical_no_match_returns_empty(
         json={"method": "lexical", "max_groups": 5, "top_k": 5},
         headers=a["headers"],
     )
-    # The standalone lexical matcher was removed in v3 (sparse matching is
-    # fused into the vector matcher). The "lexical" literal is still accepted
-    # by the request schema for back-compat, but running it must fail fast
-    # with a clean 501 that points the caller at method="vector", never a
-    # silent empty result and never a 500.
-    assert resp.status_code == 501, resp.text
-    detail = resp.json()["detail"].lower()
-    assert "lexical" in detail
-    assert "vector" in detail
-
-    # Re-activate so later tests still see catalogue rows.
-    async with async_session_factory() as s:
-        from sqlalchemy import update as sa_update
-
-        await s.execute(
-            sa_update(CostItem).values(is_active=True),
-        )
-        await s.commit()
+    assert resp.status_code == 200, resp.text
+    (group,) = resp.json()
+    assert (group["status"], group["suggested_code"], group["confidence_band"]) == ("unmatched", None, "none")
 
 
 # ═════════════════════════════════════════════════════════════════════════
