@@ -72,3 +72,14 @@ def test_hybrid_pdf_embeds_the_x31_as_a_supplement():
 def test_gaeb_x31_document_helper():
     doc = gaeb_x31_document(b"<GAEB/>", filename="LV.x31")
     assert (doc.id, doc.mime_code, doc.embeds_content) == ("LV.x31", "application/xml", False)
+
+
+def test_undecodable_attachment_is_refused_not_dropped():
+    import pytest
+
+    from app.modules.einvoice.cii import EInvoiceError
+
+    invoice, lines, _ = _scenario()
+    invoice["metadata"]["einvoice"]["supporting_documents"][0]["content_base64"] = "not base64!!"
+    with pytest.raises(EInvoiceError, match="not valid base64"):
+        build_einvoice(invoice=invoice, line_items=lines, profile="xrechnung")

@@ -516,7 +516,8 @@ def _supporting_documents(raw: Any) -> list[SupportingDocument]:
             try:
                 content = base64.b64decode(str(entry["content_base64"]), validate=True)
             except (binascii.Error, ValueError):
-                content = None
+                # Dropping it would send an invoice that names a file nobody gets.
+                raise EInvoiceError(f"attachment {entry.get('id')!r}: content_base64 is not valid base64") from None
         docs.append(
             SupportingDocument(
                 id=str(_clean(entry.get("id"))),

@@ -119,6 +119,7 @@ export function metadataWithKind(
   base: Record<string, unknown>,
   form: EInvoiceKindForm,
   candidates: readonly EarlierInvoice[],
+  issued = false,
 ): Record<string, unknown> {
   const meta: Record<string, unknown> = { ...base };
   const e: Record<string, unknown> = { ...block(base) };
@@ -126,7 +127,11 @@ export function metadataWithKind(
   delete e.period_start;
   delete e.period_end;
   delete e.preceding_invoices;
-  if (form.einvoice_kind !== 'invoice') e.type_code = KIND_CODE[form.einvoice_kind];
+  if (form.einvoice_kind !== 'invoice') {
+    // An issued invoice keeps the code it went out with (876, 326) while its kind is unchanged.
+    const stored = text(block(base).type_code);
+    e.type_code = issued && kindFromCode(stored) === form.einvoice_kind ? stored : KIND_CODE[form.einvoice_kind];
+  }
   if (form.period_start) e.period_start = form.period_start;
   if (form.period_end) e.period_end = form.period_end;
   if (form.einvoice_kind === 'final') {
