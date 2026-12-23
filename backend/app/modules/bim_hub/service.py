@@ -118,6 +118,11 @@ class _RuleOutcome(NamedTuple):
 
 
 @lru_cache(maxsize=1024)
+def _pct(part: int, whole: int) -> float:
+    """Share of ``part`` in ``whole`` as a percentage with one decimal; an empty whole counts as complete."""
+    return round(100.0 * part / whole, 1) if whole else 100.0
+
+
 def _glob_regex(pattern: str) -> re.Pattern[str]:
     parts = (".*" if ch == "*" else "." if ch == "?" else re.escape(ch) for ch in pattern.lower())
     return re.compile("".join(parts), re.DOTALL)
@@ -2899,6 +2904,113 @@ class BIMHubService:
             select(BIMElement.id).where(BIMElement.model_id == model_id, ~linked_exists).order_by(BIMElement.stable_id)
         )
         return [str(r) for r in rows.scalars().all()]
+
+    async def completeness_report(
+        self,
+        project_id: uuid.UUID,
+        *,
+        model_id: uuid.UUID | None = None,
+        boq_id: uuid.UUID | None = None,
+        limit: int = 200,
+    ) -> dict[str, Any]:
+        """Both directions of the model/bill link in one report.
+
+        Per model: elements linked to no position. Per project: measurable
+        positions (section rows excluded) linked to no element. Lists are cut
+        at ``limit``; the totals are exact.
+        """
+        from app.modules.boq.service import _is_section  # noqa: PLC0415
+
+        model_q = select(BIMModel).where(BIMModel.project_id == project_id)
+        if model_id is not None:
+            model_q = model_q.where(BIMModel.id == model_id)
+        models = (await self.session.execute(model_q.order_by(BIMModel.name, BIMModel.version))).scalars().all()
+
+        linked_exists = select(BOQElementLink.id).where(BOQElementLink.bim_element_id == BIMElement.id).exists()
+        model_rows: list[dict[str, Any]] = []
+        for model in models:
+            total = int(
+                (
+                    await self.session.execute(select(func.count(BIMElement.id)).where(BIMElement.model_id == model.id))
+                ).scalar_one()
+            )
+            by_type = (
+                await self.session.execute(
+                    select(BIMElement.element_type, func.count(BIMElement.id))
+                    .where(BIMElement.model_id == model.id, ~linked_exists)
+                    .group_by(BIMElement.element_type)
+                    .order_by(func.count(BIMElement.id).desc(), BIMElement.element_type)
+                )
+            ).all()
+            sample = (
+                await self.session.execute(
+                    select(BIMElement.id, BIMElement.stable_id, BIMElement.name, BIMElement.element_type)
+                    .where(BIMElement.model_id == model.id, ~linked_exists)
+                    .order_by(BIMElement.stable_id)
+                    .limit(limit)
+                )
+            ).all()
+            unlinked = sum(int(n) for _t, n in by_type)
+            model_rows.append(
+                {
+                    "model_id": str(model.id),
+                    "name": model.name,
+                    "version": model.version,
+                    "element_total": total,
+                    "unlinked_total": unlinked,
+                    "unlinked_by_type": [{"element_type": t or "", "count": int(n)} for t, n in by_type],
+                    "unlinked_elements": [
+                        {"id": str(i), "stable_id": sid, "name": nm or "", "element_type": et or ""}
+                        for i, sid, nm, et in sample
+                    ],
+                }
+            )
+
+        pos_q = select(Position).join(BOQ, BOQ.id == Position.boq_id).where(BOQ.project_id == project_id)
+        if boq_id is not None:
+            pos_q = pos_q.where(BOQ.id == boq_id)
+        all_positions = (
+            (await self.session.execute(pos_q.order_by(BOQ.name, Position.sort_order, Position.ordinal)))
+            .scalars()
+            .all()
+        )
+        measurable = [p for p in all_positions if not _is_section(p)]
+        linked_ids: set[uuid.UUID] = set()
+        if measurable:
+            link_rows = await self.session.execute(
+                select(BOQElementLink.boq_position_id)
+                .where(BOQElementLink.boq_position_id.in_([p.id for p in measurable]))
+                .distinct()
+            )
+            linked_ids = set(link_rows.scalars().all())
+        missing = [p for p in measurable if p.id not in linked_ids]
+
+        element_total = sum(m["element_total"] for m in model_rows)
+        element_unlinked = sum(m["unlinked_total"] for m in model_rows)
+        return {
+            "project_id": str(project_id),
+            "elements": {
+                "total": element_total,
+                "unlinked": element_unlinked,
+                "coverage_pct": _pct(element_total - element_unlinked, element_total),
+                "models": model_rows,
+            },
+            "positions": {
+                "total": len(measurable),
+                "unlinked": len(missing),
+                "coverage_pct": _pct(len(measurable) - len(missing), len(measurable)),
+                "items": [
+                    {
+                        "id": str(p.id),
+                        "boq_id": str(p.boq_id),
+                        "ordinal": p.ordinal,
+                        "description": p.description,
+                        "unit": p.unit,
+                    }
+                    for p in missing[:limit]
+                ],
+            },
+        }
 
     async def restore_model_quantity(self, position_id: uuid.UUID) -> dict[str, Any]:
         """Drop a kept manual quantity, take the model figure again, and return the new quantity with its provenance."""

@@ -26,6 +26,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useNameCollator } from '@/shared/lib/collator';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { BIMCompletenessPanel } from './BIMCompletenessPanel';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
@@ -4079,7 +4080,7 @@ export function BIMQuantityRulesPage() {
         />
         <PageHeader
           srTitle={
-            activeTab !== 'quantity_rules'
+            activeTab === 'requirements' || activeTab === 'rule_library'
               ? t('bim_rules.page_title_requirements', {
                   defaultValue: 'BIM Rules (Compliance)',
                 })
@@ -4088,7 +4089,7 @@ export function BIMQuantityRulesPage() {
                 })
           }
           subtitle={
-            activeTab !== 'quantity_rules'
+            activeTab === 'requirements' || activeTab === 'rule_library'
               ? t('bim_rules.page_subtitle_requirements', {
                   defaultValue:
                     'Import and check BIM requirements (IDS, COBie, Excel) for your project.',
@@ -4149,6 +4150,22 @@ export function BIMQuantityRulesPage() {
             >
               <SlidersHorizontal size={14} />
               {t('bim_rules.tab_quantity_rules', { defaultValue: 'Quantity Rules' })}
+            </button>
+            )}
+            {!lockedMode && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('completeness')}
+              data-testid="bim-rules-tab-completeness"
+              className={clsx(
+                'px-4 py-2 text-xs font-medium border-b-2 transition-colors flex items-center gap-1.5',
+                activeTab === 'completeness'
+                  ? 'border-oe-blue text-oe-blue'
+                  : 'border-transparent text-content-tertiary hover:text-content-secondary hover:border-border-light',
+              )}
+            >
+              <ListChecks size={14} />
+              {t('bim_rules.tab_completeness', { defaultValue: 'Completeness' })}
             </button>
             )}
             {available.requirements && (
@@ -4307,6 +4324,8 @@ export function BIMQuantityRulesPage() {
             })}
             action={<NoProjectPicker />}
           />
+        ) : activeTab === 'completeness' ? (
+          <BIMCompletenessPanel projectId={activeProjectId} modelId={modelId || undefined} />
         ) : activeTab === 'requirements' ? (
           <RequirementsTabContent projectId={activeProjectId} elements={requirementsElements} />
         ) : rulesQuery.isLoading ? (

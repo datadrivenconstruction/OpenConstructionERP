@@ -153,7 +153,7 @@ export function readQuantityRulesContext(params: URLSearchParams): QuantityRules
 /** The rules page's three tabs, each on its own module's data: the quantity
  *  rules are BIM Hub, the requirements oe_requirements, and the Rule Library
  *  installs through oe_bim_requirements. */
-export type RulesTab = 'quantity_rules' | 'requirements' | 'rule_library';
+export type RulesTab = 'quantity_rules' | 'completeness' | 'requirements' | 'rule_library';
 
 /** Which of the two optional tabs have their module switched on. */
 export interface RulesTabsAvailable {
@@ -171,6 +171,7 @@ export interface RulesTabsAvailable {
  */
 export function rulesTabFromParams(params: URLSearchParams, available: RulesTabsAvailable): RulesTab {
   const tab = params.get('tab');
+  if (tab === 'completeness') return tab;
   if (tab === 'requirements' && available.requirements) return tab;
   if (tab === 'rule_library' && available.ruleLibrary) return tab;
   if (params.get('mode') === 'requirements') {

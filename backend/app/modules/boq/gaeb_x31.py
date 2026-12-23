@@ -493,6 +493,9 @@ def propose_x31(parsed: ParsedX31, positions: list[Any], *, is_section: Any) -> 
         "matched": matched,
         "unmatched": unmatched,
         "positions_not_in_file": max(len(measurable) - len(matched), 0),
+        "attachments": [
+            {"name": a.name, "type": a.type, "bytes": len(a.data), "descrip": a.descrip} for a in parsed.attachments
+        ],
         "warnings": parsed.warnings,
     }
 

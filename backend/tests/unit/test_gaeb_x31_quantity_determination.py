@@ -516,3 +516,17 @@ def test_a_take_off_row_naming_a_missing_picture_is_warned() -> None:
     xml = _X31_BY_HAND.replace(b"Fund A   10", b"#Bild F1 10")
     parsed = parse_x31(xml)
     assert {"ordinal": parsed.items[0].oz, "warning": "missing_attachment", "attachment": "F1"} in parsed.warnings
+
+
+def test_proposal_lists_the_attachments_the_file_carries() -> None:
+    exported = build_x31_xml(
+        [("01.0010", Decimal("12"))],
+        boq_name="LV",
+        project_name="P",
+        attachments=[X31Attachment(name="Skizze1", type="pdf", data=_SKETCH, descrip="Aufmaßskizze")],
+    )
+    proposal = propose_x31(parse_x31(exported.xml.encode("utf-8")), [_pos("01.0010", "1")], is_section=_is_section)
+    assert proposal["attachments"] == [
+        {"name": "Skizze1", "type": "pdf", "bytes": len(_SKETCH), "descrip": "Aufmaßskizze"}
+    ]
+    assert propose_x31(parse_x31(_X31_BY_HAND), [], is_section=_is_section)["attachments"] == []
