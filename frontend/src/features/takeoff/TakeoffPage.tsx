@@ -165,9 +165,7 @@ const UNIT_OPTIONS: UnitOption[] = [
   'sq',
 ];
 
-// No upload size cap — kept Number.POSITIVE_INFINITY as a sentinel so
-// the existing filter expressions still type-check while allowing any
-// payload through. Per product policy.
+// The server decides: an administrator sets the upload limit and a 413 names it.
 const MAX_FILE_SIZE_BYTES = Number.POSITIVE_INFINITY;
 
 /* ── Helpers ───────────────────────────────────────────────────────────── */
