@@ -10,7 +10,6 @@ import json
 import os
 from typing import Any
 
-
 try:
     from pytest import hookimpl
 

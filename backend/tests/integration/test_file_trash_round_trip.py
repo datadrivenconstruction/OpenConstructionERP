@@ -119,6 +119,7 @@ def _kind_kwargs(kind: str, *, project_id: uuid.UUID, user_id: uuid.UUID) -> dic
         "takeoff": {
             "project_id": project_id,
             "type": "area",
+            "scale_id": "sc_1a2b3c4d5e",  # the shape scale_math.scale_id gives
             "document_id": soft_ref,
             "drawing_document_id": soft_ref,
             "drawing_sheet_id": soft_ref,

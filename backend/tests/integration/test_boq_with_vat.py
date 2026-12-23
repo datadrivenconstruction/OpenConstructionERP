@@ -281,7 +281,10 @@ def test_no_write_field_names_a_column_the_bill_does_not_have(schema: type) -> N
     silent drop this is looking for.
     """
     columns = set(BOQ.__table__.columns.keys())
-    unbacked = sorted(name for name in schema.model_fields if name not in columns)
+    # Folded into metadata by update_boq before the write; that it arrives there is held by
+    # tests/unit/test_boq_tax_included_in_prices.py.
+    stored_in_metadata = {"tax_included_in_prices"} if schema is BOQUpdate else set()
+    unbacked = sorted(name for name in schema.model_fields if name not in columns | stored_in_metadata)
     print(f"{schema.__name__}: {len(schema.model_fields)} fields, {len(unbacked)} name no column: {unbacked}")
 
     for name in unbacked:

@@ -75,7 +75,9 @@ async def _seed(session):
     boq = BOQ(project_id=project.id, name="RCC works", status="draft")
     session.add_all([sheet, tdoc, boq])
     await session.flush()
-    slab = Position(boq_id=boq.id, ordinal="01.001", description="RCC slab", unit="m3", quantity="0", unit_rate="0")
+    slab = Position(
+        boq_id=boq.id, ordinal="01.001", description="Slab sleeves", unit="pcs", quantity="0", unit_rate="0"
+    )
     manual = Position(
         boq_id=boq.id,
         ordinal="01.002",

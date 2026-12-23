@@ -36,7 +36,14 @@ async def client():
 
 @pytest.fixture
 def gate_env(monkeypatch):
-    """Open the env-var gate for the test, restore on exit."""
+    """Open the env-var gate for the test, restore on exit.
+
+    The user-count ceiling is lifted too: the database is shared by the whole shard, so how many users it
+    holds is not this test's doing. The ceiling itself is asserted by its own test below.
+    """
+    from app.modules.admin import service
+
+    monkeypatch.setattr(service, "MAX_USERS_FOR_RESET", 10**9)
     monkeypatch.setenv("QA_RESET_ALLOWED", "1")
     monkeypatch.setenv("QA_RESET_TOKEN", "test-token-xyz")
     return
@@ -124,6 +131,19 @@ async def test_gate_production_hostname_rejects(gate_env):
 
 
 @pytest.mark.asyncio
+async def test_gate_too_many_users_rejects(client, gate_env, monkeypatch):
+    """A user table over the ceiling looks like production, so nothing is reset."""
+    from app.modules.admin import service
+
+    monkeypatch.setattr(service, "MAX_USERS_FOR_RESET", -1)
+    res = await client.post(
+        "/api/v1/admin/qa-reset",
+        json={"tenant": "demo", "confirm_token": "test-token-xyz"},
+    )
+    assert res.status_code == 403, res.text
+    assert res.json()["detail"]["code"] == "qa_reset_user_count_exceeded"
+
+
 async def test_happy_path_resets_and_reseeds(client, gate_env):
     """All gates open, demo tenant, dev hostname → reset succeeds + reseeds."""
     res = await client.post(

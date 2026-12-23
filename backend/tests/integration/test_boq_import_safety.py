@@ -201,12 +201,11 @@ async def test_export_csv_excel_gaeb_no_slash_aliases(
 
 
 @pytest.mark.asyncio
-async def test_import_invalid_quantity_returns_helpful_error(
+async def test_import_invalid_quantity_keeps_the_row_at_zero_and_warns(
     shared_client: AsyncClient,
     shared_auth: dict[str, str],
 ) -> None:
-    """A CSV row whose ``quantity`` cell is ``foo`` must yield a 400 with
-    the row number — never a silent zero-fill that crashes later."""
+    """A ``quantity`` cell of ``foo`` keeps the line at 0 and says which row and value."""
     boq_id = await _create_boq(shared_client, shared_auth)
 
     # Header on row 1, bad row on row 2.
@@ -217,17 +216,18 @@ async def test_import_invalid_quantity_returns_helpful_error(
         files={"file": ("bad.csv", csv_body, "text/csv")},
         headers=shared_auth,
     )
-    assert resp.status_code == 400, f"Expected 400 for non-numeric quantity, got {resp.status_code}: {resp.text}"
-    detail = resp.json().get("detail", "")
-    # Error message must reference the row number so the user can locate
-    # the bad cell. ``2`` is the data-row index (header is row 1).
-    assert "row 2" in detail.lower() or "row=2" in detail.lower(), (
-        f"Expected row number in error detail, got: {detail!r}"
-    )
-    # And quote the offending value so the user can grep their file.
-    assert "foo" in detail or "quantity" in detail.lower(), (
-        f"Expected error to mention 'foo' or 'quantity'; got: {detail!r}"
-    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["imported"] == 1, body
+    assert {"row": 2, "message": "Quantity 'foo' is not a number: imported at 0."} in [
+        {"row": w["row"], "message": w["message"]} for w in body["warnings"]
+    ], body["warnings"]
+
+    stored = await shared_client.get(f"/api/v1/boq/boqs/{boq_id}", headers=shared_auth)
+    assert stored.status_code == 200, stored.text
+    (position,) = stored.json()["positions"]
+    assert float(position["quantity"]) == 0.0
+    assert float(position["unit_rate"]) == 120.0
 
 
 # ── BUG-UPLOAD01 ─────────────────────────────────────────────────────────────
