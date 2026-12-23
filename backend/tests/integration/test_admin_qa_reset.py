@@ -144,6 +144,7 @@ async def test_gate_too_many_users_rejects(client, gate_env, monkeypatch):
     assert res.json()["detail"]["code"] == "qa_reset_user_count_exceeded"
 
 
+@pytest.mark.asyncio
 async def test_happy_path_resets_and_reseeds(client, gate_env):
     """All gates open, demo tenant, dev hostname → reset succeeds + reseeds."""
     res = await client.post(
