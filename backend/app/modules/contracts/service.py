@@ -7231,9 +7231,6 @@ class ContractsService:
         for existing in waivers:
             if all(str(existing.get(k)) == str(record[k]) for k in identity):
                 return existing
-        statutory = await self._statutory_waiver_form(claim, record["jurisdiction"], record["waiver_type"])
-        if statutory is not None:
-            record["statutory_form"] = statutory
         waivers.append(record)
         meta["lien_waivers"] = waivers
         await self.claim_repo.update_fields(claim_id, metadata_=meta)
@@ -7251,18 +7248,6 @@ class ContractsService:
             source_module="contracts",
         )
         return record
-
-    async def _statutory_waiver_form(self, claim: Any, jurisdiction: str, waiver_type: str) -> dict[str, Any] | None:
-        """The waiver form the law of the claim's market prescribes, from the pack that owns that law."""
-        from app.modules.contracts.pay_application_forms import lien_waiver_rules_for  # noqa: PLC0415
-        from app.modules.projects.models import Project  # noqa: PLC0415
-
-        contract = await self.session.get(Contract, claim.contract_id)
-        project = await self.session.get(Project, contract.project_id) if contract is not None else None
-        if project is None:
-            return None
-        rules = lien_waiver_rules_for(getattr(project, "country_code", None), getattr(project, "address", None))
-        return rules.statutory_form(jurisdiction, waiver_type) if rules is not None else None
 
     async def list_lien_waivers(self, claim_id: uuid.UUID) -> list[dict[str, Any]]:
         claim = await self.claim_repo.get_by_id(claim_id)

@@ -96,6 +96,20 @@ afterEach(() => {
 });
 
 describe('LienWaiverPanel through-date', () => {
+  it('says the waiver form is the user\'s own, and not on a tax form', async () => {
+    renderPanel();
+    expect(screen.getByTestId('waiver-own-form')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Waiver type'), { target: { value: 'w9' } });
+    expect(screen.queryByTestId('waiver-own-form')).toBeNull();
+  });
+
+  it('lists exactly the file types the server accepts', () => {
+    renderPanel();
+    expect(screen.getByLabelText('Lien waiver file').getAttribute('accept')).toBe(
+      '.pdf,.png,.jpg,.jpeg,.gif,.webp,.zip,.docx,.xlsx,.doc,.xls,.xml',
+    );
+  });
+
   it('sends the date the waiver releases work through', async () => {
     renderPanel();
     fireEvent.change(await screen.findByTestId('waiver-through-date'), { target: { value: '2026-04-30' } });

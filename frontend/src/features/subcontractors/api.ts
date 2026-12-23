@@ -480,6 +480,7 @@ export function listRetentionLedger(agreementId: string): Promise<RetentionLedge
  */
 export interface PaymentReleaseCheck {
   payment_application_id: string;
+  subcontractor_id?: string | null;
   waiver_required: boolean;
   blocked: boolean;
   reasons: string[];
@@ -489,6 +490,23 @@ export function getPaymentReleaseCheck(paymentId: string): Promise<PaymentReleas
   return apiGet<PaymentReleaseCheck>(
     `/v1/subcontractors/payment-applications/${paymentId}/release-check`,
   );
+}
+
+export interface PayAppLienWaiver {
+  id: string;
+  waiver_type: string;
+  amount: number | string;
+  currency: string;
+  signed_date?: string | null;
+  through_date?: string | null;
+  payment_application_id?: string | null;
+  invoice_id?: string | null;
+}
+
+export function listPayAppLienWaivers(paymentId: string): Promise<PayAppLienWaiver[]> {
+  return apiGet<{ items: PayAppLienWaiver[] }>(
+    `/v1/subcontractors/payment-applications/${paymentId}/lien-waivers`,
+  ).then((r) => r.items);
 }
 
 // The pay application approval chain: submitted, then foreman approved, then

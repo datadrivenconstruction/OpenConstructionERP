@@ -555,3 +555,36 @@ class TestWaiverListIsScopedToVisibleProjects:
         assert await _types(outsider) == {"w9"}
         assert await _types(member) == {"w9", "conditional_partial"}
         assert await _types(owner) == {"w9", "conditional_partial"}
+
+    @pytest.mark.tenant_isolation
+    @pytest.mark.asyncio
+    async def test_delete_needs_the_project_of_the_pay_application(self, db_session) -> None:
+        from decimal import Decimal
+
+        from app.modules.subcontractors.models import LienWaiver
+
+        owner = await _make_user(db_session)
+        outsider = await _make_user(db_session)
+        sub_id = await _make_subcontractor(db_session)
+        pay_app_id = await _make_pay_app(db_session, owner_id=owner, sub_id=sub_id)
+        waiver = LienWaiver(
+            subcontractor_id=sub_id,
+            payment_application_id=pay_app_id,
+            waiver_type="conditional_partial",
+            document_url="lien_waivers/pay.pdf",
+            amount=Decimal("1800.00"),
+            currency="USD",
+        )
+        db_session.add(waiver)
+        await db_session.commit()
+        waiver_id = waiver.id
+
+        async def _delete(caller: str) -> int:
+            transport = httpx.ASGITransport(app=_build_app(db_session, caller_id=caller))
+            async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+                url = f"/v1/subcontractors/subcontractors/{sub_id}/lien-waivers/{waiver_id}"
+                return (await client.delete(url)).status_code
+
+        assert await _delete(outsider) in (403, 404)
+        assert await db_session.get(LienWaiver, waiver_id) is not None
+        assert await _delete(owner) == 204

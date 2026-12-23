@@ -1,12 +1,11 @@
 # DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-"""Hook through which regional packs supply payment-application forms and lien-waiver rules.
+"""Hook through which regional packs supply payment-application forms.
 
 Core owns the neutral billing records (progress claims, schedule of values,
 retention, stored materials, lien-waiver records) and the figures a payment
 application is made of (:mod:`app.modules.contracts.pay_application`). The
-printed form those figures go on, and the law a lien waiver is signed under,
-belong to a market. A regional pack registers them here from a
+printed form those figures go on belongs to a market. A regional pack registers it here from a
 ``billing_forms.py`` next to its manifest; core never names a country.
 
 A form is served at ``/contracts/progress-claims/{claim_id}/{slug}`` (JSON)
@@ -24,7 +23,7 @@ import importlib
 import logging
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -65,29 +64,7 @@ class PayApplicationForm:
     languages: tuple[str, ...] = ()
 
 
-@dataclass(frozen=True)
-class LienWaiverRules:
-    """Lien-waiver law of one market, supplied by its regional pack.
-
-    Attributes:
-        module: Module that supplies the rules.
-        markets: Markets the rules apply to.
-        is_eligible: Project gate.
-        statutory_form: ``(jurisdiction) -> form reference or None``; a
-            reference is stored on the waiver record so the signed form
-            can be checked against the one the law prescribes.
-        templates: Template descriptors (id, waiver type, jurisdiction, title).
-    """
-
-    module: str
-    markets: tuple[str, ...]
-    is_eligible: ProjectGate
-    statutory_form: Callable[[str | None, str], dict[str, Any] | None]
-    templates: tuple[dict[str, Any], ...] = field(default_factory=tuple)
-
-
 _FORMS: dict[str, PayApplicationForm] = {}
-_WAIVER_RULES: list[LienWaiverRules] = []
 _discovered = False
 _lock = threading.Lock()
 
@@ -95,12 +72,6 @@ _lock = threading.Lock()
 def register_form(form: PayApplicationForm) -> None:
     """Register a form; a second registration of the same slug replaces the first."""
     _FORMS[form.slug] = form
-
-
-def register_lien_waiver_rules(rules: LienWaiverRules) -> None:
-    """Register a market's lien-waiver rules (idempotent per module)."""
-    _WAIVER_RULES[:] = [r for r in _WAIVER_RULES if r.module != rules.module]
-    _WAIVER_RULES.append(rules)
 
 
 def discover() -> None:
@@ -135,12 +106,3 @@ def get_form(slug: str) -> PayApplicationForm | None:
 def eligible_forms(country_code: str | None, address: Any = None) -> list[PayApplicationForm]:
     """Forms a project with this country / address may use."""
     return [f for f in forms() if f.is_eligible(country_code, address)]
-
-
-def lien_waiver_rules_for(country_code: str | None, address: Any = None) -> LienWaiverRules | None:
-    """The lien-waiver rules that govern a project, or None where no pack supplies any."""
-    discover()
-    for rules in _WAIVER_RULES:
-        if rules.is_eligible(country_code, address):
-            return rules
-    return None

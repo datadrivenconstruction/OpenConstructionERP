@@ -1,86 +1,93 @@
-"""State lien-waiver forms (us_pack) and the finance release gate on pay-application payables.
+"""The waiver form is supplied by the user, and the release gate on pay-application payables.
 
-Pure tests cover the registry with two US states, a US state with no prescribed form and a
-non-US project; the database tests cover the prepared request and the release gate.
+The platform stores waivers; it offers no waiver wording, statute form or prefilled request
+in any market. A waiver recorded earlier with a statute reference keeps it.
 """
 
 from __future__ import annotations
 
-import json
 import uuid
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
-from fastapi import HTTPException
+from fastapi import FastAPI, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.contracts.service import ContractsService
+from app.modules.subcontractors import router as subcontractors_router
 from app.modules.subcontractors.schemas import LienWaiverFormFields
-from app.modules.subcontractors.service import SubcontractorService
-from app.modules.us_pack import lien_waivers as lw
+from app.modules.us_pack import router as us_pack_router
 from tests._pg import transactional_session
 
 
-def test_california_and_texas_prescribe_all_four_forms() -> None:
-    ca = lw.describe("US-CA")
-    assert ca["mandate"] == "statutory_form" and "8132" in {f["section"] for f in ca["forms"]}
-    assert {f["waiver_type"]: f["section"] for f in ca["forms"]} == {
-        "conditional_partial": "8132",
-        "unconditional_partial": "8134",
-        "conditional_final": "8136",
-        "unconditional_final": "8138",
+def test_no_route_offers_waiver_wording_or_a_prefilled_request() -> None:
+    app = FastAPI()
+    app.include_router(subcontractors_router.router)
+    app.include_router(us_pack_router.router)
+    paths = list(app.openapi()["paths"])
+    assert not [p for p in paths if "lien-waiver-request" in p or "lien-waiver-states" in p]
+    assert "/payment-applications/{payment_id}/lien-waivers" in paths
+
+
+class _ClaimRepo:
+    def __init__(self, claim: SimpleNamespace) -> None:
+        self.claim = claim
+
+    async def get_by_id(self, _claim_id):
+        return self.claim
+
+    async def update_fields(self, _claim_id, **fields) -> None:
+        for key, value in fields.items():
+            setattr(self.claim, key, value)
+
+
+class _Session:
+    def __init__(self, country: str) -> None:
+        self.row = SimpleNamespace(project_id=uuid.uuid4(), country_code=country, address=None)
+
+    async def get(self, _model, _id):
+        return self.row
+
+    async def refresh(self, _obj) -> None:
+        return None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("country", "jurisdiction"), [("US", "CA"), ("DE", "BY")])
+async def test_a_claim_waiver_gets_no_statute_form_and_older_ones_keep_theirs(country: str, jurisdiction: str) -> None:
+    stored = {
+        "waiver_type": "conditional_partial",
+        "through_date": "2026-05-31",
+        "amount": "100",
+        "signed_by": "Old Signer",
+        "statutory_form": {"citation": "kept as recorded", "template_id": "kept"},
     }
-    tx = lw.describe("US-TX")
-    assert {f["section"] for f in tx["forms"]} == {"53.284(a)", "53.284(b)", "53.284(c)", "53.284(d)"}
-    assert ca["statute_reference"] != tx["statute_reference"]
-
-
-def test_a_state_with_conditional_forms_only_has_no_unconditional_form() -> None:
-    assert lw.form_reference("GA", "conditional_partial") == "44-14-366(b)"
-    assert lw.form_reference("GA", "unconditional_final") is None
-
-
-def test_non_prescribing_and_non_us_projects_get_a_neutral_answer() -> None:
-    for code in ("US-NY", "DE-BY", "GB-ENG", None, ""):
-        d = lw.describe(code)
-        assert d["mandate"] == "none" and d["forms"] == []
-    assert lw.state_code("US-ca") == "CA" and lw.state_code("DE-BY") is None
+    claim = SimpleNamespace(contract_id=uuid.uuid4(), status="submitted", metadata_={"lien_waivers": [dict(stored)]})
+    svc = ContractsService.__new__(ContractsService)
+    svc.claim_repo = _ClaimRepo(claim)
+    svc.session = _Session(country)
+    record = await svc.attach_lien_waiver(
+        uuid.uuid4(),
+        {
+            "waiver_type": "unconditional_partial",
+            "through_date": "2026-06-30",
+            "amount": Decimal("5000"),
+            "signed_by": "Acme Trades",
+            "jurisdiction": jurisdiction,
+        },
+    )
+    assert "statutory_form" not in record
+    assert record["jurisdiction"] == jurisdiction
+    assert await svc.list_lien_waivers(uuid.uuid4()) == [stored, record]
 
 
 def test_progress_spelling_is_accepted_and_stored_as_partial() -> None:
-    assert lw.normalise_waiver_type("unconditional_progress") == "unconditional_partial"
     assert LienWaiverFormFields(waiver_type="conditional_progress").waiver_type == "conditional_partial"
     with pytest.raises(ValueError):
         LienWaiverFormFields(waiver_type="progress_ish")
-
-
-def _req(code: str | None, wtype: str = "conditional_progress"):
-    return lw.build_request(
-        code, wtype, claimant="Acme Trades", owner="", project="Riverside", amount=Decimal("5000"),
-        currency="USD", through_date=date(2026, 6, 30), payment_ref="PA-001",
-    )  # fmt: skip
-
-
-def test_request_names_the_state_form_and_flags_missing_wording(tmp_path, monkeypatch) -> None:
-    ca = _req("US-CA")
-    assert ca["form_section"] == "8132" and ca["waiver_type"] == "conditional_partial"
-    assert ca["warnings"] == ["statutory_wording_not_loaded"] and ca["wording"] is None
-    monkeypatch.setattr(lw, "_TEXT_DIR", tmp_path)
-    (tmp_path / "CA.json").write_text(json.dumps({"conditional_partial": "STATUTORY TEXT"}), encoding="utf-8")
-    loaded = _req("US-CA")
-    assert loaded["wording"] == "STATUTORY TEXT" and loaded["warnings"] == []
-    assert _req("US-TX", "unconditional_final")["form_section"] == "53.284(d)"
-
-
-def test_request_outside_a_prescribing_state_is_the_neutral_waiver() -> None:
-    for code in ("US-NY", "DE-BY"):
-        r = _req(code)
-        assert r["mandate"] == "none" and r["form_section"] is None and r["warnings"] == []
-        assert r["fields"]["amount"] == "5000" and r["fields"]["through_date"] == "2026-06-30"
-    assert _req("US-GA", "unconditional_partial")["warnings"] == ["state_has_no_form_for_this_type"]
-    with pytest.raises(ValueError):
-        _req("US-CA", "w9")
 
 
 @pytest_asyncio.fixture
@@ -112,17 +119,17 @@ async def _seed(session: AsyncSession, subdivision: str | None):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("subdivision", "section"), [("US-CA", "8132"), ("US-TX", "53.284(a)"), ("DE-BY", None), (None, None)]
-)
-async def test_request_is_prepared_from_the_pay_application_and_project_state(
-    session: AsyncSession, subdivision: str | None, section: str | None
+@pytest.mark.parametrize("subdivision", ["US-CA", "DE-BY"])
+async def test_release_check_names_the_subcontractor_to_upload_for(
+    session: AsyncSession, subdivision: str, monkeypatch
 ) -> None:
-    _project, _sub, payment = await _seed(session, subdivision)
-    out = await SubcontractorService(session).lien_waiver_request(payment.id, "conditional_progress")
-    assert out["form_section"] == section
-    assert out["fields"]["claimant"] == "Acme Trades" and out["fields"]["payment_reference"] == "PA-001"
-    assert out["fields"]["through_date"] == "2026-06-30" and out["fields"]["project"] == "Riverside"
+    async def _allow(*_args) -> None:
+        return None
+
+    monkeypatch.setattr(subcontractors_router, "_verify_payment_application_project", _allow)
+    _project, sub, payment = await _seed(session, subdivision)
+    out = await subcontractors_router.payment_release_check(payment.id, "user", session, None)
+    assert out.subcontractor_id == sub.id and out.blocked
 
 
 @pytest.mark.asyncio

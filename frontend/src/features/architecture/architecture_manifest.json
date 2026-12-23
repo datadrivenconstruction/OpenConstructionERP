@@ -329497,6 +329497,12 @@
               "fk_target": "oe_subcontractors_payment_application.id"
             },
             {
+              "name": "invoice_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
               "name": "waiver_type",
               "annotation": "Mapped[str]",
               "sql_type": "String",
@@ -330037,9 +330043,16 @@
         },
         {
           "method": "GET",
-          "path": "/payment-applications/{payment_id}/lien-waiver-request",
-          "handler": "lien_waiver_request",
-          "response_model": "LienWaiverRequestResponse",
+          "path": "/payment-applications/{payment_id}/lien-waivers",
+          "handler": "list_payment_application_lien_waivers",
+          "response_model": "LienWaiverListResponse",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/invoices/{invoice_id}/lien-waivers",
+          "handler": "list_invoice_lien_waivers",
+          "response_model": "LienWaiverListResponse",
           "request_schema": "None"
         },
         {
@@ -332388,6 +332401,11 @@
               "type": "UUID"
             },
             {
+              "name": "subcontractor_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
               "name": "waiver_required",
               "type": "bool"
             },
@@ -332711,56 +332729,29 @@
           ]
         },
         {
-          "class_name": "LienWaiverRequestResponse",
+          "class_name": "LienWaiverListResponse",
           "bases": [
             "BaseModel"
           ],
-          "docstring": "A waiver prepared for a pay application: the form the project's state prescribes, fields filled.",
+          "docstring": "Lien waivers of one pay application or invoice.",
           "fields": [
             {
-              "name": "waiver_type",
-              "type": "str"
+              "name": "items",
+              "type": "list[LienWaiverResponse]"
             },
             {
-              "name": "conditional",
-              "type": "bool"
+              "name": "total",
+              "type": "int"
             },
             {
-              "name": "final",
-              "type": "bool"
+              "name": "offset",
+              "type": "int",
+              "default": "0"
             },
             {
-              "name": "state",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "mandate",
-              "type": "str",
-              "default": "'none'"
-            },
-            {
-              "name": "statute_reference",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "form_section",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "wording",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "fields",
-              "type": "dict[str, str | None]"
-            },
-            {
-              "name": "warnings",
-              "type": "list[str]"
+              "name": "limit",
+              "type": "int",
+              "default": "0"
             }
           ]
         },
@@ -332781,6 +332772,11 @@
             },
             {
               "name": "payment_application_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "invoice_id",
               "type": "UUID | None",
               "default": "None"
             },
@@ -334485,7 +334481,6 @@
         "projects",
         "tax_withholding",
         "tendering",
-        "us_pack",
         "variations"
       ]
     },
@@ -359915,7 +359910,6 @@
         "billing_forms.py",
         "config.py",
         "data_paths.py",
-        "lien_waivers.py",
         "manifest.py",
         "router.py"
       ],
@@ -359936,11 +359930,6 @@
           "method": "GET",
           "path": "/config/",
           "handler": "get_config"
-        },
-        {
-          "method": "GET",
-          "path": "/lien-waiver-states/",
-          "handler": "lien_waiver_states"
         }
       ],
       "schemas": [],
@@ -373761,7 +373750,6 @@
       "projects",
       "tax_withholding",
       "tendering",
-      "us_pack",
       "users",
       "variations"
     ],

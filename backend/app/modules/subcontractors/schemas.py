@@ -1040,6 +1040,8 @@ class PaymentReleaseCheck(BaseModel):
     """
 
     payment_application_id: UUID
+    # Who the upload is filed under.
+    subcontractor_id: UUID | None = None
     waiver_required: bool
     blocked: bool
     reasons: list[str] = Field(default_factory=list)
@@ -1214,19 +1216,13 @@ _WAIVER_TYPE_ALIASES = {
 }
 
 
-class LienWaiverRequestResponse(BaseModel):
-    """A waiver prepared for a pay application: the form the project's state prescribes, fields filled."""
+class LienWaiverListResponse(BaseModel):
+    """Lien waivers of one pay application or invoice."""
 
-    waiver_type: str
-    conditional: bool
-    final: bool
-    state: str | None = None
-    mandate: str = "none"
-    statute_reference: str | None = None
-    form_section: str | None = None
-    wording: str | None = None
-    fields: dict[str, str | None]
-    warnings: list[str] = []
+    items: list[LienWaiverResponse]
+    total: int
+    offset: int = 0
+    limit: int = 0
 
 
 class LienWaiverResponse(BaseModel):
@@ -1237,6 +1233,7 @@ class LienWaiverResponse(BaseModel):
     id: UUID
     subcontractor_id: UUID
     payment_application_id: UUID | None = None
+    invoice_id: UUID | None = None
     waiver_type: str
     document_url: str
     mime_type: str | None = None

@@ -133,6 +133,20 @@ describe('PaymentApprovalActions', () => {
     expect(screen.getByTestId('pay-app-lines-open')).toBeInTheDocument();
   });
 
+  it('offers the lien waiver on a paid pay application, not on a rejected one', () => {
+    const { unmount } = renderActions('paid', true);
+    expect(screen.getByTestId('pay-app-lien-waiver')).toBeInTheDocument();
+    unmount();
+    renderActions('rejected', true);
+    expect(screen.queryByTestId('pay-app-lien-waiver')).toBeNull();
+  });
+
+  it('keeps the paid-row waiver button from a role that may not act', () => {
+    role = 'viewer';
+    renderActions('paid', true);
+    expect(screen.queryByTestId('pay-app-lien-waiver')).toBeNull();
+  });
+
   it('offers the foreman step on a submitted pay application and calls its route', async () => {
     foremanMock.mockResolvedValue(payment('foreman_approved'));
     renderActions('submitted');
