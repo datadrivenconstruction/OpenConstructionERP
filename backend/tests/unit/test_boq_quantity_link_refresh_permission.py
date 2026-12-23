@@ -32,7 +32,7 @@ def _app(role: str, perms: list[str]) -> FastAPI:
 async def test_refreshing_quantity_links_needs_boq_update(monkeypatch: pytest.MonkeyPatch) -> None:
     # The BOQ module grants viewers boq.update on purpose, and an earlier application boot leaves that in the
     # live registry, so the caller without the permission is made here.
-    monkeypatch.setattr(permission_registry, "role_has_permission", lambda role, permission: False)
+    monkeypatch.setattr(permission_registry, "role_has_permission", lambda role, permission: permission != "boq.update")
     transport = httpx.ASGITransport(app=_app("viewer", ["boq.read"]), raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://t") as client:
         resp = await client.post(f"/v1/boq/boqs/{uuid.uuid4()}/quantity-links/refresh/")
