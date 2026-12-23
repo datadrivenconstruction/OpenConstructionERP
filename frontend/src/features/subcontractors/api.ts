@@ -480,6 +480,7 @@ export function listRetentionLedger(agreementId: string): Promise<RetentionLedge
  */
 export interface PaymentReleaseCheck {
   payment_application_id: string;
+  subcontractor_id?: string | null;
   waiver_required: boolean;
   blocked: boolean;
   reasons: string[];
@@ -491,20 +492,6 @@ export function getPaymentReleaseCheck(paymentId: string): Promise<PaymentReleas
   );
 }
 
-export interface LienWaiverRequest {
-  subcontractor_id: string | null;
-  waiver_type: string;
-  conditional: boolean;
-  final: boolean;
-  state: string | null;
-  mandate: string;
-  statute_reference: string | null;
-  form_section: string | null;
-  wording: string | null;
-  fields: Record<string, string | null>;
-  warnings: string[];
-}
-
 export interface PayAppLienWaiver {
   id: string;
   waiver_type: string;
@@ -514,12 +501,6 @@ export interface PayAppLienWaiver {
   through_date?: string | null;
   payment_application_id?: string | null;
   invoice_id?: string | null;
-}
-
-export function getLienWaiverRequest(paymentId: string, waiverType: string): Promise<LienWaiverRequest> {
-  return apiGet<LienWaiverRequest>(
-    `/v1/subcontractors/payment-applications/${paymentId}/lien-waiver-request?waiver_type=${encodeURIComponent(waiverType)}`,
-  );
 }
 
 export function listPayAppLienWaivers(paymentId: string): Promise<PayAppLienWaiver[]> {

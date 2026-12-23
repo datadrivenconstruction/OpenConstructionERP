@@ -90,7 +90,6 @@ from app.modules.subcontractors.schemas import (
     InsuranceOverrideView,
     LienWaiverFormFields,
     LienWaiverListResponse,
-    LienWaiverRequestResponse,
     LienWaiverResponse,
     MonthlyRatingComputeRequest,
     PayAppStatementResponse,
@@ -1047,8 +1046,11 @@ async def payment_release_check(
     svc = SubcontractorService(session)
     await _verify_payment_application_project(payment_id, user_id, session, svc)
     required, result = await svc.lien_waiver_status(payment_id)
+    payment = await svc.payments.get_by_id(payment_id)
+    agreement = await svc.agreements.get_by_id(payment.agreement_id)
     return PaymentReleaseCheck(
         payment_application_id=payment_id,
+        subcontractor_id=agreement.subcontractor_id if agreement is not None else None,
         waiver_required=required,
         blocked=result.blocked,
         reasons=result.reasons,
@@ -1093,23 +1095,6 @@ async def list_invoice_lien_waivers(
     )
     found = list(rows.scalars())
     return LienWaiverListResponse(items=[_serialize_lien_waiver(w) for w in found], total=len(found))
-
-
-@router.get(
-    "/payment-applications/{payment_id}/lien-waiver-request",
-    response_model=LienWaiverRequestResponse,
-)
-async def lien_waiver_request(
-    payment_id: uuid.UUID,
-    user_id: CurrentUserId,
-    session: SessionDep,
-    waiver_type: str = Query("conditional_partial", max_length=32),
-    _perm: None = Depends(RequirePermission("subcontractors.read")),
-) -> LienWaiverRequestResponse:
-    """Prepare the lien waiver for a pay application on the form the project's state prescribes."""
-    svc = SubcontractorService(session)
-    await _verify_payment_application_project(payment_id, user_id, session, svc)
-    return LienWaiverRequestResponse(**await svc.lien_waiver_request(payment_id, waiver_type))
 
 
 @router.post(

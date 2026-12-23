@@ -1,10 +1,8 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 //
-// Lien waiver of one pay application: whether payment is held, the waiver to ask for (on the
-// form the project's state prescribes, when one is), the waivers already filed, and the upload.
-// The state and its form come from the backend request; outside a state that prescribes a form
-// the request is the neutral waiver and any written waiver counts.
+// Lien waiver of one pay application: whether payment is held, the waivers already filed, and
+// the upload. The waiver form is the user's own; the platform supplies no wording.
 
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +16,6 @@ import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { API_BASE, getAuthToken } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 import {
-  getLienWaiverRequest,
   getPaymentReleaseCheck,
   listPayAppLienWaivers,
   type PaymentApplication,
@@ -40,17 +37,13 @@ export function PayAppLienWaiverDialog({ payment, onClose }: { payment: PaymentA
     queryKey: ['subcontractors', 'releaseCheck', payment.id],
     queryFn: () => getPaymentReleaseCheck(payment.id),
   });
-  const request = useQuery({
-    queryKey: ['subcontractors', 'lienWaiverRequest', payment.id, type],
-    queryFn: () => getLienWaiverRequest(payment.id, type),
-  });
   const filed = useQuery({
     queryKey: ['subcontractors', 'payAppLienWaivers', payment.id],
     queryFn: () => listPayAppLienWaivers(payment.id),
   });
 
   const upload = async () => {
-    const subId = request.data?.subcontractor_id;
+    const subId = check.data?.subcontractor_id;
     if (!file || !subId) return;
     setBusy(true);
     try {
@@ -89,7 +82,6 @@ export function PayAppLienWaiverDialog({ payment, onClose }: { payment: PaymentA
   };
 
   const c = check.data;
-  const r = request.data;
   const reasonText = (code: string) =>
     code === 'waiver_amount_mismatch'
       ? t('subcontractors.lien_waiver.reason_short', { defaultValue: 'The waiver on file covers less than the net amount.' })
@@ -132,50 +124,26 @@ export function PayAppLienWaiverDialog({ payment, onClose }: { payment: PaymentA
         )}
       </WideModalSection>
 
-      <WideModalSection title={t('subcontractors.lien_waiver.request', { defaultValue: 'Waiver to request' })} columns={1}>
-        <label className="text-sm">
-          {t('subcontractors.lien_waiver.type', { defaultValue: 'Waiver type' })}
-          <select
-            className="ml-2 rounded border border-border-light px-2 py-1"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            data-testid="lien-waiver-type"
-          >
-            {TYPES.map((w) => (
-              <option key={w} value={w}>
-                {t(`subcontractors.waiver_type.${w}`, { defaultValue: w })}
-              </option>
-            ))}
-          </select>
-        </label>
-        {r && r.form_section && (
-          <p className="text-sm" data-testid="lien-waiver-form">
-            {t('subcontractors.lien_waiver.state_form', {
-              defaultValue: 'Statutory form: {{statute}}, section {{section}}',
-              statute: r.statute_reference,
-              section: r.form_section,
-            })}
-          </p>
-        )}
-        {r && !r.form_section && (
-          <p className="text-sm text-content-tertiary" data-testid="lien-waiver-neutral">
-            {t('subcontractors.lien_waiver.no_state_form', {
-              defaultValue: 'No state form is prescribed for this project; any written waiver is accepted.',
-            })}
-          </p>
-        )}
-        {r?.warnings.includes('statutory_wording_not_loaded') && (
-          <p className="text-sm text-semantic-warning">
-            {t('subcontractors.lien_waiver.wording_missing', {
-              defaultValue: 'The statutory wording is not loaded; attach the counsel-approved form.',
-            })}
-          </p>
-        )}
-        {r?.wording && <pre className="whitespace-pre-wrap rounded bg-surface-secondary p-2 text-xs">{r.wording}</pre>}
-      </WideModalSection>
-
       <WideModalSection title={t('subcontractors.lien_waiver.upload', { defaultValue: 'Upload signed waiver' })} columns={1}>
+        <p className="text-sm text-content-tertiary" data-testid="lien-waiver-own-form">
+          {t('subcontractors.lien_waiver.own_form')}
+        </p>
         <div className="flex flex-wrap items-end gap-2 text-sm">
+          <label>
+            {t('subcontractors.lien_waiver.type', { defaultValue: 'Waiver type' })}
+            <select
+              className="ml-2 rounded border border-border-light px-2 py-1"
+              value={type}
+              onChange={(e) => setType(e.target.value)}
+              data-testid="lien-waiver-type"
+            >
+              {TYPES.map((w) => (
+                <option key={w} value={w}>
+                  {t(`subcontractors.waiver_type.${w}`, { defaultValue: w })}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             {t('subcontractors.lien_waiver.through', { defaultValue: 'Through date' })}
             <input type="date" className="ml-2 rounded border border-border-light px-2 py-1" value={through} onChange={(e) => setThrough(e.target.value)} />
@@ -184,8 +152,8 @@ export function PayAppLienWaiverDialog({ payment, onClose }: { payment: PaymentA
             {t('subcontractors.lien_waiver.amount', { defaultValue: 'Amount covered' })}
             <input className="ml-2 w-32 rounded border border-border-light px-2 py-1" value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
           </label>
-          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff" onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="lien-waiver-file" />
-          <Button variant="primary" size="sm" icon={<Upload size={12} />} loading={busy} disabled={!file || !r?.subcontractor_id} onClick={upload} data-testid="lien-waiver-upload">
+          <input type="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="lien-waiver-file" />
+          <Button variant="primary" size="sm" icon={<Upload size={12} />} loading={busy} disabled={!file || !c?.subcontractor_id} onClick={upload} data-testid="lien-waiver-upload">
             {t('subcontractors.upload_waiver', { defaultValue: 'Upload' })}
           </Button>
         </div>

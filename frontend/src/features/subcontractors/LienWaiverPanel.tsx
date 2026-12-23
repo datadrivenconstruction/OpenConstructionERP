@@ -313,6 +313,12 @@ export function LienWaiverPanel({ subcontractorId, country }: LienWaiverPanelPro
         </div>
       </div>
 
+      {!isTaxForm(uploadType) && (
+        <p className="text-xs text-content-tertiary" data-testid="waiver-own-form">
+          {t('subcontractors.lien_waiver.own_form')}
+        </p>
+      )}
+
       {!isTaxForm(uploadType) && payApps.length > 0 && (
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           <select

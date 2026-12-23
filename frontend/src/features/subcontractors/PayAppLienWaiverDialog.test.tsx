@@ -1,16 +1,15 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 //
-// <PayAppLienWaiverDialog>: the blocked-release banner, the state form for a US state that
-// prescribes one, the neutral request elsewhere, and the filed list.
+// <PayAppLienWaiverDialog>: the blocked-release banner, the notice that the form is the user's
+// own, and the upload of that form with type, amount, date and pay application.
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('./api', () => ({
   getPaymentReleaseCheck: vi.fn(),
-  getLienWaiverRequest: vi.fn(),
   listPayAppLienWaivers: vi.fn(),
 }));
 vi.mock('@/stores/useToastStore', () => ({
@@ -18,7 +17,7 @@ vi.mock('@/stores/useToastStore', () => ({
 }));
 
 import * as api from './api';
-import type { LienWaiverRequest, PaymentApplication } from './api';
+import type { PaymentApplication } from './api';
 import { PayAppLienWaiverDialog } from './PayAppLienWaiverDialog';
 
 const payment = {
@@ -31,23 +30,6 @@ const payment = {
   status: 'foreman_approved',
 } as PaymentApplication;
 
-function req(over: Partial<LienWaiverRequest>): LienWaiverRequest {
-  return {
-    subcontractor_id: 's-1',
-    waiver_type: 'conditional_partial',
-    conditional: true,
-    final: false,
-    state: null,
-    mandate: 'none',
-    statute_reference: null,
-    form_section: null,
-    wording: null,
-    fields: {},
-    warnings: [],
-    ...over,
-  };
-}
-
 function open() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -57,38 +39,51 @@ function open() {
   );
 }
 
+function check(blocked: boolean) {
+  vi.mocked(api.getPaymentReleaseCheck).mockResolvedValue({
+    payment_application_id: 'pa-1',
+    subcontractor_id: 's-1',
+    waiver_required: blocked,
+    blocked,
+    reasons: blocked ? ['missing_waiver'] : [],
+  });
+}
+
 describe('PayAppLienWaiverDialog', () => {
   beforeEach(() => {
     vi.mocked(api.listPayAppLienWaivers).mockResolvedValue([]);
   });
+  afterEach(() => vi.unstubAllGlobals());
 
-  it('shows the blocked banner with the reason and the state form for California', async () => {
-    vi.mocked(api.getPaymentReleaseCheck).mockResolvedValue({
-      payment_application_id: 'pa-1',
-      waiver_required: true,
-      blocked: true,
-      reasons: ['missing_waiver'],
-    });
-    vi.mocked(api.getLienWaiverRequest).mockResolvedValue(
-      req({ state: 'CA', mandate: 'statutory_form', statute_reference: 'Cal. Civ. Code 8120-8138', form_section: '8132', warnings: ['statutory_wording_not_loaded'] }),
-    );
+  it('shows the blocked banner and says the form is the user\'s own', async () => {
+    check(true);
     open();
     await waitFor(() => expect(screen.getByTestId('lien-waiver-blocked')).toBeTruthy());
     expect(screen.getByTestId('lien-waiver-blocked').textContent).toContain('No lien waiver is on file.');
-    await waitFor(() => expect(screen.getByTestId('lien-waiver-form').textContent).toContain('8132'));
+    expect(screen.getByTestId('lien-waiver-own-form')).toBeTruthy();
+    expect(screen.queryByTestId('lien-waiver-form')).toBeNull();
+    expect(screen.queryByTestId('lien-waiver-neutral')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/statut/i);
   });
 
-  it('offers the neutral request and no banner outside a state that prescribes a form', async () => {
-    vi.mocked(api.getPaymentReleaseCheck).mockResolvedValue({
-      payment_application_id: 'pa-1',
-      waiver_required: false,
-      blocked: false,
-      reasons: [],
-    });
-    vi.mocked(api.getLienWaiverRequest).mockResolvedValue(req({ state: null }));
+  it('uploads the user form with type, amount, date and pay application', async () => {
+    check(false);
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
     open();
-    await waitFor(() => expect(screen.getByTestId('lien-waiver-neutral')).toBeTruthy());
-    expect(screen.queryByTestId('lien-waiver-blocked')).toBeNull();
     await waitFor(() => expect(screen.getByTestId('lien-waiver-clear')).toBeTruthy());
+    fireEvent.change(screen.getByTestId('lien-waiver-type'), { target: { value: 'unconditional_final' } });
+    fireEvent.change(screen.getByTestId('lien-waiver-file'), {
+      target: { files: [new File(['%PDF'], 'my-form.pdf', { type: 'application/pdf' })] },
+    });
+    fireEvent.click(screen.getByTestId('lien-waiver-upload'));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [url, init] = fetchMock.mock.calls[0] as [string, { body: FormData }];
+    expect(url).toContain('/v1/subcontractors/subcontractors/s-1/lien-waivers/upload');
+    expect(init.body.get('waiver_type')).toBe('unconditional_final');
+    expect(init.body.get('amount')).toBe('1800.00');
+    expect(init.body.get('through_date')).toBe('2026-04-30');
+    expect(init.body.get('payment_application_id')).toBe('pa-1');
+    expect((init.body.get('file') as File).name).toBe('my-form.pdf');
   });
 });

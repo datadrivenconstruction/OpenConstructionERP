@@ -1,8 +1,7 @@
-"""The G702/G703 form and state lien-waiver law come from the US pack, never from core.
+"""The G702/G703 form comes from the US pack, never from core.
 
 Scoping both ways: a US (and, as before, CA/AU) project sees the form, every
-other market gets nothing and the old URL answers 404; US state waiver law
-applies to US projects only.
+other market gets nothing and the old URL answers 404. No pack supplies lien-waiver forms.
 """
 
 from __future__ import annotations
@@ -42,15 +41,12 @@ def test_other_markets_see_no_form(country: str | None, address: dict | None) ->
     assert forms.eligible_forms(country, address) == []
 
 
-def test_us_state_waiver_law_applies_to_us_projects_only() -> None:
-    rules = forms.lien_waiver_rules_for("US")
-    assert rules is not None and rules.module == "oe_us_pack"
-    assert rules.statutory_form("CA", "unconditional_partial")["citation"] == "Cal. Civ. Code § 8134"
-    assert rules.statutory_form("Texas", "conditional_final")["state"] == "US-TX"
-    assert rules.statutory_form("NY", "conditional_final") is None
-    assert any(t["jurisdiction"] == "US-CA" for t in rules.templates)
-    for other in ("DE", "GB", "CA", "AU"):
-        assert forms.lien_waiver_rules_for(other) is None
+def test_no_pack_registers_lien_waiver_forms() -> None:
+    from app.modules.us_pack import billing_forms
+
+    for name in ("statutory_waiver_form", "waiver_templates", "STATUTORY_WAIVER_STATES"):
+        assert not hasattr(billing_forms, name), name
+    assert not hasattr(forms, "lien_waiver_rules_for")
 
 
 def test_core_contracts_source_names_no_us_form() -> None:

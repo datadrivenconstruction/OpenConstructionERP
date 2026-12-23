@@ -2485,33 +2485,6 @@ class SubcontractorService(ProgressBillingMixin):
         waivers = await self.lien_waivers.list_for_payment_app(payment_id) if required else []
         return required, lien_waiver_blocked(payment.net_amount, waivers, required=required)
 
-    async def lien_waiver_request(self, payment_id: uuid.UUID, waiver_type: str) -> dict[str, Any]:
-        """The waiver to ask the subcontractor for, on the form the project's state prescribes."""
-        from app.modules.projects.models import Project  # noqa: PLC0415
-        from app.modules.us_pack import lien_waivers  # noqa: PLC0415
-
-        payment = await self.payments.get_by_id(payment_id)
-        if payment is None:
-            raise HTTPException(status_code=404, detail={"code": "payment_application_not_found"})
-        agreement = await self.agreements.get_by_id(payment.agreement_id)
-        sub = await self.session.get(Subcontractor, agreement.subcontractor_id)
-        project = await self.session.get(Project, agreement.project_id)
-        try:
-            out = lien_waivers.build_request(
-                getattr(project, "subdivision_code", None),
-                waiver_type,
-                claimant=(sub.legal_name if sub is not None else ""),
-                owner="",
-                project=(project.name if project is not None else ""),
-                amount=payment.net_amount,
-                currency=(payment.currency or agreement.currency or ""),
-                through_date=payment.period_end,
-                payment_ref=payment.application_number,
-            )
-        except ValueError as exc:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
-        return {**out, "subcontractor_id": agreement.subcontractor_id}
-
     async def _assert_insurance_ok(self, payment_id: uuid.UUID) -> None:
         """Raise 409 while a mandatory insurance certificate has lapsed and no manager override covers it."""
         from app.modules.subcontractors.insurance import (  # noqa: PLC0415

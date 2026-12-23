@@ -31,7 +31,7 @@ describe("lien waiver feature locales", () => {
 
   it("carries the same keys in every language", () => {
     const en = keysOf("en");
-    expect(en.length).toBe(19);
+    expect(en.length).toBe(16);
     for (const code of codes) expect(keysOf(code), code).toEqual(en);
   });
 });

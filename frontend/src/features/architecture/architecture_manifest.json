@@ -126052,7 +126052,7 @@
         "name": "oe_einvoice",
         "version": "1.0.0",
         "display_name": "E-invoice",
-        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.1, Factur-X 1.0, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
+        "description": "EN 16931 electronic invoice library with standalone validation and generation API. Supports CII (ZUGFeRD 2.4, Factur-X 1.08, XRechnung 3.0) and UBL (Peppol BIS Billing 3.0) syntaxes. The finance module uses this library to render persisted invoices; this module exposes the same capabilities as a standalone API for integrations and dry-run validation.",
         "author": "OpenConstructionERP Core Team",
         "category": "core",
         "depends": [],
@@ -329836,13 +329836,6 @@
           "request_schema": "None"
         },
         {
-          "method": "GET",
-          "path": "/payment-applications/{payment_id}/lien-waiver-request",
-          "handler": "lien_waiver_request",
-          "response_model": "LienWaiverRequestResponse",
-          "request_schema": "None"
-        },
-        {
           "method": "POST",
           "path": "/payment-applications/{payment_id}/reject",
           "handler": "reject_payment_application",
@@ -332188,6 +332181,11 @@
               "type": "UUID"
             },
             {
+              "name": "subcontractor_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
               "name": "waiver_required",
               "type": "bool"
             },
@@ -332507,65 +332505,6 @@
               "name": "reason",
               "type": "str | None",
               "description": "Failure reason when format_valid is false; None on success."
-            }
-          ]
-        },
-        {
-          "class_name": "LienWaiverRequestResponse",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A waiver prepared for a pay application: the form the project's state prescribes, fields filled.",
-          "fields": [
-            {
-              "name": "subcontractor_id",
-              "type": "UUID | None",
-              "default": "None"
-            },
-            {
-              "name": "waiver_type",
-              "type": "str"
-            },
-            {
-              "name": "conditional",
-              "type": "bool"
-            },
-            {
-              "name": "final",
-              "type": "bool"
-            },
-            {
-              "name": "state",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "mandate",
-              "type": "str",
-              "default": "'none'"
-            },
-            {
-              "name": "statute_reference",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "form_section",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "wording",
-              "type": "str | None",
-              "default": "None"
-            },
-            {
-              "name": "fields",
-              "type": "dict[str, str | None]"
-            },
-            {
-              "name": "warnings",
-              "type": "list[str]"
             }
           ]
         },
@@ -334322,7 +334261,6 @@
         "projects",
         "tax_withholding",
         "tendering",
-        "us_pack",
         "variations"
       ]
     },
@@ -359752,7 +359690,6 @@
         "billing_forms.py",
         "config.py",
         "data_paths.py",
-        "lien_waivers.py",
         "manifest.py",
         "router.py"
       ],
@@ -359773,11 +359710,6 @@
           "method": "GET",
           "path": "/config/",
           "handler": "get_config"
-        },
-        {
-          "method": "GET",
-          "path": "/lien-waiver-states/",
-          "handler": "lien_waiver_states"
         }
       ],
       "schemas": [],
@@ -370863,6 +370795,9 @@
       "name": "economics"
     },
     {
+      "name": "einvoice"
+    },
+    {
       "name": "einvoice-clearance"
     },
     {
@@ -373587,7 +373522,6 @@
       "projects",
       "tax_withholding",
       "tendering",
-      "us_pack",
       "users",
       "variations"
     ],
@@ -373852,6 +373786,7 @@
     "dwg-takeoff": "dwg_takeoff",
     "eac": "eac",
     "economics": "economics",
+    "einvoice": "einvoice",
     "einvoice-clearance": "einvoice_clearance",
     "engineering_brief": "engineering_brief",
     "enterprise-workflows": "enterprise_workflows",
