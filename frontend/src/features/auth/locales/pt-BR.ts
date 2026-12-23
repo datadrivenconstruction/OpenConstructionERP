@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Nome (ex.: notebook de trabalho)",
     "settings.passkey_add": "Adicionar uma passkey",
     "settings.passkeys_unsupported": "Este navegador não oferece suporte a passkeys.",
+    "settings.step_up_hint": "Confirme com sua senha e um segundo fator: um código do aplicativo autenticador, um código de recuperação ou uma chave de acesso.",
+    "settings.step_up_password_hint": "Digite sua senha para continuar.",
+    "settings.step_up_no_recovery": "Um código de recuperação não é aceito nesta etapa.",
+    "settings.passkey_create": "Criar a chave de acesso",
+    "api_errors.auth.step_up_failed": "Não confirmado. Verifique a senha e o código ou tente novamente com sua chave de acesso.",
   },
 };

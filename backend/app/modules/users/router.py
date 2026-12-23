@@ -72,17 +72,16 @@ from app.modules.users.schemas import (
     LoginRequest,
     MfaChallengeResponse,
     MfaCodeRequest,
-    MfaDisableRequest,
     MfaEnrolCompleteResponse,
     MfaEnrolStartRequest,
     MfaPolicy,
     MfaRecoveryCodesResponse,
     MfaSetupResponse,
     MfaStatusResponse,
+    MfaStepUpRequest,
     MfaVerifyRequest,
     OnboardingRequest,
     OnboardingResponse,
-    PasskeyDeleteRequest,
     PasskeyListResponse,
     PasskeyLoginOptionsRequest,
     PasskeyLoginVerifyRequest,
@@ -572,14 +571,31 @@ async def my_passkeys(user_id: CurrentUserId, session: SessionDep) -> PasskeyLis
 
 @router.post("/me/mfa/passkeys/options/", response_model=PasskeyOptionsResponse)
 async def my_passkey_options(
+    data: MfaStepUpRequest, request: Request, user_id: CurrentUserId, session: SessionDep, settings: SettingsDep
+) -> PasskeyOptionsResponse:
+    """Start adding a passkey: needs the password, and an existing factor when the account has one."""
+    from app.modules.users import webauthn as _wa
+
+    _limit_by_ip(request)
+    user = await session.get(User, uuid.UUID(user_id))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
+    return PasskeyOptionsResponse(**await _wa.registration_options(session, settings, request, user, data))
+
+
+@router.post("/me/mfa/step-up/options/", response_model=PasskeyOptionsResponse)
+async def my_step_up_options(
     request: Request, user_id: CurrentUserId, session: SessionDep, settings: SettingsDep
 ) -> PasskeyOptionsResponse:
+    """The challenge for confirming a factor change with an existing passkey."""
     from app.modules.users import webauthn as _wa
 
     user = await session.get(User, uuid.UUID(user_id))
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
-    return PasskeyOptionsResponse(**await _wa.registration_options(session, settings, request, user))
+    return PasskeyOptionsResponse(
+        **await _wa.authentication_options(session, settings, request, user, purpose="step_up")
+    )
 
 
 @router.post("/me/mfa/passkeys/", response_model=PasskeyRegisterResponse)
@@ -605,15 +621,22 @@ async def my_passkey_register(
 
 @router.post("/me/mfa/passkeys/{passkey_id}/delete/", status_code=status.HTTP_204_NO_CONTENT)
 async def my_passkey_delete(
-    passkey_id: uuid.UUID, data: PasskeyDeleteRequest, user_id: CurrentUserId, session: SessionDep
+    passkey_id: uuid.UUID,
+    data: MfaStepUpRequest,
+    request: Request,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    settings: SettingsDep,
 ) -> Response:
-    """Remove a passkey; needs the password. Removing the last factor also drops the recovery codes."""
+    """Remove a passkey; needs the password and any factor. Removing the last one also drops the recovery codes."""
     from app.modules.users import webauthn as _wa
-    from app.modules.users.service import verify_password
 
+    _limit_by_ip(request)
     user = await session.get(User, uuid.UUID(user_id))
-    if user is None or not verify_password(data.password, user.hashed_password):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "auth.invalid_password"})
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
+    await _wa.get_passkey(session, user.id, passkey_id)
+    await _wa.step_up(session, settings, request, user, data)
     await _wa.delete_passkey(session, user.id, passkey_id)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -659,10 +682,17 @@ async def my_mfa_status(user_id: CurrentUserId, session: SessionDep, settings: S
 
 
 @router.post("/me/mfa/totp/setup/", response_model=MfaSetupResponse)
-async def my_mfa_setup(user_id: CurrentUserId, session: SessionDep) -> MfaSetupResponse:
-    """Create a new authenticator secret; it takes effect only after a code confirms it."""
-    from app.modules.users import mfa as _mfa
+async def my_mfa_setup(
+    data: MfaStepUpRequest, request: Request, user_id: CurrentUserId, session: SessionDep, settings: SettingsDep
+) -> MfaSetupResponse:
+    """Create a new authenticator secret; it takes effect only after a code confirms it.
 
+    Needs the password, and an existing factor when the account has one.
+    """
+    from app.modules.users import mfa as _mfa
+    from app.modules.users import webauthn as _wa
+
+    _limit_by_ip(request)
     user = await session.get(User, uuid.UUID(user_id))
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
@@ -671,6 +701,7 @@ async def my_mfa_setup(user_id: CurrentUserId, session: SessionDep) -> MfaSetupR
             status_code=status.HTTP_409_CONFLICT,
             detail={"code": "auth.mfa_already_enabled", "message": "Turn the authenticator off first."},
         )
+    await _wa.step_up(session, settings, request, user, data)
     out = await _mfa.begin_totp_setup(session, user)
     await session.commit()
     return MfaSetupResponse(**out)
@@ -678,31 +709,40 @@ async def my_mfa_setup(user_id: CurrentUserId, session: SessionDep) -> MfaSetupR
 
 @router.post("/me/mfa/totp/enable/", response_model=MfaRecoveryCodesResponse)
 async def my_mfa_enable(data: MfaCodeRequest, user_id: CurrentUserId, session: SessionDep) -> MfaRecoveryCodesResponse:
+    """Confirm the first code. Recovery codes come back only when the account has none left to keep."""
     from app.modules.users import mfa as _mfa
+    from app.modules.users import webauthn as _wa
 
     user = await session.get(User, uuid.UUID(user_id))
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
-    codes = await _mfa.confirm_totp_setup(session, user, data.code)
+    keep = await _wa.passkey_count(session, user.id) > 0
+    try:
+        codes = await _mfa.confirm_totp_setup(session, user, data.code, keep_recovery=keep)
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            # The web client reads a 401 as an ended session.
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=exc.detail) from exc
+        raise
     await session.commit()
     return MfaRecoveryCodesResponse(recovery_codes=codes)
 
 
 @router.post("/me/mfa/totp/disable/", status_code=status.HTTP_204_NO_CONTENT)
-async def my_mfa_disable(data: MfaDisableRequest, user_id: CurrentUserId, session: SessionDep) -> Response:
-    """Turn the second factor off; needs the password and a current code (or recovery code)."""
+async def my_mfa_disable(
+    data: MfaStepUpRequest, request: Request, user_id: CurrentUserId, session: SessionDep, settings: SettingsDep
+) -> Response:
+    """Turn the authenticator off; needs the password and a current code, recovery code or passkey."""
     from app.modules.users import mfa as _mfa
-    from app.modules.users.service import verify_password
+    from app.modules.users import webauthn as _wa
 
+    _limit_by_ip(request)
     user = await session.get(User, uuid.UUID(user_id))
     row = await _mfa.get_mfa(session, uuid.UUID(user_id))
     if user is None or not _mfa.is_enabled(row):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "auth.mfa_not_enabled"})
-    if not verify_password(data.password, user.hashed_password):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={"code": "auth.invalid_password"})
-    from app.modules.users import webauthn as _wa
-
-    await _mfa.check_code(session, row, data.code)
+    await _wa.step_up(session, settings, request, user, data)
+    row = await _mfa.lock_mfa(session, user.id)
     await _mfa.disable(session, row, keep_recovery=await _wa.passkey_count(session, user.id) > 0)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -710,15 +750,19 @@ async def my_mfa_disable(data: MfaDisableRequest, user_id: CurrentUserId, sessio
 
 @router.post("/me/mfa/recovery-codes/", response_model=MfaRecoveryCodesResponse)
 async def my_mfa_recovery_codes(
-    data: MfaCodeRequest, user_id: CurrentUserId, session: SessionDep
+    data: MfaStepUpRequest, request: Request, user_id: CurrentUserId, session: SessionDep, settings: SettingsDep
 ) -> MfaRecoveryCodesResponse:
-    """Replace every recovery code; the old ones stop working. Needs a current authenticator code."""
+    """Replace every recovery code; needs the password and a current authenticator code or passkey."""
     from app.modules.users import mfa as _mfa
+    from app.modules.users import webauthn as _wa
 
-    row = await _mfa.get_mfa(session, uuid.UUID(user_id))
-    if not _mfa.is_enabled(row):
+    _limit_by_ip(request)
+    user = await session.get(User, uuid.UUID(user_id))
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail={"code": "users.not_found"})
+    if not await _wa.step_up(session, settings, request, user, data, allow_recovery=False):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail={"code": "auth.mfa_not_enabled"})
-    await _mfa.check_code(session, row, data.code, allow_recovery=False)
+    row = await _mfa.lock_mfa(session, user.id)
     codes = await _mfa.regenerate_recovery_codes(session, row)
     await session.commit()
     return MfaRecoveryCodesResponse(recovery_codes=codes)

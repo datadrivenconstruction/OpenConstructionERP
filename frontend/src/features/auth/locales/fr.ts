@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Nom (par ex. ordinateur portable professionnel)",
     "settings.passkey_add": "Ajouter une clé d'accès",
     "settings.passkeys_unsupported": "Ce navigateur ne prend pas en charge les clés d'accès.",
+    "settings.step_up_hint": "Confirmez avec votre mot de passe et un second facteur : un code de votre application d'authentification, un code de récupération ou une clé d'accès.",
+    "settings.step_up_password_hint": "Saisissez votre mot de passe pour continuer.",
+    "settings.step_up_no_recovery": "Un code de récupération n'est pas accepté pour cette étape.",
+    "settings.passkey_create": "Créer la clé d'accès",
+    "api_errors.auth.step_up_failed": "Non confirmé. Vérifiez votre mot de passe et le code, ou réessayez avec votre clé d'accès.",
   },
 };

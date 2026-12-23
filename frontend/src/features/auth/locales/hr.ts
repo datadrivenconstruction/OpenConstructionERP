@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Naziv (npr. poslovno prijenosno računalo)",
     "settings.passkey_add": "Dodaj pristupni ključ",
     "settings.passkeys_unsupported": "Ovaj preglednik ne podržava pristupne ključeve.",
+    "settings.step_up_hint": "Potvrdite lozinkom i drugim faktorom: kodom iz aplikacije za autentifikaciju, kodom za oporavak ili pristupnim ključem.",
+    "settings.step_up_password_hint": "Unesite lozinku za nastavak.",
+    "settings.step_up_no_recovery": "Kod za oporavak ne prihvaća se u ovom koraku.",
+    "settings.passkey_create": "Izradi pristupni ključ",
+    "api_errors.auth.step_up_failed": "Nije potvrđeno. Provjerite lozinku i kod ili ponovno pokušajte s pristupnim ključem.",
   },
 };

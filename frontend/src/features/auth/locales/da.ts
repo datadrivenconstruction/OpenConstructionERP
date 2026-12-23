@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Navn (f.eks. arbejdscomputer)",
     "settings.passkey_add": "Tilføj en adgangsnøgle",
     "settings.passkeys_unsupported": "Denne browser understøtter ikke adgangsnøgler.",
+    "settings.step_up_hint": "Bekræft med din adgangskode og en anden faktor: en kode fra din godkendelsesapp, en gendannelseskode eller en adgangsnøgle.",
+    "settings.step_up_password_hint": "Indtast din adgangskode for at fortsætte.",
+    "settings.step_up_no_recovery": "En gendannelseskode accepteres ikke i dette trin.",
+    "settings.passkey_create": "Opret adgangsnøglen",
+    "api_errors.auth.step_up_failed": "Ikke bekræftet. Kontrollér adgangskoden og koden, eller prøv adgangsnøglen igen.",
   },
 };

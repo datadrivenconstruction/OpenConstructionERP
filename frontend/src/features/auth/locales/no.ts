@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Navn (f.eks. jobbmaskin)",
     "settings.passkey_add": "Legg til en passkey",
     "settings.passkeys_unsupported": "Denne nettleseren støtter ikke passkeys.",
+    "settings.step_up_hint": "Bekreft med passordet og en ekstra faktor: en kode fra autentiseringsappen, en gjenopprettingskode eller en passkey.",
+    "settings.step_up_password_hint": "Skriv inn passordet for å fortsette.",
+    "settings.step_up_no_recovery": "En gjenopprettingskode godtas ikke i dette trinnet.",
+    "settings.passkey_create": "Opprett passkeyen",
+    "api_errors.auth.step_up_failed": "Ikke bekreftet. Kontroller passordet og koden, eller prøv passkeyen på nytt.",
   },
 };

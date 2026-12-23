@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Tên (ví dụ: laptop công việc)",
     "settings.passkey_add": "Thêm khóa truy cập",
     "settings.passkeys_unsupported": "Trình duyệt này không hỗ trợ khóa truy cập.",
+    "settings.step_up_hint": "Xác nhận bằng mật khẩu và yếu tố thứ hai: mã từ ứng dụng xác thực, mã khôi phục hoặc khóa truy cập.",
+    "settings.step_up_password_hint": "Nhập mật khẩu của bạn để tiếp tục.",
+    "settings.step_up_no_recovery": "Bước này không chấp nhận mã khôi phục.",
+    "settings.passkey_create": "Tạo khóa truy cập",
+    "api_errors.auth.step_up_failed": "Chưa xác nhận. Hãy kiểm tra mật khẩu và mã, hoặc thử lại khóa truy cập.",
   },
 };

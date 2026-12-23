@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Название (например, рабочий ноутбук)",
     "settings.passkey_add": "Добавить ключ доступа",
     "settings.passkeys_unsupported": "Этот браузер не поддерживает ключи доступа.",
+    "settings.step_up_hint": "Подтвердите паролем и вторым фактором: кодом из приложения-аутентификатора, кодом восстановления или ключом доступа.",
+    "settings.step_up_password_hint": "Введите пароль, чтобы продолжить.",
+    "settings.step_up_no_recovery": "Код восстановления для этого шага не подходит.",
+    "settings.passkey_create": "Создать ключ доступа",
+    "api_errors.auth.step_up_failed": "Не подтверждено. Проверьте пароль и код или попробуйте ключ доступа еще раз.",
   },
 };

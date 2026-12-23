@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "שם (למשל: מחשב נייד לעבודה)",
     "settings.passkey_add": "הוסף מפתח גישה",
     "settings.passkeys_unsupported": "דפדפן זה אינו תומך במפתחות גישה.",
+    "settings.step_up_hint": "אשרו באמצעות הסיסמה וגורם שני: קוד מאפליקציית האימות, קוד שחזור או מפתח גישה.",
+    "settings.step_up_password_hint": "הזינו את הסיסמה כדי להמשיך.",
+    "settings.step_up_no_recovery": "קוד שחזור אינו מתקבל בשלב זה.",
+    "settings.passkey_create": "יצירת מפתח הגישה",
+    "api_errors.auth.step_up_failed": "לא אושר. בדקו את הסיסמה ואת הקוד, או נסו שוב את מפתח הגישה.",
   },
 };

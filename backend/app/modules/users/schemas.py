@@ -680,9 +680,17 @@ class MfaCodeRequest(BaseModel):
     code: str = Field(..., min_length=6, max_length=32)
 
 
-class MfaDisableRequest(BaseModel):
+class PasskeyAssertion(BaseModel):
+    state: str = Field(..., min_length=10, max_length=4096)
+    credential: dict[str, Any]
+
+
+class MfaStepUpRequest(BaseModel):
+    """Password, plus a code, a recovery code or a passkey once the account has a second factor."""
+
     password: str = Field(..., min_length=1, max_length=256)
-    code: str = Field(..., min_length=6, max_length=32)
+    code: str | None = Field(default=None, min_length=6, max_length=32)
+    passkey: PasskeyAssertion | None = None
 
 
 class MfaSetupResponse(BaseModel):
@@ -743,10 +751,6 @@ class PasskeyResponse(BaseModel):
 class PasskeyListResponse(BaseModel):
     items: list[PasskeyResponse]
     total: int
-
-
-class PasskeyDeleteRequest(BaseModel):
-    password: str = Field(..., min_length=1, max_length=256)
 
 
 class MfaPolicy(BaseModel):

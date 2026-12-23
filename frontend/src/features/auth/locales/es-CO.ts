@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Nombre (p. ej., portátil del trabajo)",
     "settings.passkey_add": "Agregar una clave de acceso",
     "settings.passkeys_unsupported": "Este navegador no admite claves de acceso.",
+    "settings.step_up_hint": "Confirma con tu contraseña y un segundo factor: un código de tu aplicación de autenticación, un código de recuperación o una clave de acceso.",
+    "settings.step_up_password_hint": "Ingresa tu contraseña para continuar.",
+    "settings.step_up_no_recovery": "En este paso no se acepta un código de recuperación.",
+    "settings.passkey_create": "Crear la clave de acceso",
+    "api_errors.auth.step_up_failed": "No confirmado. Revisa la contraseña y el código, o vuelve a intentarlo con tu clave de acceso.",
   },
 };

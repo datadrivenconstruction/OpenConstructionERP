@@ -9,10 +9,11 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, Input } from '@/shared/ui';
-import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
+import { ApiError, apiGet, apiPost, apiPut } from '@/shared/lib/api';
 import { formatDateValue } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import { createPasskey, passkeysSupported } from '@/features/auth/passkey';
+import { StepUpForm, type StepUpProof } from './StepUpForm';
 
 interface Passkey {
   id: string;
@@ -21,37 +22,52 @@ interface Passkey {
   last_used_at: string | null;
 }
 
-function PasskeysSection({ onCodes }: { onCodes: (codes: string[]) => void }) {
+function PasskeysSection({ status, onAdded }: { status: MfaStatus; onAdded: (codes: string[]) => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const [name, setName] = useState('');
-  const [removing, setRemoving] = useState<string | null>(null);
-  const [password, setPassword] = useState('');
+  // The key being removed, or 'add', while its confirmation form is open.
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [created, setCreated] = useState<{ options: Record<string, unknown>; state: string } | null>(null);
   const { data: keys = [] } = useQuery({
     queryKey: ['me', 'mfa', 'passkeys'],
     queryFn: async () => (await apiGet<{ items: Passkey[]; total: number }>('/v1/users/me/mfa/passkeys/')).items,
   });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['me', 'mfa'] });
   const onError = (e: Error) => addToast({ type: 'error', title: t('toasts.error', { defaultValue: 'Error' }), message: e.message });
+  const begin = useMutation({
+    mutationFn: (proof: StepUpProof) =>
+      apiPost<{ options: Record<string, unknown>; state: string }>('/v1/users/me/mfa/passkeys/options/', proof),
+    onSuccess: (d) => {
+      setConfirming(null);
+      setCreated(d);
+      // The proof may have spent a recovery code.
+      refresh();
+    },
+    onError,
+  });
   const add = useMutation({
-    mutationFn: async () => {
-      const o = await apiPost<{ options: Record<string, unknown>; state: string }>('/v1/users/me/mfa/passkeys/options/', {});
+    mutationFn: async (o: { options: Record<string, unknown>; state: string }) => {
       const credential = await createPasskey(o.options);
       return apiPost<{ recovery_codes: string[] }>('/v1/users/me/mfa/passkeys/', { state: o.state, credential, name: name.trim() });
     },
     onSuccess: (d) => {
       setName('');
-      if (d.recovery_codes.length) onCodes(d.recovery_codes);
+      setCreated(null);
+      onAdded(d.recovery_codes);
       refresh();
     },
-    onError,
+    onError: (e: Error) => {
+      // Dismissing the browser prompt leaves the challenge unused; a server refusal does not.
+      if (e instanceof ApiError) setCreated(null);
+      onError(e);
+    },
   });
   const remove = useMutation({
-    mutationFn: (id: string) => apiPost(`/v1/users/me/mfa/passkeys/${id}/delete/`, { password }),
+    mutationFn: ({ id, proof }: { id: string; proof: StepUpProof }) => apiPost(`/v1/users/me/mfa/passkeys/${id}/delete/`, proof),
     onSuccess: () => {
-      setRemoving(null);
-      setPassword('');
+      setConfirming(null);
       refresh();
     },
     onError,
@@ -69,21 +85,17 @@ function PasskeysSection({ onCodes }: { onCodes: (codes: string[]) => void }) {
         <div key={k.id} className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-content-primary">{k.name}</span>
           <span className="text-content-tertiary text-xs">{formatDateValue(k.created_at, { dateStyle: 'medium' })}</span>
-          {removing === k.id ? (
-            <>
-              <Input
-                type="password"
-                label={t('settings.current_password', { defaultValue: 'Current password' })}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-              />
-              <Button variant="danger" size="sm" onClick={() => remove.mutate(k.id)} loading={remove.isPending} disabled={!password}>
-                {t('settings.passkey_remove', { defaultValue: 'Remove' })}
-              </Button>
-            </>
+          {confirming === k.id ? (
+            <StepUpForm
+              status={status}
+              submitLabel={t('settings.passkey_remove', { defaultValue: 'Remove' })}
+              danger
+              busy={remove.isPending}
+              onConfirm={(proof) => remove.mutate({ id: k.id, proof })}
+              onCancel={() => setConfirming(null)}
+            />
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => setRemoving(k.id)}>
+            <Button variant="ghost" size="sm" onClick={() => setConfirming(k.id)}>
               {t('settings.passkey_remove', { defaultValue: 'Remove' })}
             </Button>
           )}
@@ -97,9 +109,24 @@ function PasskeysSection({ onCodes }: { onCodes: (codes: string[]) => void }) {
             onChange={(e) => setName(e.target.value)}
             maxLength={100}
           />
-          <Button variant="secondary" onClick={() => add.mutate()} loading={add.isPending}>
-            {t('settings.passkey_add', { defaultValue: 'Add a passkey' })}
-          </Button>
+          {created ? (
+            // Its own click: browsers want a user gesture for each passkey prompt.
+            <Button variant="primary" onClick={() => add.mutate(created)} loading={add.isPending}>
+              {t('settings.passkey_create', { defaultValue: 'Create the passkey' })}
+            </Button>
+          ) : confirming === 'add' ? (
+            <StepUpForm
+              status={status}
+              submitLabel={t('common.continue', { defaultValue: 'Continue' })}
+              busy={begin.isPending}
+              onConfirm={(proof) => begin.mutate(proof)}
+              onCancel={() => setConfirming(null)}
+            />
+          ) : (
+            <Button variant="secondary" onClick={() => setConfirming('add')}>
+              {t('settings.passkey_add', { defaultValue: 'Add a passkey' })}
+            </Button>
+          )}
         </div>
       ) : (
         <p className="text-xs text-content-tertiary">
@@ -141,19 +168,19 @@ export function MfaCard() {
   const { data: status } = useQuery({ queryKey: ['me', 'mfa'], queryFn: () => apiGet<MfaStatus>('/v1/users/me/mfa/') });
   const [setup, setSetup] = useState<{ secret: string; otpauth_uri: string } | null>(null);
   const [code, setCode] = useState('');
-  const [password, setPassword] = useState('');
   const [codes, setCodes] = useState<string[] | null>(null);
-  const [disabling, setDisabling] = useState(false);
+  const [confirming, setConfirming] = useState<'setup' | 'off' | 'codes' | null>(null);
   const onError = (e: Error) => addToast({ type: 'error', title: t('toasts.error', { defaultValue: 'Error' }), message: e.message });
   const done = () => {
     setCode('');
-    setPassword('');
+    setConfirming(null);
     void qc.invalidateQueries({ queryKey: ['me', 'mfa'] });
   };
 
   const start = useMutation({
-    mutationFn: () => apiPost<{ secret: string; otpauth_uri: string }>('/v1/users/me/mfa/totp/setup/', {}),
+    mutationFn: (proof: StepUpProof) => apiPost<{ secret: string; otpauth_uri: string }>('/v1/users/me/mfa/totp/setup/', proof),
     onSuccess: (d) => {
+      done();
       setCodes(null);
       setSetup(d);
     },
@@ -163,21 +190,18 @@ export function MfaCard() {
     mutationFn: () => apiPost<{ recovery_codes: string[] }>('/v1/users/me/mfa/totp/enable/', { code: code.trim() }),
     onSuccess: (d) => {
       setSetup(null);
-      setCodes(d.recovery_codes);
+      if (d.recovery_codes.length) setCodes(d.recovery_codes);
       done();
     },
     onError,
   });
   const disable = useMutation({
-    mutationFn: () => apiPost('/v1/users/me/mfa/totp/disable/', { password, code: code.trim() }),
-    onSuccess: () => {
-      setDisabling(false);
-      done();
-    },
+    mutationFn: (proof: StepUpProof) => apiPost('/v1/users/me/mfa/totp/disable/', proof),
+    onSuccess: done,
     onError,
   });
   const regenerate = useMutation({
-    mutationFn: () => apiPost<{ recovery_codes: string[] }>('/v1/users/me/mfa/recovery-codes/', { code: code.trim() }),
+    mutationFn: (proof: StepUpProof) => apiPost<{ recovery_codes: string[] }>('/v1/users/me/mfa/recovery-codes/', proof),
     onSuccess: (d) => {
       setCodes(d.recovery_codes);
       done();
@@ -208,12 +232,53 @@ export function MfaCard() {
           </p>
         )}
         {codes && <RecoveryCodes codes={codes} />}
-        <PasskeysSection onCodes={setCodes} />
+        {status && (
+          <PasskeysSection
+            status={status}
+            onAdded={(fresh) => {
+              // The server drops an authenticator setup that was still open.
+              setSetup(null);
+              if (fresh.length) setCodes(fresh);
+            }}
+          />
+        )}
 
-        {status && !status.totp_enabled && !setup && (
-          <Button variant="secondary" onClick={() => start.mutate()} loading={start.isPending}>
-            {t('settings.mfa_set_up', { defaultValue: 'Set up authenticator app' })}
-          </Button>
+        {status && !confirming && (
+          <div className="flex flex-wrap gap-2">
+            {!status.totp_enabled && !setup && (
+              <Button variant="secondary" onClick={() => setConfirming('setup')}>
+                {t('settings.mfa_set_up', { defaultValue: 'Set up authenticator app' })}
+              </Button>
+            )}
+            {(status.totp_enabled || status.passkeys > 0) && (
+              <Button variant="secondary" onClick={() => setConfirming('codes')}>
+                {t('settings.mfa_new_codes', { defaultValue: 'New recovery codes' })}
+              </Button>
+            )}
+            {status.totp_enabled && (
+              <Button variant="ghost" onClick={() => setConfirming('off')}>
+                {t('settings.mfa_turn_off', { defaultValue: 'Turn off' })}
+              </Button>
+            )}
+          </div>
+        )}
+        {status && confirming && (
+          <StepUpForm
+            key={confirming}
+            status={status}
+            submitLabel={
+              confirming === 'off'
+                ? t('settings.mfa_turn_off', { defaultValue: 'Turn off' })
+                : confirming === 'codes'
+                  ? t('settings.mfa_new_codes', { defaultValue: 'New recovery codes' })
+                  : t('common.continue', { defaultValue: 'Continue' })
+            }
+            danger={confirming === 'off'}
+            allowRecovery={confirming !== 'codes'}
+            busy={start.isPending || disable.isPending || regenerate.isPending}
+            onConfirm={(proof) => (confirming === 'off' ? disable : confirming === 'codes' ? regenerate : start).mutate(proof)}
+            onCancel={() => setConfirming(null)}
+          />
         )}
         {setup && (
           <div className="space-y-2">
@@ -230,35 +295,6 @@ export function MfaCard() {
             <Button variant="primary" onClick={() => enable.mutate()} loading={enable.isPending} disabled={code.trim().length < 6}>
               {t('settings.mfa_turn_on', { defaultValue: 'Turn on' })}
             </Button>
-          </div>
-        )}
-
-        {status?.totp_enabled && (
-          <div className="space-y-2">
-            <Input label={t('auth.mfa_code_label', { defaultValue: 'Code' })} value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" />
-            {disabling && (
-              <Input
-                type="password"
-                label={t('settings.current_password', { defaultValue: 'Current password' })}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-              />
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button variant="secondary" onClick={() => regenerate.mutate()} loading={regenerate.isPending} disabled={code.trim().length < 6}>
-                {t('settings.mfa_new_codes', { defaultValue: 'New recovery codes' })}
-              </Button>
-              {disabling ? (
-                <Button variant="danger" onClick={() => disable.mutate()} loading={disable.isPending} disabled={code.trim().length < 6 || !password}>
-                  {t('settings.mfa_turn_off', { defaultValue: 'Turn off' })}
-                </Button>
-              ) : (
-                <Button variant="ghost" onClick={() => setDisabling(true)}>
-                  {t('settings.mfa_turn_off', { defaultValue: 'Turn off' })}
-                </Button>
-              )}
-            </div>
           </div>
         )}
       </CardContent>

@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "Nama (mis. laptop kerja)",
     "settings.passkey_add": "Tambahkan passkey",
     "settings.passkeys_unsupported": "Browser ini tidak mendukung passkey.",
+    "settings.step_up_hint": "Konfirmasikan dengan kata sandi dan faktor kedua: kode dari aplikasi autentikator, kode pemulihan, atau passkey.",
+    "settings.step_up_password_hint": "Masukkan kata sandi Anda untuk melanjutkan.",
+    "settings.step_up_no_recovery": "Kode pemulihan tidak diterima untuk langkah ini.",
+    "settings.passkey_create": "Buat passkey",
+    "api_errors.auth.step_up_failed": "Belum terkonfirmasi. Periksa kata sandi dan kode, atau coba lagi passkey Anda.",
   },
 };

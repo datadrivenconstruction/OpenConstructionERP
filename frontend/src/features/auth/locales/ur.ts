@@ -9,5 +9,10 @@ export default {
     "settings.passkey_name": "نام (مثلاً دفتری لیپ ٹاپ)",
     "settings.passkey_add": "پاس کی شامل کریں",
     "settings.passkeys_unsupported": "یہ براؤزر پاس کیز کو سپورٹ نہیں کرتا۔",
+    "settings.step_up_hint": "اپنے پاس ورڈ اور دوسرے عنصر سے تصدیق کریں: توثیق کار ایپ کا کوڈ، ریکوری کوڈ یا پاس کی۔",
+    "settings.step_up_password_hint": "جاری رکھنے کے لیے اپنا پاس ورڈ درج کریں۔",
+    "settings.step_up_no_recovery": "اس مرحلے میں ریکوری کوڈ قبول نہیں کیا جاتا۔",
+    "settings.passkey_create": "پاس کی بنائیں",
+    "api_errors.auth.step_up_failed": "تصدیق نہیں ہوئی۔ اپنا پاس ورڈ اور کوڈ چیک کریں، یا پاس کی دوبارہ آزمائیں۔",
   },
 };
