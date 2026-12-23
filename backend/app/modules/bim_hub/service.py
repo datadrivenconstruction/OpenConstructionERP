@@ -117,12 +117,12 @@ class _RuleOutcome(NamedTuple):
     detail: str | None = None
 
 
-@lru_cache(maxsize=1024)
 def _pct(part: int, whole: int) -> float:
     """Share of ``part`` in ``whole`` as a percentage with one decimal; an empty whole counts as complete."""
     return round(100.0 * part / whole, 1) if whole else 100.0
 
 
+@lru_cache(maxsize=1024)
 def _glob_regex(pattern: str) -> re.Pattern[str]:
     parts = (".*" if ch == "*" else "." if ch == "?" else re.escape(ch) for ch in pattern.lower())
     return re.compile("".join(parts), re.DOTALL)
@@ -2916,8 +2916,9 @@ class BIMHubService:
         """Both directions of the model/bill link in one report.
 
         Per model: elements linked to no position. Per project: measurable
-        positions (section rows excluded) linked to no element. Lists are cut
-        at ``limit``; the totals are exact.
+        positions (section rows excluded) linked to no element - to no element
+        of ``model_id`` when one is selected. Lists are cut at ``limit``; the
+        totals are exact.
         """
         from app.modules.boq.service import _is_section  # noqa: PLC0415
 
@@ -2975,15 +2976,18 @@ class BIMHubService:
             .all()
         )
         measurable = [p for p in all_positions if not _is_section(p)]
-        linked_ids: set[uuid.UUID] = set()
-        if measurable:
-            link_rows = await self.session.execute(
-                select(BOQElementLink.boq_position_id)
-                .where(BOQElementLink.boq_position_id.in_([p.id for p in measurable]))
-                .distinct()
+        # NOT EXISTS, not IN (ids): asyncpg caps a statement at 32767 parameters.
+        position_link = select(BOQElementLink.id).where(BOQElementLink.boq_position_id == Position.id)
+        if model_id is not None:
+            position_link = position_link.join(BIMElement, BIMElement.id == BOQElementLink.bim_element_id).where(
+                BIMElement.model_id == model_id
             )
-            linked_ids = set(link_rows.scalars().all())
-        missing = [p for p in measurable if p.id not in linked_ids]
+        unlinked_ids = set(
+            (await self.session.execute(pos_q.with_only_columns(Position.id).where(~position_link.exists())))
+            .scalars()
+            .all()
+        )
+        missing = [p for p in measurable if p.id in unlinked_ids]
 
         element_total = sum(m["element_total"] for m in model_rows)
         element_unlinked = sum(m["unlinked_total"] for m in model_rows)

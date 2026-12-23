@@ -27,7 +27,7 @@ from app.modules.bim_hub.link_quantity import (
     STATUS_UNIT_UNSUPPORTED,
     link_quantity,
 )
-from app.modules.bim_hub.service import _COUNT_UNITS, BIMHubService, normalize_unit_token
+from app.modules.bim_hub.service import _COUNT_UNITS, BIMHubService, _glob_regex, normalize_unit_token
 
 
 def _lq(unit: str, *quantities: dict):
@@ -347,3 +347,26 @@ async def test_completeness_report_covers_both_directions(session, unit) -> None
     assert cut["positions"]["total"] == 1 and cut["positions"]["unlinked"] == 0
     empty = await svc.completeness_report(uuid.uuid4())
     assert empty["elements"]["coverage_pct"] == 100.0 and empty["positions"]["items"] == []
+
+
+@pytest.mark.asyncio
+async def test_completeness_of_one_model_ignores_links_to_other_models(session) -> None:
+    svc = BIMHubService(session)
+    pid = await _project(session)
+    first, first_elems = await _model(session, pid, [("Wall", {})], version="1")
+    second, _ = await _model(session, pid, [("Wall", {})], version="2")
+    pos = await _position(session, pid, unit="m3")
+    await svc.create_links_bulk(pos.id, first_elems)
+
+    assert (await svc.completeness_report(pid))["positions"]["unlinked"] == 0
+    assert (await svc.completeness_report(pid, model_id=first.id))["positions"]["unlinked"] == 0
+    other = (await svc.completeness_report(pid, model_id=second.id))["positions"]
+    assert other["unlinked"] == 1 and other["coverage_pct"] == 0.0
+    assert [p["id"] for p in other["items"]] == [str(pos.id)]
+
+
+def test_glob_regex_stays_cached() -> None:
+    _glob_regex.cache_clear()
+    _glob_regex("Wall*")
+    _glob_regex("Wall*")
+    assert _glob_regex.cache_info().hits == 1

@@ -352,6 +352,22 @@ async def test_coverage_summary_allows_owner(http_client, two_bim_tenants):
     assert resp.json()["elements_total"] == 0
 
 
+@pytest.mark.asyncio
+async def test_completeness_report_is_project_scoped(http_client, two_bim_tenants):
+    """The owner reads the report; B, holding ``bim.read`` but no access to the project, does not."""
+    url = f"/api/v1/bim-hub/projects/{two_bim_tenants['a_project_id']}/completeness/"
+
+    owner = await http_client.get(url, headers=two_bim_tenants["a"]["headers"])
+    assert owner.status_code == 200, owner.text
+    body = owner.json()
+    assert body["project_id"] == two_bim_tenants["a_project_id"]
+    assert body["elements"] == {"total": 0, "unlinked": 0, "coverage_pct": 100.0, "models": []}
+    assert body["positions"] == {"total": 0, "unlinked": 0, "coverage_pct": 100.0, "items": []}
+
+    stranger = await http_client.get(url, headers=two_bim_tenants["b"]["headers"])
+    assert stranger.status_code == 404, f"LEAK: completeness of A's project served to B: {stranger.text!r}"
+
+
 # ── unscoped vector reindex spans every tenant: admin only ───────────────────
 
 
