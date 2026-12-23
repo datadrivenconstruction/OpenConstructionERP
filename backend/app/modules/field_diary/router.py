@@ -1205,11 +1205,4 @@ async def revoke_grant(
     service: FieldDiaryService = Depends(_get_service),
 ) -> None:
     """Take a worker's field access away. A grant on a project the caller cannot open answers as missing."""
-    grant = await service.grant_repo.get_by_id(grant_id)
-    reachable = await accessible_project_ids(session, user_id)
-    if grant is not None and reachable is not None and grant.project_id not in reachable:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Grant not found or already revoked",
-        )
-    await service.revoke_grant(grant_id)
+    await service.revoke_grant(grant_id, reachable=await accessible_project_ids(session, user_id))

@@ -196,6 +196,13 @@ def clear_sms_log() -> None:
 # ── Service ───────────────────────────────────────────────────────────────
 
 
+def _link_already_used() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Magic link already consumed",
+    )
+
+
 class FieldDiaryService:
     """Business logic for diary entries, grants, and the PIN-gated auth flow."""
 
@@ -276,8 +283,11 @@ class FieldDiaryService:
         )
         return grant
 
-    async def revoke_grant(self, grant_id: uuid.UUID) -> None:
-        ok = await self.grant_repo.revoke(grant_id, revoked_at=now_utc())
+    async def revoke_grant(self, grant_id: uuid.UUID, *, reachable: set[uuid.UUID] | None = None) -> None:
+        """Revoke a grant; one on a project outside ``reachable`` (``None``: any) answers as missing."""
+        grant = await self.grant_repo.get_by_id(grant_id)
+        ok = grant is not None and (reachable is None or grant.project_id in reachable)
+        ok = ok and await self.grant_repo.revoke(grant_id, revoked_at=now_utc())
         if not ok:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -950,10 +960,7 @@ class FieldDiaryService:
                 detail="Invalid magic link",
             )
         if link.consumed_at is not None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Magic link already consumed",
-            )
+            raise _link_already_used()
         expires_at = _ensure_aware(link.expires_at)
         now = now_utc()
         if expires_at is not None and expires_at < now:
@@ -997,10 +1004,7 @@ class FieldDiaryService:
 
         # Mark link consumed and open the session.
         if not await self.magic_repo.claim(link_id, at=now):
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Magic link already consumed",
-            )
+            raise _link_already_used()
 
         plain_session = generate_token()
         sess = FieldSession(
