@@ -60,6 +60,9 @@ Backend (base install via `pip install openconstructionerp`):
   * PyJWT ............................... MIT
   * cryptography ........................ Apache-2.0 OR BSD-3-Clause
   * bcrypt .............................. Apache-2.0
+  * webauthn ............................ BSD-3-Clause (brings cbor2 MIT,
+                                          pyOpenSSL Apache-2.0, pyasn1 and
+                                          pyasn1-modules BSD-2-Clause)
   * ezdxf ............................... MIT
   * pyshp ............................... MIT
   * pyproj .............................. MIT
