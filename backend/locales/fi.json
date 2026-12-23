@@ -3173,6 +3173,7 @@
       "row": {
         "envelope": "Budjetti",
         "demand": "Tarve",
+        "restricted_demand": "josta projekteissa, joita et voi avata",
         "gap": "Aukko"
       }
     }

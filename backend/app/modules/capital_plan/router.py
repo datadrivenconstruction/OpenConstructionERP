@@ -92,8 +92,8 @@ async def patch_plan(plan_id: uuid.UUID, body: PlanPatch, service: CapitalPlanSe
 
 
 @router.delete("/plans/{plan_id}/", status_code=status.HTTP_204_NO_CONTENT, dependencies=_WRITE)
-async def delete_plan(plan_id: uuid.UUID, service: CapitalPlanService = Svc) -> Response:
-    await service.delete_plan(plan_id)
+async def delete_plan(plan_id: uuid.UUID, user_id: CurrentUserId, service: CapitalPlanService = Svc) -> Response:
+    await service.delete_plan(plan_id, user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -161,8 +161,10 @@ async def patch_scenario(
 
 
 @router.delete("/plans/{plan_id}/scenarios/{scenario_id}/", status_code=status.HTTP_204_NO_CONTENT, dependencies=_WRITE)
-async def delete_scenario(plan_id: uuid.UUID, scenario_id: uuid.UUID, service: CapitalPlanService = Svc) -> Response:
-    await service.delete_scenario(plan_id, scenario_id)
+async def delete_scenario(
+    plan_id: uuid.UUID, scenario_id: uuid.UUID, user_id: CurrentUserId, service: CapitalPlanService = Svc
+) -> Response:
+    await service.delete_scenario(plan_id, scenario_id, user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

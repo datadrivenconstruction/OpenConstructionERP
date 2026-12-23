@@ -57,6 +57,8 @@ export interface CapitalItem {
 export interface YearRow {
   year: number;
   demand: string;
+  /** The part of `demand` in projects the reader cannot open. */
+  restricted_demand?: string;
   envelope: string;
   gap: string;
   cumulative_gap: string;

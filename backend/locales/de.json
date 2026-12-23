@@ -3146,6 +3146,7 @@
       "row": {
         "envelope": "Budgetrahmen",
         "demand": "Bedarf",
+        "restricted_demand": "davon in Projekten, die Sie nicht öffnen können",
         "gap": "Deckungslücke"
       }
     }

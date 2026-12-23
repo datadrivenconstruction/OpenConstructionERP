@@ -18,6 +18,7 @@
       "row": {
         "envelope": "Byudjet chegarasi",
         "demand": "Talab",
+        "restricted_demand": "shundan siz ocha olmaydigan loyihalarda",
         "gap": "Tafovut"
       }
     }

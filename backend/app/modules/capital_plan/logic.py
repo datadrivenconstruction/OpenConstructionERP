@@ -73,21 +73,35 @@ def plan_years(start_year: int, horizon_years: int) -> list[int]:
     return list(range(int(start_year), int(start_year) + int(horizon_years)))
 
 
+def demand_by_year(items: Iterable[dict[str, Any]]) -> dict[int, Decimal]:
+    """Spend per calendar year of every item that draws on the envelope."""
+    out: dict[int, Decimal] = {}
+    for item in items:
+        if item.get("status") in ACTIVE_STATUSES:
+            for year, amount in item_spend_by_year(item).items():
+                out[year] = out.get(year, Decimal("0.00")) + amount
+    return out
+
+
 def summarise(
     plan: dict[str, Any],
     envelopes: Iterable[dict[str, Any]],
     items: Iterable[dict[str, Any]],
+    restricted: Iterable[dict[str, Any]] = (),
 ) -> dict[str, Any]:
     """Per-year demand / envelope / gap and per-item spend, plus totals.
 
     ``gap`` is envelope minus demand, so a negative gap is a shortfall. Demand counts
     items that are not deferred; spend outside the horizon is reported, not counted.
+    ``restricted`` items belong to projects the reader cannot open: they count towards the
+    demand and appear only as one figure per year, ``restricted_demand``.
     """
     years = plan_years(plan["start_year"], plan["horizon_years"])
     env = envelope_by_year(envelopes)
     item_rows: list[dict[str, Any]] = []
-    demand: dict[int, Decimal] = dict.fromkeys(years, Decimal("0.00"))
-    beyond = Decimal("0.00")
+    unseen = demand_by_year(restricted)
+    demand: dict[int, Decimal] = {y: unseen.get(y, Decimal("0.00")) for y in years}
+    beyond = sum((a for y, a in unseen.items() if y not in demand), Decimal("0.00"))
     for item in items:
         spend = item_spend_by_year(item)
         if item.get("status") in ACTIVE_STATUSES:
@@ -112,6 +126,7 @@ def summarise(
             {
                 "year": year,
                 "demand": str(demand[year]),
+                "restricted_demand": str(unseen.get(year, Decimal("0.00"))),
                 "envelope": str(env.get(year, Decimal("0.00"))),
                 "gap": str(gap),
                 "cumulative_gap": str(cumulative),
@@ -143,17 +158,31 @@ def _sort_key(item: dict[str, Any]) -> tuple[int, int, Decimal, str]:
     )
 
 
-def autofund(envelopes: Iterable[dict[str, Any]], items: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+def autofund(
+    envelopes: Iterable[dict[str, Any]],
+    items: Iterable[dict[str, Any]],
+    restricted: Iterable[dict[str, Any]] = (),
+) -> list[dict[str, Any]]:
     """Greedy funding suggestion: priority asc, score desc, cost asc.
 
     An item is funded when its whole phased spend fits what is left of every year's
     envelope; otherwise it stays proposed with the first year it overflows. Deferred
     items are left alone. Returns one suggestion per non-deferred item, in processing
     order: ``{id, status, confidence, reason, changed}``.
+
+    ``restricted`` items get no suggestion. The caller cannot unfund them, so those already
+    funded are taken off the envelope first; the proposed ones compete by priority as usual.
     """
-    remaining = dict(envelope_by_year(envelopes))
+    unseen = list(restricted)
+    committed = demand_by_year(i for i in unseen if i.get("status") == "funded")
+    remaining = {
+        y: max(amount - committed.get(y, Decimal("0.00")), Decimal("0.00"))
+        for y, amount in envelope_by_year(envelopes).items()
+    }
+    waiting = [i for i in unseen if i.get("status") == "proposed"]
+    silent = {id(i) for i in waiting}
     out: list[dict[str, Any]] = []
-    for item in sorted((i for i in items if i.get("status") in ACTIVE_STATUSES), key=_sort_key):
+    for item in sorted([i for i in items if i.get("status") in ACTIVE_STATUSES] + waiting, key=_sort_key):
         spend = item_spend_by_year(item)
         zero = Decimal("0.00")
         overflow = next((y for y in sorted(spend) if spend[y] > remaining.get(y, zero)), None)
@@ -169,6 +198,8 @@ def autofund(envelopes: Iterable[dict[str, Any]], items: Iterable[dict[str, Any]
                 status, confidence, reason = "funded", 0.7 if tight else 0.9, "fits the envelope in every year"
         else:
             status, confidence, reason = "proposed", 0.8, f"exceeds envelope in {overflow}"
+        if id(item) in silent:
+            continue
         out.append(
             {
                 "id": str(item.get("id")),
@@ -190,10 +221,15 @@ def compare(
     envelopes: Sequence[dict[str, Any]],
     items_a: Sequence[dict[str, Any]],
     items_b: Sequence[dict[str, Any]],
+    restricted_a: Sequence[dict[str, Any]] = (),
+    restricted_b: Sequence[dict[str, Any]] = (),
 ) -> dict[str, Any]:
-    """Per-year demand and gap deltas (b minus a) and the items whose status or start year changed."""
-    sa = summarise(plan, envelopes, items_a)
-    sb = summarise(plan, envelopes, items_b)
+    """Per-year demand and gap deltas (b minus a) and the items whose status or start year changed.
+
+    ``restricted_*`` items count in the figures and are never named.
+    """
+    sa = summarise(plan, envelopes, items_a, restricted_a)
+    sb = summarise(plan, envelopes, items_b, restricted_b)
     years = []
     for ra, rb in zip(sa["rows"], sb["rows"], strict=True):
         years.append(

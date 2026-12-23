@@ -3173,6 +3173,7 @@
       "row": {
         "envelope": "Anggaran",
         "demand": "Kebutuhan",
+        "restricted_demand": "Di antaranya pada proyek yang tidak dapat Anda buka",
         "gap": "Selisih"
       }
     }

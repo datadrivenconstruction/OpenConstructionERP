@@ -3131,6 +3131,7 @@
       "row": {
         "envelope": "Bütçe",
         "demand": "Talep",
+        "restricted_demand": "bunun açamadığınız projelerdeki kısmı",
         "gap": "Açık"
       }
     }

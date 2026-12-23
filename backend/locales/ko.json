@@ -3170,6 +3170,7 @@
       "row": {
         "envelope": "예산 한도",
         "demand": "수요",
+        "restricted_demand": "그중 열 수 없는 프로젝트",
         "gap": "차액"
       }
     }

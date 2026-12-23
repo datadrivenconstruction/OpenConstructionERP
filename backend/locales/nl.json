@@ -3144,6 +3144,7 @@
       "row": {
         "envelope": "Jaarbudget",
         "demand": "Vraag",
+        "restricted_demand": "waarvan in projecten die u niet kunt openen",
         "gap": "Tekort"
       }
     }

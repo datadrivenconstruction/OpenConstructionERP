@@ -3170,6 +3170,7 @@
       "row": {
         "envelope": "Proračunski okvir",
         "demand": "Potreba",
+        "restricted_demand": "od toga u projektima koje ne možete otvoriti",
         "gap": "Manjak"
       }
     }

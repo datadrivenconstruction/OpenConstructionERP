@@ -3149,6 +3149,7 @@
       "row": {
         "envelope": "Teto orçamental",
         "demand": "Procura",
+        "restricted_demand": "da qual em projetos que não pode abrir",
         "gap": "Défice"
       }
     }

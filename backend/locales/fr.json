@@ -3146,6 +3146,7 @@
       "row": {
         "envelope": "Enveloppe",
         "demand": "Besoin",
+        "restricted_demand": "dont dans des projets que vous ne pouvez pas ouvrir",
         "gap": "Écart"
       }
     }

@@ -3171,6 +3171,7 @@
       "row": {
         "envelope": "Eelarve",
         "demand": "Vajadus",
+        "restricted_demand": "sellest projektides, mida te ei saa avada",
         "gap": "Puudujääk"
       }
     }
