@@ -3,8 +3,8 @@
 """GET and PUT /boq/projects/{id}/pdf-details/: round trip, access and unknown project.
 
 The details are stored in project metadata, so the other keys there must survive
-a PUT. Reading needs ``boq.read`` (a viewer has it), writing needs ``boq.update``
-(a viewer does not), and a user outside the project reaches neither.
+a PUT. Reading needs ``boq.read`` and writing ``boq.update``, both of which a
+viewer holds, so membership decides: a user outside the project reaches neither.
 """
 
 from __future__ import annotations
@@ -145,13 +145,12 @@ async def test_put_keeps_the_other_project_metadata(client, team) -> None:
         assert project.metadata_["boq_pdf"]["client_name"] == "Second"
 
 
-async def test_a_viewer_reads_but_cannot_write(client, team) -> None:
-    before = await client.get(_url(team["project_id"]), headers=team["viewer"])
-    assert before.status_code == 200
+async def test_a_viewer_on_the_project_writes(client, team) -> None:
     put = await client.put(_url(team["project_id"]), json={"client_name": "Viewer"}, headers=team["viewer"])
-    assert put.status_code == 403, put.text
+    assert put.status_code == 200, put.text
+    assert put.json()["client_name"] == "Viewer"
     after = await client.get(_url(team["project_id"]), headers=team["viewer"])
-    assert after.json() == before.json()
+    assert after.json() == put.json()
 
 
 async def test_a_user_outside_the_project_reaches_neither_route(client, team) -> None:
