@@ -394,12 +394,15 @@ async def test_invite_idempotent_on_existing_email() -> None:
 @pytest.mark.asyncio
 async def test_reinvite_retires_the_previous_link() -> None:
     svc = _make_service()
-    with _patch_bus():
+    # Frozen: both invites and the sign-in share one clock tick, as they can on Windows.
+    frozen = now_utc()
+    with _patch_bus(), patch("app.modules.portal.service.now_utc", return_value=frozen):
         _, first, _ = await svc.invite_portal_user(email="carl@example.com", role="client")
-        await svc.invite_portal_user(email="carl@example.com", role="client")
+        _, second, _ = await svc.invite_portal_user(email="carl@example.com", role="client")
         with pytest.raises(HTTPException) as exc:
             await svc.consume_magic_link(first)
-    assert exc.value.status_code == 400
+        assert exc.value.status_code == 400
+        await svc.consume_magic_link(second)
 
 
 @pytest.mark.asyncio
