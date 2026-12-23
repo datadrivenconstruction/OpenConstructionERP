@@ -289,6 +289,10 @@ class ChangeOrderResponse(BaseModel):
     linked_po_ids: list[str] = Field(default_factory=list)
     linked_rfi_ids: list[str] = Field(default_factory=list)
     commitment_allocations: list[dict[str, str]] = Field(default_factory=list)
+
+    _null_list_is_empty = field_validator("linked_po_ids", "linked_rfi_ids", "commitment_allocations", mode="before")(
+        lambda cls, v: [] if v is None else v
+    )
     current_approval_step: int | None = None
     ball_in_court: str | None = None
     response_due_date: str | None = None
