@@ -10,10 +10,8 @@ Public disclosure before a fix is available puts users at risk.
 
 ### How to Report
 
-1. **GitHub Security Advisories** (preferred):
-   [Create a new advisory](https://github.com/datadrivenconstruction/OpenConstructionERP/security/advisories/new)
-
-2. **Email:** `info@datadrivenconstruction.io`
+Use GitHub private vulnerability reporting, the only channel for security
+reports: [Create a new advisory](https://github.com/datadrivenconstruction/OpenConstructionERP/security/advisories/new)
 
 ### What to Include
 
@@ -56,8 +54,7 @@ reporting privately to us.
 
 1. We confirm and rate it (CVSS 3.1, agreed with the reporter), and open
    a private GitHub Security Advisory so the reporter, the fix and the
-   discussion stay in one place. An e-mailed report is copied into such
-   an advisory, so every case has exactly one record. Any sign of
+   discussion stay in one place. Any sign of
    exploitation moves the case to the regulatory track below at once.
 2. We write the fix ourselves in the advisory's private fork, with a
    regression test that fails on the vulnerable code, and ship it in a
@@ -209,9 +206,7 @@ anonymity is requested.
 
 ## Contact
 
-All security communication: `info@datadrivenconstruction.io`.
+All security communication goes through
+[GitHub private vulnerability reporting](https://github.com/datadrivenconstruction/OpenConstructionERP/security/advisories/new).
 Every installation also publishes this contact in machine-readable
 form at `/.well-known/security.txt` (RFC 9116).
-Where GitHub Security Advisories are available, please use that
-channel for reports that include sensitive proof-of-concept
-material.

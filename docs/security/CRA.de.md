@@ -18,8 +18,9 @@ Sie wird aus einer Codebasis in drei Formen ausgeliefert:
   Backend);
 - als Web-Oberfläche, die beide ausliefern.
 
-Hersteller ist DataDrivenConstruction. Kontakt für Sicherheits- und
-Produktfragen: info@datadrivenconstruction.io.
+Hersteller ist DataDrivenConstruction. Kontakt für Produktfragen:
+info@datadrivenconstruction.io. Sicherheitsmeldungen nehmen wir nur über die
+private Meldefunktion von GitHub an (siehe unten).
 
 ## Software-Stückliste (SBOM)
 
@@ -65,8 +66,8 @@ Monate vorher in den Versionshinweisen angekündigt.
 
 ## Schwachstellen melden
 
-Schreiben Sie an info@datadrivenconstruction.io oder eröffnen Sie ein privates
-Advisory auf GitHub. Wir bestätigen den Eingang innerhalb von 24 Stunden. Bei
+Eröffnen Sie ein
+[privates Advisory auf GitHub](https://github.com/datadrivenconstruction/OpenConstructionERP/security/advisories/new). Wir bestätigen den Eingang innerhalb von 24 Stunden. Bei
 aktiv ausgenutzten Schwachstellen melden wir über die zentrale Meldeplattform an
 CSIRT und ENISA: Frühwarnung innerhalb von 24 Stunden, Meldung innerhalb von
 72 Stunden, Abschlussbericht binnen 14 Tagen nach Verfügbarkeit einer Korrektur.
