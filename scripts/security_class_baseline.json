@@ -1376,6 +1376,7 @@
     "backend/app/modules/solicitations/router.py::GET /{solicitation_id}/estimates/",
     "backend/app/modules/solicitations/router.py::GET /{solicitation_id}/offers/",
     "backend/app/modules/solicitations/router.py::GET /{solicitation_id}/results/",
+    "backend/app/modules/solicitations/router.py::GET /{solicitation_id}/validation/",
     "backend/app/modules/solicitations/router.py::PATCH /bonds/{bond_id}/",
     "backend/app/modules/solicitations/router.py::PATCH /estimate-lines/{line_id}/",
     "backend/app/modules/solicitations/router.py::PATCH /estimates/{estimate_id}/",

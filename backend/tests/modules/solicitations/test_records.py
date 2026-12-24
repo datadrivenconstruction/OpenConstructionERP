@@ -5,20 +5,30 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 import pytest_asyncio
 from fastapi import HTTPException
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.modules.guarantees.schemas import GuaranteeCreate
+from app.core.validation.engine import rule_registry
+from app.modules.guarantees.schemas import FacilityCreate, GuaranteeCreate
 from app.modules.guarantees.service import GuaranteesService
 from app.modules.projects.models import Project
+from app.modules.solicitations import models, schemas
 from app.modules.solicitations.schemas import (
+    AwardSet,
     BondCreate,
+    ExtendBond,
+    OfferCreate,
+    OfferUpdate,
+    ProgramCreate,
+    ProgramUpdate,
     SolicitationCreate,
+    SolicitationUpdate,
 )
 from app.modules.solicitations.service import SolicitationsService
 from app.modules.users.models import User
@@ -95,3 +105,127 @@ async def test_linking_an_award_does_not_move_the_solicitation_to_another_projec
         await svc.link_award(bond.id, [(await guarantee(other)).id])
     _refused(err, 409, "filed_under_other_project")
     assert sol.project_id == home.id and bond.awarded_guarantee_ids == linked
+
+
+# -- refused input -------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_dates_that_cannot_be_true_are_refused(ctx) -> None:
+    _, _, svc = ctx
+    due = TODAY + timedelta(days=30)
+    with pytest.raises(HTTPException) as err:
+        await _sol(svc, bid_due_date=due, bid_validity_until=due - timedelta(days=1))
+    _refused(err, 422, "validity_before_due")
+    sol = await _sol(svc, bid_due_date=due, bid_validity_until=due)
+    with pytest.raises(HTTPException) as err:
+        await svc.update_solicitation(sol.id, SolicitationUpdate(bid_due_date=due + timedelta(days=1)))
+    _refused(err, 422, "validity_before_due")
+    assert sol.bid_due_date == due
+
+    bond = await _bond(svc, sol, expiry_date=due)
+    with pytest.raises(HTTPException) as err:
+        await svc.extend_bond(bond.id, ExtendBond(expiry_date=due - timedelta(days=1)))
+    _refused(err, 422, "extension_not_later")
+    await svc.confirm_release(bond.id, None)
+    with pytest.raises(HTTPException) as err:
+        await svc.extend_bond(bond.id, ExtendBond(expiry_date=due + timedelta(days=60)))
+    _refused(err, 409, "bond_released")
+    assert bond.extensions == []
+
+
+@pytest.mark.asyncio
+async def test_a_surety_program_needs_a_past_confirmation_and_a_matching_credit_line(ctx) -> None:
+    session, _, svc = ctx
+    with pytest.raises(HTTPException) as err:
+        await svc.create_program(
+            ProgramCreate(surety_name="A", currency="USD", capacity_confirmed_on=TODAY + timedelta(days=3))
+        )
+    _refused(err, 422, "date_in_future")
+    with pytest.raises(HTTPException) as err:
+        await svc.create_program(ProgramCreate(surety_name="A", currency="USD", facility_id=uuid.uuid4()))
+    _refused(err, 404, "not_found")
+    line = await GuaranteesService(session).create_facility(
+        FacilityCreate(name="Line", bank_name="B", currency="KWD", limit_amount=D("8"))
+    )
+    program = await svc.create_program(ProgramCreate(surety_name="A", currency="USD"))
+    with pytest.raises(HTTPException) as err:
+        await svc.update_program(program.id, ProgramUpdate(facility_id=line.id))
+    _refused(err, 422, "facility_currency_mismatch")
+
+
+@pytest.mark.asyncio
+async def test_a_currency_is_three_letters_and_an_offer_takes_it_from_the_solicitation(ctx) -> None:
+    _, _, svc = ctx
+    with pytest.raises(HTTPException) as err:
+        await _sol(svc, currency="X")
+    _refused(err, 422, "currency_invalid")
+    sol = await _sol(svc, currency="kwd")
+    with pytest.raises(HTTPException) as err:
+        await svc.add_offer(sol.id, OfferCreate(proponent_name="A", currency="1"))
+    _refused(err, 422, "currency_invalid")
+    offer = await svc.add_offer(sol.id, OfferCreate(proponent_name="A", amount=D("5")))
+    assert (sol.currency, offer.currency) == ("KWD", "KWD")
+    with pytest.raises(HTTPException) as err:
+        await svc.update_offer(offer.id, OfferUpdate(currency="E1"))
+    _refused(err, 422, "currency_invalid")
+
+
+@pytest.mark.parametrize(
+    ("schema", "model"),
+    [
+        (schemas.SolicitationUpdate, models.Solicitation),
+        (schemas.ProgramUpdate, models.SuretyProgram),
+        (schemas.BondUpdate, models.PursuitBond),
+        (schemas.OfferUpdate, models.SolicitationOffer),
+        (schemas.EstimateUpdate, models.SolicitationEstimate),
+        (schemas.EstimateLineUpdate, models.SolicitationEstimateLine),
+    ],
+)
+def test_an_explicit_null_never_reaches_a_column_that_refuses_it(schema: type[BaseModel], model) -> None:
+    columns = model.__table__.c
+    sent = schema.model_validate({name: None for name in schema.model_fields if name in columns})
+    kept = sent.model_dump(exclude_unset=True)
+    assert set(kept) == {name for name in schema.model_fields if name in columns and columns[name].nullable}
+
+
+# -- the rule set --------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_the_rules_report_what_a_person_should_check(ctx) -> None:
+    from app.modules.solicitations import on_startup
+
+    await on_startup()
+    _, _, svc = ctx
+    sol = await _sol(svc)
+    first = await svc.add_offer(sol.id, OfferCreate(proponent_name="Acme", amount=D("9"), published_rank=1))
+    assert await svc.findings(sol.id) == []
+    await svc.add_offer(sol.id, OfferCreate(proponent_name="Acme", parent_offer_id=first.id))
+    assert await svc.findings(sol.id) == []  # a linked revision is the same bidder on purpose
+
+    await svc.add_offer(sol.id, OfferCreate(proponent_name=" ACME ", published_rank=1))
+    await svc.set_award(sol.id, AwardSet(offer_id=first.id))
+    await svc.update_offer(first.id, OfferUpdate(status="withdrawn"))
+    await _bond(svc, sol, expiry_date=TODAY, bid_validity_until=TODAY + timedelta(days=5))
+    # Written before these dates and currencies were refused.
+    sol.currency, sol.bid_due_date, sol.bid_validity_until = "", date(2026, 5, 2), date(2026, 5, 1)
+    found = await svc.findings(sol.id)
+    assert {f["rule_id"] for f in found} == {
+        "solicitations.validity_after_due",
+        "solicitations.currency_set",
+        "solicitations.proponent_once",
+        "solicitations.rank_once",
+        "solicitations.award_offer_live",
+        "solicitations.bond_expiry_covers_validity",
+    }
+    assert [f["element_ref"] for f in found if f["rule_id"] == "solicitations.proponent_once"] == ["Acme"]
+
+
+@pytest.mark.asyncio
+async def test_the_rule_set_is_registered_at_startup() -> None:
+    from app.modules.solicitations import on_startup
+    from app.modules.solicitations.validators import RULE_IDS
+
+    await on_startup()
+    assert {r.rule_id for r in rule_registry.get_rules_for_sets(["solicitations"])} == set(RULE_IDS)

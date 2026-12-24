@@ -333,6 +333,12 @@ async def results(solicitation_id: uuid.UUID, svc: SolicitationsService = Svc) -
     return await svc.results(solicitation_id)
 
 
+@router.get("/{solicitation_id}/validation/", dependencies=[_READ])
+async def validation(solicitation_id: uuid.UUID, svc: SolicitationsService = Svc) -> dict[str, Any]:
+    """The ``solicitations`` rule set over one solicitation: failing findings only."""
+    return {"solicitation_id": str(solicitation_id), "findings": await svc.findings(solicitation_id)}
+
+
 @router.post("/{solicitation_id}/approve-estimating/", response_model=SolicitationOut, dependencies=[_UPDATE])
 async def approve_estimating(solicitation_id: uuid.UUID, user_id: CurrentUserId, svc: SolicitationsService = Svc):
     return await svc.approve_estimating(solicitation_id, user_id)
