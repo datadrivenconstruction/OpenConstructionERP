@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -40,6 +41,7 @@ from app.modules.solicitations.schemas import (
     EstimateLineUpdate,
     EstimateUpdate,
     ExtendBond,
+    LimitWarning,
     OfferCreate,
     OfferLineCreate,
     OfferUpdate,
@@ -232,14 +234,25 @@ class SolicitationsService:
     async def create_bond(self, data: BondCreate, user_id: str) -> PursuitBond:
         solicitation = await self.get_solicitation(data.solicitation_id)
         await self._check_program(data.program_id, data.currency)
-        payload = data.model_dump()
+        payload = data.model_dump(exclude={"confirm_over_limit"})
         if payload["face_amount"] is None:
             payload["face_amount"] = logic.required_face(data.bid_amount, solicitation.bond_required_pct, data.currency)
         if payload["bid_validity_until"] is None:
             payload["bid_validity_until"] = solicitation.bid_validity_until
+        facts = logic.BondFacts(
+            id="",
+            program_id=str(data.program_id) if data.program_id else None,
+            currency=data.currency,
+            face_amount=payload["face_amount"],
+            reserved_amount=data.reserved_amount,
+            outcome="pending",
+            release_status="held",
+        )
+        warnings = await self._limit_warnings(data.program_id, facts, None, data.confirm_over_limit)
         row = PursuitBond(**payload, created_by=user_id)
         self.session.add(row)
         await self.session.flush()
+        row.limit_warnings = warnings
         return row
 
     async def list_bonds(self, solicitation_id: uuid.UUID | None = None) -> list[PursuitBond]:
@@ -253,13 +266,21 @@ class SolicitationsService:
 
     async def update_bond(self, bond_id: uuid.UUID, data: BondUpdate) -> PursuitBond:
         row = await self._bond(bond_id)
-        changes = data.model_dump(exclude_unset=True)
+        changes = data.model_dump(exclude_unset=True, exclude={"confirm_over_limit"})
         if "program_id" in changes:
             await self._check_program(changes["program_id"], row.currency)
+        warnings: list[dict[str, Any]] = []
+        moved = {k: changes[k] for k in ("program_id", "face_amount", "reserved_amount") if k in changes}
+        if moved:
+            program_id = moved.get("program_id", row.program_id)
+            before = self._facts(row, False)
+            after = replace(before, **{**moved, "program_id": str(program_id) if program_id else None})
+            warnings = await self._limit_warnings(program_id, after, before, data.confirm_over_limit)
         for key, value in changes.items():
             setattr(row, key, value)
         row.version += 1
         await self.session.flush()
+        row.limit_warnings = warnings
         return row
 
     async def extend_bond(self, bond_id: uuid.UUID, data: ExtendBond) -> PursuitBond:
@@ -371,6 +392,94 @@ class SolicitationsService:
         row = await self._bond(bond_id)
         return logic.estimating_cost(row.premium, row.currency, row.premium_covers_payment_performance)
 
+    async def _program_load(
+        self, program: SuretyProgram, bonds: list[PursuitBond], by_id: dict[uuid.UUID, Guarantee]
+    ) -> tuple[Decimal, list[logic.BondFacts]]:
+        """What the program's facility already uses, and its bonds as capacity facts."""
+        used = Decimal(0)
+        if program.facility_id:
+            rows = (
+                await self.session.execute(
+                    select(Guarantee).where(
+                        Guarantee.facility_id == program.facility_id,
+                        Guarantee.direction == "given",
+                        Guarantee.currency == program.currency,
+                    )
+                )
+            ).scalars()
+            used = sum((g.amount for g in rows if guarantee_logic.is_live(g.status)), Decimal(0))
+        facts = []
+        for bond in bonds:
+            linked = [
+                {
+                    "facility_id": str(by_id[uuid.UUID(i)].facility_id or ""),
+                    "currency": by_id[uuid.UUID(i)].currency,
+                    "status": by_id[uuid.UUID(i)].status,
+                }
+                for i in bond.awarded_guarantee_ids
+                if uuid.UUID(i) in by_id
+            ]
+            reconciled = logic.reconciles_with_program(
+                str(program.facility_id) if program.facility_id else None, linked, program.currency
+            )
+            facts.append(self._facts(bond, reconciled))
+        return used, facts
+
+    @staticmethod
+    def _program_capacity(
+        program: SuretyProgram,
+        facts: list[logic.BondFacts],
+        used: Decimal,
+        today: date,
+        stale_after_days: int = logic.STALE_CONFIRMATION_DAYS,
+    ) -> dict[str, Any]:
+        return logic.capacity(
+            {
+                "id": program.id,
+                "surety_name": program.surety_name,
+                "program_name": program.program_name,
+                "currency": program.currency,
+                "aggregate_limit": program.aggregate_limit,
+                "single_job_limit": program.single_job_limit,
+                "capacity_confirmed_on": program.capacity_confirmed_on,
+            },
+            facts,
+            used,
+            today,
+            stale_after_days,
+        )
+
+    async def _limit_warnings(
+        self,
+        program_id: uuid.UUID | None,
+        bond: logic.BondFacts,
+        before: logic.BondFacts | None,
+        confirmed: bool,
+    ) -> list[dict[str, Any]]:
+        """Limit warnings for a bond about to be saved; 409 with the numbers until a person confirms."""
+        program = await self.session.get(SuretyProgram, program_id) if program_id else None
+        if program is None:
+            return []
+        rows = [b for b in await self.list_bonds() if b.program_id == program.id]
+        by_id = {g.id: g for g in await self._guarantees([uuid.UUID(i) for b in rows for i in b.awarded_guarantee_ids])}
+        used, facts = await self._program_load(program, rows, by_id)
+        # The stored copy of this bond says whether an award already carries it.
+        bond = replace(bond, reconciled=any(f.id == bond.id and f.reconciled for f in facts))
+        others = self._program_capacity(program, [f for f in facts if f.id != bond.id], used, _today())
+        warnings = logic.limit_warnings(
+            bond, before, others["used_total"], program.aggregate_limit, program.single_job_limit
+        )
+        if warnings and not confirmed:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                detail={
+                    "reason": "bond_over_capacity",
+                    "message": "The bond exceeds a surety limit. Confirm to save it anyway.",
+                    "warnings": [LimitWarning(**w).model_dump(mode="json") for w in warnings],
+                },
+            )
+        return warnings
+
     async def capacity(
         self, as_of: date | None = None, stale_after_days: int = logic.STALE_CONFIRMATION_DAYS
     ) -> dict[str, Any]:
@@ -381,50 +490,8 @@ class SolicitationsService:
         by_id = {g.id: g for g in await self._guarantees(all_ids)}
         out: list[dict[str, Any]] = []
         for program in programs:
-            used = Decimal(0)
-            if program.facility_id:
-                rows = (
-                    await self.session.execute(
-                        select(Guarantee).where(
-                            Guarantee.facility_id == program.facility_id,
-                            Guarantee.direction == "given",
-                            Guarantee.currency == program.currency,
-                        )
-                    )
-                ).scalars()
-                used = sum((g.amount for g in rows if guarantee_logic.is_live(g.status)), Decimal(0))
-            facts = []
-            for bond in (b for b in bonds if b.program_id == program.id):
-                linked = [
-                    {
-                        "facility_id": str(by_id[uuid.UUID(i)].facility_id or ""),
-                        "currency": by_id[uuid.UUID(i)].currency,
-                        "status": by_id[uuid.UUID(i)].status,
-                    }
-                    for i in bond.awarded_guarantee_ids
-                    if uuid.UUID(i) in by_id
-                ]
-                reconciled = logic.reconciles_with_program(
-                    str(program.facility_id) if program.facility_id else None, linked, program.currency
-                )
-                facts.append(self._facts(bond, reconciled))
-            out.append(
-                logic.capacity(
-                    {
-                        "id": program.id,
-                        "surety_name": program.surety_name,
-                        "program_name": program.program_name,
-                        "currency": program.currency,
-                        "aggregate_limit": program.aggregate_limit,
-                        "single_job_limit": program.single_job_limit,
-                        "capacity_confirmed_on": program.capacity_confirmed_on,
-                    },
-                    facts,
-                    used,
-                    today,
-                    stale_after_days,
-                )
-            )
+            used, facts = await self._program_load(program, [b for b in bonds if b.program_id == program.id], by_id)
+            out.append(self._program_capacity(program, facts, used, today, stale_after_days))
         unassigned = [
             await self.bond_out(b, today)
             for b in bonds

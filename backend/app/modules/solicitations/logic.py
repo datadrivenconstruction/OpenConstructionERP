@@ -111,10 +111,10 @@ def capacity(
         if bond.currency != currency:
             other_currency.append(bond.id)
             continue
-        if single is not None and bond.face_amount is not None and bond.face_amount > single:
-            over_single.append(bond.id)
         if not counts_against_capacity(bond):
             continue
+        if single is not None and bond.face_amount is not None and bond.face_amount > single:
+            over_single.append(bond.id)
         amount, basis = reserved_value(bond)
         reserved += amount
         unconfirmed += basis != "confirmed"
@@ -134,6 +134,7 @@ def capacity(
         "reserved_by_pursuits": reserved,
         "used_total": used,
         "available": None if aggregate is None else aggregate - used,
+        "over_committed": None if aggregate is None else max(used - aggregate, ZERO),
         "confirmation_stale": stale,
         "capacity_confirmed_on": confirmed_on,
         "unconfirmed_reservations": unconfirmed,
@@ -141,6 +142,40 @@ def capacity(
         "bonds_in_other_currency": other_currency,
         "reservations": counted,
     }
+
+
+def limit_warnings(
+    bond: BondFacts,
+    before: BondFacts | None,
+    other_used: Decimal,
+    aggregate: Decimal | None,
+    single: Decimal | None,
+) -> list[dict[str, Any]]:
+    """Limits of its surety program that saving ``bond`` would exceed, with the numbers.
+
+    ``other_used`` is what the program already carries without this bond. An edit only warns when it
+    adds to the excess, so a correction that lowers an over-committed reservation is not questioned.
+    """
+    if not counts_against_capacity(bond):
+        return []
+    if before is not None and before.program_id != bond.program_id:
+        before = None
+    warnings: list[dict[str, Any]] = []
+
+    def _warn(code: str, limit: Decimal, amount: Decimal) -> None:
+        warnings.append(
+            {"code": code, "limit": limit, "amount": amount, "over_by": amount - limit, "currency": bond.currency}
+        )
+
+    face = bond.face_amount
+    if single is not None and face is not None and face > single:
+        if before is None or before.face_amount is None or face > before.face_amount:
+            _warn("over_single_job_limit", single, face)
+    reserved = reserved_value(bond)[0]
+    prior = reserved_value(before)[0] if before is not None and counts_against_capacity(before) else ZERO
+    if aggregate is not None and other_used + reserved > aggregate and reserved > prior:
+        _warn("over_aggregate_limit", aggregate, other_used + reserved)
+    return warnings
 
 
 def estimating_cost(premium: Decimal | None, currency: str, covers_payment_performance: bool) -> dict[str, Any]:

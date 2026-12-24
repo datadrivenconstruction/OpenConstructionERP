@@ -186,13 +186,57 @@ async def test_stale_confirmation_and_single_job_limit_are_flagged(ctx) -> None:
     )
     bond = await svc.create_bond(
         BondCreate(
-            solicitation_id=sol.id, program_id=program.id, reference="BB-4", currency="USD", face_amount=D("800000")
+            solicitation_id=sol.id,
+            program_id=program.id,
+            reference="BB-4",
+            currency="USD",
+            face_amount=D("800000"),
+            confirm_over_limit=True,
         ),
         "tester",
     )
     cap = (await svc.capacity(TODAY))["programs"][0]
     assert cap["confirmation_stale"] is True and cap["bonds_over_single_job_limit"] == [str(bond.id)]
     assert (await svc.capacity(TODAY, stale_after_days=365))["programs"][0]["confirmation_stale"] is False
+
+
+def test_limit_warnings_carry_the_numbers_and_spare_a_reducing_edit() -> None:
+    bond = _bond(face_amount=D("800000"))
+    over = logic.limit_warnings(bond, None, D("4500000"), D("5000000"), D("500000"))
+    assert [(w["code"], w["limit"], w["amount"], w["over_by"]) for w in over] == [
+        ("over_single_job_limit", D("500000"), D("800000"), D("300000")),
+        ("over_aggregate_limit", D("5000000"), D("5300000"), D("300000")),
+    ]
+    lowered = _bond(face_amount=D("800000"), reserved_amount=D("600000"))
+    assert logic.limit_warnings(lowered, bond, D("4500000"), D("5000000"), D("500000")) == []
+    assert logic.limit_warnings(bond, None, D("4500000"), None, None) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("currency", "limit"), [("USD", D("1000000.00")), ("KWD", D("1000000.000"))])
+async def test_bond_over_the_aggregate_limit_needs_a_confirmation(ctx, currency, limit) -> None:
+    session, _ = ctx
+    svc = SolicitationsService(session)
+    sol = await _solicitation(svc, currency=currency)
+    program = await svc.create_program(ProgramCreate(surety_name="S", currency=currency, aggregate_limit=limit))
+    data = {"solicitation_id": sol.id, "program_id": program.id, "currency": currency}
+    await svc.create_bond(BondCreate(**data, reference="BB-10", face_amount=limit * D("0.75")), "tester")
+    second = BondCreate(**data, reference="BB-11", face_amount=limit / 2)
+    with pytest.raises(HTTPException) as err:
+        await svc.create_bond(second, "tester")
+    assert err.value.status_code == 409 and err.value.detail["reason"] == "bond_over_capacity"
+    assert D(err.value.detail["warnings"][0]["over_by"]) == limit / 4
+    assert len(await svc.list_bonds(sol.id)) == 1
+
+    bond = await svc.create_bond(second.model_copy(update={"confirm_over_limit": True}), "tester")
+    assert [w.code for w in (await svc.bond_out(bond, TODAY)).limit_warnings] == ["over_aggregate_limit"]
+    cap = (await svc.capacity(TODAY))["programs"][0]
+    assert cap["over_committed"] == limit / 4 and cap["available"] == -(limit / 4)
+    # Editing an over-committed bond asks again only when the edit adds to the excess.
+    await svc.update_bond(bond.id, BondUpdate(notes="n"))
+    await svc.update_bond(bond.id, BondUpdate(reserved_amount=limit * D("0.4")))
+    with pytest.raises(HTTPException):
+        await svc.update_bond(bond.id, BondUpdate(reserved_amount=limit))
 
 
 @pytest.mark.asyncio

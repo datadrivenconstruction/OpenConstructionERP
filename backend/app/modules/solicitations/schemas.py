@@ -156,6 +156,8 @@ class BondCreate(BaseModel):
     bid_validity_until: date | None = None
     expiry_date: date | None = None
     notes: str = ""
+    #: A person's confirmation that the bond is to be saved although it exceeds a surety limit.
+    confirm_over_limit: bool = False
 
 
 class BondUpdate(PatchModel):
@@ -175,6 +177,15 @@ class BondUpdate(PatchModel):
     last_owner_followup: date | None = None
     next_followup_date: date | None = None
     notes: str | None = None
+    confirm_over_limit: bool = False
+
+
+class LimitWarning(BaseModel):
+    code: str
+    limit: Decimal
+    amount: Decimal
+    over_by: Decimal
+    currency: str
 
 
 class BondOut(BaseModel):
@@ -202,6 +213,8 @@ class BondOut(BaseModel):
     awarded_guarantee_ids: list[str]
     notes: str
     review_flags: list[str] = Field(default_factory=list)
+    #: Set on the answer to a save that was confirmed over a limit.
+    limit_warnings: list[LimitWarning] = Field(default_factory=list)
 
 
 class ExtendBond(BaseModel):

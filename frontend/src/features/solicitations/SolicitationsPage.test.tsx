@@ -5,6 +5,7 @@ import { SolicitationsPage } from './SolicitationsPage';
 import { solicitationsApi, type Solicitation } from './api';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { projectsApi } from '@/features/projects/api';
+import { ApiError } from '@/shared/lib/api';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -190,7 +191,7 @@ describe('SolicitationsPage wiring', () => {
     await waitFor(() =>
       expect(add).toHaveBeenCalledWith({
         solicitation_id: 's1', currency, reference: 'BB-2', program_id: null, bid_amount: null,
-        face_amount: '500', premium: null, reserved_amount: null, expiry_date: null,
+        face_amount: '500', premium: null, reserved_amount: null, expiry_date: null, confirm_over_limit: false,
       }),
     );
   });
@@ -245,5 +246,55 @@ describe('SolicitationsPage wiring', () => {
         surety_name: 'Gulf Surety', currency: 'KWD', aggregate_limit: '5000.250', single_job_limit: null, capacity_confirmed_on: null,
       }),
     );
+  });
+});
+
+describe('surety limits on a bid bond', () => {
+  beforeEach(() => {
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue(page([row('USD')]));
+    vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(page([]));
+    vi.spyOn(solicitationsApi, 'programs').mockResolvedValue(page([]));
+    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({
+      programs: [
+        {
+          program_id: 'p1',
+          surety_name: 'Surety A',
+          currency: 'USD',
+          aggregate_limit: '1000000',
+          reserved_by_pursuits: '1250000',
+          available: '-250000',
+          over_committed: '250000',
+          confirmation_stale: false,
+        },
+      ],
+    });
+  });
+
+  async function openBonds() {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Water main' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bid bonds' }));
+    return screen.findByTestId('bond-form');
+  }
+
+  it('names the over-commitment and saves over a limit only after a confirmation', async () => {
+    const refusal = new ApiError(409, 'Conflict', {
+      detail: {
+        reason: 'bond_over_capacity',
+        warnings: [{ code: 'over_aggregate_limit', limit: '1000000', amount: '1250000', over_by: '250000', currency: 'USD' }],
+      },
+    });
+    const add = vi.spyOn(solicitationsApi, 'addBond').mockRejectedValueOnce(refusal).mockResolvedValue({} as never);
+    const form = await openBonds();
+    await waitFor(() => expect(screen.getByTestId('capacity-list').textContent).toContain('Over-committed by'));
+    expect(screen.getByTestId('capacity-list').textContent).not.toContain('Available');
+    fireEvent.change(form.querySelector('input')!, { target: { value: 'BB-1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Register bid bond' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('over its aggregate limit');
+    fireEvent.click(screen.getByRole('button', { name: 'Save anyway' }));
+    await waitFor(() => expect(add).toHaveBeenCalledTimes(2));
+    expect(add.mock.calls[0]![0].confirm_over_limit).toBe(false);
+    expect(add.mock.calls[1]![0].confirm_over_limit).toBe(true);
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });
