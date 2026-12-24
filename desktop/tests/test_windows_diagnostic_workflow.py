@@ -7,9 +7,10 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+ALL_TARGETS = 'x86_64-pc-windows-msvc aarch64-apple-darwin x86_64-apple-darwin x86_64-unknown-linux-gnu'
 
 
-def condition(expression, *, diagnostic=False, event='workflow_dispatch', tag='', ref='main', title=''):
+def condition(expression, *, diagnostic=False, event='workflow_dispatch', tag='', ref='main', title='', legs=ALL_TARGETS):
     value = expression.removeprefix('${{').removesuffix('}}').strip()
     replacements = {
         'inputs.build_only_windows': repr(diagnostic), 'github.event_name': repr(event),
@@ -17,12 +18,14 @@ def condition(expression, *, diagnostic=False, event='workflow_dispatch', tag=''
         'github.event.workflow_run.head_branch': repr(ref),
         'github.event.workflow_run.display_title': repr(title),
         'needs.build-tauri.result': repr('success'), 'cancelled()': 'False', 'always()': 'True',
+        'needs.sidecar-legs.result': repr('success'), 'needs.sidecar-legs.outputs.matrix': repr(legs or '[]'),
     }
     for key, replacement in replacements.items():
         value = value.replace(key, replacement)
     value = value.replace('&&', ' and ').replace('||', ' or ')
     value = re.sub(r'!(?!=)', 'not ', value)
-    return bool(eval(value, {'__builtins__': {}, 'startsWith': lambda text, prefix: text.startswith(prefix)}))
+    functions = {'startsWith': lambda text, prefix: text.startswith(prefix), 'contains': lambda text, part: part in text}
+    return bool(eval(value, {'__builtins__': {}, **functions}))
 
 
 class WindowsDiagnosticWorkflowTests(unittest.TestCase):
@@ -39,13 +42,20 @@ class WindowsDiagnosticWorkflowTests(unittest.TestCase):
             self.assertEqual(checkout['with']['ref'], '${{ env.RELEASE_REF }}')
 
     def test_diagnostic_matrices_are_windows_only_and_release_matrices_stay_complete(self):
-        for name in ('build-sidecar', 'build-tauri'):
-            expression = self.jobs[name]['strategy']['matrix']['include']
+        self.assertEqual(self.jobs['build-tauri']['strategy']['matrix']['include'],
+                         '${{ fromJSON(needs.sidecar-legs.outputs.matrix) }}')
+        pick = next(s for s in self.jobs['sidecar-legs']['steps'] if s.get('id') == 'pick')
+        targets = []
+        for expression in (self.jobs['build-sidecar']['strategy']['matrix']['include'], pick['env']['ALL_LEGS']):
             choices = re.findall(r"'(\[.*?\])'", expression)
             diagnostic, release = map(json.loads, choices)
             self.assertEqual(diagnostic, [release[0]])
             self.assertEqual(diagnostic[0]['os'], 'windows-latest')
-            self.assertEqual({row['os'] for row in release}, {'windows-latest', 'macos-latest', 'ubuntu-22.04'})
+            self.assertEqual({row['os'] for row in release},
+                             {'windows-latest', 'macos-latest', 'macos-15-intel', 'ubuntu-22.04'})
+            targets.append([row['target'] for row in release])
+        self.assertEqual(targets[0], ALL_TARGETS.split())
+        self.assertEqual(targets[1], targets[0])
 
     def test_diagnostic_runs_bundler_but_never_publication_jobs_even_with_tag_input(self):
         for tag in ('', 'v18.4.0'):
@@ -66,6 +76,8 @@ class WindowsDiagnosticWorkflowTests(unittest.TestCase):
             self.assertTrue(condition(self.jobs[name]['if'], event='push', ref='v18.4.0'))
             self.assertTrue(condition(self.jobs[name]['if'], tag='v18.4.0'))
             self.assertFalse(condition(self.jobs[name]['if']))
+            self.assertFalse(condition(self.jobs[name]['if'], tag='v18.4.0', legs=''))
+        self.assertFalse(condition(self.jobs['build-linux-rpm']['if'], tag='v18.4.0', legs='x86_64-pc-windows-msvc'))
 
     def test_completion_cannot_sign_a_release_for_a_diagnostic_run(self):
         self.assertIn("'Windows diagnostic {0}'", self.workflow['run-name'])
@@ -78,7 +90,9 @@ class WindowsDiagnosticWorkflowTests(unittest.TestCase):
     def test_artifact_has_sha_identity_and_missing_installer_fails(self):
         steps = self.jobs['build-tauri']['steps']
         upload = next(s for s in steps if s.get('name') == 'Upload Windows diagnostic installer')
-        self.assertEqual(upload['uses'], 'actions/upload-artifact@v4')
+        self.assertRegex(upload['uses'], r'^actions/upload-artifact@[0-9a-f]{40}$')
+        source = (ROOT / '.github/workflows/desktop-release.yml').read_text(encoding='utf-8')
+        self.assertIn(f"uses: {upload['uses']} # v4\n", source)
         self.assertIn('windows-diagnostic-${{ github.sha }}', upload['with']['name'])
         self.assertEqual(upload['with']['if-no-files-found'], 'error')
         fingerprint = next(s for s in steps if s.get('name') == 'Fingerprint the diagnostic installer and sidecar')
