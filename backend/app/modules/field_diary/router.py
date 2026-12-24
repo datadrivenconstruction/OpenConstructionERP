@@ -10,15 +10,14 @@ Auth model:
       (validates ``Authorization: Bearer <session-token>`` AND
       ``X-Field-PIN`` header) AND :class:`RequireFieldModuleGrant`
       (dedicated permission stack, bypasses standard RBAC).
-    * Admin grant endpoints (``POST /grants/``, ``DELETE /grants/...``)
-      use the standard internal RBAC (``RequireRole("admin")``) because
-      they are operator-facing.
+    * Grant endpoints use the standard internal RBAC because they are
+      operator-facing: ``POST /grants/`` is admin-only; inviting, listing
+      and revoking are for managers with access to the project.
 """
 
 from __future__ import annotations
 
 import logging
-import re
 import uuid
 from datetime import date
 from pathlib import Path
@@ -43,6 +42,7 @@ from app.dependencies import (
     CurrentUserId,
     RequireRole,
     SessionDep,
+    accessible_project_ids,
     verify_project_access,
 )
 from app.modules.field_diary.queue_owner import check_queue_owner
@@ -56,8 +56,12 @@ from app.modules.field_diary.schemas import (
     DiaryEntryUpdate,
     FieldCaptureResponse,
     FieldCrewMemberResponse,
+    FieldGrantListItem,
+    FieldGrantListResponse,
     FieldHaulTicketCreate,
     FieldInspectionCreate,
+    FieldInviteRequest,
+    FieldInviteResponse,
     FieldMagicLinkConsume,
     FieldMagicLinkRequest,
     FieldMagicLinkRequestResponse,
@@ -72,6 +76,7 @@ from app.modules.field_diary.schemas import (
     FieldSyncBatch,
     FieldSyncOpResponse,
     FieldTodayResponse,
+    is_iso_date,
 )
 from app.modules.field_diary.service import (
     FieldDiaryService,
@@ -168,6 +173,44 @@ async def _require_field_module_grant(
     return field_session
 
 
+def _field_email(phone: str) -> str:
+    return f"field+{phone.lstrip('+')}@field.local"
+
+
+async def _provision_field_user(session, phone: str):
+    """Find or create the no-password ``viewer`` row a field worker signs in as.
+
+    A dedicated ``phone`` column on ``oe_users_user`` is a follow-up; the MVP
+    encodes the number in the email local-part. The row cannot sign in to the
+    main app: field access comes only from a ``oe_field_module_grant``.
+    """
+    from sqlalchemy import select
+    from sqlalchemy.exc import IntegrityError
+
+    from app.modules.users.models import User
+
+    synth_email = _field_email(phone)
+    result = await session.execute(select(User).where(User.email == synth_email))
+    user = result.scalar_one_or_none()
+    if user is None:
+        user = User(
+            email=synth_email,
+            hashed_password="!FIELD_NO_PASSWORD!",
+            full_name=f"Field worker {phone}",
+            # Lowest role. The model default is ``editor``, which would put
+            # an anonymously created row among the editors of the workspace.
+            role="viewer",
+            is_active=True,
+        )
+        try:
+            async with session.begin_nested():
+                session.add(user)
+        except IntegrityError:  # another request has just created the same worker
+            return (await session.execute(select(User).where(User.email == synth_email))).scalar_one()
+        await session.refresh(user)
+    return user
+
+
 # ── Auth endpoints (unauthenticated) ──────────────────────────────────────
 
 
@@ -200,11 +243,8 @@ async def request_magic_link(
     admin-created grant. Anonymous callers are rate-limited per IP, per
     minute and per hour, because each new phone number writes a user row.
     """
-    from sqlalchemy import select
-
     from app.core.rate_limiter import client_identifier, login_limiter, registration_limiter
     from app.modules.field_diary.service import dev_auth_secrets_exposed
-    from app.modules.users.models import User
 
     bucket = f"fieldlink_{client_identifier(request)}"
     allowed, _ = login_limiter.is_allowed(bucket)
@@ -217,25 +257,7 @@ async def request_magic_link(
             headers={"Retry-After": "60"},
         )
 
-    # Find-or-provision the user by phone-derived synthetic email so the
-    # FK target exists. A dedicated ``phone`` column on ``oe_users_user``
-    # is a follow-up; this MVP encodes it in the email local-part.
-    synth_email = f"field+{payload.phone.lstrip('+')}@field.local"
-    result = await session.execute(select(User).where(User.email == synth_email))
-    user = result.scalar_one_or_none()
-    if user is None:
-        user = User(
-            email=synth_email,
-            hashed_password="!FIELD_NO_PASSWORD!",
-            full_name=f"Field worker {payload.phone}",
-            # Lowest role. The model default is ``editor``, which would put
-            # an anonymously created row among the editors of the workspace.
-            role="viewer",
-            is_active=True,
-        )
-        session.add(user)
-        await session.flush()
-        await session.refresh(user)
+    user = await _provision_field_user(session, payload.phone)
 
     link, plain_token, plain_pin = await service.request_magic_link(
         phone=payload.phone,
@@ -291,6 +313,12 @@ async def list_entries(
 ) -> list[DiaryEntryResponse]:
     """List entries for the session's project (cross-project queries are
     silently scoped down to the session project - no IDOR window)."""
+    for bound in (date_from, date_to):
+        if bound is not None and not is_iso_date(bound):
+            raise HTTPException(
+                status_code=422,
+                detail="date_from / date_to must be ISO YYYY-MM-DD",
+            )
     target_project = field_session.project_id
     if project_id is not None and project_id != target_project:
         # Session is pinned to one project; reject mismatching ?project_id=.
@@ -350,7 +378,7 @@ async def update_entry(
     service: FieldDiaryService = Depends(_get_service),
 ) -> DiaryEntryResponse:
     entry = await service.get_diary_entry(entry_id)
-    if entry.project_id != field_session.project_id:
+    if entry.project_id != field_session.project_id or entry.author_id != field_session.user_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Diary entry not found",
@@ -369,7 +397,7 @@ async def submit_entry(
     service: FieldDiaryService = Depends(_get_service),
 ) -> DiaryEntryResponse:
     entry = await service.get_diary_entry(entry_id)
-    if entry.project_id != field_session.project_id:
+    if entry.project_id != field_session.project_id or entry.author_id != field_session.user_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Diary entry not found",
@@ -418,7 +446,7 @@ async def append_activity(
     service: FieldDiaryService = Depends(_get_service),
 ) -> DiaryActivityResponse:
     entry = await service.get_diary_entry(entry_id)
-    if entry.project_id != field_session.project_id:
+    if entry.project_id != field_session.project_id or entry.author_id != field_session.user_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Diary entry not found",
@@ -445,7 +473,7 @@ async def append_activity_by_date(
     validated as ISO ``YYYY-MM-DD``; the project + author come from the live
     session (no IDOR window - the URL carries no project).
     """
-    if not re.match(r"^\d{4}-\d{2}-\d{2}$", entry_date):
+    if not is_iso_date(entry_date):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="entry_date must be ISO YYYY-MM-DD",
@@ -479,7 +507,7 @@ async def upload_attachment(
     defuse path-traversal attempts.
     """
     entry = await service.get_diary_entry(entry_id)
-    if entry.project_id != field_session.project_id:
+    if entry.project_id != field_session.project_id or entry.author_id != field_session.user_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Diary entry not found",
@@ -1071,6 +1099,81 @@ async def sync_ops(
     return [FieldSyncOpResponse.model_validate(o) for o in ops]
 
 
+@router.post(
+    "/invitations/",
+    response_model=FieldInviteResponse,
+    status_code=201,
+    dependencies=[Depends(RequireRole("manager"))],
+)
+async def invite_field_worker(
+    payload: FieldInviteRequest,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: FieldDiaryService = Depends(_get_service),
+) -> FieldInviteResponse:
+    """Let a worker onto a project's field app by phone number.
+
+    Provisions the worker, grants the module (re-using a live grant) and mints
+    a one-time link, which comes back to the inviter to pass on - the SMS
+    gateway is optional, so the link must not depend on it. The worker chooses
+    the PIN on opening it; the inviter never learns it. Inviting somebody again
+    resets their access: the old PIN, sessions and unused links stop working.
+    """
+    from app.modules.field_diary.service import field_link_url
+
+    await verify_project_access(payload.project_id, user_id, session)
+    worker = await _provision_field_user(session, payload.phone)
+    await service.grant_repo.lock_worker(worker.id)
+    grant = await service.get_live_grant(worker.id, payload.project_id, payload.module_key)
+    if grant is None:
+        grant = await service.create_grant(
+            FieldModuleGrantCreate(user_id=worker.id, project_id=payload.project_id, module_key=payload.module_key),
+            granted_by=uuid.UUID(user_id),
+        )
+    link, token = await service.invite(
+        phone=payload.phone, project_id=payload.project_id, module_key=payload.module_key, user_id=worker.id
+    )
+    return FieldInviteResponse(
+        user_id=worker.id,
+        grant_id=grant.id,
+        phone=payload.phone,
+        link_url=field_link_url(token, setup=True),
+        expires_at=link.expires_at,
+    )
+
+
+@router.get(
+    "/grants/",
+    response_model=FieldGrantListResponse,
+    dependencies=[Depends(RequireRole("manager"))],
+)
+async def list_grants(
+    user_id: CurrentUserId,
+    session: SessionDep,
+    project_id: uuid.UUID = Query(...),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=200, ge=1, le=500),
+    service: FieldDiaryService = Depends(_get_service),
+) -> FieldGrantListResponse:
+    """Who may use the field app on a project (live grants), newest first."""
+    from sqlalchemy import select
+
+    from app.modules.users.models import User
+
+    await verify_project_access(project_id, user_id, session)
+    grants, total = await service.grant_repo.list_for_project(project_id, offset=offset, limit=limit)
+    users = {}
+    if grants:
+        rows = await session.execute(select(User.id, User.email).where(User.id.in_([g.user_id for g in grants])))
+        users = {uid: email for uid, email in rows.all()}
+    out = []
+    for g in grants:
+        email = users.get(g.user_id, "")
+        phone = "+" + email[len("field+") : -len("@field.local")] if email.startswith("field+") else None
+        out.append(FieldGrantListItem(**FieldModuleGrantResponse.model_validate(g).model_dump(), phone=phone))
+    return FieldGrantListResponse(items=out, total=total, offset=offset, limit=limit)
+
+
 # ── Admin grant endpoints (internal RBAC) ─────────────────────────────────
 
 
@@ -1098,10 +1201,13 @@ async def create_grant(
 @router.delete(
     "/grants/{grant_id}/",
     status_code=204,
-    dependencies=[Depends(RequireRole("admin"))],
+    dependencies=[Depends(RequireRole("manager"))],
 )
 async def revoke_grant(
     grant_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
     service: FieldDiaryService = Depends(_get_service),
 ) -> None:
-    await service.revoke_grant(grant_id)
+    """Take a worker's field access away. A grant on a project the caller cannot open answers as missing."""
+    await service.revoke_grant(grant_id, reachable=await accessible_project_ids(session, user_id))

@@ -149,6 +149,18 @@ def dev_auth_secrets_exposed(settings: Any | None = None) -> bool:
     )
 
 
+def field_link_url(token: str, *, setup: bool = False) -> str:
+    """The address a field worker opens: the app's public URL plus the ``/field/{token}`` screen.
+
+    ``setup`` only tells the screen to ask for a new PIN; what the link allows is decided on the server.
+    """
+    from app.config import get_settings
+
+    settings = get_settings()
+    base = (settings.public_base_url or "").strip() or settings.resolved_frontend_url
+    return f"{base.rstrip('/')}/field/{token}{'?setup=1' if setup else ''}"
+
+
 def _send_sms(phone: str, body: str) -> None:
     """Stand-in SMS sender for the MVP.
 
@@ -184,6 +196,13 @@ def clear_sms_log() -> None:
 # ── Service ───────────────────────────────────────────────────────────────
 
 
+def _link_already_used() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Magic link already consumed",
+    )
+
+
 class FieldDiaryService:
     """Business logic for diary entries, grants, and the PIN-gated auth flow."""
 
@@ -210,11 +229,17 @@ class FieldDiaryService:
         Independent from the standard RBAC stack - used to gate every
         field-diary endpoint via :class:`RequireFieldModuleGrant`.
         """
+        return await self.get_live_grant(user_id, project_id, module_key) is not None
+
+    async def get_live_grant(
+        self, user_id: uuid.UUID, project_id: uuid.UUID, module_key: str = "field_diary"
+    ) -> FieldModuleGrant | None:
+        """The grant that lets the user in right now: neither revoked nor expired."""
         grant = await self.grant_repo.get_active(user_id, project_id, module_key)
         if grant is None:
-            return False
+            return None
         expires_at = _ensure_aware(grant.expires_at)
-        return not (expires_at is not None and expires_at < now_utc())
+        return None if expires_at is not None and expires_at < now_utc() else grant
 
     async def create_grant(
         self,
@@ -226,18 +251,18 @@ class FieldDiaryService:
 
         Raises 409 if a live grant for the same ``(user, project, module)``
         already exists - caller should revoke the old one first if they
-        want to re-issue.
+        want to re-issue. An expired one is revoked here and replaced.
         """
-        existing = await self.grant_repo.get_active(
-            data.user_id,
-            data.project_id,
-            data.module_key,
-        )
-        if existing is not None:
+        key = (data.user_id, data.project_id, data.module_key)
+        await self.grant_repo.lock_worker(data.user_id)
+        if await self.get_live_grant(*key) is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=("An active grant already exists for this (user, project, module) tuple"),
             )
+        expired = await self.grant_repo.get_active(*key)
+        if expired is not None:
+            await self.grant_repo.revoke(expired.id, revoked_at=now_utc())
         grant = FieldModuleGrant(
             user_id=data.user_id,
             project_id=data.project_id,
@@ -259,8 +284,11 @@ class FieldDiaryService:
         )
         return grant
 
-    async def revoke_grant(self, grant_id: uuid.UUID) -> None:
-        ok = await self.grant_repo.revoke(grant_id, revoked_at=now_utc())
+    async def revoke_grant(self, grant_id: uuid.UUID, *, reachable: set[uuid.UUID] | None = None) -> None:
+        """Revoke a grant; one on a project outside ``reachable`` (``None``: any) answers as missing."""
+        grant = await self.grant_repo.get_by_id(grant_id)
+        ok = grant is not None and (reachable is None or grant.project_id in reachable)
+        ok = ok and await self.grant_repo.revoke(grant_id, revoked_at=now_utc())
         if not ok:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -862,7 +890,7 @@ class FieldDiaryService:
         # Mock SMS dispatch - production wires Twilio here.
         sms_body = (
             f"OpenConstructionERP field link:\n"
-            f"https://app.example.com/f/{plain_token}\n"
+            f"{field_link_url(plain_token)}\n"
             f"PIN: {plain_pin}\n"
             f"Expires in {int(MAGIC_LINK_TTL.total_seconds() // 60)} min."
         )
@@ -870,13 +898,45 @@ class FieldDiaryService:
 
         return link, plain_token, plain_pin
 
+    async def invite(
+        self, *, phone: str, project_id: uuid.UUID, module_key: str, user_id: uuid.UUID
+    ) -> tuple[FieldMagicLink, str]:
+        """Mint a one-time link with no PIN: whoever opens it first chooses one.
+
+        Retires the worker's earlier links, sessions and PIN on this project, so inviting
+        somebody again is also how a manager resets their access.
+        """
+        now = now_utc()
+        await self.magic_repo.burn_open(user_id, project_id, module_key, at=now)
+        await self.session_repo.revoke_open(user_id, project_id, module_key, at=now)
+        token = generate_token()
+        link = await self.magic_repo.create(
+            FieldMagicLink(
+                user_id=user_id,
+                project_id=project_id,
+                module_key=module_key,
+                phone=phone,
+                token_hash=hash_token(token),
+                pin_hash="",
+                expires_at=now + MAGIC_LINK_TTL,
+            )
+        )
+        _send_sms(
+            phone,
+            f"OpenConstructionERP field link:\n"
+            f"{field_link_url(token, setup=True)}\n"
+            f"Choose your own PIN when you open it.\n"
+            f"Expires in {int(MAGIC_LINK_TTL.total_seconds() // 60)} min.",
+        )
+        return link, token
+
     async def consume_magic_link(
         self,
         *,
         token: str,
         pin: str,
     ) -> tuple[FieldSession, str]:
-        """Consume the link, verify the PIN, open a session.
+        """Consume the link, verify the PIN (or set it, on an invitation), open a session.
 
         Returns ``(session, plain_session_token)``.
 
@@ -901,10 +961,7 @@ class FieldDiaryService:
                 detail="Invalid magic link",
             )
         if link.consumed_at is not None:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Magic link already consumed",
-            )
+            raise _link_already_used()
         expires_at = _ensure_aware(link.expires_at)
         now = now_utc()
         if expires_at is not None and expires_at < now:
@@ -918,9 +975,10 @@ class FieldDiaryService:
         link_user_id = link.user_id
         link_project_id = link.project_id
         link_module_key = link.module_key
-        link_pin_hash = link.pin_hash
+        link_pin_hash = link.pin_hash or hash_token(pin)
 
-        # PIN verification with throttling.
+        # PIN verification with throttling. The request rolls back on the error
+        # below, so the attempt is committed first or it would never count.
         if not constant_time_equals(link_pin_hash, hash_token(pin)):
             new_attempts = link.pin_attempts + 1
             if new_attempts >= PIN_MAX_ATTEMPTS:
@@ -930,6 +988,7 @@ class FieldDiaryService:
                     pin_attempts=new_attempts,
                     consumed_at=now,
                 )
+                await self.session.commit()
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail=("Too many failed PIN attempts - magic link invalidated"),
@@ -938,13 +997,15 @@ class FieldDiaryService:
                 link_id,
                 pin_attempts=new_attempts,
             )
+            await self.session.commit()
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid PIN",
             )
 
         # Mark link consumed and open the session.
-        await self.magic_repo.update_fields(link_id, consumed_at=now)
+        if not await self.magic_repo.claim(link_id, at=now):
+            raise _link_already_used()
 
         plain_session = generate_token()
         sess = FieldSession(

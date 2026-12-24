@@ -79,6 +79,7 @@ from app.core.demo_read_only import (
 )
 from app.core.deployment_posture import build_data_security_posture
 from app.core.fk_conflict import foreign_key_conflict, unique_conflict
+from app.core.log_redaction import redact_url
 from app.core.module_loader import module_loader
 
 # How many CHECK and FOREIGN KEY constraints in this schema have never been
@@ -2655,7 +2656,7 @@ def create_app() -> FastAPI:
         logger.info(
             "demo read-only: %s %s refused at the database (%s on %s)",
             request.method,
-            request.url.path,
+            redact_url(request.url.path),
             exc.kind,
             exc.table or "an unnamed target",
         )
@@ -2665,18 +2666,18 @@ def create_app() -> FastAPI:
     async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         fk_conflict = foreign_key_conflict(exc)
         if fk_conflict is not None:
-            logger.info("FK conflict on %s %s: %s", request.method, request.url.path, fk_conflict)
+            logger.info("FK conflict on %s %s: %s", request.method, redact_url(request.url.path), fk_conflict)
             return JSONResponse(status_code=409, content=fk_conflict)
         duplicate = unique_conflict(exc)
         if duplicate is not None:
-            logger.info("Unique conflict on %s %s", request.method, request.url.path, exc_info=exc)
+            logger.info("Unique conflict on %s %s", request.method, redact_url(request.url.path), exc_info=exc)
             return JSONResponse(status_code=409, content=duplicate)
         demo_refusal = _demo_read_only_in_chain(exc)
         if demo_refusal is not None:
             logger.info(
                 "demo read-only: %s %s refused at the database (%s on %s)",
                 request.method,
-                request.url.path,
+                redact_url(request.url.path),
                 demo_refusal.kind,
                 demo_refusal.table or "an unnamed target",
             )
@@ -2692,7 +2693,7 @@ def create_app() -> FastAPI:
         logger.exception(
             "Unhandled exception on %s %s (request_id=%s)",
             request.method,
-            request.url.path,
+            redact_url(request.url.path),
             request_id or "-",
         )
         body: dict[str, str] = {"detail": "Internal server error"}
@@ -4369,7 +4370,7 @@ def create_app() -> FastAPI:
         subject = _strip_xss(str(payload.get("subject", ""))).strip()[:200]
         description = _strip_xss(str(payload.get("description", ""))).strip()[:2000]
         email = str(payload.get("email") or "")[:100] or None
-        page_path = _strip_xss(str(payload.get("page_path", "")))[:200]
+        page_path = redact_url(_strip_xss(str(payload.get("page_path", ""))))[:200]
 
         # Reject empty submissions - prior behaviour wrote blank rows to the
         # feedback table, which made it useful for nothing except spamming.

@@ -5,7 +5,7 @@
 from datetime import date, datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.modules.prefab.guard import STAGE_ORDER, UNIT_TYPES
 
@@ -55,6 +55,13 @@ class PrefabUnitUpdate(BaseModel):
     bim_element_ids: list[str] | None = None
     element_ref: str | None = Field(default=None, max_length=120)
     notes: str | None = None
+
+    @model_validator(mode="after")
+    def _no_null_columns(self) -> "PrefabUnitUpdate":
+        for name in ("ref", "unit_type"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null; omit it to leave it unchanged")
+        return self
 
 
 # ── Unit Response ─────────────────────────────────────────────────────────

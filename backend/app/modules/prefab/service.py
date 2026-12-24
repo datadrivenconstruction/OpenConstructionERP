@@ -24,6 +24,7 @@ from app.core.events import event_bus
 from app.modules.prefab import events as prefab_events
 from app.modules.prefab.costing import derive_cost
 from app.modules.prefab.guard import (
+    POST_QA_STAGES,
     STAGE_ORDER,
     PrefabStage,
     PrefabStageMachine,
@@ -76,6 +77,13 @@ class PrefabService:
 
         Raises 409 if ``ref`` already exists within the project.
         """
+        # A unit is registered on or before QA; dispatch/delivery/install happen
+        # through advance, so the QA gate and the audit trail cannot be skipped.
+        if data.status in POST_QA_STAGES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"A unit cannot be registered at '{data.status}': register it earlier and advance it.",
+            )
         existing = await self.unit_repo.get_by_ref_and_project(data.project_id, data.ref)
         if existing is not None:
             raise HTTPException(

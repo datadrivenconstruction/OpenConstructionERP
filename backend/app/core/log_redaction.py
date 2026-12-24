@@ -15,8 +15,13 @@ shape. uvicorn's ``AccessFormatter`` unpacks those args as a fixed five-tuple,
 so a filter that pre-formatted the message and cleared ``args`` would break
 every access line rather than mask it.
 
+A field worker's sign-in link carries its credential in the path instead
+(``/field/{token}``). :func:`redact_url` masks both forms; code that logs or
+stores a request path passes it through there.
+
 This cannot reach a reverse proxy's access log, which is why the sockets no
-longer put the token in the URL at all.
+longer put the token in the URL at all. The shipped nginx config masks the
+field link itself.
 """
 
 from __future__ import annotations
@@ -33,6 +38,9 @@ _SECRET_QUERY_RE = re.compile(
     re.IGNORECASE,
 )
 
+#: Pages whose path segment is the credential, plain or percent-encoded inside another URL.
+_SECRET_PATH_RE = re.compile(r"(?P<key>(?:/|%2F)field(?:/|%2F))[\w-]{16,}", re.IGNORECASE)
+
 REDACTED = "[redacted]"
 
 #: The loggers uvicorn writes request paths to.
@@ -44,14 +52,19 @@ def redact_secret_query(text: str) -> str:
     return _SECRET_QUERY_RE.sub(lambda m: m.group("key") + REDACTED, text)
 
 
+def redact_url(text: str) -> str:
+    """Mask every credential a URL or path in ``text`` carries, in its query or its path."""
+    return _SECRET_PATH_RE.sub(lambda m: m.group("key") + REDACTED, redact_secret_query(text))
+
+
 def _redact(value: Any) -> Any:
-    if isinstance(value, str) and "=" in value:
-        return redact_secret_query(value)
+    if isinstance(value, str):
+        return redact_url(value)
     return value
 
 
 class SecretQueryRedactionFilter(logging.Filter):
-    """Mask credential query values in a record without changing its shape."""
+    """Mask the credentials of URLs in a record without changing its shape."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.msg, str):

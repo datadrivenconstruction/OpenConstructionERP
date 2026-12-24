@@ -78,6 +78,8 @@ from fastapi import HTTPException, status
 from starlette.exceptions import WebSocketException
 from starlette.requests import HTTPConnection
 
+from app.core.log_redaction import redact_url
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -374,11 +376,11 @@ async def demo_read_only_guard(connection: HTTPConnection) -> AsyncGenerator[Non
     method = (scope.get("method") or "").upper()
 
     if scope.get("type") == "http" and method not in SAFE_METHODS and granted is None:
-        logger.info("demo read-only: refused %s %s", method, scope.get("path", "?"))
+        logger.info("demo read-only: refused %s %s", method, redact_url(scope.get("path", "?")))
         raise read_only_refusal()
 
     if scope.get("type") == "websocket" and granted is None:
-        logger.info("demo read-only: refused websocket %s", scope.get("path", "?"))
+        logger.info("demo read-only: refused websocket %s", redact_url(scope.get("path", "?")))
         raise websocket_read_only_refusal()
 
     token = _write_scope.set(granted or WriteScope.NONE)

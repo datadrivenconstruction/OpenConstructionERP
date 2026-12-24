@@ -98,6 +98,14 @@ class SupervisionService:
         visit = await self.get_visit(visit_id)
         fields: dict[str, Any] = data.model_dump(exclude_unset=True)
 
+        # Stage moves go through /conduct and /report so the state machine holds.
+        if "status" in fields and fields["status"] != visit.status:
+            raise HTTPException(
+                status_code=http_status.HTTP_400_BAD_REQUEST,
+                detail="A visit's status changes through the conduct and report actions.",
+            )
+        fields.pop("status", None)
+
         if "metadata" in fields:
             incoming = fields.pop("metadata")
             merged = dict(visit.metadata_ or {})
@@ -200,10 +208,17 @@ class SupervisionService:
         entry = await self.get_entry(entry_id)
         fields: dict[str, Any] = data.model_dump(exclude_unset=True)
 
-        # Stamp resolved_at when the entry reaches a resolved state.
         new_status = fields.get("status")
+        if new_status == "refused_motivated" and entry.status != "refused_motivated":
+            raise HTTPException(
+                status_code=http_status.HTTP_400_BAD_REQUEST,
+                detail="A motivated refusal needs a reason: use the refuse action.",
+            )
+        # Stamp resolved_at when the entry reaches a resolved state; clear it on reopen.
         if new_status in ("addressed", "closed") and entry.resolved_at is None:
             entry.resolved_at = self._now()
+        elif new_status == "open":
+            entry.resolved_at = None
 
         for key, value in fields.items():
             setattr(entry, key, value)

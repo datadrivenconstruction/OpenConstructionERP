@@ -104,9 +104,11 @@ async def _make_assembly(
 
 
 async def _make_unit(service: PrefabService, project_id: uuid.UUID, *, status: str) -> uuid.UUID:
+    # Registration stops short of the QA gate, so a later stage is set directly.
     unit = await service.create_unit(
-        PrefabUnitCreate(project_id=project_id, ref=f"POD-{uuid.uuid4().hex[:5]}", status=status),
+        PrefabUnitCreate(project_id=project_id, ref=f"POD-{uuid.uuid4().hex[:5]}", status="design"),
     )
+    await service.unit_repo.update_fields(unit.id, status=status)
     return unit.id
 
 

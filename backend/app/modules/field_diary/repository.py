@@ -7,7 +7,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.field_diary.models import (
@@ -206,32 +206,51 @@ class FieldModuleGrantRepository(_BaseRepo):
         """Return the live grant row (non-revoked) for the given tuple.
 
         Used to enforce uniqueness *and* by the access check. Expiry is
-        evaluated by the caller against current UTC ``now()``.
+        evaluated by the caller against current UTC ``now()``. A database
+        created without the unique index may hold several: the newest counts.
         """
-        stmt = select(FieldModuleGrant).where(
-            and_(
-                FieldModuleGrant.user_id == user_id,
-                FieldModuleGrant.project_id == project_id,
-                FieldModuleGrant.module_key == module_key,
-                FieldModuleGrant.revoked_at.is_(None),
+        stmt = (
+            select(FieldModuleGrant)
+            .where(
+                and_(
+                    FieldModuleGrant.user_id == user_id,
+                    FieldModuleGrant.project_id == project_id,
+                    FieldModuleGrant.module_key == module_key,
+                    FieldModuleGrant.revoked_at.is_(None),
+                )
             )
+            .order_by(FieldModuleGrant.granted_at.desc(), FieldModuleGrant.id)
+            .limit(1)
         )
-        result = await self.session.execute(stmt)
-        return result.scalar_one_or_none()
+        return (await self.session.execute(stmt)).scalars().first()
+
+    async def lock_worker(self, user_id: uuid.UUID) -> None:
+        """Hold the worker's row until commit, so changes to their access happen one after another."""
+        from app.modules.users.models import User
+
+        await self.session.execute(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
 
     async def list_for_project(
         self,
         project_id: uuid.UUID,
         *,
         include_revoked: bool = False,
-    ) -> list[FieldModuleGrant]:
-        stmt = select(FieldModuleGrant).where(
-            FieldModuleGrant.project_id == project_id,
-        )
+        offset: int = 0,
+        limit: int | None = None,
+    ) -> tuple[list[FieldModuleGrant], int]:
+        """One page of grants, newest first, and how many there are in all."""
+        where = [FieldModuleGrant.project_id == project_id]
         if not include_revoked:
-            stmt = stmt.where(FieldModuleGrant.revoked_at.is_(None))
-        result = await self.session.execute(stmt)
-        return list(result.scalars().all())
+            where.append(FieldModuleGrant.revoked_at.is_(None))
+        total = await self.session.scalar(select(func.count()).select_from(FieldModuleGrant).where(*where))
+        stmt = (
+            select(FieldModuleGrant)
+            .where(*where)
+            .order_by(FieldModuleGrant.granted_at.desc(), FieldModuleGrant.id)
+            .offset(offset)
+            .limit(limit)
+        )
+        return list((await self.session.execute(stmt)).scalars().all()), int(total or 0)
 
     async def revoke(
         self,
@@ -242,8 +261,17 @@ class FieldModuleGrantRepository(_BaseRepo):
         grant = await self.session.get(FieldModuleGrant, grant_id)
         if grant is None or grant.revoked_at is not None:
             return False
-        grant.revoked_at = revoked_at
-        await self.session.flush()
+        # Every live row for the same access goes, or a leftover duplicate would keep it open.
+        await self.session.execute(
+            update(FieldModuleGrant)
+            .where(
+                FieldModuleGrant.user_id == grant.user_id,
+                FieldModuleGrant.project_id == grant.project_id,
+                FieldModuleGrant.module_key == grant.module_key,
+                FieldModuleGrant.revoked_at.is_(None),
+            )
+            .values(revoked_at=revoked_at)
+        )
         return True
 
 
@@ -279,6 +307,28 @@ class FieldMagicLinkRepository(_BaseRepo):
             setattr(link, k, v)
         await self.session.flush()
 
+    async def claim(self, link_id: uuid.UUID, *, at: datetime) -> bool:
+        """Use the link up; ``False`` when somebody else already did."""
+        result = await self.session.execute(
+            update(FieldMagicLink)
+            .where(FieldMagicLink.id == link_id, FieldMagicLink.consumed_at.is_(None))
+            .values(consumed_at=at)
+        )
+        return result.rowcount == 1
+
+    async def burn_open(self, user_id: uuid.UUID, project_id: uuid.UUID, module_key: str, *, at: datetime) -> None:
+        """Make every unused link of this worker on this project useless."""
+        await self.session.execute(
+            update(FieldMagicLink)
+            .where(
+                FieldMagicLink.user_id == user_id,
+                FieldMagicLink.project_id == project_id,
+                FieldMagicLink.module_key == module_key,
+                FieldMagicLink.consumed_at.is_(None),
+            )
+            .values(consumed_at=at)
+        )
+
 
 # ── Sessions ──────────────────────────────────────────────────────────────
 
@@ -311,3 +361,16 @@ class FieldSessionRepository(_BaseRepo):
         for k, v in fields.items():
             setattr(sess, k, v)
         await self.session.flush()
+
+    async def revoke_open(self, user_id: uuid.UUID, project_id: uuid.UUID, module_key: str, *, at: datetime) -> None:
+        """Sign the worker out of this project everywhere; the PIN lives in the session, so it goes too."""
+        await self.session.execute(
+            update(FieldSession)
+            .where(
+                FieldSession.user_id == user_id,
+                FieldSession.project_id == project_id,
+                FieldSession.module_key == module_key,
+                FieldSession.revoked_at.is_(None),
+            )
+            .values(revoked_at=at)
+        )
