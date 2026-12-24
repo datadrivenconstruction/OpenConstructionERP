@@ -6,7 +6,7 @@
     "paper": "A4",
     "validity_days": 30,
     "validity_source": "Neutral default, not a statute",
-    "titles": { "en": "Offer" },
+    "titles": { "en": "Offer", "ar": "عرض سعر", "bg": "Оферта", "bn": "দরপ্রস্তাব", "cs": "Nabídka", "da": "Tilbud", "de": "Angebot", "el": "Προσφορά", "es": "Presupuesto", "et": "Pakkumine", "fa": "پیشنهاد قیمت", "fi": "Tarjous", "fil": "Alok", "fr": "Devis", "he": "הצעת מחיר", "hi": "प्रस्ताव", "hr": "Ponuda", "hu": "Árajánlat", "id": "Penawaran", "it": "Offerta", "ja": "見積書", "kk": "Ұсыныс", "ko": "견적서", "ky": "Сунуш", "nl": "Offerte", "no": "Tilbud", "pl": "Oferta", "pt": "Orçamento", "ro": "Ofertă", "ru": "Коммерческое предложение", "sv": "Offert", "th": "ใบเสนอราคา", "tr": "Teklif", "uk": "Комерційна пропозиція", "ur": "پیشکش", "uz": "Taklif", "vi": "Báo giá", "zh": "报价单" },
     "tax": { "rates": [], "reverse_charge": null, "consumer_gross": false },
     "consumer": { "gross_total": false, "cancellation_notice": null },
     "rules": [],
