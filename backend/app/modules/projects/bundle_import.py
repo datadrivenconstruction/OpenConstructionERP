@@ -702,6 +702,7 @@ _SOFT_REFS: dict[tuple[str, str], str] = {
     ("activities", "boq_position_ids"): "positions",
     ("budget_lines", "boq_position_id"): "positions",
     ("budget_lines", "activity_id"): "activities",
+    ("tender_packages", "boq_id"): "boqs",
 }
 # Id columns, and keys inside metadata, that name rows no bundle carries: (table, column)
 # -> the models those rows belong to. A copy must not keep pointing at the source project.
@@ -726,7 +727,11 @@ _LEFT_BEHIND_REFS: dict[tuple[str, str], tuple[tuple[str, str], ...]] = {
 _LEFT_BEHIND_METADATA: dict[tuple[str, str], tuple[tuple[str, str], ...]] = {
     # A change order with this key takes its amount from that variation order.
     ("change_orders", "variation_order_id"): (("app.modules.variations.models", "VariationOrder"),),
+    ("documents", "sales_contract_id"): (("app.modules.property_dev.models", "SalesContract"),),
+    ("documents", "buyer_id"): (("app.modules.property_dev.models", "Buyer"),),
 }
+# Models without a project_id: the foreign keys that lead to the row that has one.
+_PROJECT_HOPS = {"SalesContract": ("plot_id", "development_id"), "Buyer": ("development_id",)}
 # Grouping ids looked up without a project filter: a copy gets its own, consistently.
 _GROUP_REFS = {"positions": "link_group_id", "boqs": "variation_request_id"}
 # These may hold ids from outside the database (CAD ids), which are left alone.
@@ -750,6 +755,16 @@ def _named_id(value: Any) -> str:
     return str(value.get("id") if isinstance(value, dict) else value)
 
 
+def _in_project(table: Table, project_id: str, hops: tuple[str, ...]) -> Any:
+    """Condition for rows of ``table`` in the project, reached through the ``hops`` foreign keys."""
+    if not hops:
+        column = table.c.project_id
+        return column == (uuid.UUID(project_id) if isinstance(column.type, GUID) else project_id)
+    column = table.c[hops[0]]
+    parent = next(iter(column.foreign_keys)).column.table
+    return column.in_(select(parent.c.id).where(_in_project(parent, project_id, hops[1:])))
+
+
 async def _drop_left_behind_refs(
     session: AsyncSession,
     holders: list[dict[str, Any]],
@@ -771,9 +786,9 @@ async def _drop_left_behind_refs(
             cls = _import_class(module_path, class_name)
             if cls is None:
                 continue
-            pid = uuid.UUID(project_id) if isinstance(cls.project_id.type, GUID) else project_id
+            mine = _in_project(cls.__table__, project_id, _PROJECT_HOPS.get(class_name, ()))
             for batch in _id_batches(ids):
-                stmt = select(cls.id).where(cls.id.in_(batch), cls.project_id == pid)
+                stmt = select(cls.id).where(cls.id.in_(batch), mine)
                 present.update(str(v) for v in (await session.execute(stmt)).scalars())
     changed = 0
     for holder in filled:
@@ -891,18 +906,33 @@ async def _drop_absent_refs(
     rows: list[dict[str, Any]],
     carried: dict[str, str],
     warnings: list[str],
+    project_id: str,
+    mode: ImportMode,
 ) -> list[dict[str, Any]]:
-    """Deal with foreign keys to rows this instance does not have, outside the archive's own tables.
+    """Deal with foreign keys whose target is not in the archive and not available here.
 
-    An optional link is cleared; a row that cannot exist without its target is left out.
+    A target of a kind bundles carry must be a row of the target project; any other
+    only has to exist. An optional link is cleared; a row that cannot exist without
+    its target is left out.
     """
+    bundled = {
+        carrier.__tablename__: key
+        for key, where in _TABLE_CLASSES.items()
+        if key != "projects" and (carrier := _import_class(*where)) is not None
+    }
     for col in cls.__table__.columns:
         for fk in col.foreign_keys:
             if fk.column.table.name in carried or col.key == "project_id":
                 continue
             named = {str(r[col.key]) for r in rows if r.get(col.key) is not None}
             known = [v for v in named if _is_uuidlike(v)]
-            absent = named - {str(i) for i in await _existing_ids(session, fk.column.table.c, known)}
+            target = bundled.get(fk.column.table.name)
+            if target is None:
+                absent = named - {str(i) for i in await _existing_ids(session, fk.column.table.c, known)}
+            elif mode == "new_project":
+                absent = named
+            else:
+                absent = named - await _owned_ids(session, target, known, project_id)
             affected = [r for r in rows if r.get(col.key) is not None and str(r[col.key]) in absent]
             if not affected:
                 continue
@@ -1270,7 +1300,9 @@ async def import_bundle(
             if key == "assemblies":
                 await _free_assembly_codes(session, cls, rows, warnings)
 
-        present_rows = await _drop_absent_refs(session, key, cls, rows, table_keys, warnings)
+        present_rows = await _drop_absent_refs(
+            session, key, cls, rows, table_keys, warnings, effective_project_id, mode
+        )
         if len(present_rows) < len(rows):
             allowed[key] -= {str(r.get("id")) for r in rows} - {str(r.get("id")) for r in present_rows}
             skipped_counts[key] = skipped_counts.get(key, 0) + len(rows) - len(present_rows)
