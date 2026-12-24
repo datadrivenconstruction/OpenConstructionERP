@@ -38,6 +38,7 @@ from app.core.file_signature import (
     mime_for_signature,
 )
 from app.core.file_signature import require as require_signature
+from app.core.i18n import t
 from app.core.storage import module_uploads_dir
 from app.core.valuation_grid import ValuationGridResponse, ValuationNote
 from app.dependencies import (
@@ -2028,14 +2029,20 @@ async def download_lien_waiver(
     svc = SubcontractorService(session)
     entity = await svc.lien_waivers.get_by_id(waiver_id)
     if entity is None or entity.subcontractor_id != sub_id:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lien waiver not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=t("api_errors.portal_document_not_found"),
+        )
     if entity.payment_application_id is not None:
         await _verify_payment_application_project(entity.payment_application_id, user_id, session, svc)
     path = LIEN_WAIVERS_DIR / str(sub_id) / Path(entity.document_url).name
     try:
         data = await asyncio.to_thread(path.read_bytes)
     except OSError:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found") from None
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=t("api_errors.portal_document_not_found"),
+        ) from None
     return StreamingResponse(
         io.BytesIO(data),
         media_type=entity.mime_type or "application/octet-stream",
