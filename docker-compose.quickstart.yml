@@ -100,6 +100,10 @@ services:
       # browser rather than by us, so the failure shows up as an empty screen
       # with nothing in the server log.
       ALLOWED_ORIGINS: "${OE_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost}"
+      # Passkeys: public domain and exact origins. Changing the RP ID later
+      # invalidates saved passkeys.
+      WEBAUTHN_RP_ID: "${WEBAUTHN_RP_ID:-}"
+      WEBAUTHN_ORIGINS: "${WEBAUTHN_ORIGINS:-}"
       # Persistent data dir - pins the unified resolver at the /data volume
       # below so BIM geometry survives container recreate (otherwise the
       # resolver defaults to ~/.openestimate in the ephemeral container layer).
