@@ -17,7 +17,6 @@ _REPO = "https://github.com/datadrivenconstruction/OpenConstructionERP"
 
 SECURITY_TXT = f"""\
 Contact: {_REPO}/security/advisories/new
-Contact: mailto:info@datadrivenconstruction.io
 Expires: 2027-12-01T00:00:00.000Z
 Preferred-Languages: en, de, ru
 Policy: {_REPO}/blob/main/SECURITY.md
