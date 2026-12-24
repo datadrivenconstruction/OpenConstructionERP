@@ -135,6 +135,8 @@ export interface Capacity {
     reserved_by_pursuits: string;
     available: string | null;
     over_committed: string | null;
+    single_job_limit: string | null;
+    bonds_over_single_job_limit: string[];
     confirmation_stale: boolean;
   }[];
 }

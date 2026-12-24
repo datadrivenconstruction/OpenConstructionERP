@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Capacité de caution",
     "solicitations.reserved": "Réservé",
     "solicitations.available": "Disponible",
+    "solicitations.over_single_job": "Au-dessus du plafond par marché de {{limit}}",
     "solicitations.warn_over_aggregate": "Avec cette caution, le programme de cautionnement dépasse son plafond global de {{over}} : {{amount}} engagés pour un plafond de {{limit}}.",
     "solicitations.warn_over_single": "Le montant de la caution {{amount}} dépasse de {{over}} le plafond par marché de {{limit}}.",
     "solicitations.confirm_over_limit": "Enregistrer quand même",

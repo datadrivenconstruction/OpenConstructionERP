@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Кепілдік лимиті",
     "solicitations.reserved": "Резервтелген",
     "solicitations.available": "Қолжетімді",
+    "solicitations.over_single_job": "Бір нысан лимитінен ({{limit}}) жоғары",
     "solicitations.warn_over_aggregate": "Осы кепілдікпен кепілдік бағдарламасы жиынтық лимиттен {{over}} асады: {{limit}} лимитке қарсы {{amount}} міндеттелген.",
     "solicitations.warn_over_single": "Кепілдік сомасы {{amount}} бір нысанға арналған {{limit}} лимиттен {{over}} артық.",
     "solicitations.confirm_over_limit": "Бәрібір сақтау",

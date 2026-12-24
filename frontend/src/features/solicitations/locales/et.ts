@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Tagatise maht",
     "solicitations.reserved": "Reserveeritud",
     "solicitations.available": "Saadaval",
+    "solicitations.over_single_job": "Üle ühe töö limiidi {{limit}}",
     "solicitations.warn_over_aggregate": "Selle garantiiga ületab käendusprogramm oma kogulimiidi {{over}} võrra: seotud {{amount}}, limiit {{limit}}.",
     "solicitations.warn_over_single": "Garantii summa {{amount}} ületab ühe töö limiiti {{limit}} summa {{over}} võrra.",
     "solicitations.confirm_over_limit": "Salvesta siiski",

@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Garantikapacitet",
     "solicitations.reserved": "Reserveret",
     "solicitations.available": "Tilgængelig",
+    "solicitations.over_single_job": "Over rammen pr. sag på {{limit}}",
     "solicitations.warn_over_aggregate": "Denne garanti bringer kautionsprogrammet {{over}} over den samlede ramme: {{amount}} disponeret mod en ramme på {{limit}}.",
     "solicitations.warn_over_single": "Garantibeløbet {{amount}} er {{over}} over rammen pr. sag på {{limit}}.",
     "solicitations.confirm_over_limit": "Gem alligevel",

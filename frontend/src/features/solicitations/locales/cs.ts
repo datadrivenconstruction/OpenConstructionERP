@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Kapacita záruk",
     "solicitations.reserved": "Rezervováno",
     "solicitations.available": "K dispozici",
+    "solicitations.over_single_job": "Nad limitem na jednu zakázku {{limit}}",
     "solicitations.warn_over_aggregate": "Tato záruka překračuje celkový limit záručního programu o {{over}}: vázáno {{amount}} při limitu {{limit}}.",
     "solicitations.warn_over_single": "Částka záruky {{amount}} překračuje o {{over}} limit na jednu zakázku {{limit}}.",
     "solicitations.confirm_over_limit": "Přesto uložit",

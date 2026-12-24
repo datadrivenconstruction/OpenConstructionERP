@@ -20,6 +20,7 @@ export default {
     "solicitations.capacity": "保證額度",
     "solicitations.reserved": "已預留",
     "solicitations.available": "可用",
+    "solicitations.over_single_job": "超出單項限額 {{limit}}",
     "solicitations.warn_over_aggregate": "此擔保書令擔保額度超出總限額 {{over}}：限額 {{limit}}，已佔用 {{amount}}。",
     "solicitations.warn_over_single": "擔保金額 {{amount}} 超出單項限額 {{limit}} 達 {{over}}。",
     "solicitations.confirm_over_limit": "仍然儲存",

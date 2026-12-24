@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Kafolat sigʻimi",
     "solicitations.reserved": "Zahiralangan",
     "solicitations.available": "Mavjud",
+    "solicitations.over_single_job": "Bitta ish limiti {{limit}} dan yuqori",
     "solicitations.warn_over_aggregate": "Bu kafolat bilan kafillik dasturi umumiy limitdan {{over}} oshadi: {{limit}} limitga nisbatan {{amount}} band.",
     "solicitations.warn_over_single": "Kafolat summasi {{amount}} bitta ish limiti {{limit}} dan {{over}} ko'p.",
     "solicitations.confirm_over_limit": "Baribir saqlash",

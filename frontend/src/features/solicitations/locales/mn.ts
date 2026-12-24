@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Баталгааны багтаамж",
     "solicitations.reserved": "Нөөцлөгдсөн",
     "solicitations.available": "Боломжтой",
+    "solicitations.over_single_job": "Нэг ажлын {{limit}} хязгаараас давсан",
     "solicitations.warn_over_aggregate": "Энэ баталгаагаар баталгааны хөтөлбөр нийт хязгаараас {{over}} давна: {{limit}} хязгаарт {{amount}} үүрэг авсан.",
     "solicitations.warn_over_single": "Баталгааны дүн {{amount}} нь нэг ажлын {{limit}} хязгаараас {{over}} давсан.",
     "solicitations.confirm_over_limit": "Ямартай ч хадгалах",

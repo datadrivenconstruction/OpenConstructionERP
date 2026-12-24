@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Bürgschaftskapazität",
     "solicitations.reserved": "Reserviert",
     "solicitations.available": "Verfügbar",
+    "solicitations.over_single_job": "Über dem Einzelauftragslimit von {{limit}}",
     "solicitations.warn_over_aggregate": "Mit dieser Bürgschaft überschreitet der Bürgschaftsrahmen sein Gesamtlimit um {{over}}: {{amount}} gebunden bei einem Limit von {{limit}}.",
     "solicitations.warn_over_single": "Der Bürgschaftsbetrag {{amount}} liegt um {{over}} über dem Einzelauftragslimit von {{limit}}.",
     "solicitations.confirm_over_limit": "Trotzdem speichern",

@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "ظرفیت ضمانت",
     "solicitations.reserved": "رزروشده",
     "solicitations.available": "در دسترس",
+    "solicitations.over_single_job": "بیش از سقف هر پروژه {{limit}}",
     "solicitations.warn_over_aggregate": "این ضمانت‌نامه برنامه ضمانت را {{over}} از سقف کل فراتر می‌برد: تعهد {{amount}} در برابر سقف {{limit}}.",
     "solicitations.warn_over_single": "مبلغ ضمانت‌نامه {{amount}} به اندازه {{over}} از سقف هر پروژه {{limit}} بیشتر است.",
     "solicitations.confirm_over_limit": "با این حال ذخیره شود",

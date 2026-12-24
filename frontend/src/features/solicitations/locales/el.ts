@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Όριο εγγυήσεων",
     "solicitations.reserved": "Δεσμευμένο",
     "solicitations.available": "Διαθέσιμο",
+    "solicitations.over_single_job": "Πάνω από το όριο ανά έργο {{limit}}",
     "solicitations.warn_over_aggregate": "Με αυτή την εγγύηση το πρόγραμμα εγγυοδοσίας υπερβαίνει το συνολικό του όριο κατά {{over}}: δεσμευμένα {{amount}} με όριο {{limit}}.",
     "solicitations.warn_over_single": "Το ποσό της εγγύησης {{amount}} υπερβαίνει κατά {{over}} το όριο ανά έργο {{limit}}.",
     "solicitations.confirm_over_limit": "Αποθήκευση παρ' όλα αυτά",

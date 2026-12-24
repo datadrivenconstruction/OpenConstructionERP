@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Capacitate de garantare",
     "solicitations.reserved": "Rezervat",
     "solicitations.available": "Disponibil",
+    "solicitations.over_single_job": "Peste plafonul pe lucrare de {{limit}}",
     "solicitations.warn_over_aggregate": "Cu această garanție, programul de garantare depășește plafonul agregat cu {{over}}: {{amount}} angajat față de un plafon de {{limit}}.",
     "solicitations.warn_over_single": "Valoarea garanției {{amount}} depășește cu {{over}} plafonul pe lucrare de {{limit}}.",
     "solicitations.confirm_over_limit": "Salvează oricum",

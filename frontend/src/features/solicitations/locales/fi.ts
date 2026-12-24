@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Takauskapasiteetti",
     "solicitations.reserved": "Varattu",
     "solicitations.available": "Käytettävissä",
+    "solicitations.over_single_job": "Yli yksittäisen työn limiitin {{limit}}",
     "solicitations.warn_over_aggregate": "Tämä takaus ylittää takausohjelman kokonaislimiitin summalla {{over}}: sidottuna {{amount}}, limiitti {{limit}}.",
     "solicitations.warn_over_single": "Takauksen määrä {{amount}} ylittää yksittäisen työn limiitin {{limit}} summalla {{over}}.",
     "solicitations.confirm_over_limit": "Tallenna silti",

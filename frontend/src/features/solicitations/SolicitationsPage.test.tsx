@@ -264,6 +264,8 @@ describe('surety limits on a bid bond', () => {
           reserved_by_pursuits: '1250000',
           available: '-250000',
           over_committed: '250000',
+          single_job_limit: '500000',
+          bonds_over_single_job_limit: ['b1'],
           confirmation_stale: false,
         },
       ],
@@ -276,6 +278,25 @@ describe('surety limits on a bid bond', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bid bonds' }));
     return screen.findByTestId('bond-form');
   }
+
+  it('shows which bonds are over the single-job limit', async () => {
+    vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(
+      page([
+        {
+          id: 'b1',
+          reference: 'BB-9',
+          currency: 'USD',
+          face_amount: '800000',
+          outcome: 'pending',
+          release_status: 'held',
+          review_flags: [],
+        },
+      ]),
+    );
+    await openBonds();
+    await waitFor(() => expect(screen.getByTestId('bond-list').textContent).toContain('Over the single-job limit of'));
+    expect(screen.getByTestId('capacity-list').textContent).toContain('Over the single-job limit of');
+  });
 
   it('names the over-commitment and saves over a limit only after a confirmation', async () => {
     const refusal = new ApiError(409, 'Conflict', {

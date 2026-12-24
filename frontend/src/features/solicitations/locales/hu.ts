@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Biztosítéki kapacitás",
     "solicitations.reserved": "Lefoglalt",
     "solicitations.available": "Elérhető",
+    "solicitations.over_single_job": "A projektenkénti {{limit}} limit felett",
     "solicitations.warn_over_aggregate": "Ezzel a garanciával a kezességi keret {{over}} összeggel túllépi az összesített limitet: {{amount}} lekötve {{limit}} limit mellett.",
     "solicitations.warn_over_single": "A garancia összege ({{amount}}) {{over}} összeggel meghaladja a projektenkénti {{limit}} limitet.",
     "solicitations.confirm_over_limit": "Mentés mindenképp",

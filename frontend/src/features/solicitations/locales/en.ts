@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Surety capacity",
     "solicitations.reserved": "Reserved",
     "solicitations.available": "Available",
+    "solicitations.over_single_job": "Over the single-job limit of {{limit}}",
     "solicitations.warn_over_aggregate": "This bond puts the surety program {{over}} over its aggregate limit: {{amount}} committed against a limit of {{limit}}.",
     "solicitations.warn_over_single": "The bond face amount {{amount}} is {{over}} over the single-job limit of {{limit}}.",
     "solicitations.confirm_over_limit": "Save anyway",

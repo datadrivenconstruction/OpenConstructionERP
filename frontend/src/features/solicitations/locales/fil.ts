@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Kapasidad ng surety",
     "solicitations.reserved": "Nakareserba",
     "solicitations.available": "Magagamit",
+    "solicitations.over_single_job": "Lampas sa limitasyong {{limit}} kada proyekto",
     "solicitations.warn_over_aggregate": "Dahil sa bond na ito, lumalampas ng {{over}} ang surety program sa kabuuang limitasyon nito: {{amount}} ang nakatalaga laban sa limitasyong {{limit}}.",
     "solicitations.warn_over_single": "Ang halaga ng bond na {{amount}} ay lampas ng {{over}} sa limitasyong {{limit}} kada proyekto.",
     "solicitations.confirm_over_limit": "I-save pa rin",

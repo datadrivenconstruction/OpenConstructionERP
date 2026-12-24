@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Kapasitas jaminan",
     "solicitations.reserved": "Dicadangkan",
     "solicitations.available": "Tersedia",
+    "solicitations.over_single_job": "Melebihi batas per pekerjaan {{limit}}",
     "solicitations.warn_over_aggregate": "Jaminan ini membuat program penjaminan melampaui batas agregat sebesar {{over}}: {{amount}} terikat terhadap batas {{limit}}.",
     "solicitations.warn_over_single": "Nilai jaminan {{amount}} melebihi batas per pekerjaan {{limit}} sebesar {{over}}.",
     "solicitations.confirm_over_limit": "Tetap simpan",

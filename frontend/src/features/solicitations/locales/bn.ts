@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "জামিন সক্ষমতা",
     "solicitations.reserved": "সংরক্ষিত",
     "solicitations.available": "উপলব্ধ",
+    "solicitations.over_single_job": "একক কাজের সীমা {{limit}} অতিক্রান্ত",
     "solicitations.warn_over_aggregate": "এই বন্ডের ফলে জামিন কর্মসূচি তার মোট সীমা {{over}} ছাড়িয়ে যাচ্ছে: সীমা {{limit}} এর বিপরীতে প্রতিশ্রুত {{amount}}।",
     "solicitations.warn_over_single": "বন্ডের অঙ্ক {{amount}} একক কাজের সীমা {{limit}} থেকে {{over}} বেশি।",
     "solicitations.confirm_over_limit": "তবুও সংরক্ষণ করুন",

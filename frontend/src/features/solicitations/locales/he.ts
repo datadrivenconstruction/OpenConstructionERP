@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "יכולת ערבות",
     "solicitations.reserved": "שמור",
     "solicitations.available": "זמין",
+    "solicitations.over_single_job": "מעל התקרה לפרויקט בודד {{limit}}",
     "solicitations.warn_over_aggregate": "ערבות זו מביאה את מסגרת הערבויות לחריגה של {{over}} מהתקרה הכוללת: {{amount}} מחויבים מול תקרה של {{limit}}.",
     "solicitations.warn_over_single": "סכום הערבות {{amount}} חורג ב-{{over}} מהתקרה לפרויקט בודד של {{limit}}.",
     "solicitations.confirm_over_limit": "לשמור בכל זאת",
