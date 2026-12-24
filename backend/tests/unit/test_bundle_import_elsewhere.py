@@ -11,8 +11,9 @@ from fastapi import UploadFile
 from sqlalchemy import delete, select
 
 from app.modules.assemblies.models import Assembly
-from app.modules.bim_hub.models import BIMModel
-from app.modules.projects.bundle_import import import_bundle
+from app.modules.bim_hub.models import BIMElement, BIMModel
+from app.modules.documents.models import Document, DocumentBIMLink
+from app.modules.projects.bundle_import import _all_table_defs, _import_class, import_bundle
 from app.modules.projects.models import Project
 from app.modules.projects.service import ProjectService
 from app.modules.risk.models import RiskItem
@@ -103,3 +104,35 @@ async def test_a_link_to_an_element_that_is_nowhere_does_not_stop_the_import(ses
 
     assert (result.imported_counts["documents"], result.imported_counts["document_bim_links"]) == (1, 0)
     assert [w for w in result.warnings if "1 document_bim_links row(s)" in w]
+
+
+def test_every_table_is_imported_after_the_tables_it_refers_to():
+    order = {_import_class(module, name).__tablename__: n for n, (_k, module, name, _o) in enumerate(_all_table_defs())}
+    for _key, module, name, _optional in _all_table_defs():
+        table = _import_class(module, name).__table__
+        for column in table.columns:
+            for fk in column.foreign_keys:
+                assert order.get(fk.column.table.name, -1) <= order[table.name], f"{table.name}.{column.name}"
+
+
+async def _document_links(session, project_id):  # noqa: F811
+    stmt = (
+        select(Document.name, BIMElement.stable_id, BIMModel.project_id)
+        .join(DocumentBIMLink, DocumentBIMLink.document_id == Document.id)
+        .join(BIMElement, BIMElement.id == DocumentBIMLink.bim_element_id)
+        .join(BIMModel, BIMModel.id == BIMElement.model_id)
+        .where(Document.project_id == uuid.UUID(str(project_id)))
+    )
+    return [tuple(row) for row in (await session.execute(stmt)).all()]
+
+
+@pytest.mark.parametrize("mode", ["new_project", "replace_existing"])
+@pytest.mark.asyncio
+async def test_a_document_linked_to_a_model_element_comes_along(session, mode):  # noqa: F811
+    source = await _seed(session, files=True)
+    raw = await _bundle(session, source, "full")
+
+    result = await import_bundle(session, raw, mode=mode, target_project_id=str(source.id))
+
+    pid = uuid.UUID(result.project_id)
+    assert await _document_links(session, pid) == [("Plan.pdf", "e1", pid)]

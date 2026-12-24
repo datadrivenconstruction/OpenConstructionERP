@@ -662,7 +662,10 @@ def _rewrite_paths_for_target(
 
 
 def _all_table_defs() -> list[tuple[str, str, str, bool]]:
-    """Same FK-ordering as the exporter, deduplicated."""
+    """Same FK-ordering as the exporter, deduplicated.
+
+    Links between documents and model elements go last: they need rows of both groups.
+    """
     seen: set[str] = set()
     out: list[tuple[str, str, str, bool]] = []
     for src in (
@@ -676,7 +679,7 @@ def _all_table_defs() -> list[tuple[str, str, str, bool]]:
                 continue
             seen.add(entry[0])
             out.append(entry)
-    return out
+    return sorted(out, key=lambda entry: entry[0] == "document_bim_links")
 
 
 async def _existing_ids(
