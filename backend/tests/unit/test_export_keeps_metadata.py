@@ -22,6 +22,7 @@ from app.modules.projects.bundle_export import export_bundle
 from app.modules.projects.bundle_import import import_bundle
 from app.modules.projects.file_manager_schemas import ExportOptions
 from app.modules.projects.models import Project
+from app.modules.quality_concept.models import CommissioningStageDef
 from app.modules.users.models import User
 from tests._pg import transactional_session
 
@@ -148,6 +149,26 @@ async def test_damaged_backup_restores_without_metadata_and_says_so(session):
 
     assert stored == ({}, {})
     assert len([w for w in warnings if "metadata was not stored" in w]) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_backup_that_lost_the_stage_order_still_restores_the_stages(session):
+    user, project, _, _ = await _seed(session, PROJECT_META)
+    keys = {cls: key for key, _label, cls in get_backup_registry().table_defs}
+    stages = [
+        CommissioningStageDef(id=uuid.uuid4(), project_id=project.id, code=code, order=0) for code in ("PRE", "FUN", "ACC")
+    ]
+    records = [{**json.loads(json.dumps(serialize_row(s), default=str)), "sort_order": None} for s in stages]
+    key = keys[CommissioningStageDef]
+
+    imported, skipped, warnings = await restore_backup_data(
+        session, user_id=str(user.id), manifest={}, data={key: records}, mode="merge"
+    )
+
+    assert (imported[key], skipped.get(key, 0)) == (3, 0)
+    stmt = select(CommissioningStageDef.code).order_by(CommissioningStageDef.order)
+    assert list((await session.execute(stmt)).scalars()) == ["PRE", "FUN", "ACC"]
+    assert [w for w in warnings if "sort_order" in w]
 
 
 def _renamed_columns():
