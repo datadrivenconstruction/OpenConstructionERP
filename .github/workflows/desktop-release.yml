@@ -1073,6 +1073,25 @@ jobs:
           name: ${{ inputs.build_only_windows && format('sidecar-{0}-{1}-{2}', matrix.target, github.sha, github.run_attempt) || format('sidecar-{0}', matrix.target) }}
           path: desktop/src-tauri/binaries/
 
+      # v21.0.0 Intel Mac: an intact artifact arrived broken and the step passed, so
+      # the installer job compares what it got with what was built here. A
+      # separate artifact keeps the binaries folder to the sidecar alone.
+      - name: Record the sidecar checksum
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd desktop/src-tauri/binaries
+          shasum -a 256 openconstructionerp-server-${{ matrix.target }} | tee "$RUNNER_TEMP/sidecar.sha256"
+
+      - name: Upload the sidecar checksum
+        if: runner.os != 'Windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: checksum-sidecar-${{ matrix.target }}
+          path: ${{ runner.temp }}/sidecar.sha256
+          if-no-files-found: error
+
       - name: Package the tested diagnostic frontend
         if: inputs.build_only_windows
         shell: pwsh
@@ -1373,6 +1392,41 @@ jobs:
         with:
           name: sidecar-${{ matrix.target }}
           path: desktop/src-tauri/binaries/
+
+      - name: Download the sidecar checksum
+        if: runner.os != 'Windows'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: checksum-sidecar-${{ matrix.target }}
+          path: ${{ runner.temp }}/sidecar-checksum
+
+      - name: Check the sidecar arrived whole
+        id: sidecar_whole
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          cd desktop/src-tauri/binaries
+          if shasum -a 256 -c "$RUNNER_TEMP/sidecar-checksum/sidecar.sha256"; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=The sidecar download is incomplete::Downloading it once more."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            rm -f openconstructionerp-server-*
+          fi
+
+      - name: Download sidecar again
+        if: steps.sidecar_whole.outputs.ok == 'false'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sidecar-${{ matrix.target }}
+          path: desktop/src-tauri/binaries/
+
+      - name: Require the whole sidecar
+        if: steps.sidecar_whole.outputs.ok == 'false'
+        shell: bash
+        run: |
+          cd desktop/src-tauri/binaries
+          shasum -a 256 -c "$RUNNER_TEMP/sidecar-checksum/sidecar.sha256"
 
       - name: Make sidecar executable
         if: runner.os != 'Windows'
@@ -1961,6 +2015,17 @@ jobs:
         with:
           name: sidecar-x86_64-unknown-linux-gnu
           path: desktop/src-tauri/binaries/
+
+      - name: Download the sidecar checksum
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: checksum-sidecar-x86_64-unknown-linux-gnu
+          path: ${{ runner.temp }}/sidecar-checksum
+
+      - name: Require the whole sidecar
+        run: |
+          cd desktop/src-tauri/binaries
+          shasum -a 256 -c "$RUNNER_TEMP/sidecar-checksum/sidecar.sha256"
 
       - name: Make sidecar executable
         run: chmod +x desktop/src-tauri/binaries/*

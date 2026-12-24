@@ -45,6 +45,16 @@ def test_the_intel_entry_runs_on_an_intel_runner() -> None:
     assert entry["os"] == "macos-15-intel"
 
 
+def test_the_installer_jobs_check_the_sidecar_arrived_whole() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "name: checksum-sidecar-${{ matrix.target }}" in text
+    for job in ("build-tauri", "build-linux-rpm"):
+        job_text = text[text.index(f"\n  {job}:") :]
+        download = job_text.index("name: Download sidecar")
+        check = job_text.index('shasum -a 256 -c "$RUNNER_TEMP/sidecar-checksum/sidecar.sha256"')
+        assert download < check < job_text.index("name: Make sidecar executable")
+
+
 def test_the_frozen_sidecar_must_load_the_passkey_library(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.cli import check_passkeys
 
