@@ -151,7 +151,7 @@ jobs:
     # tests/pg and the loose tests/test_*.py files would then silently drop out.
     timeout-minutes: 120
     strategy:
-      max-parallel: 10
+      max-parallel: 3
       fail-fast: false
       matrix:
         shard:
@@ -465,10 +465,11 @@ jobs:
     # One job per OS ran five to six hours and was cancelled at this limit.
     timeout-minutes: 360
     strategy:
-      max-parallel: 10
+      max-parallel: 2
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        # The longer macOS legs start first, so the tail stays short.
+        os: [macos-latest, windows-latest]
         group: [1, 2, 3]
     defaults:
       run:
