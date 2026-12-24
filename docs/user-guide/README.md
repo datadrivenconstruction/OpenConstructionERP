@@ -71,6 +71,27 @@ New here? Start with the [ten-minute walkthrough](./ten-minute-workflow.md) ([De
 20. [First run: from a sample project to a report](./first-run-workflow.md)
    The shortest path for a new user, and where the welcome tour is remembered. Also in [German](./first-run-workflow.de.md) and [Russian](./first-run-workflow.ru.md).
 
+21. [Two-factor sign-in and passkeys](./two-factor-sign-in.md)
+   Authenticator app, passkeys, recovery codes, and the settings an administrator needs. Also in [German](./two-factor-sign-in.de.md) and [Russian](./two-factor-sign-in.ru.md).
+
+22. [Solicitations, offers and bid bonds](./solicitations.md)
+   Bid decisions, awards by lot, pre-bid estimate and surety capacity. Also in [German](./solicitations.de.md) and [Russian](./solicitations.ru.md).
+
+23. [Lien waivers](./lien-waivers.md)
+   Keep the signed waiver with the pay application and hold payment until it is on file. Also in [German](./lien-waivers.de.md) and [Russian](./lien-waivers.ru.md).
+
+24. [Resource capacity and levelling](./resource-capacity.md)
+   Bookings across projects, over-allocation and a levelled plan you preview first. Also in [German](./resource-capacity.de.md) and [Russian](./resource-capacity.ru.md).
+
+25. [Field, supervision, dispatch and prefab rules](./site-record-rules.md)
+   Who may change site records, and how their status moves. Also in [German](./site-record-rules.de.md) and [Russian](./site-record-rules.ru.md).
+
+26. [Module maturity](./module-maturity.md)
+   What Stable, Beta and Experimental mean. Also in [German](./module-maturity.de.md) and [Russian](./module-maturity.ru.md).
+
+27. [Export and import a project](./project-bundles.md)
+   Project bundles, and why to export again after upgrading to 21.1.0. Also in [German](./project-bundles.de.md) and [Russian](./project-bundles.ru.md).
+
 ## A note on AI features
 
 Several workflows offer AI help: drafting an estimate from a description or a photo, suggesting a cost match, ranking clashes, answering questions about your project data, preparing changes you describe to the [AI assistant](./ai-assistant.md). In every case the platform shows a confidence score and asks a person to confirm before anything lands in your estimate. Treat AI output as a fast first draft that a qualified estimator checks, not as a final answer. You connect your own model provider with an API key, and the AI features degrade gracefully when no key is set, so the rest of the platform works without them.
