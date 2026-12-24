@@ -58,6 +58,13 @@ class BondFacts:
     next_followup_date: date | None = None
     #: True when the bond is linked to awarded guarantees that the same program already counts as used.
     reconciled: bool = False
+    #: True when the solicitation itself is over without an award to us, whatever the bond outcome says.
+    pursuit_closed: bool = False
+
+
+def pursuit_is_closed(status: str, our_result: str) -> bool:
+    """Lost, no-bid, not submitted or cancelled: the bond has nothing left to secure."""
+    return status in {"lost", "no_bid", "cancelled"} or our_result in {"lost", "not_submitted"}
 
 
 def counts_against_capacity(bond: BondFacts) -> bool:
@@ -78,7 +85,7 @@ def review_flags(bond: BondFacts, today: date) -> list[str]:
     """Why a person should look at this bond. Flags never release or reduce a reservation."""
     flags: list[str] = []
     held = bond.release_status != "released_confirmed"
-    if held and bond.outcome in CLOSED_OUTCOMES:
+    if held and (bond.outcome in CLOSED_OUTCOMES or bond.pursuit_closed):
         flags.append("release_review")
     if bond.outcome == "pending":
         if bond.bid_validity_until and bond.bid_validity_until < today:
