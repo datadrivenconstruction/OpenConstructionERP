@@ -15,6 +15,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from app.core.currency_registry import minor_units
+from app.modules.guarantees.logic import is_live
 
 ZERO = Decimal(0)
 STALE_CONFIRMATION_DAYS = 90
@@ -156,12 +157,15 @@ def estimating_cost(premium: Decimal | None, currency: str, covers_payment_perfo
 def reconciles_with_program(
     program_facility_id: str | None, linked: Iterable[Mapping[str, Any]], program_currency: str
 ) -> bool:
-    """Whether every awarded guarantee is already counted as used by the program (so the bond stops reserving)."""
+    """Whether every awarded guarantee is live and already counted as used by the program (so the bond stops reserving)."""
     items = list(linked)
     if not items or not program_facility_id:
         return False
     return all(
-        str(g.get("facility_id") or "") == program_facility_id and g.get("currency") == program_currency for g in items
+        str(g.get("facility_id") or "") == program_facility_id
+        and g.get("currency") == program_currency
+        and is_live(g.get("status"))
+        for g in items
     )
 
 
