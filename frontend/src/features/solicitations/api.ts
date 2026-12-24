@@ -141,6 +141,7 @@ export interface Capacity {
     over_committed: string | null;
     single_job_limit: string | null;
     bonds_over_single_job_limit: string[];
+    bonds_single_job_unchecked: string[];
     confirmation_stale: boolean;
   }[];
   unassigned_bonds: Bond[];

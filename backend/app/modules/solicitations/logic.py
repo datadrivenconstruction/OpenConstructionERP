@@ -58,6 +58,8 @@ class BondFacts:
     next_followup_date: date | None = None
     #: True when the bond is linked to awarded guarantees that the same program already counts as used.
     reconciled: bool = False
+    #: The contract value offered: what a single-job limit is about. The bond face is only a share of it.
+    bid_amount: Decimal | None = None
     #: True when the solicitation itself is over without an award to us, whatever the bond outcome says.
     pursuit_closed: bool = False
 
@@ -112,6 +114,7 @@ def capacity(
     counted: list[dict[str, Any]] = []
     unconfirmed = 0
     over_single: list[str] = []
+    unchecked_single: list[str] = []
     other_currency: list[str] = []
     single = program.get("single_job_limit")
     for bond in bonds:
@@ -120,8 +123,11 @@ def capacity(
             continue
         if not counts_against_capacity(bond):
             continue
-        if single is not None and bond.face_amount is not None and bond.face_amount > single:
-            over_single.append(bond.id)
+        if single is not None:
+            if bond.bid_amount is None:
+                unchecked_single.append(bond.id)
+            elif bond.bid_amount > single:
+                over_single.append(bond.id)
         amount, basis = reserved_value(bond)
         reserved += amount
         unconfirmed += basis != "confirmed"
@@ -146,6 +152,7 @@ def capacity(
         "capacity_confirmed_on": confirmed_on,
         "unconfirmed_reservations": unconfirmed,
         "bonds_over_single_job_limit": over_single,
+        "bonds_single_job_unchecked": unchecked_single,
         "bonds_in_other_currency": other_currency,
         "reservations": counted,
     }
@@ -174,10 +181,10 @@ def limit_warnings(
             {"code": code, "limit": limit, "amount": amount, "over_by": amount - limit, "currency": bond.currency}
         )
 
-    face = bond.face_amount
-    if single is not None and face is not None and face > single:
-        if before is None or before.face_amount is None or face > before.face_amount:
-            _warn("over_single_job_limit", single, face)
+    bid = bond.bid_amount
+    if single is not None and bid is not None and bid > single:
+        if before is None or before.bid_amount is None or bid > before.bid_amount:
+            _warn("over_single_job_limit", single, bid)
     reserved = reserved_value(bond)[0]
     prior = reserved_value(before)[0] if before is not None and counts_against_capacity(before) else ZERO
     if aggregate is not None and other_used + reserved > aggregate and reserved > prior:
@@ -186,12 +193,12 @@ def limit_warnings(
 
 
 def lowered_limit_warnings(
-    program: Mapping[str, Any], changes: Mapping[str, Any], used_total: Decimal, largest_face: Decimal | None
+    program: Mapping[str, Any], changes: Mapping[str, Any], used_total: Decimal, largest_bid: Decimal | None
 ) -> list[dict[str, Any]]:
     """Limits being lowered (or first set) below what the program already carries."""
     warnings: list[dict[str, Any]] = []
     for field, code, carried in (
-        ("single_job_limit", "over_single_job_limit", largest_face),
+        ("single_job_limit", "over_single_job_limit", largest_bid),
         ("aggregate_limit", "over_aggregate_limit", used_total),
     ):
         new, old = changes.get(field), program.get(field)
