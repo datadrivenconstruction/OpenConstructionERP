@@ -20,14 +20,30 @@ _spec.loader.exec_module(budget)
 FILES = sorted(budget.WORKFLOWS.glob("*.yml"))
 
 
-def _slots(job: dict) -> list[int]:
+_LISTED = r"fromJSON\('(\[[\d, ]+\])'\)\[strategy\.job-index\]"
+_SLOT = re.compile(r"\$\{\{ github\.ref_type == 'tag' && (.+) \|\| (.+) \}\}")
+
+
+def _slots(job: dict, *, tag: bool = False) -> list[int]:
     concurrency = job["concurrency"]
     # The default queue keeps one pending job and cancels the others.
     assert concurrency["queue"] == "max"
     assert not concurrency.get("cancel-in-progress")
     slot = concurrency["group"].removeprefix(budget.POOL + "-")
-    listed = re.fullmatch(r"\$\{\{ fromJSON\('(\[.+\])'\)\[strategy\.job-index\] \}\}", slot)
+    split = _SLOT.fullmatch(slot)
+    if split:
+        slot = split[1] if tag else split[2]
+    listed = re.search(_LISTED, slot)
     return json.loads(listed[1]) if listed else [int(slot)]
+
+
+def _jobs(cap: int | None = None):
+    for path in FILES:
+        text = path.read_text(encoding="utf-8")
+        text = text if cap is None else budget.render(path.name, text, cap)
+        for name, job in yaml.safe_load(text)["jobs"].items():
+            if "uses" not in job:
+                yield f"{path.stem}:{name}", job
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.name)
@@ -38,14 +54,41 @@ def test_workflow_matches_the_budget(path):
         if "uses" in job:
             assert "concurrency" not in job, f"{name} would wait for a slot its own jobs need"
             continue
-        slots = _slots(job)
-        assert len(slots) == budget.matrix_legs(job), name
-        assert set(slots) <= set(range(1, budget.CAP + 1)), name
+        for tag in (False, True):
+            slots = _slots(job, tag=tag)
+            assert len(slots) == budget.matrix_legs(job), name
+            assert set(slots) <= set(range(1, budget.CAP + 1)), name
 
 
 def test_slot_table_names_only_real_jobs():
     real = {f"{p.stem}:{j}" for p in FILES for j in yaml.safe_load(p.read_text(encoding="utf-8"))["jobs"]}
-    assert set(budget.SLOTS) <= real
+    assert set(budget.SLOTS) | set(budget.TAG_SLOTS) | budget.RELEASE_JOBS <= real
+    assert not set(budget.TAG_SLOTS) & budget.RELEASE_JOBS
+
+
+@pytest.mark.parametrize("cap", [None, 2, 3, 8, 10])
+def test_on_a_tag_one_slot_belongs_to_the_release(cap):
+    last = cap or budget.CAP
+    slots = {key: set(_slots(job, tag=True)) for key, job in _jobs(cap)}
+    assert {key for key, used in slots.items() if last in used} == budget.RELEASE_JOBS
+    assert all(slots[key] == {last} for key in budget.RELEASE_JOBS)
+    shared = set().union(*(used for key, used in slots.items() if key not in budget.RELEASE_JOBS))
+    assert shared == set(range(1, last))
+
+
+def test_installers_wait_half_an_hour_for_the_release_page():
+    text = (budget.WORKFLOWS / "desktop-release.yml").read_text(encoding="utf-8")
+    steps = [
+        step["run"]
+        for job in yaml.safe_load(text)["jobs"].values()
+        for step in job["steps"]
+        if step.get("name") == "Find the release release.yml published for this tag"
+    ]
+    assert len(steps) == 2
+    for run in steps:
+        attempts, pause = int(re.search(r"seq 1 (\d+)", run)[1]), int(re.search(r"sleep (\d+)", run)[1])
+        assert attempts * pause >= 30 * 60
+        assert f"of {attempts})" in run
 
 
 @pytest.mark.parametrize("cap", [1, 3, 5, 8, 10])

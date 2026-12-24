@@ -75,7 +75,7 @@ jobs:
   build-sidecar:
     name: Build Sidecar (${{ matrix.os }})
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 4, 5, 1, 3, 4, 5, 1, 3, 4, 5, 1]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[1, 3, 4, 2, 1, 3, 4, 2, 1, 3, 4, 2]')[strategy.job-index] || fromJSON('[3, 4, 5, 1, 3, 4, 5, 1, 3, 4, 5, 1]')[strategy.job-index] }}
       queue: max
     runs-on: ${{ matrix.os }}
     # Without a cap the job inherits the six hour default, which is what a hung
@@ -1181,7 +1181,7 @@ jobs:
     # before the frontend build rather than after it.
     if: ${{ always() && !cancelled() && needs.sidecar-legs.result == 'success' && needs.sidecar-legs.outputs.matrix != '[]' && (inputs.build_only_windows || github.event_name != 'workflow_dispatch' || startsWith(inputs.tag, 'v')) }}
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[3, 2, 1, 3, 3, 2, 1, 3, 3, 2, 1, 3]')[strategy.job-index] || fromJSON('[1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3]')[strategy.job-index] }}
       queue: max
     runs-on: ${{ matrix.os }}
     # Windows 27.8 to 33.2 min, macOS 26.4 to 52.9, Linux 26.5 once the rpm is
@@ -1609,17 +1609,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          for attempt in $(seq 1 20); do
+          for attempt in $(seq 1 60); do
             id=$(gh release view "$RELEASE_REF" --repo "${{ github.repository }}" --json databaseId --jq .databaseId 2>/dev/null || true)
             if [ -n "${id:-}" ]; then
               echo "Release ${RELEASE_REF} is release id ${id}."
               echo "id=${id}" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            echo "No release for ${RELEASE_REF} yet (attempt ${attempt} of 20), waiting 30 seconds."
+            echo "No release for ${RELEASE_REF} yet (attempt ${attempt} of 60), waiting 30 seconds."
             sleep 30
           done
-          echo "::error title=No release for ${RELEASE_REF}::release.yml has not published a release for this tag after ten minutes, so there is nothing to attach the installers to. Its usual failure is a missing CHANGELOG.md section for the version. Add the section and move the tag so both workflows run again, or dispatch this workflow with the tag input once the release exists."
+          echo "::error title=No release for ${RELEASE_REF}::release.yml has not published a release for this tag after thirty minutes, so there is nothing to attach the installers to. Its usual failure is a missing CHANGELOG.md section for the version. Add the section and move the tag so both workflows run again, or dispatch this workflow with the tag input once the release exists."
           exit 1
 
       # tauri-action 1.x also names the macOS archive with the version,
@@ -2050,17 +2050,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          for attempt in $(seq 1 20); do
+          for attempt in $(seq 1 60); do
             id=$(gh release view "$RELEASE_REF" --repo "${{ github.repository }}" --json databaseId --jq .databaseId 2>/dev/null || true)
             if [ -n "${id:-}" ]; then
               echo "Release ${RELEASE_REF} is release id ${id}."
               echo "id=${id}" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            echo "No release for ${RELEASE_REF} yet (attempt ${attempt} of 20), waiting 30 seconds."
+            echo "No release for ${RELEASE_REF} yet (attempt ${attempt} of 60), waiting 30 seconds."
             sleep 30
           done
-          echo "::error title=No release for ${RELEASE_REF}::release.yml has not published a release for this tag after ten minutes, so there is nothing to attach the rpm to. See the same step in build-tauri."
+          echo "::error title=No release for ${RELEASE_REF}::release.yml has not published a release for this tag after thirty minutes, so there is nothing to attach the rpm to. See the same step in build-tauri."
           exit 1
 
       - name: Build the rpm
@@ -2319,7 +2319,7 @@ jobs:
     needs: [build-tauri, sign-windows]
     if: ${{ !inputs.build_only_windows && !cancelled() && needs.build-tauri.result != 'skipped' && (github.ref_type == 'tag' || startsWith(inputs.tag, 'v')) }}
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 4 || 3 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10

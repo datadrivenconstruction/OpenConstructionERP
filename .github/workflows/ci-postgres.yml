@@ -71,7 +71,7 @@ jobs:
     # Same classifier as ci.yml: a change that touches only paths no test reads
     # skips the lanes below and the gate still reports.
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 4 || 2 }}
       queue: max
     runs-on: ubuntu-latest
     outputs:
@@ -131,7 +131,7 @@ jobs:
       matrix:
         shard: ["1", "2", "3", "4", misc]
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[2, 3, 4, 5, 1]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[1, 2, 4, 3, 4]')[strategy.job-index] || fromJSON('[2, 3, 4, 5, 1]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     # This is a merge-blocking gate and it now carries concurrency tests that
@@ -1173,7 +1173,7 @@ jobs:
     needs: [changes, backend-postgres-shard]
     if: ${{ !cancelled() }}
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 4 || 1 }}
       queue: max
     runs-on: ubuntu-latest
     steps:
@@ -1539,7 +1539,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: Upgrade from the previous release
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 2 || 5 }}
       queue: max
     runs-on: ubuntu-latest
     # Two dependency installs, two application boots and a schema comparison.
@@ -1702,7 +1702,7 @@ jobs:
     if: ${{ needs.changes.outputs.light != 'true' }}
     name: Pack installs (shard ${{ matrix.shard }}/6)
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[4, 5, 1, 2, 4, 5]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[4, 4, 2, 4, 1, 1]')[strategy.job-index] || fromJSON('[4, 5, 1, 2, 4, 5]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -1759,7 +1759,7 @@ jobs:
     if: ${{ needs.changes.outputs.light != 'true' }}
     name: Pack cost bases (shard ${{ matrix.shard }}/3)
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 4, 5]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[3, 1, 2]')[strategy.job-index] || fromJSON('[3, 4, 5]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -1827,7 +1827,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: Packs in the installed wheel
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 2 || 5 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -1869,7 +1869,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: API smoke on a fresh install
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 2 || 5 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -1922,7 +1922,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: Eleven areas pack API stability
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 2 || 5 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -1978,7 +1978,7 @@ jobs:
       - elf-qa-api
     if: ${{ !cancelled() }}
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 3 || 1 }}
       queue: max
     runs-on: ubuntu-latest
     steps:

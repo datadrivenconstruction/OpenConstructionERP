@@ -3,7 +3,8 @@
 GitHub has no repository setting for this, so every job takes a numbered slot: a
 job-level concurrency group that lets one job run at a time and queues the rest.
 Jobs of all workflows started by the same kind of event share the slots, so CAP
-slots mean at most CAP runners for it.
+slots mean at most CAP runners for it. On a tag the last slot is kept for the jobs
+that publish the release; everything else shares the others.
 
 To change the budget, edit CAP and run ``python scripts/ci_runner_budget.py``;
 it rewrites the slots and the max-parallel values in .github/workflows. With
@@ -23,8 +24,10 @@ import yaml
 CAP = 5
 
 # One pool per event. A plain "erp" here makes all events share the CAP slots:
-# a pull request then waits for a nightly run to give its slots back.
-POOL = "erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}"
+# a pull request then waits for a nightly run to give its slots back, and the
+# slot kept for the release on a tag is no longer free of other events.
+ON_TAG = "github.ref_type == 'tag'"
+POOL = f"erp-${{{{ {ON_TAG} && 'tag' || github.event_name }}}}"
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
@@ -94,6 +97,46 @@ SLOTS: dict[str, tuple[int, ...]] = {
     "release:release": (4,),
 }
 
+# The installers attach their files to the release page, so on a tag these jobs
+# must not queue behind a build. They hold the last slot and nobody else does.
+RELEASE_JOBS = frozenset({"converter-pins:converter-pins", "release:docker", "release:release", "pypi-publish:publish"})
+
+# The other jobs on a tag, as positions on a four slot scale, chosen the same way.
+TAG_SLOTS: dict[str, tuple[int, ...]] = {
+    "ci-postgres:access-control": (2,),
+    "ci-postgres:api-smoke": (1,),
+    "ci-postgres:backend-postgres-shard": (0, 1, 3, 2, 3),
+    "ci-postgres:changes": (3,),
+    "ci-postgres:cost-bases": (2, 0, 1),
+    "ci-postgres:durations": (1,),
+    "ci-postgres:elf-qa-api": (1,),
+    "ci-postgres:pack-installs": (3, 3, 1, 3, 0, 0),
+    "ci-postgres:pack-wheel": (1,),
+    "ci-postgres:upgrade-from-previous-release": (1,),
+    "ci:backend": (0, 2, 1, 2, 3, 3),
+    "ci:backend-cross-os": (3, 0, 3, 2, 2, 3),
+    "ci:backend-modules": (3, 0, 3, 1),
+    "ci:brand-check": (0,),
+    "ci:changes": (0,),
+    "ci:durations": (2,),
+    "ci:frontend": (2, 0, 2),
+    "ci:frontend-tests": (0, 0, 2, 1, 1, 3),
+    "ci:tenant-isolation": (2, 0, 0, 0),
+    "ci:version-sync": (3,),
+    "ci:zero-width-guard": (1,),
+    "codeql:analyze": (3, 3),
+    "desktop-release:build-linux-rpm": (0,),
+    "desktop-release:build-sidecar": (0, 2, 3, 1),
+    "desktop-release:build-tauri": (2, 1, 0, 2),
+    "desktop-release:sidecar-legs": (1,),
+    "release-gate:build": (0,),
+    "release-gate:fresh-install": (3, 3, 0, 2, 0, 0),
+    "release-gate:release-gate-ok": (0,),
+    "release-gate:upgrade-embedded": (0, 2, 2),
+    "release-gate:upgrade-postgres": (2,),
+    "terraform-stackit:terraform": (3,),
+}
+
 # Matrices that come from an expression have no fixed length in the file.
 DYNAMIC_LEGS = 12
 
@@ -116,17 +159,32 @@ def matrix_legs(job: dict) -> int:
     return (legs if axes else 0) + len(matrix.get("include") or [])
 
 
-def slots_for(key: str, legs: int, fallback: int, cap: int) -> list[int]:
-    """Slot number, from 1 to cap, of every leg of one job."""
-    pattern = SLOTS.get(key) or tuple((fallback + i) % 5 for i in range(5))
+def spread(pattern: tuple[int, ...], scale: int, legs: int, slots: int) -> list[int]:
+    """Slot number, from 1 to slots, of every leg, for positions on the given scale."""
     out = []
     for i in range(legs):
-        # Each position covers its share of the cap, so a larger cap leaves no slot unused.
+        # Each position covers its share of the slots, so a larger cap leaves none unused.
         position = pattern[i % len(pattern)]
-        first = position * cap // 5
-        width = max(1, (position + 1) * cap // 5 - first)
+        first = position * slots // scale
+        width = max(1, (position + 1) * slots // scale - first)
         out.append(first + (i // len(pattern)) % width + 1)
     return out
+
+
+def slots_for(key: str, legs: int, fallback: int, cap: int) -> list[int]:
+    """Slots of one job on every event except a tag."""
+    return spread(SLOTS.get(key) or tuple((fallback + i) % 5 for i in range(5)), 5, legs, cap)
+
+
+def tag_slots_for(key: str, legs: int, fallback: int, cap: int) -> list[int]:
+    """Slots of one job on a tag. A cap of one leaves no slot to set apart."""
+    if key in RELEASE_JOBS or cap == 1:
+        return [cap] * legs
+    return spread(TAG_SLOTS.get(key) or tuple((fallback + i) % 4 for i in range(4)), 4, legs, cap - 1)
+
+
+def _pick(slots: list[int]) -> str:
+    return f"fromJSON('{json.dumps(slots)}')[strategy.job-index]" if len(slots) > 1 else str(slots[0])
 
 
 def render(name: str, text: str, cap: int = CAP) -> str:
@@ -142,10 +200,15 @@ def render(name: str, text: str, cap: int = CAP) -> str:
         # A caller must not hold a slot: the jobs it calls take their own.
         if "uses" not in job:
             legs = matrix_legs(job)
-            slots = slots_for(f"{name.removesuffix('.yml')}:{match[1]}", legs, fallback, cap)
+            key = f"{name.removesuffix('.yml')}:{match[1]}"
+            tag, other = (_pick(find(key, legs, fallback, cap)) for find in (tag_slots_for, slots_for))
             fallback += legs
-            slot = f"${{{{ fromJSON('{json.dumps(slots)}')[strategy.job-index] }}}}" if legs > 1 else str(slots[0])
-            lines = f"    concurrency:\n      group: {POOL}-{slot}\n      queue: max\n"
+            if tag != other:
+                slot = f"${{{{ {ON_TAG} && {tag} || {other} }}}}"
+            else:
+                slot = tag if legs == 1 else f"${{{{ {tag} }}}}"
+            group = f"{POOL}-{slot}"
+            lines = f"    concurrency:\n      group: {group}\n      queue: max\n"
             block = _BLOCK.sub("", block)
             block = re.sub(r"(?m)^(?=    runs-on:)", lambda _, new=lines: new, block, count=1)
             block = re.sub(r"(?m)^(      max-parallel:) \d+$", rf"\1 {cap}", block)

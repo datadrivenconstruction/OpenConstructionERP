@@ -29,7 +29,7 @@ jobs:
   terraform:
     name: Terraform fmt, validate, test
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 4 || 1 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 20

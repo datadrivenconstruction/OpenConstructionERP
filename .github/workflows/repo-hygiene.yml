@@ -1455,7 +1455,7 @@ jobs:
   commit-history:
     name: Commit history guards
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 3 || 5 }}
       queue: max
     runs-on: ubuntu-latest
     steps:

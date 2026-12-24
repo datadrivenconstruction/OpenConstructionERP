@@ -23,7 +23,7 @@ jobs:
   strict:
     name: Manifest equals the tree
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 1 || 3 }}
       queue: max
     runs-on: ubuntu-latest
     steps:
