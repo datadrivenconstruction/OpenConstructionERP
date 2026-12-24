@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "제출된 포기서",
     "subcontractors.lien_waiver.none_filed": "아직 제출된 것이 없습니다.",
     "subcontractors.lien_waiver.uploaded": "유치권 포기서를 업로드했습니다",
+    "subcontractors.scorecard_delta_aria": "이전 기간 대비 {{delta}}",
+    "subcontractors.scorecard_no_change": "변동 없음",
+    "subcontractors.scorecard_bar_aria": "{{label}} 점수 100점 만점에 {{value}}점",
   },
 };

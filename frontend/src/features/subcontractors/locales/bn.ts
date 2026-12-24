@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "দাখিল করা ওয়েভার",
     "subcontractors.lien_waiver.none_filed": "এখনও কিছু দাখিল হয়নি।",
     "subcontractors.lien_waiver.uploaded": "লিয়েন ওয়েভার আপলোড হয়েছে",
+    "subcontractors.scorecard_delta_aria": "আগের সময়ের তুলনায় {{delta}}",
+    "subcontractors.scorecard_no_change": "কোনো পরিবর্তন নেই",
+    "subcontractors.scorecard_bar_aria": "{{label}} স্কোর ১০০-এর মধ্যে {{value}}",
   },
 };

@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Ingediende afstandsverklaringen",
     "subcontractors.lien_waiver.none_filed": "Nog niets ingediend.",
     "subcontractors.lien_waiver.uploaded": "Lien waiver geüpload",
+    "subcontractors.scorecard_delta_aria": "{{delta}} t.o.v. de vorige periode",
+    "subcontractors.scorecard_no_change": "Geen wijziging",
+    "subcontractors.scorecard_bar_aria": "{{label}}: score {{value}} van 100",
   },
 };

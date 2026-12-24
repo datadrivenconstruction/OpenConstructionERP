@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "提出済みの放棄書",
     "subcontractors.lien_waiver.none_filed": "まだ提出されていません。",
     "subcontractors.lien_waiver.uploaded": "先取特権放棄書をアップロードしました",
+    "subcontractors.scorecard_delta_aria": "前期間比 {{delta}}",
+    "subcontractors.scorecard_no_change": "変化なし",
+    "subcontractors.scorecard_bar_aria": "{{label}}のスコア：100点中{{value}}点",
   },
 };

@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "この手順ではリカバリーコードは使用できません。",
     "settings.passkey_create": "パスキーを作成",
     "api_errors.auth.step_up_failed": "確認できませんでした。パスワードとコードを確認するか、パスキーをもう一度お試しください。",
+    "auth.custom_logo_alt": "カスタムロゴ",
+    "auth.preview_badge": "プレビュー · {{path}}",
   },
 };

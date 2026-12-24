@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Abgelegte Verzichtserklärungen",
     "subcontractors.lien_waiver.none_filed": "Noch keine abgelegt.",
     "subcontractors.lien_waiver.uploaded": "Lien-Waiver hochgeladen",
+    "subcontractors.scorecard_delta_aria": "{{delta}} gegenüber dem Vorzeitraum",
+    "subcontractors.scorecard_no_change": "Keine Veränderung",
+    "subcontractors.scorecard_bar_aria": "{{label}}: {{value}} von 100 Punkten",
   },
 };

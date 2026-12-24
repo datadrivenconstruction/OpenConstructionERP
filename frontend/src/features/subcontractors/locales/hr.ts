@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Pohranjena odricanja",
     "subcontractors.lien_waiver.none_filed": "Još ništa nije pohranjeno.",
     "subcontractors.lien_waiver.uploaded": "Odricanje od založnog prava učitano",
+    "subcontractors.scorecard_delta_aria": "{{delta}} u odnosu na prethodno razdoblje",
+    "subcontractors.scorecard_no_change": "Bez promjene",
+    "subcontractors.scorecard_bar_aria": "{{label}}: ocjena {{value}} od 100",
   },
 };

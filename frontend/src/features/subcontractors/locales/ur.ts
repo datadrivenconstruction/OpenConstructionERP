@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "فائل شدہ ویورز",
     "subcontractors.lien_waiver.none_filed": "ابھی تک کوئی فائل نہیں ہوا۔",
     "subcontractors.lien_waiver.uploaded": "لین ویور اپ لوڈ ہو گیا",
+    "subcontractors.scorecard_delta_aria": "پچھلی مدت کے مقابلے میں {{delta}}",
+    "subcontractors.scorecard_no_change": "کوئی تبدیلی نہیں",
+    "subcontractors.scorecard_bar_aria": "{{label}} کا اسکور 100 میں سے {{value}}",
   },
 };

@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Mga naka-file na waiver",
     "subcontractors.lien_waiver.none_filed": "Wala pang naka-file.",
     "subcontractors.lien_waiver.uploaded": "Na-upload ang lien waiver",
+    "subcontractors.scorecard_delta_aria": "{{delta}} kumpara sa nakaraang panahon",
+    "subcontractors.scorecard_no_change": "Walang pagbabago",
+    "subcontractors.scorecard_bar_aria": "{{label}}: iskor na {{value}} sa 100",
   },
 };

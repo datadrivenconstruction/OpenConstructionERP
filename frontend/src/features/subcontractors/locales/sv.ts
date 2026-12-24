@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Arkiverade avstående",
     "subcontractors.lien_waiver.none_filed": "Inget arkiverat ännu.",
     "subcontractors.lien_waiver.uploaded": "Avstående från panträtt uppladdat",
+    "subcontractors.scorecard_delta_aria": "{{delta}} jämfört med föregående period",
+    "subcontractors.scorecard_no_change": "Ingen förändring",
+    "subcontractors.scorecard_bar_aria": "{{label}}: poäng {{value}} av 100",
   },
 };

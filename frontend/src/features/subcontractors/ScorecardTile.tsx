@@ -75,6 +75,7 @@ interface DialProps {
  * height per dial) so all four fit on a phone-width screen.
  */
 function Dial({ label, value, prior, icon: Icon }: DialProps) {
+  const { t } = useTranslation();
   const v = Math.max(0, Math.min(100, value));
   const cls = colorFor(v);
   // Trend delta in absolute points (0..100 domain) — easier for PMs
@@ -103,16 +104,17 @@ function Dial({ label, value, prior, icon: Icon }: DialProps) {
                 ? 'text-semantic-success'
                 : 'text-semantic-error',
             )}
-            aria-label={
-              delta > 0 ? `+${delta} vs prior period` : `${delta} vs prior period`
-            }
+            aria-label={t('subcontractors.scorecard_delta_aria', {
+              defaultValue: '{{delta}} vs prior period',
+              delta: delta > 0 ? `+${delta}` : String(delta),
+            })}
           >
             {delta > 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
             {delta > 0 ? `+${delta}` : delta}
           </span>
         )}
         {delta === 0 && (
-          <Minus size={10} className="text-content-tertiary" aria-label="No change" />
+          <Minus size={10} className="text-content-tertiary" aria-label={t('subcontractors.scorecard_no_change', { defaultValue: 'No change' })} />
         )}
       </div>
       <p className={clsx('mt-1 text-base font-semibold tabular-nums', cls.text)}>
@@ -129,7 +131,11 @@ function Dial({ label, value, prior, icon: Icon }: DialProps) {
           aria-valuenow={v}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`${label} score ${v} out of 100`}
+          aria-label={t('subcontractors.scorecard_bar_aria', {
+            defaultValue: '{{label}} score {{value}} out of 100',
+            label,
+            value: v,
+          })}
         />
       </div>
     </div>

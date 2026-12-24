@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Renuncias archivadas",
     "subcontractors.lien_waiver.none_filed": "Aún no hay ninguna archivada.",
     "subcontractors.lien_waiver.uploaded": "Renuncia de gravamen subida",
+    "subcontractors.scorecard_delta_aria": "{{delta}} respecto al periodo anterior",
+    "subcontractors.scorecard_no_change": "Sin cambios",
+    "subcontractors.scorecard_bar_aria": "{{label}}: puntuación {{value}} de 100",
   },
 };

@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Topshirilgan voz kechish xatlari",
     "subcontractors.lien_waiver.none_filed": "Hozircha hech narsa topshirilmagan.",
     "subcontractors.lien_waiver.uploaded": "Garov huquqidan voz kechish xati yuklandi",
+    "subcontractors.scorecard_delta_aria": "oldingi davrga nisbatan {{delta}}",
+    "subcontractors.scorecard_no_change": "Oʻzgarish yoʻq",
+    "subcontractors.scorecard_bar_aria": "{{label}}: 100 dan {{value}} ball",
   },
 };

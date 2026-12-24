@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Kod za oporavak ne prihvaća se u ovom koraku.",
     "settings.passkey_create": "Izradi pristupni ključ",
     "api_errors.auth.step_up_failed": "Nije potvrđeno. Provjerite lozinku i kod ili ponovno pokušajte s pristupnim ključem.",
+    "auth.custom_logo_alt": "Prilagođeni logotip",
+    "auth.preview_badge": "Pregled · {{path}}",
   },
 };

@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "کد بازیابی در این مرحله پذیرفته نمی‌شود.",
     "settings.passkey_create": "ایجاد کلید عبور",
     "api_errors.auth.step_up_failed": "تأیید نشد. گذرواژه و کد را بررسی کنید یا کلید عبور را دوباره امتحان کنید.",
+    "auth.custom_logo_alt": "نشان سفارشی",
+    "auth.preview_badge": "پیش‌نمایش · {{path}}",
   },
 };

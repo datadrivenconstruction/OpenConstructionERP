@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Энэ алхамд сэргээх код хүлээн авахгүй.",
     "settings.passkey_create": "Нэвтрэх түлхүүр үүсгэх",
     "api_errors.auth.step_up_failed": "Баталгаажсангүй. Нууц үг болон кодоо шалгах эсвэл нэвтрэх түлхүүрээ дахин туршина уу.",
+    "auth.custom_logo_alt": "Өөрийн лого",
+    "auth.preview_badge": "Урьдчилан харах · {{path}}",
   },
 };

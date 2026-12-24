@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "الإبراءات المودعة",
     "subcontractors.lien_waiver.none_filed": "لا يوجد شيء مودع بعد.",
     "subcontractors.lien_waiver.uploaded": "تم رفع الإبراء من حق الامتياز",
+    "subcontractors.scorecard_delta_aria": "{{delta}} مقارنة بالفترة السابقة",
+    "subcontractors.scorecard_no_change": "لا تغيير",
+    "subcontractors.scorecard_bar_aria": "{{label}}: الدرجة {{value}} من 100",
   },
 };

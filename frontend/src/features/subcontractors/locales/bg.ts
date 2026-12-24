@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Подадени откази",
     "subcontractors.lien_waiver.none_filed": "Все още няма подадени.",
     "subcontractors.lien_waiver.uploaded": "Отказът от право на залог е качен",
+    "subcontractors.scorecard_delta_aria": "{{delta}} спрямо предходния период",
+    "subcontractors.scorecard_no_change": "Без промяна",
+    "subcontractors.scorecard_bar_aria": "{{label}}: оценка {{value}} от 100",
   },
 };

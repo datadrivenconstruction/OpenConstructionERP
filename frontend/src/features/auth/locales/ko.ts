@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "이 단계에서는 복구 코드를 사용할 수 없습니다.",
     "settings.passkey_create": "패스키 만들기",
     "api_errors.auth.step_up_failed": "확인되지 않았습니다. 비밀번호와 코드를 확인하거나 패스키를 다시 시도하세요.",
+    "auth.custom_logo_alt": "사용자 지정 로고",
+    "auth.preview_badge": "미리 보기 · {{path}}",
   },
 };

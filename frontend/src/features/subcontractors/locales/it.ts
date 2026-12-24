@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Rinunce archiviate",
     "subcontractors.lien_waiver.none_filed": "Nessuna archiviata finora.",
     "subcontractors.lien_waiver.uploaded": "Rinuncia al privilegio caricata",
+    "subcontractors.scorecard_delta_aria": "{{delta}} rispetto al periodo precedente",
+    "subcontractors.scorecard_no_change": "Nessuna variazione",
+    "subcontractors.scorecard_bar_aria": "{{label}}: punteggio {{value}} su 100",
   },
 };

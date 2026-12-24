@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Kód pro obnovení se v tomto kroku nepřijímá.",
     "settings.passkey_create": "Vytvořit přístupový klíč",
     "api_errors.auth.step_up_failed": "Nepotvrzeno. Zkontrolujte heslo a kód nebo zkuste přístupový klíč znovu.",
+    "auth.custom_logo_alt": "Vlastní logo",
+    "auth.preview_badge": "Náhled · {{path}}",
   },
 };

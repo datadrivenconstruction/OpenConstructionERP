@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Kode pemulihan tidak diterima untuk langkah ini.",
     "settings.passkey_create": "Buat passkey",
     "api_errors.auth.step_up_failed": "Belum terkonfirmasi. Periksa kata sandi dan kode, atau coba lagi passkey Anda.",
+    "auth.custom_logo_alt": "Logo khusus",
+    "auth.preview_badge": "Pratinjau · {{path}}",
   },
 };

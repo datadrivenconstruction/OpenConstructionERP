@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Bu bosqichda tiklash kodi qabul qilinmaydi.",
     "settings.passkey_create": "Kirish kalitini yaratish",
     "api_errors.auth.step_up_failed": "Tasdiqlanmadi. Parol va kodni tekshiring yoki kirish kalitini qayta sinab ko'ring.",
+    "auth.custom_logo_alt": "Maxsus logotip",
+    "auth.preview_badge": "Oldindan koʻrish · {{path}}",
   },
 };

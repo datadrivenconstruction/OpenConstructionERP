@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "ויתורים שהוגשו",
     "subcontractors.lien_waiver.none_filed": "טרם הוגש דבר.",
     "subcontractors.lien_waiver.uploaded": "הוויתור על שעבוד הועלה",
+    "subcontractors.scorecard_delta_aria": "{{delta}} לעומת התקופה הקודמת",
+    "subcontractors.scorecard_no_change": "ללא שינוי",
+    "subcontractors.scorecard_bar_aria": "{{label}}: ציון {{value}} מתוך 100",
   },
 };

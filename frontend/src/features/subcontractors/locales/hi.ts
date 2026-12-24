@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "दाखिल वेवर",
     "subcontractors.lien_waiver.none_filed": "अभी तक कुछ दाखिल नहीं हुआ।",
     "subcontractors.lien_waiver.uploaded": "लियन वेवर अपलोड हुआ",
+    "subcontractors.scorecard_delta_aria": "पिछली अवधि की तुलना में {{delta}}",
+    "subcontractors.scorecard_no_change": "कोई बदलाव नहीं",
+    "subcontractors.scorecard_bar_aria": "{{label}} स्कोर 100 में से {{value}}",
   },
 };

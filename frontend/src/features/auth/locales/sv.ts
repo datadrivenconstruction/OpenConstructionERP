@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "En återställningskod godtas inte i det här steget.",
     "settings.passkey_create": "Skapa passkeyn",
     "api_errors.auth.step_up_failed": "Inte bekräftat. Kontrollera lösenordet och koden eller försök med din passkey igen.",
+    "auth.custom_logo_alt": "Egen logotyp",
+    "auth.preview_badge": "Förhandsvisning · {{path}}",
   },
 };

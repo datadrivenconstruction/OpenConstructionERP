@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Renunțări depuse",
     "subcontractors.lien_waiver.none_filed": "Nu s-a depus nimic încă.",
     "subcontractors.lien_waiver.uploaded": "Renunțare la privilegiu încărcată",
+    "subcontractors.scorecard_delta_aria": "{{delta}} față de perioada anterioară",
+    "subcontractors.scorecard_no_change": "Nicio modificare",
+    "subcontractors.scorecard_bar_aria": "{{label}}: scor {{value}} din 100",
   },
 };

@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "اس مرحلے میں ریکوری کوڈ قبول نہیں کیا جاتا۔",
     "settings.passkey_create": "پاس کی بنائیں",
     "api_errors.auth.step_up_failed": "تصدیق نہیں ہوئی۔ اپنا پاس ورڈ اور کوڈ چیک کریں، یا پاس کی دوبارہ آزمائیں۔",
+    "auth.custom_logo_alt": "حسب ضرورت لوگو",
+    "auth.preview_badge": "پیش منظر · {{path}}",
   },
 };

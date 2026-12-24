@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Giấy miễn quyền đã nộp",
     "subcontractors.lien_waiver.none_filed": "Chưa có giấy nào được nộp.",
     "subcontractors.lien_waiver.uploaded": "Đã tải lên giấy miễn quyền cầm giữ",
+    "subcontractors.scorecard_delta_aria": "{{delta}} so với kỳ trước",
+    "subcontractors.scorecard_no_change": "Không thay đổi",
+    "subcontractors.scorecard_bar_aria": "{{label}}: {{value}} trên 100 điểm",
   },
 };

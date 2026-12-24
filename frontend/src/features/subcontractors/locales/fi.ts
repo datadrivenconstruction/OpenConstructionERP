@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Arkistoidut luopumisilmoitukset",
     "subcontractors.lien_waiver.none_filed": "Ei vielä arkistoituja.",
     "subcontractors.lien_waiver.uploaded": "Pantinoikeudesta luopumisilmoitus ladattu",
+    "subcontractors.scorecard_delta_aria": "{{delta}} edelliseen jaksoon verrattuna",
+    "subcontractors.scorecard_no_change": "Ei muutosta",
+    "subcontractors.scorecard_bar_aria": "{{label}}: pisteet {{value}}/100",
   },
 };

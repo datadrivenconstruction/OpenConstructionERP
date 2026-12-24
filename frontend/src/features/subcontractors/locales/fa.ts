@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "اسقاط‌های ثبت‌شده",
     "subcontractors.lien_waiver.none_filed": "هنوز چیزی ثبت نشده است.",
     "subcontractors.lien_waiver.uploaded": "اسقاط حق رهن بارگذاری شد",
+    "subcontractors.scorecard_delta_aria": "{{delta}} نسبت به دوره قبل",
+    "subcontractors.scorecard_no_change": "بدون تغییر",
+    "subcontractors.scorecard_bar_aria": "{{label}}: امتیاز {{value}} از 100",
   },
 };

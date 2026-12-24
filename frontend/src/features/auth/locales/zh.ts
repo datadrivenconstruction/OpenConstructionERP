@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "此步骤不接受恢复代码。",
     "settings.passkey_create": "创建通行密钥",
     "api_errors.auth.step_up_failed": "未能确认。请检查密码和验证码，或重新尝试通行密钥。",
+    "auth.custom_logo_alt": "自定义徽标",
+    "auth.preview_badge": "预览 · {{path}}",
   },
 };

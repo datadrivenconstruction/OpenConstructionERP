@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Un cod de recuperare nu este acceptat la acest pas.",
     "settings.passkey_create": "Creați cheia de acces",
     "api_errors.auth.step_up_failed": "Neconfirmat. Verificați parola și codul sau încercați din nou cheia de acces.",
+    "auth.custom_logo_alt": "Siglă personalizată",
+    "auth.preview_badge": "Previzualizare · {{path}}",
   },
 };

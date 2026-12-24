@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "หนังสือสละสิทธิ์ที่ยื่นแล้ว",
     "subcontractors.lien_waiver.none_filed": "ยังไม่มีที่ยื่น",
     "subcontractors.lien_waiver.uploaded": "อัปโหลดหนังสือสละสิทธิ์ยึดหน่วงแล้ว",
+    "subcontractors.scorecard_delta_aria": "{{delta}} เทียบกับช่วงก่อนหน้า",
+    "subcontractors.scorecard_no_change": "ไม่มีการเปลี่ยนแปลง",
+    "subcontractors.scorecard_bar_aria": "{{label}} คะแนน {{value}} จาก 100",
   },
 };

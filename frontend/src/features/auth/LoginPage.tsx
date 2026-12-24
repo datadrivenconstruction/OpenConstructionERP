@@ -790,7 +790,7 @@ export function LoginPage() {
                   {brandMode === 'logo' && brandLogo ? (
                     <img
                       src={brandLogo}
-                      alt={brandName || 'Custom logo'}
+                      alt={brandName || t('auth.custom_logo_alt', { defaultValue: 'Custom logo' })}
                       className="block max-h-16 w-auto max-w-full object-contain"
                       draggable={false}
                     />

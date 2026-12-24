@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "En gendannelseskode accepteres ikke i dette trin.",
     "settings.passkey_create": "Opret adgangsnøglen",
     "api_errors.auth.step_up_failed": "Ikke bekræftet. Kontrollér adgangskoden og koden, eller prøv adgangsnøglen igen.",
+    "auth.custom_logo_alt": "Eget logo",
+    "auth.preview_badge": "Forhåndsvisning · {{path}}",
   },
 };

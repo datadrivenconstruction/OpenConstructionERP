@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Založená prohlášení",
     "subcontractors.lien_waiver.none_filed": "Zatím nic založeno.",
     "subcontractors.lien_waiver.uploaded": "Vzdání se zástavního práva nahráno",
+    "subcontractors.scorecard_delta_aria": "{{delta}} oproti předchozímu období",
+    "subcontractors.scorecard_no_change": "Beze změny",
+    "subcontractors.scorecard_bar_aria": "{{label}}: skóre {{value}} ze 100",
   },
 };
