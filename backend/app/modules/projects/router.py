@@ -48,6 +48,7 @@ from app.modules.projects.bundle_export import (
     remove_bundle_file as fm_remove_bundle_file,
 )
 from app.modules.projects.bundle_import import (
+    BundleConflictError,
     BundleError,
 )
 from app.modules.projects.bundle_import import (
@@ -3264,7 +3265,8 @@ async def post_import_bundle(
       exist (idempotent re-import). Requires ``target_project_id``.
     * ``replace_existing`` - wipe ``target_project_id``'s rows for every
       bundled table, then insert the bundle verbatim. Destructive - the
-      UI must confirm.
+      UI must confirm. Answers 409 and changes nothing when the project
+      holds data the bundle cannot put back.
     """
     # An import creates or rewrites a whole project, so it needs the same role
     # as creating or editing one; a viewer may not import.
@@ -3298,6 +3300,11 @@ async def post_import_bundle(
             target_project_id=target_project_id,
             new_project_name=new_project_name,
         )
+    except BundleConflictError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": exc.code, "message": str(exc), "params": exc.params},
+        ) from exc
     except BundleError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
