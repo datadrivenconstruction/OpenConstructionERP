@@ -57,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  usePreferencesStore.setState({ numberLocale: 'auto' });
 });
 
 describe('SolicitationsPage', () => {
@@ -337,6 +338,31 @@ describe('surety limits on a bid bond', () => {
     fireEvent.change(programForm.querySelector('input')!, { target: { value: 'Surety B' } });
     expect((screen.getByRole('button', { name: 'Add surety program' }) as HTMLButtonElement).disabled).toBe(true);
     expect(add).not.toHaveBeenCalled();
+  });
+
+  it('reads a bond amount the way the locale writes it and saves once per click', async () => {
+    usePreferencesStore.setState({ numberLocale: 'de-DE' });
+    const addBond = vi.spyOn(solicitationsApi, 'addBond').mockReturnValue(new Promise<never>(() => {}));
+    const addProgram = vi.spyOn(solicitationsApi, 'addProgram').mockReturnValue(new Promise<never>(() => {}));
+    const form = await openBonds();
+    set('Reference', 'BB-1', form);
+    set('Amount', '1.250', form);
+    const programForm = screen.getByTestId('program-form');
+    set('Surety', 'Gulf Surety', programForm);
+    set('Aggregate limit', '2.000,50', programForm);
+    for (const button of [
+      within(form).getByRole('button', { name: 'Register bid bond' }),
+      within(programForm).getByRole('button', { name: 'Add surety program' }),
+    ]) {
+      fireEvent.click(button);
+      await new Promise((r) => setTimeout(r, 30));
+      fireEvent.click(button);
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    expect(addBond).toHaveBeenCalledTimes(1);
+    expect(addBond.mock.calls[0]![0].bid_amount).toBe('1250');
+    expect(addProgram).toHaveBeenCalledTimes(1);
+    expect(addProgram.mock.calls[0]![0].aggregate_limit).toBe('2000.50');
   });
 
   it('shows which bonds are over the single-job limit', async () => {
