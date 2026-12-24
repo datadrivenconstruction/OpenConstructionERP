@@ -75,7 +75,7 @@ def generated_table(spec: ModuleSpec, root: Path) -> Iterator[Table]:
         yield model.__table__.to_metadata(private)
     finally:
         rr._package_path()[:] = before
-        for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{spec.key}")]:
+        for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{spec.key}.")]:
             del sys.modules[name]
         existing = Base.metadata.tables.get(spec.table_name)
         if existing is not None:

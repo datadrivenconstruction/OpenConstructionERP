@@ -453,6 +453,7 @@ async def design_mcp(request: Request, session: SessionDep) -> Response:
     from app.core.tenant_scope import resolve_tenant_id
     from app.modules.mcp.auth import McpAuthError, resolve_principal
     from app.modules.mcp.protocol import INVALID_REQUEST, PARSE_ERROR, SUPPORTED_PROTOCOL_VERSIONS
+    from app.modules.mcp.registry import parse_stages
     from app.modules.mcp.router import _AUTH_ERROR, MAX_BODY_BYTES, _origin_allowed, _rpc_error
 
     if not _origin_allowed(request):
@@ -482,7 +483,7 @@ async def design_mcp(request: Request, session: SessionDep) -> Response:
     owned = cost_scope.in_request()
     cost_token = cost_scope.bind_caller(principal.user_id)
     try:
-        dispatcher = _server_class()(session, principal).dispatcher()
+        dispatcher = _server_class()(session, principal, parse_stages(request.query_params.get("stages"))).dispatcher()
         answer = await dispatcher.handle_body(body)
     finally:
         if not owned:

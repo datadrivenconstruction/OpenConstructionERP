@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from .ddcrev import example_rows, package, sha
+from .ddcrev import diff_doc, example_rows, package, sha
 from .test_design_revisions import BASE, WALL, _linked_project, _rev2_rows, _upload
 from .test_drafts import _project_with_estimate, _put
 from .test_estimate_costdb import _install, _seed, _set_project_region, _set_rate
@@ -120,7 +120,18 @@ async def test_draft_save_from_a_stale_base_is_a_conflict(client):
 async def test_draft_impact_reads_the_draft_and_writes_nothing(client):
     owner, h, pid, rev1 = await _project_with_estimate(client)
     assert (await client.get(f"{BASE}/projects/{pid}/draft/impact", headers=h)).status_code == 404
-    data, m = package(pid, _rev2_rows(), parent_id=rev1["revision_id"], parent_rows=example_rows())
+    # The per-type deltas are the editor's own; the ERP passes them on from the package's diff.
+    rid = str(uuid.uuid4())
+    diff = diff_doc(rid, rev1["revision_id"], example_rows(), _rev2_rows())
+    diff["by_type"] = [{"type_key": "wall/ext", "ifc_class": "IfcWall", "count_delta": 1}]
+    data, m = package(
+        pid,
+        _rev2_rows(),
+        parent_id=rev1["revision_id"],
+        parent_rows=example_rows(),
+        revision_id=rid,
+        files={"diff.json": json.dumps(diff).encode("utf-8")},
+    )
     assert (await _put(client, pid, h, data)).status_code == 200
     before = (await client.get(f"{BASE}/projects/{pid}/estimate", headers=h)).json()
     r = await client.get(f"{BASE}/projects/{pid}/draft/impact", headers=h)
@@ -131,7 +142,7 @@ async def test_draft_impact_reads_the_draft_and_writes_nothing(client):
     wall = next(x for x in imp["rows"] if x["rule"] == "wall_ext")
     assert WALL in wall["elements"]["added"] or wall["elements"]["after"] >= 1
     assert D(wall["model_quantity_new"]) != D(wall["current_quantity"])
-    assert imp["model_delta_by_type"]
+    assert [(d["type_key"], d["count_delta"]) for d in imp["model_delta_by_type"]] == [("wall/ext", 1)]
     assert (await client.get(f"{BASE}/projects/{pid}/estimate", headers=h)).json() == before
 
 

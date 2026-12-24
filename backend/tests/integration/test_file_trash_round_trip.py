@@ -49,7 +49,7 @@ _NAME_RULE_SUFFIXES = ("_id", "id", "_at", "_date", "date_")
 
 # String columns named the way that rule keyed off, counted across the eight
 # kinds. Pinned so the coverage check cannot pass by finding nothing.
-_NAME_SHAPED_STRING_COLUMNS = 13
+_NAME_SHAPED_STRING_COLUMNS = 14
 
 
 @pytest_asyncio.fixture
@@ -119,6 +119,7 @@ def _kind_kwargs(kind: str, *, project_id: uuid.UUID, user_id: uuid.UUID) -> dic
         "takeoff": {
             "project_id": project_id,
             "type": "area",
+            "scale_id": "sc_1a2b3c4d5e",  # the shape scale_math.scale_id gives
             "document_id": soft_ref,
             "drawing_document_id": soft_ref,
             "drawing_sheet_id": soft_ref,

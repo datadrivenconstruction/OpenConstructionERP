@@ -83,7 +83,7 @@ def runtime_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         # mechanism under test: uninstalling does all of this itself, and
         # test_the_key_is_free_again reinstalls inside one test to prove it.
         rr._package_path()[:] = before
-        for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{KEY}")]:
+        for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{KEY}.")]:
             del sys.modules[name]
         table = Base.metadata.tables.get(f"oe_{KEY}_entry")
         if table is not None:

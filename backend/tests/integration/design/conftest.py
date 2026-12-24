@@ -2,29 +2,40 @@
 
 from __future__ import annotations
 
-import atexit
-import os
 import shutil
 import tempfile
 import uuid
 
 import pytest
 import pytest_asyncio
-
-# Revision files and BIM blobs of this suite go to a throwaway data directory.
-# Startup attaches demo model files for every demo project in the database, gigabytes on a long-lived
-# test database, so the directory goes when the run ends.
-os.environ.setdefault("OE_SKIP_SHOWCASE", "1")
-if "OE_DATA_DIR" not in os.environ:
-    os.environ["OE_DATA_DIR"] = tempfile.mkdtemp(prefix="oe-design-tests-")
-    atexit.register(shutil.rmtree, os.environ["OE_DATA_DIR"], True)
 from httpx import ASGITransport, AsyncClient
 
 LINK = {"X-DDC-Link": "1"}
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _design_data_dir():
+    """Revision files and BIM blobs of this suite go to a throwaway data directory.
+
+    Startup attaches demo model files for every demo project in the database, gigabytes on a long-lived
+    test database, so the directory goes afterwards. A fixture, not import-time ``os.environ``: collection
+    imports this file in every run and shard, and the variable then redirected the data directory of
+    unrelated tests.
+    """
+    path = tempfile.mkdtemp(prefix="oe-design-tests-")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("OE_DATA_DIR", path)
+        patch.setenv("OE_SKIP_SHOWCASE", "1")
+        yield
+    shutil.rmtree(path, ignore_errors=True)
+
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+
+
 @pytest_asyncio.fixture(scope="module")
-async def app_instance():
+async def app_instance(_design_data_dir):
     from app.config import get_settings
 
     get_settings.cache_clear()

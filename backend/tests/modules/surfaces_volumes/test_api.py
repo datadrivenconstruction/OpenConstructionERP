@@ -148,7 +148,8 @@ async def test_low_coverage_must_be_acknowledged(client: AsyncClient, header: di
 
 
 async def test_lessons_4_to_6_on_the_demo(client: AsyncClient, header: dict) -> None:
-    installed = await client.post("/api/demo/install/survey-riverside-yard", headers=header)
+    # Earlier tests add volumes to an installed demo; the lessons read it as shipped.
+    installed = await client.post("/api/demo/install/survey-riverside-yard", params={"force": True}, headers=header)
     assert installed.status_code in (200, 201), installed.text
     pid = installed.json()["project_id"]
     [v] = (await client.get(f"{BASE}/projects/{pid}/volumes", headers=header)).json()["items"]

@@ -7,8 +7,11 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 
+from app.database import async_session_factory
 from app.main import create_app
+from app.modules.users.models import User
 from tests.integration.test_collab_locks_ws import _add_project_member, _register_and_login
 
 BASE = "/api/v1/collaboration_locks/presence/"
@@ -36,8 +39,8 @@ def _project_with_boq(client: TestClient, token: str) -> tuple[str, str, str]:
         json={
             "boq_id": boq_id,
             "ordinal": "01.001",
-            "description": "Slab",
-            "unit": "m3",
+            "description": "Slab sleeves",
+            "unit": "pcs",
             "quantity": 1,
             "unit_rate": 2,
         },
@@ -45,6 +48,12 @@ def _project_with_boq(client: TestClient, token: str) -> tuple[str, str, str]:
     )
     assert pos.status_code == 201, pos.text
     return pid, boq_id, str(pos.json()["id"])
+
+
+async def _make_editor(user_id: str) -> None:
+    async with async_session_factory() as s:
+        await s.execute(update(User).where(User.id == uuid.UUID(user_id)).values(role="editor"))
+        await s.commit()
 
 
 def _document(client: TestClient, token: str, project_id: str) -> str:
@@ -75,7 +84,9 @@ def _next_change(sock, entity: str, op: str | None = None) -> dict:
 
 
 def test_t5_two_clients_see_each_others_edits_and_presence(client: TestClient) -> None:
-    alice, _ = _register_and_login(client, "lsa")
+    alice, alice_id = _register_and_login(client, "lsa")
+    # Only the database's first account is admin; uploading a document takes at least an editor.
+    client.portal.call(_make_editor, alice_id)
     bob, bob_id = _register_and_login(client, "lsb")
     pid, boq_id, position_id = _project_with_boq(client, alice)
     _add_project_member(client, alice, pid, bob_id)
@@ -106,6 +117,7 @@ def test_t5_two_clients_see_each_others_edits_and_presence(client: TestClient) -
                     "document_id": doc_id,
                     "type": "count",
                     "count_value": 3,
+                    "measurement_unit": "pcs",
                     "points": [{"x": 1, "y": 1}],
                 },
                 headers=_h(alice),

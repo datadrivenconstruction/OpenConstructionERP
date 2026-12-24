@@ -392,7 +392,9 @@ async def test_boq_full_lifecycle(shared_client: AsyncClient, shared_auth: dict)
     assert resp.status_code == 200
     assert "text/csv" in resp.headers.get("content-type", "")
 
-    reader = csv_mod.reader(io.StringIO(resp.text))
+    # The BOM is what makes Excel read the file as UTF-8.
+    assert resp.content.startswith(b"\xef\xbb\xbf")
+    reader = csv_mod.reader(io.StringIO(resp.content.decode("utf-8-sig")))
     rows = list(reader)
 
     # At least header + some positions + grand total

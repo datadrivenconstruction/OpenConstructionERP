@@ -13228,6 +13228,11 @@ async def install_demo_project(
 
     # If force_reinstall, remove old demo projects for this demo_id first
     if existing_demo and force_reinstall:
+        # A running approval holds its route with RESTRICT and would stop the project's cascade.
+        from app.modules.approval_routes.models import Instance, Route
+
+        routes = select(Route.id).where(Route.project_id.in_([p.id for p in existing_demo]))
+        await session.execute(delete(Instance).where(Instance.route_id.in_(routes)))
         for old_proj in existing_demo:
             logger.info(
                 "Force reinstall: deleting old demo project %s (%s)",

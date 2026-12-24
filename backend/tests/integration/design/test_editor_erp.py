@@ -28,7 +28,9 @@ async def test_the_editor_reads_estimate_rules_and_revision(client):
     assert est["currency"] == "EUR" and Decimal(str(est["total"])) == Decimal(summary["total"])
     assert [p["code"] for p in est["positions"]] == [p["ordinal"] for p in summary["positions"]]
     assert all(len(p["elements"]) <= 20 for p in est["positions"])
-    assert all(p["rate"] is None for p in est["positions"])  # the starter rules carry no rates: none invented
+    # Only the starter rules that cite a published cost benchmark carry a rate; none is invented for the rest.
+    rated = {s["rule"] for p, s in zip(est["positions"], summary["positions"], strict=True) if p["rate"] is not None}
+    assert rated == {"site_prep", "site_works", "ancillary"}
     assert got["revision"] == {"number": 1, "status": "published", "approval": "accepted"}
     assert "rules" not in got
 

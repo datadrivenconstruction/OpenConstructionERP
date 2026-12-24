@@ -67,7 +67,7 @@ FREE_BASE = "/api/v1/rv-free-links"
 def _forget_any(key: str) -> None:
     from app.database import Base
 
-    for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{key}")]:
+    for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{key}.")]:
         del sys.modules[name]
     for table in [t for t in list(Base.metadata.tables) if t.startswith(f"oe_{key}_")]:
         Base.metadata.remove(Base.metadata.tables[table])
@@ -516,7 +516,7 @@ class TestUpgradeInPlace:
             assert removed["data_dropped"] is True
             assert await _columns(pg_engine, f"oe_{DRIFT_KEY}_item") == {}
             assert not (place / DRIFT_KEY).exists()
-            assert not any(n.startswith(f"app.modules.{DRIFT_KEY}") for n in sys.modules)
+            assert not any((n + ".").startswith(f"app.modules.{DRIFT_KEY}.") for n in sys.modules)
         finally:
             await _drop(app, DRIFT_KEY)
 

@@ -88,6 +88,8 @@ jobs:
         with:
           name: test-durations
           path: .test_durations
+          # A dot-file: left out unless asked for, so the shards never got the recording.
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 1
 

@@ -504,7 +504,7 @@ class TestEveryGeneratedFileImports:
             yield spec, importlib.import_module
         finally:
             rr._package_path()[:] = before
-            for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{spec.key}")]:
+            for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{spec.key}.")]:
                 del sys.modules[name]
             existing = Base.metadata.tables.get(spec.table_name)
             if existing is not None:
@@ -653,7 +653,7 @@ def _imported_module(spec: ModuleSpec, root: Path):
         yield importlib.import_module
     finally:
         rr._package_path()[:] = before
-        for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{spec.key}")]:
+        for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{spec.key}.")]:
             del sys.modules[name]
         existing = Base.metadata.tables.get(spec.table_name)
         if existing is not None:
@@ -814,6 +814,21 @@ class TestProjectScopedRoutesCheckProjectAccess:
             assert not hasattr(router, "accessible_project_ids")
 
 
+def test_unloading_a_built_module_leaves_a_namesake_prefix_loaded(tmp_path: Path) -> None:
+    """``site_notice`` is a prefix of the shipped ``site_notices``, whose tables stay registered.
+
+    Dropping its imports as well made the next import of it fail on a table that is already defined.
+    """
+    import app.modules.site_notices.models  # noqa: F401
+
+    spec = a_minimal_spec()
+    with _imported_module(spec, tmp_path) as import_module:
+        import_module(f"app.modules.{spec.key}.models")
+
+    assert f"app.modules.{spec.key}.models" not in sys.modules
+    assert "app.modules.site_notices.models" in sys.modules
+
+
 class TestTheTableActuallyExists:
     """The generated module creates its own table, and only its own.
 
@@ -845,7 +860,7 @@ class TestTheTableActuallyExists:
             yield spec, importlib.import_module(f"app.modules.{spec.key}.schema")
         finally:
             rr._package_path()[:] = before
-            for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{spec.key}")]:
+            for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{spec.key}.")]:
                 del sys.modules[name]
             existing = Base.metadata.tables.get(spec.table_name)
             if existing is not None:

@@ -46,7 +46,13 @@ def _mcp_on(monkeypatch):
     monkeypatch.setattr(mcp, "get_design_settings", lambda: SimpleNamespace(mcp_enabled=True))
 
 
-async def _mcp_token(user_id: uuid.UUID, *, can_propose: bool = True, enable: bool = True) -> str:
+async def _mcp_token(
+    user_id: uuid.UUID, *, can_propose: bool = True, enable: bool = True, agent_role: str | None = "coordinator"
+) -> str:
+    """A token able to propose design changes: of the agent roles only ``coordinator`` covers them.
+
+    ``agent_role=None`` creates the token the way the settings panel does, without naming a role.
+    """
     from sqlalchemy import select
 
     from app.database import async_session_factory
@@ -58,7 +64,12 @@ async def _mcp_token(user_id: uuid.UUID, *, can_propose: bool = True, enable: bo
         if enable and (await s.execute(select(McpSettings).where(McpSettings.user_id == user_id))).first() is None:
             s.add(McpSettings(user_id=user_id, enabled=True, rate_limit_per_minute=600))
         created = await McpService(s).create_token(
-            user_id, McpTokenCreate(name=f"agent-{uuid.uuid4().hex[:8]}", can_propose=can_propose)
+            user_id,
+            McpTokenCreate(
+                name=f"agent-{uuid.uuid4().hex[:8]}",
+                can_propose=can_propose,
+                **({"agent_role": agent_role} if agent_role else {}),
+            ),
         )
         await s.commit()
     return created.token
@@ -106,14 +117,26 @@ async def test_auth_required(client):
 
 async def test_tools_list(client):
     uid, _ = await make_user(client)
-    tools = {t["name"]: t for t in (await _rpc(client, await _mcp_token(uid), "tools/list")).json()["result"]["tools"]}
+
+    async def listed(token: str) -> dict:
+        # ``tools/list`` shows one stage by default and the proposal tools are not in it.
+        url = f"{MCP}?stages=all"
+        body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+        r = await client.post(url, json=body, headers=_h(token))
+        return {t["name"]: t for t in r.json()["result"]["tools"]}
+
+    tools = await listed(await _mcp_token(uid))
     assert set(tools) >= DESIGN_READ | DESIGN_PROPOSE
     assert "list_projects" in tools  # one entry point: the core tools are there too
     assert all(tools[n]["annotations"]["readOnlyHint"] for n in DESIGN_READ)
     assert not any(tools[n]["annotations"]["readOnlyHint"] for n in DESIGN_PROPOSE)
     assert {"confidence", "rationale"} <= set(tools["propose_design_brief_values"]["inputSchema"]["required"])
     reader = await _mcp_token(uid, can_propose=False)
-    names = {t["name"] for t in (await _rpc(client, reader, "tools/list")).json()["result"]["tools"]}
+    names = set(await listed(reader))
+    assert names >= DESIGN_READ and not names & DESIGN_PROPOSE
+    # A token created without a role is an estimator: it reads the design module and proposes nothing in it.
+    default = await _mcp_token(uid, agent_role=None)
+    names = set(await listed(default))
     assert names >= DESIGN_READ and not names & DESIGN_PROPOSE
 
 

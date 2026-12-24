@@ -3,8 +3,8 @@
 """GET and PUT /boq/projects/{id}/pdf-details/: round trip, access and unknown project.
 
 The details are stored in project metadata, so the other keys there must survive
-a PUT. Reading needs ``boq.read`` (a viewer has it), writing needs ``boq.update``
-(a viewer does not), and a user outside the project reaches neither.
+a PUT. Reading needs ``boq.read`` and writing ``boq.update``, both of which a
+viewer holds, so membership decides: a user outside the project reaches neither.
 """
 
 from __future__ import annotations
@@ -90,9 +90,11 @@ async def test_an_untouched_project_returns_empty_details(client, team) -> None:
     assert resp.json() == {
         "client_name": "",
         "client_address": "",
+        "client_tax_id": "",
         "project_number": "",
         "site_address": "",
         "payment_terms": "",
+        "footer_note": "",
         "hidden_columns": [],
     }
 
@@ -102,8 +104,10 @@ async def test_put_then_get_round_trips_cleaned_values(client, team) -> None:
         "client_name": "  Acme   Build\x00 GmbH ",
         "client_address": "Main St 1\r\n10115 Berlin",
         "project_number": "P-2026-07",
+        "client_tax_id": " DE 123   456 789 ",
         "site_address": "Plot 4",
         "payment_terms": "30 days net\n2% discount in 10 days",
+        "footer_note": "  Prices valid 30 days  ",
         "hidden_columns": ["rate", "bogus", "rate", "qty_unit"],
     }
     put = await client.put(_url(team["project_id"]), json=body, headers=team["editor"])
@@ -112,6 +116,8 @@ async def test_put_then_get_round_trips_cleaned_values(client, team) -> None:
         **body,
         "client_name": "Acme Build GmbH",
         "client_address": "Main St 1\n10115 Berlin",
+        "client_tax_id": "DE 123 456 789",
+        "footer_note": "Prices valid 30 days",
         "hidden_columns": ["rate", "qty_unit"],
     }
     assert put.json() == expected
@@ -139,13 +145,12 @@ async def test_put_keeps_the_other_project_metadata(client, team) -> None:
         assert project.metadata_["boq_pdf"]["client_name"] == "Second"
 
 
-async def test_a_viewer_reads_but_cannot_write(client, team) -> None:
-    before = await client.get(_url(team["project_id"]), headers=team["viewer"])
-    assert before.status_code == 200
+async def test_a_viewer_on_the_project_writes(client, team) -> None:
     put = await client.put(_url(team["project_id"]), json={"client_name": "Viewer"}, headers=team["viewer"])
-    assert put.status_code == 403, put.text
+    assert put.status_code == 200, put.text
+    assert put.json()["client_name"] == "Viewer"
     after = await client.get(_url(team["project_id"]), headers=team["viewer"])
-    assert after.json() == before.json()
+    assert after.json() == put.json()
 
 
 async def test_a_user_outside_the_project_reaches_neither_route(client, team) -> None:

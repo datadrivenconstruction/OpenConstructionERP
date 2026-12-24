@@ -143,7 +143,7 @@ def test_catalogue_multiplier_unit_is_converted():
     m = [{"code": "a", "select": {"ifc_class": ["IfcSlab"]}, "unit": "m2", "cost_item_id": "r-100"}]
     ln = run(mappings=m)["lines"][0]
     assert ln["unit_rate"] == "10.0000"
-    assert ln["provenance"]["cost_row"]["unit_conversion"]["factor"] == "100.0000"
+    assert ln["provenance"]["cost_row"]["unit_conversion"]["factor"] == "100"
 
 
 def test_coverage_and_unclaimed_classes():

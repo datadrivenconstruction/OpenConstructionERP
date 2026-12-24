@@ -259,7 +259,7 @@ def featured(request, tmp_path: Path):
         yield spec, tmp_path
     finally:
         rr._package_path()[:] = before
-        for name in [n for n in list(sys.modules) if n.startswith(f"app.modules.{spec.key}")]:
+        for name in [n for n in list(sys.modules) if (n + ".").startswith(f"app.modules.{spec.key}.")]:
             del sys.modules[name]
         existing = Base.metadata.tables.get(spec.table_name)
         if existing is not None:

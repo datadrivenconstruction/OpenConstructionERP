@@ -70,6 +70,21 @@ async def world(client: AsyncClient, admin: dict[str, str]) -> dict[str, str]:
     """Two entities, one project each, invoices in several states."""
     tag = uuid.uuid4().hex[:6].upper()
     ids: dict[str, str] = {}
+    # The first legal entity of a database is its default, and the default also owns every project that
+    # names none. Take that place so neither entity under test picks up other tests' projects.
+    await _ok(
+        await client.post(
+            "/api/v1/legal-entities/entities/",
+            json={
+                "code": f"D{tag}",
+                "name": "Default Holdings Inc.",
+                "country_code": "CA",
+                "functional_currency": "CAD",
+            },
+            headers=admin,
+        ),
+        201,
+    )
     for key in ("north", "south"):
         project = await _ok(
             await client.post(

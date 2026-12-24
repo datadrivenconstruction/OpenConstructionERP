@@ -131,7 +131,13 @@ async def test_rights_per_project_and_bad_drafts(client):
 async def test_editor_ai_choice_defaults_to_the_erp(client):
     _, h = await make_user(client)
     url = f"{BASE}/ai-choice"
-    assert (await client.get(url, headers=h)).json() == {"same_as_erp": True, "preferred_model": None, "model": None}
+    # No key anywhere, so no model would be used.
+    assert (await client.get(url, headers=h)).json() == {
+        "same_as_erp": True,
+        "preferred_model": None,
+        "model": None,
+        "model_in_use": None,
+    }
     put = await client.put(url, json={"preferred_model": "local", "model": "small-model"}, headers=h)
     assert put.json() == {"same_as_erp": False, "preferred_model": "local", "model": "small-model"}
     assert (await client.get(url, headers=h)).json()["model"] == "small-model"

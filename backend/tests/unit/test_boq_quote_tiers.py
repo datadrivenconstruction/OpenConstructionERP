@@ -89,20 +89,21 @@ def test_documents_render_in_both_views() -> None:
         assert build_register_xlsx(doc).getvalue()[:2] == b"PK"
 
 
-def test_lump_sum_measures_of_a_gb50500_bill_are_site_costs_only_with_the_china_rule() -> None:
+def test_lump_sum_measures_of_a_gb50500_bill_are_site_costs_only_with_the_china_rule(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from app.modules.china_pack import quote_tiers as cn
 
+    # An application boot earlier in the run leaves the China rule registered.
+    monkeypatch.setattr(qt, "_SITE_RULES", {})
     bill = {
         "positions": [_pos("m", "01", "1", "900", None, cn_measure_basis="lump_sum")],
         "sections": [],
         "markups": [],
     }
-    try:
-        assert qt.tier_from_structured("low", "L", bill).split == {"other": Decimal(900)}
-        cn.register()
-        assert qt.tier_from_structured("low", "L", bill).split == {"site_costs": Decimal(900)}
-    finally:
-        qt._SITE_RULES.pop(cn.RULE_NAME, None)
+    assert qt.tier_from_structured("low", "L", bill).split == {"other": Decimal(900)}
+    cn.register()
+    assert qt.tier_from_structured("low", "L", bill).split == {"site_costs": Decimal(900)}
 
 
 @pytest.mark.parametrize("kind", ["Labour", "labour", "operator"])

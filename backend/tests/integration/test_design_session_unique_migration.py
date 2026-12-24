@@ -54,11 +54,12 @@ def _walk(migration, connection, monkeypatch) -> None:
     assert _index(connection) is not None
 
 
-def test_the_revision_is_the_single_head() -> None:
+def test_the_revision_is_on_the_single_head_chain() -> None:
     cfg = Config()
     cfg.set_main_option("script_location", str(_BACKEND / "alembic"))
     script = ScriptDirectory.from_config(cfg)
-    assert script.get_heads() == ["vdsn02_design_session_unique"]
+    (head,) = script.get_heads()
+    assert "vdsn02_design_session_unique" in {rev.revision for rev in script.iterate_revisions(head, "base")}
     assert _load().down_revision == "vdsn02_design_revision_project_uid"
 
 

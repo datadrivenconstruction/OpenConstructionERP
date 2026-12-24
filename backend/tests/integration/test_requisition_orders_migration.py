@@ -21,11 +21,13 @@ from tests._pg import transactional_session
 
 _PATH = Path(__file__).resolve().parents[2] / "alembic/versions/v96_requisition_orders_approvals_feed.py"
 _TABLES = ("oe_procurement_project_settings", "oe_procurement_req_ext_line", "oe_procurement_req_change")
+# The models also carry what vreq01 added to the settings table afterwards.
+_LATER_PATH = _PATH.with_name("vreq01_requisition_value_bands.py")
 _COLUMNS = {"order_owner", "approval_chain", "approval_step", "row_version", "client_request_id"}
 
 
-def _load():
-    spec = importlib.util.spec_from_file_location("requisition_orders_migration", _PATH)
+def _load(path: Path = _PATH):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
@@ -58,6 +60,9 @@ def _walk(migration, connection, monkeypatch) -> None:
     assert "ix_procurement_req_change_cursor" in indexes
     req_indexes = {i["name"] for i in inspect(connection).get_indexes("oe_procurement_requisition")}
     assert "ix_oe_procurement_requisition_client_request_id" in req_indexes
+    later = _load(_LATER_PATH)
+    monkeypatch.setattr(later, "op", Operations(MigrationContext.configure(connection)))
+    later.upgrade()
     _matches_the_models(connection)
 
 

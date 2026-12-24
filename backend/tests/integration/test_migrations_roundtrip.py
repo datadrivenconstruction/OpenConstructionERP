@@ -549,6 +549,11 @@ def test_create_all_plus_stamp_head_succeeds(pg_throwaway: str) -> None:
     assert "oe_dashboards_snapshot" in snap
 
 
+# R -> the latest revision whose tables hold a foreign key into R's. R's tables cannot be dropped from
+# under them, so these are cycled together with R, as a real downgrade through R would.
+CYCLED_FROM: dict[str, str] = {"vsol01_solicitations_bonds": "vsol03_solicitation_estimates"}
+
+
 @pytest.mark.parametrize("revision", RECENT_REVISIONS)
 def test_revision_downgrade_reupgrade_does_not_error(pg_throwaway: str, revision: str) -> None:
     """For each recent revision R: isolate-test R's own down + up step on PostgreSQL.
@@ -595,7 +600,8 @@ def test_revision_downgrade_reupgrade_does_not_error(pg_throwaway: str, revision
     # from create_all, so this just rewrites alembic_version - no
     # migration body runs. The subsequent downgrade is then a single step
     # (R -> R^) that executes only R's own downgrade().
-    command.stamp(cfg, revision)
+    top = CYCLED_FROM.get(revision, revision)
+    command.stamp(cfg, top)
 
     try:
         command.downgrade(cfg, parent_rev)
@@ -606,7 +612,7 @@ def test_revision_downgrade_reupgrade_does_not_error(pg_throwaway: str, revision
         )
 
     try:
-        command.upgrade(cfg, revision)
+        command.upgrade(cfg, top)
     except Exception as exc:  # noqa: BLE001
         pytest.fail(
             f"re-upgrade of {revision} raised - likely upgrade() is "

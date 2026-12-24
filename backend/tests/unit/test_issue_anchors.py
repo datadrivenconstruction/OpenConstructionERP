@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -108,6 +109,9 @@ async def _doc(s, project_id: uuid.UUID, rev: str, *, parent: Document | None = 
         revision_code=rev,
         is_current_revision=current,
         parent_document_id=parent.id if parent else None,
+        # Uploads are separate transactions in the product. Inside one, both rows get the same now() and
+        # the chain order falls to the random id.
+        created_at=datetime(2026, 1 if parent is None else 2, 1, tzinfo=UTC),
     )
     s.add(doc)
     await s.flush()
