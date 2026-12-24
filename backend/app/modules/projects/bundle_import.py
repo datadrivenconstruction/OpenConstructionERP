@@ -13,9 +13,11 @@ Three import modes:
 * ``merge_into_existing``- keep source UUIDs; rows that already exist are
                            skipped (idempotent re-import). Attachments only
                            land on disk if the row is newly inserted.
-* ``replace_existing``   - wipes the target project's rows for every table
-                           in the bundle, then inserts the bundle rows
-                           verbatim. Only for the same project_id.
+* ``replace_existing``   - wipes the target project's bundled rows, then
+                           inserts the bundle rows verbatim. Only for the
+                           same project_id. Refused before anything is
+                           deleted when the archive cannot put back a row
+                           the project holds.
 
 Validation step runs before any DB write - if the manifest is missing,
 unparseable, format-version is incompatible, or the engine version is
@@ -36,12 +38,14 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import Column, Select, Table, func, or_, select
 from sqlalchemy import delete as sa_delete
-from sqlalchemy import func, select
 from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage import resolve_within
+from app.database import Base
 from app.modules.backup.router import deserialize_row
 from app.modules.backup.service import damaged_metadata_warning
 from app.modules.projects.bundle_export import (
@@ -73,6 +77,18 @@ logger = logging.getLogger(__name__)
 
 class BundleError(Exception):
     """Raised by :func:`validate_bundle` when the bundle is unusable."""
+
+
+class BundleConflictError(BundleError):
+    """The bundle is sound, but importing it this way would lose data.
+
+    ``code`` and ``params`` let the client show its own text for the refusal.
+    """
+
+    def __init__(self, code: str, message: str, kinds: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.params = {"kinds": kinds}
 
 
 # Declared sizes are enforced by zipfile when reading, so they bound a zip bomb.
@@ -117,26 +133,117 @@ def _missing_children(tables: set[str]) -> list[tuple[str, list[str]]]:
     return [(parent, missing) for parent, missing in gaps if parent in tables and missing]
 
 
-async def _refuse_lossy_replace(session: AsyncSession, tables: set[str], project_id: str) -> None:
-    """Stop a replace that would delete rows the archive cannot put back."""
+def _project_rows(table_key: str, project_id: str) -> Select | None:
+    """Select the ids of the ``table_key`` rows that belong to the project."""
+    cls = _import_class(*_TABLE_CLASSES[table_key])
+    owner = cls
+    if cls is None:
+        return None
+    stmt = select(cls.id)
+    if table_key in _PARENT_SCOPED:
+        parent_key, fk = _PARENT_SCOPED[table_key]
+        owner = _import_class(*_TABLE_CLASSES[parent_key])
+        if owner is None:
+            return None
+        stmt = stmt.join(owner, owner.id == getattr(cls, fk))
+    return stmt.where(owner.project_id == uuid.UUID(project_id))
+
+
+def _replaced_tables(project_id: str) -> dict[str, tuple[str, Select]]:
+    """Table name -> (bundle key, ids of the project's rows) for all a replace deletes."""
+    out: dict[str, tuple[str, Select]] = {}
+    for key, *_rest in _all_table_defs():
+        stmt = None if key == "projects" else _project_rows(key, project_id)
+        if stmt is not None:
+            out[_import_class(*_TABLE_CLASSES[key]).__tablename__] = (key, stmt)
+    return out
+
+
+def _references_to(
+    replaced: dict[str, tuple[str, Select]],
+) -> tuple[dict[Table, list[Any]], list[tuple[Column, Any]]]:
+    """What deleting the ``replaced`` rows does to rows a replace does not delete itself.
+
+    Read from the model metadata. Returns the conditions matching rows that would
+    be deleted along, per table, and the columns that would only be emptied.
+    """
+    deleted: dict[Table, list[Any]] = {}
+    emptied: list[tuple[Column, Any]] = []
+    for table in Base.metadata.tables.values():
+        for column in table.columns:
+            for fk in column.foreign_keys:
+                target = replaced.get(fk.target_fullname.rsplit(".", 1)[0])
+                if target is None:
+                    continue
+                condition = column.in_(target[1])
+                if table.name in replaced:
+                    condition &= table.c.id.not_in(replaced[table.name][1])
+                if (fk.ondelete or "").upper() == "SET NULL":
+                    emptied.append((column, condition))
+                else:
+                    deleted.setdefault(table, []).append(condition)
+    return deleted, emptied
+
+
+def _rows_lost(lost: list[str]) -> BundleConflictError:
+    kinds = ", ".join(lost)
+    return BundleConflictError(
+        "bundle.replace_loses_rows",
+        f"Nothing was changed. Replacing would delete {kinds}, and this archive cannot restore them. "
+        "Import the archive as a new project instead.",
+        kinds,
+    )
+
+
+async def _refuse_lossy_replace(
+    session: AsyncSession,
+    table_data: dict[str, list[dict[str, Any]]],
+    replaced: dict[str, tuple[str, Select]],
+) -> dict[str, set[str]]:
+    """Stop a replace that would delete anything the archive cannot put back.
+
+    Returns the ids the project holds now, per bundle key.
+    """
+    held = {key: {str(v) for v in (await session.execute(stmt)).scalars()} for key, stmt in replaced.values()}
+
+    if held.get("tender_packages"):
+        from app.modules.tendering.sealed import SealedTenderService
+
+        packages = [uuid.UUID(v) for v in held["tender_packages"]]
+        sealed = await SealedTenderService(session).closed_package_ids(packages)
+        if sealed:
+            # On its own: counting what hangs off the package would tell how many bids came in.
+            kinds = f"{len(sealed)} tender_packages"
+            raise BundleConflictError(
+                "bundle.replace_sealed_tender",
+                f"Nothing was changed. The project has sealed tender packages that are not opened yet ({kinds}), "
+                "and an archive never carries their bids. Open them first or import the archive as a new project.",
+                kinds,
+            )
+
     lost: list[str] = []
-    for parent_key, missing in _missing_children(tables):
-        parent = _import_class(*_TABLE_CLASSES[parent_key])
-        for key in missing:
-            cls = _import_class(*_TABLE_CLASSES[key])
-            if cls is None or parent is None:
-                continue
-            fk = getattr(cls, _PARENT_SCOPED[key][1])
-            stmt = select(func.count()).select_from(cls).join(parent, parent.id == fk)
-            count = (await session.execute(stmt.where(parent.project_id == project_id))).scalar_one()
-            if count:
-                lost.append(f"{count} {key}")
+    for key, ids in held.items():
+        missing = ids - {str(row.get("id")) for row in table_data.get(key, [])}
+        if missing:
+            lost.append(f"{len(missing)} {key}")
+    for table, conditions in _references_to(replaced)[0].items():
+        stmt = select(func.count()).select_from(table).where(or_(*conditions))
+        count = (await session.execute(stmt)).scalar_one()
+        if count:
+            lost.append(f"{count} {table.name.removeprefix('oe_')}")
     if lost:
-        raise BundleError(
-            "This archive was made by an earlier version that did not save these rows. "
-            f"Replacing would delete {', '.join(lost)} with nothing to restore them from. "
-            "Import the archive as a new project instead."
+        raise _rows_lost(lost)
+
+    damaged = [key for key, rows in table_data.items() if key != "projects" and damaged_metadata_warning(key, rows)]
+    if damaged:
+        kinds = ", ".join(damaged)
+        raise BundleConflictError(
+            "bundle.replace_damaged_metadata",
+            f"Nothing was changed. This archive was made by an earlier version that did not store the metadata of "
+            f"{kinds}, so replacing would erase it. Import the archive as a new project instead.",
+            kinds,
         )
+    return held
 
 
 def validate_bundle(raw: bytes) -> ImportPreview:
@@ -607,15 +714,9 @@ _ELEMENT_REFS = {("positions", "cad_element_ids"), ("activities", "bim_element_i
 async def _owned_ids(session: AsyncSession, table_key: str, ids: list[str], project_id: str) -> set[str]:
     """Which of ``ids`` are rows of ``table_key`` that already belong to the project."""
     cls = _import_class(*_TABLE_CLASSES[table_key])
-    if cls is None or not ids:
+    stmt = _project_rows(table_key, project_id)
+    if cls is None or stmt is None or not ids:
         return set()
-    stmt = select(cls.id)
-    if table_key in _PARENT_SCOPED:
-        parent_key, fk = _PARENT_SCOPED[table_key]
-        parent = _import_class(*_TABLE_CLASSES[parent_key])
-        stmt = stmt.join(parent, parent.id == getattr(cls, fk)).where(parent.project_id == uuid.UUID(project_id))
-    else:
-        stmt = stmt.where(cls.project_id == uuid.UUID(project_id))
     owned: set[str] = set()
     for batch in _id_batches(ids):
         owned.update(str(row[0]) for row in (await session.execute(stmt.where(cls.id.in_(batch)))).all())
@@ -757,25 +858,75 @@ async def _existing_in_project(
         owned |= found
 
 
-async def _delete_project_rows(
-    session: AsyncSession,
-    project_id: str,
-) -> None:
-    """Wipe every bundle-managed row for ``project_id`` (replace mode)."""
+async def _delete_project_rows(session: AsyncSession, replaced: dict[str, tuple[str, Select]]) -> None:
+    """Wipe the project's bundled rows (replace mode); the project row itself stays."""
+    tables = Base.metadata.tables
     # Reverse FK-order to delete children first.
-    for key, mod, cls_name, _opt in reversed(_all_table_defs()):
-        cls = _import_class(mod, cls_name)
-        if cls is None:
-            continue
-        if key == "projects":
-            continue  # we keep the project row itself in replace mode
-        pid_col = getattr(cls, "project_id", None)
-        if pid_col is None:
-            continue
+    for name, (key, stmt) in reversed(replaced.items()):
         try:
-            await session.execute(sa_delete(cls).where(pid_col == project_id))
-        except Exception:  # noqa: BLE001
-            logger.exception("replace mode: failed to wipe %s", key)
+            await session.execute(sa_delete(tables[name]).where(tables[name].c.id.in_(stmt)))
+        except Exception as exc:  # noqa: BLE001
+            await session.rollback()
+            raise BundleError(f"Could not replace {key}: {exc}") from exc
+
+
+async def _links_to_restore(
+    session: AsyncSession, replaced: dict[str, tuple[str, Select]]
+) -> list[tuple[Column, dict[Any, list[Any]]]]:
+    """Links from other rows that the delete empties: column -> {linked id: ids of the rows holding it}."""
+    links: list[tuple[Column, dict[Any, list[Any]]]] = []
+    for column, condition in _references_to(replaced)[1]:
+        holders: dict[Any, list[Any]] = {}
+        for row_id, value in (await session.execute(select(column.table.c.id, column).where(condition))).all():
+            holders.setdefault(value, []).append(row_id)
+        if holders:
+            links.append((column, holders))
+    return links
+
+
+async def _restore_links(session: AsyncSession, links: list[tuple[Column, dict[Any, list[Any]]]]) -> None:
+    for column, holders in links:
+        table = column.table
+        # Putting a link back is not an edit of the row: updated_at stays as it was.
+        values = {c.name: c for c in table.columns if c.onupdate is not None}
+        for value, row_ids in holders.items():
+            for batch in _id_batches(row_ids):
+                stmt = sa_update(table).where(table.c.id.in_(batch))
+                await session.execute(stmt.values({**values, column.name: value}))
+
+
+# Where a row's file is stored: (table, column) -> its folder and thumbnail flag in
+# the archive, or None for a file no archive carries.
+_FILE_COLUMNS: dict[tuple[str, str], tuple[str, bool] | None] = {
+    ("documents", "file_path"): ("documents", False),
+    ("photos", "file_path"): ("photos", False),
+    ("photos", "thumbnail_path"): ("photos", True),
+    ("sheets", "thumbnail_path"): ("sheets", True),
+    ("bim_models", "canonical_file_path"): ("bim", False),
+    ("dwg_drawings", "file_path"): ("dwg", False),
+    ("dwg_drawings", "thumbnail_key"): None,
+    ("dwg_drawing_versions", "entities_key"): None,
+}
+
+
+async def _files_to_keep(session: AsyncSession, zf: zipfile.ZipFile, project_id: str) -> dict[str, dict[str, Any]]:
+    """``{bundle key: {row id: {column: stored path}}}`` for files the archive does not bring along."""
+    packed: set[tuple[str, bool, str]] = set()
+    for name in zf.namelist():
+        parts = name.split("/")
+        if len(parts) >= 4 and parts[0] == "attachments":
+            thumb = parts[2] == "thumbs"
+            packed.add((parts[1], thumb, Path(parts[3]).stem if thumb else parts[2]))
+    kept: dict[str, dict[str, Any]] = {}
+    for (key, column), folder in _FILE_COLUMNS.items():
+        cls = _import_class(*_TABLE_CLASSES[key])
+        stmt = _project_rows(key, project_id)
+        if cls is None or stmt is None:
+            continue
+        for row_id, path in (await session.execute(stmt.add_columns(getattr(cls, column)))).all():
+            if path and (folder is None or (*folder, str(row_id)) not in packed):
+                kept.setdefault(key, {}).setdefault(str(row_id), {})[column] = path
+    return kept
 
 
 # ── Public entry point ─────────────────────────────────────────────────────
@@ -800,7 +951,8 @@ async def import_bundle(
         - ``merge_into_existing``: insert new rows under ``target_project_id``,
           skip ones whose PK already exists.
         - ``replace_existing``: wipe ``target_project_id``'s data, insert
-          bundle rows verbatim.
+          bundle rows verbatim. Raises :class:`BundleConflictError` before
+          deleting anything the bundle cannot put back.
     target_project_id : str | None
         Required for merge / replace modes.
     new_project_name : str | None
@@ -846,9 +998,15 @@ async def import_bundle(
         id_remap = {source_project_id: effective_project_id}
 
     # 3. In replace mode, wipe the target's existing rows first.
+    held: dict[str, set[str]] = {}
+    emptied_links: list[tuple[Column, dict[Any, list[Any]]]] = []
+    kept_files: dict[str, dict[str, Any]] = {}
     if mode == "replace_existing":
-        await _refuse_lossy_replace(session, set(table_data), effective_project_id)
-        await _delete_project_rows(session, effective_project_id)
+        replaced = _replaced_tables(effective_project_id)
+        held = await _refuse_lossy_replace(session, table_data, replaced)
+        emptied_links = await _links_to_restore(session, replaced)
+        kept_files = await _files_to_keep(session, zf, effective_project_id)
+        await _delete_project_rows(session, replaced)
 
     # 4. Insert rows in FK order.
     imported_counts: dict[str, int] = {}
@@ -885,6 +1043,8 @@ async def import_bundle(
             skipped_counts[key] = len(table_data[key])
             continue
         rows = _rewrite_paths_for_target(key, remapped[key], effective_project_id, id_remap)
+        for r in rows:
+            r.update(kept_files.get(key, {}).get(str(r.get("id")), {}))
         if key == "projects":
             # Only the project itself, never another row id, and no storage
             # override carried over from the source host.
@@ -970,6 +1130,15 @@ async def import_bundle(
         except Exception as exc:  # noqa: BLE001
             await session.rollback()
             raise BundleError(f"Database write failed: {exc}") from exc
+
+    if mode == "replace_existing":
+        # A row left out above was already deleted, so the whole replace is undone.
+        gone = {key: ids - inserted.get(key, set()) for key, ids in held.items()}
+        lost = [f"{len(ids)} {key}" for key, ids in gone.items() if ids]
+        if lost:
+            await session.rollback()
+            raise _rows_lost(lost)
+        await _restore_links(session, emptied_links)
 
     # 6. Extract attachments to the right roots.
     attachment_count, attach_warnings = _extract_attachments(
