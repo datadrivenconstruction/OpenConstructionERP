@@ -113,12 +113,12 @@ jobs:
           restore-keys: pytest-durations-
       # Artifacts leave out dot-files unless asked, so it travels without the dot.
       - name: Share it with the shards
-        run: if [ -s .test_durations ]; then cp .test_durations test_durations.json; fi
+        run: if [ -s .test_durations ]; then cp .test_durations test_durations.json; else echo '{}' > test_durations.json; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: test-durations
           path: test_durations.json
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 1
 
   backend-full:
@@ -262,8 +262,8 @@ jobs:
           mkdir -p ../frontend/dist
           touch ../frontend/dist/.gitkeep
 
+      # Required: a shard dividing the tree by other times would leave tests unrun.
       - name: Fetch the recorded test durations
-        continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: test-durations
@@ -504,8 +504,8 @@ jobs:
           mkdir -p ../frontend/dist
           touch ../frontend/dist/.gitkeep
 
+      # Required: a shard dividing the tree by other times would leave tests unrun.
       - name: Fetch the recorded test durations
-        continue-on-error: true
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: test-durations
