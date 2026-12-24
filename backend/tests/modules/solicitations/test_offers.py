@@ -8,6 +8,7 @@ Runs the same rules for a USD (2 decimals) and a KWD (3 decimals) solicitation.
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -16,6 +17,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.solicitations import logic
+from app.modules.solicitations.models import SolicitationAward
 from app.modules.solicitations.schemas import (
     AwardSet,
     DocumentCreate,
@@ -196,3 +198,130 @@ async def test_benchmarks_are_verified_comparable_and_keep_submitted_apart_from_
         sub["source_record_id"] == str(doc.id) and sub["source_page"] == 4 and sub["solicitation_title"] == "Water main"
     )
     assert [b["unit_price"] for b in await svc.rate_benchmarks("Ductile iron pipe DN300", "m", "KWD")] == [D("35.125")]
+
+
+def _refused(err, code: int, reason: str) -> None:
+    assert (err.value.status_code, err.value.detail["reason"]) == (code, reason)
+
+
+@pytest.mark.asyncio
+async def test_a_revised_price_replaces_the_original_in_the_lowest_price(svc) -> None:
+    sol = await _sol(svc)
+    first = await svc.add_offer(sol.id, OfferCreate(proponent_name="Acme", amount=D("900000"), currency="USD"))
+    revised = await svc.add_offer(
+        sol.id, OfferCreate(proponent_name="Acme", amount=D("1000000"), currency="USD", parent_offer_id=first.id)
+    )
+    rival = await svc.add_offer(sol.id, OfferCreate(proponent_name="Rival", amount=D("950000"), currency="USD"))
+    out = await svc.results(sol.id)
+    assert out["lowest_submitted"][0]["offer_id"] == out["lowest_responsive"][0]["offer_id"] == str(rival.id)
+    # A withdrawn revision puts the original price back.
+    await svc.update_offer(revised.id, OfferUpdate(status="withdrawn"))
+    assert (await svc.results(sol.id))["lowest_submitted"][0]["offer_id"] == str(first.id)
+
+
+@pytest.mark.asyncio
+async def test_saving_a_lot_again_keeps_the_fields_that_were_not_sent(svc) -> None:
+    sol = await _sol(svc)
+    offer = await svc.add_offer(sol.id, OfferCreate(proponent_name="Best Co", amount=D("1100000"), currency="USD"))
+    await svc.set_award(
+        sol.id,
+        AwardSet(
+            lot_code="L1",
+            offer_id=offer.id,
+            awardee_name="Best Co",
+            amount=D("1090000"),
+            currency="USD",
+            awarded_on=date(2026, 11, 2),
+            notes="minutes p. 4",
+        ),
+    )
+    row = await svc.set_award(sol.id, AwardSet(lot_code="L1", awardee_name="Best Co"))
+    assert (row.offer_id, row.amount, row.currency) == (offer.id, D("1090000"), "USD")
+    assert (row.awarded_on, row.notes) == (date(2026, 11, 2), "minutes p. 4")
+
+
+@pytest.mark.asyncio
+async def test_one_lot_has_one_award_however_its_code_is_typed(svc) -> None:
+    sol = await _sol(svc)
+    for typed in ("L1", "l1", " L1 "):
+        await svc.set_award(sol.id, AwardSet(lot_code=typed, awardee_name="Best Co"))
+    assert [a.lot_code for a in await svc.list_awards(sol.id)] == ["L1"]
+    with pytest.raises(HTTPException) as err:
+        await svc.set_award(sol.id, AwardSet(awardee_name="Other Co"))
+    _refused(err, 409, "award_lot_mix")
+
+    whole = await _sol(svc)
+    await svc.set_award(whole.id, AwardSet(awardee_name="Best Co"))
+    with pytest.raises(HTTPException) as err:
+        await svc.set_award(whole.id, AwardSet(lot_code="L1", awardee_name="Other Co"))
+    _refused(err, 409, "award_lot_mix")
+
+
+@pytest.mark.asyncio
+async def test_rows_written_before_lot_codes_were_normalised_still_match(svc) -> None:
+    sol = await _sol(svc)
+    svc.session.add_all(
+        SolicitationAward(solicitation_id=sol.id, lot_code=code, awardee_name=name)
+        for code, name in (("l2 ", "Old"), ("l3", "First"), ("L3 ", "Second"))
+    )
+    await svc.session.flush()
+    await svc.set_award(sol.id, AwardSet(lot_code="L2", awardee_name="New"))
+    awards = await svc.list_awards(sol.id)
+    assert [(a.lot_code, a.awardee_name) for a in awards if a.awardee_name in ("Old", "New")] == [("L2", "New")]
+    # Two old rows for one lot: a person has to delete one, the save does not pick a winner.
+    with pytest.raises(HTTPException) as err:
+        await svc.set_award(sol.id, AwardSet(lot_code="L3", awardee_name="New"))
+    _refused(err, 409, "award_lot_duplicated")
+
+
+@pytest.mark.asyncio
+async def test_an_award_can_be_deleted_only_through_its_own_solicitation(svc) -> None:
+    sol, other = await _sol(svc), await _sol(svc)
+    award = await svc.set_award(sol.id, AwardSet(lot_code="LL1", awardee_name="Best Co"))
+    assert (await svc.results(sol.id))["awards"][0]["id"] == str(award.id)
+    with pytest.raises(HTTPException) as err:
+        await svc.delete_award(other.id, award.id)
+    assert err.value.status_code == 404
+    await svc.delete_award(sol.id, award.id)
+    assert await svc.list_awards(sol.id) == []
+
+
+def test_deleting_an_award_needs_the_permission_that_sets_it() -> None:
+    from app.modules.solicitations.router import router
+
+    def gates(method: str) -> list[object]:
+        (route,) = [r for r in router.routes if "/awards/" in r.path and method in r.methods]
+        return [d.dependency for d in route.dependencies]
+
+    assert gates("DELETE") == gates("PUT")
+
+
+@pytest.mark.asyncio
+async def test_an_award_agrees_with_its_offer(svc) -> None:
+    sol = await _sol(svc)
+    offer = await svc.add_offer(sol.id, OfferCreate(proponent_name="Best Co", amount=D("10"), currency="USD"))
+    for data, reason in (
+        (AwardSet(lot_code="L1", offer_id=offer.id, awardee_name="Other Co"), "award_name_mismatch"),
+        (AwardSet(lot_code="L1", offer_id=offer.id, currency="EUR"), "award_currency_mismatch"),
+        (AwardSet(lot_code="L1"), "award_needs_winner"),
+    ):
+        with pytest.raises(HTTPException) as err:
+            await svc.set_award(sol.id, data)
+        _refused(err, 422, reason)
+    row = await svc.set_award(sol.id, AwardSet(lot_code="L1", offer_id=offer.id))
+    assert (row.awardee_name, row.currency) == ("Best Co", "USD")
+    # Another winner on a lot tied to an offer is refused instead of keeping the old price.
+    with pytest.raises(HTTPException) as err:
+        await svc.set_award(sol.id, AwardSet(lot_code="L1", awardee_name="Other Co"))
+    _refused(err, 422, "award_name_mismatch")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["withdrawn", "disqualified"])
+async def test_an_award_to_an_offer_out_of_the_running_is_flagged(svc, status) -> None:
+    sol = await _sol(svc)
+    offer = await svc.add_offer(sol.id, OfferCreate(proponent_name="Best Co", amount=D("10"), currency="USD"))
+    await svc.set_award(sol.id, AwardSet(lot_code="L1", offer_id=offer.id))
+    assert (await svc.results(sol.id))["awards"][0]["review_flags"] == []
+    await svc.update_offer(offer.id, OfferUpdate(status=status))
+    assert (await svc.results(sol.id))["awards"][0]["review_flags"] == [f"offer_{status}"]

@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -63,12 +63,26 @@ _MESSAGES: dict[str, str] = {
     "estimate_not_approved": "Approve the estimate before carrying it into a project.",
     "already_carried_to_project": "An estimate of this solicitation has already been carried into a project.",
     "estimate_currency_mismatch": "The estimate is in {estimate} and the project is in {project}.",
+    "solicitation_not_won": "This solicitation is marked as lost, cancelled or not bid.",
+    "filed_under_other_project": "This solicitation already belongs to another project.",
+    "result_recorded": "The result of this solicitation is already recorded.",
+    "award_needs_winner": "An award needs an offer or the name of the winner.",
+    "award_name_mismatch": "This lot is linked to the offer of {name}. Delete the award to choose another winner.",
+    "award_currency_mismatch": "The offer is in {offer} and the award is in {award}.",
+    "award_lot_mix": "Award either the whole solicitation or separate lots, not both.",
+    "award_lot_duplicated": "Lot {lot} has more than one award. Delete the wrong one first.",
+    "date_in_future": "The date cannot be in the future.",
     "unpriced_lines": "{lines} estimate line(s) have no price. Confirm that they are carried at zero.",
 }
 
 
 def _today() -> date:
     return datetime.now(UTC).date()
+
+
+def _is_future(day: date) -> bool:
+    """Later than today anywhere on earth, so a user ahead of UTC can enter their own today."""
+    return day > (datetime.now(UTC) + timedelta(hours=14)).date()
 
 
 def _problem(code: int, reason: str, **params: str) -> HTTPException:
@@ -227,6 +241,10 @@ class SolicitationsService:
     async def confirm_release(self, bond_id: uuid.UUID, on: date | None) -> PursuitBond:
         """Only the surety's confirmation returns capacity; it is recorded here by a person."""
         row = await self._bond(bond_id)
+        if row.release_status == "released_confirmed":
+            return row
+        if on and _is_future(on):
+            raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "date_in_future")
         row.release_status = "released_confirmed"
         row.release_confirmed_on = on or _today()
         await self.session.flush()
@@ -240,15 +258,31 @@ class SolicitationsService:
             raise _not_found("Guarantee")
         if any(g.direction != "given" for g in guarantees):
             raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "guarantee_not_given_by_us")
+        solicitation = await self._locked(row.solicitation_id)
+        projects = {g.project_id for g in guarantees if g.project_id is not None}
+        current = await self._existing_project(solicitation)
+        if current and projects - {current}:
+            raise _problem(status.HTTP_409_CONFLICT, "filed_under_other_project")
         row.awarded_guarantee_ids = sorted({*row.awarded_guarantee_ids, *(str(g.id) for g in guarantees)})
         row.outcome = "awarded_us"
-        solicitation = await self.get_solicitation(row.solicitation_id)
-        projects = {g.project_id for g in guarantees}
         if len(projects) == 1:
             solicitation.project_id = projects.pop()
         solicitation.status = "awarded"
         await self.session.flush()
         return row
+
+    async def _existing_project(self, solicitation: Solicitation) -> uuid.UUID | None:
+        """The project the solicitation is filed under, unless that project has been deleted."""
+        from app.modules.projects.models import Project  # noqa: PLC0415
+
+        if solicitation.project_id is None or await self.session.get(Project, solicitation.project_id) is None:
+            return None
+        return solicitation.project_id
+
+    async def current_project(self, estimate_id: uuid.UUID) -> uuid.UUID | None:
+        """Project the solicitation of this estimate is already filed under."""
+        estimate = await self._estimate(estimate_id)
+        return await self._existing_project(await self.get_solicitation(estimate.solicitation_id))
 
     async def guarantee_projects(self, ids: list[uuid.UUID]) -> set[uuid.UUID]:
         """Projects the named guarantees sit on (unknown ids are left to :meth:`link_award`)."""
@@ -439,23 +473,60 @@ class SolicitationsService:
         return list((await self.session.execute(stmt.order_by(SolicitationOfferLine.created_at))).scalars())
 
     async def set_award(self, solicitation_id: uuid.UUID, data: AwardSet) -> SolicitationAward:
-        """Create or replace the award of one lot; the owner may award lots to different proponents."""
-        await self.get_solicitation(solicitation_id)
-        if data.offer_id:
-            await self._offer(data.offer_id, solicitation_id)
-        stmt = select(SolicitationAward).where(
-            SolicitationAward.solicitation_id == solicitation_id, SolicitationAward.lot_code == data.lot_code
-        )
-        row = (await self.session.execute(stmt)).scalar_one_or_none()
-        payload = {**data.model_dump(), "currency": (data.currency or "").upper()}
-        if row is None:
-            row = SolicitationAward(solicitation_id=solicitation_id, **payload)
-            self.session.add(row)
-        else:
-            for key, value in payload.items():
-                setattr(row, key, value)
+        """Create or update the award of one lot; the owner may award lots to different proponents.
+
+        On an existing award only the fields that were sent change.
+        """
+        solicitation = await self._locked(solicitation_id)
+        changes = {**data.model_dump(exclude_unset=True), "lot_code": data.lot_code}
+        existing = await self.list_awards(solicitation_id)
+        # Rows older than the normalised lot codes are matched the same way.
+        same_lot = [a for a in existing if logic.normalize_lot(a.lot_code) == data.lot_code]
+        if len(same_lot) > 1:
+            raise _problem(status.HTTP_409_CONFLICT, "award_lot_duplicated", lot=data.lot_code or "-")
+        if not same_lot and any(bool(a.lot_code.strip()) != bool(data.lot_code) for a in existing):
+            raise _problem(status.HTTP_409_CONFLICT, "award_lot_mix")
+        row = same_lot[0] if same_lot else SolicitationAward(solicitation_id=solicitation_id)
+        await self._settle_winner(row, changes, solicitation)
+        for key, value in changes.items():
+            setattr(row, key, value)
+        self.session.add(row)
         await self.session.flush()
         return row
+
+    async def _settle_winner(self, row: SolicitationAward, changes: dict[str, Any], solicitation: Solicitation) -> None:
+        """Make winner, currency and offer in ``changes`` agree, or refuse them."""
+        if changes.get("currency"):
+            changes["currency"] = changes["currency"].upper()
+        offer_id = changes.get("offer_id", row.offer_id)
+        offer = await self._offer(offer_id, solicitation.id) if offer_id else None
+        new_offer = offer is not None and offer.id != row.offer_id
+        if new_offer and row.offer_id and "amount" not in changes:
+            changes["amount"] = None  # the recorded amount belonged to the previous offer
+        if row.id is None or changes.keys() & {"offer_id", "awardee_name"}:
+            name = changes.get("awardee_name", "" if new_offer else row.awardee_name) or ""
+            if offer is None and not name.strip():
+                raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "award_needs_winner")
+            if offer is not None and name.strip().casefold() not in ("", offer.proponent_name.strip().casefold()):
+                raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "award_name_mismatch", name=offer.proponent_name)
+            changes["awardee_name"] = name.strip() or (offer.proponent_name if offer else "")
+        sent = changes.get("currency")
+        if offer is not None and offer.currency:
+            if sent and sent != offer.currency:
+                raise _problem(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, "award_currency_mismatch", offer=offer.currency, award=sent
+                )
+            if new_offer:
+                changes["currency"] = offer.currency
+        elif row.id is None and not sent:
+            changes["currency"] = solicitation.currency
+
+    async def delete_award(self, solicitation_id: uuid.UUID, award_id: uuid.UUID) -> None:
+        row = await self.session.get(SolicitationAward, award_id)
+        if row is None or row.solicitation_id != solicitation_id:
+            raise _not_found("Award")
+        await self.session.delete(row)
+        await self.session.flush()
 
     async def list_awards(self, solicitation_id: uuid.UUID) -> list[SolicitationAward]:
         stmt = select(SolicitationAward).where(SolicitationAward.solicitation_id == solicitation_id)
@@ -465,10 +536,12 @@ class SolicitationsService:
         solicitation = await self.get_solicitation(solicitation_id)
         offers = await self.list_offers(solicitation_id)
         awards = await self.list_awards(solicitation_id)
+        offer_status = {o.id: o.status for o in offers}
         return logic.summarize_results(
             [
                 {
                     "id": o.id,
+                    "parent_offer_id": o.parent_offer_id,
                     "proponent_name": o.proponent_name,
                     "amount": o.amount,
                     "currency": o.currency,
@@ -481,12 +554,14 @@ class SolicitationsService:
             ],
             [
                 {
+                    "id": str(a.id),
                     "lot_code": a.lot_code,
                     "offer_id": str(a.offer_id) if a.offer_id else None,
                     "awardee_name": a.awardee_name,
                     "amount": a.amount,
                     "currency": a.currency,
                     "awarded_on": a.awarded_on,
+                    "review_flags": logic.award_flags(offer_status.get(a.offer_id)),
                 }
                 for a in awards
             ],
@@ -532,6 +607,8 @@ class SolicitationsService:
 
     async def set_bid_decision(self, solicitation_id: uuid.UUID, data: BidDecisionSet, user_id: str) -> Solicitation:
         row = await self.get_solicitation(solicitation_id)
+        if row.status in logic.RESULT_STATUSES:
+            raise _problem(status.HTTP_409_CONFLICT, "result_recorded")
         if data.decision == "no_bid" and not data.reason.strip():
             raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "no_bid_needs_reason")
         row.bid_decision = data.decision
@@ -628,6 +705,8 @@ class SolicitationsService:
         await self.session.refresh(row)
         if row.status == "superseded":
             raise _problem(status.HTTP_409_CONFLICT, "superseded_not_approvable")
+        if row.status == "approved":
+            return row
         for old in await self.list_estimates(row.solicitation_id):
             if old.id != row.id and old.status == "approved" and old.promoted_boq_id is None:
                 old.status = "superseded"
@@ -706,9 +785,19 @@ class SolicitationsService:
         )
         if estimate.promoted_boq_id or (await self.session.execute(carried)).first():
             raise _problem(status.HTTP_409_CONFLICT, "already_carried_to_project")
+        if solicitation.status in ("no_bid", "lost", "cancelled") or solicitation.our_result in (
+            "lost",
+            "not_submitted",
+        ):
+            raise _problem(status.HTTP_409_CONFLICT, "solicitation_not_won")
         project = await self.session.get(Project, project_id)
         if project is None:
             raise _not_found("Project")
+        if await self._existing_project(solicitation) not in (None, project_id):
+            # Only a carry-over whose bill was deleted since may be redone elsewhere, and no award sits on it.
+            redo = any(e.promoted_boq_id for e in await self.list_estimates(solicitation.id))
+            if not redo or any(b.awarded_guarantee_ids for b in await self.list_bonds(solicitation.id)):
+                raise _problem(status.HTTP_409_CONFLICT, "filed_under_other_project")
         project_currency = (project.currency or "").strip().upper()
         if estimate.currency and project_currency and estimate.currency != project_currency:
             raise _problem(

@@ -9,7 +9,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Generic, Literal, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+
+from app.modules.solicitations.logic import normalize_lot
 
 T = TypeVar("T")
 
@@ -29,6 +31,7 @@ def paginate(rows: list[Any], offset: int, limit: int) -> dict[str, Any]:
 
 Currency = Annotated[str, StringConstraints(min_length=3, max_length=3, to_upper=True, pattern=r"^[A-Za-z]{3}$")]
 Money = Annotated[Decimal, Field(ge=0, max_digits=18, decimal_places=4)]
+LotCode = Annotated[str, BeforeValidator(lambda v: normalize_lot(v) if isinstance(v, str) else v), Field(max_length=60)]
 Pct = Annotated[Decimal, Field(ge=0, le=100, max_digits=7, decimal_places=4)]
 
 SolicitationStatus = Literal["screening", "estimating", "submitted", "awarded", "lost", "no_bid", "cancelled"]
@@ -299,7 +302,7 @@ class OfferLineOut(OfferLineCreate):
 
 
 class AwardSet(BaseModel):
-    lot_code: str = Field(default="", max_length=60)
+    lot_code: LotCode = ""
     offer_id: uuid.UUID | None = None
     awardee_name: str = Field(default="", max_length=255)
     amount: Money | None = None
@@ -312,6 +315,7 @@ class AwardOut(AwardSet):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     solicitation_id: uuid.UUID
+    lot_code: str
 
 
 EstimateMethod = Literal["top_down", "bottom_up", "hybrid"]

@@ -12,7 +12,7 @@ import uuid
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.solicitations import logic
@@ -50,7 +50,7 @@ from app.modules.solicitations.schemas import (
     SolicitationUpdate,
     paginate,
 )
-from app.modules.solicitations.service import SolicitationsService
+from app.modules.solicitations.service import SolicitationsService, _problem
 
 router = APIRouter(tags=["solicitations"])
 
@@ -238,6 +238,12 @@ async def promote_estimate(
     svc: SolicitationsService = Svc,
 ):
     await verify_project_access(data.project_id, user_id, session)
+    current = await svc.current_project(estimate_id)
+    if current not in (None, data.project_id):
+        try:
+            await verify_project_access(current, user_id, session)
+        except HTTPException as exc:
+            raise _problem(409, "filed_under_other_project") from exc
     return await _estimate_out(svc, await svc.promote_estimate(estimate_id, data.project_id, data.confirm_unpriced))
 
 
@@ -315,6 +321,11 @@ async def list_awards(
 @router.put("/{solicitation_id}/awards/", response_model=AwardOut, dependencies=[_UPDATE])
 async def set_award(solicitation_id: uuid.UUID, data: AwardSet, svc: SolicitationsService = Svc):
     return await svc.set_award(solicitation_id, data)
+
+
+@router.delete("/{solicitation_id}/awards/{award_id}/", status_code=204, dependencies=[_UPDATE])
+async def delete_award(solicitation_id: uuid.UUID, award_id: uuid.UUID, svc: SolicitationsService = Svc) -> None:
+    await svc.delete_award(solicitation_id, award_id)
 
 
 @router.get("/{solicitation_id}/results/", dependencies=[_READ])

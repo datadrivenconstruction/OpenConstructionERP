@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -25,7 +26,9 @@ from app.modules.solicitations.schemas import (
     EstimateCreate,
     EstimateLineCreate,
     EstimateLineUpdate,
+    OurResultSet,
     SolicitationCreate,
+    SolicitationUpdate,
 )
 from app.modules.solicitations.service import SolicitationsService
 from app.modules.users.models import User
@@ -349,3 +352,78 @@ async def test_a_long_wbs_code_does_not_break_the_carry_over(ctx) -> None:
     await svc.promote_estimate(est.id, (await _project(session, owner)).id)
     (pos,) = await _positions(session, est.promoted_boq_id)
     assert pos.ordinal == code[:50] and pos.metadata_["wbs_code"] == code
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["no_bid", "lost", "cancelled"])
+async def test_a_pursuit_that_was_not_won_is_not_carried(ctx, status) -> None:
+    session, owner, svc = ctx
+    sol = await _sol(svc)
+    est = await _approved(svc, sol)
+    await svc.update_solicitation(sol.id, SolicitationUpdate(status=status))
+    with pytest.raises(HTTPException) as err:
+        await svc.promote_estimate(est.id, (await _project(session, owner)).id)
+    _refused(err, 409, "solicitation_not_won")
+    assert sol.status == status
+
+
+@pytest.mark.asyncio
+async def test_our_lost_result_also_stops_the_carry_over(ctx) -> None:
+    session, owner, svc = ctx
+    sol = await _sol(svc)
+    est = await _approved(svc, sol)
+    await svc.set_our_result(sol.id, OurResultSet(our_result="lost"))
+    with pytest.raises(HTTPException) as err:
+        await svc.promote_estimate(est.id, (await _project(session, owner)).id)
+    _refused(err, 409, "solicitation_not_won")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["awarded", "lost", "cancelled"])
+async def test_a_recorded_result_closes_the_bid_decision(ctx, status) -> None:
+    _, _, svc = ctx
+    sol = await _sol(svc)
+    await svc.update_solicitation(sol.id, SolicitationUpdate(status=status))
+    for decision in (BidDecisionSet(decision="no_bid", reason="late"), BidDecisionSet(decision="bid")):
+        with pytest.raises(HTTPException) as err:
+            await svc.set_bid_decision(sol.id, decision, "u")
+        _refused(err, 409, "result_recorded")
+    assert sol.status == status and sol.bid_decision == "pending"
+
+
+@pytest.mark.asyncio
+async def test_a_second_approval_keeps_the_first_record(ctx) -> None:
+    _, _, svc = ctx
+    est = await _approved(svc, await _sol(svc))
+    est.approved_at = date(2026, 1, 5)
+    again = await svc.approve_estimate(est.id, "someone else")
+    assert (again.approved_by, again.approved_at) == ("u", date(2026, 1, 5))
+
+
+@pytest.mark.asyncio
+async def test_a_solicitation_with_an_award_guarantee_stays_under_its_project(ctx) -> None:
+    session, owner, svc = ctx
+    sol = await _sol(svc)
+    est = await _approved(svc, sol)
+    home, other = await _project(session, owner), await _project(session, owner)
+    sol.project_id = home.id
+    with pytest.raises(HTTPException) as err:
+        await svc.promote_estimate(est.id, other.id)
+    _refused(err, 409, "filed_under_other_project")
+    await svc.promote_estimate(est.id, home.id)
+    assert sol.project_id == home.id
+
+
+@pytest.mark.asyncio
+async def test_a_carry_over_into_the_wrong_project_can_be_redone_after_deleting_the_bill(ctx) -> None:
+    session, owner, svc = ctx
+    sol = await _sol(svc)
+    wrong, right = await _project(session, owner), await _project(session, owner)
+    first = await _approved(svc, sol)
+    await svc.promote_estimate(first.id, wrong.id)
+    second = await _approved(svc, sol)
+    assert await svc.current_project(second.id) == wrong.id
+    await session.delete(await session.get(BOQ, first.promoted_boq_id))
+    await session.flush()
+    await svc.promote_estimate(second.id, right.id)
+    assert sol.project_id == right.id
