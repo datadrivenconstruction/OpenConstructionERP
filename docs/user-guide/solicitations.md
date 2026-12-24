@@ -11,15 +11,29 @@ Open **Commercial**, **Solicitations** (`/tendering/solicitations`). The menu en
 3. Press **Bid** or **No bid**. **No bid** needs a **Reason**.
 4. Set **Our result** when you know it.
 
+Above the tabs the page lists what looks wrong in a record, for example the same bidder entered twice, several offers with the same rank or a bond that expires before the bid validity. When the server refuses an action, a message says why.
+
 ## Offers and awards
 
-On the **Offers** tab enter the **Proponent**, **Amount** and **Rank**, tick **Our offer** for your own, and press **Save**. Leave the amount empty if it is unknown. The page shows the lowest submitted amount. Under **Awards by lot** enter the lot and the awardee; saving the same lot again replaces it.
+On the **Offers** tab enter the **Proponent**, **Amount** and **Rank**, tick **Our offer** for your own, and press **Save**. Leave the amount empty if it is unknown. Amounts are read by your number format, so `1.250` is one thousand two hundred and fifty in a German format and 1.25 in a US one; text that is not a number cannot be saved. The page shows the lowest submitted amount.
+
+Under **Awards by lot** enter the lot and the awardee. Saving a lot that already has an award asks for confirmation and changes the name; the recorded amount, date and notes stay. Each award has a **Delete** button. Award either the whole solicitation (lot left empty) or separate lots, not both.
 
 ## Pre-bid estimate
 
 1. After estimating is approved, press **New revision** on the **Estimate** tab.
-2. Add lines with type, description, unit, quantity and unit cost, or an amount. Lines without a price are counted as **Unpriced lines**.
+2. Add lines with type, description, unit, quantity and unit cost, or an amount. Lines without a price are counted as **Unpriced lines**. A line of a draft revision can be removed with **Delete**.
 3. Press **Approve**. Then choose a project and press **Carry into project** to create a bill of quantities from the revision.
+
+When carrying over:
+
+- The project must use the currency of the estimate. The project list shows each project's currency.
+- If lines have no price, tick **Carry the lines without a price at zero** first.
+- A line keeps its quantity and unit cost. An amount that they do not reproduce becomes one lump sum.
+- A solicitation is carried once. If that bill of quantities is deleted, a new revision can be carried.
+- A solicitation that is lost, cancelled or not bid is refused.
+
+After the carry-over the solicitation counts as awarded, and **Bid** and **No bid** can no longer be changed.
 
 ## Bid bonds and surety capacity
 
@@ -31,7 +45,7 @@ On the **Bid bonds** tab:
 
 ## Who can do what
 
-Viewers read. Editors and above create and change. Solicitations belong to the organisation, not to one project, so they are not limited by project membership.
+Viewers read. Editors and above create and change; deleting an estimate line needs the Manager role. Solicitations belong to the organisation, not to one project, so they are not limited by project membership.
 
 ## Limits
 

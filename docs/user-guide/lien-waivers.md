@@ -14,7 +14,7 @@ Open **Commercial**, **Subcontractor Directory** (Advanced mode), open the subco
 2. Choose the **Waiver type** (conditional or unconditional, partial or final).
 3. Check **Through date** and **Amount covered**, choose the signed file and press **Upload**. PDF and images are accepted.
 
-The dialog lists the filed waivers and says why release is blocked: no waiver on file, or the waiver covers less than the net amount.
+The dialog lists the filed waivers, each with a **Download** button for the uploaded file, and says why release is blocked: no waiver on file, or the waiver covers less than the net amount.
 
 ## What is blocked
 
