@@ -105,7 +105,7 @@ import { changeKindLabel } from '@/features/variations/VariationSourcePicker';
 import { SensitivityChart } from './SensitivityChart';
 import { CostRiskPanel } from './CostRiskPanel';
 import { MarkupPanel } from './MarkupPanel';
-import { footerMarkupLabel, footerMarkupTotals } from './footerMarkups';
+import { footerMarkupLabel, footerMarkupTotals, footerTaxTotals } from './footerMarkups';
 import { markupScopeOf } from './scopedMarkups';
 import BOQGrid from './BOQGrid';
 import type { BOQGridHandle } from './BOQGrid';
