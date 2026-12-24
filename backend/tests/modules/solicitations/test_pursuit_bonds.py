@@ -20,7 +20,15 @@ from app.modules.guarantees.schemas import FacilityCreate, GuaranteeCreate
 from app.modules.guarantees.service import GuaranteesService
 from app.modules.projects.models import Project
 from app.modules.solicitations import logic
-from app.modules.solicitations.schemas import BondCreate, BondUpdate, ExtendBond, ProgramCreate, SolicitationCreate
+from app.modules.solicitations.schemas import (
+    BidDecisionSet,
+    BondCreate,
+    BondUpdate,
+    ExtendBond,
+    OurResultSet,
+    ProgramCreate,
+    SolicitationCreate,
+)
 from app.modules.solicitations.service import SolicitationsService
 from app.modules.users.models import User
 from tests._pg import isolated_engine
@@ -237,6 +245,27 @@ async def test_bond_over_the_aggregate_limit_needs_a_confirmation(ctx, currency,
     await svc.update_bond(bond.id, BondUpdate(reserved_amount=limit * D("0.4")))
     with pytest.raises(HTTPException):
         await svc.update_bond(bond.id, BondUpdate(reserved_amount=limit))
+
+
+@pytest.mark.asyncio
+async def test_a_closed_pursuit_asks_for_release_and_keeps_the_reservation(ctx) -> None:
+    session, _ = ctx
+    svc = SolicitationsService(session)
+    program = await svc.create_program(ProgramCreate(surety_name="S", currency="USD", aggregate_limit=D("5000000")))
+    bonds = []
+    for ref in ("BB-20", "BB-21"):
+        sol = await _solicitation(svc)
+        data = BondCreate(
+            solicitation_id=sol.id, program_id=program.id, reference=ref, currency="USD", face_amount=D("1000000")
+        )
+        bonds.append((sol, await svc.create_bond(data, "tester")))
+    await svc.set_our_result(bonds[0][0].id, OurResultSet(our_result="lost"))
+    await svc.set_bid_decision(bonds[1][0].id, BidDecisionSet(decision="no_bid", reason="margin"), "tester")
+    for _, bond in bonds:
+        assert "release_review" in (await svc.bond_out(bond, TODAY)).review_flags
+    cap = (await svc.capacity(TODAY))["programs"][0]
+    assert cap["reserved_by_pursuits"] == D("2000000")
+    assert all("release_review" in r["flags"] for r in cap["reservations"])
 
 
 @pytest.mark.asyncio

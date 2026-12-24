@@ -369,11 +369,16 @@ class SolicitationsService:
 
     async def bond_out(self, row: PursuitBond, as_of: date | None = None) -> BondOut:
         out = BondOut.model_validate(row)
-        out.review_flags = logic.review_flags(self._facts(row, False), as_of or _today())
+        facts = self._facts(row, False, await self._pursuit_closed(row.solicitation_id))
+        out.review_flags = logic.review_flags(facts, as_of or _today())
         return out
 
+    async def _pursuit_closed(self, solicitation_id: uuid.UUID) -> bool:
+        row = await self.get_solicitation(solicitation_id)
+        return logic.pursuit_is_closed(row.status, row.our_result)
+
     @staticmethod
-    def _facts(row: PursuitBond, reconciled: bool) -> logic.BondFacts:
+    def _facts(row: PursuitBond, reconciled: bool, pursuit_closed: bool = False) -> logic.BondFacts:
         return logic.BondFacts(
             id=str(row.id),
             program_id=str(row.program_id) if row.program_id else None,
@@ -386,6 +391,7 @@ class SolicitationsService:
             expiry_date=row.expiry_date,
             next_followup_date=row.next_followup_date,
             reconciled=reconciled,
+            pursuit_closed=pursuit_closed,
         )
 
     async def estimating_cost(self, bond_id: uuid.UUID) -> dict[str, Any]:
@@ -422,7 +428,7 @@ class SolicitationsService:
             reconciled = logic.reconciles_with_program(
                 str(program.facility_id) if program.facility_id else None, linked, program.currency
             )
-            facts.append(self._facts(bond, reconciled))
+            facts.append(self._facts(bond, reconciled, await self._pursuit_closed(bond.solicitation_id)))
         return used, facts
 
     @staticmethod
