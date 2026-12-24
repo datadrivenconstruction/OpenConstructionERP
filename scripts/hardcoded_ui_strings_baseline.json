@@ -48,7 +48,7 @@
   "modules/boq/public.py": 1,
   "modules/boq/resource_review.py": 2,
   "modules/boq/risk_contingency.py": 10,
-  "modules/boq/router.py": 22,
+  "modules/boq/router.py": 21,
   "modules/boq/service.py": 27,
   "modules/boq/template_service.py": 4,
   "modules/carbon/lifecycle_service.py": 2,
@@ -96,8 +96,6 @@
   "modules/contacts/parties_router.py": 3,
   "modules/contacts/router.py": 11,
   "modules/contacts/service.py": 3,
-  "modules/contracts/router.py": 31,
-  "modules/contracts/service.py": 14,
   "modules/coordination_hub/router.py": 1,
   "modules/correspondence/router.py": 7,
   "modules/correspondence/service.py": 1,
@@ -138,7 +136,7 @@
   "modules/doc_templates/service.py": 10,
   "modules/document_tables/router.py": 2,
   "modules/documents/folder_permissions_service.py": 3,
-  "modules/documents/router.py": 31,
+  "modules/documents/router.py": 30,
   "modules/documents/service.py": 12,
   "modules/documents/share_service.py": 13,
   "modules/drawing_compare/service.py": 1,
@@ -190,7 +188,7 @@
   "modules/geo_hub/service.py": 26,
   "modules/geo_hub/survey_service.py": 2,
   "modules/guarantees/router.py": 1,
-  "modules/guarantees/service.py": 15,
+  "modules/guarantees/service.py": 14,
   "modules/i18n_foundation/service.py": 12,
   "modules/inbound_capture/router.py": 3,
   "modules/inspections/router.py": 5,
@@ -251,7 +249,7 @@
   "modules/pointcloud/service.py": 7,
   "modules/portal/deliveries.py": 2,
   "modules/portal/dependencies.py": 3,
-  "modules/portal/router.py": 17,
+  "modules/portal/router.py": 12,
   "modules/portal/service.py": 11,
   "modules/postcalc/router.py": 1,
   "modules/prefab/service.py": 6,
@@ -298,7 +296,7 @@
   "modules/retrieval/router.py": 1,
   "modules/review_authority/service.py": 4,
   "modules/rfi/router.py": 10,
-  "modules/rfi/service.py": 3,
+  "modules/rfi/service.py": 2,
   "modules/rfi/type_service.py": 5,
   "modules/rfq_bidding/router.py": 1,
   "modules/rfq_bidding/service.py": 17,
@@ -344,7 +342,7 @@
   "modules/submittals/router.py": 9,
   "modules/submittals/service.py": 4,
   "modules/supplier_catalogs/router.py": 1,
-  "modules/supplier_catalogs/service.py": 31,
+  "modules/supplier_catalogs/service.py": 29,
   "modules/surfaces_volumes/drawing_lines.py": 1,
   "modules/surfaces_volumes/geometry_service.py": 1,
   "modules/surfaces_volumes/tools_router.py": 2,
@@ -384,7 +382,6 @@
   "modules/users/service.py": 32,
   "modules/validation/router.py": 5,
   "modules/value/router.py": 1,
-  "modules/variations/service.py": 34,
   "modules/voice/router.py": 4,
   "modules/waste_factors/router.py": 1,
   "modules/webhook_leads/service.py": 7,
@@ -499,8 +496,7 @@
   },
   "features/auth/LoginPageNext.tsx": {
    "jsx_text": {
-    "Artem Boiko": 1,
-    "Preview · /login-next": 1
+    "Artem Boiko": 1
    }
   },
   "features/auth/RegisterPage.tsx": {
@@ -1721,5 +1717,5 @@
    }
   }
  },
- "total": 833
+ "total": 832
 }

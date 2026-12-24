@@ -34,7 +34,6 @@
    "features/carbon/CarbonPage.tsx::placeholder::e.g. Net-zero by 2030",
    "features/carbon/WholeLifePanel.tsx::placeholder::DE, GB, US...",
    "features/cde/CDESetupWizard.tsx::placeholder::Project-Originator-Functional-Spatial-Form-Discipline-Number",
-   "features/daily-diary/DailyDiaryPage.tsx::placeholder::e.g. DJI Mavic 3 Enterprise",
    "features/equipment/EquipmentPage.tsx::placeholder::320 GC",
    "features/equipment/EquipmentPage.tsx::placeholder::Caterpillar",
    "features/equipment/EquipmentPage.tsx::placeholder::VIN / serial / asset number",
