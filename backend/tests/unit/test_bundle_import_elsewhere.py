@@ -10,17 +10,20 @@ import pytest
 from fastapi import UploadFile
 from sqlalchemy import delete, select
 
-from app.modules.assemblies.models import Assembly
+from app.modules.assemblies.models import Assembly, Component
 from app.modules.bim_hub.models import BIMElement, BIMModel
+from app.modules.changeorders.models import ChangeOrder, ChangeOrderItem
 from app.modules.documents.models import Document, DocumentBIMLink
 from app.modules.projects.bundle_import import _all_table_defs, _import_class, import_bundle
 from app.modules.projects.models import Project
 from app.modules.projects.service import ProjectService
 from app.modules.risk.models import RiskItem
+from app.modules.schedule.models import Schedule, ScheduleRelationship
 from app.modules.users.models import User
 from tests.unit.test_bundle_carries_the_whole_project import (
     _add,
     _bundle,
+    _rows,
     _seed,
     _snapshot,
     session,  # noqa: F401 - the fixture
@@ -136,3 +139,79 @@ async def test_a_document_linked_to_a_model_element_comes_along(session, mode): 
 
     pid = uuid.UUID(result.project_id)
     assert await _document_links(session, pid) == [("Plan.pdf", "e1", pid)]
+
+
+@pytest.mark.asyncio
+async def test_a_copy_of_an_assembly_gets_a_free_code(session):  # noqa: F811
+    source = await _seed(session)
+    assembly = Assembly(id=uuid.uuid4(), code="A1", name="Wall", unit="m2", project_id=source.id)
+    part = Component(id=uuid.uuid4(), assembly_id=assembly.id, description="Brick", unit="pcs")
+    await _add(session, assembly, part)
+    raw = await _bundle(session, source)
+
+    results = [await import_bundle(session, raw, mode="new_project") for _ in range(2)]
+
+    codes = [
+        (
+            await session.execute(select(Assembly.code).where(Assembly.project_id == uuid.UUID(r.project_id)))
+        ).scalar_one()
+        for r in results
+    ]
+    assert codes == ["A1-2", "A1-3"]
+    assert [r.imported_counts["assembly_components"] for r in results] == [1, 1]
+    assert [w for w in results[0].warnings if "A1-2" in w]
+
+
+@pytest.mark.asyncio
+async def test_a_replace_keeps_the_code_of_the_projects_own_assembly(session):  # noqa: F811
+    source = await _seed(session)
+    await _add(session, Assembly(id=uuid.uuid4(), code="A1", name="Wall", unit="m2", project_id=source.id))
+    raw = await _bundle(session, source)
+
+    result = await import_bundle(session, raw, mode="replace_existing", target_project_id=str(source.id))
+
+    codes = select(Assembly.code).where(Assembly.project_id == source.id)
+    assert (await session.execute(codes)).scalar_one() == "A1"
+    assert result.warnings == []
+
+
+@pytest.mark.asyncio
+async def test_merge_skips_a_link_that_was_made_again(session):  # noqa: F811
+    source = await _seed(session)
+    expected = await _snapshot(session, source.id)
+    raw = await _bundle(session, source)
+    stmt = select(ScheduleRelationship).join(Schedule, Schedule.id == ScheduleRelationship.schedule_id)
+    old = (await _rows(session, stmt.where(Schedule.project_id == source.id)))[0]
+    again = ScheduleRelationship(
+        id=uuid.uuid4(),
+        schedule_id=old.schedule_id,
+        predecessor_id=old.predecessor_id,
+        successor_id=old.successor_id,
+        lag_days=2,
+    )
+    await session.delete(old)
+    await session.flush()
+    await _add(session, again)
+
+    result = await import_bundle(session, raw, mode="merge_into_existing", target_project_id=str(source.id))
+
+    assert await _snapshot(session, source.id) == expected
+    assert result.skipped_counts["schedule_relationships"] == 1
+    assert [w for w in result.warnings if "schedule_relationships" in w and "already exists" in w]
+
+
+@pytest.mark.asyncio
+async def test_merge_leaves_out_the_items_of_a_change_order_it_skips(session):  # noqa: F811
+    source = await _seed(session)
+    order = ChangeOrder(id=uuid.uuid4(), project_id=source.id, code="CO-1", title="Extra")
+    await _add(session, order, ChangeOrderItem(id=uuid.uuid4(), change_order_id=order.id, description="Door"))
+    raw = await _bundle(session, source)
+    await session.execute(delete(ChangeOrder).where(ChangeOrder.id == order.id))
+    session.expunge_all()
+    await _add(session, ChangeOrder(id=uuid.uuid4(), project_id=source.id, code="CO-1", title="Extra, again"))
+
+    result = await import_bundle(session, raw, mode="merge_into_existing", target_project_id=str(source.id))
+
+    titles = select(ChangeOrder.title).where(ChangeOrder.project_id == source.id)
+    assert list((await session.execute(titles)).scalars()) == ["Extra, again"]
+    assert (result.skipped_counts["change_orders"], result.skipped_counts["change_order_items"]) == (1, 1)
