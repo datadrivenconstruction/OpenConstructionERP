@@ -61,3 +61,38 @@ export function footerMarkupLabel(
 ): string {
   return m.markup_type === 'percentage' ? `${m.name} ${formatNumber(m.percentage)}%` : m.name;
 }
+
+/**
+ * One footer row per active tax line, priced in the same cascade as the server: the whole stack runs
+ * in order, and a tax is not charged again on cost whose price already contains it.
+ */
+export function footerTaxTotals(
+  markups: Markup[],
+  directCost: number,
+  taxInclusiveCost = 0,
+  scope?: MarkupScope,
+): Array<Markup & { amount: number }> {
+  const taxes = markups.filter((m) => m.is_active !== false && m.category === 'tax');
+  if (scope && hasActiveScopedLine(markups)) {
+    const amounts = scopedMarkupAmounts(markups, directCost, scope);
+    return taxes.map((m) => ({ ...m, amount: amounts.get(m.id) ?? 0 }));
+  }
+  const amounts = new Map<string, number>();
+  let running = directCost;
+  for (const m of markups) {
+    if (m.is_active === false) continue;
+    let base = m.apply_to === 'cumulative' || m.apply_to === 'subtotal' ? running : directCost;
+    if (m.category === 'tax') base -= taxInclusiveCost;
+    let amount = 0;
+    if (m.markup_type === 'fixed') amount = toNum(m.fixed_amount);
+    else if (m.markup_type === 'banded') amount = bandedAmount(base, m.metadata);
+    else if (m.markup_type === 'escalation') {
+      const factor = toNum(m.escalation_factor ?? 0);
+      amount = factor > 0 ? base * (factor - 1) : 0;
+    } else amount = base * (m.percentage / 100);
+    const levy = levyAdjusted(m.metadata, base, amount);
+    if (levy.compounds) running += levy.amount;
+    amounts.set(m.id, levy.amount);
+  }
+  return taxes.map((m) => ({ ...m, amount: amounts.get(m.id) ?? 0 }));
+}

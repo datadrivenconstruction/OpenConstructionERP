@@ -143,7 +143,6 @@ import {
   UNDO_STACK_LIMIT,
   type UndoEntry,
   getVatRate,
-  getVatRateFromMarkups,
   getCurrencySymbol,
   getCurrencyCode,
   createFormatter,
@@ -517,12 +516,6 @@ export function BOQEditorPage() {
   const maxNestingDepth =
     boqLimits?.max_nesting_depth ?? DEFAULT_MAX_NESTING_DEPTH;
 
-  /**
-   * VAT rate driven from the `tax`-category markup row — single source of
-   * truth shared with the backend PDF/Excel exports. Returns 0 (No VAT)
-   * when no tax markup exists. Never falls back to a country default.
-   */
-  const vatRate = useMemo(() => getVatRateFromMarkups(markups), [markups]);
 
   const addToast = useToastStore((s) => s.addToast);
   const removeToast = useToastStore((s) => s.removeToast);
@@ -2622,19 +2615,16 @@ export function BOQEditorPage() {
     return last ? last.runningTotal : directCost;
   }, [directCost, markupTotals]);
 
-  /* Client-side VAT / gross. This chain is NOT authoritative and must not be
-   * printed under a "Grand Total" label — ``vatRate`` resolves a single tax
-   * markup, so a BOQ with two tax lines (Brazil BDI) or a fixed-amount tax
-   * loses the rest. It stays client-side because the grid footer needs
-   * net / VAT / gross as three separate rows that react to a cell edit
-   * instantly, which a server round-trip cannot do. Nothing that leaves the
-   * page reads it: every export, the PDF included, is the server's.
-   * The authority for the total of everything is the server's
-   * ``cost-breakdown.grand_total`` (see the ``costBreakdown`` query above),
-   * which is what the toolbar card, the Markup panel and the Cost Breakdown
-   * panel print. Audit #156. */
-  const vatAmount = (netTotal - taxInclusiveCost) * vatRate;
-  const grossTotal = netTotal + vatAmount;
+  /* Client-side tax rows and gross total: one amount per active tax line, so
+   * the grid footer reacts to a cell edit instantly. The authority for the
+   * total of everything is still the server's ``cost-breakdown.grand_total``
+   * (the ``costBreakdown`` query above), which the toolbar card and the
+   * panels print; every export is the server's. Audit #156. */
+  const taxTotals = useMemo(
+    () => footerTaxTotals(markups, directCost, taxInclusiveCost, markupScope),
+    [markups, directCost, taxInclusiveCost, markupScope],
+  );
+  const grossTotal = netTotal + taxTotals.reduce((sum, tax) => sum + tax.amount, 0);
 
   /* ── Display currency (Issue #88) ─────────────────────────────────────
    *  Lets the user flip the entire BOQ visualisation between the project's
@@ -4970,12 +4960,21 @@ export function BOQEditorPage() {
       rows.push({ ...base, _footerType: `markup_${m.id}`, id: `_markup_${m.id}`, description: footerMarkupLabel(m, (n) => fmt.format(n)), total: m.amount });
     }
     rows.push({ ...base, _footerType: 'net_total', id: '_net_total', description: t('boq.net_total', { defaultValue: 'NET TOTAL' }), total: netTotal });
-    if (vatRate > 0) {
-      rows.push({ ...base, _footerType: 'vat', id: '_vat', description: `${t('boq.vat', { defaultValue: 'VAT' })} ${fmt.format(vatRate * 100)}%`, total: vatAmount });
+    const onlyTax = taxTotals.length === 1 ? taxTotals[0] : undefined;
+    for (const tax of taxTotals) {
+      if (tax.amount === 0) continue;
+      // A single percentage tax keeps the localised "VAT" wording; several are told apart by name.
+      const label =
+        onlyTax && tax.markup_type === 'percentage'
+          ? `${t('boq.vat', { defaultValue: 'VAT' })} ${fmt.format(tax.percentage)}%`
+          : footerMarkupLabel(tax, (n) => n.toLocaleString(locale, { maximumFractionDigits: 4 }));
+      rows.push({ ...base, _footerType: 'vat', id: `_vat_${tax.id}`, description: label, total: tax.amount });
+    }
+    if (rows.some((r) => r._footerType === 'vat')) {
       rows.push({ ...base, _footerType: 'gross_total', id: '_gross_total', description: t('boq.gross_total', { defaultValue: 'GROSS TOTAL' }), total: grossTotal });
     }
     return rows;
-  }, [hasPositions, boq?.positions, directCost, markupTotals, netTotal, vatRate, vatAmount, grossTotal, t, fmt, currencyCode, fxRates]);
+  }, [hasPositions, boq?.positions, directCost, markupTotals, netTotal, taxTotals, grossTotal, t, fmt, currencyCode, fxRates]);
 
   /** Handle cost suggestion selected from AG Grid autocomplete editor */
   const handleGridSelectSuggestion = useCallback(
