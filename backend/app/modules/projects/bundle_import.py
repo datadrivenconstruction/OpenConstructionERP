@@ -37,20 +37,24 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import delete as sa_delete
+from sqlalchemy import func, select
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage import resolve_within
 from app.modules.backup.router import deserialize_row
+from app.modules.backup.service import damaged_metadata_warning
 from app.modules.projects.bundle_export import (
     _BUNDLE_TABLES_BIM,
     _BUNDLE_TABLES_CORE,
     _BUNDLE_TABLES_DOCUMENTS,
     _BUNDLE_TABLES_DWG,
+    _PARENT_SCOPED,
+    _TABLE_CLASSES,
     BUNDLE_FORMAT,
     BUNDLE_FORMAT_VERSION,
     ENGINE_VERSION,
+    _id_batches,
     _import_class,
 )
 from app.modules.projects.file_manager_schemas import (
@@ -59,6 +63,7 @@ from app.modules.projects.file_manager_schemas import (
     ImportPreview,
     ImportResult,
 )
+from app.modules.projects.service import _without_seed_tags
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +105,38 @@ def _semver_key(v: str) -> tuple[int, int, int]:
     while len(nums) < 3:
         nums.append(0)
     return (nums[0], nums[1], nums[2])
+
+
+# Earlier versions exported these child tables empty, so their archives have no file for them.
+_OLD_ARCHIVE_GAPS = (("boqs", ("positions", "markups")), ("schedules", ("activities",)))
+
+
+def _missing_children(tables: set[str]) -> list[tuple[str, list[str]]]:
+    """``(parent, child tables)`` for every parent the archive carries without its children."""
+    gaps = [(parent, [c for c in children if c not in tables]) for parent, children in _OLD_ARCHIVE_GAPS]
+    return [(parent, missing) for parent, missing in gaps if parent in tables and missing]
+
+
+async def _refuse_lossy_replace(session: AsyncSession, tables: set[str], project_id: str) -> None:
+    """Stop a replace that would delete rows the archive cannot put back."""
+    lost: list[str] = []
+    for parent_key, missing in _missing_children(tables):
+        parent = _import_class(*_TABLE_CLASSES[parent_key])
+        for key in missing:
+            cls = _import_class(*_TABLE_CLASSES[key])
+            if cls is None or parent is None:
+                continue
+            fk = getattr(cls, _PARENT_SCOPED[key][1])
+            stmt = select(func.count()).select_from(cls).join(parent, parent.id == fk)
+            count = (await session.execute(stmt.where(parent.project_id == project_id))).scalar_one()
+            if count:
+                lost.append(f"{count} {key}")
+    if lost:
+        raise BundleError(
+            "This archive was made by an earlier version that did not save these rows. "
+            f"Replacing would delete {', '.join(lost)} with nothing to restore them from. "
+            "Import the archive as a new project instead."
+        )
 
 
 def validate_bundle(raw: bytes) -> ImportPreview:
@@ -152,6 +189,13 @@ def validate_bundle(raw: bytes) -> ImportPreview:
             "files may not import. The bundle was likely truncated.",
         )
 
+    tables = {n[len("tables/") : -len(".json")] for n in zf.namelist() if n.startswith("tables/")}
+    for parent, missing in _missing_children(tables):
+        warnings.append(
+            f"{' and '.join(missing)} were not in this archive: it was made by an earlier version "
+            f"that left them out, so the imported {parent} may be incomplete"
+        )
+
     return ImportPreview(
         manifest=manifest,
         bundle_size_bytes=len(raw),
@@ -187,6 +231,9 @@ def _build_uuid_map(
     mapping: dict[str, str] = {old_project_id: new_project_id}
     for key, rows in table_data.items():
         for r in rows:
+            group = r.get(_GROUP_REFS.get(key, ""))
+            if isinstance(group, str) and group not in mapping and _is_uuidlike(group):
+                mapping[group] = str(uuid.uuid4())
             old = r.get("id")
             if isinstance(old, str) and old not in mapping:
                 if _is_uuidlike(old):
@@ -195,18 +242,18 @@ def _build_uuid_map(
 
 
 def _remap_row(row: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
-    """Walk every value once; remap any string that looks like a UUID we know."""
-    out: dict[str, Any] = {}
-    for k, v in row.items():
-        if isinstance(v, str) and v in mapping:
-            out[k] = mapping[v]
-        elif isinstance(v, list):
-            out[k] = [mapping[item] if isinstance(item, str) and item in mapping else item for item in v]
-        elif isinstance(v, dict):
-            out[k] = {kk: (mapping[vv] if isinstance(vv, str) and vv in mapping else vv) for kk, vv in v.items()}
-        else:
-            out[k] = v
-    return out
+    """Remap every known id in the row, however deeply a JSON column nests it."""
+
+    def walk(value: Any) -> Any:
+        if isinstance(value, str):
+            return mapping.get(value, value)
+        if isinstance(value, list):
+            return [walk(item) for item in value]
+        if isinstance(value, dict):
+            return {k: walk(v) for k, v in value.items()}
+        return value
+
+    return {k: walk(v) for k, v in row.items()}
 
 
 # ── Attachment extraction ──────────────────────────────────────────────────
@@ -530,10 +577,128 @@ async def _existing_ids(
     cls: type,
     ids: list[Any],
 ) -> set[Any]:
-    if not ids:
+    found: set[Any] = set()
+    for batch in _id_batches(ids):
+        res = await session.execute(select(cls.id).where(cls.id.in_(batch)))
+        found.update(row[0] for row in res.all())
+    return found
+
+
+# Id columns with no foreign key behind them: (table, column) -> bundled table.
+_SOFT_REFS: dict[tuple[str, str], str] = {
+    ("positions", "wbs_id"): "project_wbs",
+    ("positions", "image_document_id"): "documents",
+    ("positions", "cad_model_id"): "bim_models",
+    ("activities", "boq_position_ids"): "positions",
+    ("budget_lines", "boq_position_id"): "positions",
+    ("budget_lines", "activity_id"): "activities",
+}
+# Rows of the source project that no bundle carries: a copy must not keep pointing at them.
+_LEFT_BEHIND_REFS: dict[str, tuple[str, ...]] = {
+    "positions": ("cost_line_id", "contract_id", "funding_source_id"),
+    "activities": ("calendar_id",),
+}
+# Grouping ids looked up without a project filter: a copy gets its own, consistently.
+_GROUP_REFS = {"positions": "link_group_id", "boqs": "variation_request_id"}
+# These may hold ids from outside the database (CAD ids), which are left alone.
+_ELEMENT_REFS = {("positions", "cad_element_ids"), ("activities", "bim_element_ids")}
+
+
+async def _owned_ids(session: AsyncSession, table_key: str, ids: list[str], project_id: str) -> set[str]:
+    """Which of ``ids`` are rows of ``table_key`` that already belong to the project."""
+    cls = _import_class(*_TABLE_CLASSES[table_key])
+    if cls is None or not ids:
         return set()
-    res = await session.execute(select(cls.id).where(cls.id.in_(ids)))
-    return {row[0] for row in res.all()}
+    stmt = select(cls.id)
+    if table_key in _PARENT_SCOPED:
+        parent_key, fk = _PARENT_SCOPED[table_key]
+        parent = _import_class(*_TABLE_CLASSES[parent_key])
+        stmt = stmt.join(parent, parent.id == getattr(cls, fk)).where(parent.project_id == uuid.UUID(project_id))
+    else:
+        stmt = stmt.where(cls.project_id == uuid.UUID(project_id))
+    owned: set[str] = set()
+    for batch in _id_batches(ids):
+        owned.update(str(row[0]) for row in (await session.execute(stmt.where(cls.id.in_(batch)))).all())
+    return owned
+
+
+async def _drop_outside_refs(
+    session: AsyncSession,
+    table_key: str,
+    rows: list[dict[str, Any]],
+    allowed: dict[str, set[str]],
+    warnings: list[str],
+    project_id: str,
+    mode: ImportMode,
+) -> None:
+    """Clear id references to rows that are neither imported nor the target's own."""
+    if mode == "new_project":
+        for column in _LEFT_BEHIND_REFS.get(table_key, ()):
+            cleared = sum(1 for row in rows if row.get(column))
+            for row in rows:
+                if row.get(column):
+                    row[column] = None
+            if cleared:
+                warnings.append(f"Cleared {table_key}.{column} on {cleared} row(s): the archive does not carry it")
+    for (key, column), target in _SOFT_REFS.items():
+        if key != table_key:
+            continue
+        inside = allowed.get(target, set())
+        if mode != "new_project":
+            named = [
+                v for row in rows for v in (row[column] if isinstance(row.get(column), list) else [row.get(column)])
+            ]
+            candidates = [str(v) for v in named if v is not None and _is_uuidlike(str(v)) and str(v) not in inside]
+            inside = inside | await _owned_ids(session, target, candidates, project_id)
+        cleared = 0
+        for row in rows:
+            value = row.get(column)
+            if isinstance(value, list):
+                kept = [v for v in value if not _is_uuidlike(str(v)) or str(v) in inside]
+                cleared += len(value) - len(kept)
+                row[column] = kept
+            elif value is not None and _is_uuidlike(str(value)) and str(value) not in inside:
+                row[column] = None
+                cleared += 1
+        if cleared:
+            warnings.append(f"Cleared {cleared} {key}.{column} link(s) to rows that are not in the archive")
+
+    columns = [column for key, column in _ELEMENT_REFS if key == table_key]
+    if not columns:
+        return
+    element = _import_class("app.modules.bim_hub.models", "BIMElement")
+    if element is None:
+        return
+    for column in columns:
+        ids = {str(v) for row in rows if isinstance(row.get(column), list) for v in row[column]}
+        candidates = [v for v in ids - allowed.get("bim_elements", set()) if _is_uuidlike(v)]
+        foreign = {str(i) for i in await _existing_ids(session, element, candidates)}
+        if mode != "new_project":
+            foreign -= await _owned_ids(session, "bim_elements", list(foreign), project_id)
+        if not foreign:
+            continue
+        for row in rows:
+            if isinstance(row.get(column), list):
+                row[column] = [v for v in row[column] if str(v) not in foreign]
+        warnings.append(f"Cleared {table_key}.{column} links to BIM elements outside the imported project")
+
+
+def _parents_first(rows: list[dict[str, Any]], self_columns: list[str]) -> list[dict[str, Any]]:
+    """Order a self-referencing table so every row follows the rows it points at."""
+    if not self_columns:
+        return rows
+    ordered: list[dict[str, Any]] = []
+    pending = list(rows)
+    while pending:
+        waiting = {str(r.get("id")) for r in pending}
+        ready = [r for r in pending if not any(str(r.get(c)) in waiting for c in self_columns)]
+        if not ready:
+            # A cycle: keep the rows as they came and let the database judge.
+            return ordered + pending
+        ordered += ready
+        taken = {id(r) for r in ready}
+        pending = [r for r in pending if id(r) not in taken]
+    return ordered
 
 
 def _bundle_parent_columns(cls: type, table_keys: dict[str, str]) -> list[tuple[str, str, bool]]:
@@ -554,6 +719,7 @@ async def _existing_in_project(
     project_id: str,
     parents: list[tuple[str, str, bool]],
     allowed: dict[str, set[str]],
+    table_key: str,
 ) -> set[str]:
     """Which already-present rows belong to ``project_id``, directly or through their parents."""
     if not ids:
@@ -562,21 +728,33 @@ async def _existing_in_project(
     if keys != ["id"]:
         return set()
     if "project_id" in cls.__table__.columns:
-        res = await session.execute(
-            select(cls.id).where(cls.id.in_(list(ids)), cls.project_id == uuid.UUID(project_id)),
-        )
-        return {str(row[0]) for row in res.all()}
+        mine: set[str] = set()
+        for batch in _id_batches(ids):
+            res = await session.execute(
+                select(cls.id).where(cls.id.in_(batch), cls.project_id == uuid.UUID(project_id)),
+            )
+            mine.update(str(row[0]) for row in res.all())
+        return mine
     if not parents:
         return set()
     cols = [getattr(cls, c) for c, _t, _n in parents]
-    res = await session.execute(select(cls.id, *cols).where(cls.id.in_(list(ids))))
+    pending: list[Any] = []
+    for batch in _id_batches(ids):
+        pending.extend((await session.execute(select(cls.id, *cols).where(cls.id.in_(batch)))).all())
     owned: set[str] = set()
-    for row in res.all():
-        values = row[1:]
-        linked = [(v, t) for v, (_c, t, _n) in zip(values, parents, strict=True) if v is not None]
-        if linked and all(str(v) in allowed.get(t, set()) for v, t in linked):
-            owned.add(str(row[0]))
-    return owned
+    # Repeated because a row's parent may be another existing row of this table.
+    while True:
+        found = set()
+        for row in pending:
+            values = row[1:]
+            linked = [(v, t) for v, (_c, t, _n) in zip(values, parents, strict=True) if v is not None]
+            if linked and all(
+                str(v) in allowed.get(t, set()) or (t == table_key and str(v) in owned) for v, t in linked
+            ):
+                found.add(str(row[0]))
+        if found <= owned:
+            return owned
+        owned |= found
 
 
 async def _delete_project_rows(
@@ -669,6 +847,7 @@ async def import_bundle(
 
     # 3. In replace mode, wipe the target's existing rows first.
     if mode == "replace_existing":
+        await _refuse_lossy_replace(session, set(table_data), effective_project_id)
         await _delete_project_rows(session, effective_project_id)
 
     # 4. Insert rows in FK order.
@@ -713,6 +892,9 @@ async def import_bundle(
             for r in rows:
                 if "storage_path_override" in r:
                     r["storage_path_override"] = None
+                # An imported copy of a demo project is the user's own work.
+                if isinstance(r.get("metadata"), dict):
+                    r["metadata"] = _without_seed_tags(r["metadata"])
         elif "project_id" in cls.__table__.columns:
             for r in rows:
                 r["project_id"] = effective_project_id
@@ -744,10 +926,17 @@ async def import_bundle(
             skipped_counts[key] = len(rows) - len(keep_rows)
             rows = keep_rows
             if key != "projects":
-                owned = await _existing_in_project(session, cls, existing, effective_project_id, parents, allowed)
+                owned = await _existing_in_project(session, cls, existing, effective_project_id, parents, allowed, key)
                 allowed[key] = allowed.get(key, set()) | owned
         else:
             skipped_counts.setdefault(key, 0)
+
+        await _drop_outside_refs(session, key, rows, allowed, warnings, effective_project_id, mode)
+        rows = _parents_first(rows, [col for col, target, _nullable in parents if target == key])
+
+        damaged = damaged_metadata_warning(key, rows)
+        if damaged:
+            warnings.append(damaged)
 
         count = 0
         for data in rows:
@@ -775,12 +964,12 @@ async def import_bundle(
 
         imported_counts[key] = count
 
-    # 5. Flush before extracting files so the transaction ordering is sane.
-    try:
-        await session.flush()
-    except Exception as exc:  # noqa: BLE001
-        await session.rollback()
-        raise BundleError(f"Database write failed: {exc}") from exc
+        # Per table: the unit of work does not order tables that lack a relationship().
+        try:
+            await session.flush()
+        except Exception as exc:  # noqa: BLE001
+            await session.rollback()
+            raise BundleError(f"Database write failed: {exc}") from exc
 
     # 6. Extract attachments to the right roots.
     attachment_count, attach_warnings = _extract_attachments(

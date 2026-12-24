@@ -418,8 +418,10 @@ def serialize_row(row: Any) -> dict[str, Any]:
     relies on ``json.dumps(default=str)`` at write time.
     """
     out: dict[str, Any] = {}
-    for col in inspect(row.__class__).columns:
-        val = getattr(row, col.key, None)
+    # Attribute and column names can differ (``metadata_`` -> "metadata"); reading
+    # by column name returns None, or SQLAlchemy's ``Base.metadata``.
+    for attr, col in inspect(row.__class__).columns.items():
+        val = getattr(row, attr, None)
         if isinstance(val, uuid.UUID):
             val = str(val)
         elif isinstance(val, datetime):
@@ -799,6 +801,18 @@ def _parse_date(val: Any) -> Any:
     return val
 
 
+# What archives written before the attribute-name fix hold in place of metadata.
+_DAMAGED_METADATA = "MetaData()"
+
+
+def damaged_metadata_warning(table: str, records: list[dict[str, Any]]) -> str | None:
+    """One warning for the rows of ``table`` whose metadata the archive lost."""
+    count = sum(1 for record in records if record.get("metadata") == _DAMAGED_METADATA)
+    if not count:
+        return None
+    return f"{table}: metadata was not stored in this archive for {count} row(s); imported without it"
+
+
 def deserialize_row(model_class: type, data: dict[str, Any]) -> Any:
     """Create a model instance from a dict, restoring UUID/datetime types."""
     from datetime import date, time
@@ -808,11 +822,21 @@ def deserialize_row(model_class: type, data: dict[str, Any]) -> Any:
 
     from app.database import GUID
 
+    attr_names = {col.key: attr for attr, col in inspect(model_class).columns.items()}
     kwargs: dict[str, Any] = {}
     for col in model_class.__table__.columns:
         if col.key not in data:
             continue
         val = data[col.key]
+        attr = attr_names[col.key]
+        # Lost on export: leave the column to its default.
+        if col.key == "metadata" and val == _DAMAGED_METADATA:
+            continue
+        if attr != col.key and val is None and not col.nullable:
+            continue
+        # The archive is untrusted and this path is opened as it stands.
+        if col.key == "metadata":
+            val = _without_stored_paths(val)
         col_type = col.type
         if isinstance(col_type, GUID) and val is not None and isinstance(val, str):
             try:
@@ -837,8 +861,16 @@ def deserialize_row(model_class: type, data: dict[str, Any]) -> Any:
                 val = Decimal(val)
             except InvalidOperation:
                 pass
-        kwargs[col.key] = val
+        kwargs[attr] = val
     return model_class(**kwargs)
+
+
+def _without_stored_paths(metadata: Any) -> Any:
+    """Drop the server file path a BOQ image keeps; the thumbnail is rebuilt without it."""
+    if not isinstance(metadata, dict) or not isinstance(metadata.get("boq_image"), dict):
+        return metadata
+    image = {k: v for k, v in metadata["boq_image"].items() if k != "thumb_path"}
+    return {**metadata, "boq_image": image}
 
 
 class RestoreError(Exception):
@@ -936,6 +968,10 @@ async def _import_table_rows(
     """
     if not records:
         return 0, 0
+
+    damaged = damaged_metadata_warning(backup_key, records)
+    if damaged:
+        warnings.append(damaged)
 
     # Fast path: the whole table in one SAVEPOINT.
     try:
