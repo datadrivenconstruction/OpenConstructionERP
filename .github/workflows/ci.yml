@@ -149,9 +149,11 @@ jobs:
         # presets and validation rules that legitimately name it.
         run: python scripts/check_no_proprietary_classification.py
 
+  # Runner budget: a red guard above ends the run in about two minutes, before the
+  # heavy lanes below start. Their max-parallel values add up to five jobs at once.
   backend:
     name: Backend CI (shard ${{ matrix.shard }}/6)
-    needs: [changes, durations]
+    needs: [changes, durations, version-sync, brand-check, zero-width-guard]
     if: ${{ needs.changes.outputs.light != 'true' }}
     runs-on: ubuntu-latest
     # The unit tree has ~6300 tests and most of them touch the shared
@@ -164,7 +166,7 @@ jobs:
     # ci-full.yml.
     timeout-minutes: 90
     strategy:
-      max-parallel: 10
+      max-parallel: 1
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
@@ -310,7 +312,7 @@ jobs:
 
   backend-modules:
     name: Backend module tests (shard ${{ matrix.shard }}/4)
-    needs: [changes, durations]
+    needs: [changes, durations, version-sync, brand-check, zero-width-guard]
     if: ${{ needs.changes.outputs.light != 'true' }}
     runs-on: ubuntu-latest
     # tests/modules holds ~770 files and was gated only through the Tenant
@@ -320,7 +322,7 @@ jobs:
     # sharded Backend CI job above.
     timeout-minutes: 90
     strategy:
-      max-parallel: 10
+      max-parallel: 1
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
@@ -404,13 +406,13 @@ jobs:
 
   tenant-isolation:
     name: Tenant Isolation / IDOR (shard ${{ matrix.shard }}/4)
-    needs: [changes, durations]
+    needs: [changes, durations, version-sync, brand-check, zero-width-guard]
     if: ${{ needs.changes.outputs.light != 'true' }}
     # Four shards, each with its own PostgreSQL service. pytest-split applies
     # after the -m / -k selection, so every selected test runs in exactly one
     # shard; both runs below are split the same way.
     strategy:
-      max-parallel: 10
+      max-parallel: 1
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
@@ -646,11 +648,11 @@ jobs:
     # the unit tests run on every OS. This catches the path-separator,
     # case-sensitivity and CRLF class of breakage before it reaches a
     # contributor or a desktop build, instead of only on the Linux runner.
-    needs: [changes]
+    needs: [changes, version-sync, brand-check, zero-width-guard]
     if: ${{ needs.changes.outputs.light != 'true' }}
     runs-on: ${{ matrix.os }}
     strategy:
-      max-parallel: 10
+      max-parallel: 2
       fail-fast: false
       matrix:
         # ubuntu only on a pull request; all three on queue, main, nightly,
@@ -890,12 +892,14 @@ jobs:
     # test file runs in exactly one shard. tests/pwa runs in the Frontend CI
     # job above. Per-OS flags are the heap and fork limits each runner needs:
     # Windows two forks at 6144 MB; macOS one fork at 6144 MB inside its 7 GB.
-    needs: [changes]
-    if: ${{ needs.changes.outputs.light != 'true' }}
+    # After the build to stay in budget; a red build does not hide these results,
+    # a skipped one (light change or red guard) skips them too.
+    needs: [changes, frontend]
+    if: ${{ !cancelled() && needs.frontend.result != 'skipped' && needs.changes.outputs.light != 'true' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
-      max-parallel: 10
+      max-parallel: 2
       fail-fast: false
       matrix:
         os: ${{ fromJSON(needs.changes.outputs.os_matrix) }}
@@ -933,8 +937,9 @@ jobs:
     # Windows or macOS user runs, so this gates the desktop and self-hosted build
     # on every push. e2e-cross-os.yml already proves the embedded cluster boots
     # on these runners.
-    needs: [changes]
-    if: ${{ needs.changes.outputs.light != 'true' && needs.changes.outputs.full_os == 'true' }}
+    # Ordering only, same rule as frontend-tests: skipped only when backend was.
+    needs: [changes, backend, tenant-isolation]
+    if: ${{ !cancelled() && needs.backend.result != 'skipped' && needs.changes.outputs.light != 'true' && needs.changes.outputs.full_os == 'true' }}
     runs-on: ${{ matrix.os }}
     # This job carried continue-on-error while the unit tree was new to Windows
     # and macOS. A census of 15 completed runs on main (2026-09-07 to 09-08)
@@ -945,7 +950,7 @@ jobs:
     # itself now.
     timeout-minutes: 90
     strategy:
-      max-parallel: 10
+      max-parallel: 2
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
