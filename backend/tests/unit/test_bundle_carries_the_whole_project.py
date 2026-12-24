@@ -188,7 +188,10 @@ async def test_new_project_import_matches_the_source(session, scope):
 
     assert await _snapshot(session, first.project_id) == expected
     assert await _snapshot(session, second.project_id) == expected
-    assert first.warnings == []
+    # Links to model elements need the models, which this scope leaves out.
+    assert [w.split(":")[0] for w in first.warnings] == (
+        ["Skipped 1 document_bim_links row(s)"] if scope == "documents" else []
+    )
 
 
 @pytest.mark.asyncio
