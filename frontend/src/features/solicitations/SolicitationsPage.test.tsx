@@ -179,7 +179,7 @@ describe('SolicitationsPage wiring', () => {
         { id: 'b1', reference: 'BB-1', currency, face_amount: '100', outcome: 'lost', release_status: 'held', review_flags: ['release_review'] },
       ]),
     );
-    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [] });
+    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [], unassigned_bonds: [] });
     vi.spyOn(solicitationsApi, 'programs').mockResolvedValue(page([]));
     const add = vi.spyOn(solicitationsApi, 'addBond').mockResolvedValue({} as never);
     const release = vi.spyOn(solicitationsApi, 'requestRelease').mockResolvedValue({} as never);
@@ -234,7 +234,7 @@ describe('SolicitationsPage wiring', () => {
     vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(
       page([{ id: 'b1', reference: 'BB-1', currency: 'KWD', face_amount: null, outcome: 'lost', release_status: 'release_requested', review_flags: [] }]),
     );
-    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [] });
+    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [], unassigned_bonds: [] });
     vi.spyOn(solicitationsApi, 'programs').mockResolvedValue(page([]));
     const add = vi.spyOn(solicitationsApi, 'addProgram').mockResolvedValue({} as never);
     const confirm = vi.spyOn(solicitationsApi, 'confirmRelease').mockResolvedValue({} as never);
@@ -276,6 +276,7 @@ describe('surety limits on a bid bond', () => {
           confirmation_stale: false,
         },
       ],
+      unassigned_bonds: [],
     });
   });
 
