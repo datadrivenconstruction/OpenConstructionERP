@@ -1061,7 +1061,7 @@ export function AuditLogPage() {
       >
         {t('admin_audit_log.intro_body', {
           defaultValue:
-            'A read-only, filterable timeline of every recorded action across the platform: who did it, on which record, and when. Use it to investigate a dispute or satisfy an audit; access is limited to Manager and above.',
+            'A read-only, filterable timeline of every recorded action across the platform: who did it, on which record, and when. Use it to investigate a dispute or satisfy an audit. Only administrators have access.',
         })}
       </DismissibleInfo>
 
