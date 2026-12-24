@@ -936,13 +936,15 @@ async def portfolio_capacity_export(
     _perm: None = Depends(RequirePermission("resources.read")),
     service: ResourcesService = Depends(_get_service),
 ) -> Response:
-    """CSV of the portfolio capacity grid, built from the same payload as the screen."""
+    """CSV of the portfolio capacity grid, every resource, not only the rows on screen."""
     from app.modules.resources.capacity_export import capacity_csv
 
     if end <= start:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="end must be after start")
     visible = await accessible_project_ids(session, user_id)
-    payload = await service.portfolio_capacity(start, end, bucket=bucket, visible_project_ids=visible)
+    payload = await service.portfolio_capacity(
+        start, end, bucket=bucket, visible_project_ids=visible, max_resources=None
+    )
     body = capacity_csv(PortfolioCapacityResponse.model_validate(payload).model_dump())
     return Response(
         content="\ufeff" + body,

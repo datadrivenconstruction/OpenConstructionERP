@@ -1859,7 +1859,7 @@ class ResourcesService:
         end: datetime,
         *,
         bucket: str = "week",
-        max_resources: int = 200,
+        max_resources: int | None = 200,
         visible_project_ids: set[uuid.UUID] | None = None,
     ) -> dict[str, Any]:
         """Org-wide resource utilization heatmap across every project.
@@ -1873,7 +1873,8 @@ class ResourcesService:
         with zero cells. Order: conflicts, booked, free.
 
         ``visible_project_ids`` (``None`` = unrestricted) masks the identity of
-        other projects; their load still counts.
+        other projects; their load still counts. ``max_resources=None`` returns
+        every row (the CSV export).
         """
         start = _as_aware(start)
         end = _as_aware(end)
