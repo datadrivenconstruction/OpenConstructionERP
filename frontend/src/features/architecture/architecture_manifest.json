@@ -322266,6 +322266,35 @@
           ]
         },
         {
+          "class_name": "LimitWarning",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "limit",
+              "type": "Decimal"
+            },
+            {
+              "name": "amount",
+              "type": "Decimal"
+            },
+            {
+              "name": "over_by",
+              "type": "Decimal"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            }
+          ]
+        },
+        {
           "class_name": "ProgramCreate",
           "bases": [
             "BaseModel"
@@ -322354,6 +322383,11 @@
               "name": "notes",
               "type": "str | None",
               "default": "None"
+            },
+            {
+              "name": "confirm_over_limit",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -322367,6 +322401,10 @@
             {
               "name": "id",
               "type": "uuid.UUID"
+            },
+            {
+              "name": "limit_warnings",
+              "type": "list[LimitWarning]"
             }
           ]
         },
@@ -322441,6 +322479,11 @@
               "name": "notes",
               "type": "str",
               "default": "''"
+            },
+            {
+              "name": "confirm_over_limit",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -322522,6 +322565,11 @@
               "name": "notes",
               "type": "str | None",
               "default": "None"
+            },
+            {
+              "name": "confirm_over_limit",
+              "type": "bool",
+              "default": "False"
             }
           ]
         },
@@ -322623,6 +322671,10 @@
             {
               "name": "review_flags",
               "type": "list[str]"
+            },
+            {
+              "name": "limit_warnings",
+              "type": "list[LimitWarning]"
             }
           ]
         },
@@ -330415,6 +330467,12 @@
           "handler": "upload_lien_waiver",
           "response_model": "LienWaiverResponse",
           "request_schema": "UploadFile"
+        },
+        {
+          "method": "GET",
+          "path": "/subcontractors/{sub_id}/lien-waivers/{waiver_id}/download",
+          "handler": "download_lien_waiver",
+          "request_schema": "None"
         },
         {
           "method": "DELETE",
