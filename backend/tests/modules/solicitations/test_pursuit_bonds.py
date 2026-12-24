@@ -298,6 +298,23 @@ async def test_lowering_a_program_limit_below_what_is_used_needs_a_confirmation(
 
 
 @pytest.mark.asyncio
+async def test_a_derived_face_follows_the_bid_amount_and_a_typed_one_stays(ctx) -> None:
+    session, _ = ctx
+    svc = SolicitationsService(session)
+    program = await svc.create_program(ProgramCreate(surety_name="S", currency="USD", aggregate_limit=D("150000")))
+    sol = await _solicitation(svc, bond_required_pct=D("10"))
+    base = {"solicitation_id": sol.id, "currency": "USD", "bid_amount": D("1000000")}
+    derived = await svc.create_bond(BondCreate(reference="BB-30", program_id=program.id, **base), "tester")
+    typed = await svc.create_bond(BondCreate(reference="BB-31", face_amount=D("5000"), **base), "tester")
+    with pytest.raises(HTTPException) as err:
+        await svc.update_bond(derived.id, BondUpdate(bid_amount=D("2000000")))
+    assert err.value.status_code == 409
+    row = await svc.update_bond(derived.id, BondUpdate(bid_amount=D("2000000"), confirm_over_limit=True))
+    assert row.face_amount == D("200000")
+    assert (await svc.update_bond(typed.id, BondUpdate(bid_amount=D("2000000")))).face_amount == D("5000")
+
+
+@pytest.mark.asyncio
 async def test_award_link_does_not_double_count_capacity(ctx) -> None:
     session, project = ctx
     svc = SolicitationsService(session)
