@@ -27,6 +27,7 @@ from app.modules.solicitations.schemas import (
     ExtendBond,
     OurResultSet,
     ProgramCreate,
+    ProgramUpdate,
     SolicitationCreate,
 )
 from app.modules.solicitations.service import SolicitationsService
@@ -266,6 +267,34 @@ async def test_a_closed_pursuit_asks_for_release_and_keeps_the_reservation(ctx) 
     cap = (await svc.capacity(TODAY))["programs"][0]
     assert cap["reserved_by_pursuits"] == D("2000000")
     assert all("release_review" in r["flags"] for r in cap["reservations"])
+
+
+@pytest.mark.asyncio
+async def test_lowering_a_program_limit_below_what_is_used_needs_a_confirmation(ctx) -> None:
+    session, _ = ctx
+    svc = SolicitationsService(session)
+    sol = await _solicitation(svc)
+    program = await svc.create_program(
+        ProgramCreate(surety_name="S", currency="USD", aggregate_limit=D("5000000"), single_job_limit=D("2000000"))
+    )
+    data = BondCreate(
+        solicitation_id=sol.id, program_id=program.id, reference="BB-22", currency="USD", face_amount=D("1500000")
+    )
+    await svc.create_bond(data, "tester")
+    lower = ProgramUpdate(aggregate_limit=D("1000000"), single_job_limit=D("1200000"))
+    with pytest.raises(HTTPException) as err:
+        await svc.update_program(program.id, lower)
+    assert err.value.status_code == 409 and err.value.detail["reason"] == "program_over_capacity"
+    assert [(w["code"], D(w["over_by"])) for w in err.value.detail["warnings"]] == [
+        ("over_single_job_limit", D("300000")),
+        ("over_aggregate_limit", D("500000")),
+    ]
+    assert program.aggregate_limit == D("5000000")
+    saved = await svc.update_program(program.id, lower.model_copy(update={"confirm_over_limit": True}))
+    assert saved.aggregate_limit == D("1000000")
+    # Already over: an unrelated edit or a raise asks nothing.
+    await svc.update_program(program.id, ProgramUpdate(notes="n"))
+    await svc.update_program(program.id, ProgramUpdate(aggregate_limit=D("1200000")))
 
 
 @pytest.mark.asyncio

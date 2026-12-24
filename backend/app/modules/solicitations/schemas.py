@@ -113,6 +113,14 @@ class SolicitationOut(SolicitationCreate):
     created_at: datetime
 
 
+class LimitWarning(BaseModel):
+    code: str
+    limit: Decimal
+    amount: Decimal
+    over_by: Decimal
+    currency: str
+
+
 class ProgramCreate(BaseModel):
     surety_name: str = Field(min_length=1, max_length=255)
     program_name: str = Field(default="", max_length=120)
@@ -134,11 +142,15 @@ class ProgramUpdate(PatchModel):
     capacity_confirmed_on: date | None = None
     facility_id: uuid.UUID | None = None
     notes: str | None = None
+    #: A person's confirmation that a limit is to be lowered below what the program already carries.
+    confirm_over_limit: bool = False
 
 
 class ProgramOut(ProgramCreate):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
+    #: Set on the answer to a limit change that was confirmed.
+    limit_warnings: list[LimitWarning] = Field(default_factory=list)
 
 
 class BondCreate(BaseModel):
@@ -178,14 +190,6 @@ class BondUpdate(PatchModel):
     next_followup_date: date | None = None
     notes: str | None = None
     confirm_over_limit: bool = False
-
-
-class LimitWarning(BaseModel):
-    code: str
-    limit: Decimal
-    amount: Decimal
-    over_by: Decimal
-    currency: str
 
 
 class BondOut(BaseModel):

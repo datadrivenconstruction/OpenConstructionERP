@@ -185,6 +185,24 @@ def limit_warnings(
     return warnings
 
 
+def lowered_limit_warnings(
+    program: Mapping[str, Any], changes: Mapping[str, Any], used_total: Decimal, largest_face: Decimal | None
+) -> list[dict[str, Any]]:
+    """Limits being lowered (or first set) below what the program already carries."""
+    warnings: list[dict[str, Any]] = []
+    for field, code, carried in (
+        ("single_job_limit", "over_single_job_limit", largest_face),
+        ("aggregate_limit", "over_aggregate_limit", used_total),
+    ):
+        new, old = changes.get(field), program.get(field)
+        if new is None or carried is None or carried <= new or (old is not None and new >= old):
+            continue
+        warnings.append(
+            {"code": code, "limit": new, "amount": carried, "over_by": carried - new, "currency": program["currency"]}
+        )
+    return warnings
+
+
 def estimating_cost(premium: Decimal | None, currency: str, covers_payment_performance: bool) -> dict[str, Any]:
     """The bond premium as its own estimating cost; a combined quote is not priced twice."""
     return {
