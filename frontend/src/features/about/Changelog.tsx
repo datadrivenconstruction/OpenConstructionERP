@@ -53,13 +53,7 @@ interface ChangelogEntry {
  * claims to be, so anything numeric-looking here would be read as a release
  * that nothing else in the tree has been bumped to.
  */
-const UNRELEASED: ChangelogEntry | null = {
-  version: 'Unreleased',
-  date: '2026-12-17',
-  tag: 'NEW',
-  summary:
-    'Agent rules, a cited document agent and a proposals review page; takeoff gets on-device OCR, symbol search, revisions and import and export of measurements. Requirement specifications per article, and hardened e-invoice and GAEB output. Also fixed: start-up warnings for tenders of deleted projects, duplicate labour lines when two reports arrive at once, and the Intel Mac desktop build.',
-};
+const UNRELEASED: ChangelogEntry | null = null;
 
 // Sorted newest to oldest. Sort is enforced at runtime below (semver-aware) so
 // out-of-order entries here still display correctly.
@@ -72,6 +66,13 @@ const UNRELEASED: ChangelogEntry | null = {
 // The entries from 15.3.0 up read at the new length; the older ones below still
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '21.1.0',
+    date: '2026-12-24',
+    tag: 'NEW',
+    summary:
+      'Sign-in gains a second factor, the requirement specification, resource levelling and solicitations arrive, and money, dates and access checks are tightened across finance, contracts, procurement and site modules.',
+  },
   {
     version: '21.0.0',
     date: '2026-12-18',
