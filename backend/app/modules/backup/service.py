@@ -49,7 +49,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, inspect, or_, select
+from sqlalchemy import Integer, delete, inspect, or_, select
 
 from app.config import get_settings
 from app.database import async_session_factory
@@ -813,6 +813,27 @@ def damaged_metadata_warning(table: str, records: list[dict[str, Any]]) -> str |
     return f"{table}: metadata was not stored in this archive for {count} row(s); imported without it"
 
 
+def _fill_lost_order(
+    model_class: type, records: list[dict[str, Any]], table: str, warnings: list[str]
+) -> list[dict[str, Any]]:
+    """Number rows by their place in the archive where an old export lost a required number.
+
+    Archives written before the attribute-name fix hold null in such a column, and one
+    without a default would make the database refuse every row.
+    """
+    for attr, col in inspect(model_class).columns.items():
+        required = not (col.nullable or col.default is not None or col.server_default is not None)
+        if attr == col.key or not required or not isinstance(col.type, Integer):
+            continue
+        lost = sum(1 for r in records if col.key in r and r[col.key] is None)
+        if lost:
+            records = [
+                {**r, col.key: index} if col.key in r and r[col.key] is None else r for index, r in enumerate(records)
+            ]
+            warnings.append(f"{table}: {col.key} was not stored for {lost} row(s); numbered in archive order")
+    return records
+
+
 def deserialize_row(model_class: type, data: dict[str, Any]) -> Any:
     """Create a model instance from a dict, restoring UUID/datetime types."""
     from datetime import date, time
@@ -972,6 +993,7 @@ async def _import_table_rows(
     damaged = damaged_metadata_warning(backup_key, records)
     if damaged:
         warnings.append(damaged)
+    records = _fill_lost_order(model_cls, records, backup_key, warnings)
 
     # Fast path: the whole table in one SAVEPOINT.
     try:
