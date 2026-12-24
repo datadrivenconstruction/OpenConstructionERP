@@ -6,6 +6,8 @@ Data only, no schema change. ``final_value`` used to have the retention still
 held taken off; it now holds original + variations + daywork + claims, and
 the API derives ``amount_due`` from it. Rewrites every stored row, closed ones
 included, from its own frozen components, so the result is idempotent.
+An install that only restarts gets the same value from the boot-path repair,
+because recompute skips closed accounts and would never correct them.
 Arithmetic runs in Decimal in Python because SQLite stores money as text.
 
 Revision ID: vvar01_final_value_gross
@@ -29,7 +31,7 @@ depends_on: str | Sequence[str] | None = None
 _T = "oe_variations_final_account"
 
 # data-rewrite-ack: table=oe_variations_final_account growth=bounded rows=one final account per contract, a few per project
-# boot-repair: gap - rows already closed keep the retention-net final_value on an install that boots without running this revision; the API derives amount_due from final_value, so they are re-derived on the next recompute
+# boot-repair: registry=variations_final_value_gross
 
 
 def _dec(value: object) -> Decimal:
