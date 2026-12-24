@@ -13,5 +13,9 @@ def register_solicitations_permissions() -> None:
             "solicitations.create": Role.EDITOR,
             "solicitations.update": Role.EDITOR,
             "solicitations.delete": Role.MANAGER,
+            # Decisions the company answers for, at the same tier as tendering.award.
+            "solicitations.estimate.approve": Role.MANAGER,
+            "solicitations.award": Role.MANAGER,
+            "solicitations.bond.release": Role.MANAGER,
         },
     )

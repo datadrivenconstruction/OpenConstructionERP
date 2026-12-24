@@ -57,6 +57,7 @@ Sign-in gains a second factor, the requirement specification, resource levelling
 - The PyPI wheel packs each regional locale chunk (es-MX, es-CO, es-CL, pt-BR, zh-HK, en-GB, en-US) together with its base language, which takes about 3 MiB off the wheel; the server still serves every chunk byte for byte.
 - Replacing a project from an older archive is refused while the project holds positions, markups or activities that the archive cannot restore.
 - The legal files name DataDrivenConstruction UG (haftungsbeschränkt) as licensor, which grants the commercial licences. The open-source licences are unchanged.
+- Solicitations roles: approving a pre-bid estimate, recording, changing or deleting an award and confirming the release of a bond now need the Manager role. Editors keep everything else, viewers still read the whole module.
 
 ### Fixed
 

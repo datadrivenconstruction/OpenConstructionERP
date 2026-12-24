@@ -45,7 +45,11 @@ Im Reiter **Bietungsbürgschaften**:
 
 ## Berechtigungen
 
-Betrachter lesen. Bearbeiter und höher legen an und ändern; das Löschen einer Kalkulationsposition verlangt die Rolle Projektleiter. Ausschreibungen gehören zur Organisation, nicht zu einem Projekt; die Projektmitgliedschaft schränkt sie nicht ein.
+- Betrachter lesen alles im Modul.
+- Bearbeiter legen außerdem an und ändern: Ausschreibungen, **Kalkulation freigeben**, die Entscheidung zu bieten, **Unser Ergebnis**, Angebote, Kalkulationsrevisionen und ihre Positionen, **In Projekt übernehmen**, Bürgschaftsrahmen, Bürgschaften und **Freigabe beantragen**.
+- Projektleiter und Administratoren genehmigen außerdem eine Vorkalkulation (**Genehmigen**), erfassen, ändern und löschen Zuschläge, bestätigen eine Freigabe (**Bürge hat Freigabe bestätigt**) und löschen Kalkulationspositionen. Für alle anderen sind diese Schaltflächen gesperrt und nennen, wer sie nutzen darf.
+
+Ausschreibungen gehören zur Organisation, nicht zu einem Projekt; die Projektmitgliedschaft schränkt sie nicht ein.
 
 ## Grenzen
 
