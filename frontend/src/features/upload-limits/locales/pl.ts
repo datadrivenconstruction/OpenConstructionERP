@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Limity przesyłania (MB)",
-    "upload_limits.hint": "Największy plik każdego rodzaju, który można przesłać. Zwiększ limit tylko wtedy, gdy serwer ma dość pamięci.",
+    "upload_limits.hint": "Największy plik każdego rodzaju; każdy plik jest sprawdzany osobno. Przy bezpośrednim przesyłaniu do magazynu limit dotyczy każdego żądania, więc plik wysyłany w częściach jest sprawdzany część po części. Biblioteka dokumentów projektu i niektóre inne przesyłania mają własne stałe limity. Zwiększaj limit tylko wtedy, gdy serwer ma na to pamięć.",
     "upload_limits.range": "Od {{min}} do {{max}} MB, domyślnie {{standard}} MB",
     "upload_limits.saved": "Zapisano limit przesyłania",
     "upload_limits.list": "Listy i wiadomości",

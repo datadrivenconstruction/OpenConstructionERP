@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Yuklash chegaralari (MB)",
-    "upload_limits.hint": "Har bir turdagi yuklash mumkin bo‘lgan eng katta fayl. Chegarani faqat serverda xotira yetarli bo‘lsa oshiring.",
+    "upload_limits.hint": "Har bir turdagi eng katta fayl, har bir fayl alohida tekshiriladi. Saqlash joyiga bevosita yuklashda cheklov har bir so‘rovga qo‘llanadi, shuning uchun qismlab yuborilgan fayl qismma-qism tekshiriladi. Loyiha hujjatlar kutubxonasi va ayrim boshqa yuklashlarning o‘z qat’iy cheklovlari bor. Cheklovni faqat server xotirasi yetsa oshiring.",
     "upload_limits.range": "{{min}} dan {{max}} MB gacha, standart {{standard}} MB",
     "upload_limits.saved": "Yuklash chegarasi saqlandi",
     "upload_limits.list": "Ro‘yxatlar va xabarlar",

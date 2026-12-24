@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Límites de subida (MB)",
-    "upload_limits.hint": "El archivo más grande de cada tipo que se puede subir. Aumente un límite solo si el servidor tiene memoria suficiente.",
+    "upload_limits.hint": "Archivo más grande de cada tipo; cada archivo se comprueba por separado. En las cargas directas al almacenamiento el límite se aplica a cada solicitud, así que un archivo enviado por partes se comprueba parte por parte. La biblioteca de documentos del proyecto y algunas otras cargas tienen sus propios límites fijos. Aumente un límite solo si el servidor tiene memoria suficiente.",
     "upload_limits.range": "De {{min}} a {{max}} MB, valor predeterminado {{standard}} MB",
     "upload_limits.saved": "Límite de subida guardado",
     "upload_limits.list": "Listas y mensajes",

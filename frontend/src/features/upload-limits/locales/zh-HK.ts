@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "上載限制 (MB)",
-    "upload_limits.hint": "每類檔案可上載的最大大小。僅在伺服器記憶體充足時提高限制。",
+    "upload_limits.hint": "每類檔案的最大大小，按單一檔案檢查。直接上傳至儲存空間時按每個請求檢查，因此分段傳送的檔案按分段檢查。專案文件庫及部分其他上傳有各自的固定上限。只有在伺服器記憶體足夠時才提高上限。",
     "upload_limits.range": "{{min}} 至 {{max}} MB，預設 {{standard}} MB",
     "upload_limits.saved": "上載限制已儲存",
     "upload_limits.list": "清單和訊息",

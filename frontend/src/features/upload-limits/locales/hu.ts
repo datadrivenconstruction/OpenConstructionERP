@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Feltöltési korlátok (MB)",
-    "upload_limits.hint": "Az egyes fajtákból feltölthető legnagyobb fájl. Csak akkor emelje, ha a kiszolgálónak van elég memóriája.",
+    "upload_limits.hint": "Az egyes típusok legnagyobb fájlmérete; minden fájlt külön ellenőrzünk. A közvetlen tárhelyfeltöltéseknél a korlát kérésenként érvényes, így a részekben küldött fájlt részenként ellenőrizzük. A projekt dokumentumtárának és néhány más feltöltésnek saját, rögzített korlátja van. Csak akkor emeljen korlátot, ha a kiszolgálónak van hozzá memóriája.",
     "upload_limits.range": "{{min}} és {{max}} MB között, alapértelmezett: {{standard}} MB",
     "upload_limits.saved": "Feltöltési korlát mentve",
     "upload_limits.list": "Listák és üzenetek",

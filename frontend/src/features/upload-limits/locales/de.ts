@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Upload-Grenzen (MB)",
-    "upload_limits.hint": "Größte Datei je Art, die hochgeladen werden kann. Eine Grenze nur anheben, wenn der Server genug Arbeitsspeicher hat.",
+    "upload_limits.hint": "Größte Datei je Art, geprüft wird jede Datei einzeln. Bei direkten Speicher-Uploads gilt die Grenze je Anfrage, eine in Teilen gesendete Datei wird also Teil für Teil geprüft. Die Dokumentenbibliothek des Projekts und einige andere Uploads haben eigene feste Grenzen. Erhöhen Sie eine Grenze nur, wenn der Server genug Arbeitsspeicher hat.",
     "upload_limits.range": "Von {{min}} bis {{max}} MB, Standard {{standard}} MB",
     "upload_limits.saved": "Upload-Grenze gespeichert",
     "upload_limits.list": "Listen und Nachrichten",

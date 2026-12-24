@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Limites d'envoi (Mo)",
-    "upload_limits.hint": "Taille maximale d'un fichier envoyé, par type. N'augmentez une limite que si le serveur dispose de la mémoire nécessaire.",
+    "upload_limits.hint": "Plus gros fichier de chaque type ; chaque fichier est contrôlé séparément. Pour les envois directs vers le stockage, la limite s'applique à chaque requête : un fichier envoyé en plusieurs parties est donc contrôlé partie par partie. La bibliothèque de documents du projet et certains autres envois ont leurs propres limites fixes. N'augmentez une limite que si le serveur dispose de la mémoire nécessaire.",
     "upload_limits.range": "De {{min}} à {{max}} Mo, par défaut {{standard}} Mo",
     "upload_limits.saved": "Limite d'envoi enregistrée",
     "upload_limits.list": "Listes et messages",

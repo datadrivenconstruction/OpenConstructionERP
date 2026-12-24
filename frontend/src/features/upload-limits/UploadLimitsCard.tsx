@@ -109,7 +109,8 @@ export function UploadLimitsCard() {
       </p>
       <p className="text-xs text-content-tertiary">
         {t('upload_limits.hint', {
-          defaultValue: 'Largest file of each kind that can be uploaded. Raise a limit only if the server has the memory for it.',
+          defaultValue:
+            'Largest file of each kind, checked one file at a time. For direct storage uploads the limit applies to each request, so a file sent in parts is checked part by part. The project document library and some other uploads keep fixed limits of their own. Raise a limit only if the server has the memory for it.',
         })}
       </p>
       <ul className="mt-2 divide-y divide-border-light">
