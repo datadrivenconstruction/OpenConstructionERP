@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/Button';
 import { formatCurrency } from '@/shared/lib/money';
 import { ApiError } from '@/shared/lib/api';
 import { fmtList } from '@/shared/lib/formatters';
+import { useRoleGate } from '@/shared/lib/useRoleGate';
 import { solicitationsApi, type LimitWarning, type Solicitation } from './api';
 import { FLAGS, RELEASE, label, orNull } from './labels';
 
@@ -41,6 +42,8 @@ function Field({ text, value, type = 'text', onChange }: { text: string; value: 
 export function BondsTab({ row }: { row: Solicitation }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  // solicitations.create and .update are both editor permissions.
+  const edit = useRoleGate('editor');
   const bonds = useQuery({ queryKey: ['solicitations', 'bonds', row.id], queryFn: () => solicitationsApi.bonds(row.id) });
   const cap = useQuery({ queryKey: ['solicitations', 'capacity'], queryFn: solicitationsApi.capacity });
   const programs = useQuery({ queryKey: ['solicitations', 'programs'], queryFn: solicitationsApi.programs });
@@ -122,12 +125,12 @@ export function BondsTab({ row }: { row: Solicitation }) {
             {b.review_flags.length > 0 && <strong>{fmtList(b.review_flags.map((f) => label(t, FLAGS, f)))}</strong>}
             {singleLimitExceeded(b.id) && <strong>{singleLimitExceeded(b.id)}</strong>}
             {b.release_status === 'held' && (
-              <Button variant="secondary" onClick={() => request.mutate(b.id)}>
+              <Button variant="secondary" disabledReason={edit.reason} onClick={() => request.mutate(b.id)}>
                 {t('commitment.release.submit', { defaultValue: 'Request release' })}
               </Button>
             )}
             {b.release_status === 'release_requested' && (
-              <Button variant="secondary" onClick={() => confirm.mutate(b.id)}>
+              <Button variant="secondary" disabledReason={edit.reason} onClick={() => confirm.mutate(b.id)}>
                 {t('solicitations.confirm_release', { defaultValue: 'Surety confirmed release' })}
               </Button>
             )}
@@ -161,7 +164,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
         <Field type="number" text={t('solicitations.premium', { defaultValue: 'Premium' })} value={bond.premium} onChange={(v) => editBond({ premium: v })} />
         <Field type="number" text={t('solicitations.reserved', { defaultValue: 'Reserved' })} value={bond.reserved_amount} onChange={(v) => editBond({ reserved_amount: v })} />
         <Field type="date" text={t('guarantees.field_expiry_date', { defaultValue: 'Expiry date' })} value={bond.expiry_date} onChange={(v) => editBond({ expiry_date: v })} />
-        <Button type="submit" disabled={!bond.reference.trim() || row.currency.length !== 3}>
+        <Button type="submit" disabledReason={edit.reason} disabled={!bond.reference.trim() || row.currency.length !== 3}>
           {t('solicitations.register_bond', { defaultValue: 'Register bid bond' })}
         </Button>
       </form>
@@ -241,7 +244,12 @@ export function BondsTab({ row }: { row: Solicitation }) {
         <Field type="number" text={t('solicitations.aggregate_limit', { defaultValue: 'Aggregate limit' })} value={program.aggregate_limit} onChange={(v) => setProgram({ ...program, aggregate_limit: v })} />
         <Field type="number" text={t('solicitations.single_job_limit', { defaultValue: 'Single-job limit' })} value={program.single_job_limit} onChange={(v) => setProgram({ ...program, single_job_limit: v })} />
         <Field type="date" text={t('solicitations.confirmed_on', { defaultValue: 'Capacity confirmed on' })} value={program.capacity_confirmed_on} onChange={(v) => setProgram({ ...program, capacity_confirmed_on: v })} />
-        <Button type="submit" variant="secondary" disabled={!program.surety_name.trim() || row.currency.length !== 3}>
+        <Button
+          type="submit"
+          variant="secondary"
+          disabledReason={edit.reason}
+          disabled={!program.surety_name.trim() || row.currency.length !== 3}
+        >
           {t('solicitations.add_program', { defaultValue: 'Add surety program' })}
         </Button>
       </form>
