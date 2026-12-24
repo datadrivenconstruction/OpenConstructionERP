@@ -23,6 +23,7 @@ vi.mock('@/shared/lib/api', async (importOriginal) => {
     ...actual,
     apiGet: vi.fn().mockResolvedValue([]),
     apiDelete: vi.fn(),
+    downloadWithAuth: vi.fn().mockResolvedValue(undefined),
     getAuthToken: () => 'token',
   };
 });
@@ -32,7 +33,7 @@ vi.mock('@/stores/useToastStore', () => ({
 }));
 
 import { LienWaiverPanel } from './LienWaiverPanel';
-import { apiGet } from '@/shared/lib/api';
+import { apiGet, downloadWithAuth } from '@/shared/lib/api';
 import type { PaymentApplication } from './api';
 
 const fetchMock = vi.fn();
@@ -202,5 +203,19 @@ describe('LienWaiverPanel outside the US', () => {
     const values = Array.from(select.options).map((o) => o.value);
     expect(values).toEqual(['conditional_partial', 'conditional_final', 'unconditional_partial', 'unconditional_final']);
     expect(screen.queryByText(/W-9/)).toBeNull();
+  });
+});
+
+describe('LienWaiverPanel filed waivers', () => {
+  it('downloads an uploaded waiver through the authenticated route', async () => {
+    vi.mocked(apiGet).mockImplementation(async (url: string) =>
+      url.endsWith('/lien-waivers')
+        ? [{ id: 'w-1', waiver_type: 'conditional_partial', amount: '10.00', currency: 'USD', created_at: '2026-04-30' }]
+        : [],
+    );
+    renderPanel();
+    fireEvent.click(await screen.findByTestId('waiver-download-w-1'));
+    await waitFor(() => expect(downloadWithAuth).toHaveBeenCalled());
+    expect(vi.mocked(downloadWithAuth).mock.calls[0]?.[0]).toContain('/sub-1/lien-waivers/w-1/download');
   });
 });
