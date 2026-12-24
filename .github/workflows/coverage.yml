@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
+      max-parallel: 5
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
