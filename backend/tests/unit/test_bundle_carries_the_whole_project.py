@@ -243,7 +243,8 @@ async def test_merge_keeps_a_link_the_target_project_owns(session):
     boqs = select(BOQ.id).where(BOQ.project_id == source.id)
     stmt = select(Position).where(Position.boq_id.in_(boqs), Position.ordinal == "01.01.001")
     leaf = (await _rows(session, stmt))[0]
-    leaf.cad_model_id = str(model.id)
+    model_id = str(model.id)
+    leaf.cad_model_id = model_id
     await session.flush()
     raw = await _bundle(session, source)
     await session.delete(leaf)
@@ -252,7 +253,7 @@ async def test_merge_keeps_a_link_the_target_project_owns(session):
     await import_bundle(session, raw, mode="merge_into_existing", target_project_id=str(source.id))
 
     session.expire_all()
-    assert (await _rows(session, stmt))[0].cad_model_id == str(model.id)
+    assert (await _rows(session, stmt))[0].cad_model_id == model_id
 
 
 @pytest.mark.asyncio
