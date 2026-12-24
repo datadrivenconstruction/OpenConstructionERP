@@ -274,6 +274,7 @@ Sign-in gains a second factor, the requirement specification, resource levelling
 - Field diary, supervision, dispatch and prefab: status changes go through their own actions, an entry is changed by its author, invalid input gets a clear message instead of a server error, and a failed dispatch board load offers a retry.
 - Project export bundles keep bill positions, markups, schedule activities and record metadata, which were missing before. Data missing from older archives cannot be recovered from them: export your projects again and take a new backup.
 - The capacity CSV export (API) holds every resource instead of stopping at the first 200.
+- The upload limit settings say which uploads the limits cover and which keep fixed limits of their own.
 - Field reports, the site diary, the subcontractor scorecard and the sign-in pages show translated text in places that were always English.
 - A change order with empty linked lists no longer fails to load, reinstalling a sample project by force works while it has running approvals, and the design MCP endpoint honours `?stages=`.
 
