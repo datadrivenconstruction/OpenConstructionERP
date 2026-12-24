@@ -38,14 +38,14 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Column, Select, Table, func, or_, select
+from sqlalchemy import Column, Select, Table, UniqueConstraint, func, or_, select
 from sqlalchemy import delete as sa_delete
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage import resolve_within
-from app.database import Base
+from app.database import GUID, Base
 from app.modules.backup.router import deserialize_row
 from app.modules.backup.service import damaged_metadata_warning
 from app.modules.projects.bundle_export import (
@@ -848,6 +848,68 @@ async def _drop_absent_refs(
     return rows
 
 
+def _unique_keys(table: Table) -> list[list[Column]]:
+    """Column sets the database keeps unique, besides the primary key."""
+    keys = [list(c.columns) for c in table.constraints if isinstance(c, UniqueConstraint)]
+    keys += [
+        list(i.columns) for i in table.indexes if i.unique and i.dialect_options["postgresql"].get("where") is None
+    ]
+    return keys
+
+
+async def _drop_unique_clashes(
+    session: AsyncSession,
+    table_key: str,
+    cls: type,
+    rows: list[dict[str, Any]],
+    warnings: list[str],
+) -> list[dict[str, Any]]:
+    """Leave out rows that would repeat a unique key of a row that is already here."""
+    for columns in _unique_keys(cls.__table__):
+        names = [c.key for c in columns]
+        # An empty value never clashes.
+        keyed = [(tuple(str(r[n]) for n in names), r) for r in rows if all(r.get(n) is not None for n in names)]
+        lead = columns[-1]
+        values = {r[lead.key] for _key, r in keyed}
+        if isinstance(lead.type, GUID):
+            values = {v for v in values if _is_uuidlike(str(v))}
+        taken: set[tuple[str, ...]] = set()
+        for batch in _id_batches(values):
+            found = await session.execute(select(*columns).where(lead.in_(batch)))
+            taken.update(tuple(str(v) for v in row) for row in found.all())
+        clashing = {id(r) for key, r in keyed if key in taken}
+        if clashing:
+            rows = [r for r in rows if id(r) not in clashing]
+            warnings.append(
+                f"Skipped {len(clashing)} {table_key} row(s): a row with the same {', '.join(names)} already exists"
+            )
+    return rows
+
+
+async def _free_assembly_codes(
+    session: AsyncSession, cls: Any, rows: list[dict[str, Any]], warnings: list[str]
+) -> None:
+    """Assembly codes are unique across the installation: a copy gets the next free one."""
+    codes = {str(r.get("code")) for r in rows}
+    clashing: set[str] = set()
+    for batch in _id_batches(codes):
+        clashing.update((await session.execute(select(cls.code).where(cls.code.in_(batch)))).scalars())
+    for row in rows:
+        old = str(row.get("code"))
+        if old not in clashing:
+            continue
+        base = old[:90]
+        taken = codes | set(
+            (await session.execute(select(cls.code).where(cls.code.startswith(base, autoescape=True)))).scalars()
+        )
+        number = 2
+        while f"{base}-{number}" in taken:
+            number += 1
+        row["code"] = f"{base}-{number}"
+        codes.add(row["code"])
+        warnings.append(f"Assembly code {old} is already used here: imported as {row['code']}")
+
+
 async def _existing_in_project(
     session: AsyncSession,
     cls: type,
@@ -1130,8 +1192,15 @@ async def import_bundle(
             if key != "projects":
                 owned = await _existing_in_project(session, cls, existing, effective_project_id, parents, allowed, key)
                 allowed[key] = allowed.get(key, set()) | owned
+                unique = await _drop_unique_clashes(session, key, cls, rows, warnings)
+                skipped_counts[key] += len(rows) - len(unique)
+                # Rows below a skipped one must not count on it.
+                allowed[key] -= {str(r.get("id")) for r in rows} - {str(r.get("id")) for r in unique}
+                rows = unique
         else:
             skipped_counts.setdefault(key, 0)
+            if key == "assemblies":
+                await _free_assembly_codes(session, cls, rows, warnings)
 
         present_rows = await _drop_absent_refs(session, key, cls, rows, table_keys, warnings)
         if len(present_rows) < len(rows):
