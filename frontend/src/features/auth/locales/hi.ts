@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "इस चरण में रिकवरी कोड स्वीकार नहीं किया जाता।",
     "settings.passkey_create": "पासकी बनाएँ",
     "api_errors.auth.step_up_failed": "पुष्टि नहीं हुई। अपना पासवर्ड और कोड जाँचें, या पासकी फिर से आज़माएँ।",
+    "auth.custom_logo_alt": "कस्टम लोगो",
+    "auth.preview_badge": "पूर्वावलोकन · {{path}}",
   },
 };

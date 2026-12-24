@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Поданные отказы",
     "subcontractors.lien_waiver.none_filed": "Пока ничего не подано.",
     "subcontractors.lien_waiver.uploaded": "Отказ от залогового права загружен",
+    "subcontractors.scorecard_delta_aria": "{{delta}} к предыдущему периоду",
+    "subcontractors.scorecard_no_change": "Без изменений",
+    "subcontractors.scorecard_bar_aria": "{{label}}: оценка {{value}} из 100",
   },
 };

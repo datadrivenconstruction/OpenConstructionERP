@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "קוד שחזור אינו מתקבל בשלב זה.",
     "settings.passkey_create": "יצירת מפתח הגישה",
     "api_errors.auth.step_up_failed": "לא אושר. בדקו את הסיסמה ואת הקוד, או נסו שוב את מפתח הגישה.",
+    "auth.custom_logo_alt": "לוגו מותאם אישית",
+    "auth.preview_badge": "תצוגה מקדימה · {{path}}",
   },
 };

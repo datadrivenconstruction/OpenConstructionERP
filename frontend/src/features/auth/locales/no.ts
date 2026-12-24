@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "En gjenopprettingskode godtas ikke i dette trinnet.",
     "settings.passkey_create": "Opprett passkeyen",
     "api_errors.auth.step_up_failed": "Ikke bekreftet. Kontroller passordet og koden, eller prøv passkeyen på nytt.",
+    "auth.custom_logo_alt": "Egen logo",
+    "auth.preview_badge": "Forhåndsvisning · {{path}}",
   },
 };

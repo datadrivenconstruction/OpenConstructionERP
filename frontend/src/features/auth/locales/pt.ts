@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Um código de recuperação não é aceite neste passo.",
     "settings.passkey_create": "Criar a chave de acesso",
     "api_errors.auth.step_up_failed": "Não confirmado. Verifique a palavra-passe e o código ou tente novamente com a chave de acesso.",
+    "auth.custom_logo_alt": "Logótipo personalizado",
+    "auth.preview_badge": "Pré-visualização · {{path}}",
   },
 };

@@ -182,26 +182,17 @@ function todayStr(): string {
   return todayLocalISO();
 }
 
-const WEEKDAYS: ReadonlyArray<{ key: string; label: string }> = [
-  { key: 'sun', label: 'Sun' },
-  { key: 'mon', label: 'Mon' },
-  { key: 'tue', label: 'Tue' },
-  { key: 'wed', label: 'Wed' },
-  { key: 'thu', label: 'Thu' },
-  { key: 'fri', label: 'Fri' },
-  { key: 'sat', label: 'Sat' },
-];
+const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
-// Rotated weekday headers for a given week start (0=Sun through 6=Sat).
-// Returns a 7-element array, never indexing a tuple by an unprovable number,
-// so it stays clean under noUncheckedIndexedAccess.
-function rotatedWeekdays(weekStart: WeekStartsOn): Array<{ key: string; label: string }> {
-  const out: Array<{ key: string; label: string }> = [];
-  for (let i = 0; i < 7; i++) {
-    const entry = WEEKDAYS[(i + weekStart) % 7];
-    if (entry) out.push(entry);
-  }
-  return out;
+// Rotated weekday headers for a given week start (0=Sun through 6=Sat),
+// named by the active locale.
+export function rotatedWeekdays(weekStart: WeekStartsOn): Array<{ key: string; label: string }> {
+  const format = new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'short' });
+  return WEEKDAY_KEYS.map((_, i) => {
+    const day = (i + weekStart) % 7;
+    // 4 January 2026 is a Sunday.
+    return { key: WEEKDAY_KEYS[day]!, label: format.format(new Date(2026, 0, 4 + day)) };
+  });
 }
 
 /* ── Compute total workforce from entries ──────────────────────────────── */
@@ -2085,7 +2076,7 @@ function ReportModal({
             type="text"
             value={windSpeed}
             onChange={(e) => setWindSpeed(e.target.value)}
-            placeholder={isImperial ? '10 mph NW' : t('fieldreports.wind_placeholder', { defaultValue: 'e.g. 15 km/h NW' })}
+            placeholder={isImperial ? t('fieldreports.wind_placeholder_imperial', { defaultValue: 'e.g. 10 mph NW' }) : t('fieldreports.wind_placeholder', { defaultValue: 'e.g. 15 km/h NW' })}
             className={inputCls}
           />
         </WideModalField>

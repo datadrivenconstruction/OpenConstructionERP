@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Бүртгэсэн татгалзлууд",
     "subcontractors.lien_waiver.none_filed": "Одоогоор юу ч бүртгээгүй.",
     "subcontractors.lien_waiver.uploaded": "Барьцааны эрхээс татгалзах бичиг байршлаа",
+    "subcontractors.scorecard_delta_aria": "өмнөх үетэй харьцуулахад {{delta}}",
+    "subcontractors.scorecard_no_change": "Өөрчлөлтгүй",
+    "subcontractors.scorecard_bar_aria": "{{label}}: 100-аас {{value}} оноо",
   },
 };

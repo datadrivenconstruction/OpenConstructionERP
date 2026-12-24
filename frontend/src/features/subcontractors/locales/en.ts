@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Filed waivers",
     "subcontractors.lien_waiver.none_filed": "None filed yet.",
     "subcontractors.lien_waiver.uploaded": "Lien waiver uploaded",
+    "subcontractors.scorecard_delta_aria": "{{delta}} vs prior period",
+    "subcontractors.scorecard_no_change": "No change",
+    "subcontractors.scorecard_bar_aria": "{{label}} score {{value}} out of 100",
   },
 };

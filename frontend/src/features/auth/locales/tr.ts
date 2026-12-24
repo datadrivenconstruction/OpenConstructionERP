@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Bu adımda kurtarma kodu kabul edilmez.",
     "settings.passkey_create": "Geçiş anahtarını oluştur",
     "api_errors.auth.step_up_failed": "Onaylanmadı. Parolanızı ve kodu kontrol edin veya geçiş anahtarınızı yeniden deneyin.",
+    "auth.custom_logo_alt": "Özel logo",
+    "auth.preview_badge": "Önizleme · {{path}}",
   },
 };

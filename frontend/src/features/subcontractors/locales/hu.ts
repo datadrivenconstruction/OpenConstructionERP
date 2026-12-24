@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Iktatott nyilatkozatok",
     "subcontractors.lien_waiver.none_filed": "Még nincs iktatva.",
     "subcontractors.lien_waiver.uploaded": "Zálogjogról lemondó nyilatkozat feltöltve",
+    "subcontractors.scorecard_delta_aria": "{{delta}} az előző időszakhoz képest",
+    "subcontractors.scorecard_no_change": "Nincs változás",
+    "subcontractors.scorecard_bar_aria": "{{label}}: {{value}} pont a 100-ból",
   },
 };

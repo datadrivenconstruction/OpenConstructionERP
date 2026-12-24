@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Бұл қадамда қалпына келтіру коды қабылданбайды.",
     "settings.passkey_create": "Кіру кілтін жасау",
     "api_errors.auth.step_up_failed": "Расталмады. Құпиясөз бен кодты тексеріңіз немесе кіру кілтін қайта қолданып көріңіз.",
+    "auth.custom_logo_alt": "Өз логотипі",
+    "auth.preview_badge": "Алдын ала қарау · {{path}}",
   },
 };

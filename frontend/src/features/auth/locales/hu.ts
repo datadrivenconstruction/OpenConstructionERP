@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Ennél a lépésnél helyreállítási kód nem fogadható el.",
     "settings.passkey_create": "Hozzáférési kulcs létrehozása",
     "api_errors.auth.step_up_failed": "Nincs megerősítve. Ellenőrizze a jelszót és a kódot, vagy próbálja újra a hozzáférési kulcsot.",
+    "auth.custom_logo_alt": "Egyéni logó",
+    "auth.preview_badge": "Előnézet · {{path}}",
   },
 };

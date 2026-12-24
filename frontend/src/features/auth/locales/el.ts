@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Σε αυτό το βήμα δεν γίνεται δεκτός κωδικός ανάκτησης.",
     "settings.passkey_create": "Δημιουργία κλειδιού πρόσβασης",
     "api_errors.auth.step_up_failed": "Δεν επιβεβαιώθηκε. Ελέγξτε τον κωδικό πρόσβασης και τον κωδικό επαλήθευσης ή δοκιμάστε ξανά το κλειδί πρόσβασης.",
+    "auth.custom_logo_alt": "Προσαρμοσμένο λογότυπο",
+    "auth.preview_badge": "Προεπισκόπηση · {{path}}",
   },
 };

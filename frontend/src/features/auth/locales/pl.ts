@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Kod odzyskiwania nie jest akceptowany w tym kroku.",
     "settings.passkey_create": "Utwórz klucz dostępu",
     "api_errors.auth.step_up_failed": "Nie potwierdzono. Sprawdź hasło i kod albo spróbuj ponownie użyć klucza dostępu.",
+    "auth.custom_logo_alt": "Własne logo",
+    "auth.preview_badge": "Podgląd · {{path}}",
   },
 };

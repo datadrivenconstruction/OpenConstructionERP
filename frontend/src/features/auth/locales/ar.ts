@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "لا يُقبل رمز الاسترداد في هذه الخطوة.",
     "settings.passkey_create": "إنشاء مفتاح المرور",
     "api_errors.auth.step_up_failed": "لم يتم التأكيد. تحقق من كلمة المرور والرمز، أو جرّب مفتاح المرور مرة أخرى.",
+    "auth.custom_logo_alt": "شعار مخصص",
+    "auth.preview_badge": "معاينة · {{path}}",
   },
 };

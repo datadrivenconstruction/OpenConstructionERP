@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "已存檔的放棄書",
     "subcontractors.lien_waiver.none_filed": "尚未存檔。",
     "subcontractors.lien_waiver.uploaded": "留置權放棄書已上載",
+    "subcontractors.scorecard_delta_aria": "較上期 {{delta}}",
+    "subcontractors.scorecard_no_change": "無變化",
+    "subcontractors.scorecard_bar_aria": "{{label}}得分 {{value}}（滿分 100）",
   },
 };

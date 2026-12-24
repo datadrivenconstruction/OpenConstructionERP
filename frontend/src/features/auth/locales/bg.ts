@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Код за възстановяване не се приема на тази стъпка.",
     "settings.passkey_create": "Създаване на ключа за достъп",
     "api_errors.auth.step_up_failed": "Не е потвърдено. Проверете паролата и кода или опитайте отново с ключа за достъп.",
+    "auth.custom_logo_alt": "Персонализирано лого",
+    "auth.preview_badge": "Преглед · {{path}}",
   },
 };

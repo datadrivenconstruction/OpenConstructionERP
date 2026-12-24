@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Тапшырылган баш тартуулар",
     "subcontractors.lien_waiver.none_filed": "Азырынча эч нерсе тапшырылган жок.",
     "subcontractors.lien_waiver.uploaded": "Күрөө укугунан баш тартуу жүктөлдү",
+    "subcontractors.scorecard_delta_aria": "мурунку мезгилге салыштырмалуу {{delta}}",
+    "subcontractors.scorecard_no_change": "Өзгөрүү жок",
+    "subcontractors.scorecard_bar_aria": "{{label}}: 100дөн {{value}} балл",
   },
 };

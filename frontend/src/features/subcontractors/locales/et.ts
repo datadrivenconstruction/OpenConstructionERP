@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Esitatud loobumisavaldused",
     "subcontractors.lien_waiver.none_filed": "Veel pole midagi esitatud.",
     "subcontractors.lien_waiver.uploaded": "Pandiõigusest loobumise avaldus üles laaditud",
+    "subcontractors.scorecard_delta_aria": "{{delta}} võrreldes eelmise perioodiga",
+    "subcontractors.scorecard_no_change": "Muutust pole",
+    "subcontractors.scorecard_bar_aria": "{{label}}: skoor {{value}} / 100",
   },
 };

@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "এই ধাপে রিকভারি কোড গ্রহণ করা হয় না।",
     "settings.passkey_create": "পাসকি তৈরি করুন",
     "api_errors.auth.step_up_failed": "নিশ্চিত হয়নি। পাসওয়ার্ড ও কোড যাচাই করুন, অথবা পাসকি আবার ব্যবহার করে দেখুন।",
+    "auth.custom_logo_alt": "নিজস্ব লোগো",
+    "auth.preview_badge": "প্রিভিউ · {{path}}",
   },
 };

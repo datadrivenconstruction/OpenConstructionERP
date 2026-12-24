@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Arkiverte avkall",
     "subcontractors.lien_waiver.none_filed": "Ingenting arkivert ennå.",
     "subcontractors.lien_waiver.uploaded": "Avkall på pant lastet opp",
+    "subcontractors.scorecard_delta_aria": "{{delta}} sammenlignet med forrige periode",
+    "subcontractors.scorecard_no_change": "Ingen endring",
+    "subcontractors.scorecard_bar_aria": "{{label}}: poengsum {{value}} av 100",
   },
 };

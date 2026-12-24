@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Dosyalanan feragatnameler",
     "subcontractors.lien_waiver.none_filed": "Henüz dosyalanmadı.",
     "subcontractors.lien_waiver.uploaded": "Rehin feragatnamesi yüklendi",
+    "subcontractors.scorecard_delta_aria": "önceki döneme göre {{delta}}",
+    "subcontractors.scorecard_no_change": "Değişiklik yok",
+    "subcontractors.scorecard_bar_aria": "{{label}}: 100 üzerinden {{value}} puan",
   },
 };

@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "ขั้นตอนนี้ไม่รับรหัสกู้คืน",
     "settings.passkey_create": "สร้างพาสคีย์",
     "api_errors.auth.step_up_failed": "ยังไม่ได้รับการยืนยัน ตรวจสอบรหัสผ่านและรหัส หรือลองใช้พาสคีย์อีกครั้ง",
+    "auth.custom_logo_alt": "โลโก้ที่กำหนดเอง",
+    "auth.preview_badge": "ตัวอย่าง · {{path}}",
   },
 };

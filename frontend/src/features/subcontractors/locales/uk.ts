@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Подані відмови",
     "subcontractors.lien_waiver.none_filed": "Поки нічого не подано.",
     "subcontractors.lien_waiver.uploaded": "Відмову від права застави завантажено",
+    "subcontractors.scorecard_delta_aria": "{{delta}} до попереднього періоду",
+    "subcontractors.scorecard_no_change": "Без змін",
+    "subcontractors.scorecard_bar_aria": "{{label}}: оцінка {{value}} зі 100",
   },
 };

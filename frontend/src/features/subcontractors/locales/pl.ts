@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Złożone zrzeczenia",
     "subcontractors.lien_waiver.none_filed": "Nic jeszcze nie złożono.",
     "subcontractors.lien_waiver.uploaded": "Zrzeczenie się zastawu przesłane",
+    "subcontractors.scorecard_delta_aria": "{{delta}} względem poprzedniego okresu",
+    "subcontractors.scorecard_no_change": "Bez zmian",
+    "subcontractors.scorecard_bar_aria": "{{label}}: wynik {{value}} na 100",
   },
 };

@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Waiver yang diarsipkan",
     "subcontractors.lien_waiver.none_filed": "Belum ada yang diarsipkan.",
     "subcontractors.lien_waiver.uploaded": "Pelepasan lien diunggah",
+    "subcontractors.scorecard_delta_aria": "{{delta}} dibanding periode sebelumnya",
+    "subcontractors.scorecard_no_change": "Tidak ada perubahan",
+    "subcontractors.scorecard_bar_aria": "{{label}}: skor {{value}} dari 100",
   },
 };

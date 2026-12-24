@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Κατατεθειμένες παραιτήσεις",
     "subcontractors.lien_waiver.none_filed": "Δεν έχει κατατεθεί καμία ακόμη.",
     "subcontractors.lien_waiver.uploaded": "Η παραίτηση από εμπράγματο βάρος μεταφορτώθηκε",
+    "subcontractors.scorecard_delta_aria": "{{delta}} σε σχέση με την προηγούμενη περίοδο",
+    "subcontractors.scorecard_no_change": "Καμία αλλαγή",
+    "subcontractors.scorecard_bar_aria": "{{label}}: βαθμολογία {{value}} στα 100",
   },
 };

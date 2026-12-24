@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Hindi tinatanggap ang recovery code sa hakbang na ito.",
     "settings.passkey_create": "Gawin ang passkey",
     "api_errors.auth.step_up_failed": "Hindi nakumpirma. Suriin ang iyong password at ang code, o subukan muli ang iyong passkey.",
+    "auth.custom_logo_alt": "Pasadyang logo",
+    "auth.preview_badge": "Preview · {{path}}",
   },
 };

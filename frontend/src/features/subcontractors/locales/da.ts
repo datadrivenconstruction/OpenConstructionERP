@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Arkiverede afkald",
     "subcontractors.lien_waiver.none_filed": "Intet arkiveret endnu.",
     "subcontractors.lien_waiver.uploaded": "Afkald på panteret uploadet",
+    "subcontractors.scorecard_delta_aria": "{{delta}} i forhold til forrige periode",
+    "subcontractors.scorecard_no_change": "Ingen ændring",
+    "subcontractors.scorecard_bar_aria": "{{label}}: score {{value}} ud af 100",
   },
 };

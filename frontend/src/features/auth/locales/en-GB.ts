@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "A recovery code is not accepted for this step.",
     "settings.passkey_create": "Create the passkey",
     "api_errors.auth.step_up_failed": "Not confirmed. Check your password and the code, or try your passkey again.",
+    "auth.custom_logo_alt": "Custom logo",
+    "auth.preview_badge": "Preview · {{path}}",
   },
 };

@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Quittances déposées",
     "subcontractors.lien_waiver.none_filed": "Aucune déposée pour l'instant.",
     "subcontractors.lien_waiver.uploaded": "Quittance de privilège importée",
+    "subcontractors.scorecard_delta_aria": "{{delta}} par rapport à la période précédente",
+    "subcontractors.scorecard_no_change": "Aucun changement",
+    "subcontractors.scorecard_bar_aria": "{{label}} : note de {{value}} sur 100",
   },
 };

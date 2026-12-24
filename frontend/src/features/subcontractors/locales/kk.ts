@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Тапсырылған бас тартулар",
     "subcontractors.lien_waiver.none_filed": "Әзірге ештеңе тапсырылмаған.",
     "subcontractors.lien_waiver.uploaded": "Кепілдік құқығынан бас тарту жүктелді",
+    "subcontractors.scorecard_delta_aria": "алдыңғы кезеңмен салыстырғанда {{delta}}",
+    "subcontractors.scorecard_no_change": "Өзгеріс жоқ",
+    "subcontractors.scorecard_bar_aria": "{{label}}: 100-ден {{value}} балл",
   },
 };

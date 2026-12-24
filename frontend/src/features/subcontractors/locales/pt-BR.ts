@@ -17,5 +17,8 @@ export default {
     "subcontractors.lien_waiver.filed": "Renúncias arquivadas",
     "subcontractors.lien_waiver.none_filed": "Nenhuma arquivada ainda.",
     "subcontractors.lien_waiver.uploaded": "Renúncia de ônus carregada",
+    "subcontractors.scorecard_delta_aria": "{{delta}} em relação ao período anterior",
+    "subcontractors.scorecard_no_change": "Sem alteração",
+    "subcontractors.scorecard_bar_aria": "{{label}}: pontuação {{value}} de 100",
   },
 };

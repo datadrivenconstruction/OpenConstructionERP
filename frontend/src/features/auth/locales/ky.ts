@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Бул кадамда калыбына келтирүү коду кабыл алынбайт.",
     "settings.passkey_create": "Кирүү ачкычын түзүү",
     "api_errors.auth.step_up_failed": "Ырасталган жок. Сырсөздү жана кодду текшериңиз же кирүү ачкычын кайра колдонуп көрүңүз.",
+    "auth.custom_logo_alt": "Өздүк логотип",
+    "auth.preview_badge": "Алдын ала көрүү · {{path}}",
   },
 };

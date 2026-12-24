@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Taastekoodi selles etapis ei aktsepteerita.",
     "settings.passkey_create": "Loo pääsuvõti",
     "api_errors.auth.step_up_failed": "Kinnitamata. Kontrollige parooli ja koodi või proovige pääsuvõtit uuesti.",
+    "auth.custom_logo_alt": "Kohandatud logo",
+    "auth.preview_badge": "Eelvaade · {{path}}",
   },
 };

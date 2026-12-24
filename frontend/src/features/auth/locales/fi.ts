@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Palautuskoodia ei hyväksytä tässä vaiheessa.",
     "settings.passkey_create": "Luo avainkoodi",
     "api_errors.auth.step_up_failed": "Ei vahvistettu. Tarkista salasana ja koodi tai yritä avainkoodilla uudelleen.",
+    "auth.custom_logo_alt": "Oma logo",
+    "auth.preview_badge": "Esikatselu · {{path}}",
   },
 };

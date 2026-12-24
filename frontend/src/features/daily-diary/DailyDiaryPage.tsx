@@ -2578,7 +2578,10 @@ function RealitySection({
               </div>
               {c.point_count_estimate && (
                 <p className="mt-0.5 text-xs text-content-secondary">
-                  {c.point_count_estimate.toLocaleString(getNumberLocale())} pts
+                  {t('daily_diary.points_short', {
+                    defaultValue: '{{points}} pts',
+                    points: c.point_count_estimate.toLocaleString(getNumberLocale()),
+                  })}
                 </p>
               )}
             </li>
@@ -3612,7 +3615,10 @@ function DroneSurveyModal({
             type="text"
             value={droneModel}
             onChange={(e) => setDroneModel(e.target.value)}
-            placeholder="e.g. DJI Mavic 3 Enterprise"
+            placeholder={t('daily_diary.drone_model_placeholder', {
+              defaultValue: 'e.g. {{model}}',
+              model: 'DJI Mavic 3 Enterprise',
+            })}
             className={`oe-input ${inputCls}`}
           />
         </WideModalField>

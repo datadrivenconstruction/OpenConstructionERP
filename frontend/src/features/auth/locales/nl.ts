@@ -14,5 +14,7 @@ export default {
     "settings.step_up_no_recovery": "Een herstelcode wordt voor deze stap niet geaccepteerd.",
     "settings.passkey_create": "Passkey aanmaken",
     "api_errors.auth.step_up_failed": "Niet bevestigd. Controleer uw wachtwoord en de code, of probeer uw passkey opnieuw.",
+    "auth.custom_logo_alt": "Eigen logo",
+    "auth.preview_badge": "Voorbeeld · {{path}}",
   },
 };
