@@ -272,6 +272,12 @@ class SolicitationsService:
         changes = data.model_dump(exclude_unset=True, exclude={"confirm_over_limit"})
         if "program_id" in changes:
             await self._check_program(changes["program_id"], row.currency)
+        if "bid_amount" in changes and "face_amount" not in changes:
+            # No column says the face was derived: it was if it still equals what the old bid gives.
+            pct = (await self.get_solicitation(row.solicitation_id)).bond_required_pct
+            face = logic.required_face(changes["bid_amount"], pct, row.currency)
+            if face is not None and row.face_amount == logic.required_face(row.bid_amount, pct, row.currency):
+                changes["face_amount"] = face
         warnings: list[dict[str, Any]] = []
         moved = {k: changes[k] for k in ("program_id", "face_amount", "reserved_amount") if k in changes}
         if moved:
