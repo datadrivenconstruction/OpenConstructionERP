@@ -14,13 +14,17 @@ project row, so the projects the tests expect to see are seeded.
 
 from __future__ import annotations
 
+import csv
+import io
 import uuid
 from datetime import UTC, datetime
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from app.modules.projects.models import Project
 from app.modules.resources.models import Assignment, Resource
+from app.modules.resources.router import portfolio_capacity_export
 from app.modules.resources.service import ResourcesService
 from tests._pg import transactional_session
 
@@ -286,3 +290,26 @@ async def test_leveling_grid_masks_and_never_targets_a_project_out_of_reach() ->
         assert [(b["project_id"], b["project_name"], b["allocation_percent"]) for b in hidden] == [(None, None, 40)]
         # The smaller booking would be the usual pick; it is out of reach.
         assert [s["target_project_id"] for s in row["suggestions"]] == [mine]
+
+
+@pytest.mark.asyncio
+async def test_capacity_export_is_not_cut_at_the_screen_row_limit() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        session.add_all(
+            Resource(id=uuid.uuid4(), code=f"CUT-{uuid.uuid4().hex[:8]}", name=f"Worker {i}", resource_type="person")
+            for i in range(201)
+        )
+        await session.flush()
+
+        with patch("app.modules.resources.router.accessible_project_ids", AsyncMock(return_value=None)):
+            response = await portfolio_capacity_export(
+                user_id=str(uuid.uuid4()),
+                session=session,
+                start=_dt(2026, 7, 6),
+                end=_dt(2026, 7, 13),
+                bucket="week",
+                service=ResourcesService(session),
+            )
+
+        rows = list(csv.DictReader(io.StringIO(response.body.decode("utf-8-sig"))))
+        assert len({r["resource_code"] for r in rows if r["resource_code"].startswith("CUT-")}) == 201
