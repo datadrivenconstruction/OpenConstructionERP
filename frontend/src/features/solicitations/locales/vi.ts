@@ -20,6 +20,7 @@ export default {
     "solicitations.capacity": "Hạn mức bảo lãnh",
     "solicitations.reserved": "Đã giữ chỗ",
     "solicitations.available": "Còn khả dụng",
+    "solicitations.over_single_job": "Vượt hạn mức mỗi công trình {{limit}}",
     "solicitations.warn_over_aggregate": "Với bảo lãnh này, chương trình bảo lãnh vượt hạn mức tổng {{over}}: đã cam kết {{amount}} trên hạn mức {{limit}}.",
     "solicitations.warn_over_single": "Giá trị bảo lãnh {{amount}} vượt hạn mức mỗi công trình {{limit}} một khoản {{over}}.",
     "solicitations.confirm_over_limit": "Vẫn lưu",

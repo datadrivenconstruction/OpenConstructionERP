@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Teminat kapasitesi",
     "solicitations.reserved": "Ayrılmış",
     "solicitations.available": "Kullanılabilir",
+    "solicitations.over_single_job": "İş başına {{limit}} limitinin üzerinde",
     "solicitations.warn_over_aggregate": "Bu teminatla kefalet programı toplam limiti {{over}} aşıyor: {{limit}} limite karşılık {{amount}} taahhüt edildi.",
     "solicitations.warn_over_single": "Teminat tutarı {{amount}}, iş başına {{limit}} limitini {{over}} aşıyor.",
     "solicitations.confirm_over_limit": "Yine de kaydet",

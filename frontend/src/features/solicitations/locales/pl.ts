@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Limit gwarancji",
     "solicitations.reserved": "Zarezerwowane",
     "solicitations.available": "Dostępne",
+    "solicitations.over_single_job": "Powyżej limitu na jedno zlecenie {{limit}}",
     "solicitations.warn_over_aggregate": "Ta gwarancja powoduje przekroczenie łącznego limitu programu gwarancyjnego o {{over}}: zaangażowane {{amount}} przy limicie {{limit}}.",
     "solicitations.warn_over_single": "Kwota gwarancji {{amount}} przekracza o {{over}} limit na jedno zlecenie {{limit}}.",
     "solicitations.confirm_over_limit": "Zapisz mimo to",

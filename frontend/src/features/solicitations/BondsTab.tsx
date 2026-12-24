@@ -45,6 +45,15 @@ export function BondsTab({ row }: { row: Solicitation }) {
   const cap = useQuery({ queryKey: ['solicitations', 'capacity'], queryFn: solicitationsApi.capacity });
   const programs = useQuery({ queryKey: ['solicitations', 'programs'], queryFn: solicitationsApi.programs });
   const done = () => qc.invalidateQueries({ queryKey: ['solicitations'] });
+  const overSingleText = (limit: string, currency: string) =>
+    t('solicitations.over_single_job', {
+      limit: formatCurrency(limit, currency),
+      defaultValue: 'Over the single-job limit of {{limit}}',
+    });
+  const singleLimitExceeded = (bondId: string) => {
+    const program = cap.data?.programs.find((p) => p.bonds_over_single_job_limit.includes(bondId));
+    return program?.single_job_limit ? overSingleText(program.single_job_limit, program.currency) : null;
+  };
   const [bond, setBond] = useState(NO_BOND);
   const [program, setProgram] = useState(NO_PROGRAM);
   const [warnings, setWarnings] = useState<LimitWarning[] | null>(null);
@@ -111,6 +120,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
               ({label(t, RELEASE, b.release_status)})
             </span>
             {b.review_flags.length > 0 && <strong>{fmtList(b.review_flags.map((f) => label(t, FLAGS, f)))}</strong>}
+            {singleLimitExceeded(b.id) && <strong>{singleLimitExceeded(b.id)}</strong>}
             {b.release_status === 'held' && (
               <Button variant="secondary" onClick={() => request.mutate(b.id)}>
                 {t('commitment.release.submit', { defaultValue: 'Request release' })}
@@ -209,6 +219,12 @@ export function BondsTab({ row }: { row: Solicitation }) {
             )}
             ,{' '}
             {t('solicitations.aggregate_limit', { defaultValue: 'Aggregate limit' })} {p.aggregate_limit === null ? '-' : formatCurrency(p.aggregate_limit, p.currency)}
+            {p.single_job_limit !== null && p.bonds_over_single_job_limit.length > 0 && (
+              <strong>
+                {' '}
+                {overSingleText(p.single_job_limit, p.currency)}: {p.bonds_over_single_job_limit.length}
+              </strong>
+            )}
             {p.confirmation_stale && <strong> {t('solicitations.stale', { defaultValue: 'Confirmation is stale' })}</strong>}
           </li>
         ))}

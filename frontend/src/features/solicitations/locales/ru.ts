@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Лимит гарантий",
     "solicitations.reserved": "Зарезервировано",
     "solicitations.available": "Доступно",
+    "solicitations.over_single_job": "Выше лимита на один объект {{limit}}",
     "solicitations.warn_over_aggregate": "С этой гарантией программа поручительства превышает общий лимит на {{over}}: занято {{amount}} при лимите {{limit}}.",
     "solicitations.warn_over_single": "Сумма гарантии {{amount}} превышает лимит на один объект {{limit}} на {{over}}.",
     "solicitations.confirm_over_limit": "Всё равно сохранить",

@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "วงเงินค้ำประกัน",
     "solicitations.reserved": "กันไว้แล้ว",
     "solicitations.available": "คงเหลือ",
+    "solicitations.over_single_job": "เกินวงเงินต่อโครงการ {{limit}}",
     "solicitations.warn_over_aggregate": "หลักประกันนี้ทำให้วงเงินค้ำประกันเกินวงเงินรวม {{over}}: ผูกพันแล้ว {{amount}} จากวงเงิน {{limit}}",
     "solicitations.warn_over_single": "จำนวนเงินค้ำประกัน {{amount}} เกินวงเงินต่อโครงการ {{limit}} อยู่ {{over}}",
     "solicitations.confirm_over_limit": "บันทึกต่อไป",

@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Borgstellingscapaciteit",
     "solicitations.reserved": "Gereserveerd",
     "solicitations.available": "Beschikbaar",
+    "solicitations.over_single_job": "Boven de limiet per werk van {{limit}}",
     "solicitations.warn_over_aggregate": "Met deze borgstelling overschrijdt het borgprogramma de totaallimiet met {{over}}: {{amount}} vastgelegd bij een limiet van {{limit}}.",
     "solicitations.warn_over_single": "Het borgbedrag {{amount}} ligt {{over}} boven de limiet per werk van {{limit}}.",
     "solicitations.confirm_over_limit": "Toch opslaan",

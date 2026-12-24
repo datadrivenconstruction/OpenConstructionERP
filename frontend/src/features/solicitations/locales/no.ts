@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Garantikapasitet",
     "solicitations.reserved": "Reservert",
     "solicitations.available": "Tilgjengelig",
+    "solicitations.over_single_job": "Over grensen per oppdrag på {{limit}}",
     "solicitations.warn_over_aggregate": "Med denne garantien går kausjonsrammen {{over}} over totalgrensen: {{amount}} bundet mot en grense på {{limit}}.",
     "solicitations.warn_over_single": "Garantibeløpet {{amount}} er {{over}} over grensen per oppdrag på {{limit}}.",
     "solicitations.confirm_over_limit": "Lagre likevel",

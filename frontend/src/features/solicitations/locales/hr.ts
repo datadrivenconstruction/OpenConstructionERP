@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Kapacitet jamstva",
     "solicitations.reserved": "Rezervirano",
     "solicitations.available": "Dostupno",
+    "solicitations.over_single_job": "Iznad limita po poslu {{limit}}",
     "solicitations.warn_over_aggregate": "Ovim jamstvom jamstveni program premašuje ukupni limit za {{over}}: angažirano {{amount}} uz limit {{limit}}.",
     "solicitations.warn_over_single": "Iznos jamstva {{amount}} premašuje limit po poslu {{limit}} za {{over}}.",
     "solicitations.confirm_over_limit": "Ipak spremi",

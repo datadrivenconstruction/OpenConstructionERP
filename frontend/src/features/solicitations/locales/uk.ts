@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Ліміт гарантій",
     "solicitations.reserved": "Зарезервовано",
     "solicitations.available": "Доступно",
+    "solicitations.over_single_job": "Понад ліміт на один об'єкт {{limit}}",
     "solicitations.warn_over_aggregate": "З цією гарантією програма поруки перевищує загальний ліміт на {{over}}: зайнято {{amount}} за ліміту {{limit}}.",
     "solicitations.warn_over_single": "Сума гарантії {{amount}} перевищує ліміт на один об'єкт {{limit}} на {{over}}.",
     "solicitations.confirm_over_limit": "Усе одно зберегти",

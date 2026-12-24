@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "طاقة الكفالات",
     "solicitations.reserved": "محجوز",
     "solicitations.available": "متاح",
+    "solicitations.over_single_job": "يتجاوز حد المشروع الواحد {{limit}}",
     "solicitations.warn_over_aggregate": "يتجاوز هذا الضمان الحد الإجمالي لبرنامج الضمان بمقدار {{over}}: الملتزم به {{amount}} مقابل حد {{limit}}.",
     "solicitations.warn_over_single": "مبلغ الضمان {{amount}} يتجاوز حد المشروع الواحد {{limit}} بمقدار {{over}}.",
     "solicitations.confirm_over_limit": "حفظ على أي حال",

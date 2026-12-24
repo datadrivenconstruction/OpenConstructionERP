@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "ज़मानत क्षमता",
     "solicitations.reserved": "आरक्षित",
     "solicitations.available": "उपलब्ध",
+    "solicitations.over_single_job": "एकल कार्य सीमा {{limit}} से अधिक",
     "solicitations.warn_over_aggregate": "इस बॉन्ड से श्योरिटी कार्यक्रम अपनी कुल सीमा से {{over}} अधिक हो जाता है: सीमा {{limit}} के मुकाबले {{amount}} प्रतिबद्ध।",
     "solicitations.warn_over_single": "बॉन्ड राशि {{amount}} एकल कार्य सीमा {{limit}} से {{over}} अधिक है।",
     "solicitations.confirm_over_limit": "फिर भी सहेजें",

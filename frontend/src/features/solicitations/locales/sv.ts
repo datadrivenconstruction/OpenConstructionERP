@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Garantikapacitet",
     "solicitations.reserved": "Reserverat",
     "solicitations.available": "Tillgängligt",
+    "solicitations.over_single_job": "Över gränsen per uppdrag på {{limit}}",
     "solicitations.warn_over_aggregate": "Med denna säkerhet överskrider borgensprogrammet totalramen med {{over}}: {{amount}} intecknat mot en ram på {{limit}}.",
     "solicitations.warn_over_single": "Säkerhetens belopp {{amount}} är {{over}} över gränsen per uppdrag på {{limit}}.",
     "solicitations.confirm_over_limit": "Spara ändå",

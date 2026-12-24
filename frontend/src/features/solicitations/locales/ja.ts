@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "保証枠",
     "solicitations.reserved": "確保済み",
     "solicitations.available": "利用可能",
+    "solicitations.over_single_job": "1 件あたりの限度額 {{limit}} を超過",
     "solicitations.warn_over_aggregate": "この保証により保証枠の総限度額を {{over}} 超過します（限度額 {{limit}} に対して引受額 {{amount}}）。",
     "solicitations.warn_over_single": "保証金額 {{amount}} は 1 件あたりの限度額 {{limit}} を {{over}} 超えています。",
     "solicitations.confirm_over_limit": "このまま保存",

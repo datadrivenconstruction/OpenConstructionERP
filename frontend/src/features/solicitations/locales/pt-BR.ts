@@ -19,6 +19,7 @@ export default {
     "solicitations.capacity": "Capacidade de fiança",
     "solicitations.reserved": "Reservado",
     "solicitations.available": "Disponível",
+    "solicitations.over_single_job": "Acima do limite por obra de {{limit}}",
     "solicitations.warn_over_aggregate": "Com esta garantia, o programa de seguro-garantia excede o limite agregado em {{over}}: {{amount}} comprometidos para um limite de {{limit}}.",
     "solicitations.warn_over_single": "O valor da garantia {{amount}} excede em {{over}} o limite por obra de {{limit}}.",
     "solicitations.confirm_over_limit": "Salvar mesmo assim",
