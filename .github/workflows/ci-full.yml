@@ -298,7 +298,7 @@ jobs:
         timeout-minutes: 110
         run: >-
           python -m pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
-          -p tests.nightly_split
+          -ptests.nightly_split
           --splits 32 --group ${{ matrix.shard }} --durations-path test_durations.json
 
       - name: Keep this shard's durations
@@ -524,11 +524,12 @@ jobs:
           PYTHONUNBUFFERED: "1"
         # Ends before the job limit, so the steps after it still run.
         timeout-minutes: 340
-        # -p and the module are two words: PowerShell on the Windows runner
-        # splits "-ptests.nightly_split" at the dot and pytest collects nothing.
+        # bash on every runner: PowerShell on Windows splits "-ptests.nightly_split"
+        # at the dot and pytest collects nothing.
+        shell: bash
         run: >-
           python -m pytest -v -ra --durations=50 --timeout=900 --timeout-method=thread
-          -p tests.nightly_split
+          -ptests.nightly_split
           --splits 3 --group ${{ matrix.group }} --durations-path test_durations.json
 
   durations:
