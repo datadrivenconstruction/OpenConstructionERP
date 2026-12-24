@@ -703,10 +703,29 @@ _SOFT_REFS: dict[tuple[str, str], str] = {
     ("budget_lines", "boq_position_id"): "positions",
     ("budget_lines", "activity_id"): "activities",
 }
-# Rows of the source project that no bundle carries: a copy must not keep pointing at them.
-_LEFT_BEHIND_REFS: dict[str, tuple[str, ...]] = {
-    "positions": ("cost_line_id", "contract_id", "funding_source_id"),
-    "activities": ("calendar_id",),
+# Id columns, and keys inside metadata, that name rows no bundle carries: (table, column)
+# -> the models those rows belong to. A copy must not keep pointing at the source project.
+_COST_LINE = ("app.modules.costmodel.models", "CostLine")
+_PURCHASE_ORDER = ("app.modules.procurement.models", "PurchaseOrder")
+_LEFT_BEHIND_REFS: dict[tuple[str, str], tuple[tuple[str, str], ...]] = {
+    ("positions", "cost_line_id"): (_COST_LINE,),
+    ("positions", "contract_id"): (("app.modules.contracts.models", "Contract"),),
+    ("positions", "funding_source_id"): (("app.modules.methodology.models", "FundingSource"),),
+    ("activities", "calendar_id"): (("app.modules.schedule_advanced.models", "Calendar"),),
+    ("budget_lines", "cost_line_id"): (_COST_LINE,),
+    ("budget_lines", "control_account_id"): (("app.modules.costmodel.models", "ControlAccount"),),
+    ("change_orders", "linked_po_ids"): (_PURCHASE_ORDER,),
+    ("change_orders", "linked_rfi_ids"): (("app.modules.rfi.models", "RFI"),),
+    ("change_orders", "commitment_allocations"): (
+        _PURCHASE_ORDER,
+        ("app.modules.subcontractors.models", "SubcontractAgreement"),
+    ),
+    ("change_order_items", "cost_line_id"): (_COST_LINE,),
+    ("tender_packages", "cost_line_id"): (_COST_LINE,),
+}
+_LEFT_BEHIND_METADATA: dict[tuple[str, str], tuple[tuple[str, str], ...]] = {
+    # A change order with this key takes its amount from that variation order.
+    ("change_orders", "variation_order_id"): (("app.modules.variations.models", "VariationOrder"),),
 }
 # Grouping ids looked up without a project filter: a copy gets its own, consistently.
 _GROUP_REFS = {"positions": "link_group_id", "boqs": "variation_request_id"}
@@ -726,6 +745,49 @@ async def _owned_ids(session: AsyncSession, table_key: str, ids: list[str], proj
     return owned
 
 
+def _named_id(value: Any) -> str:
+    """The id a list entry names: the entry itself, or the ``id`` of an allocation."""
+    return str(value.get("id") if isinstance(value, dict) else value)
+
+
+async def _drop_left_behind_refs(
+    session: AsyncSession,
+    holders: list[dict[str, Any]],
+    column: str,
+    models: tuple[tuple[str, str], ...],
+    project_id: str,
+    mode: ImportMode,
+) -> int:
+    """Clear ``column`` where it names a row the target project does not have.
+
+    A new project has none of them. Returns the number of holders changed.
+    """
+    filled = [h for h in holders if h.get(column)]
+    present: set[str] = set()
+    if mode != "new_project":
+        named = {_named_id(v) for h in filled for v in (h[column] if isinstance(h[column], list) else [h[column]])}
+        ids = [v for v in named if _is_uuidlike(v)]
+        for module_path, class_name in models:
+            cls = _import_class(module_path, class_name)
+            if cls is None:
+                continue
+            pid = uuid.UUID(project_id) if isinstance(cls.project_id.type, GUID) else project_id
+            for batch in _id_batches(ids):
+                stmt = select(cls.id).where(cls.id.in_(batch), cls.project_id == pid)
+                present.update(str(v) for v in (await session.execute(stmt)).scalars())
+    changed = 0
+    for holder in filled:
+        value = holder[column]
+        if isinstance(value, list):
+            kept = [v for v in value if _named_id(v) in present]
+        else:
+            kept = value if str(value) in present else None
+        if kept != value:
+            holder[column] = kept
+            changed += 1
+    return changed
+
+
 async def _drop_outside_refs(
     session: AsyncSession,
     table_key: str,
@@ -736,14 +798,20 @@ async def _drop_outside_refs(
     mode: ImportMode,
 ) -> None:
     """Clear id references to rows that are neither imported nor the target's own."""
-    if mode == "new_project":
-        for column in _LEFT_BEHIND_REFS.get(table_key, ()):
-            cleared = sum(1 for row in rows if row.get(column))
-            for row in rows:
-                if row.get(column):
-                    row[column] = None
+    metadata = [row["metadata"] for row in rows if isinstance(row.get("metadata"), dict)]
+    for prefix, holders, refs in (("", rows, _LEFT_BEHIND_REFS), ("metadata.", metadata, _LEFT_BEHIND_METADATA)):
+        for (key, column), models in refs.items():
+            if key != table_key:
+                continue
+            cleared = await _drop_left_behind_refs(session, holders, column, models, project_id, mode)
             if cleared:
-                warnings.append(f"Cleared {table_key}.{column} on {cleared} row(s): the archive does not carry it")
+                warnings.append(
+                    f"Cleared {table_key}.{prefix}{column} on {cleared} row(s): the archive does not carry it"
+                )
+    if table_key == "change_order_items":
+        for row in rows:
+            if not row.get("cost_line_id"):
+                row["cost_line_source"] = None
     for (key, column), target in _SOFT_REFS.items():
         if key != table_key:
             continue
