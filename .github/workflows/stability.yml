@@ -370,7 +370,7 @@ jobs:
     name: Wheel in a clean venv (${{ matrix.os }})
     if: ${{ !inputs.only_cold_start }}
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 4, 5]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[3, 4, 1]')[strategy.job-index] || fromJSON('[3, 4, 5]')[strategy.job-index] }}
       queue: max
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -431,7 +431,7 @@ jobs:
     name: Long browser session (soak, token expiry, restart)
     if: ${{ inputs.run_e2e && !inputs.only_cold_start }}
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 2 || 1 }}
       queue: max
     runs-on: ubuntu-latest
     # Soak plus install, build, seed and the import/export specs. The cap only
@@ -535,7 +535,7 @@ jobs:
   cold-start-probe:
     name: Cold start, first login and memory after boot
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 3 || 2 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 120

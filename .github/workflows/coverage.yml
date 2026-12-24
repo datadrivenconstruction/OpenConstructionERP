@@ -22,7 +22,7 @@ jobs:
   unit:
     name: Unit coverage (shard ${{ matrix.shard }}/6)
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[1, 2, 3, 4, 5, 1]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[1, 2, 3, 4, 1, 2]')[strategy.job-index] || fromJSON('[1, 2, 3, 4, 5, 1]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -86,7 +86,7 @@ jobs:
     needs: unit
     if: ${{ !cancelled() }}
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 3 || 2 }}
       queue: max
     runs-on: ubuntu-latest
     defaults:

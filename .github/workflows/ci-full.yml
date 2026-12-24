@@ -104,7 +104,7 @@ jobs:
   durations-restore:
     name: Load recorded test durations
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 1 || 5 }}
       queue: max
     runs-on: ubuntu-latest
     steps:
@@ -127,7 +127,7 @@ jobs:
   backend-full:
     name: Backend Full Suite (shard ${{ matrix.shard }}/32)
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 1]')[strategy.job-index] || fromJSON('[1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     needs: [durations-restore]
@@ -333,7 +333,7 @@ jobs:
     needs: [backend-full, backend-full-cross-os]
     if: always()
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 2 || 3 }}
       queue: max
     runs-on: ubuntu-latest
     permissions:
@@ -469,7 +469,7 @@ jobs:
     # signal to fix rather than a merge blocker. This is where OS-specific
     # integration gaps (path handling, file locking, case sensitivity) surface.
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[4, 5, 5, 4, 4, 5]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[3, 4, 1, 2, 3, 4]')[strategy.job-index] || fromJSON('[4, 5, 5, 4, 4, 5]')[strategy.job-index] }}
       queue: max
     runs-on: ${{ matrix.os }}
     needs: [durations-restore]
@@ -553,7 +553,7 @@ jobs:
     needs: [backend-full]
     if: ${{ !cancelled() }}
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 1 || 2 }}
       queue: max
     runs-on: ubuntu-latest
     steps:

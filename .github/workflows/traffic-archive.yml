@@ -22,7 +22,7 @@ concurrency:
 jobs:
   archive:
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 1 || 5 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10

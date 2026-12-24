@@ -38,7 +38,7 @@ jobs:
   e2e:
     name: ${{ matrix.os }} / ${{ matrix.browser }}
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[5, 1, 2, 3, 4, 5, 1, 2, 3]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[1, 2, 3, 4, 1, 2, 3, 4, 1]')[strategy.job-index] || fromJSON('[5, 1, 2, 3, 4, 5, 1, 2, 3]')[strategy.job-index] }}
       queue: max
     runs-on: ${{ matrix.os }}
     # The macOS runners are close enough to this ceiling that the cap, not the

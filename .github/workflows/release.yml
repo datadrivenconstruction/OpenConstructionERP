@@ -33,7 +33,7 @@ jobs:
       packages: write
     name: Docker Build & Push
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && 5 || 4 }}
       queue: max
     runs-on: ubuntu-latest
 

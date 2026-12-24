@@ -279,7 +279,7 @@ jobs:
     # cluster from it. On Linux and macOS nothing is copied and the binaries
     # must stay where they were installed.
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[5, 1, 2, 3, 4, 5]')[strategy.job-index] }}
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ github.ref_type == 'tag' && fromJSON('[1, 2, 3, 4, 1, 2]')[strategy.job-index] || fromJSON('[5, 1, 2, 3, 4, 5]')[strategy.job-index] }}
       queue: max
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
