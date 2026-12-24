@@ -11,15 +11,29 @@ Ein Datensatz je Ausschreibung, bevor es ein Projekt gibt: die Entscheidung zu b
 3. **Bieten** oder **Nicht bieten** wählen. **Nicht bieten** verlangt einen **Grund**.
 4. **Unser Ergebnis** eintragen, sobald es feststeht.
 
+Über den Reitern listet die Seite, was an einem Datensatz nicht stimmen kann, etwa ein doppelt erfasster Bieter, mehrere Angebote mit demselben Rang oder eine Bürgschaft, die vor Ablauf der Angebotsbindefrist endet. Lehnt der Server eine Aktion ab, nennt eine Meldung den Grund.
+
 ## Angebote und Zuschläge
 
-Im Reiter **Angebote** **Bieter**, **Betrag** und **Rang** eintragen, beim eigenen Angebot **Unser Angebot** ankreuzen und **Speichern**. Ist der Betrag unbekannt, lassen Sie das Feld leer. Die Seite zeigt das niedrigste Angebot. Unter **Zuschläge je Los** Los und Auftragnehmer eintragen; erneutes Speichern desselben Loses ersetzt den Eintrag.
+Im Reiter **Angebote** **Bieter**, **Betrag** und **Rang** eintragen, beim eigenen Angebot **Unser Angebot** ankreuzen und **Speichern**. Ist der Betrag unbekannt, lassen Sie das Feld leer. Beträge werden nach Ihrem Zahlenformat gelesen: `1.250` ist im deutschen Format eintausendzweihundertfünfzig, im US-Format 1,25. Text, der keine Zahl ist, lässt sich nicht speichern. Die Seite zeigt das niedrigste Angebot.
+
+Unter **Zuschläge je Los** Los und Auftragnehmer eintragen. Speichern Sie ein Los, das schon einen Zuschlag hat, fragt die Seite nach und ändert den Namen; erfasster Betrag, Datum und Notizen bleiben. Jeder Zuschlag hat die Schaltfläche **Löschen**. Vergeben wird entweder die ganze Ausschreibung (Los leer) oder einzelne Lose, nicht beides.
 
 ## Vorkalkulation
 
 1. Nach der Freigabe im Reiter **Kalkulation** auf **Neue Revision** klicken.
-2. Positionen mit Typ, Beschreibung, Einheit, Menge und Kosten je Einheit oder mit einem Betrag hinzufügen. Positionen ohne Preis werden als **Positionen ohne Preis** gezählt.
+2. Positionen mit Typ, Beschreibung, Einheit, Menge und Kosten je Einheit oder mit einem Betrag hinzufügen. Positionen ohne Preis werden als **Positionen ohne Preis** gezählt. Eine Position einer noch nicht genehmigten Revision lässt sich mit **Löschen** entfernen.
 3. **Genehmigen**, dann ein Projekt wählen und **In Projekt übernehmen**: Aus der Revision entsteht ein Leistungsverzeichnis.
+
+Bei der Übernahme gilt:
+
+- Das Projekt muss die Währung der Kalkulation haben. Die Projektliste zeigt die Währung jedes Projekts.
+- Haben Positionen keinen Preis, erst **Positionen ohne Preis mit null übernehmen** ankreuzen.
+- Eine Position behält Menge und Kosten je Einheit. Ein Betrag, der sich daraus nicht ergibt, wird zu einer Pauschale.
+- Eine Ausschreibung wird einmal übernommen. Wird das Leistungsverzeichnis gelöscht, kann eine neue Revision übernommen werden.
+- Ist die Ausschreibung verloren, aufgehoben oder wurde nicht geboten, wird die Übernahme abgelehnt.
+
+Nach der Übernahme gilt die Ausschreibung als vergeben, und **Bieten** und **Nicht bieten** lassen sich nicht mehr ändern.
 
 ## Bietungsbürgschaften und Bürgschaftskapazität
 
@@ -31,7 +45,7 @@ Im Reiter **Bietungsbürgschaften**:
 
 ## Berechtigungen
 
-Betrachter lesen. Bearbeiter und höher legen an und ändern. Ausschreibungen gehören zur Organisation, nicht zu einem Projekt; die Projektmitgliedschaft schränkt sie nicht ein.
+Betrachter lesen. Bearbeiter und höher legen an und ändern; das Löschen einer Kalkulationsposition verlangt die Rolle Projektleiter. Ausschreibungen gehören zur Organisation, nicht zu einem Projekt; die Projektmitgliedschaft schränkt sie nicht ein.
 
 ## Grenzen
 

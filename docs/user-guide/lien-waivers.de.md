@@ -14,7 +14,7 @@ Für Projekte in den USA: Die unterzeichnete Verzichtserklärung auf das gesetzl
 2. **Art der Verzichtserklärung** wählen (bedingt oder unbedingt, teilweise oder endgültig).
 3. **Bis Datum** und **Gedeckter Betrag** prüfen, die unterzeichnete Datei wählen und hochladen. PDF und Bilder sind möglich.
 
-Der Dialog listet die abgelegten Erklärungen und nennt den Sperrgrund: keine Erklärung vorhanden oder der Betrag liegt unter dem Nettobetrag.
+Der Dialog listet die abgelegten Erklärungen, jede mit der Schaltfläche **Herunterladen** für die hochgeladene Datei, und nennt den Sperrgrund: keine Erklärung vorhanden oder der Betrag liegt unter dem Nettobetrag.
 
 ## Was gesperrt wird
 
