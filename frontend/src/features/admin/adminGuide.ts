@@ -16,7 +16,7 @@ export const adminGuide: ModuleGuideContent = {
   titleDefault: 'Audit Log',
   introKey: 'guide.admin.intro',
   introDefault:
-    'The audit log is a read-only timeline of every recorded change across the platform: who did it, on which record, and when. Use it to investigate a dispute or satisfy a compliance audit; access is limited to Manager and above.',
+    'The audit log is a read-only timeline of every recorded change across the platform: who did it, on which record, and when. Use it to investigate a dispute or satisfy a compliance audit. Only administrators have access.',
   sections: [
     {
       icon: 'FileSearch',
@@ -64,7 +64,7 @@ export const adminGuide: ModuleGuideContent = {
       titleDefault: 'Access and related controls',
       bodyKey: 'guide.admin.access.body',
       bodyDefault:
-        'The log is gated to Manager and above and is read-only by design, so the record cannot be tampered with. To change who can do what, head to User Management for accounts and Governance for permissions and approval routes.',
+        'Only administrators can read the log, and it is read-only by design, so the record cannot be tampered with. To change who can do what, head to User Management for accounts and Governance for permissions and approval routes.',
     },
   ],
   ctaKey: 'guide.admin.cta',
