@@ -260,7 +260,7 @@ class TestRouter:
         ):
             r = client.get("/api/v1/partner-pack/current")
             assert r.status_code == 200
-            assert r.json() == {"active": False}
+            assert r.json() == {"active": False, "source": "install"}
 
     def test_current_with_pack(
         self,
