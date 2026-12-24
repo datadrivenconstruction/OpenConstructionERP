@@ -627,7 +627,7 @@ The complete list, generated from the manifests: display name, backend folder an
 
 **infra** (1)
 
-- Client Error Sink `client_errors` - experimental
+- Client Error Sink `client_errors` - beta
 
 **integration** (7)
 
