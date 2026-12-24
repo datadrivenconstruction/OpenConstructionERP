@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SolicitationsPage } from './SolicitationsPage';
 import { solicitationsApi, type Solicitation } from './api';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { projectsApi } from '@/features/projects/api';
 import { ApiError } from '@/shared/lib/api';
 
@@ -38,6 +39,7 @@ function renderPage() {
 const page = <T,>(items: T[]) => ({ items, total: items.length, offset: 0, limit: 200 });
 
 beforeEach(() => {
+  useAuthStore.setState({ userRole: 'editor' });
   vi.spyOn(solicitationsApi, 'offers').mockResolvedValue(
     page([
       { id: 'o1', proponent_name: 'Acme', currency: 'KWD', amount: '1200.500', published_rank: 1, status: 'submitted' },
@@ -278,6 +280,20 @@ describe('surety limits on a bid bond', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bid bonds' }));
     return screen.findByTestId('bond-form');
   }
+
+  it('disables the bond and program actions for a viewer and says why', async () => {
+    useAuthStore.setState({ userRole: 'viewer' });
+    const add = vi.spyOn(solicitationsApi, 'addBond');
+    const form = await openBonds();
+    fireEvent.change(form.querySelector('input')!, { target: { value: 'BB-1' } });
+    const register = screen.getByRole('button', { name: 'Register bid bond' }) as HTMLButtonElement;
+    expect(register.disabled).toBe(true);
+    expect(register.title).toContain('editor');
+    const programForm = screen.getByTestId('program-form');
+    fireEvent.change(programForm.querySelector('input')!, { target: { value: 'Surety B' } });
+    expect((screen.getByRole('button', { name: 'Add surety program' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(add).not.toHaveBeenCalled();
+  });
 
   it('shows which bonds are over the single-job limit', async () => {
     vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(
