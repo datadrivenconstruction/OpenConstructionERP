@@ -7,7 +7,7 @@ from app.modules.client_errors.data_paths import DATA_PATHS
 
 manifest = ModuleManifest(
     name="oe_client_errors",
-    maturity="experimental",
+    maturity="beta",
     version="1.0.0",
     display_name="Client Error Sink",
     description=(
