@@ -208,10 +208,13 @@ class SolicitationsService:
         row = await self.session.get(SuretyProgram, program_id)
         if row is None:
             raise _not_found("Surety program")
-        await self._check_program_input(data.model_dump(exclude_unset=True), row.currency)
-        for key, value in data.model_dump(exclude_unset=True).items():
+        changes = data.model_dump(exclude_unset=True, exclude={"confirm_over_limit"})
+        await self._check_program_input(changes, row.currency)
+        warnings = await self._lowered_limit_warnings(row, changes, data.confirm_over_limit)
+        for key, value in changes.items():
             setattr(row, key, value)
         await self.session.flush()
+        row.limit_warnings = warnings
         return row
 
     # -- bonds --------------------------------------------------------------
@@ -481,6 +484,36 @@ class SolicitationsService:
                 detail={
                     "reason": "bond_over_capacity",
                     "message": "The bond exceeds a surety limit. Confirm to save it anyway.",
+                    "warnings": [LimitWarning(**w).model_dump(mode="json") for w in warnings],
+                },
+            )
+        return warnings
+
+    async def _lowered_limit_warnings(
+        self, program: SuretyProgram, changes: dict[str, Any], confirmed: bool
+    ) -> list[dict[str, Any]]:
+        if not {"aggregate_limit", "single_job_limit"} & changes.keys():
+            return []
+        rows = [b for b in await self.list_bonds() if b.program_id == program.id]
+        by_id = {g.id: g for g in await self._guarantees([uuid.UUID(i) for b in rows for i in b.awarded_guarantee_ids])}
+        used, facts = await self._program_load(program, rows, by_id)
+        faces = [f.face_amount for f in facts if f.face_amount is not None and logic.counts_against_capacity(f)]
+        warnings = logic.lowered_limit_warnings(
+            {
+                "currency": program.currency,
+                "aggregate_limit": program.aggregate_limit,
+                "single_job_limit": program.single_job_limit,
+            },
+            changes,
+            self._program_capacity(program, facts, used, _today())["used_total"],
+            max(faces, default=None),
+        )
+        if warnings and not confirmed:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                detail={
+                    "reason": "program_over_capacity",
+                    "message": "The new limit is below what the program already carries. Confirm to save it anyway.",
                     "warnings": [LimitWarning(**w).model_dump(mode="json") for w in warnings],
                 },
             )
