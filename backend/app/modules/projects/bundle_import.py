@@ -939,6 +939,7 @@ async def import_bundle(
     mode: ImportMode = "new_project",
     target_project_id: str | None = None,
     new_project_name: str | None = None,
+    owner_id: uuid.UUID | str | None = None,
 ) -> ImportResult:
     """Read the bundle and write rows + attachments according to ``mode``.
 
@@ -958,6 +959,9 @@ async def import_bundle(
     new_project_name : str | None
         Override for the project's name in ``new_project`` mode (used when
         the user wants a different label than the source).
+    owner_id : uuid.UUID | str | None
+        The importing user, who owns what ``new_project`` creates. The owner in
+        the bundle may not exist on this instance.
     """
     preview = validate_bundle(raw)
     manifest = preview.manifest
@@ -1058,6 +1062,9 @@ async def import_bundle(
         elif "project_id" in cls.__table__.columns:
             for r in rows:
                 r["project_id"] = effective_project_id
+        if mode == "new_project" and owner_id is not None and "owner_id" in cls.__table__.columns:
+            for r in rows:
+                r["owner_id"] = str(owner_id)
         parents = _bundle_parent_columns(cls, table_keys)
 
         # Special-case the projects row: rename if requested + override

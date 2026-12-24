@@ -3299,6 +3299,7 @@ async def post_import_bundle(
             mode=mode,
             target_project_id=target_project_id,
             new_project_name=new_project_name,
+            owner_id=user_id,
         )
     except BundleConflictError as exc:
         raise HTTPException(
@@ -3310,31 +3311,6 @@ async def post_import_bundle(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         ) from exc
-
-    # ``new_project`` mode created a project row; make the importing user
-    # its owner so it shows up in their dashboard.
-    if mode == "new_project":
-        try:
-            from app.modules.projects.models import Project
-
-            proj = (
-                await session.execute(
-                    select(Project).where(Project.id == result.project_id),
-                )
-            ).scalar_one_or_none()
-            # A new_project import belongs to whoever imported it, so claim
-            # ownership unconditionally. A bundle exported from another instance
-            # can carry a foreign owner_id that does not exist here, which left
-            # the imported project owned by a stranger and invisible in the
-            # importer's dashboard.
-            if proj is not None and user_id is not None:
-                proj.owner_id = user_id
-                await session.commit()
-        except Exception:  # noqa: BLE001
-            logger.exception(
-                "Could not assign owner_id to imported project %s",
-                result.project_id,
-            )
 
     return result
 
