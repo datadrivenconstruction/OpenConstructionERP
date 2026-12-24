@@ -787,6 +787,26 @@ def check_locales_bundled() -> Check:
     return Check("Translation catalogue", "ok", f"all {len(loaded)} server-side locales loaded")
 
 
+def check_passkeys() -> Check:
+    """Report whether the passkey library loads.
+
+    Its imports are inside the sign-in ceremonies, so a build without it starts
+    normally and only fails when somebody uses a passkey. cbor2 is compiled from
+    source where PyPI has no wheel for it (Intel Mac), which is why both are tried.
+    """
+    try:
+        import cbor2  # noqa: F401, PLC0415
+        import webauthn  # noqa: F401, PLC0415
+    except Exception as exc:  # noqa: BLE001 - a reporter must not raise
+        return Check(
+            "Passkey library",
+            "warn",
+            f"unavailable: {type(exc).__name__}: {exc}",
+            _repair_hint("Reinstall the pip package. Password sign-in is not affected."),
+        )
+    return Check("Passkey library", "ok", "webauthn and cbor2 import")
+
+
 def check_env_overrides() -> Check:
     """Warn if DATABASE_URL / JWT_SECRET look wrong."""
     db = os.environ.get("DATABASE_URL", "")
@@ -1227,6 +1247,7 @@ def run_preflight(
         check_port_free(host, port),
         check_frontend_bundled(),
         check_locales_bundled(),
+        check_passkeys(),
         check_env_overrides(),
     ]
     # Windows only, and the check itself decides that: see check_path_length.

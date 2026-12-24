@@ -440,6 +440,14 @@ jobs:
           echo "--- output ---"
           echo "$out"
           echo "--- end ---"
+          passkeys=$(printf '%s\n' "$out" | grep -i "Passkey library" || true)
+          case "$passkeys" in
+            *"webauthn and cbor2 import"*) echo "OK: $passkeys" ;;
+            *)
+              echo "::error title=The desktop sidecar cannot load the passkey library::${passkeys:-doctor printed no Passkey library line} on ${{ matrix.os }}. cbor2 has no Intel Mac wheel and is compiled from source there; check that step's pip log and that PyInstaller collected cbor2._cbor2."
+              exit 1 ;;
+          esac
+
           line=$(printf '%s\n' "$out" | grep -i "Translation catalogue" || true)
           if [ -z "$line" ]; then
             echo "::error title=The sidecar could not report on its translation catalogue::doctor produced no 'Translation catalogue' line on ${{ matrix.os }}, so this build cannot say whether it carries one. Either the preflight check was removed or the sidecar failed before reaching it. See the output above."

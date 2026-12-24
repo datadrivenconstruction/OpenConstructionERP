@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
+
+import pytest
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "desktop-release.yml"
 
@@ -40,3 +43,17 @@ def test_both_jobs_build_both_macs_and_keep_the_other_targets() -> None:
 def test_the_intel_entry_runs_on_an_intel_runner() -> None:
     entry = next(e for e in _matrix("build-tauri") if e["target"] == "x86_64-apple-darwin")
     assert entry["os"] == "macos-15-intel"
+
+
+def test_the_frozen_sidecar_must_load_the_passkey_library(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.cli import check_passkeys
+
+    ok = check_passkeys()
+    assert ok.status == "ok"
+    # The workflow greps for exactly these words.
+    assert f'*"{ok.message}"*' in WORKFLOW.read_text(encoding="utf-8")
+
+    monkeypatch.setitem(sys.modules, "cbor2", None)
+    broken = check_passkeys()
+    assert broken.status == "warn"
+    assert "cbor2" in broken.message
