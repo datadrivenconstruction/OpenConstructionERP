@@ -244,6 +244,40 @@ describe('awards', () => {
   });
 });
 
+describe('manager decisions', () => {
+  const reason = 'Only a manager or administrator can do this.';
+  const bond = {
+    id: 'b1', reference: 'BB-1', currency: 'USD', face_amount: '100', outcome: 'lost', release_status: 'release_requested', review_flags: [],
+  };
+
+  it.each([
+    ['viewer', true],
+    ['editor', true],
+    ['manager', false],
+    ['admin', false],
+  ])('are closed with a reason below manager (%s)', async (userRole, closed) => {
+    useAuthStore.setState({ userRole });
+    vi.spyOn(solicitationsApi, 'estimates').mockResolvedValue(page([estimate()]));
+    vi.spyOn(solicitationsApi, 'estimate').mockResolvedValue({ lines: [] });
+    vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(page([bond]));
+    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [] });
+    vi.spyOn(solicitationsApi, 'programs').mockResolvedValue(page([]));
+    const check = (button: HTMLElement) => {
+      expect((button as HTMLButtonElement).disabled).toBe(closed);
+      expect(button.getAttribute('title')).toBe(closed ? reason : null);
+    };
+    await openPage();
+    const tab = await screen.findByTestId('offers-tab');
+    check(await within(tab).findByRole('button', { name: 'Delete' }));
+    type('Awards by lot', 'Best Co', tab);
+    check(within(tab).getAllByRole('button', { name: 'Save' })[1]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Estimate' }));
+    check(await screen.findByRole('button', { name: 'Approve' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bid bonds' }));
+    check(await screen.findByRole('button', { name: 'Surety confirmed release' }));
+  });
+});
+
 describe('recorded facts', () => {
   it('closes the bid decision once the result is known', async () => {
     await openPage(undefined, { status: 'awarded' });

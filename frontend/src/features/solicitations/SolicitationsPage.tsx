@@ -15,6 +15,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { formatCurrency } from '@/shared/lib/money';
 import { fmtList } from '@/shared/lib/formatters';
+import { useRoleGate } from '@/shared/lib/useRoleGate';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { BondsTab } from './BondsTab';
@@ -221,6 +222,7 @@ function OffersTab({ row }: { row: Solicitation }) {
     },
   });
   const removeAward = useMutation({ mutationFn: (id: string) => solicitationsApi.deleteAward(row.id, id), onSuccess: done });
+  const awarding = useRoleGate('manager'); // solicitations.award
   const { confirm, ...confirmProps } = useConfirm();
   const awards = results.data?.awards ?? [];
   const awardsTitle = t('solicitations.awards', { defaultValue: 'Awards by lot' });
@@ -311,6 +313,7 @@ function OffersTab({ row }: { row: Solicitation }) {
         </label>
         <Button
           variant="secondary"
+          disabledReason={awarding.reason}
           disabled={!lot.awardee_name.trim() || !results.data}
           loading={award.isPending}
           onClick={() => void saveAward()}
@@ -325,6 +328,7 @@ function OffersTab({ row }: { row: Solicitation }) {
             <Button
               variant="ghost"
               size="sm"
+              disabledReason={awarding.reason}
               disabled={removeAward.isPending}
               onClick={() => void askRemoveAward(a.id, `${a.lot_code || '-'}: ${a.awardee_name}`)}
             >

@@ -45,7 +45,11 @@ On the **Bid bonds** tab:
 
 ## Who can do what
 
-Viewers read. Editors and above create and change; deleting an estimate line needs the Manager role. Solicitations belong to the organisation, not to one project, so they are not limited by project membership.
+- Viewers read everything in the module.
+- Editors also create and change: solicitations, **Approve estimating**, the bid decision, **Our result**, offers, estimate revisions and their lines, **Carry into project**, surety programs, bonds and **Request release**.
+- Managers and administrators also approve a pre-bid estimate (**Approve**), record, change and delete awards, confirm a release (**Surety confirmed release**) and delete estimate lines. For everyone else these buttons are disabled and say who can use them.
+
+Solicitations belong to the organisation, not to one project, so they are not limited by project membership.
 
 ## Limits
 

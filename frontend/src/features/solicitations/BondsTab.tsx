@@ -123,6 +123,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
   const badProgram = [program.aggregate_limit, program.single_job_limit].some(notAnAmount);
   const request = useMutation({ mutationFn: solicitationsApi.requestRelease, onSuccess: done });
   const confirm = useMutation({ mutationFn: solicitationsApi.confirmRelease, onSuccess: done });
+  const release = useRoleGate('manager'); // solicitations.bond.release
   return (
     <div className="space-y-3" data-testid="bonds-tab">
       <ul className="space-y-1 text-sm" data-testid="bond-list">
@@ -143,7 +144,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
               </Button>
             )}
             {b.release_status === 'release_requested' && (
-              <Button variant="secondary" disabledReason={edit.reason} loading={confirm.isPending} onClick={() => confirm.mutate(b.id)}>
+              <Button variant="secondary" disabledReason={release.reason} loading={confirm.isPending} onClick={() => confirm.mutate(b.id)}>
                 {t('solicitations.confirm_release', { defaultValue: 'Surety confirmed release' })}
               </Button>
             )}

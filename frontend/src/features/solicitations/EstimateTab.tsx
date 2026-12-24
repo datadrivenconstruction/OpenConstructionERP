@@ -45,8 +45,8 @@ export function EstimateTab({ row }: { row: Solicitation }) {
     },
   });
   const approve = useMutation({ mutationFn: () => solicitationsApi.approveEstimate(last!.id), onSuccess: done });
-  // solicitations.delete is a manager permission.
-  const remove = useRoleGate('manager');
+  // solicitations.delete and solicitations.estimate.approve are manager permissions.
+  const manage = useRoleGate('manager');
   const deleteLine = useMutation({ mutationFn: (id: string) => solicitationsApi.deleteLine(id), onSuccess: done });
   const badNumber = [line.quantity, line.unit_cost, line.amount].some(notAnAmount);
   const unpriced = last?.totals.unpriced_lines ?? 0;
@@ -98,7 +98,7 @@ export function EstimateTab({ row }: { row: Solicitation }) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      disabledReason={remove.reason}
+                      disabledReason={manage.reason}
                       loading={deleteLine.isPending && deleteLine.variables === l.id}
                       disabled={deleteLine.isPending}
                       onClick={() => deleteLine.mutate(l.id)}
@@ -141,7 +141,13 @@ export function EstimateTab({ row }: { row: Solicitation }) {
           >
             {t('solicitations.add_line', { defaultValue: 'Add line' })}
           </Button>
-          <Button variant="secondary" disabled={addLine.isPending} loading={approve.isPending} onClick={() => approve.mutate()}>
+          <Button
+            variant="secondary"
+            disabledReason={manage.reason}
+            disabled={addLine.isPending}
+            loading={approve.isPending}
+            onClick={() => approve.mutate()}
+          >
             {t('finance.approve', { defaultValue: 'Approve' })}
           </Button>
         </div>

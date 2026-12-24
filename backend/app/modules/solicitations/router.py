@@ -57,6 +57,9 @@ router = APIRouter(tags=["solicitations"])
 _READ = Depends(RequirePermission("solicitations.read"))
 _CREATE = Depends(RequirePermission("solicitations.create"))
 _UPDATE = Depends(RequirePermission("solicitations.update"))
+_AWARD = Depends(RequirePermission("solicitations.award"))
+_APPROVE = Depends(RequirePermission("solicitations.estimate.approve"))
+_RELEASE = Depends(RequirePermission("solicitations.bond.release"))
 
 
 def _svc(session: SessionDep) -> SolicitationsService:
@@ -130,7 +133,7 @@ async def request_release(bond_id: uuid.UUID, svc: SolicitationsService = Svc):
     return await svc.bond_out(await svc.request_release(bond_id))
 
 
-@router.post("/bonds/{bond_id}/confirm-release/", response_model=BondOut, dependencies=[_UPDATE])
+@router.post("/bonds/{bond_id}/confirm-release/", response_model=BondOut, dependencies=[_RELEASE])
 async def confirm_release(bond_id: uuid.UUID, data: ConfirmRelease, svc: SolicitationsService = Svc):
     return await svc.bond_out(await svc.confirm_release(bond_id, data.on))
 
@@ -205,7 +208,7 @@ async def update_estimate(estimate_id: uuid.UUID, data: EstimateUpdate, svc: Sol
     return await _estimate_out(svc, await svc.update_estimate(estimate_id, data))
 
 
-@router.post("/estimates/{estimate_id}/approve/", response_model=EstimateOut, dependencies=[_UPDATE])
+@router.post("/estimates/{estimate_id}/approve/", response_model=EstimateOut, dependencies=[_APPROVE])
 async def approve_estimate(estimate_id: uuid.UUID, user_id: CurrentUserId, svc: SolicitationsService = Svc):
     return await _estimate_out(svc, await svc.approve_estimate(estimate_id, user_id))
 
@@ -318,12 +321,12 @@ async def list_awards(
     return paginate(await svc.list_awards(solicitation_id), offset, limit)
 
 
-@router.put("/{solicitation_id}/awards/", response_model=AwardOut, dependencies=[_UPDATE])
+@router.put("/{solicitation_id}/awards/", response_model=AwardOut, dependencies=[_AWARD])
 async def set_award(solicitation_id: uuid.UUID, data: AwardSet, svc: SolicitationsService = Svc):
     return await svc.set_award(solicitation_id, data)
 
 
-@router.delete("/{solicitation_id}/awards/{award_id}/", status_code=204, dependencies=[_UPDATE])
+@router.delete("/{solicitation_id}/awards/{award_id}/", status_code=204, dependencies=[_AWARD])
 async def delete_award(solicitation_id: uuid.UUID, award_id: uuid.UUID, svc: SolicitationsService = Svc) -> None:
     await svc.delete_award(solicitation_id, award_id)
 

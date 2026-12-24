@@ -40,7 +40,7 @@ function renderPage() {
 const page = <T,>(items: T[]) => ({ items, total: items.length, offset: 0, limit: 200 });
 
 beforeEach(() => {
-  useAuthStore.setState({ userRole: 'editor' });
+  useAuthStore.setState({ userRole: 'manager' });
   vi.spyOn(solicitationsApi, 'offers').mockResolvedValue(
     page([
       { id: 'o1', proponent_name: 'Acme', currency: 'KWD', amount: '1200.500', published_rank: 1, status: 'submitted' },
@@ -58,6 +58,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   usePreferencesStore.setState({ numberLocale: 'auto' });
+  useAuthStore.setState({ userRole: null });
 });
 
 describe('SolicitationsPage', () => {
