@@ -7,6 +7,7 @@ import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { projectsApi } from '@/features/projects/api';
 import { ApiError } from '@/shared/lib/api';
+import * as guaranteesApi from '@/features/guarantees/api';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -245,7 +246,7 @@ describe('SolicitationsPage wiring', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Add surety program' }));
     await waitFor(() =>
       expect(add).toHaveBeenCalledWith({
-        surety_name: 'Gulf Surety', currency: 'KWD', aggregate_limit: '5000.250', single_job_limit: null, capacity_confirmed_on: null,
+        surety_name: 'Gulf Surety', currency: 'KWD', aggregate_limit: '5000.250', single_job_limit: null, capacity_confirmed_on: null, facility_id: null,
       }),
     );
   });
@@ -268,6 +269,8 @@ describe('surety limits on a bid bond', () => {
           over_committed: '250000',
           single_job_limit: '500000',
           bonds_over_single_job_limit: ['b1'],
+          used_by_guarantees: '800000',
+          unconfirmed_reservations: 3,
           confirmation_stale: false,
         },
       ],
@@ -280,6 +283,47 @@ describe('surety limits on a bid bond', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bid bonds' }));
     return screen.findByTestId('bond-form');
   }
+
+  it('shows what Available is made of and links a program to its credit line', async () => {
+    vi.spyOn(guaranteesApi, 'fetchFacilities').mockResolvedValue([
+      { id: 'f1', name: 'Line A', bank_name: 'Surety A', currency: 'USD', limit_amount: '1', expiry_date: null, notes: null },
+      { id: 'f2', name: 'Euro line', bank_name: 'B', currency: 'EUR', limit_amount: '1', expiry_date: null, notes: null },
+    ]);
+    vi.mocked(solicitationsApi.capacity).mockResolvedValue({
+      programs: [
+        {
+          program_id: 'p1',
+          surety_name: 'Surety A',
+          currency: 'USD',
+          aggregate_limit: '10000000',
+          used_by_guarantees: '8000000',
+          reserved_by_pursuits: '0',
+          unconfirmed_reservations: 3,
+          available: '2000000',
+          over_committed: '0',
+          single_job_limit: null,
+          bonds_over_single_job_limit: [],
+          confirmation_stale: false,
+        },
+      ],
+      unassigned_bonds: [{ id: 'u1', reference: 'BB-FREE' }],
+    } as never);
+    const add = vi.spyOn(solicitationsApi, 'addProgram').mockResolvedValue({} as never);
+    await openBonds();
+    const list = screen.getByTestId('capacity-list');
+    await waitFor(() => expect(list.textContent).toContain('Used by issued guarantees'));
+    expect(list.textContent).toContain('8,000,000');
+    expect(list.textContent).toContain('Unconfirmed reservations: 3');
+    expect(screen.getByTestId('unassigned-bonds').textContent).toContain('BB-FREE');
+    const form = screen.getByTestId('program-form');
+    const select = within(form).getByLabelText('Credit line') as HTMLSelectElement;
+    await waitFor(() => expect(select.options.length).toBe(2));
+    fireEvent.change(select, { target: { value: 'f1' } });
+    fireEvent.change(form.querySelector('input')!, { target: { value: 'Surety A' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add surety program' }));
+    await waitFor(() => expect(add).toHaveBeenCalled());
+    expect(add.mock.calls[0]![0].facility_id).toBe('f1');
+  });
 
   it('disables the bond and program actions for a viewer and says why', async () => {
     useAuthStore.setState({ userRole: 'viewer' });

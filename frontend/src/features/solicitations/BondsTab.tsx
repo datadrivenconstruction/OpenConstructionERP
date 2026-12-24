@@ -10,11 +10,12 @@ import { formatCurrency } from '@/shared/lib/money';
 import { ApiError } from '@/shared/lib/api';
 import { fmtList } from '@/shared/lib/formatters';
 import { useRoleGate } from '@/shared/lib/useRoleGate';
+import { fetchFacilities, guaranteeKeys } from '@/features/guarantees/api';
 import { solicitationsApi, type LimitWarning, type Solicitation } from './api';
 import { FLAGS, RELEASE, label, orNull } from './labels';
 
 const NO_BOND = { reference: '', program_id: '', bid_amount: '', face_amount: '', premium: '', reserved_amount: '', expiry_date: '' };
-const NO_PROGRAM = { surety_name: '', aggregate_limit: '', single_job_limit: '', capacity_confirmed_on: '' };
+const NO_PROGRAM = { surety_name: '', aggregate_limit: '', single_job_limit: '', capacity_confirmed_on: '', facility_id: '' };
 
 /** The limits named by a refused save, or null when the failure is anything else. */
 function overLimit(err: unknown): LimitWarning[] | null {
@@ -47,6 +48,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
   const bonds = useQuery({ queryKey: ['solicitations', 'bonds', row.id], queryFn: () => solicitationsApi.bonds(row.id) });
   const cap = useQuery({ queryKey: ['solicitations', 'capacity'], queryFn: solicitationsApi.capacity });
   const programs = useQuery({ queryKey: ['solicitations', 'programs'], queryFn: solicitationsApi.programs });
+  const facilities = useQuery({ queryKey: guaranteeKeys.facilities, queryFn: fetchFacilities });
   const done = () => qc.invalidateQueries({ queryKey: ['solicitations'] });
   const overSingleText = (limit: string, currency: string) =>
     t('solicitations.over_single_job', {
@@ -102,6 +104,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
         aggregate_limit: orNull(program.aggregate_limit),
         single_job_limit: orNull(program.single_job_limit),
         capacity_confirmed_on: orNull(program.capacity_confirmed_on),
+        facility_id: orNull(program.facility_id),
       }),
     onSuccess: () => {
       setProgram(NO_PROGRAM);
@@ -221,6 +224,9 @@ export function BondsTab({ row }: { row: Solicitation }) {
               </>
             )}
             ,{' '}
+            {t('solicitations.used_by_guarantees', { defaultValue: 'Used by issued guarantees' })}{' '}
+            {formatCurrency(p.used_by_guarantees, p.currency)},{' '}
+            {t('solicitations.unconfirmed', { defaultValue: 'Unconfirmed reservations' })}: {p.unconfirmed_reservations},{' '}
             {t('solicitations.aggregate_limit', { defaultValue: 'Aggregate limit' })} {p.aggregate_limit === null ? '-' : formatCurrency(p.aggregate_limit, p.currency)}
             {p.single_job_limit !== null && p.bonds_over_single_job_limit.length > 0 && (
               <strong>
@@ -232,6 +238,12 @@ export function BondsTab({ row }: { row: Solicitation }) {
           </li>
         ))}
       </ul>
+      {(cap.data?.unassigned_bonds?.length ?? 0) > 0 && (
+        <p className="text-sm" data-testid="unassigned-bonds">
+          <strong>{t('solicitations.unassigned', { defaultValue: 'Bonds without a surety program' })}:</strong>{' '}
+          {fmtList((cap.data?.unassigned_bonds ?? []).map((b) => b.reference))}
+        </p>
+      )}
       <form
         className="flex flex-wrap items-end gap-2"
         data-testid="program-form"
@@ -244,6 +256,19 @@ export function BondsTab({ row }: { row: Solicitation }) {
         <Field type="number" text={t('solicitations.aggregate_limit', { defaultValue: 'Aggregate limit' })} value={program.aggregate_limit} onChange={(v) => setProgram({ ...program, aggregate_limit: v })} />
         <Field type="number" text={t('solicitations.single_job_limit', { defaultValue: 'Single-job limit' })} value={program.single_job_limit} onChange={(v) => setProgram({ ...program, single_job_limit: v })} />
         <Field type="date" text={t('solicitations.confirmed_on', { defaultValue: 'Capacity confirmed on' })} value={program.capacity_confirmed_on} onChange={(v) => setProgram({ ...program, capacity_confirmed_on: v })} />
+        <label className="text-sm">
+          {t('solicitations.credit_line', { defaultValue: 'Credit line' })}
+          <select className="oe-input block" value={program.facility_id} onChange={(e) => setProgram({ ...program, facility_id: e.target.value })}>
+            <option value="">-</option>
+            {(facilities.data ?? [])
+              .filter((f) => f.currency === row.currency)
+              .map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name} ({f.bank_name})
+                </option>
+              ))}
+          </select>
+        </label>
         <Button
           type="submit"
           variant="secondary"
