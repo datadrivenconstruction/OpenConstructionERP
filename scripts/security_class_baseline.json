@@ -1365,6 +1365,7 @@
     "backend/app/modules/smart_views/router.py::POST /{view_id}/share",
     "backend/app/modules/smart_views/router.py::PUT /{view_id}",
     "backend/app/modules/solicitations/router.py::DELETE /estimate-lines/{line_id}/",
+    "backend/app/modules/solicitations/router.py::DELETE /{solicitation_id}/awards/{award_id}/",
     "backend/app/modules/solicitations/router.py::GET /bonds/{bond_id}/",
     "backend/app/modules/solicitations/router.py::GET /bonds/{bond_id}/estimating-cost/",
     "backend/app/modules/solicitations/router.py::GET /estimates/{estimate_id}/",

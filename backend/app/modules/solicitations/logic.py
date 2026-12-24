@@ -19,6 +19,8 @@ from app.core.currency_registry import minor_units
 ZERO = Decimal(0)
 STALE_CONFIRMATION_DAYS = 90
 CLOSED_OUTCOMES = frozenset({"lost", "no_award", "cancelled"})
+#: Solicitation statuses that record how the pursuit ended.
+RESULT_STATUSES = frozenset({"awarded", "lost", "cancelled"})
 
 
 def quantize(amount: Decimal, currency: str) -> Decimal:
@@ -162,21 +164,37 @@ def reconciles_with_program(
 # -- owner results: offers, ranking, lowest price and award stay separate ----------------------------------------
 
 
+def normalize_lot(code: str) -> str:
+    """One spelling per lot: no surrounding or repeated spaces, upper case."""
+    return " ".join(code.split()).upper()
+
+
+def award_flags(offer_status: str | None) -> list[str]:
+    """Why a person should look at an award: the awarded offer is out of the running."""
+    return [f"offer_{offer_status}"] if offer_status in ("withdrawn", "disqualified") else []
+
+
+def superseded_offer_ids(offers: Iterable[Mapping[str, Any]]) -> set[Any]:
+    """Offers replaced by a linked revision that is not withdrawn itself."""
+    return {o.get("parent_offer_id") for o in offers if o.get("status") != "withdrawn"} - {None}
+
+
 def summarize_results(
     offers: Iterable[Mapping[str, Any]], awards: Iterable[Mapping[str, Any]], our_result: str = "pending"
 ) -> dict[str, Any]:
     """Offers, the lowest submitted price per currency, the published ranking and the actual award.
 
-    ``lowest_submitted`` counts every offer with a known amount that was not withdrawn; ``lowest_responsive``
-    also drops disqualified and non-responsive ones. Neither is the award: the award rows are reported as
+    ``lowest_submitted`` counts every offer with a known amount that was neither withdrawn nor revised;
+    ``lowest_responsive`` also drops disqualified and non-responsive ones. Neither is the award: the award rows are reported as
     the owner recorded them. A missing amount is counted as unknown and never compared as zero.
     """
     items = list(offers)
+    revised = superseded_offer_ids(items)
     lowest_submitted: dict[str, Mapping[str, Any]] = {}
     lowest_responsive: dict[str, Mapping[str, Any]] = {}
     for offer in items:
         amount = offer.get("amount")
-        if amount is None or offer.get("status") == "withdrawn":
+        if amount is None or offer.get("status") == "withdrawn" or offer.get("id") in revised:
             continue
         currency = offer.get("currency", "")
         if currency not in lowest_submitted or amount < lowest_submitted[currency]["amount"]:
