@@ -56,7 +56,7 @@ OE_BIND=127.0.0.1 OE_ALLOWED_ORIGINS=https://erp.example.com \
 
 `OE_BIND=127.0.0.1` is worth pairing with it. It keeps the container on loopback so the only route in is through the proxy, instead of leaving port 8080 answering on the public interface next to the TLS you just set up. The app does not terminate TLS itself and is not intended to; 443 belongs to the proxy.
 
-One more applies only when the proxy replaces the `Host` header: passkeys are bound to the public domain, and the app reads that domain from `Host`. Set `WEBAUTHN_RP_ID=erp.example.com` (domain only) and `WEBAUTHN_ORIGINS=https://erp.example.com` (exact origins, comma separated) on the API container. Changing `WEBAUTHN_RP_ID` later makes the passkeys already stored unusable.
+One more applies only when the proxy replaces the `Host` header: passkeys are bound to the public domain, and the app reads that domain from `Host`. Set `WEBAUTHN_RP_ID=erp.example.com` (domain only) and `WEBAUTHN_ORIGINS=https://erp.example.com` (exact origins, comma separated) on the API container. `docker-compose.prod.yml` and `docker-compose.quickstart.yml` pass both through from the host environment or the `.env` file beside them; left empty, the domain comes from `Host`. Changing `WEBAUTHN_RP_ID` later invalidates saved passkeys, so their owners have to register them again.
 
 If real-time features stop working or the takeoff viewer comes up blank behind your own proxy, start your troubleshooting with these four settings.
 

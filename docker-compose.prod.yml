@@ -45,6 +45,10 @@ services:
       APP_DEBUG: "false"
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost}
+      # Passkeys: public domain and exact origins. Changing the RP ID later
+      # invalidates saved passkeys.
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
+      WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-}
       # Persistent data dir - pins the unified resolver (resolve_data_dir) at
       # the /data volume below. Without it the resolver defaults to
       # ~/.openestimate inside the container (ephemeral): BIM geometry is
