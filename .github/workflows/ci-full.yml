@@ -103,6 +103,9 @@ jobs:
   # Read once per run, so every shard divides the tree from the same file.
   durations-restore:
     name: Load recorded test durations
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Restore the newest recording
@@ -123,6 +126,9 @@ jobs:
 
   backend-full:
     name: Backend Full Suite (shard ${{ matrix.shard }}/32)
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2]')[strategy.job-index] }}
+      queue: max
     runs-on: ubuntu-latest
     needs: [durations-restore]
     if: ${{ !cancelled() }}
@@ -151,7 +157,7 @@ jobs:
     # tests/pg and the loose tests/test_*.py files would then silently drop out.
     timeout-minutes: 120
     strategy:
-      max-parallel: 3
+      max-parallel: 5
       fail-fast: false
       matrix:
         shard:
@@ -326,6 +332,9 @@ jobs:
     # of about 40 minutes. On a nightly nobody is waiting on that.
     needs: [backend-full, backend-full-cross-os]
     if: always()
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      queue: max
     runs-on: ubuntu-latest
     permissions:
       # Only to read this run's own job list in the summary step below.
@@ -459,13 +468,16 @@ jobs:
     # cover. Nightly, so the heavier embedded-PG path has room and a red run is a
     # signal to fix rather than a merge blocker. This is where OS-specific
     # integration gaps (path handling, file locking, case sensitivity) surface.
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[4, 5, 5, 4, 4, 5]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     needs: [durations-restore]
     if: ${{ !cancelled() }}
     # One job per OS ran five to six hours and was cancelled at this limit.
     timeout-minutes: 360
     strategy:
-      max-parallel: 2
+      max-parallel: 5
       fail-fast: false
       matrix:
         # The longer macOS legs start first, so the tail stays short.
@@ -540,6 +552,9 @@ jobs:
     # newest copy (see the durations job in ci.yml and ci-postgres.yml).
     needs: [backend-full]
     if: ${{ !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

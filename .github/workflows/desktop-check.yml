@@ -73,13 +73,16 @@ env:
 jobs:
   compile:
     name: Compile (${{ matrix.os }})
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[1, 2, 3]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     # Allow a cold test build to link the webview dependencies, while ensuring
     # a wedged job eventually terminates. A cold cache on Linux, which
     # compiles the whole GTK stack, is the slow case this has to fit.
     timeout-minutes: 60
     strategy:
-      max-parallel: 2
+      max-parallel: 5
       # One platform failing must not cancel the others. Which platforms stay
       # green is the most useful thing this lane tells you, because it says
       # whether the break is in shared code or behind a cfg.
@@ -217,6 +220,9 @@ jobs:
     # died decoding it. This boots the real bundled cluster with the data
     # directory under such a name, which is the only check that exercises the
     # relocation and the decoding against real PostgreSQL binaries.
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      queue: max
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
@@ -272,10 +278,13 @@ jobs:
     # non-ASCII path with a space in it, in several scripts, and boots the real
     # cluster from it. On Linux and macOS nothing is copied and the binaries
     # must stay where they were installed.
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[5, 1, 2, 3, 4, 5]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
-      max-parallel: 2
+      max-parallel: 5
       fail-fast: false
       matrix:
         include:

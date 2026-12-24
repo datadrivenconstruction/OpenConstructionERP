@@ -15,6 +15,9 @@ permissions:
 jobs:
   osv:
     name: OSV scan of lockfiles
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

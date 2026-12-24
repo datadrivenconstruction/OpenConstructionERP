@@ -29,6 +29,9 @@ jobs:
   generate:
     permissions:
       contents: write
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     # One observation, 2.6 minutes on v14.5.0, so this is a backstop rather than
     # a measured ceiling. It installs the backend with its dev extra and runs

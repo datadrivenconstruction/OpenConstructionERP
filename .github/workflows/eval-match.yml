@@ -42,6 +42,9 @@ jobs:
     # PR / push runs — rule-based judge, no LLM cost
     if: github.event_name == 'pull_request' || github.event_name == 'push'
     name: Eval (rule-based judge, no LLM cost)
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -116,6 +119,9 @@ jobs:
     # Nightly + manual dispatch — full LLM judge, hard-capped USD spend.
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.use_llm_judge == true)
     name: Eval nightly (LLM judge, capped)
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     defaults:
       run:

@@ -45,6 +45,9 @@ jobs:
     # unit test keeps the list honest), so the heavy lanes are skipped and the
     # gate still reports. `os_matrix`: ubuntu only on a pull request; the queue,
     # main, nightly, manual and release runs get Windows and macOS as well.
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      queue: max
     runs-on: ubuntu-latest
     outputs:
       light: ${{ steps.classify.outputs.light }}
@@ -75,6 +78,9 @@ jobs:
     # Read once per run and handed to every shard as an artifact, so all shards
     # of a run split with the same file. Without a recorded file pytest-split
     # falls back to splitting by test count.
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Restore the newest recording
@@ -95,6 +101,9 @@ jobs:
 
   version-sync:
     name: Version Sync Check
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -115,6 +124,9 @@ jobs:
 
   brand-check:
     name: Brand Token Check
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -150,11 +162,14 @@ jobs:
         run: python scripts/check_no_proprietary_classification.py
 
   # Runner budget: a red guard above ends the run in about two minutes, before the
-  # heavy lanes below start. Their max-parallel values add up to five jobs at once.
+  # heavy lanes below start.
   backend:
     name: Backend CI (shard ${{ matrix.shard }}/6)
     needs: [changes, durations, version-sync, brand-check, zero-width-guard]
     if: ${{ needs.changes.outputs.light != 'true' }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[4, 5, 1, 2, 4, 5]')[strategy.job-index] }}
+      queue: max
     runs-on: ubuntu-latest
     # The unit tree has ~6300 tests and most of them touch the shared
     # PostgreSQL, so run serially it blew past even the doubled 120 minute
@@ -166,7 +181,7 @@ jobs:
     # ci-full.yml.
     timeout-minutes: 90
     strategy:
-      max-parallel: 1
+      max-parallel: 5
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
@@ -299,6 +314,9 @@ jobs:
     # teaching the script to pass on "cancelled" would be worse still: it would
     # report the backend green when nothing ran.
     if: ${{ !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Require all backend shards to pass
@@ -314,6 +332,9 @@ jobs:
     name: Backend module tests (shard ${{ matrix.shard }}/4)
     needs: [changes, durations, version-sync, brand-check, zero-width-guard]
     if: ${{ needs.changes.outputs.light != 'true' }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[1, 2, 1, 2]')[strategy.job-index] }}
+      queue: max
     runs-on: ubuntu-latest
     # tests/modules holds ~770 files and was gated only through the Tenant
     # Isolation lane's selectors, so a module test outside them could be red on
@@ -322,7 +343,7 @@ jobs:
     # sharded Backend CI job above.
     timeout-minutes: 90
     strategy:
-      max-parallel: 1
+      max-parallel: 5
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
@@ -393,6 +414,9 @@ jobs:
     # Single status check for the module shards, same shape as Backend CI above.
     needs: [changes, backend-modules]
     if: ${{ !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Require all module shards to pass
@@ -412,7 +436,7 @@ jobs:
     # after the -m / -k selection, so every selected test runs in exactly one
     # shard; both runs below are split the same way.
     strategy:
-      max-parallel: 1
+      max-parallel: 5
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
@@ -426,6 +450,9 @@ jobs:
     # every PR against a throwaway PostgreSQL 16 service, so a cross-tenant leak
     # blocks the merge instead of surfacing the next morning. It is fast because
     # it collects only the security selection, not the whole integration tree.
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[2, 3, 4, 5]')[strategy.job-index] }}
+      queue: max
     runs-on: ubuntu-latest
     # The isolation + IDOR selection legitimately runs a long time on the shared
     # runners, so an early 30 minute cap was cancelling otherwise green runs.
@@ -599,6 +626,9 @@ jobs:
     # Single status check for the isolation shards, same shape as Backend CI.
     needs: [changes, tenant-isolation]
     if: ${{ !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Require all isolation shards to pass
@@ -612,6 +642,9 @@ jobs:
 
   zero-width-guard:
     name: Block zero-width Unicode characters
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -650,9 +683,12 @@ jobs:
     # contributor or a desktop build, instead of only on the Linux runner.
     needs: [changes, version-sync, brand-check, zero-width-guard]
     if: ${{ needs.changes.outputs.light != 'true' }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 4, 5, 1, 3, 4, 5, 1, 3, 4, 5, 1]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     strategy:
-      max-parallel: 2
+      max-parallel: 5
       fail-fast: false
       matrix:
         # ubuntu only on a pull request; all three on queue, main, nightly,
@@ -896,10 +932,13 @@ jobs:
     # a skipped one (light change or red guard) skips them too.
     needs: [changes, frontend]
     if: ${{ !cancelled() && needs.frontend.result != 'skipped' && needs.changes.outputs.light != 'true' }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1, 2]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
-      max-parallel: 2
+      max-parallel: 5
       fail-fast: false
       matrix:
         os: ${{ fromJSON(needs.changes.outputs.os_matrix) }}
@@ -940,6 +979,9 @@ jobs:
     # Ordering only, same rule as frontend-tests: skipped only when backend was.
     needs: [changes, backend, tenant-isolation]
     if: ${{ !cancelled() && needs.backend.result != 'skipped' && needs.changes.outputs.light != 'true' && needs.changes.outputs.full_os == 'true' }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 4, 5, 1, 2, 3]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     # This job carried continue-on-error while the unit tree was new to Windows
     # and macOS. A census of 15 completed runs on main (2026-09-07 to 09-08)
@@ -950,7 +992,7 @@ jobs:
     # itself now.
     timeout-minutes: 90
     strategy:
-      max-parallel: 2
+      max-parallel: 5
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
@@ -1022,6 +1064,9 @@ jobs:
       - frontend-tests
       - backend-cross-os
     if: ${{ !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

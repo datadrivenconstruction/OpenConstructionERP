@@ -64,6 +64,9 @@ permissions:
 jobs:
   resolve:
     name: Resolve the tag
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # A Desktop Release completion is not automatically something to sign: it
@@ -135,6 +138,9 @@ jobs:
     name: Check the release carries its installers
     needs: resolve
     if: ${{ !inputs.backfill }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -271,6 +277,9 @@ jobs:
       ${{ !cancelled()
       && needs.resolve.result == 'success'
       && (needs.inventory.result == 'success' || needs.inventory.result == 'skipped') }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      queue: max
     runs-on: ubuntu-latest
     # Observed at 2.8 and 0.6 minutes, the difference being how much of the
     # 2.6 GB of installers the runner had to pull. This is a backstop against
@@ -422,6 +431,9 @@ jobs:
     name: Confirm the release carries a signature
     needs: [resolve, inventory, sign]
     if: ${{ always() && needs.resolve.result == 'success' }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

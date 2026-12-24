@@ -74,6 +74,9 @@ env:
 jobs:
   build-sidecar:
     name: Build Sidecar (${{ matrix.os }})
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 4, 5, 1, 3, 4, 5, 1, 3, 4, 5, 1]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     # Without a cap the job inherits the six hour default, which is what a hung
     # PyInstaller run costs across three parallel legs. So there is a cap, and
@@ -106,7 +109,7 @@ jobs:
     env:
       SIDECAR_BIN: ${{ matrix.os == 'windows-latest' && 'desktop/dist/openconstructionerp-server/openconstructionerp-server.exe' || 'desktop/dist/openconstructionerp-server' }}
     strategy:
-      max-parallel: 4
+      max-parallel: 5
       # Build every OS even if one fails, so a single-platform break never
       # cancels the others and we still ship the installers that did build.
       fail-fast: false
@@ -1117,6 +1120,9 @@ jobs:
     name: Pick the installer legs that have a sidecar
     needs: build-sidecar
     if: ${{ always() && !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -1174,6 +1180,9 @@ jobs:
     # and a branch name finds none. The guard stays because it stops the job
     # before the frontend build rather than after it.
     if: ${{ always() && !cancelled() && needs.sidecar-legs.result == 'success' && needs.sidecar-legs.outputs.matrix != '[]' && (inputs.build_only_windows || github.event_name != 'workflow_dispatch' || startsWith(inputs.tag, 'v')) }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     # Windows 27.8 to 33.2 min, macOS 26.4 to 52.9, Linux 26.5 once the rpm is
     # out of this job. The earlier reading of 119 to 123 min for Linux was read
@@ -1184,7 +1193,7 @@ jobs:
     # because a matrix job takes one number for every OS in it.
     timeout-minutes: 120
     strategy:
-      max-parallel: 4
+      max-parallel: 5
       # Build every OS even if one fails, so a single-platform break never
       # cancels the others and we still ship the installers that did build.
       fail-fast: false
@@ -1979,6 +1988,9 @@ jobs:
     # attaches a package to the tag's release, and a run started from a branch
     # has no release to find.
     if: ${{ always() && !cancelled() && needs.sidecar-legs.result == 'success' && contains(needs.sidecar-legs.outputs.matrix, 'x86_64-unknown-linux-gnu') && !inputs.build_only_windows && (github.event_name != 'workflow_dispatch' || startsWith(inputs.tag, 'v')) }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-22.04
     # Twice the v15.0.0 payload at the measured rate, plus the half hour the
     # rest of the job takes. A cap above six hours is not available.
@@ -2101,6 +2113,9 @@ jobs:
     # build-tauri reached a conclusion, so WINDOWS_SIGNING_REQUIRED always has
     # something that reads it.
     if: ${{ !inputs.build_only_windows && !cancelled() && needs.build-tauri.result != 'skipped' }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      queue: max
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -2303,6 +2318,9 @@ jobs:
     name: Start Release Signing
     needs: [build-tauri, sign-windows]
     if: ${{ !inputs.build_only_windows && !cancelled() && needs.build-tauri.result != 'skipped' && (github.ref_type == 'tag' || startsWith(inputs.tag, 'v')) }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Narrower than the `contents: write` this workflow grants by default.
@@ -2418,6 +2436,9 @@ jobs:
     name: Say what reached the release
     needs: [build-sidecar, build-tauri, build-linux-rpm, sign-windows, request-signing]
     if: ${{ !inputs.build_only_windows && always() && (github.ref_type == 'tag' || startsWith(inputs.tag, 'v')) }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Red on the job tile, with the annotation and the summary block, but the

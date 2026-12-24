@@ -17,6 +17,9 @@ jobs:
       contents: read
       pull-requests: write
     name: Review dependency changes for known vulnerabilities
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

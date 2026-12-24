@@ -37,6 +37,9 @@ permissions:
 jobs:
   e2e:
     name: ${{ matrix.os }} / ${{ matrix.browser }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[5, 1, 2, 3, 4, 5, 1, 2, 3]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     # The macOS runners are close enough to this ceiling that the cap, not the
     # tests, was deciding the result. Measured over the nightlies to 2026-08-14:
