@@ -7,10 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
-## [Unreleased]
+## [21.1.0] - 2026-12-24
+
+Sign-in gains a second factor, the requirement specification, resource levelling and solicitations arrive, and money, dates and access checks are tightened across finance, contracts, procurement and site modules.
 
 ### Added
 
+- Sign-in: a built-in second factor with an authenticator app (TOTP), single-use recovery codes, a lockout after repeated wrong codes, and an option for an administrator to require it for chosen roles.
+- Accounting sync: a connection to a cloud accounting system, purchase commitments and approved change orders where the provider has a matching document, a DATEV batch that emits each record once, and a reconciliation view per connection. That connection has not yet been checked against a live company.
+- US lien waivers on the payment application page: upload your own waiver form with its type, through date and amount, follow its status and see why a release is blocked; a waiver is linked to its invoice, and releasing a payable runs the waiver check again. The platform does not provide, fill in or check the wording.
+- Resources: a labour budget view (planned, actual, estimate at completion and gap per project and currency), bulk editing of assignments, effort suggestions from completed work and an assignment feed for ERP and BI (#594).
+- Requirement specification: a bill of quantities can be a requirement source, the change impact of a requirement is shown, and there is a change feed with connector events (#603).
+- Solicitations (API): all bidders and offers, award by lot, estimating before a project exists, pursuit bid bonds and surety capacity (#860, #861, #862).
+- Puerto Rico regional pack: municipal charges, dated local rates and EPSG:32161 as the survey default. No municipal rates are shipped (#863).
+- Country packs: every pack declares currency, locale, units, VAT and formats; calendars and onboarding for eleven packs.
+- GAEB: model links travel as BIM catalogue assignments (IFC GlobalId), an X85 can be imported as an alternate bid, and X31 sketches and photos can be read and written at library level.
+- A `security.txt` file and a written vulnerability disclosure policy.
 - Rebar schedule: read bar marks from a converted DWG or DXF drawing. Callouts such as `12 T16-200`, `12H16-01-200 B1`, `5 Ø12 L=3400`, `Ø12/20`, `#5 @ 12"` or `10-15M@300` become suggestions with count, diameter, spacing, length, weight and a confidence score; Use fills the bar bending schedule form and nothing is added until the estimator confirms.
 - Product specifications: price a bill line on a neutral spec, compare candidate products parameter by parameter, and approve an equivalent product later with a reason, evidence, client sign-off and a full swap history; exposure is shown per currency and checked by validation rules.
 - AI agents: an agent can now run when a BOQ position is added, edited or deleted, next to the existing RFI and document triggers. Events that arrive together are grouped into one run, each agent runs at most 12 times an hour from events, and a run only happens in projects the agent's owner can open. Triggered runs are listed with manual runs and only suggest; nothing is applied without a person confirming it.
@@ -19,17 +31,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Capacity Planning has a "Level resources" action: a finite-capacity scheduler previews a levelled plan (old and new dates, delay per activity, load per resource before and after, what could not be resolved and why) and changes nothing until a planner applies it. A preview can be saved as a named scenario and applied later only if the plan has not changed since; an applied plan can be undone (#594).
 - Level resources can rank projects: when projects compete for the same resource, the planner moves one project to the top of the list, it keeps its dates and the projects below it wait. The order is saved with the scenario; without an order the result is the same as before (#594).
 - The purchase order form has a PO number field. Empty keeps automatic numbering and shows the next number; a draft can be renumbered, a duplicate in the project is refused.
+- Takeoff: the project's drawings and models are listed beside the viewer.
+- Field diary: a manager can invite a field worker from the diary page (link by SMS or copied), the worker chooses the PIN, and managers can reset or revoke access.
+- BIM: a completeness report shows model elements without a position and positions without elements, with click-through to each.
+- Sign-in: passkeys (WebAuthn) as a second factor beside the authenticator app. Behind a proxy or in the desktop app, `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGINS` set the address they are bound to.
+- Solicitations page: offers, award by lot, pre-bid estimate, bid bonds and surety capacity.
+- Upload limits are administrator settings: eight limits by kind of upload on the Settings page, with the previous values as defaults; an oversize upload names the limit and its value.
+- E-invoices: a GAEB X31 file can be attached to an invoice (through the e-invoice data; there is no file picker yet), a provider-neutral Peppol Access Point interface is in place (no provider is connected and nothing is sent), and there is a guide for issuing e-invoices from 1 January 2027 in English, German and Russian.
+- Indonesia: PPN at 12 % on a tax base of 11/12, marked for expert review.
+- Every module carries a Stable, Beta or Experimental label with a filter; all modules stay available.
 
 ### Changed
 
+- E-invoices now target ZUGFeRD 2.4 / Factur-X 1.08.
+- E-invoices: a final construction invoice is written as type 877 instead of 876 (partial final). Issued invoices keep their code. An attachment that cannot be decoded is refused instead of being dropped.
+- Capacity planning: the capacity grid, its CSV and the portfolio levelling grid follow your project access (other projects' load still counts, without their names), only active projects are moved, free resources are listed, and the page says when the list is cut (#594).
+- COPQ: NCR costs are shown per currency and converted only with a project exchange rate; currencies without one are listed, not added.
+- The audit log is offered to administrators only, matching what the server allows.
+- Updated the PDF library (pypdf 7.4.2).
 - Allowances, preliminaries and cost-index series now check every save against their own validation rules. An allowance needs a label and drawdowns that move money, and releases cannot exceed what was drawn; over-drawing, a missing currency, a preliminaries line priced at zero or carrying figures its type ignores, a missing month and an implausible month-on-month jump in an index come back as warnings. A second index value for the same month is refused with a clear message instead of a server error.
 - The payment application (PDF and workbook) prints its labels in the requested language (`?locale=` or `Accept-Language`): English, German, Russian, French and Spanish, with amounts and dates in that language's order. Other languages print English.
 - Exports follow your language: the closeout cover sheet and its generated reports, the design option appraisal workbook, the transmittal cover sheet and the dashboard report files are now written in English, German, Russian, French or Spanish, picked by `?locale=` or the browser language, English otherwise.
 - AI agents: an automated run that cannot start because no AI provider is configured, or because the hourly limit was reached, is recorded as skipped with the reason instead of failed. Triggers that do not fire yet are no longer shown in the agent builder.
 - The PyPI wheel packs each regional locale chunk (es-MX, es-CO, es-CL, pt-BR, zh-HK, en-GB, en-US) together with its base language, which takes about 3 MiB off the wheel; the server still serves every chunk byte for byte.
+- Replacing a project from an older archive is refused while the project holds positions, markups or activities that the archive cannot restore.
+- The legal files name DataDrivenConstruction UG (haftungsbeschränkt) as licensor, which grants the commercial licences. The open-source licences are unchanged.
 
 ### Fixed
 
+- GAEB export: a position with no unit writes an empty `QU` element, so X83 and X85 files pass the published schema.
+- BC3 import: measurement lines with an empty units field are kept as reference lines and no longer counted.
+- BOQ: a position can be dragged back to the root level (#870).
+- Surveys: building a terrain surface from points with fractional coordinates no longer fails (#868).
+- Maps: the production build no longer fails with `e is not defined` in the map worker (#869).
+- Invoice inbox: confirming a booking no longer fails with a server error, the currency is read from the document or the project instead of showing EUR, and the over-order warning counts draft invoices.
+- Reporting: the report currency falls back to the tenant market before EUR.
+- Supplier catalogues and guarantees: amounts follow the currency's own minor unit (guarantee credit lines count only their own currency), duplicate codes answer with a conflict, and catalogue search also matches SKU, MPN, manufacturer and GTIN.
+- QMS, forms and document templates: links stay inside the project, hidden form branches no longer decide the result, and load failures offer a retry.
 - BOQ markups: a banded (tiered) line in a bill with section-scoped markups now applies its rate card once to its own base, the whole bill or its section, instead of charging the lower bands again in every section; the editor and the server agree.
 - Schedule import and export: XER lags are read and written on the lag calendar the project names (predecessor, successor, project default or 24-hour), and MS Project elapsed lags (such as `edays`) are kept as calendar days instead of being converted as working time.
 - Accounting sync: the document preview, findings, file exports and sync log of a connection show only documents of projects the user can open, and a failed entry of another project can no longer be retried by them.
@@ -83,7 +121,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saving project settings with an empty status, name or currency (sent as null) keeps the stored value instead of failing with a server error.
 - Restoring an archived project puts it back in the status it was archived from (finished, on hold) instead of always making it active.
 - The notification bell shows an error when deleting a notification or marking all as read fails, instead of appearing to succeed until the next refresh.
-- Only an administrator can start the first-run provisioning (`POST /api/v1/onboarding/provision`): a cost base import or a sample project install; other roles get 403.
 - Asking again for a sample project that was archived restores that project instead of reporting it as already installed.
 - A profile accepts only a language the platform offers and a valid IANA time zone; anything else is refused with a translated 422.
 - A project status must be one of active, on hold, finished, cancelled, archived or template; an empty or unknown status is refused.
@@ -137,7 +174,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A transmittal can no longer list a document or revision of another project; its cover sheet now shows the document number and revision of every item, and editing the recipients keeps their names and e-mail addresses.
 - Correspondence attachments download under the name the file was sent with instead of a generated one.
 - A user who reaches a project through its legal entity can now open document details, not only download the file.
-- Safety: the rolling 12-month LTIFR and TRIR are now total incidents over total hours of the last 12 calendar months (52 weeks) instead of a mean of monthly rates over the last 12 months that happened to have data, and a fatality counts as a lost-time injury even with no days lost recorded.
 - Permits to work: a permit whose work window has ended can no longer be activated, the applicant can no longer approve their own permit, editing an approved or suspended permit sends it back for approval, and a permit can only link a job safety analysis of its own project.
 - Safety: the rolling 12-month LTIFR and TRIR are now total incidents over total hours of the last 12 calendar months (52 weeks) instead of a mean of monthly rates over the last 12 months that happened to have data, a fatality counts as a lost-time injury even with no days lost recorded, and near misses, property damage and environmental incidents no longer count as recordable or lost-time injuries.
 - Toolbox talks: the attendance count no longer includes people recorded as absent.
@@ -230,10 +266,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bill totals in the revision and branch lists are computed in Decimal and rounded to the project currency.
 - A bid entered without a currency is priced in the project's currency instead of euro.
 - Cost model EVM amounts are computed in Decimal and rounded to the project currency; actual cost reads as unavailable instead of 0 when the project has no budget lines.
+- Property development: late fees are accrued once and payment schedules are split per currency, cancelled and waived instalments are left out of scheduled cash flow, a payment on a cancelled schedule is refused, price matrix units are priced from the exact multiplier, money is rounded per currency, and lead-source and funnel figures cover only developments you can open.
+- Economics: key figures can still be computed at a rate of -100 percent.
+- Documents: the latest revision is picked by reading revision codes in their natural order.
+- Variations: the final account value is gross of retention.
+- Field diary, supervision, dispatch and prefab: status changes go through their own actions, an entry is changed by its author, invalid input gets a clear message instead of a server error, and a failed dispatch board load offers a retry.
+- Project export bundles keep bill positions, markups, schedule activities and record metadata, which were missing before. Data missing from older archives cannot be recovered from them: export your projects again and take a new backup.
+- A change order with empty linked lists no longer fails to load, reinstalling a sample project by force works while it has running approvals, and the design MCP endpoint honours `?stages=`.
+
+### Security
+
+- Tightened project access checks on read endpoints.
+- Hardened handling of uploaded and imported files.
+- Further tightened access scoping.
+- Vulnerabilities are reported through GitHub private reporting only; `security.txt` no longer lists an e-mail contact.
 
 ### Removed
 
 - Correspondence: the two "Coming Soon" connector cards (email and webhook import) are gone; no inbound import exists, entries are logged by hand.
+- US lien waivers: progress claim waivers no longer carry a statute citation, the statutory wording template list is gone, and the pack hook `LienWaiverRules` / `register_lien_waiver_rules` is removed. Existing waiver records and files are not changed.
 
 ## [21.0.0] - 2026-12-18
 
