@@ -8,7 +8,7 @@ import zipfile
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from app.modules.bim_hub.models import BIMModel
 from app.modules.boq.models import BOQ, BOQMarkup, Position
@@ -18,7 +18,7 @@ from app.modules.projects.bundle_export import (
     _rows_for_table,
     export_bundle,
 )
-from app.modules.projects.bundle_import import _all_table_defs, import_bundle
+from app.modules.projects.bundle_import import BundleError, _all_table_defs, import_bundle, validate_bundle
 from app.modules.projects.file_manager_schemas import ExportOptions
 from app.modules.projects.models import Project, ProjectWBS
 from app.modules.schedule.models import Activity, Schedule, ScheduleRelationship
@@ -284,16 +284,48 @@ async def test_replace_twice_keeps_one_copy(session):
     assert await _snapshot(session, source.id) == expected
 
 
-@pytest.mark.asyncio
-async def test_an_archive_without_the_child_tables_imports_and_says_so(session):
-    source = await _seed(session)
+def _without_child_tables(raw: bytes) -> bytes:
+    """The archive as an earlier version wrote it."""
     out = io.BytesIO()
-    with zipfile.ZipFile(io.BytesIO(await _bundle(session, source))) as src, zipfile.ZipFile(out, "w") as dst:
+    with zipfile.ZipFile(io.BytesIO(raw)) as src, zipfile.ZipFile(out, "w") as dst:
         for name in src.namelist():
             if name not in {f"tables/{t}.json" for t in NEW_TABLES}:
                 dst.writestr(name, src.read(name))
+    return out.getvalue()
 
-    result = await import_bundle(session, out.getvalue(), mode="new_project")
+
+@pytest.mark.asyncio
+async def test_replace_from_an_old_archive_is_refused_while_rows_would_be_lost(session):
+    source = await _seed(session)
+    expected = await _snapshot(session, source.id)
+    old = _without_child_tables(await _bundle(session, source))
+    assert any("not in this archive" in w for w in validate_bundle(old).warnings)
+
+    with pytest.raises(BundleError, match="3 positions, 1 markups, 3 activities.*new project"):
+        await import_bundle(session, old, mode="replace_existing", target_project_id=str(source.id))
+
+    assert await _snapshot(session, source.id) == expected
+
+
+@pytest.mark.asyncio
+async def test_replace_from_an_old_archive_is_allowed_when_nothing_would_be_lost(session):
+    source = await _seed(session)
+    old = _without_child_tables(await _bundle(session, source))
+    for model in (BOQ, Schedule):
+        await session.execute(delete(model).where(model.project_id == source.id))
+
+    result = await import_bundle(session, old, mode="replace_existing", target_project_id=str(source.id))
+
+    assert result.imported_counts["boqs"] == 1
+    assert len([w for w in result.warnings if "not in this archive" in w]) == 2
+
+
+@pytest.mark.asyncio
+async def test_an_archive_without_the_child_tables_imports_and_says_so(session):
+    source = await _seed(session)
+    old = _without_child_tables(await _bundle(session, source))
+
+    result = await import_bundle(session, old, mode="new_project")
 
     imported = await _snapshot(session, result.project_id)
     assert imported["positions"] == imported["activities"] == []

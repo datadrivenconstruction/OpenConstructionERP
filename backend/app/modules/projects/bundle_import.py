@@ -37,8 +37,8 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import delete as sa_delete
+from sqlalchemy import func, select
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage import resolve_within
@@ -107,6 +107,38 @@ def _semver_key(v: str) -> tuple[int, int, int]:
     return (nums[0], nums[1], nums[2])
 
 
+# Earlier versions exported these child tables empty, so their archives have no file for them.
+_OLD_ARCHIVE_GAPS = (("boqs", ("positions", "markups")), ("schedules", ("activities",)))
+
+
+def _missing_children(tables: set[str]) -> list[tuple[str, list[str]]]:
+    """``(parent, child tables)`` for every parent the archive carries without its children."""
+    gaps = [(parent, [c for c in children if c not in tables]) for parent, children in _OLD_ARCHIVE_GAPS]
+    return [(parent, missing) for parent, missing in gaps if parent in tables and missing]
+
+
+async def _refuse_lossy_replace(session: AsyncSession, tables: set[str], project_id: str) -> None:
+    """Stop a replace that would delete rows the archive cannot put back."""
+    lost: list[str] = []
+    for parent_key, missing in _missing_children(tables):
+        parent = _import_class(*_TABLE_CLASSES[parent_key])
+        for key in missing:
+            cls = _import_class(*_TABLE_CLASSES[key])
+            if cls is None or parent is None:
+                continue
+            fk = getattr(cls, _PARENT_SCOPED[key][1])
+            stmt = select(func.count()).select_from(cls).join(parent, parent.id == fk)
+            count = (await session.execute(stmt.where(parent.project_id == project_id))).scalar_one()
+            if count:
+                lost.append(f"{count} {key}")
+    if lost:
+        raise BundleError(
+            "This archive was made by an earlier version that did not save these rows. "
+            f"Replacing would delete {', '.join(lost)} with nothing to restore them from. "
+            "Import the archive as a new project instead."
+        )
+
+
 def validate_bundle(raw: bytes) -> ImportPreview:
     """Read manifest + sanity-check format/version/compat.
 
@@ -155,6 +187,13 @@ def validate_bundle(raw: bytes) -> ImportPreview:
         warnings.append(
             "Manifest claims attachments but attachments/index.json is missing - "
             "files may not import. The bundle was likely truncated.",
+        )
+
+    tables = {n[len("tables/") : -len(".json")] for n in zf.namelist() if n.startswith("tables/")}
+    for parent, missing in _missing_children(tables):
+        warnings.append(
+            f"{' and '.join(missing)} were not in this archive: it was made by an earlier version "
+            f"that left them out, so the imported {parent} may be incomplete"
         )
 
     return ImportPreview(
@@ -808,6 +847,7 @@ async def import_bundle(
 
     # 3. In replace mode, wipe the target's existing rows first.
     if mode == "replace_existing":
+        await _refuse_lossy_replace(session, set(table_data), effective_project_id)
         await _delete_project_rows(session, effective_project_id)
 
     # 4. Insert rows in FK order.
@@ -930,15 +970,6 @@ async def import_bundle(
         except Exception as exc:  # noqa: BLE001
             await session.rollback()
             raise BundleError(f"Database write failed: {exc}") from exc
-
-    # 5. Say what an archive from an earlier version did not carry.
-    for parent, children in (("boqs", ("positions", "markups")), ("schedules", ("activities",))):
-        missing = [child for child in children if child not in table_data]
-        if table_data.get(parent) and missing:
-            warnings.append(
-                f"{' and '.join(missing)} were not in this archive: it was made by an earlier version "
-                f"that left them out, so the imported {parent} may be incomplete"
-            )
 
     # 6. Extract attachments to the right roots.
     attachment_count, attach_warnings = _extract_attachments(
