@@ -49,14 +49,41 @@ from app.modules.solicitations.schemas import (
     SolicitationUpdate,
 )
 
+#: English text of every refusal. The client words it from ``code`` (``api_errors.solicitations.*``) and
+#: falls back to this sentence.
+_MESSAGES: dict[str, str] = {
+    "not_found": "{what} not found.",
+    "bond_program_currency_mismatch": "The surety program is in a different currency.",
+    "guarantee_not_given_by_us": "Only guarantees given by the company can be linked to an award.",
+    "amount_status_conflict": "An offer with an amount cannot be marked as unpublished or unknown.",
+    "no_bid_needs_reason": "A no-bid decision needs a reason.",
+    "estimating_not_approved": "Approve estimating for this solicitation first.",
+    "revision_closed": "This revision is closed. Create a new revision to make changes.",
+    "superseded_not_approvable": "A newer revision has replaced this one. Approve the latest revision.",
+    "estimate_not_approved": "Approve the estimate before carrying it into a project.",
+    "already_carried_to_project": "An estimate of this solicitation has already been carried into a project.",
+    "estimate_currency_mismatch": "The estimate is in {estimate} and the project is in {project}.",
+    "unpriced_lines": "{lines} estimate line(s) have no price. Confirm that they are carried at zero.",
+}
+
 
 def _today() -> date:
     return datetime.now(UTC).date()
 
 
 def _problem(code: int, reason: str, **params: str) -> HTTPException:
-    """An error the client words in the user's language from the machine-readable ``reason``."""
-    return HTTPException(code, detail={"reason": reason, **params})
+    """An error the client words in the user's language from its machine-readable ``code`` and ``params``."""
+    message = _MESSAGES[reason].format(**params)
+    return HTTPException(
+        code,
+        detail={
+            "reason": reason,
+            **params,
+            "code": f"solicitations.{reason}",
+            "message": message,
+            "params": params,
+        },
+    )
 
 
 def _not_found(what: str) -> HTTPException:
@@ -85,6 +112,14 @@ class SolicitationsService:
 
     async def get_solicitation(self, solicitation_id: uuid.UUID) -> Solicitation:
         row = await self.session.get(Solicitation, solicitation_id)
+        if row is None:
+            raise _not_found("Solicitation")
+        return row
+
+    async def _locked(self, solicitation_id: uuid.UUID) -> Solicitation:
+        """The solicitation, row-locked: one approval, carry-over or award change at a time."""
+        stmt = select(Solicitation).where(Solicitation.id == solicitation_id).with_for_update()
+        row = (await self.session.execute(stmt.execution_options(populate_existing=True))).scalar_one_or_none()
         if row is None:
             raise _not_found("Solicitation")
         return row
@@ -589,8 +624,13 @@ class SolicitationsService:
 
     async def approve_estimate(self, estimate_id: uuid.UUID, user_id: str) -> SolicitationEstimate:
         row = await self._estimate(estimate_id)
+        await self._locked(row.solicitation_id)
+        await self.session.refresh(row)
         if row.status == "superseded":
             raise _problem(status.HTTP_409_CONFLICT, "superseded_not_approvable")
+        for old in await self.list_estimates(row.solicitation_id):
+            if old.id != row.id and old.status == "approved" and old.promoted_boq_id is None:
+                old.status = "superseded"
         row.status = "approved"
         row.approved_at = _today()
         row.approved_by = user_id
@@ -645,19 +685,46 @@ class SolicitationsService:
         )
         return {"estimate": estimate, "lines": lines, "totals": totals}
 
-    async def promote_estimate(self, estimate_id: uuid.UUID, project_id: uuid.UUID) -> SolicitationEstimate:
+    async def promote_estimate(
+        self, estimate_id: uuid.UUID, project_id: uuid.UUID, confirm_unpriced: bool = False
+    ) -> SolicitationEstimate:
         """Carry an approved estimate into an execution project's BOQ, keeping the link to each source line."""
         from app.modules.boq.models import BOQ, Position  # noqa: PLC0415
         from app.modules.projects.models import Project  # noqa: PLC0415
 
         estimate = await self._estimate(estimate_id)
+        solicitation = await self._locked(estimate.solicitation_id)
+        await self.session.refresh(estimate)
         if estimate.status != "approved":
             raise _problem(status.HTTP_409_CONFLICT, "estimate_not_approved")
-        if estimate.promoted_boq_id:
+        # Another revision counts while its bill exists; a deleted bill leaves room for a new revision.
+        carried = (
+            select(BOQ.id)
+            .join(SolicitationEstimate, SolicitationEstimate.promoted_boq_id == BOQ.id)
+            .where(SolicitationEstimate.solicitation_id == solicitation.id)
+            .limit(1)
+        )
+        if estimate.promoted_boq_id or (await self.session.execute(carried)).first():
             raise _problem(status.HTTP_409_CONFLICT, "already_carried_to_project")
-        if await self.session.get(Project, project_id) is None:
+        project = await self.session.get(Project, project_id)
+        if project is None:
             raise _not_found("Project")
-        solicitation = await self.get_solicitation(estimate.solicitation_id)
+        project_currency = (project.currency or "").strip().upper()
+        if estimate.currency and project_currency and estimate.currency != project_currency:
+            raise _problem(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "estimate_currency_mismatch",
+                estimate=estimate.currency,
+                project=project_currency,
+            )
+        lines = await self.list_estimate_lines(estimate.id)
+        unpriced = {
+            line.id
+            for line in lines
+            if logic.line_amount(line.quantity, line.unit_cost, line.amount, estimate.currency) is None
+        }
+        if unpriced and not confirm_unpriced:
+            raise _problem(status.HTTP_409_CONFLICT, "unpriced_lines", lines=str(len(unpriced)))
         boq = BOQ(
             project_id=project_id,
             name=f"{solicitation.reference or solicitation.title} - pursuit estimate rev {estimate.revision_no}"[:255],
@@ -667,19 +734,17 @@ class SolicitationsService:
         )
         self.session.add(boq)
         await self.session.flush()
-        for index, line in enumerate(await self.list_estimate_lines(estimate.id), start=1):
-            total = logic.line_amount(line.quantity, line.unit_cost, line.amount, estimate.currency)
-            quantity = line.quantity if line.quantity is not None else Decimal(1)
-            rate = line.unit_cost if line.unit_cost is not None else (total if total is not None else Decimal(0))
+        for index, line in enumerate(lines, start=1):
+            carried_line = logic.carried_position(line.quantity, line.unit, line.unit_cost, line.amount)
             self.session.add(
                 Position(
                     boq_id=boq.id,
-                    ordinal=line.wbs_code or str(line.line_no or index),
+                    ordinal=(line.wbs_code or str(line.line_no or index))[:50],
                     description=line.description or line.kind,
-                    unit=line.unit or "lsum",
-                    quantity=str(quantity),
-                    unit_rate=str(rate),
-                    total=str(total if total is not None else Decimal(0)),
+                    unit=carried_line.unit,
+                    quantity=str(carried_line.quantity),
+                    unit_rate=str(carried_line.rate),
+                    total=str(carried_line.total),
                     source="pursuit_estimate",
                     sort_order=index,
                     metadata_={
@@ -692,6 +757,13 @@ class SolicitationsService:
                         "baseline_ref": line.baseline_ref,
                         "assumptions": line.assumptions,
                         "attachments": line.attachments,
+                        "estimate_source": {
+                            "quantity": None if line.quantity is None else str(line.quantity),
+                            "unit": line.unit,
+                            "unit_cost": None if line.unit_cost is None else str(line.unit_cost),
+                            "amount": None if line.amount is None else str(line.amount),
+                        },
+                        **({"unpriced": True} if line.id in unpriced else {}),
                     },
                 )
             )

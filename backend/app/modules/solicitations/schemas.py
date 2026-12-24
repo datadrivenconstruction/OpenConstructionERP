@@ -392,3 +392,5 @@ class EstimateOut(BaseModel):
 
 class PromoteRequest(BaseModel):
     project_id: uuid.UUID
+    #: A person's confirmation that lines without a price are carried at zero.
+    confirm_unpriced: bool = False

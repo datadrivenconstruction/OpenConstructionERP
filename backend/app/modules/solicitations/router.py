@@ -238,7 +238,7 @@ async def promote_estimate(
     svc: SolicitationsService = Svc,
 ):
     await verify_project_access(data.project_id, user_id, session)
-    return await _estimate_out(svc, await svc.promote_estimate(estimate_id, data.project_id))
+    return await _estimate_out(svc, await svc.promote_estimate(estimate_id, data.project_id, data.confirm_unpriced))
 
 
 @router.get("/", response_model=Page[SolicitationOut], dependencies=[_READ])
