@@ -320880,7 +320880,8 @@
         "permissions.py",
         "router.py",
         "schemas.py",
-        "service.py"
+        "service.py",
+        "validators.py"
       ],
       "manifest": {
         "name": "oe_solicitations",
@@ -321972,9 +321973,21 @@
           "request_schema": "AwardSet"
         },
         {
+          "method": "DELETE",
+          "path": "/{solicitation_id}/awards/{award_id}/",
+          "handler": "delete_award",
+          "request_schema": "SolicitationsService"
+        },
+        {
           "method": "GET",
           "path": "/{solicitation_id}/results/",
           "handler": "results",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/validation/",
+          "handler": "validation",
           "request_schema": "SolicitationsService"
         },
         {
@@ -322029,6 +322042,19 @@
             {
               "name": "limit",
               "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "PatchModel",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A partial update: an explicit null for a column that cannot be null means \"not sent\".",
+          "fields": [
+            {
+              "name": "REQUIRED",
+              "type": "ClassVar[frozenset[str]]"
             }
           ]
         },
@@ -322103,10 +322129,14 @@
         {
           "class_name": "SolicitationUpdate",
           "bases": [
-            "BaseModel"
+            "PatchModel"
           ],
           "docstring": "",
           "fields": [
+            {
+              "name": "REQUIRED",
+              "type": "ClassVar"
+            },
             {
               "name": "title",
               "type": "str | None"
@@ -322284,10 +322314,14 @@
         {
           "class_name": "ProgramUpdate",
           "bases": [
-            "BaseModel"
+            "PatchModel"
           ],
           "docstring": "",
           "fields": [
+            {
+              "name": "REQUIRED",
+              "type": "ClassVar"
+            },
             {
               "name": "surety_name",
               "type": "str | None"
@@ -322413,10 +322447,14 @@
         {
           "class_name": "BondUpdate",
           "bases": [
-            "BaseModel"
+            "PatchModel"
           ],
           "docstring": "",
           "fields": [
+            {
+              "name": "REQUIRED",
+              "type": "ClassVar"
+            },
             {
               "name": "program_id",
               "type": "uuid.UUID | None",
@@ -322789,10 +322827,14 @@
         {
           "class_name": "OfferUpdate",
           "bases": [
-            "BaseModel"
+            "PatchModel"
           ],
           "docstring": "",
           "fields": [
+            {
+              "name": "REQUIRED",
+              "type": "ClassVar"
+            },
             {
               "name": "proponent_name",
               "type": "str | None"
@@ -323022,7 +323064,8 @@
           "fields": [
             {
               "name": "lot_code",
-              "type": "str"
+              "type": "LotCode",
+              "default": "''"
             },
             {
               "name": "offer_id",
@@ -323068,6 +323111,10 @@
             {
               "name": "solicitation_id",
               "type": "uuid.UUID"
+            },
+            {
+              "name": "lot_code",
+              "type": "str"
             }
           ]
         },
@@ -323125,10 +323172,14 @@
         {
           "class_name": "EstimateUpdate",
           "bases": [
-            "BaseModel"
+            "PatchModel"
           ],
           "docstring": "",
           "fields": [
+            {
+              "name": "REQUIRED",
+              "type": "ClassVar"
+            },
             {
               "name": "method",
               "type": "EstimateMethod | None",
@@ -323207,10 +323258,14 @@
         {
           "class_name": "EstimateLineUpdate",
           "bases": [
-            "BaseModel"
+            "PatchModel"
           ],
           "docstring": "",
           "fields": [
+            {
+              "name": "REQUIRED",
+              "type": "ClassVar"
+            },
             {
               "name": "kind",
               "type": "LineKind | None",
@@ -323352,6 +323407,11 @@
             {
               "name": "project_id",
               "type": "uuid.UUID"
+            },
+            {
+              "name": "confirm_unpriced",
+              "type": "bool",
+              "default": "False"
             }
           ]
         }
