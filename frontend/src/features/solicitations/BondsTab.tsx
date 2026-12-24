@@ -12,7 +12,7 @@ import { fmtList } from '@/shared/lib/formatters';
 import { useRoleGate } from '@/shared/lib/useRoleGate';
 import { fetchFacilities, guaranteeKeys } from '@/features/guarantees/api';
 import { solicitationsApi, type LimitWarning, type Solicitation } from './api';
-import { FLAGS, RELEASE, label, orNull } from './labels';
+import { FLAGS, RELEASE, decimalOrNull, label, notAnAmount, orNull } from './labels';
 
 const NO_BOND = { reference: '', program_id: '', bid_amount: '', face_amount: '', premium: '', reserved_amount: '', expiry_date: '' };
 const NO_PROGRAM = { surety_name: '', aggregate_limit: '', single_job_limit: '', capacity_confirmed_on: '', facility_id: '' };
@@ -30,9 +30,9 @@ function Field({ text, value, type = 'text', onChange }: { text: string; value: 
       {text}
       <input
         className="oe-input block w-40"
-        type={type}
-        min={type === 'number' ? 0 : undefined}
-        step={type === 'number' ? 'any' : undefined}
+        type={type === 'amount' ? 'text' : type}
+        inputMode={type === 'amount' ? 'decimal' : undefined}
+        aria-invalid={(type === 'amount' && notAnAmount(value)) || undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -75,10 +75,10 @@ export function BondsTab({ row }: { row: Solicitation }) {
           currency: row.currency,
           reference: bond.reference.trim(),
           program_id: orNull(bond.program_id),
-          bid_amount: orNull(bond.bid_amount),
-          face_amount: orNull(bond.face_amount),
-          premium: orNull(bond.premium),
-          reserved_amount: orNull(bond.reserved_amount),
+          bid_amount: decimalOrNull(bond.bid_amount),
+          face_amount: decimalOrNull(bond.face_amount),
+          premium: decimalOrNull(bond.premium),
+          reserved_amount: decimalOrNull(bond.reserved_amount),
           expiry_date: orNull(bond.expiry_date),
           confirm_over_limit: confirmed,
         });
@@ -101,8 +101,8 @@ export function BondsTab({ row }: { row: Solicitation }) {
       solicitationsApi.addProgram({
         surety_name: program.surety_name.trim(),
         currency: row.currency,
-        aggregate_limit: orNull(program.aggregate_limit),
-        single_job_limit: orNull(program.single_job_limit),
+        aggregate_limit: decimalOrNull(program.aggregate_limit),
+        single_job_limit: decimalOrNull(program.single_job_limit),
         capacity_confirmed_on: orNull(program.capacity_confirmed_on),
         facility_id: orNull(program.facility_id),
       }),
@@ -111,6 +111,8 @@ export function BondsTab({ row }: { row: Solicitation }) {
       void done();
     },
   });
+  const badBond = [bond.bid_amount, bond.face_amount, bond.premium, bond.reserved_amount].some(notAnAmount);
+  const badProgram = [program.aggregate_limit, program.single_job_limit].some(notAnAmount);
   const request = useMutation({ mutationFn: solicitationsApi.requestRelease, onSuccess: done });
   const confirm = useMutation({ mutationFn: solicitationsApi.confirmRelease, onSuccess: done });
   return (
@@ -128,12 +130,12 @@ export function BondsTab({ row }: { row: Solicitation }) {
             {b.review_flags.length > 0 && <strong>{fmtList(b.review_flags.map((f) => label(t, FLAGS, f)))}</strong>}
             {singleLimitExceeded(b.id) && <strong>{singleLimitExceeded(b.id)}</strong>}
             {b.release_status === 'held' && (
-              <Button variant="secondary" disabledReason={edit.reason} onClick={() => request.mutate(b.id)}>
+              <Button variant="secondary" disabledReason={edit.reason} loading={request.isPending} onClick={() => request.mutate(b.id)}>
                 {t('commitment.release.submit', { defaultValue: 'Request release' })}
               </Button>
             )}
             {b.release_status === 'release_requested' && (
-              <Button variant="secondary" disabledReason={edit.reason} onClick={() => confirm.mutate(b.id)}>
+              <Button variant="secondary" disabledReason={edit.reason} loading={confirm.isPending} onClick={() => confirm.mutate(b.id)}>
                 {t('solicitations.confirm_release', { defaultValue: 'Surety confirmed release' })}
               </Button>
             )}
@@ -145,7 +147,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
         data-testid="bond-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (bond.reference.trim()) addBond.mutate(false);
+          if (bond.reference.trim() && !badBond && !addBond.isPending) addBond.mutate(false);
         }}
       >
         <Field text={t('finance.reference', { defaultValue: 'Reference' })} value={bond.reference} onChange={(v) => editBond({ reference: v })} />
@@ -162,12 +164,12 @@ export function BondsTab({ row }: { row: Solicitation }) {
               ))}
           </select>
         </label>
-        <Field type="number" text={t('solicitations.amount', { defaultValue: 'Amount' })} value={bond.bid_amount} onChange={(v) => editBond({ bid_amount: v })} />
-        <Field type="number" text={t('solicitations.face_amount', { defaultValue: 'Bond face amount' })} value={bond.face_amount} onChange={(v) => editBond({ face_amount: v })} />
-        <Field type="number" text={t('solicitations.premium', { defaultValue: 'Premium' })} value={bond.premium} onChange={(v) => editBond({ premium: v })} />
-        <Field type="number" text={t('solicitations.reserved', { defaultValue: 'Reserved' })} value={bond.reserved_amount} onChange={(v) => editBond({ reserved_amount: v })} />
+        <Field type="amount" text={t('solicitations.amount', { defaultValue: 'Amount' })} value={bond.bid_amount} onChange={(v) => editBond({ bid_amount: v })} />
+        <Field type="amount" text={t('solicitations.face_amount', { defaultValue: 'Bond face amount' })} value={bond.face_amount} onChange={(v) => editBond({ face_amount: v })} />
+        <Field type="amount" text={t('solicitations.premium', { defaultValue: 'Premium' })} value={bond.premium} onChange={(v) => editBond({ premium: v })} />
+        <Field type="amount" text={t('solicitations.reserved', { defaultValue: 'Reserved' })} value={bond.reserved_amount} onChange={(v) => editBond({ reserved_amount: v })} />
         <Field type="date" text={t('guarantees.field_expiry_date', { defaultValue: 'Expiry date' })} value={bond.expiry_date} onChange={(v) => editBond({ expiry_date: v })} />
-        <Button type="submit" disabledReason={edit.reason} disabled={!bond.reference.trim() || row.currency.length !== 3}>
+        <Button type="submit" disabledReason={edit.reason} loading={addBond.isPending} disabled={!bond.reference.trim() || badBond || row.currency.length !== 3}>
           {t('solicitations.register_bond', { defaultValue: 'Register bid bond' })}
         </Button>
       </form>
@@ -249,12 +251,12 @@ export function BondsTab({ row }: { row: Solicitation }) {
         data-testid="program-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (program.surety_name.trim()) addProgram.mutate();
+          if (program.surety_name.trim() && !badProgram && !addProgram.isPending) addProgram.mutate();
         }}
       >
         <Field text={t('solicitations.surety', { defaultValue: 'Surety' })} value={program.surety_name} onChange={(v) => setProgram({ ...program, surety_name: v })} />
-        <Field type="number" text={t('solicitations.aggregate_limit', { defaultValue: 'Aggregate limit' })} value={program.aggregate_limit} onChange={(v) => setProgram({ ...program, aggregate_limit: v })} />
-        <Field type="number" text={t('solicitations.single_job_limit', { defaultValue: 'Single-job limit' })} value={program.single_job_limit} onChange={(v) => setProgram({ ...program, single_job_limit: v })} />
+        <Field type="amount" text={t('solicitations.aggregate_limit', { defaultValue: 'Aggregate limit' })} value={program.aggregate_limit} onChange={(v) => setProgram({ ...program, aggregate_limit: v })} />
+        <Field type="amount" text={t('solicitations.single_job_limit', { defaultValue: 'Single-job limit' })} value={program.single_job_limit} onChange={(v) => setProgram({ ...program, single_job_limit: v })} />
         <Field type="date" text={t('solicitations.confirmed_on', { defaultValue: 'Capacity confirmed on' })} value={program.capacity_confirmed_on} onChange={(v) => setProgram({ ...program, capacity_confirmed_on: v })} />
         <label className="text-sm">
           {t('solicitations.credit_line', { defaultValue: 'Credit line' })}
@@ -273,7 +275,8 @@ export function BondsTab({ row }: { row: Solicitation }) {
           type="submit"
           variant="secondary"
           disabledReason={edit.reason}
-          disabled={!program.surety_name.trim() || row.currency.length !== 3}
+          loading={addProgram.isPending}
+          disabled={!program.surety_name.trim() || badProgram || row.currency.length !== 3}
         >
           {t('solicitations.add_program', { defaultValue: 'Add surety program' })}
         </Button>
