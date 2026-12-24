@@ -299,12 +299,12 @@ async def test_replace_from_an_old_archive_is_refused_while_rows_would_be_lost(s
     source = await _seed(session)
     expected = await _snapshot(session, source.id)
     old = _without_child_tables(await _bundle(session, source))
-    assert any("not in this archive" in w for w in validate_bundle(old).warnings)
 
     with pytest.raises(BundleError, match="3 positions, 1 markups, 3 activities.*new project"):
         await import_bundle(session, old, mode="replace_existing", target_project_id=str(source.id))
 
     assert await _snapshot(session, source.id) == expected
+    assert any("not in this archive" in w for w in validate_bundle(old).warnings)
 
 
 @pytest.mark.asyncio
