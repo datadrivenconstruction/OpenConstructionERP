@@ -28,6 +28,10 @@ def quantize(amount: Decimal, currency: str) -> Decimal:
     return amount.quantize(Decimal(1).scaleb(-minor_units(currency)), rounding=ROUND_HALF_UP)
 
 
+def validity_ends_before_due(due: date | None, validity: date | None) -> bool:
+    return due is not None and validity is not None and validity < due
+
+
 def required_face(bid_amount: Decimal | None, pct: Decimal | None, currency: str) -> Decimal | None:
     """Face amount a solicitation requires, only when it states a percentage of a known bid.
 

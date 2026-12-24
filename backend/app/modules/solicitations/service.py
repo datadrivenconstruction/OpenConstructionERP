@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -14,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.guarantees import logic as guarantee_logic
-from app.modules.guarantees.models import Guarantee
+from app.modules.guarantees.models import Guarantee, GuaranteeFacility
 from app.modules.solicitations import logic
 from app.modules.solicitations.models import (
     PursuitBond,
@@ -48,6 +49,7 @@ from app.modules.solicitations.schemas import (
     SolicitationCreate,
     SolicitationUpdate,
 )
+from app.modules.solicitations.validators import evaluate
 
 #: English text of every refusal. The client words it from ``code`` (``api_errors.solicitations.*``) and
 #: falls back to this sentence.
@@ -72,6 +74,11 @@ _MESSAGES: dict[str, str] = {
     "award_lot_mix": "Award either the whole solicitation or separate lots, not both.",
     "award_lot_duplicated": "Lot {lot} has more than one award. Delete the wrong one first.",
     "date_in_future": "The date cannot be in the future.",
+    "currency_invalid": "Enter a three-letter currency code.",
+    "validity_before_due": "The bid validity ends before the bid due date.",
+    "extension_not_later": "An extension cannot end before the current expiry date.",
+    "bond_released": "The surety has confirmed the release of this bond, so it cannot be extended.",
+    "facility_currency_mismatch": "The credit line is in {facility} and the surety program is in {program}.",
     "unpriced_lines": "{lines} estimate line(s) have no price. Confirm that they are carried at zero.",
 }
 
@@ -104,6 +111,19 @@ def _not_found(what: str) -> HTTPException:
     return _problem(status.HTTP_404_NOT_FOUND, "not_found", what=what)
 
 
+def _currency(value: str | None) -> str:
+    """Upper-case currency code; empty means not known yet and is reported by the validation rules."""
+    code = (value or "").strip().upper()
+    if code and not re.fullmatch("[A-Z]{3}", code):
+        raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "currency_invalid")
+    return code
+
+
+def _check_bid_dates(due: date | None, validity: date | None) -> None:
+    if logic.validity_ends_before_due(due, validity):
+        raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "validity_before_due")
+
+
 class SolicitationsService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
@@ -111,8 +131,9 @@ class SolicitationsService:
     # -- solicitations ------------------------------------------------------
 
     async def create_solicitation(self, data: SolicitationCreate, user_id: str) -> Solicitation:
+        _check_bid_dates(data.bid_due_date, data.bid_validity_until)
         row = Solicitation(**data.model_dump(), created_by=user_id)
-        row.currency = row.currency.upper()
+        row.currency = _currency(row.currency)
         row.country = row.country.upper()
         self.session.add(row)
         await self.session.flush()
@@ -140,14 +161,39 @@ class SolicitationsService:
 
     async def update_solicitation(self, solicitation_id: uuid.UUID, data: SolicitationUpdate) -> Solicitation:
         row = await self.get_solicitation(solicitation_id)
-        for key, value in data.model_dump(exclude_unset=True).items():
-            setattr(row, key, value.upper() if key in {"currency", "country"} and value else value)
+        changes = data.model_dump(exclude_unset=True)
+        if changes.keys() & {"bid_due_date", "bid_validity_until"}:
+            _check_bid_dates(
+                changes.get("bid_due_date", row.bid_due_date), changes.get("bid_validity_until", row.bid_validity_until)
+            )
+        if "currency" in changes:
+            changes["currency"] = _currency(changes["currency"])
+        if "country" in changes:
+            changes["country"] = changes["country"].upper()
+        for key, value in changes.items():
+            setattr(row, key, value)
         await self.session.flush()
         return row
 
     # -- surety programs ----------------------------------------------------
 
+    async def _check_program_input(self, changes: dict[str, Any], currency: str) -> None:
+        if changes.get("capacity_confirmed_on") and _is_future(changes["capacity_confirmed_on"]):
+            raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "date_in_future")
+        if changes.get("facility_id"):
+            facility = await self.session.get(GuaranteeFacility, changes["facility_id"])
+            if facility is None:
+                raise _not_found("Credit line")
+            if facility.currency != currency:
+                raise _problem(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    "facility_currency_mismatch",
+                    facility=facility.currency,
+                    program=currency,
+                )
+
     async def create_program(self, data: ProgramCreate) -> SuretyProgram:
+        await self._check_program_input(data.model_dump(), data.currency)
         row = SuretyProgram(**data.model_dump())
         self.session.add(row)
         await self.session.flush()
@@ -160,6 +206,7 @@ class SolicitationsService:
         row = await self.session.get(SuretyProgram, program_id)
         if row is None:
             raise _not_found("Surety program")
+        await self._check_program_input(data.model_dump(exclude_unset=True), row.currency)
         for key, value in data.model_dump(exclude_unset=True).items():
             setattr(row, key, value)
         await self.session.flush()
@@ -217,6 +264,10 @@ class SolicitationsService:
 
     async def extend_bond(self, bond_id: uuid.UUID, data: ExtendBond) -> PursuitBond:
         row = await self._bond(bond_id)
+        if row.release_status == "released_confirmed":
+            raise _problem(status.HTTP_409_CONFLICT, "bond_released")
+        if row.expiry_date and data.expiry_date < row.expiry_date:
+            raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "extension_not_later")
         entry = {
             "from_expiry": row.expiry_date.isoformat() if row.expiry_date else None,
             "to_expiry": data.expiry_date.isoformat(),
@@ -404,12 +455,12 @@ class SolicitationsService:
         return state if state in ("not_published", "unknown") else "unknown"
 
     async def add_offer(self, solicitation_id: uuid.UUID, data: OfferCreate) -> SolicitationOffer:
-        await self.get_solicitation(solicitation_id)
+        solicitation = await self.get_solicitation(solicitation_id)
         if data.parent_offer_id:
             await self._offer(data.parent_offer_id, solicitation_id)
         payload = data.model_dump()
         payload["amount_status"] = self._amount_state(data.amount, data.amount_status)
-        payload["currency"] = (data.currency or "").upper()
+        payload["currency"] = _currency(data.currency) or solicitation.currency
         row = SolicitationOffer(solicitation_id=solicitation_id, **payload)
         self.session.add(row)
         await self.session.flush()
@@ -432,8 +483,8 @@ class SolicitationsService:
             changes["amount_status"] = self._amount_state(
                 amount, explicit or (None if amount is not None else row.amount_status)
             )
-        if changes.get("currency"):
-            changes["currency"] = changes["currency"].upper()
+        if "currency" in changes:
+            changes["currency"] = _currency(changes["currency"])
         for key, value in changes.items():
             setattr(row, key, value)
         await self.session.flush()
@@ -461,7 +512,7 @@ class SolicitationsService:
         rows = []
         for line in lines:
             payload = line.model_dump()
-            payload["currency"] = (line.currency or offer.currency).upper()
+            payload["currency"] = _currency(line.currency) or offer.currency
             row = SolicitationOfferLine(offer_id=offer_id, **payload)
             self.session.add(row)
             rows.append(row)
@@ -496,8 +547,8 @@ class SolicitationsService:
 
     async def _settle_winner(self, row: SolicitationAward, changes: dict[str, Any], solicitation: Solicitation) -> None:
         """Make winner, currency and offer in ``changes`` agree, or refuse them."""
-        if changes.get("currency"):
-            changes["currency"] = changes["currency"].upper()
+        if "currency" in changes:
+            changes["currency"] = _currency(changes["currency"])
         offer_id = changes.get("offer_id", row.offer_id)
         offer = await self._offer(offer_id, solicitation.id) if offer_id else None
         new_offer = offer is not None and offer.id != row.offer_id
@@ -567,6 +618,54 @@ class SolicitationsService:
             ],
             solicitation.our_result,
         )
+
+    async def findings(self, solicitation_id: uuid.UUID) -> list[dict[str, Any]]:
+        """Failing rules of the ``solicitations`` rule set over one solicitation."""
+        row = await self.get_solicitation(solicitation_id)
+        offers = await self.list_offers(solicitation_id)
+        by_id = {o.id: o for o in offers}
+        snapshot = {
+            "solicitation": {
+                "currency": row.currency,
+                "bid_due_date": row.bid_due_date,
+                "bid_validity_until": row.bid_validity_until,
+            },
+            "offers": [
+                {
+                    "id": o.id,
+                    "parent_offer_id": o.parent_offer_id,
+                    "proponent_name": o.proponent_name,
+                    "published_rank": o.published_rank,
+                    "status": o.status,
+                }
+                for o in offers
+            ],
+            "awards": [
+                {
+                    "lot_code": a.lot_code,
+                    "awardee_name": a.awardee_name,
+                    "offer_status": by_id[a.offer_id].status if a.offer_id in by_id else None,
+                }
+                for a in await self.list_awards(solicitation_id)
+            ],
+            "bonds": [
+                {
+                    "reference": b.reference,
+                    "expiry_date": b.expiry_date,
+                    "bid_validity_until": b.bid_validity_until,
+                }
+                for b in await self.list_bonds(solicitation_id)
+            ],
+        }
+        return [
+            {
+                "rule_id": r.rule_id,
+                "severity": str(getattr(r.severity, "value", r.severity)),
+                "message": r.message,
+                "element_ref": r.element_ref,
+            }
+            for r in await evaluate(snapshot, target_id=str(solicitation_id))
+        ]
 
     async def rate_benchmarks(self, description: str, unit: str, currency: str) -> list[dict[str, Any]]:
         stmt = (

@@ -7,9 +7,9 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Any, Generic, Literal, TypeVar
+from typing import Annotated, Any, ClassVar, Generic, Literal, TypeVar
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
 
 from app.modules.solicitations.logic import normalize_lot
 
@@ -39,6 +39,19 @@ BondOutcome = Literal["pending", "awarded_us", "lost", "no_award", "cancelled"]
 ReleaseStatus = Literal["held", "release_requested", "released_confirmed"]
 
 
+class PatchModel(BaseModel):
+    """A partial update: an explicit null for a column that cannot be null means "not sent"."""
+
+    REQUIRED: ClassVar[frozenset[str]] = frozenset()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_impossible_nulls(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        return {k: v for k, v in data.items() if v is not None or k not in cls.REQUIRED}
+
+
 class SolicitationCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
     reference: str = Field(default="", max_length=120)
@@ -55,7 +68,20 @@ class SolicitationCreate(BaseModel):
     notes: str = ""
 
 
-class SolicitationUpdate(BaseModel):
+class SolicitationUpdate(PatchModel):
+    REQUIRED: ClassVar = frozenset(
+        {
+            "title",
+            "reference",
+            "owner_name",
+            "country",
+            "currency",
+            "status",
+            "sources",
+            "notes",
+        }
+    )
+
     title: str | None = Field(default=None, min_length=1, max_length=255)
     reference: str | None = Field(default=None, max_length=120)
     owner_name: str | None = Field(default=None, max_length=255)
@@ -98,7 +124,9 @@ class ProgramCreate(BaseModel):
     notes: str = ""
 
 
-class ProgramUpdate(BaseModel):
+class ProgramUpdate(PatchModel):
+    REQUIRED: ClassVar = frozenset({"surety_name", "program_name", "notes"})
+
     surety_name: str | None = Field(default=None, min_length=1, max_length=255)
     program_name: str | None = Field(default=None, max_length=120)
     aggregate_limit: Money | None = None
@@ -130,7 +158,9 @@ class BondCreate(BaseModel):
     notes: str = ""
 
 
-class BondUpdate(BaseModel):
+class BondUpdate(PatchModel):
+    REQUIRED: ClassVar = frozenset({"issuer", "obligee", "premium_covers_payment_performance", "outcome", "notes"})
+
     program_id: uuid.UUID | None = None
     issuer: str | None = Field(default=None, max_length=255)
     obligee: str | None = Field(default=None, max_length=255)
@@ -243,7 +273,21 @@ class OfferCreate(BaseModel):
     notes: str = ""
 
 
-class OfferUpdate(BaseModel):
+class OfferUpdate(PatchModel):
+    REQUIRED: ClassVar = frozenset(
+        {
+            "proponent_name",
+            "revision_label",
+            "currency",
+            "amount_status",
+            "status",
+            "responsiveness",
+            "status_reason",
+            "verification",
+            "notes",
+        }
+    )
+
     proponent_name: str | None = Field(default=None, min_length=1, max_length=255)
     revision_label: str | None = Field(default=None, max_length=60)
     currency: str | None = Field(default=None, max_length=3)
@@ -337,7 +381,9 @@ class EstimateCreate(BaseModel):
     copy_previous: bool = True
 
 
-class EstimateUpdate(BaseModel):
+class EstimateUpdate(PatchModel):
+    REQUIRED: ClassVar = frozenset({"method", "assumptions", "notes"})
+
     method: EstimateMethod | None = None
     assumptions: str | None = None
     notes: str | None = None
@@ -357,7 +403,20 @@ class EstimateLineCreate(BaseModel):
     baseline_ref: str = Field(default="", max_length=120)
 
 
-class EstimateLineUpdate(BaseModel):
+class EstimateLineUpdate(PatchModel):
+    REQUIRED: ClassVar = frozenset(
+        {
+            "kind",
+            "description",
+            "unit",
+            "assumptions",
+            "attachments",
+            "wbs_code",
+            "schedule_ref",
+            "baseline_ref",
+        }
+    )
+
     kind: LineKind | None = None
     description: str | None = Field(default=None, max_length=2000)
     unit: str | None = Field(default=None, max_length=20)
