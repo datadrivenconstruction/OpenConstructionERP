@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Latausrajat (Mt)",
-    "upload_limits.hint": "Suurin tiedosto, jonka kutakin lajia voi ladata. Nosta rajaa vain, jos palvelimen muisti riittää.",
+    "upload_limits.hint": "Kunkin lajin suurin tiedosto; jokainen tiedosto tarkistetaan erikseen. Suorissa tallennustilaan lähetyksissä raja koskee jokaista pyyntöä, joten osissa lähetetty tiedosto tarkistetaan osa kerrallaan. Projektin asiakirjakirjastolla ja joillakin muilla latauksilla on omat kiinteät rajansa. Nosta rajaa vain, jos palvelimen muisti riittää siihen.",
     "upload_limits.range": "{{min}}–{{max}} Mt, oletus {{standard}} Mt",
     "upload_limits.saved": "Latausraja tallennettu",
     "upload_limits.list": "Luettelot ja viestit",

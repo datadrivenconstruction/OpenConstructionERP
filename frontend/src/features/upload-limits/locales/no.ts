@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Opplastingsgrenser (MB)",
-    "upload_limits.hint": "Den største filen av hver type som kan lastes opp. Øk en grense bare hvis serveren har nok minne.",
+    "upload_limits.hint": "Største fil av hver type, hver fil kontrolleres for seg. Ved direkte opplasting til lageret gjelder grensen per forespørsel, så en fil som sendes i deler, kontrolleres del for del. Prosjektets dokumentbibliotek og noen andre opplastinger har egne faste grenser. Hev en grense bare hvis serveren har minne til det.",
     "upload_limits.range": "Fra {{min}} til {{max}} MB, standard {{standard}} MB",
     "upload_limits.saved": "Opplastingsgrensen er lagret",
     "upload_limits.list": "Lister og meldinger",

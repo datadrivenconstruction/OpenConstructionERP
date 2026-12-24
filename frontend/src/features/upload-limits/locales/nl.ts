@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Uploadlimieten (MB)",
-    "upload_limits.hint": "Het grootste bestand per soort dat kan worden geüpload. Verhoog een limiet alleen als de server genoeg geheugen heeft.",
+    "upload_limits.hint": "Grootste bestand per soort; elk bestand wordt afzonderlijk gecontroleerd. Bij directe uploads naar de opslag geldt de limiet per aanvraag, dus een bestand dat in delen wordt verzonden, wordt deel voor deel gecontroleerd. De documentbibliotheek van het project en enkele andere uploads hebben eigen vaste limieten. Verhoog een limiet alleen als de server er genoeg geheugen voor heeft.",
     "upload_limits.range": "Van {{min}} tot {{max}} MB, standaard {{standard}} MB",
     "upload_limits.saved": "Uploadlimiet opgeslagen",
     "upload_limits.list": "Lijsten en berichten",

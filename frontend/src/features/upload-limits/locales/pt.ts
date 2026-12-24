@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Limites de carregamento (MB)",
-    "upload_limits.hint": "O maior ficheiro de cada tipo que pode ser carregado. Aumente um limite apenas se o servidor tiver memória suficiente.",
+    "upload_limits.hint": "Maior ficheiro de cada tipo; cada ficheiro é verificado individualmente. Nos carregamentos diretos para o armazenamento o limite aplica-se a cada pedido, pelo que um ficheiro enviado em partes é verificado parte a parte. A biblioteca de documentos do projeto e alguns outros carregamentos têm limites fixos próprios. Aumente um limite apenas se o servidor tiver memória para isso.",
     "upload_limits.range": "De {{min}} a {{max}} MB, predefinição {{standard}} MB",
     "upload_limits.saved": "Limite de carregamento guardado",
     "upload_limits.list": "Listas e mensagens",

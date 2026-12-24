@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "アップロード上限 (MB)",
-    "upload_limits.hint": "種類ごとにアップロードできる最大のファイルサイズです。サーバーのメモリに余裕がある場合のみ引き上げてください。",
+    "upload_limits.hint": "種類ごとの最大ファイルサイズで、ファイル 1 件ずつ確認します。ストレージへの直接アップロードではリクエストごとに適用されるため、分割して送るファイルは分割単位で確認されます。プロジェクトの文書ライブラリなど一部のアップロードには固有の固定上限があります。サーバーのメモリに余裕がある場合にのみ上限を引き上げてください。",
     "upload_limits.range": "{{min}}～{{max}} MB、既定値 {{standard}} MB",
     "upload_limits.saved": "アップロード上限を保存しました",
     "upload_limits.list": "リストとメッセージ",

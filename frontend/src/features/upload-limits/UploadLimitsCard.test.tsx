@@ -25,6 +25,7 @@ describe('UploadLimitsCard', () => {
         <UploadLimitsCard />
       </QueryClientProvider>,
     );
+    await screen.findByText(/The project document library and some other uploads keep fixed limits/);
     const input = (await screen.findByLabelText('Direct storage uploads')) as HTMLInputElement;
     const save = screen.getByRole('button', { name: 'Save: Direct storage uploads' }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);

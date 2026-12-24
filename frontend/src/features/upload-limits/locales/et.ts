@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Üleslaadimise piirangud (MB)",
-    "upload_limits.hint": "Suurim fail, mida igast liigist saab üles laadida. Suurendage piirangut ainult siis, kui serveril on piisavalt mälu.",
+    "upload_limits.hint": "Iga liigi suurim fail, iga faili kontrollitakse eraldi. Otse salvestusse üleslaadimisel kehtib piirang iga päringu kohta, seega osadena saadetud faili kontrollitakse osa haaval. Projekti dokumendikogul ja mõnel muul üleslaadimisel on oma kindlad piirangud. Suurendage piirangut ainult siis, kui serveril on selleks mälu.",
     "upload_limits.range": "{{min}} kuni {{max}} MB, vaikimisi {{standard}} MB",
     "upload_limits.saved": "Üleslaadimise piirang salvestatud",
     "upload_limits.list": "Loendid ja sõnumid",

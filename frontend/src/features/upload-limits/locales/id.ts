@@ -2,7 +2,7 @@
 export default {
   translation: {
     "upload_limits.title": "Batas unggahan (MB)",
-    "upload_limits.hint": "Berkas terbesar dari setiap jenis yang dapat diunggah. Naikkan batas hanya jika memori server mencukupi.",
+    "upload_limits.hint": "File terbesar untuk tiap jenis, setiap file diperiksa satu per satu. Untuk unggahan langsung ke penyimpanan, batas berlaku per permintaan, sehingga file yang dikirim bertahap diperiksa per bagian. Pustaka dokumen proyek dan beberapa unggahan lain memiliki batas tetap sendiri. Naikkan batas hanya jika memori server mencukupi.",
     "upload_limits.range": "Dari {{min}} hingga {{max}} MB, bawaan {{standard}} MB",
     "upload_limits.saved": "Batas unggahan disimpan",
     "upload_limits.list": "Daftar dan pesan",
