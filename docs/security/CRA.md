@@ -17,8 +17,9 @@ control. It is delivered in three forms from one code base:
   same backend);
 - the web frontend that both of them serve.
 
-The manufacturer is DataDrivenConstruction. Contact for security and product
-questions: info@datadrivenconstruction.io.
+The manufacturer is DataDrivenConstruction. Contact for product
+questions: info@datadrivenconstruction.io. Security reports go through GitHub
+private reporting only (see below).
 
 ## Software bill of materials
 
@@ -63,7 +64,7 @@ support period is announced in the release notes at least six months ahead.
 
 ## Reporting vulnerabilities
 
-Write to info@datadrivenconstruction.io or open a private advisory on GitHub.
+Open a [private advisory on GitHub](https://github.com/datadrivenconstruction/OpenConstructionERP/security/advisories/new).
 We acknowledge within 24 hours. For actively exploited vulnerabilities we notify
 the CSIRT and ENISA through the single reporting platform within 24 hours (early
 warning) and 72 hours (notification), and send a final report within 14 days of a
