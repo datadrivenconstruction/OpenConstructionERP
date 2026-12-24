@@ -247,6 +247,7 @@ class SolicitationsService:
             program_id=str(data.program_id) if data.program_id else None,
             currency=data.currency,
             face_amount=payload["face_amount"],
+            bid_amount=data.bid_amount,
             reserved_amount=data.reserved_amount,
             outcome="pending",
             release_status="held",
@@ -279,7 +280,7 @@ class SolicitationsService:
             if face is not None and row.face_amount == logic.required_face(row.bid_amount, pct, row.currency):
                 changes["face_amount"] = face
         warnings: list[dict[str, Any]] = []
-        moved = {k: changes[k] for k in ("program_id", "face_amount", "reserved_amount") if k in changes}
+        moved = {k: changes[k] for k in ("program_id", "face_amount", "reserved_amount", "bid_amount") if k in changes}
         if moved:
             program_id = moved.get("program_id", row.program_id)
             before = self._facts(row, False)
@@ -393,6 +394,7 @@ class SolicitationsService:
             program_id=str(row.program_id) if row.program_id else None,
             currency=row.currency,
             face_amount=row.face_amount,
+            bid_amount=row.bid_amount,
             reserved_amount=row.reserved_amount,
             outcome=row.outcome,
             release_status=row.release_status,
@@ -503,7 +505,7 @@ class SolicitationsService:
         rows = [b for b in await self.list_bonds() if b.program_id == program.id]
         by_id = {g.id: g for g in await self._guarantees([uuid.UUID(i) for b in rows for i in b.awarded_guarantee_ids])}
         used, facts = await self._program_load(program, rows, by_id)
-        faces = [f.face_amount for f in facts if f.face_amount is not None and logic.counts_against_capacity(f)]
+        bids = [f.bid_amount for f in facts if f.bid_amount is not None and logic.counts_against_capacity(f)]
         warnings = logic.lowered_limit_warnings(
             {
                 "currency": program.currency,
@@ -512,7 +514,7 @@ class SolicitationsService:
             },
             changes,
             self._program_capacity(program, facts, used, _today())["used_total"],
-            max(faces, default=None),
+            max(bids, default=None),
         )
         if warnings and not confirmed:
             raise HTTPException(

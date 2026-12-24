@@ -55,9 +55,17 @@ export function BondsTab({ row }: { row: Solicitation }) {
       limit: formatCurrency(limit, currency),
       defaultValue: 'Over the single-job limit of {{limit}}',
     });
-  const singleLimitExceeded = (bondId: string) => {
+  // An unknown bid is said aloud: silence would read as "within the limit".
+  const uncheckedText = (limit: string, currency: string) =>
+    t('solicitations.single_job_unchecked', {
+      limit: formatCurrency(limit, currency),
+      defaultValue: 'Single-job limit of {{limit}} not checked, bid amount unknown',
+    });
+  const singleLimitNote = (bondId: string) => {
     const program = cap.data?.programs.find((p) => p.bonds_over_single_job_limit.includes(bondId));
-    return program?.single_job_limit ? overSingleText(program.single_job_limit, program.currency) : null;
+    if (program?.single_job_limit) return overSingleText(program.single_job_limit, program.currency);
+    const open = cap.data?.programs.find((p) => p.bonds_single_job_unchecked?.includes(bondId));
+    return open?.single_job_limit ? uncheckedText(open.single_job_limit, open.currency) : null;
   };
   const [bond, setBond] = useState(NO_BOND);
   const [program, setProgram] = useState(NO_PROGRAM);
@@ -128,7 +136,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
               ({label(t, RELEASE, b.release_status)})
             </span>
             {b.review_flags.length > 0 && <strong>{fmtList(b.review_flags.map((f) => label(t, FLAGS, f)))}</strong>}
-            {singleLimitExceeded(b.id) && <strong>{singleLimitExceeded(b.id)}</strong>}
+            {singleLimitNote(b.id) && <strong>{singleLimitNote(b.id)}</strong>}
             {b.release_status === 'held' && (
               <Button variant="secondary" disabledReason={edit.reason} loading={request.isPending} onClick={() => request.mutate(b.id)}>
                 {t('commitment.release.submit', { defaultValue: 'Request release' })}
@@ -192,7 +200,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
                       })
                     : t('solicitations.warn_over_single', {
                         ...sums,
-                        defaultValue: 'The bond face amount {{amount}} is {{over}} over the single-job limit of {{limit}}.',
+                        defaultValue: 'The bid amount {{amount}} is {{over}} over the single-job limit of {{limit}}.',
                       })}
                 </li>
               );
@@ -234,6 +242,12 @@ export function BondsTab({ row }: { row: Solicitation }) {
               <strong>
                 {' '}
                 {overSingleText(p.single_job_limit, p.currency)}: {p.bonds_over_single_job_limit.length}
+              </strong>
+            )}
+            {p.single_job_limit !== null && (p.bonds_single_job_unchecked?.length ?? 0) > 0 && (
+              <strong>
+                {' '}
+                {uncheckedText(p.single_job_limit, p.currency)}: {p.bonds_single_job_unchecked.length}
               </strong>
             )}
             {p.confirmation_stale && <strong> {t('solicitations.stale', { defaultValue: 'Confirmation is stale' })}</strong>}

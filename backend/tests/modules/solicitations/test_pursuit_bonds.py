@@ -199,6 +199,7 @@ async def test_stale_confirmation_and_single_job_limit_are_flagged(ctx) -> None:
             program_id=program.id,
             reference="BB-4",
             currency="USD",
+            bid_amount=D("800000"),
             face_amount=D("800000"),
             confirm_over_limit=True,
         ),
@@ -210,13 +211,13 @@ async def test_stale_confirmation_and_single_job_limit_are_flagged(ctx) -> None:
 
 
 def test_limit_warnings_carry_the_numbers_and_spare_a_reducing_edit() -> None:
-    bond = _bond(face_amount=D("800000"))
+    bond = _bond(bid_amount=D("800000"), face_amount=D("800000"))
     over = logic.limit_warnings(bond, None, D("4500000"), D("5000000"), D("500000"))
     assert [(w["code"], w["limit"], w["amount"], w["over_by"]) for w in over] == [
         ("over_single_job_limit", D("500000"), D("800000"), D("300000")),
         ("over_aggregate_limit", D("5000000"), D("5300000"), D("300000")),
     ]
-    lowered = _bond(face_amount=D("800000"), reserved_amount=D("600000"))
+    lowered = _bond(bid_amount=D("800000"), face_amount=D("800000"), reserved_amount=D("600000"))
     assert logic.limit_warnings(lowered, bond, D("4500000"), D("5000000"), D("500000")) == []
     assert logic.limit_warnings(bond, None, D("4500000"), None, None) == []
 
@@ -278,7 +279,12 @@ async def test_lowering_a_program_limit_below_what_is_used_needs_a_confirmation(
         ProgramCreate(surety_name="S", currency="USD", aggregate_limit=D("5000000"), single_job_limit=D("2000000"))
     )
     data = BondCreate(
-        solicitation_id=sol.id, program_id=program.id, reference="BB-22", currency="USD", face_amount=D("1500000")
+        solicitation_id=sol.id,
+        program_id=program.id,
+        reference="BB-22",
+        currency="USD",
+        bid_amount=D("1500000"),
+        face_amount=D("1500000"),
     )
     await svc.create_bond(data, "tester")
     lower = ProgramUpdate(aggregate_limit=D("1000000"), single_job_limit=D("1200000"))
@@ -312,6 +318,26 @@ async def test_a_derived_face_follows_the_bid_amount_and_a_typed_one_stays(ctx) 
     row = await svc.update_bond(derived.id, BondUpdate(bid_amount=D("2000000"), confirm_over_limit=True))
     assert row.face_amount == D("200000")
     assert (await svc.update_bond(typed.id, BondUpdate(bid_amount=D("2000000")))).face_amount == D("5000")
+
+
+@pytest.mark.asyncio
+async def test_single_job_limit_is_compared_with_the_bid_amount(ctx) -> None:
+    session, _ = ctx
+    svc = SolicitationsService(session)
+    program = await svc.create_program(ProgramCreate(surety_name="S", currency="USD", single_job_limit=D("10000000")))
+    sol = await _solicitation(svc, bond_required_pct=D("10"))
+    data = {"solicitation_id": sol.id, "program_id": program.id, "currency": "USD"}
+    big = BondCreate(**data, reference="BB-40", bid_amount=D("50000000"))
+    with pytest.raises(HTTPException) as err:
+        await svc.create_bond(big, "tester")
+    assert [(w["code"], D(w["over_by"])) for w in err.value.detail["warnings"]] == [
+        ("over_single_job_limit", D("40000000"))
+    ]
+    over = await svc.create_bond(big.model_copy(update={"confirm_over_limit": True}), "tester")
+    unknown = await svc.create_bond(BondCreate(**data, reference="BB-41", face_amount=D("20000000")), "tester")
+    cap = (await svc.capacity(TODAY))["programs"][0]
+    assert cap["bonds_over_single_job_limit"] == [str(over.id)]
+    assert cap["bonds_single_job_unchecked"] == [str(unknown.id)]
 
 
 @pytest.mark.asyncio
