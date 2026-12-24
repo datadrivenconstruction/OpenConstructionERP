@@ -103,6 +103,17 @@ export interface NewBond {
   premium: string | null;
   reserved_amount: string | null;
   expiry_date: string | null;
+  /** A person's confirmation to save a bond that exceeds a surety limit. */
+  confirm_over_limit?: boolean;
+}
+
+/** A surety limit a bond exceeds, as refused (409 `bond_over_capacity`) until confirmed. */
+export interface LimitWarning {
+  code: 'over_single_job_limit' | 'over_aggregate_limit';
+  limit: string;
+  amount: string;
+  over_by: string;
+  currency: string;
 }
 
 export interface Bond {
@@ -123,6 +134,7 @@ export interface Capacity {
     aggregate_limit: string | null;
     reserved_by_pursuits: string;
     available: string | null;
+    over_committed: string | null;
     confirmation_stale: boolean;
   }[];
 }

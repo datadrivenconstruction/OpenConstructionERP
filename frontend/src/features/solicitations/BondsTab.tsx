@@ -7,12 +7,20 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/shared/ui/Button';
 import { formatCurrency } from '@/shared/lib/money';
+import { ApiError } from '@/shared/lib/api';
 import { fmtList } from '@/shared/lib/formatters';
-import { solicitationsApi, type Solicitation } from './api';
+import { solicitationsApi, type LimitWarning, type Solicitation } from './api';
 import { FLAGS, RELEASE, label, orNull } from './labels';
 
 const NO_BOND = { reference: '', program_id: '', bid_amount: '', face_amount: '', premium: '', reserved_amount: '', expiry_date: '' };
 const NO_PROGRAM = { surety_name: '', aggregate_limit: '', single_job_limit: '', capacity_confirmed_on: '' };
+
+/** The limits named by a refused save, or null when the failure is anything else. */
+function overLimit(err: unknown): LimitWarning[] | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null;
+  const detail = (err.body as { detail?: { reason?: string; warnings?: LimitWarning[] } } | null)?.detail;
+  return detail?.reason === 'bond_over_capacity' ? (detail.warnings ?? []) : null;
+}
 
 function Field({ text, value, type = 'text', onChange }: { text: string; value: string; type?: string; onChange: (v: string) => void }) {
   return (
@@ -39,20 +47,37 @@ export function BondsTab({ row }: { row: Solicitation }) {
   const done = () => qc.invalidateQueries({ queryKey: ['solicitations'] });
   const [bond, setBond] = useState(NO_BOND);
   const [program, setProgram] = useState(NO_PROGRAM);
+  const [warnings, setWarnings] = useState<LimitWarning[] | null>(null);
+  // Any edit withdraws the pending confirmation: it was given for other numbers.
+  const editBond = (patch: Partial<typeof NO_BOND>) => {
+    setBond({ ...bond, ...patch });
+    setWarnings(null);
+  };
   const addBond = useMutation({
-    mutationFn: () =>
-      solicitationsApi.addBond({
-        solicitation_id: row.id,
-        currency: row.currency,
-        reference: bond.reference.trim(),
-        program_id: orNull(bond.program_id),
-        bid_amount: orNull(bond.bid_amount),
-        face_amount: orNull(bond.face_amount),
-        premium: orNull(bond.premium),
-        reserved_amount: orNull(bond.reserved_amount),
-        expiry_date: orNull(bond.expiry_date),
-      }),
-    onSuccess: () => {
+    mutationFn: async (confirmed: boolean) => {
+      try {
+        await solicitationsApi.addBond({
+          solicitation_id: row.id,
+          currency: row.currency,
+          reference: bond.reference.trim(),
+          program_id: orNull(bond.program_id),
+          bid_amount: orNull(bond.bid_amount),
+          face_amount: orNull(bond.face_amount),
+          premium: orNull(bond.premium),
+          reserved_amount: orNull(bond.reserved_amount),
+          expiry_date: orNull(bond.expiry_date),
+          confirm_over_limit: confirmed,
+        });
+        return null;
+      } catch (err) {
+        const over = overLimit(err);
+        if (over) return over;
+        throw err;
+      }
+    },
+    onSuccess: (over) => {
+      setWarnings(over);
+      if (over) return;
       setBond(NO_BOND);
       void done();
     },
@@ -104,13 +129,13 @@ export function BondsTab({ row }: { row: Solicitation }) {
         data-testid="bond-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (bond.reference.trim()) addBond.mutate();
+          if (bond.reference.trim()) addBond.mutate(false);
         }}
       >
-        <Field text={t('finance.reference', { defaultValue: 'Reference' })} value={bond.reference} onChange={(v) => setBond({ ...bond, reference: v })} />
+        <Field text={t('finance.reference', { defaultValue: 'Reference' })} value={bond.reference} onChange={(v) => editBond({ reference: v })} />
         <label className="text-sm">
           {t('solicitations.surety', { defaultValue: 'Surety' })}
-          <select className="oe-input block" value={bond.program_id} onChange={(e) => setBond({ ...bond, program_id: e.target.value })}>
+          <select className="oe-input block" value={bond.program_id} onChange={(e) => editBond({ program_id: e.target.value })}>
             <option value="">-</option>
             {(programs.data?.items ?? [])
               .filter((p) => p.currency === row.currency)
@@ -121,22 +146,68 @@ export function BondsTab({ row }: { row: Solicitation }) {
               ))}
           </select>
         </label>
-        <Field type="number" text={t('solicitations.amount', { defaultValue: 'Amount' })} value={bond.bid_amount} onChange={(v) => setBond({ ...bond, bid_amount: v })} />
-        <Field type="number" text={t('solicitations.face_amount', { defaultValue: 'Bond face amount' })} value={bond.face_amount} onChange={(v) => setBond({ ...bond, face_amount: v })} />
-        <Field type="number" text={t('solicitations.premium', { defaultValue: 'Premium' })} value={bond.premium} onChange={(v) => setBond({ ...bond, premium: v })} />
-        <Field type="number" text={t('solicitations.reserved', { defaultValue: 'Reserved' })} value={bond.reserved_amount} onChange={(v) => setBond({ ...bond, reserved_amount: v })} />
-        <Field type="date" text={t('guarantees.field_expiry_date', { defaultValue: 'Expiry date' })} value={bond.expiry_date} onChange={(v) => setBond({ ...bond, expiry_date: v })} />
+        <Field type="number" text={t('solicitations.amount', { defaultValue: 'Amount' })} value={bond.bid_amount} onChange={(v) => editBond({ bid_amount: v })} />
+        <Field type="number" text={t('solicitations.face_amount', { defaultValue: 'Bond face amount' })} value={bond.face_amount} onChange={(v) => editBond({ face_amount: v })} />
+        <Field type="number" text={t('solicitations.premium', { defaultValue: 'Premium' })} value={bond.premium} onChange={(v) => editBond({ premium: v })} />
+        <Field type="number" text={t('solicitations.reserved', { defaultValue: 'Reserved' })} value={bond.reserved_amount} onChange={(v) => editBond({ reserved_amount: v })} />
+        <Field type="date" text={t('guarantees.field_expiry_date', { defaultValue: 'Expiry date' })} value={bond.expiry_date} onChange={(v) => editBond({ expiry_date: v })} />
         <Button type="submit" disabled={!bond.reference.trim() || row.currency.length !== 3}>
           {t('solicitations.register_bond', { defaultValue: 'Register bid bond' })}
         </Button>
       </form>
+      {warnings && (
+        <div role="alert" className="space-y-2 rounded-lg border border-amber-500 p-3 text-sm">
+          <ul>
+            {warnings.map((w) => {
+              const sums = {
+                amount: formatCurrency(w.amount, w.currency),
+                limit: formatCurrency(w.limit, w.currency),
+                over: formatCurrency(w.over_by, w.currency),
+              };
+              return (
+                <li key={w.code}>
+                  {w.code === 'over_aggregate_limit'
+                    ? t('solicitations.warn_over_aggregate', {
+                        ...sums,
+                        defaultValue:
+                          'This bond puts the surety program {{over}} over its aggregate limit: {{amount}} committed against a limit of {{limit}}.',
+                      })
+                    : t('solicitations.warn_over_single', {
+                        ...sums,
+                        defaultValue: 'The bond face amount {{amount}} is {{over}} over the single-job limit of {{limit}}.',
+                      })}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="flex gap-2">
+            <Button onClick={() => addBond.mutate(true)} disabled={addBond.isPending}>
+              {t('solicitations.confirm_over_limit', { defaultValue: 'Save anyway' })}
+            </Button>
+            <Button variant="secondary" onClick={() => setWarnings(null)}>
+              {t('common.cancel', { defaultValue: 'Cancel' })}
+            </Button>
+          </div>
+        </div>
+      )}
 
       <h3 className="font-medium">{t('solicitations.capacity', { defaultValue: 'Surety capacity' })}</h3>
       <ul className="text-sm" data-testid="capacity-list">
         {(cap.data?.programs ?? []).map((p) => (
           <li key={p.program_id}>
             {p.surety_name}: {t('solicitations.reserved', { defaultValue: 'Reserved' })} {formatCurrency(p.reserved_by_pursuits, p.currency)},{' '}
-            {t('solicitations.available', { defaultValue: 'Available' })} {p.available === null ? '-' : formatCurrency(p.available, p.currency)},{' '}
+            {p.over_committed !== null && Number(p.over_committed) > 0 ? (
+              <strong>
+                {t('solicitations.over_committed', { defaultValue: 'Over-committed by' })}{' '}
+                {formatCurrency(p.over_committed, p.currency)}
+              </strong>
+            ) : (
+              <>
+                {t('solicitations.available', { defaultValue: 'Available' })}{' '}
+                {p.available === null ? '-' : formatCurrency(p.available, p.currency)}
+              </>
+            )}
+            ,{' '}
             {t('solicitations.aggregate_limit', { defaultValue: 'Aggregate limit' })} {p.aggregate_limit === null ? '-' : formatCurrency(p.aggregate_limit, p.currency)}
             {p.confirmation_stale && <strong> {t('solicitations.stale', { defaultValue: 'Confirmation is stale' })}</strong>}
           </li>
