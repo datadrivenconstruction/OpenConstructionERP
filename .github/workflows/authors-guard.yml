@@ -24,6 +24,9 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Verify every commit in the PR is first-party

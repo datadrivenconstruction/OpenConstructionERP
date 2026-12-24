@@ -21,6 +21,9 @@ concurrency:
 jobs:
   unit:
     name: Unit coverage (shard ${{ matrix.shard }}/6)
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[1, 2, 3, 4, 5, 1]')[strategy.job-index] }}
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -82,6 +85,9 @@ jobs:
     name: Combined coverage report
     needs: unit
     if: ${{ !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     defaults:
       run:

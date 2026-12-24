@@ -36,6 +36,9 @@ permissions:
 jobs:
   loops:
     name: Capture homepage loops
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 50
 

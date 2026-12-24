@@ -24,6 +24,9 @@ permissions:
 jobs:
   converter-pins:
     name: Converter pins match the releases
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

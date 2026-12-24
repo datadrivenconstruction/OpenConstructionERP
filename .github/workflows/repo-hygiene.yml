@@ -95,6 +95,9 @@ permissions:
 jobs:
   structural:
     name: Whole-tree structural guards
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     env:
       # The commit this change is judged against by the ratchet and allowlist
@@ -1006,6 +1009,9 @@ jobs:
       # The commit this change is judged against by the ratchet and allowlist
       # guards (scripts/ci_no_new_violations.py); empty means run them strict.
       BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'merge_group' && github.event.merge_group.base_sha || github.event_name == 'push' && github.event.before || '' }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1448,6 +1454,9 @@ jobs:
   # because nothing recounts this one.)
   commit-history:
     name: Commit history guards
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

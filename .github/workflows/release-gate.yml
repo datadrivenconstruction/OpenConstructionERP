@@ -51,6 +51,9 @@ env:
 jobs:
   build:
     name: Build wheel
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -108,10 +111,13 @@ jobs:
   fresh-install:
     name: Fresh install (${{ matrix.os }}, py${{ matrix.python }})
     needs: build
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 3, 3, 3, 3, 3]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
-      max-parallel: 2
+      max-parallel: 5
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -153,10 +159,13 @@ jobs:
   upgrade-embedded:
     name: Upgrade ${{ inputs.previous_version || '18.9.0' }} on embedded PostgreSQL (${{ matrix.os }})
     needs: build
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 4, 3]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
-      max-parallel: 2
+      max-parallel: 5
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -208,6 +217,9 @@ jobs:
   upgrade-postgres:
     name: Upgrade ${{ inputs.previous_version || '18.9.0' }} on external PostgreSQL 16
     needs: build
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 90
     services:
@@ -286,6 +298,9 @@ jobs:
     name: Release gate required checks
     needs: [build, fresh-install, upgrade-embedded, upgrade-postgres, full-ci, full-ci-postgres]
     if: ${{ !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Require every release lane

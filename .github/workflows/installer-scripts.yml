@@ -59,6 +59,9 @@ concurrency:
 jobs:
   detection:
     name: Python detection (windows-latest)
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: windows-latest
     timeout-minutes: 10
 
@@ -98,10 +101,13 @@ jobs:
   # nothing except under the shell the script actually runs in.
   shell-installer:
     name: Health poll (${{ matrix.os }})
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[2, 3]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
-      max-parallel: 2
+      max-parallel: 5
       fail-fast: false
       matrix:
         # Both, because the documented way in is the same curl pipe on each

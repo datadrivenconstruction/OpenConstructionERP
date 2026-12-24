@@ -18,6 +18,9 @@ concurrency:
 jobs:
   analysis:
     name: Scorecard analysis
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     permissions:
       security-events: write

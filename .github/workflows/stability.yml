@@ -69,6 +69,9 @@ jobs:
   load-3gb:
     name: Load under a 3 GB memory cap
     if: ${{ !inputs.only_cold_start }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -317,6 +320,9 @@ jobs:
   compose-fresh:
     name: Quickstart compose on a clean runner
     if: ${{ !inputs.only_cold_start }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -363,10 +369,13 @@ jobs:
   pip-clean-venv:
     name: Wheel in a clean venv (${{ matrix.os }})
     if: ${{ !inputs.only_cold_start }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 4, 5]')[strategy.job-index] }}
+      queue: max
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
-      max-parallel: 1
+      max-parallel: 5
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
@@ -421,6 +430,9 @@ jobs:
   e2e-stability:
     name: Long browser session (soak, token expiry, restart)
     if: ${{ inputs.run_e2e && !inputs.only_cold_start }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     # Soak plus install, build, seed and the import/export specs. The cap only
     # decides when a hung job is killed, so it is generous on purpose.
@@ -522,6 +534,9 @@ jobs:
 
   cold-start-probe:
     name: Cold start, first login and memory after boot
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:

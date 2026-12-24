@@ -41,6 +41,9 @@ jobs:
       contents: read
       id-token: write
     name: Build + Publish to PyPI
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
     environment:
       name: pypi

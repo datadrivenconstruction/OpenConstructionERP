@@ -35,6 +35,9 @@ concurrency:
 jobs:
   generate:
     name: SBOM generates
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

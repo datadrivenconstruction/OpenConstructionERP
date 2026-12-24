@@ -70,6 +70,9 @@ jobs:
     name: Classify the change
     # Same classifier as ci.yml: a change that touches only paths no test reads
     # skips the lanes below and the gate still reports.
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     outputs:
       light: ${{ steps.classify.outputs.light }}
@@ -95,6 +98,9 @@ jobs:
     # Read once per run and handed to every shard as an artifact, so all shards
     # of a run split with the same file. Without a recorded file pytest-split
     # falls back to splitting by test count. The nightly full suite writes it.
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-2
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Restore the newest recording
@@ -121,9 +127,12 @@ jobs:
     # group); shard `misc` runs every other step of the old single job.
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 5
       matrix:
         shard: ["1", "2", "3", "4", misc]
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[2, 3, 4, 5, 1]')[strategy.job-index] }}
+      queue: max
     runs-on: ubuntu-latest
     # This is a merge-blocking gate and it now carries concurrency tests that
     # take real row locks. Without a ceiling the job inherits the six hour
@@ -1163,6 +1172,9 @@ jobs:
     # The old single-job check, now green only when every shard is.
     needs: [changes, backend-postgres-shard]
     if: ${{ !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - name: Require every PostgreSQL shard to pass
@@ -1177,6 +1189,9 @@ jobs:
     needs: [changes]
     if: ${{ needs.changes.outputs.light != 'true' }}
     name: Object ownership and cross-tenant access
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-3
+      queue: max
     runs-on: ubuntu-latest
     # Measured on the runner rather than guessed from here: 10.3 minutes for
     # the whole job, 0.8 install, 0.1 router guards, 1.4 module and unit, 3.9
@@ -1523,6 +1538,9 @@ jobs:
     needs: [changes, access-control]
     if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: Upgrade from the previous release
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
     # Two dependency installs, two application boots and a schema comparison.
     # The two boots were measured at six to seven minutes each on a developer
@@ -1683,11 +1701,14 @@ jobs:
     needs: [changes]
     if: ${{ needs.changes.outputs.light != 'true' }}
     name: Pack installs (shard ${{ matrix.shard }}/6)
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[4, 5, 1, 2, 4, 5]')[strategy.job-index] }}
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 5
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     defaults:
@@ -1737,11 +1758,14 @@ jobs:
     needs: [changes]
     if: ${{ needs.changes.outputs.light != 'true' }}
     name: Pack cost bases (shard ${{ matrix.shard }}/3)
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-${{ fromJSON('[3, 4, 5]')[strategy.job-index] }}
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 5
       matrix:
         shard: [1, 2, 3]
     defaults:
@@ -1802,6 +1826,9 @@ jobs:
     needs: [changes, upgrade-from-previous-release]
     if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: Packs in the installed wheel
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1841,6 +1868,9 @@ jobs:
     needs: [changes, pack-wheel]
     if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: API smoke on a fresh install
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -1891,6 +1921,9 @@ jobs:
     needs: [changes, api-smoke]
     if: ${{ !cancelled() && needs.changes.outputs.light != 'true' }}
     name: Eleven areas pack API stability
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:
@@ -1944,6 +1977,9 @@ jobs:
       - api-smoke
       - elf-qa-api
     if: ${{ !cancelled() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -32,6 +32,9 @@ jobs:
       contents: read
       packages: write
     name: Docker Build & Push
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-4
+      queue: max
     runs-on: ubuntu-latest
 
     steps:
@@ -92,6 +95,9 @@ jobs:
     # Publish the GitHub Release even if the Docker push fails — a flaky
     # registry push should never block shipping the source release.
     if: ${{ always() }}
+    concurrency:
+      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-5
+      queue: max
     runs-on: ubuntu-latest
 
     steps:
