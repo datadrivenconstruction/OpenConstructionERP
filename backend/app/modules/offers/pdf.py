@@ -67,6 +67,10 @@ _DEFAULTS = {
     "offer_signing": "On signing",
     "offer_completion": "On completion",
     "offer_days_after": "{days} days after {event}",
+    "offer_on_acceptance": "On acceptance of the works",
+    "offer_days_after_acceptance": "{days} days after acceptance of the works",
+    "offer_on_activity": "After the linked activity",
+    "offer_days_after_activity": "{days} days after the linked activity",
     "offer_page_of": "Page {page} of {total}",
 }
 
@@ -184,7 +188,7 @@ def render_offer(
         TableStyle,
     )
 
-    from app.core import pdf_branding
+    from app.core import i18n, pdf_branding
     from app.core.pdf_fonts import BODY_FONT, BOLD_FONT, pdf_font_for_text
     from app.modules.boq.pdf_export import position_thumbnail
 
@@ -537,7 +541,7 @@ def render_offer(
             srows.append(
                 [
                     _para(r.get("name") or r.get("code"), cell),
-                    _para(_due_text(r, labels), cell),
+                    _para(_due_text(r, labels, locale), cell),
                     _para(_fmt_percent(r.get("percent"), locale), cell_r),
                     _para(_fmt_money(r.get("net"), locale), cell_r),
                     _para(_fmt_money(r.get("gross"), locale), cell_r),
@@ -660,20 +664,28 @@ def render_offer(
     from reportlab.platypus import NextPageTemplate
 
     story.insert(0, NextPageTemplate("Later"))
-    pdf_branding.build_with_page_count(doc, story)
+    # The shared footer words ("Page 1 of 3", "Generated") follow the request, so borrow the document's.
+    request_locale = i18n.get_locale()
+    i18n.set_locale(locale)
+    try:
+        pdf_branding.build_with_page_count(doc, story)
+    finally:
+        i18n.set_locale(request_locale)
     return buffer.getvalue(), int(getattr(doc, "page", 0) or 1)
 
 
-def _due_text(row: dict[str, Any], labels: dict[str, str]) -> str:
+def _due_text(row: dict[str, Any], labels: dict[str, str], locale: str) -> str:
     due = row.get("due") or {}
     kind = due.get("type")
     if kind == "signing":
         return labels["offer_signing"]
     if kind == "completion":
         return labels["offer_completion"]
-    if kind == "date" and due.get("date"):
-        return str(due["date"])
+    if kind == "date":
+        return pricing.format_date(due.get("date"), locale) if due.get("date") else ""
     days = row.get("payment_terms_days") or row.get("lag_days") or 0
+    if kind in ("acceptance", "activity"):
+        return labels[f"offer_days_after_{kind}"].format(days=days) if days else labels[f"offer_on_{kind}"]
     return labels["offer_days_after"].format(days=days, event=str(kind or ""))
 
 

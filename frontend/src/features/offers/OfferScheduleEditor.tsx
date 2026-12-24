@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { formatCurrency } from '@/shared/lib/money';
+import { instalmentNames } from './instalmentNames';
 import { minorDigits, rowsFromTemplate, scheduleBar, syncRows, takeTheRest, type ScheduleRow } from './schedule';
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   net: string;
   currency: string;
   readOnly?: boolean;
+  /** Language of the printed offer; template rows are named in it. */
+  documentLocale?: string;
   onChange: (rows: ScheduleRow[]) => void;
 }
 
@@ -18,8 +21,8 @@ const DUE_TYPES = ['signing', 'date', 'activity', 'acceptance'] as const;
 const inputCls =
   'oe-input w-full tabular-nums';
 
-export function OfferScheduleEditor({ rows, net, currency, readOnly = false, onChange }: Props) {
-  const { t } = useTranslation();
+export function OfferScheduleEditor({ rows, net, currency, readOnly = false, documentLocale, onChange }: Props) {
+  const { t, i18n } = useTranslation();
   const places = minorDigits(currency);
   const bar = scheduleBar(rows, net, currency);
 
@@ -34,12 +37,8 @@ export function OfferScheduleEditor({ rows, net, currency, readOnly = false, onC
     onChange(takeTheRest([...demoted, { ...added, kind: 'final' as const }], net, places));
   };
   const removeRow = (index: number) => onChange(takeTheRest(rows.filter((_, i) => i !== index), net, places));
-  const useTemplate = (key: string) => {
-    const names: Record<string, string> = {
-      deposit: t('offers.schedule.name_deposit', { defaultValue: 'Deposit' }),
-      progress: t('offers.schedule.name_progress', { defaultValue: 'Progress' }),
-      final: t('offers.schedule.name_final', { defaultValue: 'Final' }),
-    };
+  const useTemplate = async (key: string) => {
+    const names = await instalmentNames(documentLocale ?? i18n.language);
     onChange(rowsFromTemplate(key, net, currency).map((r) => ({ ...r, name: names[r.kind] ?? r.name })));
   };
   const fillRest = () => onChange(takeTheRest(rows, net, places));

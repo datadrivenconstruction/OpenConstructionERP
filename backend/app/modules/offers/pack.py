@@ -84,6 +84,12 @@ def pick_language(variants: dict[str, str] | None, locale: str | None) -> str:
 def title_for(pack: dict[str, Any], locale: str | None, *, alternate: bool = False) -> str:
     """Document title in the document language ('Angebot', 'Devis', 'Quotation', 'Proposal')."""
     titles = (pack.get("alternate_title") if alternate else None) or pack.get("titles") or {"en": "Offer"}
+    lang = _lang(locale)
+    if not titles.get(lang):
+        # A market pack names its own languages only; any other takes the neutral word, not English.
+        neutral = (_data()["_default"].get("titles") or {}).get(lang)
+        if neutral:
+            return neutral
     return pick_language(titles, locale) or "Offer"
 
 

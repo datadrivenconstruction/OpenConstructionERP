@@ -36,6 +36,7 @@ import {
   type PostalAddress,
 } from './api';
 import { OfferScheduleEditor } from './OfferScheduleEditor';
+import { renameDefaultInstalments } from './instalmentNames';
 import { ProposalLifecycle } from './ProposalLifecycle';
 import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 
@@ -343,6 +344,7 @@ export function OfferPage() {
               net={offer.totals.net}
               currency={offer.currency}
               readOnly={readOnly}
+              documentLocale={offer.locale}
               onChange={(rows) => save({ instalments: rows })}
             />
           </SectionCard>
@@ -415,6 +417,10 @@ function DetailsFields({ offer, readOnly, languages, onSave }: { offer: Offer; r
     setTaken(res.taken);
     if (!res.taken) onSave({ number: number.trim() });
   };
+  const setLanguage = async (locale: string) => {
+    const rows = await renameDefaultInstalments(offer.instalments, offer.locale, locale);
+    onSave(rows.some((r, i) => r !== offer.instalments[i]) ? { locale, instalments: rows } : { locale });
+  };
   const setDays = (days: number) => onSave({ validity_days: days, valid_until: addDays(offer.issue_date, days) });
 
   return (
@@ -443,7 +449,7 @@ function DetailsFields({ offer, readOnly, languages, onSave }: { offer: Offer; r
       </div>
       <label className="text-sm">
         {t('offers.document_language', { defaultValue: 'Document language' })}
-        <select className={`${inputCls} oe-select`} value={offer.locale} disabled={readOnly} onChange={(e) => onSave({ locale: e.target.value })}>
+        <select className={`${inputCls} oe-select`} value={offer.locale} disabled={readOnly} onChange={(e) => void setLanguage(e.target.value)}>
           {[...new Set([offer.locale, ...languages])].map((l) => (
             <option key={l} value={l}>
               {documentLocaleName(l)}
