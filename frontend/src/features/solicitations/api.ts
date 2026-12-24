@@ -87,6 +87,8 @@ export interface NewProgram {
   aggregate_limit: string | null;
   single_job_limit: string | null;
   capacity_confirmed_on: string | null;
+  /** Guarantee facility whose issued guarantees count as used capacity. */
+  facility_id: string | null;
 }
 
 export interface Program extends NewProgram {
@@ -132,13 +134,16 @@ export interface Capacity {
     surety_name: string;
     currency: string;
     aggregate_limit: string | null;
+    used_by_guarantees: string;
     reserved_by_pursuits: string;
+    unconfirmed_reservations: number;
     available: string | null;
     over_committed: string | null;
     single_job_limit: string | null;
     bonds_over_single_job_limit: string[];
     confirmation_stale: boolean;
   }[];
+  unassigned_bonds: Bond[];
 }
 
 export const solicitationsApi = {
