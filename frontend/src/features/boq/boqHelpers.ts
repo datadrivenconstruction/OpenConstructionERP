@@ -430,30 +430,9 @@ export const SUGGESTED_VAT_RATES: Record<string, number> = {
 };
 
 /**
- * Resolve a VAT rate from the BOQ's first percentage `tax`-category markup row.
- * Returns 0 when no such row exists; the editor footer renders "No VAT" then.
- *
- * Display convenience, NOT the authority on what a bill is taxed. It reads one
- * row, so a second tax line is invisible to it and a tax charged as a fixed sum
- * carries no percentage to read at all. Both are ordinary: Brazil stacks two,
- * and a stamp duty is a sum. The authority is `cost-breakdown.grand_total`.
- *
- * This comment used to claim it matched the backend PDF and Excel writers.
- * It no longer does, and the correction runs the other way: the PDF stopped
- * reading a rate off one row and now sums the amounts of every tax row.
- */
-export function getVatRateFromMarkups(markups: Markup[]): number {
-  const tax = markups.find(
-    (m) => m.category === 'tax' && m.is_active !== false && m.markup_type === 'percentage',
-  );
-  if (!tax) return 0;
-  return tax.percentage / 100;
-}
-
-/**
  * Suggestion-only lookup for the Project Settings placeholder. Returns 0
  * when the region is missing or unknown — never falls back to a country
- * default. Do NOT use as a render-time VAT rate; use {@link getVatRateFromMarkups}.
+ * default. Do NOT use as a render-time VAT rate; the bill's tax markups carry that.
  */
 export function getVatRate(region?: string): number {
   if (!region) return 0;
