@@ -588,3 +588,49 @@ class TestWaiverListIsScopedToVisibleProjects:
         assert await _delete(outsider) in (403, 404)
         assert await db_session.get(LienWaiver, waiver_id) is not None
         assert await _delete(owner) == 204
+
+
+class TestLienWaiverDownload:
+    @pytest.mark.tenant_isolation
+    @pytest.mark.asyncio
+    async def test_download_follows_the_visibility_of_the_list(self, db_session, tmp_path, monkeypatch) -> None:
+        from app.modules.subcontractors import router as subs_router_mod
+
+        monkeypatch.setattr(subs_router_mod, "LIEN_WAIVERS_DIR", tmp_path / "waivers")
+        owner = await _make_user(db_session)
+        outsider = await _make_user(db_session)
+        sub_id = await _make_subcontractor(db_session)
+        other_sub_id = await _make_subcontractor(db_session)
+        pay_app_id = await _make_pay_app(db_session, owner_id=owner, sub_id=sub_id)
+        await db_session.commit()
+
+        body = b"%PDF-1.7\nsigned"
+        base = f"/v1/subcontractors/subcontractors/{sub_id}/lien-waivers"
+
+        def client_for(caller: str) -> httpx.AsyncClient:
+            app = _build_app(db_session, caller_id=caller)
+            return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+
+        async with client_for(owner) as client:
+            created = await client.post(
+                f"{base}/upload",
+                data={"waiver_type": "conditional_partial", "payment_application_id": str(pay_app_id)},
+                files={"file": ("waiver.pdf", body, "application/pdf")},
+            )
+            assert created.status_code == 201, created.text
+            waiver_id = created.json()["id"]
+
+            resp = await client.get(f"{base}/{waiver_id}/download")
+            assert resp.status_code == 200, resp.text
+            assert resp.content == body
+            assert resp.headers["content-type"] == "application/pdf"
+            assert resp.headers["content-disposition"].startswith("attachment")
+
+            wrong_sub = await client.get(
+                f"/v1/subcontractors/subcontractors/{other_sub_id}/lien-waivers/{waiver_id}/download"
+            )
+            assert wrong_sub.status_code == 404
+
+        async with client_for(outsider) as client:
+            resp = await client.get(f"{base}/{waiver_id}/download")
+            assert resp.status_code == 404, resp.text

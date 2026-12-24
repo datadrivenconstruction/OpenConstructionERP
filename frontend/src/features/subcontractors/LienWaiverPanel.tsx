@@ -24,7 +24,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
-import { Upload, FileSignature, Trash2, Loader2 } from 'lucide-react';
+import { Upload, Download, FileSignature, Trash2, Loader2 } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -35,7 +35,12 @@ import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { useToastStore } from '@/stores/useToastStore';
 import { apiGet, apiDelete, getErrorMessage, getAuthToken, API_BASE } from '@/shared/lib/api';
 import { fmtFixed } from '@/shared/lib/formatters';
-import { listAgreements, listPaymentApplications, type PaymentApplication } from './api';
+import {
+  downloadLienWaiver,
+  listAgreements,
+  listPaymentApplications,
+  type PaymentApplication,
+} from './api';
 import { WAIVER_FILE_ACCEPT } from './waiverFiles';
 
 // Six values to match the backend ``_VALID_WAIVER_TYPES`` enum. Each is
@@ -215,6 +220,14 @@ export function LienWaiverPanel({ subcontractorId, country }: LienWaiverPanelPro
     } finally {
       setBusy(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleDownload = async (waiverId: string) => {
+    try {
+      await downloadLienWaiver(subcontractorId, waiverId);
+    } catch (err) {
+      addToast({ type: 'error', title: getErrorMessage(err) });
     }
   };
 
@@ -437,7 +450,20 @@ export function LienWaiverPanel({ subcontractorId, country }: LienWaiverPanelPro
                   <td className="text-content-secondary">
                     <DateDisplay value={w.created_at} />
                   </td>
-                  <td className="text-right">
+                  <td className="whitespace-nowrap text-right">
+                    <button
+                      type="button"
+                      onClick={() => void handleDownload(w.id)}
+                      className={clsx(
+                        'inline-flex items-center justify-center rounded p-1 text-content-tertiary',
+                        'hover:bg-surface-secondary hover:text-content-primary',
+                      )}
+                      aria-label={t('common.download', { defaultValue: 'Download' })}
+                      title={t('common.download', { defaultValue: 'Download' })}
+                      data-testid={`waiver-download-${w.id}`}
+                    >
+                      <Download size={12} />
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleDelete(w.id)}

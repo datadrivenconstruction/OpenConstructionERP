@@ -1240,6 +1240,13 @@ export function listAgreementDocuments(agreementId: string): Promise<Page<Agreem
   return apiGet<Page<AgreementDocument>>(`/v1/subcontractors/agreements/${agreementId}/documents?limit=500`);
 }
 
+export function downloadLienWaiver(subcontractorId: string, waiverId: string): Promise<void> {
+  return downloadWithAuth(
+    `${API_BASE}/v1/subcontractors/subcontractors/${subcontractorId}/lien-waivers/${waiverId}/download`,
+    'lien-waiver',
+  );
+}
+
 export function downloadAgreementDocument(agreementId: string, doc: AgreementDocument): Promise<void> {
   return downloadWithAuth(
     `${API_BASE}/v1/subcontractors/agreements/${agreementId}/documents/${doc.id}/download`,

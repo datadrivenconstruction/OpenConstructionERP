@@ -2016,6 +2016,36 @@ async def upload_lien_waiver(
     return _serialize_lien_waiver(entity)
 
 
+@router.get("/subcontractors/{sub_id}/lien-waivers/{waiver_id}/download")
+async def download_lien_waiver(
+    sub_id: uuid.UUID,
+    waiver_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("subcontractors.read")),
+) -> StreamingResponse:
+    """Download the uploaded waiver or tax form, under the same visibility as the list."""
+    svc = SubcontractorService(session)
+    entity = await svc.lien_waivers.get_by_id(waiver_id)
+    if entity is None or entity.subcontractor_id != sub_id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Lien waiver not found")
+    if entity.payment_application_id is not None:
+        await _verify_payment_application_project(entity.payment_application_id, user_id, session, svc)
+    path = LIEN_WAIVERS_DIR / str(sub_id) / Path(entity.document_url).name
+    try:
+        data = await asyncio.to_thread(path.read_bytes)
+    except OSError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found") from None
+    return StreamingResponse(
+        io.BytesIO(data),
+        media_type=entity.mime_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": attachment_disposition(path.name),
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
 @router.delete(
     "/subcontractors/{sub_id}/lien-waivers/{waiver_id}",
     status_code=204,
