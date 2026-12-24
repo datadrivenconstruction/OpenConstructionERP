@@ -39,7 +39,7 @@ Nach der Übernahme gilt die Ausschreibung als vergeben, und **Bieten** und **Ni
 
 Im Reiter **Bietungsbürgschaften**:
 
-1. Bürgschaftsrahmen erfassen: **Bürge**, **Gesamtlimit**, **Limit je Auftrag**, **Rahmen bestätigt am**, dann **Bürgschaftsrahmen hinzufügen**. Eine Bestätigung, die älter als 90 Tage ist, wird als **Bestätigung ist veraltet** markiert.
+1. Bürgschaftsrahmen erfassen: **Bürge**, **Gesamtlimit**, **Limit je Auftrag**, **Rahmen bestätigt am**, **Kreditlinie** (darunter ausgestellte Bürgschaften zählen als belegte Kapazität), dann **Bürgschaftsrahmen hinzufügen**. Eine Bestätigung, die älter als 90 Tage ist, wird als **Bestätigung ist veraltet** markiert.
 2. Bürgschaft erfassen: Referenz, Bürge (gleiche Währung wie die Ausschreibung), Beträge, **Avalprämie**, **Reserviert**, Ablaufdatum, dann **Bietungsbürgschaft erfassen**. Der reservierte Betrag belegt den Rahmen; ohne ihn zählt die Bürgschaftssumme.
 3. Kann die Bürgschaft zurückgegeben werden, **Freigabe beantragen**. Die Kapazität wird erst nach **Bürge hat Freigabe bestätigt** wieder frei. Hinweise markieren abgelaufene Bürgschaften, solche, die vor der Angebotsbindefrist enden, und Freigaben, die zu prüfen sind.
 
@@ -49,6 +49,6 @@ Betrachter lesen. Bearbeiter und höher legen an und ändern; das Löschen einer
 
 ## Grenzen
 
-- Ein Überschreiten des Gesamtlimits wird nicht gesperrt: **Verfügbar** wird negativ.
-- Die Seite warnt nicht, wenn eine Bürgschaft das Limit je Auftrag übersteigt. Prüfen Sie das selbst.
-- Betrachter sehen die Formulare, das Speichern wird aber abgelehnt.
+- Überschreitet eine Bürgschaft beim Speichern das Gesamtlimit, fragt die Seite nach. Nach **Trotzdem speichern** steht **Überzogen um** anstelle von **Verfügbar**.
+- Das Limit je Auftrag wird mit der Angebotssumme (dem Auftragswert) verglichen, nicht mit der Bürgschaftssumme. Eine höhere Angebotssumme muss bestätigt werden und wird markiert; ohne Angebotssumme zeigt die Seite, dass das Limit nicht geprüft wurde.
+- Betrachter sehen die Formulare, die Schaltflächen für Bürgschaften und Bürgschaftsrahmen sind aber deaktiviert und nennen den Grund.

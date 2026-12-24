@@ -60,6 +60,7 @@ Sign-in gains a second factor, the requirement specification, resource levelling
 
 ### Fixed
 
+- Surety capacity: saving over a limit asks first, the single-job limit is compared with the bid amount, lost or cancelled pursuits flag their bonds for release, and a program can be linked to a credit line.
 - GAEB export: a position with no unit writes an empty `QU` element, so X83 and X85 files pass the published schema.
 - BC3 import: measurement lines with an empty units field are kept as reference lines and no longer counted.
 - BOQ: a position can be dragged back to the root level (#870).

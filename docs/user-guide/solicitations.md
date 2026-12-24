@@ -39,7 +39,7 @@ After the carry-over the solicitation counts as awarded, and **Bid** and **No bi
 
 On the **Bid bonds** tab:
 
-1. Add a surety program: **Surety**, **Aggregate limit**, **Single-job limit**, **Capacity confirmed on**, then **Add surety program**. A confirmation older than 90 days is marked **Confirmation is stale**.
+1. Add a surety program: **Surety**, **Aggregate limit**, **Single-job limit**, **Capacity confirmed on**, **Credit line** (guarantees issued under that line count as used capacity), then **Add surety program**. A confirmation older than 90 days is marked **Confirmation is stale**.
 2. Register a bond: reference, surety (same currency as the solicitation), amounts, **Premium**, **Reserved**, expiry date, then **Register bid bond**. The reserved amount counts against capacity; if you leave it empty, the face amount counts.
 3. When the bond can come back, press **Request release**. Capacity returns only after you press **Surety confirmed release**. Flags point at bonds that expired, expire before the bid validity or need a release review.
 
@@ -49,6 +49,6 @@ Viewers read. Editors and above create and change; deleting an estimate line nee
 
 ## Limits
 
-- Going over an aggregate limit is not blocked: **Available** becomes negative.
-- The page does not warn when a bond is larger than the single-job limit. Check it yourself.
-- Viewers see the forms, but saving is refused.
+- Saving a bond that takes a program over its aggregate limit asks for confirmation. After **Save anyway**, **Over-committed by** replaces **Available**.
+- The single-job limit is compared with the bid amount (the contract value), not the bond face. A larger bid asks for confirmation and is marked; without a bid amount the page says the limit was not checked.
+- Viewers see the forms, but the bond and surety program buttons are disabled and say why.
