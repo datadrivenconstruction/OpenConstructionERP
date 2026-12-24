@@ -10,17 +10,22 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/shared/ui/Button';
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { formatCurrency } from '@/shared/lib/money';
 import { fmtList } from '@/shared/lib/formatters';
+import { useConfirm } from '@/shared/hooks/useConfirm';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { BondsTab } from './BondsTab';
 import { EstimateTab } from './EstimateTab';
-import { DECISION, OFFER_STATUS, RESULT, STATUS, label } from './labels';
+import { DECISION, OFFER_STATUS, RESULT, RULE, STATUS, decimalOrNull, label, notAnAmount } from './labels';
 import { solicitationsApi, type Solicitation } from './api';
 
 type Tab = 'offers' | 'estimate' | 'bonds';
+
+/** The owner's result is known: the bid decision is history (the API answers 409). */
+const CLOSED = ['awarded', 'lost', 'cancelled'];
 
 export function SolicitationsPage() {
   const { t } = useTranslation();
@@ -51,7 +56,7 @@ export function SolicitationsPage() {
         data-testid="solicitation-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (draft.title.trim()) create.mutate();
+          if (draft.title.trim() && !create.isPending) create.mutate();
         }}
       >
         <label className="text-sm">
@@ -66,7 +71,7 @@ export function SolicitationsPage() {
           {t('solicitations.currency', { defaultValue: 'Currency' })}
           <input className="oe-input block w-24" maxLength={3} value={draft.currency} onChange={(e) => setDraft({ ...draft, currency: e.target.value.toUpperCase() })} />
         </label>
-        <Button type="submit">{t('solicitations.new', { defaultValue: 'New solicitation' })}</Button>
+        <Button type="submit" loading={create.isPending}>{t('solicitations.new', { defaultValue: 'New solicitation' })}</Button>
       </form>
 
       {rows.length === 0 ? (
@@ -92,6 +97,7 @@ export function SolicitationsPage() {
       {current && (
         <section data-testid="solicitation-detail" className="space-y-3">
           <Decisions key={`d-${current.id}`} row={current} onChange={refresh} />
+          <Findings row={current} />
           <div className="flex gap-2" role="tablist">
             {(['offers', 'estimate', 'bonds'] as Tab[]).map((k) => (
               <Button key={k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>
@@ -110,6 +116,23 @@ export function SolicitationsPage() {
   );
 }
 
+function Findings({ row }: { row: Solicitation }) {
+  const { t } = useTranslation();
+  const check = useQuery({ queryKey: ['solicitations', 'validation', row.id], queryFn: () => solicitationsApi.validation(row.id) });
+  const findings = check.data?.findings ?? [];
+  if (findings.length === 0) return null;
+  return (
+    <ul className="text-sm text-semantic-warning" data-testid="solicitation-findings">
+      {findings.map((f) => (
+        <li key={`${f.rule_id}-${f.element_ref ?? ''}`}>
+          {RULE[f.rule_id] ? label(t, RULE, f.rule_id) : f.message}
+          {f.element_ref && `: ${f.element_ref}`}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void }) {
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
@@ -122,19 +145,30 @@ function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void 
     mutationFn: (d: 'bid' | 'no_bid') => solicitationsApi.bidDecision(row.id, d, reason),
     onSuccess: onChange,
   });
+  const closed = CLOSED.includes(row.status)
+    ? t('api_errors.solicitations.result_recorded', {
+        defaultValue: 'The result of this solicitation is already recorded, so the bid decision can no longer be changed.',
+      })
+    : undefined;
   return (
     <div className="flex flex-wrap items-end gap-2" data-testid="solicitation-decisions">
-      <Button disabled={!!row.estimating_approved_at} onClick={() => approve.mutate()}>
+      <Button disabled={!!row.estimating_approved_at} loading={approve.isPending} onClick={() => approve.mutate()}>
         {t('solicitations.approve_estimating', { defaultValue: 'Approve estimating' })}
       </Button>
       <label className="text-sm">
         {t('solicitations.reason', { defaultValue: 'Reason' })}
         <input className="oe-input block" value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
-      <Button variant="secondary" onClick={() => decide.mutate('bid')}>
+      <Button variant="secondary" disabledReason={closed} loading={decide.isPending} onClick={() => decide.mutate('bid')}>
         {t('solicitations.bid', { defaultValue: 'Bid' })}
       </Button>
-      <Button variant="secondary" disabled={!reason.trim()} onClick={() => decide.mutate('no_bid')}>
+      <Button
+        variant="secondary"
+        disabledReason={closed}
+        disabled={!reason.trim()}
+        loading={decide.isPending}
+        onClick={() => decide.mutate('no_bid')}
+      >
         {t('solicitations.no_bid', { defaultValue: 'No bid' })}
       </Button>
       <span className="text-sm">{label(t, DECISION, row.bid_decision)}</span>
@@ -143,6 +177,7 @@ function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void 
         <select
           className="oe-input block"
           value={row.our_result ?? 'pending'}
+          disabled={result.isPending}
           onChange={(e) => result.mutate(e.target.value)}
         >
           {Object.keys(RESULT).map((k) => (
@@ -168,7 +203,7 @@ function OffersTab({ row }: { row: Solicitation }) {
     mutationFn: () =>
       solicitationsApi.addOffer(row.id, {
         proponent_name: f.proponent_name,
-        amount: f.amount.trim() === '' ? null : f.amount,
+        amount: decimalOrNull(f.amount),
         currency: row.currency,
         published_rank: f.rank ? Number(f.rank) : null,
         is_ours: f.is_ours,
@@ -179,9 +214,46 @@ function OffersTab({ row }: { row: Solicitation }) {
     },
   });
   const award = useMutation({
-    mutationFn: () => solicitationsApi.setAward(row.id, { ...lot, currency: row.currency }),
-    onSuccess: done,
+    mutationFn: (body: { lot_code: string; awardee_name: string; currency?: string }) => solicitationsApi.setAward(row.id, body),
+    onSuccess: () => {
+      setLot({ lot_code: '', awardee_name: '' });
+      void done();
+    },
   });
+  const removeAward = useMutation({ mutationFn: (id: string) => solicitationsApi.deleteAward(row.id, id), onSuccess: done });
+  const { confirm, ...confirmProps } = useConfirm();
+  const awards = results.data?.awards ?? [];
+  const awardsTitle = t('solicitations.awards', { defaultValue: 'Awards by lot' });
+
+  async function saveAward() {
+    const code = lot.lot_code.trim().toUpperCase();
+    const taken = awards.find((a) => a.lot_code.trim().toUpperCase() === code);
+    if (taken) {
+      const ok = await confirm({
+        title: awardsTitle,
+        message: t('solicitations.award_replace', {
+          lot: code || '-',
+          name: taken.awardee_name,
+          defaultValue:
+            'Lot {{lot}} is already awarded to {{name}}. Save the new name? The amount, date and notes recorded for this lot stay as they are.',
+        }),
+        confirmLabel: t('solicitations.save', { defaultValue: 'Save' }),
+        variant: 'warning',
+      });
+      if (!ok) return;
+    }
+    award.mutate(taken ? { ...lot } : { ...lot, currency: row.currency });
+  }
+
+  async function askRemoveAward(id: string, text: string) {
+    const ok = await confirm({
+      title: awardsTitle,
+      message: text,
+      confirmLabel: t('common.delete', { defaultValue: 'Delete' }),
+    });
+    if (ok) removeAward.mutate(id);
+  }
+
   return (
     <div className="space-y-3" data-testid="offers-tab">
       <table className="w-full text-sm">
@@ -208,7 +280,7 @@ function OffersTab({ row }: { row: Solicitation }) {
         </label>
         <label className="text-sm">
           {t('solicitations.amount', { defaultValue: 'Amount' })}
-          <input className="oe-input block" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
+          <input className="oe-input block" inputMode="decimal" aria-invalid={notAnAmount(f.amount) || undefined} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} />
         </label>
         <label className="text-sm">
           {t('rfq_bidding.col_rank', { defaultValue: 'Rank' })}
@@ -218,7 +290,7 @@ function OffersTab({ row }: { row: Solicitation }) {
           <input type="checkbox" checked={f.is_ours} onChange={(e) => setF({ ...f, is_ours: e.target.checked })} />
           {t('solicitations.ours', { defaultValue: 'Our offer' })}
         </label>
-        <Button disabled={!f.proponent_name.trim()} onClick={() => add.mutate()}>
+        <Button disabled={!f.proponent_name.trim() || notAnAmount(f.amount)} loading={add.isPending} onClick={() => add.mutate()}>
           {t('solicitations.save', { defaultValue: 'Save' })}
         </Button>
       </div>
@@ -237,17 +309,31 @@ function OffersTab({ row }: { row: Solicitation }) {
           {t('solicitations.awards', { defaultValue: 'Awards by lot' })}
           <input className="oe-input block" value={lot.awardee_name} onChange={(e) => setLot({ ...lot, awardee_name: e.target.value })} />
         </label>
-        <Button variant="secondary" disabled={!lot.awardee_name.trim()} onClick={() => award.mutate()}>
+        <Button
+          variant="secondary"
+          disabled={!lot.awardee_name.trim() || !results.data}
+          loading={award.isPending}
+          onClick={() => void saveAward()}
+        >
           {t('solicitations.save', { defaultValue: 'Save' })}
         </Button>
       </div>
       <ul className="text-sm" data-testid="offers-awards">
-        {(results.data?.awards ?? []).map((a) => (
-          <li key={a.lot_code}>
-            {a.lot_code || '-'}: {a.awardee_name}
+        {awards.map((a) => (
+          <li key={a.id}>
+            {a.lot_code || '-'}: {a.awardee_name}{' '}
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={removeAward.isPending}
+              onClick={() => void askRemoveAward(a.id, `${a.lot_code || '-'}: ${a.awardee_name}`)}
+            >
+              {t('common.delete', { defaultValue: 'Delete' })}
+            </Button>
           </li>
         ))}
       </ul>
+      <ConfirmDialog {...confirmProps} />
     </div>
   );
 }

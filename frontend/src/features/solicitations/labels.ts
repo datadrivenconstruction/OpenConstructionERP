@@ -3,6 +3,13 @@
 /** Translated labels for the enum values the solicitations API returns. */
 
 import type { TFunction } from 'i18next';
+import {
+  parseMoneyInput,
+  resolveAmbiguousSeparator,
+  stripCurrencySigns,
+  toDecimalPayloadString,
+} from '@/shared/lib/parseDecimal';
+import { getNumberLocale } from '@/stores/usePreferencesStore';
 
 type Labels = Record<string, readonly [key: string, english: string]>;
 
@@ -57,6 +64,16 @@ export const FLAGS: Labels = {
   expiry_before_validity: ['solicitations.flag_expiry_before_validity', 'Bond expires before the bid validity ends'],
 };
 
+/** Names of the `solicitations` validation rules (backend validators.py). */
+export const RULE: Labels = {
+  'solicitations.validity_after_due': ['solicitations.rule_validity_after_due', 'The bid validity ends before the bid due date'],
+  'solicitations.currency_set': ['solicitations.rule_currency_set', 'The currency is missing'],
+  'solicitations.proponent_once': ['solicitations.rule_proponent_once', 'The same bidder is entered more than once'],
+  'solicitations.rank_once': ['solicitations.rule_rank_once', 'Several offers have the same rank'],
+  'solicitations.award_offer_live': ['solicitations.rule_award_offer_live', 'The awarded offer is withdrawn or disqualified'],
+  'solicitations.bond_expiry_covers_validity': FLAGS.expiry_before_validity!,
+};
+
 export const LINE_KIND: Labels = {
   allowance: ['data_paths.entity.allowance', 'Allowance'],
   assembly: ['data_paths.entity.assembly', 'Assembly'],
@@ -76,3 +93,17 @@ export function label(t: TFunction, labels: Labels, value: string): string {
 
 /** Empty form fields go to the API as null: unknown, never zero. */
 export const orNull = (v: string): string | null => (v.trim() === '' ? null : v.trim());
+
+/** A typed amount or quantity as the API's dot-decimal string: `1.250` is 1250 to a German user, 1.25 to a US one. */
+export function decimalOrNull(v: string): string | null {
+  const s = stripCurrencySigns(v);
+  if (s === '') return null;
+  return resolveAmbiguousSeparator(s, getNumberLocale()) ?? toDecimalPayloadString(s);
+}
+
+/** Text that is there but is not a number of zero or more. */
+export function notAnAmount(v: string): boolean {
+  if (v.trim() === '') return false;
+  const n = parseMoneyInput(v);
+  return n === null || n < 0;
+}

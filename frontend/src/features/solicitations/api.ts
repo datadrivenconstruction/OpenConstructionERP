@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** API helpers for /api/v1/solicitations/ (backend/app/modules/solicitations/router.py). */
 
-import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPost, apiPut } from '@/shared/lib/api';
 
 
 export interface Page<T> {
@@ -40,7 +40,15 @@ export interface Results {
   offer_count: number;
   unknown_amount_count: number;
   lowest_submitted: { offer_id: string; proponent_name: string; amount: string; currency: string }[];
-  awards: { lot_code: string; awardee_name: string; amount: string | null; currency: string }[];
+  awards: { id: string; lot_code: string; awardee_name: string; amount: string | null; currency: string }[];
+}
+
+/** A failing rule of the `solicitations` validation rule set. */
+export interface Finding {
+  rule_id: string;
+  severity: string;
+  message: string;
+  element_ref: string | null;
 }
 
 export interface Estimate {
@@ -133,8 +141,11 @@ export const solicitationsApi = {
   ) =>
     apiPost<Offer>(`/v1/solicitations/${id}/offers/`, body),
   results: (id: string) => apiGet<Results>(`/v1/solicitations/${id}/results/`),
-  setAward: (id: string, body: { lot_code: string; awardee_name: string; currency: string }) =>
+  /** Fields left out keep their recorded value when the lot already has an award. */
+  setAward: (id: string, body: { lot_code: string; awardee_name: string; currency?: string }) =>
     apiPut(`/v1/solicitations/${id}/awards/`, body),
+  deleteAward: (id: string, awardId: string) => apiDelete(`/v1/solicitations/${id}/awards/${awardId}/`),
+  validation: (id: string) => apiGet<{ findings: Finding[] }>(`/v1/solicitations/${id}/validation/`),
   estimates: (id: string) => apiGet<Page<Estimate>>(`/v1/solicitations/${id}/estimates/`),
   newEstimate: (id: string) => apiPost<Estimate>(`/v1/solicitations/${id}/estimates/`, {}),
   setOurResult: (id: string, our_result: string, our_result_reason: string) =>
@@ -142,8 +153,8 @@ export const solicitationsApi = {
   estimate: (estimateId: string) =>
     apiGet<{ lines: EstimateLine[] }>(`/v1/solicitations/estimates/${estimateId}/`),
   approveEstimate: (estimateId: string) => apiPost<Estimate>(`/v1/solicitations/estimates/${estimateId}/approve/`, {}),
-  promoteEstimate: (estimateId: string, project_id: string) =>
-    apiPost<Estimate>(`/v1/solicitations/estimates/${estimateId}/promote/`, { project_id }),
+  promoteEstimate: (estimateId: string, project_id: string, confirm_unpriced = false) =>
+    apiPost<Estimate>(`/v1/solicitations/estimates/${estimateId}/promote/`, { project_id, confirm_unpriced }),
   programs: () => apiGet<Page<Program>>(`/v1/solicitations/surety-programs/`),
   addProgram: (body: NewProgram) => apiPost<Program>(`/v1/solicitations/surety-programs/`, body),
   addBond: (body: NewBond) => apiPost<Bond>(`/v1/solicitations/bonds/`, body),
@@ -151,6 +162,7 @@ export const solicitationsApi = {
   confirmRelease: (bondId: string) => apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/confirm-release/`, {}),
   addLine: (estimateId: string, line: NewLine) =>
     apiPost(`/v1/solicitations/estimates/${estimateId}/lines/`, [line]),
+  deleteLine: (lineId: string) => apiDelete(`/v1/solicitations/estimate-lines/${lineId}/`),
   bonds: (id: string) => apiGet<Page<Bond>>(`/v1/solicitations/bonds/?solicitation_id=${id}`),
   capacity: () => apiGet<Capacity>(`/v1/solicitations/capacity/`),
 };
