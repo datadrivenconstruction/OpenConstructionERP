@@ -8,9 +8,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Button } from '@/shared/ui/Button';
 import { formatCurrency } from '@/shared/lib/money';
+import { useRoleGate } from '@/shared/lib/useRoleGate';
 import { projectsApi } from '@/features/projects/api';
 import { solicitationsApi, type Solicitation } from './api';
-import { ESTIMATE_STATUS, LINE_KIND, label, orNull } from './labels';
+import { ESTIMATE_STATUS, LINE_KIND, decimalOrNull, label, notAnAmount } from './labels';
 
 const EMPTY = { kind: 'allowance', description: '', unit: '', quantity: '', unit_cost: '', amount: '' };
 
@@ -34,9 +35,9 @@ export function EstimateTab({ row }: { row: Solicitation }) {
         kind: line.kind,
         description: line.description,
         unit: line.unit,
-        quantity: orNull(line.quantity),
-        unit_cost: orNull(line.unit_cost),
-        amount: orNull(line.amount),
+        quantity: decimalOrNull(line.quantity),
+        unit_cost: decimalOrNull(line.unit_cost),
+        amount: decimalOrNull(line.amount),
       }),
     onSuccess: () => {
       setLine(EMPTY);
@@ -44,15 +45,19 @@ export function EstimateTab({ row }: { row: Solicitation }) {
     },
   });
   const approve = useMutation({ mutationFn: () => solicitationsApi.approveEstimate(last!.id), onSuccess: done });
+  // solicitations.delete is a manager permission.
+  const remove = useRoleGate('manager');
+  const deleteLine = useMutation({ mutationFn: (id: string) => solicitationsApi.deleteLine(id), onSuccess: done });
+  const badNumber = [line.quantity, line.unit_cost, line.amount].some(notAnAmount);
   const unpriced = last?.totals.unpriced_lines ?? 0;
   const field = (name: 'description' | 'unit' | 'quantity' | 'unit_cost' | 'amount', text: string, numeric: boolean, width = '') => (
     <label className="text-sm">
       {text}
       <input
         className={`oe-input block ${width}`}
-        type={numeric ? 'number' : 'text'}
-        min={numeric ? 0 : undefined}
-        step={numeric ? 'any' : undefined}
+        type="text"
+        inputMode={numeric ? 'decimal' : undefined}
+        aria-invalid={numeric && notAnAmount(line[name]) ? true : undefined}
         value={line[name]}
         onChange={(e) => setLine({ ...line, [name]: e.target.value })}
       />
@@ -60,7 +65,7 @@ export function EstimateTab({ row }: { row: Solicitation }) {
   );
   return (
     <div className="space-y-3" data-testid="estimate-tab">
-      <Button disabled={!row.estimating_approved_at} onClick={() => create.mutate()}>
+      <Button disabled={!row.estimating_approved_at} loading={create.isPending} onClick={() => create.mutate()}>
         {t('solicitations.new_revision', { defaultValue: 'New revision' })}
       </Button>
       <ul className="text-sm">
@@ -88,6 +93,20 @@ export function EstimateTab({ row }: { row: Solicitation }) {
                     ? t('solicitations.unknown', { defaultValue: 'Unknown' })
                     : formatCurrency(l.computed_amount, last.currency)}
                 </td>
+                {last.status === 'draft' && (
+                  <td>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabledReason={remove.reason}
+                      loading={deleteLine.isPending && deleteLine.variables === l.id}
+                      disabled={deleteLine.isPending}
+                      onClick={() => deleteLine.mutate(l.id)}
+                    >
+                      {t('common.delete', { defaultValue: 'Delete' })}
+                    </Button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -115,15 +134,21 @@ export function EstimateTab({ row }: { row: Solicitation }) {
           {field('quantity', t('common.quantity', { defaultValue: 'Quantity' }), true, 'w-28')}
           {field('unit_cost', t('assemblies.unit_cost', { defaultValue: 'Unit cost' }), true, 'w-32')}
           {field('amount', t('solicitations.amount', { defaultValue: 'Amount' }), true, 'w-32')}
-          <Button disabled={!line.description.trim() && !line.amount.trim()} onClick={() => addLine.mutate()}>
+          <Button
+            disabled={badNumber || (!line.description.trim() && !line.amount.trim())}
+            loading={addLine.isPending}
+            onClick={() => addLine.mutate()}
+          >
             {t('solicitations.add_line', { defaultValue: 'Add line' })}
           </Button>
-          <Button variant="secondary" onClick={() => approve.mutate()}>
+          <Button variant="secondary" disabled={addLine.isPending} loading={approve.isPending} onClick={() => approve.mutate()}>
             {t('finance.approve', { defaultValue: 'Approve' })}
           </Button>
         </div>
       )}
-      {last && last.status === 'approved' && !last.promoted_boq_id && <CarryToProject estimateId={last.id} onDone={done} />}
+      {last && last.status === 'approved' && !last.promoted_boq_id && (
+        <CarryToProject key={last.id} estimateId={last.id} unpriced={unpriced} onDone={done} />
+      )}
       {last?.promoted_boq_id && (
         <Link className="text-sm underline" to={`/boq/${last.promoted_boq_id}`}>
           {t('solicitations.open_boq', { defaultValue: 'Open the bill of quantities' })}
@@ -133,13 +158,21 @@ export function EstimateTab({ row }: { row: Solicitation }) {
   );
 }
 
-function CarryToProject({ estimateId, onDone }: { estimateId: string; onDone: () => void }) {
+function CarryToProject({ estimateId, unpriced, onDone }: { estimateId: string; unpriced: number; onDone: () => void }) {
   const { t } = useTranslation();
+  const qc = useQueryClient();
   const [projectId, setProjectId] = useState('');
+  const [atZero, setAtZero] = useState(false);
   const projects = useQuery({ queryKey: ['solicitations', 'projects'], queryFn: projectsApi.list });
   const promote = useMutation({
-    mutationFn: () => solicitationsApi.promoteEstimate(estimateId, projectId),
-    onSuccess: onDone,
+    mutationFn: () =>
+      unpriced > 0
+        ? solicitationsApi.promoteEstimate(estimateId, projectId, atZero)
+        : solicitationsApi.promoteEstimate(estimateId, projectId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['boqs', projectId] });
+      onDone();
+    },
   });
   return (
     <div className="flex flex-wrap items-end gap-2" data-testid="carry-to-project">
@@ -149,12 +182,18 @@ function CarryToProject({ estimateId, onDone }: { estimateId: string; onDone: ()
           <option value="">-</option>
           {(projects.data ?? []).map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name}
+              {p.currency ? `${p.name} (${p.currency})` : p.name}
             </option>
           ))}
         </select>
       </label>
-      <Button disabled={!projectId || promote.isPending} onClick={() => promote.mutate()}>
+      {unpriced > 0 && (
+        <label className="flex items-center gap-1 text-sm">
+          <input type="checkbox" checked={atZero} onChange={(e) => setAtZero(e.target.checked)} />
+          {t('solicitations.unpriced_confirm', { defaultValue: 'Carry the lines without a price at zero' })} ({unpriced})
+        </label>
+      )}
+      <Button disabled={!projectId || (unpriced > 0 && !atZero)} loading={promote.isPending} onClick={() => promote.mutate()}>
         {t('solicitations.carry', { defaultValue: 'Carry into project' })}
       </Button>
     </div>
