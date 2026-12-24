@@ -256,6 +256,34 @@ def line_amount(
     return quantize(quantity * unit_cost, currency)
 
 
+@dataclass(frozen=True)
+class CarriedPosition:
+    quantity: Decimal
+    unit: str
+    rate: Decimal
+
+    @property
+    def total(self) -> Decimal:
+        """Quantity times rate to 4 decimals, as the bill of quantities computes it on every edit."""
+        return (self.quantity * self.rate).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+
+
+def carried_position(
+    quantity: Decimal | None, unit: str, unit_cost: Decimal | None, amount: Decimal | None
+) -> CarriedPosition:
+    """An estimate line as a bill position whose quantity times rate is the estimated value.
+
+    A stated amount that quantity times unit cost does not reproduce becomes one lump sum; a line with no
+    price is carried at zero.
+    """
+    unit = unit or "lsum"
+    if quantity is not None and unit_cost is not None and amount in (None, quantity * unit_cost):
+        return CarriedPosition(quantity, unit, unit_cost)
+    if amount is not None:
+        return CarriedPosition(Decimal(1), "lsum", amount)
+    return CarriedPosition(quantity if quantity is not None else Decimal(1), unit, ZERO)
+
+
 def estimate_totals(lines: Iterable[Mapping[str, Any]], currency: str) -> dict[str, Any]:
     """Total and per-kind sums; lines without a computable amount are counted, not treated as zero."""
     by_kind: dict[str, Decimal] = {}

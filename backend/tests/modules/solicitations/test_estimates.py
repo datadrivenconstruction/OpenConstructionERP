@@ -7,6 +7,7 @@ USD (2 decimals) and KWD (3 decimals) run through the same rules.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from decimal import Decimal
 
@@ -72,7 +73,7 @@ async def test_estimating_needs_its_own_approval_and_creates_no_project(ctx) -> 
     sol = await _sol(svc)
     with pytest.raises(HTTPException) as err:
         await svc.create_estimate(sol.id, EstimateCreate(), "u")
-    assert err.value.status_code == 409 and err.value.detail == {"reason": "estimating_not_approved"}
+    assert err.value.status_code == 409 and err.value.detail["reason"] == "estimating_not_approved"
     await svc.approve_estimating(sol.id, "u")
     got = await svc.get_solicitation(sol.id)
     assert got.estimating_approved_at is not None and got.bid_decision == "pending"
@@ -203,3 +204,148 @@ async def test_award_carries_the_approved_estimate_into_the_project_once(ctx) ->
     with pytest.raises(HTTPException) as again:
         await svc.promote_estimate(est.id, project.id)
     assert again.value.status_code == 409
+
+
+async def _project(session, owner, currency="USD") -> Project:
+    project = Project(name=f"P-{uuid.uuid4().hex[:6]}", owner_id=owner.id, currency=currency)
+    session.add(project)
+    await session.flush()
+    return project
+
+
+async def _approved(svc, sol, *lines: EstimateLineCreate):
+    await svc.approve_estimating(sol.id, "u")
+    est = await svc.create_estimate(sol.id, EstimateCreate(copy_previous=False), "u")
+    await svc.add_estimate_lines(est.id, list(lines) or [EstimateLineCreate(kind="labor", amount=D("100"))])
+    return await svc.approve_estimate(est.id, "u")
+
+
+async def _positions(session, boq_id) -> list[Position]:
+    stmt = select(Position).where(Position.boq_id == boq_id).order_by(Position.sort_order)
+    return list((await session.execute(stmt)).scalars())
+
+
+def _refused(err, code: int, reason: str) -> None:
+    assert (err.value.status_code, err.value.detail["reason"]) == (code, reason)
+
+
+@pytest.mark.asyncio
+async def test_an_estimate_is_not_carried_into_a_project_in_another_currency(ctx) -> None:
+    session, owner, svc = ctx
+    est = await _approved(svc, await _sol(svc, "KWD", "KW"))
+    with pytest.raises(HTTPException) as err:
+        await svc.promote_estimate(est.id, (await _project(session, owner, "USD")).id)
+    _refused(err, 422, "estimate_currency_mismatch")
+    assert err.value.detail["params"] == {"estimate": "KWD", "project": "USD"}
+    assert err.value.detail["code"] == "solicitations.estimate_currency_mismatch" and err.value.detail["message"]
+    assert est.promoted_boq_id is None
+    await svc.promote_estimate(est.id, (await _project(session, owner, "KWD")).id)
+    assert est.promoted_boq_id is not None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("quantity", "unit_cost", "amount", "carried"),
+    [
+        (D("100"), None, D("500"), (D("1"), "lsum", D("500"))),
+        (D("3"), D("10"), D("99"), (D("1"), "lsum", D("99"))),
+        (D("3"), D("33"), D("99"), (D("3"), "m", D("33"))),
+        (D("3"), D("10.005"), None, (D("3"), "m", D("10.005"))),
+        (None, D("10"), None, (D("1"), "m", D("0"))),
+    ],
+)
+async def test_carried_quantity_times_rate_is_the_total(ctx, quantity, unit_cost, amount, carried) -> None:
+    session, owner, svc = ctx
+    line = EstimateLineCreate(kind="material", unit="m", quantity=quantity, unit_cost=unit_cost, amount=amount)
+    est = await _approved(svc, await _sol(svc), line)
+    await svc.promote_estimate(est.id, (await _project(session, owner)).id, confirm_unpriced=True)
+    (pos,) = await _positions(session, est.promoted_boq_id)
+    assert (D(pos.quantity), pos.unit, D(pos.unit_rate)) == carried
+    assert D(pos.total) == D(pos.quantity) * D(pos.unit_rate)
+    source = pos.metadata_["estimate_source"]
+    assert source["unit"] == "m"
+    for key, value in (("quantity", quantity), ("unit_cost", unit_cost), ("amount", amount)):
+        assert (source[key] is None) if value is None else (D(source[key]) == value)
+
+
+@pytest.mark.asyncio
+async def test_only_one_revision_of_a_solicitation_is_carried(ctx) -> None:
+    session, owner, svc = ctx
+    sol, project = await _sol(svc), await _project(session, owner)
+    first = await _approved(svc, sol)
+    await svc.promote_estimate(first.id, project.id)
+    second = await _approved(svc, sol)
+    with pytest.raises(HTTPException) as err:
+        await svc.promote_estimate(second.id, project.id)
+    _refused(err, 409, "already_carried_to_project")
+    # Once the carried bill is deleted, a new revision may take its place.
+    await session.delete(await session.get(BOQ, first.promoted_boq_id))
+    await session.flush()
+    await svc.promote_estimate(second.id, project.id)
+    assert second.promoted_boq_id is not None
+
+
+@pytest.mark.asyncio
+async def test_approving_a_newer_revision_supersedes_the_older_approved_one(ctx) -> None:
+    _, _, svc = ctx
+    sol = await _sol(svc)
+    first = await _approved(svc, sol)
+    second = await _approved(svc, sol)
+    assert (first.status, second.status) == ("superseded", "approved")
+
+
+@pytest.mark.asyncio
+async def test_two_simultaneous_carry_overs_leave_one_bill() -> None:
+    async with isolated_engine() as engine:
+        factory = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+        async with factory() as session:
+            owner = User(email=f"o-{uuid.uuid4().hex[:6]}@example.com", hashed_password="x", role="admin")
+            session.add(owner)
+            await session.flush()
+            project = await _project(session, owner)
+            svc = SolicitationsService(session)
+            est = await _approved(svc, await _sol(svc))
+            await session.commit()
+
+        async def carry() -> str:
+            async with factory() as session:
+                try:
+                    await SolicitationsService(session).promote_estimate(est.id, project.id)
+                    await asyncio.sleep(0.3)
+                    await session.commit()
+                except HTTPException as exc:
+                    return exc.detail["reason"]
+                return "carried"
+
+        assert sorted(await asyncio.gather(carry(), carry())) == ["already_carried_to_project", "carried"]
+        async with factory() as session:
+            assert (await session.execute(select(func.count()).select_from(BOQ))).scalar_one() == 1
+
+
+@pytest.mark.asyncio
+async def test_unpriced_lines_need_a_confirmation_and_stay_marked(ctx) -> None:
+    session, owner, svc = ctx
+    est = await _approved(
+        svc,
+        await _sol(svc),
+        EstimateLineCreate(kind="labor", amount=D("100")),
+        EstimateLineCreate(kind="subcontractor", description="Roofing - price pending"),
+    )
+    project = await _project(session, owner)
+    with pytest.raises(HTTPException) as err:
+        await svc.promote_estimate(est.id, project.id)
+    _refused(err, 409, "unpriced_lines")
+    assert err.value.detail["params"] == {"lines": "1"}
+    await svc.promote_estimate(est.id, project.id, confirm_unpriced=True)
+    priced, roofing = await _positions(session, est.promoted_boq_id)
+    assert roofing.metadata_["unpriced"] is True and "unpriced" not in priced.metadata_
+
+
+@pytest.mark.asyncio
+async def test_a_long_wbs_code_does_not_break_the_carry_over(ctx) -> None:
+    session, owner, svc = ctx
+    code = "1." * 27 + "9"
+    est = await _approved(svc, await _sol(svc), EstimateLineCreate(kind="labor", amount=D("1"), wbs_code=code))
+    await svc.promote_estimate(est.id, (await _project(session, owner)).id)
+    (pos,) = await _positions(session, est.promoted_boq_id)
+    assert pos.ordinal == code[:50] and pos.metadata_["wbs_code"] == code
