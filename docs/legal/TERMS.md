@@ -121,8 +121,11 @@ their habitual-residence courts where mandatory local law so requires.
 
 ## 13. Contact
 
-All enquiries (general, legal, security, privacy):
+All enquiries (general, legal, privacy):
 `info@datadrivenconstruction.io`
+
+Security vulnerabilities are reported only through
+[GitHub private vulnerability reporting](https://github.com/datadrivenconstruction/OpenConstructionERP/security/advisories/new).
 
 ---
 
