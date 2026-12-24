@@ -156,7 +156,8 @@ async def test_a_backup_that_lost_the_stage_order_still_restores_the_stages(sess
     user, project, _, _ = await _seed(session, PROJECT_META)
     keys = {cls: key for key, _label, cls in get_backup_registry().table_defs}
     stages = [
-        CommissioningStageDef(id=uuid.uuid4(), project_id=project.id, code=code, order=0) for code in ("PRE", "FUN", "ACC")
+        CommissioningStageDef(id=uuid.uuid4(), project_id=project.id, code=code, order=0)
+        for code in ("PRE", "FUN", "ACC")
     ]
     records = [{**json.loads(json.dumps(serialize_row(s), default=str)), "sort_order": None} for s in stages]
     key = keys[CommissioningStageDef]
