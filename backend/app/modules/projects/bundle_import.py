@@ -681,7 +681,7 @@ def _all_table_defs() -> list[tuple[str, str, str, bool]]:
 
 async def _existing_ids(
     session: AsyncSession,
-    cls: type,
+    cls: Any,
     ids: list[Any],
 ) -> set[Any]:
     found: set[Any] = set()
@@ -811,6 +811,38 @@ def _bundle_parent_columns(cls: type, table_keys: dict[str, str]) -> list[tuple[
             if target is not None:
                 out.append((col.key, target, bool(col.nullable)))
     return out
+
+
+async def _drop_absent_refs(
+    session: AsyncSession,
+    table_key: str,
+    cls: type,
+    rows: list[dict[str, Any]],
+    carried: dict[str, str],
+    warnings: list[str],
+) -> list[dict[str, Any]]:
+    """Deal with foreign keys to rows this instance does not have, outside the archive's own tables.
+
+    An optional link is cleared; a row that cannot exist without its target is left out.
+    """
+    for col in cls.__table__.columns:
+        for fk in col.foreign_keys:
+            if fk.column.table.name in carried or col.key == "project_id":
+                continue
+            named = {str(r[col.key]) for r in rows if r.get(col.key) is not None}
+            known = [v for v in named if _is_uuidlike(v)]
+            absent = named - {str(i) for i in await _existing_ids(session, fk.column.table.c, known)}
+            affected = [r for r in rows if r.get(col.key) is not None and str(r[col.key]) in absent]
+            if not affected:
+                continue
+            if col.nullable:
+                for r in affected:
+                    r[col.key] = None
+                warnings.append(f"Cleared {table_key}.{col.key} on {len(affected)} row(s): the target is not here")
+            elif table_key != "projects":
+                rows = [r for r in rows if str(r.get(col.key)) not in absent]
+                warnings.append(f"Skipped {len(affected)} {table_key} row(s): their {col.key} target is not here")
+    return rows
 
 
 async def _existing_in_project(
@@ -1097,6 +1129,12 @@ async def import_bundle(
                 allowed[key] = allowed.get(key, set()) | owned
         else:
             skipped_counts.setdefault(key, 0)
+
+        present_rows = await _drop_absent_refs(session, key, cls, rows, table_keys, warnings)
+        if len(present_rows) < len(rows):
+            allowed[key] -= {str(r.get("id")) for r in rows} - {str(r.get("id")) for r in present_rows}
+            skipped_counts[key] = skipped_counts.get(key, 0) + len(rows) - len(present_rows)
+            rows = present_rows
 
         await _drop_outside_refs(session, key, rows, allowed, warnings, effective_project_id, mode)
         rows = _parents_first(rows, [col for col, target, _nullable in parents if target == key])

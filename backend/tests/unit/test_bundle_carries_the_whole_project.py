@@ -10,9 +10,10 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import delete, func, select
 
-from app.modules.bim_hub.models import BIMModel
+from app.modules.bim_hub.models import BIMElement, BIMModel
 from app.modules.boq.models import BOQ, BOQMarkup, Position
 from app.modules.costmodel.models import BudgetLine
+from app.modules.documents.models import Document, DocumentBIMLink
 from app.modules.projects.bundle_export import (
     _import_class,
     _rows_for_table,
@@ -41,7 +42,7 @@ async def _add(session, *rows):
         await session.flush()
 
 
-async def _seed(session) -> Project:
+async def _seed(session, *, files: bool = False) -> Project:
     user = User(id=uuid.uuid4(), email=f"{uuid.uuid4().hex}@example.com", hashed_password="x", full_name="U")
     await _add(session, user)
     project = Project(id=uuid.uuid4(), name="Tower", owner_id=user.id, currency="KWD")
@@ -106,6 +107,12 @@ async def _seed(session) -> Project:
             planned_amount="40.121",
         ),
     )
+    if files:
+        document = Document(id=uuid.uuid4(), project_id=project.id, name="Plan.pdf")
+        model = BIMModel(id=uuid.uuid4(), project_id=project.id, name="Arch")
+        element = BIMElement(id=uuid.uuid4(), model_id=model.id, stable_id="e1")
+        await _add(session, document, model, element)
+        await _add(session, DocumentBIMLink(id=uuid.uuid4(), document_id=document.id, bim_element_id=element.id))
     await session.flush()
     # Export reads rows afresh, as a request's own session would.
     session.expunge_all()
@@ -170,7 +177,7 @@ async def _bundle(session, project, scope="metadata_only") -> bytes:
 @pytest.mark.parametrize("scope", ["metadata_only", "documents", "bim", "dwg", "full"])
 @pytest.mark.asyncio
 async def test_new_project_import_matches_the_source(session, scope):
-    source = await _seed(session)
+    source = await _seed(session, files=True)
     expected = await _snapshot(session, source.id)
     assert expected["positions"][2] == ("01.01.001", "01.01", "1.1", "12.345", "3.250", "40.121")
     assert expected["relationships"] == [("dig", "pour", 2)]
