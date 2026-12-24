@@ -18,7 +18,7 @@ from app.core.validation.engine import rule_registry
 from app.modules.guarantees.schemas import FacilityCreate, GuaranteeCreate
 from app.modules.guarantees.service import GuaranteesService
 from app.modules.projects.models import Project
-from app.modules.solicitations import models, schemas
+from app.modules.solicitations import logic, models, schemas
 from app.modules.solicitations.schemas import (
     AwardSet,
     BondCreate,
@@ -229,3 +229,33 @@ async def test_the_rule_set_is_registered_at_startup() -> None:
 
     await on_startup()
     assert {r.rule_id for r in rule_registry.get_rules_for_sets(["solicitations"])} == set(RULE_IDS)
+
+
+# -- capacity ------------------------------------------------------------------------------------------------------
+
+
+def test_only_a_live_guarantee_takes_over_the_reservation() -> None:
+    linked = {"facility_id": "f", "currency": "USD"}
+    assert logic.reconciles_with_program("f", [{**linked, "status": "issued"}], "USD")
+    assert not logic.reconciles_with_program("f", [{**linked, "status": "draft"}], "USD")
+
+
+@pytest.mark.asyncio
+async def test_a_draft_guarantee_does_not_free_the_bid_bond(ctx) -> None:
+    session, owner, svc = ctx
+    gsvc = GuaranteesService(session)
+    line = await gsvc.create_facility(
+        FacilityCreate(name="Line", bank_name="B", currency="USD", limit_amount=D("8000000"))
+    )
+    program = await svc.create_program(
+        ProgramCreate(surety_name="A", currency="USD", aggregate_limit=D("8000000"), facility_id=line.id)
+    )
+    bond = await _bond(svc, await _sol(svc), program_id=program.id, face_amount=D("1000000"))
+    data = GuaranteeCreate(
+        guarantee_type="performance_bond", amount=D("3000000"), currency="USD", facility_id=line.id, reference="PB-1"
+    )
+    perf = await gsvc.create((await _project(session, owner)).id, data, "u")
+    assert perf.status == "draft"
+    await svc.link_award(bond.id, [perf.id])
+    cap = (await svc.capacity(TODAY))["programs"][0]
+    assert cap["reserved_by_pursuits"] == D("1000000") and cap["available"] == D("7000000")

@@ -399,6 +399,7 @@ class SolicitationsService:
                     {
                         "facility_id": str(by_id[uuid.UUID(i)].facility_id or ""),
                         "currency": by_id[uuid.UUID(i)].currency,
+                        "status": by_id[uuid.UUID(i)].status,
                     }
                     for i in bond.awarded_guarantee_ids
                     if uuid.UUID(i) in by_id
