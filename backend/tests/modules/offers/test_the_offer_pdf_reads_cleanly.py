@@ -68,4 +68,5 @@ def test_schedule_percentages_have_no_trailing_zeros() -> None:
     ]
     text = "\n".join(_pages(_data([_item("1", "Flagstone")], locale="fr", instalments=rows)))
     assert "30,0000" not in text and "70,0000" not in text
-    assert "\n30\n" in text and "\n70\n" in text
+    cells = [line.strip() for line in text.splitlines()]
+    assert "30" in cells and "70" in cells
