@@ -343,15 +343,15 @@ class OfferService:
         template = await self._template_texts(lang)
         out: dict[str, Any] = {}
         for kind in pack_mod.TEXT_KINDS:
-            if kind in template and not any(b.kind == kind and b.language in (lang, "en") for b in project_blocks):
+            if kind in template and not any(b.kind == kind and b.language == lang for b in project_blocks):
                 out[kind] = template[kind]
                 continue
             chosen, source = None, "company"
-            for pool, src in ((project_blocks, "project"), ([b for b in company if b.is_default], "company")):
-                same = [b for b in pool if b.kind == kind and b.language == lang]
-                anyl = [b for b in pool if b.kind == kind and b.language == "en"]
-                if same or anyl:
-                    chosen, source = (same or anyl)[0], src
+            pools = ((project_blocks, "project"), ([b for b in company if b.is_default], "company"))
+            for wanted, (pool, src) in [(w, p) for w in dict.fromkeys((lang, "en")) for p in pools]:
+                same = [b for b in pool if b.kind == kind and b.language == wanted]
+                if same:
+                    chosen, source = same[0], src
                     break
             if chosen is not None:
                 out[kind] = {"source": source, "body": chosen.body, "block_id": str(chosen.id)}
@@ -565,6 +565,7 @@ class OfferService:
         offer = await self.get(offer_id)
         self._assert_editable(offer)
         patch = data.model_dump(exclude_unset=True, mode="python")
+        previous_locale = offer.locale
         if "contact_id" in patch:
             project = await self._project(offer.project_id)
             pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
@@ -606,8 +607,30 @@ class OfferService:
             project = await self._project(offer.project_id)
             pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
             offer.tax_label = pack_mod.tax_label(pack, pricing.dec(offer.tax_rate))
+        if offer.locale != previous_locale:
+            await self._follow_language(offer, previous_locale, keep_title="title" in patch)
         await self._reprice(offer)
         return offer
+
+    async def _follow_language(self, offer: Offer, previous_locale: str, *, keep_title: bool) -> None:
+        """Bring the default wording of the new document language. Text somebody wrote stays."""
+        project = await self._project(offer.project_id)
+        pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
+        if not keep_title and offer.title == pack_mod.title_for(pack, previous_locale):
+            offer.title = pack_mod.title_for(pack, offer.locale)
+        picked = await self._pick_texts(offer.project_id, pack, offer.locale)
+        texts = dict(offer.texts or {})
+        lang = (offer.locale or "en").split("-")[0].lower()
+        project_kinds = {
+            b.kind
+            for b in await self.repo.text_blocks(project_id=offer.project_id, scope="project")
+            if b.language == lang
+        }
+        for kind, fresh in picked.items():
+            source = (texts.get(kind) or {}).get("source", "company")
+            if source == "company" or (source == "project" and kind in project_kinds):
+                texts[kind] = fresh
+        offer.texts = texts
 
     async def reset_text(self, offer_id: uuid.UUID, kind: str) -> Offer:
         """Drop the project override for ``kind`` and put the company text back on this offer."""
