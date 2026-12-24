@@ -142,6 +142,12 @@ def _fmt_money(value: Any, locale: str) -> str:
     return pricing.format_decimal(str(value), locale) if value not in (None, "") else ""
 
 
+def _fmt_percent(value: Any, locale: str) -> str:
+    if value in (None, ""):
+        return ""
+    return pricing.format_decimal(pricing.plain(pricing.dec(value)), locale)
+
+
 def _para(text: Any, style: Any, *, bold: bool = False) -> Any:
     from reportlab.platypus import Paragraph
 
@@ -323,6 +329,7 @@ def render_offer(
     rows: list[list[Any]] = [[_para(c, head_r if i in (2, 4, 5) else head) for i, c in enumerate(cols)]]
     styles_cmds: list[tuple[Any, ...]] = []
     open_section: dict[str, Any] | None = None
+    section_rows: list[tuple[int, int]] = []
 
     def close_section() -> None:
         nonlocal open_section
@@ -361,6 +368,7 @@ def render_offer(
             if scope:
                 rows.append([_body_paras(scope, cell), "", "", "", "", ""])
                 styles_cmds.append(("SPAN", (0, len(rows) - 1), (-1, len(rows) - 1)))
+            section_rows.append((idx, 2 if scope else 1))
             continue
         role = ln.get("role") or "base"
         desc = str(ln.get("description") or "")
@@ -408,7 +416,19 @@ def render_offer(
         default=0,
     )
     # Seven figures fit the base width; a larger amount widens the column instead of breaking mid-number.
-    widths = [16 * MM, None, 20 * MM, 20 * MM, 24 * MM, min(max(26 * MM, total_w + 10), 45 * MM)]
+    ordinal_w = max((stringWidth(str(ln.get("ordinal") or ""), BODY_FONT, cell.fontSize) for ln in lines), default=0)
+    # A heading row and the row after it (two when a scope note sits between) stay on one page.
+    for idx, span in section_rows:
+        if idx + span < len(rows):
+            styles_cmds.append(("NOSPLIT", (0, idx), (-1, idx + span)))
+    widths = [
+        min(max(16 * MM, ordinal_w + 8), 32 * MM),
+        None,
+        20 * MM,
+        20 * MM,
+        24 * MM,
+        min(max(26 * MM, total_w + 10), 45 * MM),
+    ]
     widths[1] = frame_w - sum(w for w in widths if w)
     table_rows = [list(reversed(r)) for r in rows] if rtl else rows
     if rtl:
@@ -518,7 +538,7 @@ def render_offer(
                 [
                     _para(r.get("name") or r.get("code"), cell),
                     _para(_due_text(r, labels), cell),
-                    _para(_fmt_money(r.get("percent"), locale), cell_r),
+                    _para(_fmt_percent(r.get("percent"), locale), cell_r),
                     _para(_fmt_money(r.get("net"), locale), cell_r),
                     _para(_fmt_money(r.get("gross"), locale), cell_r),
                 ]
