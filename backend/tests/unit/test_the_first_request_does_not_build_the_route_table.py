@@ -45,6 +45,10 @@ defers it and is where the 32s came from. So a suite run against the older
 release cannot observe the defect at all. That is why the red half below
 measures the installed behaviour instead of trusting a version number, and skips
 with a message naming the version rather than passing quietly.
+
+0.168.5 is a third behaviour: matching compares compiled paths only, and a
+route builds its own state when a request first reaches it. No request pays for
+the table there, so what is pinned is that a request builds one route at most.
 """
 
 from __future__ import annotations
@@ -135,8 +139,9 @@ class _CountRouteStateBuilds:
 async def _builds_during_an_unwarmed_first_request() -> int:
     """How much route state this FastAPI leaves for the first request to build.
 
-    Zero on a release that builds it when the route is registered, positive on
-    one that defers it. Both exist inside the version range this project pins
+    Zero on a release that builds it when the route is registered, one on a
+    release that builds only the route the request reached, more on one that
+    defers the whole table. All exist inside the version range this project pins
     (``fastapi>=0.116.0,<1``) and the difference is not cosmetic: it is the
     whole subject of this file. Measured rather than compared against a version
     string, because the question is what the installed release does.
@@ -162,6 +167,8 @@ async def test_a_request_after_the_warm_up_builds_no_route_state() -> None:
     already done it. A test that only held on the second would go quiet on the
     first without anybody noticing which one they were running.
     """
+    # Where only the matched route is built, its own state is all a request may cost.
+    allowed = 1 if await _builds_during_an_unwarmed_first_request() == 1 else 0
     app = _an_app_with_mounted_routers()
 
     await warm_route_table(app)
@@ -169,7 +176,7 @@ async def test_a_request_after_the_warm_up_builds_no_route_state() -> None:
     with _CountRouteStateBuilds() as builds:
         await _send(app, _THE_LAST_ROUTE)
 
-    assert builds.count == 0
+    assert builds.count <= allowed
 
 
 @pytest.mark.asyncio
@@ -184,10 +191,10 @@ async def test_the_warm_up_absorbs_what_the_first_request_would_have_built() -> 
     necessarily the version the suite is run against.
     """
     deferred = await _builds_during_an_unwarmed_first_request()
-    if deferred == 0:
+    if deferred <= 1:
         pytest.skip(
-            f"fastapi {fastapi.__version__} builds route state when a route is registered, "
-            "so no first request pays for it and there is nothing here to absorb"
+            f"fastapi {fastapi.__version__} leaves {deferred} route(s) to the first request, "
+            "not the table, so there is nothing here to absorb"
         )
 
     app = _an_app_with_mounted_routers()
@@ -214,10 +221,10 @@ async def test_one_real_request_would_not_have_warmed_the_rest_of_the_table() ->
     that forces the router to consider all of them.
     """
     deferred = await _builds_during_an_unwarmed_first_request()
-    if deferred == 0:
+    if deferred <= 1:
         pytest.skip(
-            f"fastapi {fastapi.__version__} builds route state when a route is registered, "
-            "so there is no order in which it gets built"
+            f"fastapi {fastapi.__version__} leaves {deferred} route(s) to the first request, "
+            "not the table, so there is no order in which the table gets built"
         )
 
     app = _an_app_with_mounted_routers()

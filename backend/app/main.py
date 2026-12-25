@@ -615,7 +615,8 @@ async def warm_route_table(app: FastAPI) -> float:
 
     FastAPI does not build a route's dependant tree, its response field or its
     operation id when the route is registered. It builds them the first time a
-    request reaches route matching, for every route at once, under a lock -
+    request reaches route matching, for every route at once, under a lock
+    (0.168.5 and later build only the matched route, and this is then cheap) -
     ``_EffectiveRouteContext.from_api_route`` on each candidate, which compiles
     a regex per operation id and runs ``get_dependant`` over every signature.
     With ~190 module routers mounted that is a large one-off cost, and until
