@@ -295,6 +295,10 @@ def _import_all_models() -> None:
     """
     import app.core.audit  # noqa: F401
     import app.core.audit_log  # noqa: F401
+    import app.core.data_repairs  # noqa: F401
+    import app.core.event_effects  # noqa: F401
+    import app.core.job_run  # noqa: F401
+    import app.core.processes.store  # noqa: F401  (registers oe_process_settings)
     import app.core.translation.cache  # noqa: F401  (registers oe_translation_cache)
     import app.modules as _modules_pkg
 
