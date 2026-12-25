@@ -1606,6 +1606,7 @@ class ResourcesService:
         *,
         project_id: uuid.UUID | None = None,
         tenant_id: str | None = None,
+        visible_project_ids: set[uuid.UUID] | None = None,
     ) -> list[dict[str, Any]]:
         """Flat dispatcher-board: resources + their assignments in [start, end).
 
@@ -1617,6 +1618,11 @@ class ResourcesService:
         resources, _ = await self.resource_repo.list_all(limit=500, project_id=project_id)
         assignments = await self.assignment_repo.list_in_window(start, end, project_id=project_id)
         await self._annotate_assignment_labels(assignments)
+        if visible_project_ids is not None:
+            # A booking still shows as load, without saying which project it is for.
+            for a in assignments:
+                if a.project_id is not None and a.project_id not in visible_project_ids:
+                    a.project_name, a.task_name = "", ""  # type: ignore[attr-defined]
         by_resource: dict[uuid.UUID, list[Assignment]] = {}
         for a in assignments:
             by_resource.setdefault(a.resource_id, []).append(a)

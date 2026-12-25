@@ -145,6 +145,8 @@ export interface WorkforceContributor {
   name: string;
   project_id: string | null;
   project_name: string;
+  /** Set when the reader may not open the project: no name, only the load. */
+  masked?: boolean;
   fte: string;
   start: string;
   end: string;

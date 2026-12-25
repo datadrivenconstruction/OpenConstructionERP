@@ -883,7 +883,8 @@ async def board(
     # and is gated by ``resources.read`` only.
     if project_id is not None:
         await verify_project_access(project_id, user_id, session)
-    entries = await service.board(start, end, project_id=project_id, tenant_id=tenant_id)
+    visible = await accessible_project_ids(session, user_id)
+    entries = await service.board(start, end, project_id=project_id, tenant_id=tenant_id, visible_project_ids=visible)
     return BoardResponse(
         period_start=start,
         period_end=end,
@@ -955,6 +956,7 @@ async def portfolio_capacity_export(
 
 @router.get("/portfolio/workforce-demand", response_model=None)
 async def portfolio_workforce_demand(
+    user_id: CurrentUserId,
     session: SessionDep,
     start: date = Query(...),
     weeks: int = Query(default=12, ge=1, le=52),
@@ -969,7 +971,10 @@ async def portfolio_workforce_demand(
     from app.core.i18n import get_locale
     from app.modules.resources.workforce_demand import WorkforceDemandService
 
-    return await WorkforceDemandService(session).forecast(start, weeks, locale=get_locale())
+    visible = await accessible_project_ids(session, user_id)
+    return await WorkforceDemandService(session).forecast(
+        start, weeks, locale=get_locale(), visible_project_ids=visible
+    )
 
 
 @router.get("/portfolio/leveling", response_model=PortfolioLevelingResponse)
