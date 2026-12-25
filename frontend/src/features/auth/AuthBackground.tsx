@@ -169,7 +169,7 @@ function DashboardGrid() {
             <circle cx="100" cy="100" r="50" fill="none" stroke={c} strokeWidth="14" strokeDasharray="120 314" transform="rotate(-90 100 100)" opacity=".5" />
             <circle cx="100" cy="100" r="50" fill="none" stroke={c} strokeWidth="14" strokeDasharray="85 314" strokeDashoffset="-120" transform="rotate(-90 100 100)" opacity=".35" />
             <circle cx="100" cy="100" r="50" fill="none" stroke={c} strokeWidth="14" strokeDasharray="65 314" strokeDashoffset="-205" transform="rotate(-90 100 100)" opacity=".2" />
-            <text x="100" y="98" textAnchor="middle" fontSize="18" fill={c} opacity=".5" fontWeight="700">\u20AC4.2M</text>
+            <text x="100" y="98" textAnchor="middle" fontSize="18" fill={c} opacity=".5" fontWeight="700">{'\u20AC4.2M'}</text>
             <text x="100" y="112" textAnchor="middle" fontSize="7" fill={c} opacity=".35">total budget</text>
           </svg>
         </div>
