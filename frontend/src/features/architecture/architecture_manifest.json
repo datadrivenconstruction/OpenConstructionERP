@@ -322266,7 +322266,7 @@
           ]
         },
         {
-          "class_name": "LimitWarning",
+          "class_name": "LimitWarningOut",
           "bases": [
             "BaseModel"
           ],
@@ -322404,7 +322404,7 @@
             },
             {
               "name": "limit_warnings",
-              "type": "list[LimitWarning]"
+              "type": "list[LimitWarningOut]"
             }
           ]
         },
@@ -322674,7 +322674,7 @@
             },
             {
               "name": "limit_warnings",
-              "type": "list[LimitWarning]"
+              "type": "list[LimitWarningOut]"
             }
           ]
         },

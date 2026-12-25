@@ -113,7 +113,7 @@ class SolicitationOut(SolicitationCreate):
     created_at: datetime
 
 
-class LimitWarning(BaseModel):
+class LimitWarningOut(BaseModel):
     code: str
     limit: Decimal
     amount: Decimal
@@ -150,7 +150,7 @@ class ProgramOut(ProgramCreate):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     #: Set on the answer to a limit change that was confirmed.
-    limit_warnings: list[LimitWarning] = Field(default_factory=list)
+    limit_warnings: list[LimitWarningOut] = Field(default_factory=list)
 
 
 class BondCreate(BaseModel):
@@ -218,7 +218,7 @@ class BondOut(BaseModel):
     notes: str
     review_flags: list[str] = Field(default_factory=list)
     #: Set on the answer to a save that was confirmed over a limit.
-    limit_warnings: list[LimitWarning] = Field(default_factory=list)
+    limit_warnings: list[LimitWarningOut] = Field(default_factory=list)
 
 
 class ExtendBond(BaseModel):
