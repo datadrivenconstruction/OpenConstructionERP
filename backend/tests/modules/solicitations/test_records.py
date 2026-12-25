@@ -35,7 +35,10 @@ from app.modules.users.models import User
 from tests._pg import isolated_engine
 
 D = Decimal
-TODAY = datetime.now(UTC).date()
+
+
+def _today() -> date:
+    return datetime.now(UTC).date()
 
 
 @pytest_asyncio.fixture
@@ -77,10 +80,10 @@ async def test_a_confirmed_release_keeps_its_date_and_is_never_in_the_future(ctx
     _, _, svc = ctx
     bond = await _bond(svc, await _sol(svc))
     with pytest.raises(HTTPException) as err:
-        await svc.confirm_release(bond.id, TODAY + timedelta(days=3))
+        await svc.confirm_release(bond.id, _today() + timedelta(days=3))
     _refused(err, 422, "date_in_future")
     assert bond.release_status == "held"
-    first = TODAY - timedelta(days=9)
+    first = _today() - timedelta(days=9)
     await svc.confirm_release(bond.id, first)
     await svc.confirm_release(bond.id, None)
     assert bond.release_confirmed_on == first
@@ -113,7 +116,7 @@ async def test_linking_an_award_does_not_move_the_solicitation_to_another_projec
 @pytest.mark.asyncio
 async def test_dates_that_cannot_be_true_are_refused(ctx) -> None:
     _, _, svc = ctx
-    due = TODAY + timedelta(days=30)
+    due = _today() + timedelta(days=30)
     with pytest.raises(HTTPException) as err:
         await _sol(svc, bid_due_date=due, bid_validity_until=due - timedelta(days=1))
     _refused(err, 422, "validity_before_due")
@@ -139,7 +142,7 @@ async def test_a_surety_program_needs_a_past_confirmation_and_a_matching_credit_
     session, _, svc = ctx
     with pytest.raises(HTTPException) as err:
         await svc.create_program(
-            ProgramCreate(surety_name="A", currency="USD", capacity_confirmed_on=TODAY + timedelta(days=3))
+            ProgramCreate(surety_name="A", currency="USD", capacity_confirmed_on=_today() + timedelta(days=3))
         )
     _refused(err, 422, "date_in_future")
     with pytest.raises(HTTPException) as err:
@@ -207,7 +210,7 @@ async def test_the_rules_report_what_a_person_should_check(ctx) -> None:
     await svc.add_offer(sol.id, OfferCreate(proponent_name=" ACME ", published_rank=1))
     await svc.set_award(sol.id, AwardSet(offer_id=first.id))
     await svc.update_offer(first.id, OfferUpdate(status="withdrawn"))
-    await _bond(svc, sol, expiry_date=TODAY, bid_validity_until=TODAY + timedelta(days=5))
+    await _bond(svc, sol, expiry_date=_today(), bid_validity_until=_today() + timedelta(days=5))
     # Written before these dates and currencies were refused.
     sol.currency, sol.bid_due_date, sol.bid_validity_until = "", date(2026, 5, 2), date(2026, 5, 1)
     found = await svc.findings(sol.id)
@@ -257,5 +260,5 @@ async def test_a_draft_guarantee_does_not_free_the_bid_bond(ctx) -> None:
     perf = await gsvc.create((await _project(session, owner)).id, data, "u")
     assert perf.status == "draft"
     await svc.link_award(bond.id, [perf.id])
-    cap = (await svc.capacity(TODAY))["programs"][0]
+    cap = (await svc.capacity(_today()))["programs"][0]
     assert cap["reserved_by_pursuits"] == D("1000000") and cap["available"] == D("7000000")
