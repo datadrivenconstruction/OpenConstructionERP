@@ -10,6 +10,7 @@ An endpoint is switched off after 10 consecutive dead deliveries.
 """
 
 import asyncio
+import json
 import logging
 import secrets
 import time
@@ -438,9 +439,7 @@ class WebhookService:
 
 
 def _encode(payload: dict[str, Any]) -> bytes:
-    import orjson
-
-    return orjson.dumps(payload)
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
 async def run_retry_tick() -> None:

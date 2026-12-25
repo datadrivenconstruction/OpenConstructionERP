@@ -506,3 +506,13 @@ def test_unsafe_url_error_is_a_value_error():
 
 def _utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def test_body_is_compact_utf8_json_at_any_nesting_depth():
+    nested: list = []
+    for _ in range(200):
+        nested = [nested]
+    assert (
+        svc_mod._encode({"name": "Kran Grün", "rows": [1.5, None]}) == '{"name":"Kran Grün","rows":[1.5,null]}'.encode()
+    )
+    assert svc_mod._encode({"rows": nested}) == b'{"rows":' + b"[" * 201 + b"]" * 201 + b"}"
