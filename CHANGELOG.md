@@ -282,6 +282,9 @@ Sign-in gains a second factor, the requirement specification, resource levelling
 - Bill of quantities: the footer of the grid shows a row for every active tax instead of the first one only, and prints the rate with all its decimals (9.975 % was shown as 9.98 %).
 - Customer offers: choosing another document language reloads the default texts, the instalment names and the page footer in that language; texts and names you typed stay as they are.
 - Offer PDF: position numbers such as 01.01.0010 stay on one line, a section heading is never left alone at the end of a page, and payment percentages print without trailing zeros.
+- Offer PDF: the assumptions printed for the client no longer include the notes the estimate basis drafts for the estimator (markups, contingency, preliminaries, where prices come from, unpriced items). Lines you add yourself are printed as before; if the client should read one of the drafted notes, add it as your own line. If you sent offers for a project with an estimate basis, check their last pages.
+- Solicitations: actions a viewer may not take are disabled with the reason instead of failing without a message.
+- Cancelling a passkey prompt at sign-in shows a translated message, and the module list says how many modules require another one.
 - A change order with empty linked lists no longer fails to load, reinstalling a sample project by force works while it has running approvals, and the design MCP endpoint honours `?stages=`.
 
 ### Security
