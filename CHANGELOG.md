@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
-## [21.1.0] - 2026-12-24
+## [21.1.0] - 2026-12-25
 
 Sign-in gains a second factor, the requirement specification, resource levelling and solicitations arrive, and money, dates and access checks are tightened across finance, contracts, procurement and site modules.
 
@@ -279,6 +279,9 @@ Sign-in gains a second factor, the requirement specification, resource levelling
 - The capacity CSV export (API) holds every resource instead of stopping at the first 200.
 - The upload limit settings say which uploads the limits cover and which keep fixed limits of their own.
 - Field reports, the site diary, the subcontractor scorecard and the sign-in pages show translated text in places that were always English.
+- Bill of quantities: the footer of the grid shows a row for every active tax instead of the first one only, and prints the rate with all its decimals (9.975 % was shown as 9.98 %).
+- Customer offers: choosing another document language reloads the default texts, the instalment names and the page footer in that language; texts and names you typed stay as they are.
+- Offer PDF: position numbers such as 01.01.0010 stay on one line, a section heading is never left alone at the end of a page, and payment percentages print without trailing zeros.
 - A change order with empty linked lists no longer fails to load, reinstalling a sample project by force works while it has running approvals, and the design MCP endpoint honours `?stages=`.
 
 ### Security
