@@ -241,6 +241,12 @@ async def test_a_document_of_another_project_cannot_be_published(http_client, se
 
 @pytest.mark.asyncio
 async def test_unpublishing_removes_the_item_and_the_access(http_client, seeded):
+    published = await _publish(
+        http_client,
+        seeded,
+        [{"document_id": seeded["manual"], "kind": "manual"}, {"document_id": seeded["warranty"], "kind": "warranty"}],
+    )
+    assert published.status_code == 200, published.text
     resp = await http_client.delete(
         f"/api/v1/portal/admin/projects/{seeded['project_id']}/handover/{seeded['warranty']}",
         headers=seeded["admin"],
