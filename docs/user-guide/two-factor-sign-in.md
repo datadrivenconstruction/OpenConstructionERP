@@ -32,9 +32,9 @@ WEBAUTHN_ORIGINS=https://erp.example.com
 - `WEBAUTHN_RP_ID` is the domain only: no scheme, no port.
 - `WEBAUTHN_ORIGINS` lists exact origins, comma separated, with scheme and any port.
 - Both must match the public host. The host of every origin must be the RP ID or a subdomain of it.
-- Set them behind a reverse proxy that rewrites the Host header, and in the desktop app. If they are empty, the platform takes them from the address of the request.
+- Set them behind a reverse proxy that rewrites the Host header. If they are empty, the platform takes them from the address of the request.
 - `docker-compose.prod.yml` and `docker-compose.quickstart.yml` pass both through to the backend. With another setup, pass them yourself.
-- Browsers offer passkeys only over HTTPS (or on `localhost`).
+- Browsers offer passkeys only over HTTPS (or on `localhost`), and never on an IP address. The desktop app runs on `127.0.0.1`, so it offers the authenticator app only.
 
 **Changing the RP ID later makes every saved passkey unusable.** Choose the final domain before people enrol. If you must change it, tell users to sign in with their authenticator app or a recovery code and add a new passkey.
 
