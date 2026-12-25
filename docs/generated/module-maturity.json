@@ -1093,7 +1093,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 6,
-   "test_files": 3,
+   "test_files": 4,
    "api_test_files": 0,
    "e2e_specs": 0
   },
@@ -1863,7 +1863,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 29,
-   "test_files": 25,
+   "test_files": 26,
    "api_test_files": 1,
    "e2e_specs": 1
   },
@@ -2237,7 +2237,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 65,
-   "test_files": 911,
+   "test_files": 912,
    "api_test_files": 260,
    "e2e_specs": 43
   },
@@ -2391,7 +2391,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 79,
-   "test_files": 46,
+   "test_files": 47,
    "api_test_files": 4,
    "e2e_specs": 1
   },
@@ -2534,7 +2534,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 144,
-   "test_files": 196,
+   "test_files": 197,
    "api_test_files": 19,
    "e2e_specs": 9
   },
@@ -2963,7 +2963,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 96,
-   "test_files": 993,
+   "test_files": 994,
    "api_test_files": 302,
    "e2e_specs": 20
   },
