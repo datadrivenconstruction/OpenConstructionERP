@@ -41,7 +41,7 @@ from app.modules.solicitations.schemas import (
     EstimateLineUpdate,
     EstimateUpdate,
     ExtendBond,
-    LimitWarning,
+    LimitWarningOut,
     OfferCreate,
     OfferLineCreate,
     OfferUpdate,
@@ -492,7 +492,7 @@ class SolicitationsService:
                 detail={
                     "reason": "bond_over_capacity",
                     "message": "The bond exceeds a surety limit. Confirm to save it anyway.",
-                    "warnings": [LimitWarning(**w).model_dump(mode="json") for w in warnings],
+                    "warnings": [LimitWarningOut(**w).model_dump(mode="json") for w in warnings],
                 },
             )
         return warnings
@@ -522,7 +522,7 @@ class SolicitationsService:
                 detail={
                     "reason": "program_over_capacity",
                     "message": "The new limit is below what the program already carries. Confirm to save it anyway.",
-                    "warnings": [LimitWarning(**w).model_dump(mode="json") for w in warnings],
+                    "warnings": [LimitWarningOut(**w).model_dump(mode="json") for w in warnings],
                 },
             )
         return warnings
