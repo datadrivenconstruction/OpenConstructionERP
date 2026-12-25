@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.offers import pack as pack_mod
 from app.modules.offers import pricing, validators
-from app.modules.offers.client_view import client_line
+from app.modules.offers.client_view import client_basis_texts, client_line
 from app.modules.offers.models import Offer, OfferSettings, OfferTextBlock
 from app.modules.offers.repository import OfferRepository
 from app.modules.offers.schemas import (
@@ -1178,11 +1178,8 @@ class OfferService:
         if doc is None:
             return {}
 
-        def pick(items: Any) -> list[str]:
-            return [str(i.get("text") or "") for i in (items or []) if i.get("enabled", True) and i.get("text")]
-
         return {
-            "inclusions": pick(doc.inclusions),
-            "exclusions": pick(doc.exclusions),
-            "assumptions": pick(doc.assumptions),
+            "inclusions": client_basis_texts(doc.inclusions),
+            "exclusions": client_basis_texts(doc.exclusions),
+            "assumptions": client_basis_texts(doc.assumptions),
         }
