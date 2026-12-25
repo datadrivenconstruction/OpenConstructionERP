@@ -48,7 +48,7 @@ def _jobs(cap: int | None = None):
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.name)
 def test_workflow_matches_the_budget(path):
-    text = path.read_bytes().decode("utf-8")
+    text = path.read_text(encoding="utf-8")  # a Windows checkout has CRLF line ends
     assert budget.render(path.name, text) == text, "run python scripts/ci_runner_budget.py"
     for name, job in yaml.safe_load(text)["jobs"].items():
         if "uses" in job:
