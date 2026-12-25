@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Markup } from './api';
-import { footerMarkupLabel, footerMarkupTotals } from './footerMarkups';
+import { footerMarkupLabel, footerMarkupTotals, footerTaxLabel } from './footerMarkups';
 
 const line = (over: Partial<Markup>): Markup =>
   ({
@@ -58,5 +58,15 @@ describe('footerMarkupTotals', () => {
     expect(footerMarkupLabel(line({ name: 'Overhead', percentage: 12 }), fmt)).toBe('Overhead 12%');
     expect(footerMarkupLabel(line({ name: 'Bond', markup_type: 'banded' }), fmt)).toBe('Bond');
     expect(footerMarkupLabel(line({ name: 'Site fee', markup_type: 'fixed' }), fmt)).toBe('Site fee');
+  });
+
+  it('prints a tax rate with all its decimals, whether it is the only tax or one of several', () => {
+    const qst = line({ name: 'QST', category: 'tax', percentage: 9.975 });
+    expect(footerTaxLabel(qst, true, 'VAT', 'en-US')).toBe('VAT 9.975%');
+    expect(footerTaxLabel(qst, false, 'VAT', 'en-US')).toBe('QST 9.975%');
+    expect(footerTaxLabel(line({ name: 'USt', category: 'tax', percentage: 19 }), true, 'MwSt.', 'de-DE')).toBe(
+      'MwSt. 19%',
+    );
+    expect(footerTaxLabel(line({ name: 'Levy', category: 'tax', markup_type: 'fixed' }), true, 'VAT', 'en-US')).toBe('Levy');
   });
 });
