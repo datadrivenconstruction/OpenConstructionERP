@@ -260,7 +260,7 @@ describe('manager decisions', () => {
     vi.spyOn(solicitationsApi, 'estimates').mockResolvedValue(page([estimate()]));
     vi.spyOn(solicitationsApi, 'estimate').mockResolvedValue({ lines: [] });
     vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(page([bond]));
-    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [] });
+    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [], unassigned_bonds: [] });
     vi.spyOn(solicitationsApi, 'programs').mockResolvedValue(page([]));
     const check = (button: HTMLElement) => {
       expect((button as HTMLButtonElement).disabled).toBe(closed);

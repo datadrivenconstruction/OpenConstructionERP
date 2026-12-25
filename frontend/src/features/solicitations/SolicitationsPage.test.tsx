@@ -51,7 +51,7 @@ beforeEach(() => {
     offer_count: 2,
     unknown_amount_count: 1,
     lowest_submitted: [{ offer_id: 'o1', proponent_name: 'Acme', amount: '1200.500', currency: 'KWD' }],
-    awards: [{ lot_code: 'L1', awardee_name: 'Acme', amount: null, currency: 'KWD' }],
+    awards: [{ id: 'a1', lot_code: 'L1', awardee_name: 'Acme', amount: null, currency: 'KWD' }],
   });
 });
 afterEach(() => {
