@@ -1,10 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { loadLocaleResource } from '@/app/i18n';
 import { renameDefaultInstalments } from './instalmentNames';
 import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { rowsFromTemplate } from './schedule';
 
 describe('instalment names follow the document language', () => {
+  // The language bundle is large; transforming it can outlast a test's own timeout.
+  beforeAll(() => loadLocaleResource('fr'), 180_000);
+
   it('names template rows in the offer language, not the interface language', async () => {
     const onChange = vi.fn();
     render(<OfferScheduleEditor rows={[]} net="100.00" currency="EUR" documentLocale="fr" onChange={onChange} />);
