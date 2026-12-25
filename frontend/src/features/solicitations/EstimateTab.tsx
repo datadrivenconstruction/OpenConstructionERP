@@ -47,6 +47,7 @@ export function EstimateTab({ row }: { row: Solicitation }) {
   const approve = useMutation({ mutationFn: () => solicitationsApi.approveEstimate(last!.id), onSuccess: done });
   // solicitations.delete and solicitations.estimate.approve are manager permissions.
   const manage = useRoleGate('manager');
+  const edit = useRoleGate('editor'); // solicitations.update
   const deleteLine = useMutation({ mutationFn: (id: string) => solicitationsApi.deleteLine(id), onSuccess: done });
   const badNumber = [line.quantity, line.unit_cost, line.amount].some(notAnAmount);
   const unpriced = last?.totals.unpriced_lines ?? 0;
@@ -65,7 +66,7 @@ export function EstimateTab({ row }: { row: Solicitation }) {
   );
   return (
     <div className="space-y-3" data-testid="estimate-tab">
-      <Button disabled={!row.estimating_approved_at} loading={create.isPending} onClick={() => create.mutate()}>
+      <Button disabledReason={edit.reason} disabled={!row.estimating_approved_at} loading={create.isPending} onClick={() => create.mutate()}>
         {t('solicitations.new_revision', { defaultValue: 'New revision' })}
       </Button>
       <ul className="text-sm">
@@ -135,6 +136,7 @@ export function EstimateTab({ row }: { row: Solicitation }) {
           {field('unit_cost', t('assemblies.unit_cost', { defaultValue: 'Unit cost' }), true, 'w-32')}
           {field('amount', t('solicitations.amount', { defaultValue: 'Amount' }), true, 'w-32')}
           <Button
+            disabledReason={edit.reason}
             disabled={badNumber || (!line.description.trim() && !line.amount.trim())}
             loading={addLine.isPending}
             onClick={() => addLine.mutate()}
@@ -166,6 +168,7 @@ export function EstimateTab({ row }: { row: Solicitation }) {
 
 function CarryToProject({ estimateId, unpriced, onDone }: { estimateId: string; unpriced: number; onDone: () => void }) {
   const { t } = useTranslation();
+  const edit = useRoleGate('editor'); // solicitations.update
   const qc = useQueryClient();
   const [projectId, setProjectId] = useState('');
   const [atZero, setAtZero] = useState(false);
@@ -199,7 +202,7 @@ function CarryToProject({ estimateId, unpriced, onDone }: { estimateId: string; 
           {t('solicitations.unpriced_confirm', { defaultValue: 'Carry the lines without a price at zero' })} ({unpriced})
         </label>
       )}
-      <Button disabled={!projectId || (unpriced > 0 && !atZero)} loading={promote.isPending} onClick={() => promote.mutate()}>
+      <Button disabledReason={edit.reason} disabled={!projectId || (unpriced > 0 && !atZero)} loading={promote.isPending} onClick={() => promote.mutate()}>
         {t('solicitations.carry', { defaultValue: 'Carry into project' })}
       </Button>
     </div>
