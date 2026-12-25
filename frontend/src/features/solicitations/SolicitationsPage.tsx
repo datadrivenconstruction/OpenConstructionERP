@@ -46,6 +46,7 @@ export function SolicitationsPage() {
       void refresh();
     },
   });
+  const edit = useRoleGate('editor'); // solicitations.create
   const rows = list.data?.items ?? [];
   const current = rows.find((r) => r.id === selected) ?? null;
 
@@ -57,7 +58,7 @@ export function SolicitationsPage() {
         data-testid="solicitation-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (draft.title.trim() && !create.isPending) create.mutate();
+          if (draft.title.trim() && !edit.reason && !create.isPending) create.mutate();
         }}
       >
         <label className="text-sm">
@@ -72,7 +73,7 @@ export function SolicitationsPage() {
           {t('solicitations.currency', { defaultValue: 'Currency' })}
           <input className="oe-input block w-24" maxLength={3} value={draft.currency} onChange={(e) => setDraft({ ...draft, currency: e.target.value.toUpperCase() })} />
         </label>
-        <Button type="submit" loading={create.isPending}>{t('solicitations.new', { defaultValue: 'New solicitation' })}</Button>
+        <Button type="submit" disabledReason={edit.reason} loading={create.isPending}>{t('solicitations.new', { defaultValue: 'New solicitation' })}</Button>
       </form>
 
       {rows.length === 0 ? (
@@ -137,6 +138,7 @@ function Findings({ row }: { row: Solicitation }) {
 function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void }) {
   const { t } = useTranslation();
   const [reason, setReason] = useState('');
+  const edit = useRoleGate('editor'); // solicitations.update
   const result = useMutation({
     mutationFn: (r: string) => solicitationsApi.setOurResult(row.id, r, row.our_result_reason ?? ''),
     onSuccess: onChange,
@@ -153,19 +155,19 @@ function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void 
     : undefined;
   return (
     <div className="flex flex-wrap items-end gap-2" data-testid="solicitation-decisions">
-      <Button disabled={!!row.estimating_approved_at} loading={approve.isPending} onClick={() => approve.mutate()}>
+      <Button disabledReason={edit.reason} disabled={!!row.estimating_approved_at} loading={approve.isPending} onClick={() => approve.mutate()}>
         {t('solicitations.approve_estimating', { defaultValue: 'Approve estimating' })}
       </Button>
       <label className="text-sm">
         {t('solicitations.reason', { defaultValue: 'Reason' })}
         <input className="oe-input block" value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
-      <Button variant="secondary" disabledReason={closed} loading={decide.isPending} onClick={() => decide.mutate('bid')}>
+      <Button variant="secondary" disabledReason={edit.reason ?? closed} loading={decide.isPending} onClick={() => decide.mutate('bid')}>
         {t('solicitations.bid', { defaultValue: 'Bid' })}
       </Button>
       <Button
         variant="secondary"
-        disabledReason={closed}
+        disabledReason={edit.reason ?? closed}
         disabled={!reason.trim()}
         loading={decide.isPending}
         onClick={() => decide.mutate('no_bid')}
@@ -178,7 +180,8 @@ function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void 
         <select
           className="oe-input block"
           value={row.our_result ?? 'pending'}
-          disabled={result.isPending}
+          disabled={!!edit.reason || result.isPending}
+          title={edit.reason}
           onChange={(e) => result.mutate(e.target.value)}
         >
           {Object.keys(RESULT).map((k) => (
@@ -222,6 +225,7 @@ function OffersTab({ row }: { row: Solicitation }) {
     },
   });
   const removeAward = useMutation({ mutationFn: (id: string) => solicitationsApi.deleteAward(row.id, id), onSuccess: done });
+  const edit = useRoleGate('editor'); // solicitations.update
   const awarding = useRoleGate('manager'); // solicitations.award
   const { confirm, ...confirmProps } = useConfirm();
   const awards = results.data?.awards ?? [];
@@ -292,7 +296,7 @@ function OffersTab({ row }: { row: Solicitation }) {
           <input type="checkbox" checked={f.is_ours} onChange={(e) => setF({ ...f, is_ours: e.target.checked })} />
           {t('solicitations.ours', { defaultValue: 'Our offer' })}
         </label>
-        <Button disabled={!f.proponent_name.trim() || notAnAmount(f.amount)} loading={add.isPending} onClick={() => add.mutate()}>
+        <Button disabledReason={edit.reason} disabled={!f.proponent_name.trim() || notAnAmount(f.amount)} loading={add.isPending} onClick={() => add.mutate()}>
           {t('solicitations.save', { defaultValue: 'Save' })}
         </Button>
       </div>

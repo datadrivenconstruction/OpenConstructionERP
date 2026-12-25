@@ -62,6 +62,20 @@ afterEach(() => {
 });
 
 describe('SolicitationsPage', () => {
+  it('closes every action to a viewer and says why, instead of failing silently', async () => {
+    useAuthStore.setState({ userRole: 'viewer' });
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue(page([row('KWD')]));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Water main' }));
+    await screen.findByTestId('offers-tab');
+    for (const name of ['New solicitation', 'Approve estimating', 'Bid', 'No bid']) {
+      const button = screen.getByRole('button', { name }) as HTMLButtonElement;
+      expect(button.disabled, name).toBe(true);
+      expect(button.getAttribute('title'), name).toBeTruthy();
+    }
+    expect((screen.getByLabelText('Our result') as HTMLSelectElement).disabled).toBe(true);
+  });
+
   it('shows unknown amounts as unknown, never as zero, and the award by lot', async () => {
     vi.spyOn(solicitationsApi, 'list').mockResolvedValue(page([row('KWD')]));
     renderPage();
