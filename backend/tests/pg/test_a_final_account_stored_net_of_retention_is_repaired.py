@@ -210,6 +210,14 @@ async def test_a_value_that_fits_neither_formula_is_left_alone_and_logged(factor
     assert any(str(account) in r.getMessage() and "Left" in r.getMessage() for r in caplog.records)
 
 
+@pytest.mark.parametrize("final", ["1650000", "1678000"])
+async def test_the_migration_leaves_an_agreed_or_right_value_alone(factory, final) -> None:
+    account = await _account(factory, final=final)
+    before = await _row(factory, account)
+    await _run_migration(factory)
+    assert await _row(factory, account) == before
+
+
 @pytest.mark.parametrize("status", ["draft", "closed"])
 async def test_a_row_this_release_writes_is_untouched(factory, status) -> None:
     async with factory() as session:
