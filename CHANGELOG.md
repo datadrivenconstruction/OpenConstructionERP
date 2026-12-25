@@ -273,7 +273,7 @@ Sign-in gains a second factor, the requirement specification, resource levelling
 - Economics: key figures can still be computed at a rate of -100 percent.
 - Documents: the latest revision is picked by reading revision codes in their natural order.
 - Variations: the final account value is gross of retention.
-- Variations: final accounts saved by earlier versions, closed ones included, are restated gross of retention at the first start after the upgrade, so the amount due no longer has the retention taken off twice. Each changed account is written to the log.
+- Variations: final accounts saved by earlier versions, closed ones included, are restated gross of retention at the first start after the upgrade, so the amount due no longer has the retention taken off twice. Each changed account is written to the log. A value that was agreed by hand and does not follow from the old calculation stays as it is.
 - Field diary, supervision, dispatch and prefab: status changes go through their own actions, an entry is changed by its author, invalid input gets a clear message instead of a server error, and a failed dispatch board load offers a retry.
 - Project export bundles keep bill positions, markups, schedule activities and record metadata, which were missing before. Data missing from older archives cannot be recovered from them: export your projects again and take a new backup.
 - The capacity CSV export (API) holds every resource instead of stopping at the first 200.

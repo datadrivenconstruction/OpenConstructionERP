@@ -140,3 +140,28 @@ def test_the_migration_restates_stored_rows_gross_and_back() -> None:
             assert Decimal(conn.execute(sa.text("SELECT final_value FROM oe_variations_final_account")).scalar()) == (
                 Decimal("2040000")
             )
+
+
+def test_the_migration_leaves_a_negotiated_value_alone_both_ways() -> None:
+    engine = sa.create_engine("sqlite://")
+    with engine.begin() as conn:
+        conn.execute(
+            sa.text(
+                "CREATE TABLE oe_variations_final_account (id TEXT PRIMARY KEY, original_contract_value TEXT, "
+                "variations_total TEXT, daywork_total TEXT, claims_total TEXT, retention_held TEXT, "
+                "retention_released TEXT, final_value TEXT)"
+            )
+        )
+        # Neither the gross 2,100,000 nor the old net 2,040,000: agreed at a round figure.
+        conn.execute(
+            sa.text(
+                "INSERT INTO oe_variations_final_account VALUES "
+                "('a', '2000000', '80000', '12500', '7500', '100000', '40000', '2075000')"
+            )
+        )
+        migration = _load_migration()
+        with patch.object(migration.op, "get_bind", return_value=conn, create=True):
+            for step in (migration.upgrade, migration.downgrade):
+                step()
+                stored = conn.execute(sa.text("SELECT final_value FROM oe_variations_final_account")).scalar()
+                assert stored == "2075000"
