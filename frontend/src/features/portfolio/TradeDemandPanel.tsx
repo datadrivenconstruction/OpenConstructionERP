@@ -250,11 +250,12 @@ export function TradeDemandPanel() {
               </button>
             </div>
             <ul className="divide-y divide-border-light">
-              {selCell.contributors.map((c) => (
-                <li key={`${c.kind}-${c.id}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+              {selCell.contributors.map((c, n) => (
+                <li key={`${c.kind}-${c.id || n}`} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <button
                     type="button"
-                    className="min-w-0 text-left hover:text-oe-blue"
+                    className="min-w-0 text-left hover:text-oe-blue disabled:hover:text-inherit"
+                    disabled={c.masked}
                     onClick={() =>
                       navigate(
                         c.project_id
@@ -263,9 +264,14 @@ export function TradeDemandPanel() {
                       )
                     }
                   >
-                    <div className="truncate font-medium">{c.name}</div>
+                    <div className="truncate font-medium">
+                      {c.masked
+                        ? t('capacity.project_restricted', { defaultValue: 'Restricted project' })
+                        : c.name}
+                    </div>
                     <div className="truncate text-xs text-content-tertiary">
-                      {c.project_name} · {c.start} - {c.end} ·{' '}
+                      {c.masked ? '' : `${c.project_name} · `}
+                      {c.start} - {c.end} ·{' '}
                       {c.kind === 'activity'
                         ? t('workforce.kind_activity', { defaultValue: 'Schedule activity' })
                         : t('workforce.kind_staffing', { defaultValue: 'Staffing position' })}

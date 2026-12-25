@@ -339,14 +339,48 @@ def compute_workforce(
     }
 
 
+def visible_checks(
+    demand: list[DemandItem], checks: list[dict[str, Any]], visible: set[uuid.UUID] | None
+) -> list[dict[str, Any]]:
+    """Validation input without activities of projects outside ``visible``: findings quote their names."""
+    if visible is None:
+        return checks
+    keep = {str(p) for p in visible}
+    hidden = {it.source_id for it in demand if it.project_id and it.project_id not in keep}
+    return [c for c in checks if c["activity_id"] not in hidden]
+
+
+def mask_projects(out: dict[str, Any], visible: set[uuid.UUID] | None) -> None:
+    """Strip every name and id that identifies a project outside ``visible``; the FTE stays."""
+    if visible is None:
+        return
+    keep = {str(p) for p in visible}
+    for row in out.get("trades", []):
+        for cell in row["cells"]:
+            for c in cell["contributors"]:
+                if c["project_id"] and c["project_id"] not in keep:
+                    c.update(id="", name="", project_id=None, project_name="", masked=True)
+
+
 class WorkforceDemandService:
     """Loads demand and supply across every project and builds the trade grid."""
 
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def forecast(self, start: date, weeks: int = 12, *, locale: str = "en") -> dict[str, Any]:
-        """Trade demand vs availability for ``weeks`` ISO weeks from ``start``."""
+    async def forecast(
+        self,
+        start: date,
+        weeks: int = 12,
+        *,
+        locale: str = "en",
+        visible_project_ids: set[uuid.UUID] | None = None,
+    ) -> dict[str, Any]:
+        """Trade demand vs availability for ``weeks`` ISO weeks from ``start``.
+
+        ``visible_project_ids`` (``None`` = unrestricted) masks the other projects;
+        their demand still counts.
+        """
         weeks = max(1, min(weeks, MAX_WEEKS))
         grid = build_weeks(start, weeks)
         w_start, w_end = grid[0][0], grid[-1][1]
@@ -358,7 +392,8 @@ class WorkforceDemandService:
         out["start"] = w_start.isoformat()
         out["end"] = w_end.isoformat()
         out["capacity_unknown"] = unknown
-        out["findings"] = await self._findings(checks, locale)
+        out["findings"] = await self._findings(visible_checks(demand, checks, visible_project_ids), locale)
+        mask_projects(out, visible_project_ids)
         return out
 
     async def _trade_skills(self) -> list[tuple[str, str]]:
