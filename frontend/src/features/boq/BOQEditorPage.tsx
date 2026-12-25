@@ -105,7 +105,7 @@ import { changeKindLabel } from '@/features/variations/VariationSourcePicker';
 import { SensitivityChart } from './SensitivityChart';
 import { CostRiskPanel } from './CostRiskPanel';
 import { MarkupPanel } from './MarkupPanel';
-import { footerMarkupLabel, footerMarkupTotals, footerTaxTotals } from './footerMarkups';
+import { footerMarkupLabel, footerMarkupTotals, footerTaxLabel, footerTaxTotals } from './footerMarkups';
 import { markupScopeOf } from './scopedMarkups';
 import BOQGrid from './BOQGrid';
 import type { BOQGridHandle } from './BOQGrid';
@@ -4960,14 +4960,9 @@ export function BOQEditorPage() {
       rows.push({ ...base, _footerType: `markup_${m.id}`, id: `_markup_${m.id}`, description: footerMarkupLabel(m, (n) => fmt.format(n)), total: m.amount });
     }
     rows.push({ ...base, _footerType: 'net_total', id: '_net_total', description: t('boq.net_total', { defaultValue: 'NET TOTAL' }), total: netTotal });
-    const onlyTax = taxTotals.length === 1 ? taxTotals[0] : undefined;
     for (const tax of taxTotals) {
       if (tax.amount === 0) continue;
-      // A single percentage tax keeps the localised "VAT" wording; several are told apart by name.
-      const label =
-        onlyTax && tax.markup_type === 'percentage'
-          ? `${t('boq.vat', { defaultValue: 'VAT' })} ${fmt.format(tax.percentage)}%`
-          : footerMarkupLabel(tax, (n) => n.toLocaleString(locale, { maximumFractionDigits: 4 }));
+      const label = footerTaxLabel(tax, taxTotals.length === 1, t('boq.vat', { defaultValue: 'VAT' }), locale);
       rows.push({ ...base, _footerType: 'vat', id: `_vat_${tax.id}`, description: label, total: tax.amount });
     }
     if (rows.some((r) => r._footerType === 'vat')) {

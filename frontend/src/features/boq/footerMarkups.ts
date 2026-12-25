@@ -63,6 +63,20 @@ export function footerMarkupLabel(
 }
 
 /**
+ * Label of a tax row. A single percentage tax keeps the localised "VAT" wording, several are told
+ * apart by name. The rate is never rounded to two decimals: 9.975% is a real rate.
+ */
+export function footerTaxLabel(
+  tax: Pick<Markup, 'name' | 'markup_type' | 'percentage'>,
+  isOnlyTax: boolean,
+  vatWord: string,
+  locale?: string,
+): string {
+  const named = isOnlyTax && tax.markup_type === 'percentage' ? { ...tax, name: vatWord } : tax;
+  return footerMarkupLabel(named, (n) => n.toLocaleString(locale, { maximumFractionDigits: 4 }));
+}
+
+/**
  * One footer row per active tax line, priced in the same cascade as the server: the whole stack runs
  * in order, and a tax is not charged again on cost whose price already contains it.
  */
