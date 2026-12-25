@@ -20,8 +20,11 @@ const toB64 = (buf: ArrayBuffer | null): string | null => {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
-export const passkeysSupported = (): boolean =>
-  typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function' && !!navigator.credentials;
+/** A passkey is bound to a domain name; browsers refuse one on an IP address, which is where the desktop app runs. */
+const onIpAddress = (host: string): boolean => /^\d+(\.\d+){3}$/.test(host) || host.includes(':');
+
+export const passkeysSupported = (host: string = globalThis.location?.hostname ?? ''): boolean =>
+  !onIpAddress(host) && typeof window !== 'undefined' && typeof window.PublicKeyCredential === 'function' && !!navigator.credentials;
 
 const withIds = (list: unknown) =>
   Array.isArray(list) ? list.map((c: Json) => ({ ...c, id: fromB64(String(c.id)) })) : undefined;

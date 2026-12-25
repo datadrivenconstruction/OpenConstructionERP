@@ -34,7 +34,7 @@ Sign-in gains a second factor, the requirement specification, resource levelling
 - Takeoff: the project's drawings and models are listed beside the viewer.
 - Field diary: a manager can invite a field worker from the diary page (link by SMS or copied), the worker chooses the PIN, and managers can reset or revoke access.
 - BIM: a completeness report shows model elements without a position and positions without elements, with click-through to each.
-- Sign-in: passkeys (WebAuthn) as a second factor beside the authenticator app. Behind a proxy or in the desktop app, `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGINS` set the address they are bound to.
+- Sign-in: passkeys (WebAuthn) as a second factor beside the authenticator app. They need a domain name, so the desktop app and an installation opened by its IP address offer the authenticator app only. Behind a proxy that rewrites the Host header, `WEBAUTHN_RP_ID` and `WEBAUTHN_ORIGINS` set the address they are bound to.
 - Solicitations page: offers, award by lot, pre-bid estimate, bid bonds and surety capacity. Amounts of offers and estimate lines are read by your number format, a pre-bid estimate is carried into a project once and only in the same currency, lines without a price need a confirmation, awards can be deleted, and the page lists validation findings.
 - Subcontractor lien waivers: the uploaded file can be downloaded from the list.
 - Upload limits are administrator settings: eight limits by kind of upload on the Settings page, with the previous values as defaults; an oversize upload names the limit and its value.

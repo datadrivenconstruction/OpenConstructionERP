@@ -6,7 +6,7 @@ The ceremony challenge travels in a short-lived signed state token (``type``
 ``webauthn``), so any worker can finish what another started; its id is stored
 once answered, so no worker accepts it twice. The relying party is the site's
 own host unless ``WEBAUTHN_RP_ID`` / ``WEBAUTHN_ORIGINS`` say otherwise
-(proxies, desktop).
+(proxies).
 
 The ``webauthn`` library is imported inside the ceremonies only: every password
 sign-in loads this module to count passkeys and must not depend on the library.
