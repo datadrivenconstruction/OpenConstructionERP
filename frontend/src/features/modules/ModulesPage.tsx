@@ -1799,8 +1799,8 @@ function ModuleToggleCard({
             <AlertTriangle size={9} className="text-semantic-warning shrink-0" />
             <span className="text-2xs text-semantic-warning truncate">
               {t('modules.required_by_short', {
-                defaultValue: 'Required by {{deps}}',
-                deps: fmtList(moduleNames(t, dependents ?? [])),
+                defaultValue: 'Required by {{count}} modules',
+                count: (dependents ?? []).length,
               })}
             </span>
           </div>

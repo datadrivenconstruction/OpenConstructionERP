@@ -97,8 +97,9 @@ export function MfaLoginStep({
       if (!r.ok || !r.data) throw new Error(r.error);
       onSuccess(r.data);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      setError(msg && !msg.includes('NotAllowed') ? msg : t('auth.passkey_failed', { defaultValue: 'The passkey was not accepted. Try again or use a code.' }));
+      // The browser's own errors (cancelled, timed out) are English prose with a link to the specification.
+      const msg = err instanceof Error && !(err instanceof DOMException) ? err.message : '';
+      setError(msg ? msg : t('auth.passkey_failed', { defaultValue: 'The passkey was not accepted. Try again or use a code.' }));
     } finally {
       setBusy(false);
     }
