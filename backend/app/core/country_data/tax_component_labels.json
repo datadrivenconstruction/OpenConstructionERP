@@ -1,0 +1,70 @@
+{
+  "_comment": "Short names of registered sales taxes as customer documents print them, by country, tax_code of the tax registry (i18n_foundation tax configurations) and language. Rates live in the registry only. A country listed here prints its registered taxes one by one; every other country keeps its single rate. not_on_works: the tax is not suggested for construction work, with the reason; a user can still add it. Research, not tax advice (verified=false).",
+  "verified": false,
+  "countries": {
+    "CA": {
+      "GST": {
+        "labels": {
+          "en": "GST",
+          "fr": "TPS"
+        }
+      },
+      "QST_QC": {
+        "labels": {
+          "en": "QST",
+          "fr": "TVQ"
+        }
+      },
+      "HST_ON": {
+        "labels": {
+          "en": "HST",
+          "fr": "TVH"
+        }
+      },
+      "HST_NS": {
+        "labels": {
+          "en": "HST",
+          "fr": "TVH"
+        }
+      },
+      "HST_NB": {
+        "labels": {
+          "en": "HST",
+          "fr": "TVH"
+        }
+      },
+      "HST_NL": {
+        "labels": {
+          "en": "HST",
+          "fr": "TVH"
+        }
+      },
+      "HST_PE": {
+        "labels": {
+          "en": "HST",
+          "fr": "TVH"
+        }
+      },
+      "PST_BC": {
+        "labels": {
+          "en": "PST",
+          "fr": "TVP"
+        },
+        "not_on_works": "British Columbia: a real property contractor pays PST on materials and does not charge it to the customer"
+      },
+      "PST_SK": {
+        "labels": {
+          "en": "PST",
+          "fr": "TVP"
+        }
+      },
+      "RST_MB": {
+        "labels": {
+          "en": "RST",
+          "fr": "TVD"
+        },
+        "not_on_works": "Manitoba: a contractor for real property pays RST on materials; only some mechanical and electrical work is taxed to the customer"
+      }
+    }
+  }
+}
