@@ -4,7 +4,7 @@ import { useMemo, type ComponentProps } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CloudSun, MapPin } from 'lucide-react';
-import { useProjectUnits } from '@/shared/hooks/useWeatherUnits';
+import { useProjectWeather } from '@/shared/hooks/useWeatherUnits';
 import { ProjectWeather } from '@/shared/ui/ProjectWeather/ProjectWeather';
 import { useWidgetSettingsStore } from '@/stores/useWidgetSettingsStore';
 import { resolveProjectCoords, type ProjectPin } from './DashboardProjectsMap';
@@ -41,7 +41,7 @@ interface SiteRow {
  */
 /** A site forecast in the unit system of its own project, whichever project is open. */
 function SiteWeather({ projectId, ...rest }: { projectId?: string } & ComponentProps<typeof ProjectWeather>) {
-  const { system } = useProjectUnits(projectId);
+  const { system } = useProjectWeather(projectId);
   return <ProjectWeather {...rest} unitSystem={system} />;
 }
 

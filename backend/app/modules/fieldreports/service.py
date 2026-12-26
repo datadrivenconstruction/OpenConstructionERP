@@ -860,7 +860,7 @@ class FieldReportService:
             # Plain-text PDF: no degree sign, the font has no glyph guarantee.
             from app.core.register_context import load_project_header
 
-            units = (await load_project_header(self.session, report.project_id)).unit_system
+            units = (await load_project_header(self.session, report.project_id)).weather_units
             shown = to_display_rounded("temperature", report.temperature_c, units)
             lines.append(f"  Temperature: {shown} {'F' if units == 'imperial' else 'C'}")
         if report.wind_speed:

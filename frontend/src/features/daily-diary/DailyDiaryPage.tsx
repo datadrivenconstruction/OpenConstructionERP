@@ -56,7 +56,7 @@ import {
 } from '@/shared/ui';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
-import { useWeatherUnits } from '@/shared/hooks/useWeatherUnits';
+import { useActiveProjectWeather } from '@/shared/hooks/useWeatherUnits';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { PageHeader } from '@/shared/ui/PageHeader';
@@ -1799,7 +1799,7 @@ function WeatherCard({
   onAddManual: () => void;
 }) {
   const { t } = useTranslation();
-  const wx = useWeatherUnits();
+  const wx = useActiveProjectWeather();
   return (
     <Card padding="md">
       <div className="flex items-center gap-2 mb-3">
@@ -3428,7 +3428,7 @@ function ManualWeatherModal({
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
-  const wx = useWeatherUnits();
+  const wx = useActiveProjectWeather();
   const [temperature, setTemperature] = useState('');
   const [humidity, setHumidity] = useState('');
   const [wind, setWind] = useState('');

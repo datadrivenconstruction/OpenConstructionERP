@@ -20,6 +20,7 @@ from app.core.weather_units import (
     to_display_rounded,
     unit_label,
     unit_system_of,
+    weather_system_of,
     with_unit_template,
 )
 from app.modules.daily_diary.pdf_export import generate_diary_pdf
@@ -44,6 +45,29 @@ def test_project_metadata_names_the_system() -> None:
     assert unit_system_of({"unit_system": "imperial"}) == "imperial"
     assert unit_system_of({"unit_system": "furlongs"}) == "metric"
     assert unit_system_of(None) == "metric"
+
+
+@pytest.mark.parametrize(
+    ("metadata", "expected"),
+    [
+        ({"unit_system": "imperial", "weather_units": "metric"}, "metric"),
+        ({"unit_system": "metric", "weather_units": "imperial"}, "imperial"),
+        ({"unit_system": "imperial", "weather_units": "project"}, "imperial"),
+        ({"unit_system": "imperial"}, "imperial"),
+        ({}, "metric"),
+        (None, "metric"),
+    ],
+)
+def test_weather_can_be_read_apart_from_the_project_units(metadata: dict | None, expected: str) -> None:
+    assert weather_system_of(metadata) == expected
+
+
+def test_only_known_weather_units_are_saved() -> None:
+    from app.modules.projects.schemas import ProjectUpdate
+
+    assert ProjectUpdate(metadata={"weather_units": "project"}).metadata == {"weather_units": "project"}
+    with pytest.raises(ValueError, match="weather_units"):
+        ProjectUpdate(metadata={"weather_units": "kelvin"})
 
 
 def test_translated_headers_and_templates_swap_only_the_unit() -> None:

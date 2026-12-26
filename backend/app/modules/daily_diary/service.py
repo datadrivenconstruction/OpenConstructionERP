@@ -1436,7 +1436,7 @@ class DailyDiaryService:
             from app.core.register_context import load_project_header
 
             header = await load_project_header(self.session, diary.project_id)
-            country, unit_system = header.country, header.unit_system
+            country, unit_system = header.country, header.weather_units
         except Exception:  # pragma: no cover - defensive cross-module guard
             logger.debug("Diary PDF: project country unavailable for %s", diary_id, exc_info=True)
 
