@@ -39,6 +39,7 @@ from app.modules.finance.commitment import (
     po_line_owners,
     po_line_statement,
 )
+from app.modules.finance.commitment_rules import OVERRIDABLE_RULES
 from app.modules.finance.models import (
     EVM_SNAPSHOT_SOURCE_SCHEDULE_PROGRESS,
     EVMSnapshot,
@@ -51,7 +52,7 @@ from app.modules.finance.models import (
 )
 from app.modules.finance.open_items import OpenItem, RowProblem, normalise_tax_id
 from app.modules.finance.payee_totals import PayeeTotal, build_payee_totals
-from app.modules.finance.po_link import invoice_po_link
+from app.modules.finance.po_link import invoice_po_link, is_credit_note
 from app.modules.finance.repository import (
     BudgetRepository,
     EVMSnapshotRepository,
@@ -254,6 +255,9 @@ _INVOICE_EDITABLE_STATUSES: frozenset[str] = frozenset({"draft", "pending"})
 
 #: Statuses that post a payable: entering one runs the ``invoice_posting`` rules
 #: and an ERROR refuses it (commitment, duplicate number, payment date).
+#: Metadata key of an overrun an approver accepted, with the reason (``_enforce_posting_rules``).
+COMMITMENT_OVERRIDE_KEY = "commitment_override"
+
 _INVOICE_POSTING_STATUSES: frozenset[str] = frozenset({"approved", "sent"})
 
 #: Statuses at which an invoice already counts against its commitment as posted.
@@ -614,6 +618,8 @@ def _line_item_from(
         cost_line_id=getattr(item_data, "cost_line_id", None),
         contract_line_id=getattr(item_data, "contract_line_id", None),
         po_line_id=getattr(item_data, "po_line_id", None),
+        ledger_account_code=getattr(item_data, "ledger_account_code", None),
+        cost_type=getattr(item_data, "cost_type", None),
         sort_order=item_data.sort_order if item_data.sort_order else idx,
         vat_rate=item_data.vat_rate if item_data.vat_rate is not None else default_vat_rate,
         vat_category=item_data.vat_category,
@@ -856,6 +862,7 @@ class FinanceService:
         user_id: str | None = None,
         *,
         enforce_line_sum: bool = True,
+        override_reason: str | None = None,
     ) -> Invoice:
         """Create a new invoice with optional line items.
 
@@ -947,16 +954,24 @@ class FinanceService:
                 direction=data.invoice_direction,
                 contact_id=data.contact_id,
             )
+        # Only an approver's reason writes this key; a caller cannot hand in its own.
+        metadata = {k: v for k, v in (data.metadata or {}).items() if k != COMMITMENT_OVERRIDE_KEY}
         if data.status in _INVOICE_POSTING_STATUSES:
-            await self._enforce_posting_rules(
+            override = await self._enforce_posting_rules(
                 {
                     **data.model_dump(),
+                    "metadata": metadata,
                     "invoice_number": invoice_number,
                     "amount_total": computed_total,
                 },
                 exclude_invoice_id=None,
+                override_reason=override_reason,
+                actor_id=user_id,
             )
+            if override is not None:
+                metadata[COMMITMENT_OVERRIDE_KEY] = override
         await self._require_project_documents(data.project_id, data.document_ids)
+        await self.require_ledger_accounts(data.project_id, data.line_items)
         actor = _actor_uuid(user_id)
         now = _utcnow_iso()
 
@@ -986,7 +1001,7 @@ class FinanceService:
             category=data.category,
             document_ids=[str(d) for d in data.document_ids],
             created_by=uuid.UUID(user_id) if user_id else None,
-            metadata_=data.metadata,
+            metadata_=metadata,
         )
         invoice = await self.invoices.create(invoice)
 
@@ -1114,6 +1129,18 @@ class FinanceService:
             offset=offset,
         )
 
+    async def require_ledger_accounts(self, project_id: uuid.UUID, lines: Sequence[Any]) -> None:
+        """Refuse (422) an invoice line that names an account outside the project's chart of accounts."""
+        wanted = {code for line in lines if (code := getattr(line, "ledger_account_code", None))}
+        if not wanted:
+            return
+        missing = sorted(wanted - set(await self._chart_lookup(project_id)))
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Not in the chart of accounts of this project: {', '.join(missing)}",
+            )
+
     async def _require_project_documents(self, project_id: uuid.UUID, document_ids: Sequence[Any]) -> None:
         """Refuse attachments that are not documents of the invoice's own project."""
         wanted = {uuid.UUID(str(d)) for d in document_ids}
@@ -1222,6 +1249,11 @@ class FinanceService:
 
         # Linking (or relinking) to an order is allowed at any status: it moves
         # no money, it only says which commitment the money belongs to.
+        if fields.get("metadata_") is not None:
+            # The accepted overrun is the approver's record: a patch neither writes nor drops it.
+            kept = (invoice.metadata_ or {}).get(COMMITMENT_OVERRIDE_KEY)
+            meta = {k: v for k, v in fields["metadata_"].items() if k != COMMITMENT_OVERRIDE_KEY}
+            fields["metadata_"] = {**meta, **({COMMITMENT_OVERRIDE_KEY: kept} if kept else {})}
         if "purchase_order_id" in fields and fields["purchase_order_id"] is None:
             # Unlinking has to clear the legacy stamp too, or the link reads
             # straight back from it (``finance.po_link``).
@@ -1324,6 +1356,7 @@ class FinanceService:
         # captures the count + total delta (no per-item diff, just the
         # aggregate so audit logs aren't flooded by every bulk edit).
         if data.line_items is not None:
+            await self.require_ledger_accounts(invoice.project_id, data.line_items)
             prior_items = list(getattr(invoice, "line_items", None) or [])
             prior_count = len(prior_items)
 
@@ -1547,6 +1580,7 @@ class FinanceService:
             payload["amount_total"] = str(
                 _compute_invoice_total(str(state.get("amount_subtotal") or "0"), str(state.get("tax_amount") or "0"))
             )
+        payload["is_credit_note"] = is_credit_note(meta)
         payload["commitment"] = (
             None
             if commitment is None
@@ -1580,10 +1614,13 @@ class FinanceService:
         same_number_elsewhere = 0
         same_amount_date: list[str] = []
         contact_id = state.get("contact_id")
+        # One received document split over projects is one invoice each with the same number: not a duplicate.
+        capture_ref = meta.get("captured_invoice_id") if isinstance(meta, dict) else None
         if contact_id and state.get("invoice_direction", "payable") == "payable":
             rows = (
                 await self.session.execute(
                     select(
+                        Invoice.metadata_,
                         Invoice.id,
                         Invoice.invoice_number,
                         Invoice.amount_total,
@@ -1600,8 +1637,10 @@ class FinanceService:
             total = _invoice_amount(payload["amount_total"])
             day = str(state.get("invoice_date") or "")[:10]
             here = str(state.get("project_id") or "")
-            for row_id, row_number, row_total, row_date, row_project in rows:
+            for row_meta, row_id, row_number, row_total, row_date, row_project in rows:
                 if row_id == exclude_invoice_id:
+                    continue
+                if capture_ref and (row_meta or {}).get("captured_invoice_id") == capture_ref:
                     continue
                 on_this_project = bool(here) and str(row_project) == here
                 if number and normalise_number(row_number) == number:
@@ -1669,6 +1708,7 @@ class FinanceService:
             ),
             "po_lines": po_lines,
             "blocking": bool(report.has_errors),
+            "override_allowed": bool(report.has_errors) and all(r.rule_id in OVERRIDABLE_RULES for r in report.errors),
             "report": {
                 "status": summary["status"],
                 "score": summary["score"],
@@ -1721,24 +1761,59 @@ class FinanceService:
                 agreement_id, project_id=project_id, direction=direction, contact_id=contact_id
             )
 
-    async def _enforce_posting_rules(self, state: dict[str, Any], *, exclude_invoice_id: uuid.UUID | None) -> None:
+    async def _enforce_posting_rules(
+        self,
+        state: dict[str, Any],
+        *,
+        exclude_invoice_id: uuid.UUID | None,
+        override_reason: str | None = None,
+        actor_id: str | None = None,
+    ) -> dict[str, Any] | None:
         """Refuse (422) posting a payable that an ERROR ``invoice_posting`` rule fails.
 
         The detail leads with the first failure in the caller's language, so
         the person approving reads the reason, and lists every failure.
+
+        Going over the order is the one failure an approver may accept, with
+        ``override_reason``. The accepted overrun is returned for the caller to
+        store; a stored one keeps covering the same order up to the same net.
         """
         if state.get("invoice_direction") != "payable":
-            return
-        report, _ = await self._posting_report(state, exclude_invoice_id=exclude_invoice_id)
+            return None
+        report, commitment = await self._posting_report(state, exclude_invoice_id=exclude_invoice_id)
         if not report.has_errors:
-            return
+            return None
         errors = list(report.errors)
+        overridable = commitment is not None and all(r.rule_id in OVERRIDABLE_RULES for r in errors)
+        if overridable:
+            net = _invoice_amount(state.get("amount_subtotal")) or Decimal("0")
+            meta = state.get("metadata") if isinstance(state.get("metadata"), dict) else {}
+            stored = meta.get(COMMITMENT_OVERRIDE_KEY)
+            if (
+                isinstance(stored, dict)
+                and stored.get("commitment_id") == str(commitment.id)
+                and net <= (_invoice_amount(stored.get("invoice_net")) or Decimal("0"))
+            ):
+                return None
+            reason = (override_reason or "").strip()
+            if reason:
+                return {
+                    "commitment_id": str(commitment.id),
+                    "commitment_ref": commitment.ref,
+                    "invoice_net": str(net),
+                    "over_by_net": str(max(net - commitment.remaining, Decimal("0"))),
+                    "currency_code": commitment.currency_code,
+                    "reason": reason,
+                    "by": actor_id,
+                    "at": _utcnow_iso(),
+                }
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "message": errors[0].message,
                 "remediation": errors[0].suggestion or "",
                 "rule_id": errors[0].rule_id,
+                "override_allowed": overridable,
                 "errors": [
                     {
                         "rule_id": r.rule_id,
@@ -1773,8 +1848,11 @@ class FinanceService:
         *,
         actor_id: str | None = None,
         reason: str | None = None,
+        override_reason: str | None = None,
     ) -> Invoice:
         """Transition invoice to ``approved`` status.
+
+        ``override_reason`` accepts an invoice above its order or subcontract.
 
         Validates that the invoice is in ``draft`` or ``pending`` before
         allowing the transition, records the change in :class:`ActivityLog`,
@@ -1793,12 +1871,21 @@ class FinanceService:
                 detail=f"Cannot approve invoice in status '{prior}'",
             )
         await self._check_payment_release(invoice)
-        await self._enforce_posting_rules(self._posting_state(invoice), exclude_invoice_id=invoice_id)
+        override = await self._enforce_posting_rules(
+            self._posting_state(invoice),
+            exclude_invoice_id=invoice_id,
+            override_reason=override_reason,
+            actor_id=actor_id,
+        )
+        stamp: dict[str, Any] = {}
+        if override is not None:
+            stamp["metadata_"] = {**(invoice.metadata_ or {}), COMMITMENT_OVERRIDE_KEY: override}
         await self.invoices.update(
             invoice_id,
             status="approved",
             approved_by=_actor_uuid(actor_id),
             approved_at=_utcnow_iso(),
+            **stamp,
         )
         # FSM audit row - see :mod:`app.core.fsm.registry` for the invoice
         # lifecycle. Best-effort: an audit failure must NOT roll back the
@@ -1816,8 +1903,11 @@ class FinanceService:
                 action="status_changed",
                 from_status=prior,
                 to_status="approved",
-                reason=reason or "Invoice approved via approve_invoice()",
-                metadata={"invoice_number": invoice_number},
+                reason=(override or {}).get("reason") or reason or "Invoice approved via approve_invoice()",
+                metadata={
+                    "invoice_number": invoice_number,
+                    **({COMMITMENT_OVERRIDE_KEY: override} if override else {}),
+                },
             )
         except Exception as exc:
             logger.warning(
@@ -2326,7 +2416,8 @@ class FinanceService:
                     await _post_one(
                         posting_ref=f"{inv.id}:{item.id}",
                         cost_line_id=getattr(item, "cost_line_id", None),
-                        cost_category=item.cost_category or None,
+                        # A typed line lands on its cost type; older lines keep the category they carry.
+                        cost_category=item.cost_type or item.cost_category or None,
                         amount_base=_to_base(item.amount, inv_currency),
                         currency=inv_currency,
                     )

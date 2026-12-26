@@ -58,7 +58,9 @@ class _Finance:
         self.updates: list[tuple[Any, Any]] = []
         self.existing = existing
 
-    async def create_invoice(self, data: Any, user_id: Any = None, *, enforce_line_sum: bool = True) -> Any:
+    async def create_invoice(
+        self, data: Any, user_id: Any = None, *, enforce_line_sum: bool = True, override_reason: Any = None
+    ) -> Any:
         self.created.append(data)
         return SimpleNamespace(id=uuid.uuid4(), status="approved", payments=[])
 
@@ -90,6 +92,7 @@ def _row(**kw: Any) -> SimpleNamespace:
         "currency_code": "USD",
         "booking_cost_code": "03.10",
         "booking_project_id": None,
+        "booking_expense_account": "5000",
         "line_items": [],
         "metadata_": {},
         "purchase_order_id": None,

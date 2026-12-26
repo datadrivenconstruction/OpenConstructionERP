@@ -345,7 +345,7 @@ class PurchaseOrderRepository:
         try:
             from app.modules.finance.cost_position import INVOICED_STATUSES
             from app.modules.finance.models import Invoice
-            from app.modules.finance.po_link import invoice_po_link
+            from app.modules.finance.po_link import invoice_po_link, signed_net
         except Exception:  # noqa: BLE001 - finance is an optional module
             return {}
         stmt = select(
@@ -364,7 +364,7 @@ class PurchaseOrderRepository:
             if po_id not in wanted or (currency or "").strip().upper() not in {wanted[po_id], ""}:
                 continue
             net, count = out.get(po_id, (Decimal("0"), 0))
-            out[po_id] = (net + Decimal(str(subtotal or 0)), count + 1)
+            out[po_id] = (net + signed_net(subtotal, meta), count + 1)
         return out
 
     async def count_payable_invoices(self, po_id: uuid.UUID, project_id: uuid.UUID) -> int:

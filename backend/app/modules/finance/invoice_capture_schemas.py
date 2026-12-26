@@ -13,7 +13,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.modules.finance.schemas import INVOICE_CATEGORY_PATTERN
+from app.modules.finance.schemas import INVOICE_CATEGORY_PATTERN, _validate_decimal, parse_cost_type
 
 
 def _validate_non_negative_decimal(v: str, field_name: str = "value") -> str:
@@ -45,11 +45,21 @@ class CaptureLineItem(BaseModel):
     unit_rate: str = Field(default="0", max_length=50)
     amount: str = Field(default="0", max_length=50)
     cost_code: str | None = Field(default=None, max_length=100)
+    # Where this line is booked when one document covers several projects; null is the invoice's own.
+    project_id: UUID | None = None
+    cost_type: str | None = Field(default=None, max_length=40)
+    ledger_account_code: str | None = Field(default=None, max_length=100)
 
     @field_validator("quantity", "unit_rate", "amount")
     @classmethod
-    def _non_negative(cls, v: str) -> str:
-        return _validate_non_negative_decimal(v)
+    def _finite(cls, v: str) -> str:
+        # Negative is allowed: a discount, or a refund on a card bill.
+        return _validate_decimal(v)
+
+    @field_validator("cost_type")
+    @classmethod
+    def _check_cost_type(cls, v: str | None) -> str | None:
+        return parse_cost_type(v)
 
 
 # ── Create / update ──────────────────────────────────────────────────────────
@@ -94,7 +104,10 @@ class CaptureUpdate(BaseModel):
     invoice_number: str | None = Field(default=None, max_length=100)
     invoice_date: str | None = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$", max_length=20)
     due_date: str | None = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$", max_length=20)
-    currency_code: str | None = Field(default=None, max_length=10)
+    currency_code: str | None = Field(default=None, pattern=r"^\s*([A-Za-z]{3})?\s*$", max_length=10)
+    currency_confirmed: bool | None = Field(
+        default=None, description="Confirm a currency the system assumed because the document names none."
+    )
     amount_net: str | None = Field(default=None, max_length=50)
     amount_tax: str | None = Field(default=None, max_length=50)
     amount_gross: str | None = Field(default=None, max_length=50)
@@ -159,6 +172,7 @@ class ValidationFinding(BaseModel):
     code: str
     message: str
     field: str | None = None
+    params: dict[str, Any] = Field(default_factory=dict)
 
 
 class BookingProposalResponse(BaseModel):
@@ -169,6 +183,13 @@ class BookingProposalResponse(BaseModel):
     confidence: float = 0.0
     rationale: list[str] = Field(default_factory=list)
     rationale_keys: list[dict] = Field(default_factory=list)
+
+
+class SplitInvoiceRef(BaseModel):
+    """The payable one project received from a split document."""
+
+    project_id: UUID
+    invoice_id: UUID
 
 
 class CaptureResponse(BaseModel):
@@ -200,6 +221,11 @@ class CaptureResponse(BaseModel):
     invoice_date: str = ""
     due_date: str | None = None
     currency_code: str = ""
+    # document | user | supplier | project | company; None on rows captured before this was recorded.
+    currency_source: str | None = None
+    # One payable per project when the document is split over several; empty otherwise.
+    split_invoices: list[SplitInvoiceRef] = Field(default_factory=list)
+    currency_assumed: bool = False
     amount_net: str = "0"
     amount_tax: str = "0"
     amount_gross: str = "0"

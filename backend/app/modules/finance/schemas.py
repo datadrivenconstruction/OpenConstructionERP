@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
 
+from app.core.cost_types import COST_TYPES, normalize_cost_type
 from app.modules.einvoice.rules import VAT_CATEGORY_CODES
 from app.modules.finance.einvoice_tr_schemas import validate_tr_block
 from app.modules.finance.variance import expected_outturn
@@ -41,6 +42,16 @@ def _validate_non_negative_decimal(v: str, field_name: str = "value") -> str:
     if d < 0:
         raise ValueError(f"{field_name} must be non-negative, got {v!r}")
     return v
+
+
+def parse_cost_type(value: str | None) -> str | None:
+    """The neutral cost type a spelling names; an unknown one is refused, blank stays ``None``."""
+    if not (value or "").strip():
+        return None
+    known = normalize_cost_type(value)
+    if known is None:
+        raise ValueError(f"Unknown cost type {value!r}; use one of: {', '.join(COST_TYPES)}")
+    return known
 
 
 def _validate_decimal(v: str, field_name: str = "value") -> str:
@@ -116,6 +127,10 @@ class InvoiceLineItemCreate(BaseModel):
     contract_line_id: UUID | None = Field(default=None)
     # The purchase order line this line bills; must belong to the invoice's order.
     po_line_id: UUID | None = Field(default=None)
+    # The account of the chart of accounts this line is booked to (the income statement reads those).
+    ledger_account_code: str | None = Field(default=None, max_length=100)
+    # labor | material | equipment | subcontractor | other; common spellings are accepted.
+    cost_type: str | None = Field(default=None, max_length=40)
     sort_order: int = Field(default=0, ge=0)
     # EN 16931 per-line VAT. Left unset the exporter falls back to the
     # invoice-level rate, which is only right when every line shares one rate.
@@ -131,6 +146,25 @@ class InvoiceLineItemCreate(BaseModel):
     @classmethod
     def _check_vat_rate(cls, v: str | None) -> str | None:
         return None if v is None else _validate_non_negative_decimal(v)
+
+    @field_validator("ledger_account_code", "cost_type")
+    @classmethod
+    def _blank_is_none(cls, v: str | None) -> str | None:
+        return v or None
+
+    @field_validator("cost_type")
+    @classmethod
+    def _check_cost_type(cls, v: str | None) -> str | None:
+        return parse_cost_type(v)
+
+
+class SignedInvoiceLineItemCreate(InvoiceLineItemCreate):
+    """A line of a received invoice, where a discount or a refund on a card bill is a negative line."""
+
+    @field_validator("quantity", "unit_rate", "amount")
+    @classmethod
+    def _check_non_negative_decimal(cls, v: str) -> str:
+        return _validate_decimal(v)
 
     @field_validator("vat_category")
     @classmethod
@@ -219,6 +253,18 @@ class InvoiceCreate(BaseModel):
         return v
 
 
+class InvoiceApproveInput(BaseModel):
+    """Optional body of the approve call."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    override_reason: str | None = Field(
+        default=None,
+        max_length=2000,
+        description="Why an invoice above its order or subcontract is accepted; kept on the invoice.",
+    )
+
+
 class InvoiceUpdate(BaseModel):
     """Partial update for an invoice."""
 
@@ -297,6 +343,8 @@ class InvoiceLineItemResponse(BaseModel):
     cost_line_id: UUID | None = None
     contract_line_id: UUID | None = None
     po_line_id: UUID | None = None
+    ledger_account_code: str | None = None
+    cost_type: str | None = None
     sort_order: int = 0
     vat_rate: str | None = None
     vat_category: str | None = None
@@ -465,6 +513,8 @@ class InvoicePostingCheckResponse(BaseModel):
     summary: dict[str, str] | None = None
     # The order's schedule of values with this invoice laid over it (purchase orders only).
     po_lines: list[dict[str, str | None]] = Field(default_factory=list)
+    #: Every refusal is one an approver may accept with a stated reason.
+    override_allowed: bool = False
     blocking: bool
     report: dict[str, Any]
 

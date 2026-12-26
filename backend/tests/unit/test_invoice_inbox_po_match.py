@@ -194,6 +194,9 @@ def _row(**kw: Any) -> SimpleNamespace:
         "purchase_order_id": None,
         "posted_invoice_id": None,
         "amount_net": Decimal("100"),
+        "amount_tax": Decimal("19"),
+        "amount_gross": Decimal("119"),
+        "booking_expense_account": "5000",
         "supplier_contact_id": "c1",
     }
     base.update(kw)
