@@ -70,7 +70,7 @@ export function documentLocaleName(locale: string): string {
   const entry = SUPPORTED_LANGUAGES.find((l) => l.code === locale);
   if (entry) return entry.name.replace(/\s*\(.*\)\s*$/, '');
   // A combined code such as the hakedis `tr-en` is not a language: it keeps its upper-case spelling.
-  if (!/^[a-z]{2,3}$/.test(locale)) return locale.toUpperCase();
+  if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(locale)) return locale.toUpperCase();
   try {
     return new Intl.DisplayNames([locale], { type: 'language' }).of(locale) ?? locale.toUpperCase();
   } catch {

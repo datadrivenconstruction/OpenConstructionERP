@@ -1,14 +1,16 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, X } from 'lucide-react';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { SearchableSelect, type SearchableSelectOption } from '@/shared/ui/SearchableSelect';
+import type { SalesTax } from '@/shared/lib/salesTaxes';
 import {
   editLine,
   invoiceTotals,
   lineNet,
+  namedTaxTotals,
   newEditorLine,
   type InvoiceEditorLine,
 } from './invoiceLines';
@@ -34,6 +36,7 @@ export function InvoiceLinesEditor({
   error,
   contractLineOptions,
   poLineOptions,
+  salesTaxes = [],
 }: {
   lines: InvoiceEditorLine[];
   onChange: (lines: InvoiceEditorLine[]) => void;
@@ -45,10 +48,13 @@ export function InvoiceLinesEditor({
   contractLineOptions?: SearchableSelectOption[];
   /** Given when the invoice bills a purchase order: each line can name the order line it bills. */
   poLineOptions?: SearchableSelectOption[];
+  /** Two or more named taxes on the subtotal; the lines then carry no VAT rate. */
+  salesTaxes?: SalesTax[];
 }) {
   const { t } = useTranslation();
   const listId = useId();
-  const totals = invoiceTotals(lines);
+  const named = salesTaxes.length > 1 ? namedTaxTotals(lines, salesTaxes, currency ?? '') : null;
+  const totals = named ?? invoiceTotals(lines);
 
   const update = (key: string, field: Parameters<typeof editLine>[1], value: string) =>
     onChange(lines.map((line) => (line.key === key ? editLine(line, field, value) : line)));
@@ -91,7 +97,7 @@ export function InvoiceLinesEditor({
               <th className="w-20 pb-1">{labels.quantity}</th>
               <th className="w-20 pb-1">{labels.unit}</th>
               <th className="w-28 pb-1">{labels.rate}</th>
-              <th className="w-20 pb-1">{labels.vat}</th>
+              {!named && <th className="w-20 pb-1">{labels.vat}</th>}
               <th className="w-28 pb-1 text-right">{labels.net}</th>
               <th className="w-8 pb-1" />
             </tr>
@@ -164,19 +170,21 @@ export function InvoiceLinesEditor({
                     onChange={(e) => update(line.key, 'unit_rate', e.target.value)}
                   />
                 </td>
-                <td>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    list={listId}
-                    className={cellInput}
-                    value={line.vat_rate}
-                    aria-label={labels.vat}
-                    placeholder={defaultVat ?? ''}
-                    onChange={(e) => update(line.key, 'vat_rate', e.target.value)}
-                  />
-                </td>
+                {!named && (
+                  <td>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      list={listId}
+                      className={cellInput}
+                      value={line.vat_rate}
+                      aria-label={labels.vat}
+                      placeholder={defaultVat ?? ''}
+                      onChange={(e) => update(line.key, 'vat_rate', e.target.value)}
+                    />
+                  </td>
+                )}
                 <td className="text-right tabular-nums leading-9">
                   <MoneyDisplay amount={lineNet(line)} currency={currency} />
                 </td>
@@ -217,10 +225,23 @@ export function InvoiceLinesEditor({
         <dd className="text-right tabular-nums" data-testid="invoice-total-net">
           <MoneyDisplay amount={totals.subtotal} currency={currency} />
         </dd>
-        <dt className="text-content-secondary">{t('finance.total_vat', { defaultValue: 'VAT' })}</dt>
-        <dd className="text-right tabular-nums" data-testid="invoice-total-vat">
-          <MoneyDisplay amount={totals.tax} currency={currency} />
-        </dd>
+        {named ? (
+          named.charged.map((tax, i) => (
+            <Fragment key={i}>
+              <dt className="text-content-secondary">{`${tax.label} ${tax.rate}%`}</dt>
+              <dd className="text-right tabular-nums" data-testid="invoice-total-named-tax">
+                <MoneyDisplay amount={tax.tax} currency={currency} />
+              </dd>
+            </Fragment>
+          ))
+        ) : (
+          <>
+            <dt className="text-content-secondary">{t('finance.total_vat', { defaultValue: 'VAT' })}</dt>
+            <dd className="text-right tabular-nums" data-testid="invoice-total-vat">
+              <MoneyDisplay amount={totals.tax} currency={currency} />
+            </dd>
+          </>
+        )}
         <dt className="font-semibold text-content-primary">{t('finance.total_gross', { defaultValue: 'Gross' })}</dt>
         <dd className="text-right font-semibold tabular-nums" data-testid="invoice-total-gross">
           <MoneyDisplay amount={totals.total} currency={currency} />
