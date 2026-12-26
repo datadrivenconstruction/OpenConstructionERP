@@ -16,6 +16,7 @@ import {
   type TextKind,
 } from './api';
 import { PlaceholderChips } from './offerParts';
+import { ScheduleTemplatesCard } from './ScheduleTemplatesCard';
 
 const inputCls =
   'oe-input w-full';
@@ -31,6 +32,7 @@ export function OfferSettingsPanel() {
     <div className="space-y-4" data-testid="offer-settings">
       <NumberingCard />
       <MarkupDefaultCard />
+      <ScheduleTemplatesCard />
       <TextLibraryCard />
     </div>
   );

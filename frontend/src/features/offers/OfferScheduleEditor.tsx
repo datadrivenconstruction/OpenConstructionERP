@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { formatCurrency } from '@/shared/lib/money';
 import { instalmentNames } from './instalmentNames';
-import { minorDigits, rowsFromTemplate, scheduleBar, syncRows, takeTheRest, type ScheduleRow } from './schedule';
+import { minorDigits, rowsFromCompany, rowsFromTemplate, scheduleBar, syncRows, takeTheRest, type CompanySchedule, type ScheduleRow } from './schedule';
 
 interface Props {
   rows: ScheduleRow[];
@@ -14,6 +14,8 @@ interface Props {
   readOnly?: boolean;
   /** Language of the printed offer; template rows are named in it. */
   documentLocale?: string;
+  /** The company's own payment schedules, listed before the standard splits. */
+  templates?: CompanySchedule[];
   onChange: (rows: ScheduleRow[]) => void;
 }
 
@@ -21,7 +23,7 @@ const DUE_TYPES = ['signing', 'date', 'activity', 'acceptance'] as const;
 const inputCls =
   'oe-input w-full tabular-nums';
 
-export function OfferScheduleEditor({ rows, net, currency, readOnly = false, documentLocale, onChange }: Props) {
+export function OfferScheduleEditor({ rows, net, currency, readOnly = false, documentLocale, templates = [], onChange }: Props) {
   const { t, i18n } = useTranslation();
   const places = minorDigits(currency);
   const bar = scheduleBar(rows, net, currency);
@@ -38,9 +40,33 @@ export function OfferScheduleEditor({ rows, net, currency, readOnly = false, doc
   };
   const removeRow = (index: number) => onChange(takeTheRest(rows.filter((_, i) => i !== index), net, places));
   const useTemplate = async (key: string) => {
-    const names = await instalmentNames(documentLocale ?? i18n.language);
+    const locale = documentLocale ?? i18n.language;
+    const own = templates.find((tpl) => `own:${tpl.name}` === key);
+    if (own) {
+      onChange(rowsFromCompany(own, net, currency, locale));
+      return;
+    }
+    const names = await instalmentNames(locale);
     onChange(rowsFromTemplate(key, net, currency).map((r) => ({ ...r, name: names[r.kind] ?? r.name })));
   };
+  const templateSelect = (
+    <select
+      className={`${inputCls} oe-select w-auto`}
+      value=""
+      aria-label={t('offers.schedule.template', { defaultValue: 'Template' })}
+      onChange={(e) => e.target.value && void useTemplate(e.target.value)}
+    >
+      <option value="">{t('offers.schedule.template', { defaultValue: 'Template' })}</option>
+      {templates.map((tpl) => (
+        <option key={tpl.name} value={`own:${tpl.name}`}>
+          {tpl.name}
+        </option>
+      ))}
+      <option value="30_40_30">30 / 40 / 30</option>
+      <option value="50_50">50 / 50</option>
+      <option value="completion">{t('offers.schedule.completion', { defaultValue: '100% on completion' })}</option>
+    </select>
+  );
   const fillRest = () => onChange(takeTheRest(rows, net, places));
 
   if (rows.length === 0) {
@@ -48,9 +74,12 @@ export function OfferScheduleEditor({ rows, net, currency, readOnly = false, doc
       <div className="rounded-lg border border-dashed border-border-light p-4 text-sm text-content-secondary">
         <p>{t('offers.schedule.empty', { defaultValue: 'No payment schedule. The customer pays the total on the invoice terms.' })}</p>
         {!readOnly && (
-          <Button variant="secondary" size="sm" className="mt-3" onClick={() => useTemplate('30_40_30')}>
-            {t('offers.schedule.use_30_40_30', { defaultValue: 'Use 30 / 40 / 30' })}
-          </Button>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={() => useTemplate('30_40_30')}>
+              {t('offers.schedule.use_30_40_30', { defaultValue: 'Use 30 / 40 / 30' })}
+            </Button>
+            {templates.length > 0 && templateSelect}
+          </div>
         )}
       </div>
     );
@@ -81,7 +110,7 @@ export function OfferScheduleEditor({ rows, net, currency, readOnly = false, doc
                     value={row.name}
                     disabled={readOnly}
                     aria-label={t('offers.schedule.instalment', { defaultValue: 'Instalment' })}
-                    onChange={(e) => edit(i, { name: e.target.value })}
+                    onChange={(e) => edit(i, { name: e.target.value, names: null })}
                   />
                 </td>
                 <td>
@@ -143,17 +172,7 @@ export function OfferScheduleEditor({ rows, net, currency, readOnly = false, doc
             <Button variant="ghost" size="sm" icon={<Plus size={14} />} onClick={addRow}>
               {t('offers.schedule.add', { defaultValue: 'Add instalment' })}
             </Button>
-            <select
-              className={`${inputCls} oe-select w-auto`}
-              value=""
-              aria-label={t('offers.schedule.template', { defaultValue: 'Template' })}
-              onChange={(e) => e.target.value && useTemplate(e.target.value)}
-            >
-              <option value="">{t('offers.schedule.template', { defaultValue: 'Template' })}</option>
-              <option value="30_40_30">30 / 40 / 30</option>
-              <option value="50_50">50 / 50</option>
-              <option value="completion">{t('offers.schedule.completion', { defaultValue: '100% on completion' })}</option>
-            </select>
+            {templateSelect}
           </div>
         )}
         <div
