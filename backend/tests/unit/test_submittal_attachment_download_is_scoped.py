@@ -49,3 +49,18 @@ async def test_a_linked_document_without_a_stored_file_is_not_served(monkeypatch
     with pytest.raises(HTTPException) as exc:
         await sub_router.download_submittal_attachment(uuid.uuid4(), doc, session=None, user_id="u1", service=service)
     assert exc.value.status_code == 404
+
+
+async def test_an_entry_naming_a_file_of_another_submittal_is_not_served(monkeypatch, tmp_path) -> None:
+    mine, other, doc = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    monkeypatch.setattr(sub_router, "verify_project_access", AsyncMock())
+    monkeypatch.setattr(sub_router, "ATTACHMENTS_DIR", tmp_path)
+    for owner in (mine, other):
+        (tmp_path / f"{owner}_ab12cd34.pdf").write_bytes(b"%PDF-1.7")
+    planted = _service([{"document_id": str(doc), "path": f"submittals/attachments/{other}_ab12cd34.pdf"}])
+    with pytest.raises(HTTPException) as exc:
+        await sub_router.download_submittal_attachment(mine, doc, session=None, user_id="u1", service=planted)
+    assert exc.value.status_code == 404
+    own = _service([{"document_id": str(doc), "path": f"submittals/attachments/{mine}_ab12cd34.pdf"}])
+    served = await sub_router.download_submittal_attachment(mine, doc, session=None, user_id="u1", service=own)
+    assert served.status_code == 200

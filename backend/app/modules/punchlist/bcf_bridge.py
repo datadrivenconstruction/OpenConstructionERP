@@ -280,7 +280,7 @@ async def export_punch_bcf(
         for it in items:
             blobs: dict[str, bytes] = {}
             for path in list(it.photos or [])[:MAX_PHOTOS_PER_TOPIC]:
-                disk = _resolve_photo_path(path)
+                disk = _resolve_photo_path(path, project_id)
                 if disk is None:
                     continue
                 try:

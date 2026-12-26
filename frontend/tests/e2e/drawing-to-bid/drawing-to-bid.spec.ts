@@ -293,8 +293,8 @@ test.describe('RFC 38 T15: drawing to bid on an imperial project', () => {
       ],
     });
     state.bidId = bid.id;
-    await api('PATCH', `/tendering/packages/${state.packageId}`, { status: 'issued' });
-    await api('PATCH', `/tendering/packages/${state.packageId}`, { status: 'collecting' });
+    // A bid moves the package to collecting by itself.
+    expect((await api('GET', `/tendering/packages/${state.packageId}`)).status).toBe('collecting');
     const won = await api('POST', `/tendering/packages/${state.packageId}/apply-winner/?bid_id=${state.bidId}`, {});
     expect(won.positions_updated).toBe(1);
     const row = await api('GET', `/boq/positions/${state.positionId}`);

@@ -161,12 +161,14 @@ async def get_project_image_or_none(session: AsyncSession, project_id: uuid.UUID
 def _read(path_str: str | None, doc) -> bytes | None:
     if not path_str:
         return None
-    path = Path(path_str)
-    if not path.is_file():
-        # Re-home a stale absolute path under the current upload root.
-        path = _upload_dir(doc.project_id) / path.name
+    from app.modules.documents.service import stored_file
+
+    # A stale absolute path is re-homed under the current upload root.
+    path = stored_file(path_str, doc.project_id) or stored_file(
+        str(_upload_dir(doc.project_id) / Path(path_str).name), doc.project_id
+    )
     try:
-        return path.read_bytes() if path.is_file() else None
+        return path.read_bytes() if path is not None else None
     except OSError:
         return None
 
@@ -198,8 +200,36 @@ def read_blob(doc, *, thumb: bool) -> ImageBlob | None:
     return ImageBlob(data, doc.mime_type or "image/jpeg", *_size_of(data)) if data else None
 
 
-async def load_blobs(session: AsyncSession, document_ids: set[uuid.UUID], *, thumb: bool) -> dict[uuid.UUID, ImageBlob]:
-    """Blobs for the ids that still resolve; missing or removed images are simply absent."""
+async def may_use_image(session: AsyncSession, doc, user_id: object) -> bool:
+    """Whether the user may see ``doc`` through a bill.
+
+    An image uploaded on a bill is part of the bill. One picked from the Documents hub stays
+    under the grants of its folder.
+    """
+    if IMAGE_TAG in (doc.tags or []):
+        return True
+    from app.modules.documents.folder_permissions_service import may_open_document
+
+    return await may_open_document(session, project_id=doc.project_id, category=doc.category, user_id=user_id)
+
+
+async def require_usable_image(
+    session: AsyncSession, image_id: uuid.UUID | None, user_id: object, *, current: uuid.UUID | None = None
+) -> None:
+    """422, worded as for a foreign image, when the user may not open the image they put on a line."""
+    if image_id is None or image_id == current:
+        return
+    from app.modules.documents.models import Document
+
+    doc = await session.get(Document, image_id)
+    if doc is not None and not await may_use_image(session, doc, user_id):
+        raise _bad("Image reference is not an image of this project.")
+
+
+async def load_blobs(
+    session: AsyncSession, document_ids: set[uuid.UUID], *, thumb: bool, user_id: object
+) -> dict[uuid.UUID, ImageBlob]:
+    """Blobs the user may see, for the ids that still resolve; the other images are simply absent."""
     if not document_ids:
         return {}
     from app.modules.documents.models import Document
@@ -207,6 +237,8 @@ async def load_blobs(session: AsyncSession, document_ids: set[uuid.UUID], *, thu
     rows = (await session.execute(select(Document).where(Document.id.in_(document_ids)))).scalars().all()
     out: dict[uuid.UUID, ImageBlob] = {}
     for doc in rows:
+        if not await may_use_image(session, doc, user_id):
+            continue
         blob = read_blob(doc, thumb=thumb)
         if blob is not None:
             out[doc.id] = blob

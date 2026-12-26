@@ -78,6 +78,8 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from app.core.storage import is_project_storage_key
+
 if TYPE_CHECKING:
     import uuid
 
@@ -447,7 +449,7 @@ class ClashGeometryProvider:
         """
         candidates: list[pathlib.Path] = []
         cfp = getattr(model, "canonical_file_path", None)
-        if cfp:
+        if cfp and is_project_storage_key(str(cfp), getattr(model, "project_id", None)):
             cfp = str(cfp).replace("\\", "/").lstrip("/")
             candidates.append(self.storage_root / pathlib.PurePosixPath(cfp))
             if not cfp.endswith(".glb"):

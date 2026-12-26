@@ -18,7 +18,7 @@ from decimal import Decimal
 
 import pytest
 import pytest_asyncio
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
 
@@ -252,3 +252,40 @@ async def test_source_without_map_keeps_creating_leads(session, client, monkeypa
     r = await _post(client, src.slug, secret, {"data": {"name": "Jane"}})
     assert r.status_code == 201 and r.json()["timesheet_id"] is None and r.json()["lead_id"]
     assert await _count(session, pid) == 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("pinned", [False, True])
+async def test_a_source_writes_only_where_its_creator_can(session, client, monkeypatch, pinned):
+    project_id = await _project(session)
+    await _worker(session, "EMP-7")
+    creator = User(email=f"c-{uuid.uuid4().hex[:6]}@example.com", hashed_password="x", role="editor")
+    session.add(creator)
+    await session.flush()
+    svc, src = await _source(session, project_id if pinned else None)
+    field_map = FIELD_MAP if pinned else {**FIELD_MAP, "fields": {**FIELD_MAP["fields"], "project_id": "entry.project"}}
+    await svc.put_time_map(src.id, TimeEntryMapPut(field_map=field_map).field_map)
+    src.created_by = creator.id
+    await session.flush()
+    secret = _secret(monkeypatch, src.slug)
+    refused = await _post(client, src.slug, secret, _payload(project=str(project_id)))
+    assert refused.status_code == 422 and "project_id" in refused.text
+    assert await _count(session, project_id) == 0
+    (await session.get(Project, project_id)).owner_id = creator.id
+    await session.flush()
+    accepted = await _post(client, src.slug, secret, _payload(project=str(project_id)))
+    assert accepted.status_code < 300, accepted.text
+
+
+@pytest.mark.asyncio
+async def test_a_source_cannot_be_pinned_to_a_foreign_project(session):
+    project_id = await _project(session)
+    stranger = User(email=f"s-{uuid.uuid4().hex[:6]}@example.com", hashed_password="x", role="editor")
+    session.add(stranger)
+    await session.flush()
+    data = WebhookSourceCreate(
+        name="T", slug=f"t-{uuid.uuid4().hex[:6]}", auth_method="hmac", project_id=str(project_id)
+    )
+    with pytest.raises(HTTPException) as err:
+        await WebhookLeadsService(session).create_source(data, user_id=str(stranger.id))
+    assert err.value.status_code == 404

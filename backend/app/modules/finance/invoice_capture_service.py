@@ -26,7 +26,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException, UploadFile, status
 from pydantic import ValidationError
@@ -58,6 +58,9 @@ from app.modules.finance.schemas import (
     JournalLineInput,
 )
 from app.modules.finance.service import FinanceService
+
+if TYPE_CHECKING:
+    from app.modules.contacts.models import Contact
 
 logger = logging.getLogger(__name__)
 
@@ -338,6 +341,8 @@ class InvoiceCaptureService:
             created_by=uuid.UUID(user_id) if user_id else None,
         )
         row.po_reference = (data.po_reference or "").strip() or None
+        if data.supplier_contact_id:
+            await self._own_contact(data.supplier_contact_id, user_id)
         await self._fill_currency(row, user_id)
         self.session.add(row)
         await self.session.flush()
@@ -494,7 +499,7 @@ class InvoiceCaptureService:
         if "category" in patch:
             row.category = patch["category"]
         if "supplier_contact_id" in patch:
-            await self._set_supplier_contact(row, patch["supplier_contact_id"], patch)
+            await self._set_supplier_contact(row, patch["supplier_contact_id"], patch, user_id)
         for money_field in ("amount_net", "amount_tax", "amount_gross"):
             if money_field in patch and patch[money_field] is not None:
                 setattr(row, money_field, logic.to_decimal(patch[money_field]))
@@ -508,23 +513,29 @@ class InvoiceCaptureService:
         await self._log(row, action="updated", actor_id=user_id, before=before, after=self._snapshot(row))
         return row
 
-    async def _set_supplier_contact(self, row: CapturedInvoice, contact_id: str | None, patch: dict) -> None:
-        """Pick (or clear) the supplier from Contacts; the contact fills a name and tax ID the user left out."""
-        if not contact_id:
-            row.supplier_contact_id = None
-            return
-        from app.modules.contacts.models import Contact
+    async def _own_contact(self, contact_id: str, user_id: str | None) -> Contact:
+        """The contact, when the user may open it in Contacts; one answer for "missing" and "not yours"."""
+        from app.modules.contacts.router import _require_contact_access
 
         try:
-            contact = await self.session.get(Contact, uuid.UUID(str(contact_id)))
-        except ValueError:
-            contact = None
-        if contact is None:
+            return await _require_contact_access(self.session, uuid.UUID(str(contact_id)), user_id)
+        except (ValueError, HTTPException) as exc:
             raise _po_err(
                 status.HTTP_422_UNPROCESSABLE_CONTENT,
                 "supplier_contact_not_found",
                 "The chosen supplier is not in Contacts.",
-            )
+            ) from exc
+
+    async def _set_supplier_contact(
+        self, row: CapturedInvoice, contact_id: str | None, patch: dict, user_id: str | None
+    ) -> None:
+        """Pick (or clear) the supplier from Contacts; the contact fills a name and tax ID the user left out."""
+        if not contact_id:
+            row.supplier_contact_id = None
+            return
+        if str(contact_id) == row.supplier_contact_id:
+            return  # the form sends back the supplier the row already has
+        contact = await self._own_contact(contact_id, user_id)
         row.supplier_contact_id = str(contact.id)
         if not patch.get("supplier_name") and not (row.supplier_name or "").strip():
             row.supplier_name = (contact.company_name or contact.legal_name or "")[:255]

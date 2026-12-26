@@ -67,8 +67,11 @@ def _field_ok(field: dict[str, Any], value: str) -> bool:
         return value in {str(a) for a in allowed}
     pattern = field.get("pattern")
     if isinstance(pattern, str) and pattern:
+        from app.modules.validation.rules.bim_element_rule import _is_pattern_safe
+
         try:
-            return re.fullmatch(pattern, value) is not None
+            # A nested repeat in a stored rule can hold a worker for hours on one long name.
+            return _is_pattern_safe(pattern) and re.fullmatch(pattern, value) is not None
         except re.error:
             return False
     return bool(value)

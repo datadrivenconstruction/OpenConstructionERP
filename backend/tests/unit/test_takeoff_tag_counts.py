@@ -155,3 +155,16 @@ def test_symbol_signature_matches_on_another_page():
     hits = recognize.find_symbols_like(second, res["seed"])
     assert len(hits) == 2
     assert not any(h["is_seed"] for h in hits)
+
+
+def test_a_pattern_that_can_hang_the_worker_is_refused() -> None:
+    for hostile in (r"(A+)+$", r"(\w*)*x", r"(?:[A-Z]+\d*)+!"):
+        with pytest.raises(ValueError, match="invalid_pattern"):
+            tag_counts.compile_tag_pattern(hostile, regex=True)
+    for usual in (
+        tag_counts.DEFAULT_TAG_PATTERN,
+        r"(?<![\w-])(?:AC-1|AC-12)(?![\w-])",
+        r"W\d{1,3}[A-Z]?",
+        r"[A-Z]+-\d+",
+    ):
+        assert tag_counts.compile_tag_pattern(usual, regex=True)

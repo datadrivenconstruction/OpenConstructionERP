@@ -186,12 +186,12 @@ async def check_export_fidelity(
     service = _boq_service(session)
     if body.format_id == "gaeb_xml":
         built = await boq_router._build_gaeb_export(
-            session, service, boq_id, body.variant or "x83", "main", body.embed_markups
+            session, service, boq_id, body.variant or "x83", "main", body.embed_markups, user_id=user_id
         )
     elif body.format_id == "bc3":
-        built = await boq_router._build_bc3_export(session, service, boq_id, body.embed_markups)
+        built = await boq_router._build_bc3_export(session, service, boq_id, body.embed_markups, user_id=user_id)
     elif body.format_id == "excel":
-        built = await boq_router._build_excel_export(session, service, boq_id, body.embed_markups)
+        built = await boq_router._build_excel_export(session, service, boq_id, body.embed_markups, user_id=user_id)
     else:
         built = await boq_router._build_csv_export(service, boq_id, body.embed_markups)
 

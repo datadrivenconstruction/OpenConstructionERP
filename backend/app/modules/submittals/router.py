@@ -668,9 +668,9 @@ async def download_submittal_attachment(
     )
     if entry is None:
         raise HTTPException(status_code=404, detail="Attachment not found")
-    # Only the final path component is trusted, so a poisoned entry cannot leave the uploads dir.
+    # The entry sits in client-writable metadata: serve only a file uploaded to this submittal.
     filepath = ATTACHMENTS_DIR / Path(str(entry["path"])).name
-    if not filepath.is_file():
+    if not filepath.name.startswith(f"{submittal_id}_") or not filepath.is_file():
         raise HTTPException(status_code=404, detail="Attachment file is missing")
     label = str(entry.get("label") or "").strip()
     ext = filepath.suffix

@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.cde_states import CDEState, CDEStateMachine
 from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
+from app.core.storage import project_stored_file
 from app.core.upload_streaming import stream_upload_to_temp
 from app.core.validation.messages import translate
 from app.modules.bim_hub.models import BIMElement
@@ -529,6 +530,24 @@ def _generate_photo_thumbnail(
 #: Public names for the photos module, which builds thumbnails in a job and gates bytes it did not upload.
 generate_photo_thumbnail = _generate_photo_thumbnail
 ensure_photo_within_pixel_cap = _ensure_photo_within_pixel_cap
+
+
+#: Document metadata keys the platform writes and trusts (``boq_image`` names a file on disk).
+SERVER_OWNED_METADATA = frozenset({"boq_image"})
+
+
+def stored_file(raw: str | None, project_id: object) -> Path | None:
+    """The existing file a document, photo or sheet row names, only inside its own project."""
+    return project_stored_file(raw, project_id, primary_root=UPLOAD_BASE)
+
+
+def _remove_stored_file(raw: str | None, project_id: object) -> None:
+    """Unlink the file of a deleted row, unless the path leads outside the row's project."""
+    path = stored_file(raw, project_id)
+    if path is not None:
+        _remove_file(str(path))
+    elif raw and Path(raw).exists():
+        logger.warning("Kept a file outside project %s that a deleted row named", project_id)
 
 
 def _remove_file(file_path_str: str) -> None:
@@ -1316,6 +1335,8 @@ class DocumentService:
         fields = data.model_dump(exclude_unset=True)
         if "metadata" in fields:
             _incoming = fields.pop("metadata")
+            if isinstance(_incoming, dict):
+                _incoming = {k: v for k, v in _incoming.items() if k not in SERVER_OWNED_METADATA}
             fields["metadata_"] = (
                 merge_metadata(getattr(document, "metadata_", None), _incoming)
                 if isinstance(_incoming, dict)
@@ -1693,10 +1714,15 @@ class DocumentService:
         if file_path_str and await self._file_has_other_documents(document_id, file_path_str):
             return
 
-        # A batch removes its files on commit, see _remove_file_after_commit.
-        if batch and file_path_str and _remove_file_after_commit(self.session, file_path_str):
+        stored = stored_file(file_path_str, project_id)
+        if stored is None:
+            if file_path_str and os.path.exists(file_path_str):
+                logger.warning("Kept a file outside project %s that a deleted document named", project_id)
             return
-        _remove_file(file_path_str)
+        # A batch removes its files on commit, see _remove_file_after_commit.
+        if batch and _remove_file_after_commit(self.session, str(stored)):
+            return
+        _remove_file(str(stored))
 
     async def _file_has_other_documents(self, document_id: uuid.UUID, file_path: str) -> bool:
         """True when documents other than ``document_id`` point at ``file_path``.
@@ -2316,6 +2342,7 @@ class PhotoService:
         consistent.
         """
         photo = await self.get_photo(photo_id)
+        project_id = photo.project_id
         file_path_str = photo.file_path
         thumb_path_str = getattr(photo, "thumbnail_path", None)
         preview_path_str = getattr(photo, "preview_path", None)
@@ -2353,27 +2380,10 @@ class PhotoService:
         await self.repo.delete(photo_id)
         logger.info("Photo deleted: %s", photo_id)
 
-        # Then remove file from disk (best-effort)
-        try:
-            file_path = Path(file_path_str)
-            if file_path.exists():
-                file_path.unlink()
-                logger.info("Photo file removed: %s", file_path)
-        except Exception:
-            logger.warning("Failed to remove photo file: %s", file_path_str)
-
-        # Remove thumbnail too - orphan .jpg files in the thumbs directory
-        # accumulate quickly and they share the same storage budget as the
-        # originals.
-        for derived in (thumb_path_str, preview_path_str):
-            if not derived:
-                continue
-            try:
-                derived_path = Path(derived)
-                if derived_path.exists():
-                    derived_path.unlink()
-            except Exception:
-                logger.warning("Failed to remove photo thumbnail: %s", derived)
+        # Then the original, its thumbnail and its panorama preview (best-effort):
+        # orphans share the storage budget of the originals.
+        for stored in (file_path_str, thumb_path_str, preview_path_str):
+            _remove_stored_file(stored, project_id)
 
 
 # Base directory for sheet thumbnails
@@ -2701,18 +2711,11 @@ class SheetService:
         """
         sheet = await self.get_sheet(sheet_id)
         thumb_path_str = getattr(sheet, "thumbnail_path", None)
+        project_id = sheet.project_id
 
         await self.repo.delete(sheet_id)
         logger.info("Sheet deleted: %s", sheet_id)
-
-        if thumb_path_str:
-            try:
-                thumb_path = Path(thumb_path_str)
-                if thumb_path.exists():
-                    thumb_path.unlink()
-                    logger.info("Sheet thumbnail removed: %s", thumb_path)
-            except Exception:
-                logger.warning("Failed to remove sheet thumbnail: %s", thumb_path_str)
+        _remove_stored_file(thumb_path_str, project_id)
 
     async def update_sheet(
         self,

@@ -337,8 +337,15 @@ def build_logout_response(
     return _redirect(slo_url, "SAMLResponse", xml, relay_state)
 
 
-def verify_redirect_signature(raw_query: str, idp: IdpConfig) -> None:
-    """Check a Redirect-binding signature over the raw query string (SAML bindings 3.4.4.1)."""
+_REDIRECT_PARAMS = frozenset({"SAMLRequest", "SAMLResponse", "RelayState", "SigAlg", "Signature"})
+
+
+def verify_redirect_signature(raw_query: str, idp: IdpConfig) -> tuple[str, str | None]:
+    """Check a Redirect-binding signature over the raw query string (SAML bindings 3.4.4.1).
+
+    Returns the decoded message and relay state the signature covers. Use these, never a second
+    parse of the query: two parsers may pick different values of a repeated parameter.
+    """
     from urllib.parse import unquote_plus
 
     from cryptography import x509
@@ -349,7 +356,12 @@ def verify_redirect_signature(raw_query: str, idp: IdpConfig) -> None:
     parts: dict[str, str] = {}
     for pair in raw_query.split("&"):
         k, _, v = pair.partition("=")
-        parts.setdefault(k, v)
+        name = unquote_plus(k)
+        if name in _REDIRECT_PARAMS and (name != k or name in parts):
+            raise SamlError("malformed", "A SAML parameter is repeated or its name is encoded.")
+        parts[name] = v
+    if "SAMLRequest" in parts and "SAMLResponse" in parts:
+        raise SamlError("malformed", "The query carries two SAML messages.")
     sig_alg = unquote_plus(parts.get("SigAlg", ""))
     algs = {RSA_SHA256: hashes.SHA256()}
     if "Signature" not in parts or sig_alg not in algs:
@@ -367,7 +379,8 @@ def verify_redirect_signature(raw_query: str, idp: IdpConfig) -> None:
         key = x509.load_pem_x509_certificate(pem.encode("ascii")).public_key()
         try:
             key.verify(signature, signed.encode("ascii"), padding.PKCS1v15(), algs[sig_alg])  # type: ignore[union-attr,call-arg]
-            return
+            relay_state = unquote_plus(parts["RelayState"]) if "RelayState" in parts else None
+            return unquote_plus(parts.get(msg_key, "")), relay_state
         except (InvalidSignature, TypeError, AttributeError):
             continue
     raise SamlError("bad_signature", "Signature does not match any configured IdP certificate.")

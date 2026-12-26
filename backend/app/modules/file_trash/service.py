@@ -16,6 +16,7 @@ Stateless service layer. Owns the soft-delete + restore semantics:
 from __future__ import annotations
 
 import logging
+import os
 import uuid
 from datetime import UTC, date, datetime
 from typing import Any
@@ -25,6 +26,7 @@ from sqlalchemy import Date, DateTime, Uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.storage import project_stored_file
 from app.database import GUID
 from app.modules.file_trash.models import FileTrash
 from app.modules.file_trash.repository import FileTrashRepository
@@ -169,6 +171,16 @@ class FileTrashService:
             )
         return row
 
+    async def document_category(self, project_id: uuid.UUID, document_id: str) -> str | None:
+        """Category of a live document, which names its folder; ``None`` when there is no such document."""
+        from app.modules.documents.models import Document
+
+        try:
+            doc = await self.session.get(Document, uuid.UUID(str(document_id)))
+        except ValueError:
+            return None
+        return doc.category if doc is not None and doc.project_id == project_id else None
+
     async def list_for_project(
         self,
         project_id: uuid.UUID,
@@ -216,7 +228,7 @@ class FileTrashService:
             except (ValueError, TypeError):
                 pk_value = original_id
             original_row = await self.session.get(model, pk_value)
-            if original_row is None:
+            if original_row is None or str(getattr(original_row, "project_id", "")) != str(project_id):
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"Original {kind} row not found: {original_id}",
@@ -314,6 +326,7 @@ class FileTrashService:
 
         # Build the ORM row using only attributes the model accepts.
         clean = {k: v for k, v in payload.items() if k in column_types}
+        self._refuse_foreign_snapshot(row, clean)
 
         # Guard against an incomplete snapshot (e.g. a legacy / synthetic
         # trash row whose payload never carried the kind's NOT NULL
@@ -358,6 +371,23 @@ class FileTrashService:
         await self.session.flush()
         return row
 
+    @staticmethod
+    def _refuse_foreign_snapshot(row: FileTrash, values: dict[str, Any]) -> None:
+        """409 when a snapshot would restore into another project or point at a file outside its own.
+
+        Snapshots stored by earlier releases could be sent by the client.
+        """
+        foreign = "project_id" in values and str(values["project_id"]) != str(row.project_id)
+        for key in _RESTORED_PATH_KEYS:
+            stored = values.get(key)
+            if isinstance(stored, str) and stored and not foreign:
+                foreign = os.path.exists(stored) and project_stored_file(stored, row.project_id) is None
+        if foreign:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This item points outside its project and cannot be restored",
+            )
+
     async def purge(self, trash_id: uuid.UUID, *, confirm_token: str) -> None:
         """Hard-delete a trash row. Requires the matching restore token."""
         row = await self.get(trash_id)
@@ -379,6 +409,7 @@ _STORAGE_PATH_KEYS: tuple[str, ...] = (
     "model_path",
     "storage_path",
 )
+_RESTORED_PATH_KEYS: tuple[str, ...] = (*_STORAGE_PATH_KEYS, "thumbnail_path", "preview_path", "canonical_file_path")
 
 
 def _candidate_storage_paths(payload: dict[str, Any]) -> list[str]:
@@ -397,19 +428,20 @@ def _candidate_storage_paths(payload: dict[str, Any]) -> list[str]:
     return out
 
 
-def _delete_storage_file(path: str) -> bool:
-    """Unlink ``path`` if it exists. Logs + swallows OSErrors.
+def _delete_storage_file(path: str, project_id: uuid.UUID) -> bool:
+    """Unlink ``path`` if it is a file of ``project_id``. Logs + swallows OSErrors.
 
     Returns True when the file existed and was removed (or never
     existed in the first place, which is also a successful purge),
     False on a hard OSError (permission, in-use, etc.).
     """
-    import os
-
     try:
-        if os.path.exists(path):
-            os.unlink(path)
-            logger.debug("file_trash purge: removed %s", path)
+        target = project_stored_file(path, project_id)
+        if target is not None:
+            target.unlink()
+            logger.debug("file_trash purge: removed %s", target)
+        elif os.path.exists(path):
+            logger.warning("file_trash purge: kept a file outside project %s", project_id)
         return True
     except OSError:
         logger.warning("file_trash purge: could not unlink %s", path, exc_info=True)
@@ -443,7 +475,7 @@ async def purge_expired_trash(
         # is graceful - missing files count as success.
         payload = row.payload_json if isinstance(row.payload_json, dict) else {}
         for path in _candidate_storage_paths(payload):
-            _delete_storage_file(path)
+            _delete_storage_file(path, row.project_id)
         await session.delete(row)
         count += 1
     if count:

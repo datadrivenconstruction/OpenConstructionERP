@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.dependencies import (
     CurrentUserId,
@@ -99,6 +99,18 @@ async def trash_stats(
     )
 
 
+async def _require_folder_write(
+    session: SessionDep, kind: str, project_id: uuid.UUID, category: str | None, user_id: str
+) -> None:
+    """Documents keep the grants of their folder on the way into and out of the bin."""
+    if kind != "document":
+        return
+    from app.modules.documents.folder_permissions_service import may_open_document
+
+    if not await may_open_document(session, project_id=project_id, category=category, user_id=user_id, write=True):
+        raise HTTPException(status_code=404, detail="Document not found")
+
+
 @router.post(
     "/",
     response_model=TrashItemResponse,
@@ -112,12 +124,14 @@ async def soft_delete(
     service: FileTrashService = Depends(_get_service),
 ) -> TrashItemResponse:
     await verify_project_access(payload.project_id, user_id, session)
+    if payload.kind == "document":
+        category = await service.document_category(payload.project_id, payload.original_id)
+        await _require_folder_write(session, payload.kind, payload.project_id, category, user_id)
     row = await service.soft_delete(
         project_id=payload.project_id,
         kind=payload.kind,
         original_id=payload.original_id,
         canonical_name=payload.canonical_name,
-        payload=payload.payload,
         retention_days=payload.retention_days,
         actor_id=_safe_user_uuid(user_id),
     )
@@ -138,6 +152,9 @@ async def restore_trash(
 ) -> TrashItemResponse:
     row = await service.get(trash_id)
     await verify_project_access(row.project_id, user_id, session)
+    await _require_folder_write(
+        session, row.original_kind, row.project_id, (row.payload_json or {}).get("category"), user_id
+    )
     restored = await service.restore(trash_id, actor_id=_safe_user_uuid(user_id))
     return _to_response(restored)
 

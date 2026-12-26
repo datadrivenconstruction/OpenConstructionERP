@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
+import sys
 from collections import defaultdict
 
 from app.database import Base
@@ -22,10 +23,21 @@ def _import_everything() -> None:
             importlib.import_module(info.name)
 
 
+def _is_live(cls: type) -> bool:
+    """Whether the class is what its module holds now.
+
+    Module builder tests generate, import and drop the same module repeatedly; the
+    registry keeps those stale classes until they are garbage collected.
+    """
+    return getattr(sys.modules.get(cls.__module__), cls.__name__, None) is cls
+
+
 def test_every_table_has_one_mapped_class() -> None:
     _import_everything()
     owners: dict[str, set[type]] = defaultdict(set)
     for mapper in Base.registry.mappers:
+        if not _is_live(mapper.class_):
+            continue
         for table in mapper.tables:
             owners[table.name].add(mapper.class_)
     dupes = {t: sorted(c.__module__ + "." + c.__name__ for c in cs) for t, cs in owners.items() if len(cs) > 1}

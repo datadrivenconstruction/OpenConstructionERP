@@ -566,19 +566,22 @@ def _rewrite_paths_for_target(
 
     Tables we know to touch:
       - documents     : ``file_path``
-      - project_photos: ``file_path``, ``thumbnail_path``
+      - project_photos: ``file_path``, ``thumbnail_path``, ``preview_path``
       - sheets        : ``thumbnail_path``
       - bim_models    : ``canonical_file_path``
       - dwg_drawings  : ``file_path``
     """
     if table_key == "documents":
         try:
-            from app.modules.documents.service import UPLOAD_BASE
+            from app.modules.documents.service import SERVER_OWNED_METADATA, UPLOAD_BASE
         except ImportError:
             return rows
         for r in rows:
             doc_id = id_remap.get(str(r.get("id")), str(r.get("id")))
             r["name"] = _display_name(r.get("name"))
+            for meta_key in ("metadata_", "metadata"):
+                if isinstance(r.get(meta_key), dict):
+                    r[meta_key] = {k: v for k, v in r[meta_key].items() if k not in SERVER_OWNED_METADATA}
             # The bundle name is only a label: the stored name is one component
             # under this project's own upload directory.
             stored = f"{doc_id}_{_stored_name(r.get('name'), 'file')}"
@@ -598,6 +601,8 @@ def _rewrite_paths_for_target(
             if r.get("thumbnail_path"):
                 ext = _safe_suffix(r["thumbnail_path"], ".jpg")
                 r["thumbnail_path"] = _within(PHOTO_BASE, project_id, "thumbs", f"{pid}{ext}")
+            # No archive carries the panorama preview, so the bundle's value names nothing here.
+            r["preview_path"] = None
         return rows
 
     if table_key == "sheets":
@@ -1096,6 +1101,7 @@ _FILE_COLUMNS: dict[tuple[str, str], tuple[str, bool] | None] = {
     ("documents", "file_path"): ("documents", False),
     ("photos", "file_path"): ("photos", False),
     ("photos", "thumbnail_path"): ("photos", True),
+    ("photos", "preview_path"): None,
     ("sheets", "thumbnail_path"): ("sheets", True),
     ("bim_models", "canonical_file_path"): ("bim", False),
     ("dwg_drawings", "file_path"): ("dwg", False),

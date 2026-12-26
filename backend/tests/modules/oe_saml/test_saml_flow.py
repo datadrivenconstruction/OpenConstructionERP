@@ -247,6 +247,18 @@ async def test_idp_initiated_single_logout_revokes_session(env):
 
     key = serialization.load_pem_private_key(f.keypair("idp")[0].encode(), password=None)
     sig = base64.b64encode(key.sign(signed.encode(), padding.PKCS1v15(), hashes.SHA256())).decode()
+    # A second value, or an encoded name for one, cannot ride along with a signed message.
+    for extra in (
+        f"SAMLRequest={quote(msg)}",
+        f"SAML%52equest={quote(msg)}",
+        "RelayState=a&RelayState=b",
+        "SAMLResponse=x",
+    ):
+        for query in (f"{signed}&Signature={quote(sig)}&{extra}", f"{extra}&{signed}&Signature={quote(sig)}"):
+            r = await env["client"].get(f"/api/v1/saml/corp/slo/?{query}")
+            assert r.status_code == 400 or r.headers["location"].endswith("/login"), query
+    async with env["factory"]() as s:
+        assert all(x.revoked_at is None for x in (await s.execute(select(UserSession))).scalars())
     # Unsigned is refused, signed ends the session.
     assert (await env["client"].get(f"/api/v1/saml/corp/slo/?SAMLRequest={quote(msg)}")).status_code == 400
     r = await env["client"].get(f"/api/v1/saml/corp/slo/?{signed}&Signature={quote(sig)}")

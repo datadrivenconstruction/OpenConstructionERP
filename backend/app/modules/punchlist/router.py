@@ -15,6 +15,7 @@ Endpoints:
 """
 
 import logging
+import re
 import uuid
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -97,6 +98,25 @@ _PUNCH_MERGE = MergeSpec(
     long_text_fields=frozenset({"description", "resolution_notes"}),
     list_fields=frozenset({"photos"}),
 )
+
+
+_UPLOADED_PHOTO = re.compile(r"punchlist/photos/[A-Za-z0-9][A-Za-z0-9._-]*")
+
+
+def _check_merged_photos(photos: object, current: list) -> None:
+    """A merge may keep, drop or reorder uploaded photos, never name another file."""
+    if not isinstance(photos, list):
+        return  # absent, or refused by the merge itself
+    if all(p in current or (isinstance(p, str) and _UPLOADED_PHOTO.fullmatch(p)) for p in photos):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        detail={
+            "code": "invalid_merge_field",
+            "message": "The value for 'photos' is not valid.",
+            "field": "photos",
+        },
+    )
 
 
 def _photo_evidence(item: object) -> list[dict | None]:
@@ -412,6 +432,7 @@ async def merge_item(
     """Apply a conflict resolution made on a device against the current version."""
     item = await service.get_item(item_id)
     await verify_project_access(item.project_id, str(user_id), session)
+    _check_merged_photos(data.fields.get("photos"), item.photos or [])
     version, merged = await apply_merge(
         session,
         item,

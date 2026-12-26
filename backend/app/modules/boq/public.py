@@ -149,4 +149,6 @@ async def position_image(
     if pos is None or pos.image_document_id is None:
         return None
     doc = await images.get_project_image_or_none(session, project_id, pos.image_document_id)
-    return images.read_blob(doc, thumb=size == "thumbnail") if doc is not None else None
+    if doc is None or not await images.may_use_image(session, doc, user_id):
+        return None
+    return images.read_blob(doc, thumb=size == "thumbnail")

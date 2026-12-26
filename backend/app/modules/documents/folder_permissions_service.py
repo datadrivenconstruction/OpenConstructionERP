@@ -379,6 +379,26 @@ def can_admin(role: str | None) -> bool:
 
 
 # Helper for routers that load the (kind, path) of a Document.
+async def may_open_document(
+    session: AsyncSession, *, project_id: uuid.UUID, category: str | None, user_id: object, write: bool = False
+) -> bool:
+    """Whether the folder grants let the user read (or, with ``write``, change) a document.
+
+    Call it after ``verify_project_access``: a caller that check admits through a route the
+    folder service does not count as membership is refused only where the folder is restricted.
+    """
+    kind, path = kind_and_path_for_document(category)
+    role = await folder_access_for(
+        session, project_id=project_id, user_id=uuid.UUID(str(user_id)), scope_kind=kind, scope_path=path
+    )
+    if role is None:
+        restricted = await restricted_scopes_for_project(session, project_id)
+        if (kind, path) in restricted or (path is not None and (kind, None) in restricted):
+            return False
+        role = "editor"
+    return not write or role == "owner" or can_write(role)
+
+
 def kind_and_path_for_document(category: str | None) -> tuple[str, str | None]:
     """Map a stored ``Document.category`` to a folder ``(kind, path)``.
 

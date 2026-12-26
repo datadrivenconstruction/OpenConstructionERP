@@ -33,7 +33,7 @@ from app.core.job_runner import submit_job
 from app.core.json_merge import merge_metadata
 from app.core.regional_format import format_timestamp
 from app.core.register_context import load_project_country
-from app.core.storage import find_existing_upload
+from app.core.storage import project_stored_file
 from app.modules.closeout import checklist_templates as templates
 from app.modules.closeout.cover_pdf import render_cover_pdf
 from app.modules.closeout.models import CloseoutBinding, CloseoutPackage, CloseoutSlot
@@ -1034,7 +1034,7 @@ class CloseoutService:
         rel = raw.lstrip("/")
         if rel.startswith("uploads/"):
             rel = rel[len("uploads/") :]
-        candidate = find_existing_upload(rel)
+        candidate = project_stored_file(rel, doc.project_id)
         if candidate is None:
             return None, None, f"{label} (file missing)"
         try:

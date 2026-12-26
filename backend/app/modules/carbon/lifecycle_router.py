@@ -435,9 +435,12 @@ async def list_activities(
 async def create_activity(
     body: ActivityIn,
     user_id: CurrentUserId,
+    session: SessionDep,
     _perm: None = Depends(RequirePermission("carbon.create")),
     svc: CarbonLifecycleService = Depends(_svc),
 ) -> Any:
+    if body.project_id is not None:
+        await verify_project_access(body.project_id, user_id, session)
     return await svc.create_activity(body.model_dump(), user_id)
 
 
@@ -445,9 +448,11 @@ async def create_activity(
 async def activity_from_invoice(
     body: InvoiceIn,
     user_id: CurrentUserId,
+    session: SessionDep,
     _perm: None = Depends(RequirePermission("carbon.create")),
     svc: CarbonLifecycleService = Depends(_svc),
 ) -> Any:
+    await verify_project_access(body.project_id, user_id, session)
     return await svc.suggest_from_invoice(body.model_dump(), user_id)
 
 
@@ -460,6 +465,8 @@ async def confirm_activity(
     _perm: None = Depends(RequirePermission("carbon.update")),
     svc: CarbonLifecycleService = Depends(_svc),
 ) -> Any:
+    if body.project_id is not None:
+        await verify_project_access(body.project_id, user_id, session)
     _, admin = await _admin(session, user_id)
     return await svc.confirm_activity(activity_id, body.model_dump(exclude_none=True), user_id, admin)
 

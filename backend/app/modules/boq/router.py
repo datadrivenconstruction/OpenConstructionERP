@@ -145,7 +145,7 @@ from app.modules.boq.importers.excel import (
 from app.modules.boq.markup_templates import DEFAULT_MARKUP_TEMPLATES
 from app.modules.boq.pdf_details_router import pdf_details_router
 from app.modules.boq.position_image_router import position_image_router
-from app.modules.boq.position_images import image_id_of
+from app.modules.boq.position_images import image_id_of, require_usable_image
 from app.modules.boq.resource_review_router import resource_review_router
 from app.modules.boq.roundtrip import (
     EXPORT_META_SHEET,
@@ -2217,6 +2217,7 @@ async def add_position(
     await _verify_boq_owner(session, boq_id, user_id, payload)
     # Override body boq_id with URL path parameter
     data.boq_id = boq_id
+    await require_usable_image(session, data.image_document_id, user_id)
     position = await service.add_position(data)
     await _log_activity(
         service,
@@ -2334,6 +2335,8 @@ async def bulk_add_positions(
             len(items),
         )
 
+    for image_id in {p.image_document_id for p in payloads}:
+        await require_usable_image(session, image_id, user_id)
     try:
         inserted = await service.bulk_add_positions(boq_id, payloads)
     except HTTPException:
@@ -2436,6 +2439,7 @@ async def update_position(
             status_code=status.HTTP_404_NOT_FOUND, detail=translate("errors.position_not_found", locale=get_locale())
         )
     await _verify_boq_owner(session, existing.boq_id, user_id, payload)
+    await require_usable_image(session, data.image_document_id, user_id, current=existing.image_document_id)
     # Pass actor_id through so the audit log records who made the change
     # (BUG-AUDIT01).  Without it the service falls back to anonymous and
     # the FK to ``oe_users_user`` would fail.
@@ -5580,13 +5584,13 @@ async def _section_image_ids(session: Any, section_ids: list[Any]) -> dict[Any, 
 
 
 async def _position_image_blobs(
-    session: Any, positions: Any, fallback: Mapping[Any, Any] | None = None
+    session: Any, positions: Any, fallback: Mapping[Any, Any] | None = None, *, user_id: Any
 ) -> dict[Any, Any]:
     """Thumbnails of the pictures of ``positions`` (one query); missing ones are absent."""
     from app.modules.boq import position_images
 
     ids = {i for p in positions if (i := image_id_of(p, fallback))}
-    return await position_images.load_blobs(session, ids, thumb=True)
+    return await position_images.load_blobs(session, ids, thumb=True, user_id=user_id)
 
 
 _XL_IMAGE_PX = 64  # longest side of a picture on the sheet; the row is as tall as its picture
@@ -6130,7 +6134,13 @@ async def export_boq_excel(
     # every other BOQ read endpoint.
     await _verify_boq_owner(session, boq_id, _user_id, payload)
     built = await _build_excel_export(
-        session, service, boq_id, embed_markups, include_images=include_images, use_group_image=use_group_image
+        session,
+        service,
+        boq_id,
+        embed_markups,
+        user_id=_user_id,
+        include_images=include_images,
+        use_group_image=use_group_image,
     )
     return await _export_response(session, service, boq_id, built, _user_id)
 
@@ -6141,6 +6151,7 @@ async def _build_excel_export(
     boq_id: uuid.UUID,
     embed_markups: bool | None,
     *,
+    user_id: Any,
     include_images: bool = False,
     use_group_image: bool = True,
 ) -> _BuiltExport:
@@ -6180,7 +6191,11 @@ async def _build_excel_export(
     # the bill, so it runs in a worker thread; the reads above stay on the loop
     # and hand it plain values, never a row that could lazy-load.
     image_fallback = await _group_fallback(session, boq_id, include_images and use_group_image)
-    image_blobs = await _position_image_blobs(session, boq_data.positions, image_fallback) if include_images else None
+    image_blobs = (
+        await _position_image_blobs(session, boq_data.positions, image_fallback, user_id=user_id)
+        if include_images
+        else None
+    )
     xlsx = await asyncio.to_thread(
         _render_boq_xlsx,
         boq_data,
@@ -6358,7 +6373,9 @@ async def export_boq_pdf(
             section_blobs: dict[Any, Any] = {}
             if include_images and boq_data.sections:
                 section_images = await _section_image_ids(session, [sec.id for sec in boq_data.sections])
-                section_blobs = await _position_image_blobs(session, boq_data.sections, section_images)
+                section_blobs = await _position_image_blobs(
+                    session, boq_data.sections, section_images, user_id=_user_id
+                )
             pdf_bytes = await asyncio.to_thread(
                 generate_boq_pdf_simple,
                 boq_data=boq_data,
@@ -6393,7 +6410,7 @@ async def export_boq_pdf(
             _page_format = "LETTER" if _country.upper() in {"US", "CA"} else "A4"
             image_fallback = await _group_fallback(session, boq_id, include_images and use_group_image)
             image_blobs = (
-                await _position_image_blobs(session, _flat_positions(boq_data), image_fallback)
+                await _position_image_blobs(session, _flat_positions(boq_data), image_fallback, user_id=_user_id)
                 if include_images
                 else None
             )
@@ -6535,7 +6552,7 @@ async def export_boq_gaeb(
     # every other BOQ read endpoint.
     await _verify_boq_owner(session, boq_id, _user_id, payload)
     built = await _build_gaeb_export(
-        session, service, boq_id, gaeb_format, bid_type, embed_markups, include_images=include_images
+        session, service, boq_id, gaeb_format, bid_type, embed_markups, user_id=_user_id, include_images=include_images
     )
     return await _export_response(session, service, boq_id, built, _user_id)
 
@@ -6548,6 +6565,7 @@ async def _build_gaeb_export(
     bid_type: str,
     embed_markups: bool | None,
     *,
+    user_id: Any,
     include_images: bool = True,
 ) -> _BuiltExport:
     """The GAEB DA XML export of a bill, built in memory with the writer's trace."""
@@ -6567,7 +6585,11 @@ async def _build_gaeb_export(
     # Build the schema-valid document via the pure, unit-tested builder.
     # The builder walks every item of the bill and is pure CPU, so it runs in a
     # worker thread rather than holding up every other request on the loop.
-    images = await _export_image_blobs(session, boq_data, load=gaeb_format != "x84") if include_images else None
+    images = (
+        await _export_image_blobs(session, boq_data, load=gaeb_format != "x84", user_id=user_id)
+        if include_images
+        else None
+    )
     trace: list[dict[str, Any]] = []
     xml_content = await asyncio.to_thread(
         build_gaeb_xml,
@@ -6594,7 +6616,7 @@ async def _build_gaeb_export(
     )
 
 
-async def _export_image_blobs(session: Any, structured: Any, *, load: bool = True) -> dict[str, Any]:
+async def _export_image_blobs(session: Any, structured: Any, *, user_id: Any, load: bool = True) -> dict[str, Any]:
     """Position id -> original image blob for the exported bill, read in one query; gone blobs are absent."""
     from app.modules.boq.exchange_fidelity import iter_export_positions
     from app.modules.boq.position_images import load_blobs
@@ -6606,7 +6628,7 @@ async def _export_image_blobs(session: Any, structured: Any, *, load: bool = Tru
     }
     if not by_pos or not load:
         return {}
-    blobs = await load_blobs(session, set(by_pos.values()), thumb=False)
+    blobs = await load_blobs(session, set(by_pos.values()), thumb=False, user_id=user_id)
     return {pid: blobs[doc_id] for pid, doc_id in by_pos.items() if doc_id in blobs}
 
 
@@ -6664,7 +6686,7 @@ async def export_boq_bc3(
     # IDOR guard: scope the export to the project owner/member, matching every
     # other BOQ read endpoint.
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    built = await _build_bc3_export(session, service, boq_id, embed_markups)
+    built = await _build_bc3_export(session, service, boq_id, embed_markups, user_id=_user_id)
     return await _export_response(session, service, boq_id, built, _user_id)
 
 
@@ -6767,12 +6789,18 @@ async def export_boq_bc3_package(
 ) -> StreamingResponse:
     """The BC3 budget plus one image file per image-bearing partida, named by its ``~G`` record."""
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    built = await _build_bc3_export(session, service, boq_id, embed_markups, package=True)
+    built = await _build_bc3_export(session, service, boq_id, embed_markups, user_id=_user_id, package=True)
     return await _export_response(session, service, boq_id, built, _user_id)
 
 
 async def _build_bc3_export(
-    session: Any, service: BOQService, boq_id: uuid.UUID, embed_markups: bool | None, *, package: bool = False
+    session: Any,
+    service: BOQService,
+    boq_id: uuid.UUID,
+    embed_markups: bool | None,
+    *,
+    user_id: Any,
+    package: bool = False,
 ) -> _BuiltExport:
     """The BC3 export of a bill, built in memory with the writer's trace.
 
@@ -6790,7 +6818,7 @@ async def _build_bc3_export(
     project_name = project.name if project else "OpenConstructionERP Project"
     project_currency = (project.currency or "").strip()[:3].upper() if project else ""
 
-    images = await _export_image_blobs(session, boq_data) if package else {}
+    images = await _export_image_blobs(session, boq_data, user_id=user_id) if package else {}
     # The builder walks every line of the bill and is pure CPU, so it runs in a
     # worker thread rather than holding up every other request on the loop.
     trace: list[dict[str, Any]] = []

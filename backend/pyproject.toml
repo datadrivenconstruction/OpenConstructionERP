@@ -177,7 +177,6 @@ dependencies = [
     "pypdfium2>=4.30.0,<6",
     "opencv-python-headless>=4.10.0,<6",
     "httpx>=0.28.0,<1",
-    "orjson>=3.10.0,<4",
     "python-dateutil>=2.9.0,<3",
     "hijridate>=2.5.0,<3",
     "structlog>=24.4.0,<27",

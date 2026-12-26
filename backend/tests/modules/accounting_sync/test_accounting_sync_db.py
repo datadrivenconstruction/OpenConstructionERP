@@ -487,3 +487,18 @@ async def test_a_provider_without_commitment_documents_skips_them_with_a_reason(
     assert not [r for r in fake.requests if r.url.path.endswith("/Invoices")]
     entry = (await session.execute(select(SyncLogEntry).where(SyncLogEntry.status == "skipped"))).scalar_one()
     assert "memo" in entry.error_reason
+
+
+@pytest.mark.asyncio
+async def test_push_refuses_commitments_of_a_project_the_caller_cannot_reach(ctx) -> None:
+    session, _svc, conn, fake, _ar, _ap, project = ctx
+    vendor = (await session.execute(select(Contact).where(Contact.company_name == "Steelworks AG"))).scalar_one()
+    po, co = await _commitments(session, project, str(vendor.id))
+    outsider = await _outsider(session)
+    async with _push_client(session, outsider.id) as client:
+        for record in (po, co):
+            resp = await client.post(
+                f"/v1/accounting/connections/{conn.id}/push", json={"record_ids": [str(record.id)]}
+            )
+            assert resp.status_code == 404, resp.text
+    assert not [r for r in fake.requests if r.method in ("POST", "PUT") and "/PurchaseOrders" in r.url.path]

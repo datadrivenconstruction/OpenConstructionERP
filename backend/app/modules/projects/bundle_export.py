@@ -53,6 +53,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.storage import is_project_storage_key, project_stored_file
 from app.modules.backup.router import serialize_row
 from app.modules.projects.file_manager_schemas import (
     BundleManifest,
@@ -383,10 +384,11 @@ async def _collect_attachment_paths(
                 )
             ).all()
             for doc_id, path, name in rows:
-                if not path or not os.path.exists(path):
+                file = project_stored_file(path, project_id)
+                if file is None:
                     continue
-                fname = name or Path(path).name
-                out.append((f"attachments/documents/{doc_id}/{fname}", "fs", path))
+                fname = name or file.name
+                out.append((f"attachments/documents/{doc_id}/{fname}", "fs", str(file)))
 
     if opts.include_photos:
         ProjectPhoto = _import_class(
@@ -405,12 +407,12 @@ async def _collect_attachment_paths(
                 )
             ).all()
             for pid, path, thumb, fname in rows:
-                if path and os.path.exists(path):
-                    out.append((f"attachments/photos/{pid}/{fname}", "fs", path))
-                if thumb and os.path.exists(thumb):
-                    out.append(
-                        (f"attachments/photos/thumbs/{pid}.jpg", "fs", thumb),
-                    )
+                file = project_stored_file(path, project_id)
+                if file is not None:
+                    out.append((f"attachments/photos/{pid}/{fname}", "fs", str(file)))
+                thumb_file = project_stored_file(thumb, project_id)
+                if thumb_file is not None:
+                    out.append((f"attachments/photos/thumbs/{pid}.jpg", "fs", str(thumb_file)))
 
     if opts.include_sheets:
         Sheet = _import_class("app.modules.documents.models", "Sheet")
@@ -421,8 +423,9 @@ async def _collect_attachment_paths(
                 )
             ).all()
             for sid, thumb in rows:
-                if thumb and os.path.exists(thumb):
-                    out.append((f"attachments/sheets/thumbs/{sid}.png", "fs", thumb))
+                thumb_file = project_stored_file(thumb, project_id)
+                if thumb_file is not None:
+                    out.append((f"attachments/sheets/thumbs/{sid}.png", "fs", str(thumb_file)))
 
     if opts.include_bim_models and opts.include_bim_geometry:
         BIMModel = _import_class("app.modules.bim_hub.models", "BIMModel")
@@ -440,11 +443,11 @@ async def _collect_attachment_paths(
                 # data root). The original ``os.path.exists(canonical)`` probe
                 # ran against CWD and dropped present geometry as "missing" on
                 # every non-CWD deployment.
-                if canonical:
-                    fname = Path(canonical).name
-                    out.append(
-                        (f"attachments/bim/{mid}/{fname}", "key", canonical),
-                    )
+                # Either way it must be this project's own file: an imported model holds an absolute path.
+                if is_project_storage_key(canonical, project_id):
+                    out.append((f"attachments/bim/{mid}/{Path(canonical).name}", "key", canonical))
+                elif (file := project_stored_file(canonical, project_id)) is not None:
+                    out.append((f"attachments/bim/{mid}/{file.name}", "fs", str(file)))
 
     if opts.include_dwg_drawings:
         DwgDrawing = _import_class(
@@ -462,9 +465,9 @@ async def _collect_attachment_paths(
                 )
             ).all()
             for did, path, fname in rows:
-                if path and os.path.exists(path):
-                    safe = fname or Path(path).name
-                    out.append((f"attachments/dwg/{did}/{safe}", "fs", path))
+                file = project_stored_file(path, project_id)
+                if file is not None:
+                    out.append((f"attachments/dwg/{did}/{fname or file.name}", "fs", str(file)))
 
     return out
 

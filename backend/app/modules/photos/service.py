@@ -125,8 +125,8 @@ def resolve_photo_file(photo: ProjectPhoto) -> Path | None:
     """The readable file behind a photo row, or ``None``.
 
     Gallery uploads store an absolute path that is re-homed across data dirs;
-    indexed photos store the relative path their module wrote, resolved inside
-    the upload roots only. URLs are never fetched.
+    indexed photos store the relative path their module wrote, resolved to
+    a file of the photo's own project only. URLs are never fetched.
     """
     raw = (photo.file_path or "").strip()
     if not raw or raw.startswith(("http://", "https://", "/api/")):
@@ -136,9 +136,9 @@ def resolve_photo_file(photo: ProjectPhoto) -> Path | None:
         from app.modules.documents.service import PHOTO_BASE
 
         return _resolve_photo_blob(raw, Path(PHOTO_BASE), ("photos",), photo.project_id)
-    from app.core.storage import find_existing_upload
+    from app.core.storage import project_stored_file
 
-    return find_existing_upload(raw)
+    return project_stored_file(raw, photo.project_id)
 
 
 def resolve_thumb_file(photo: ProjectPhoto) -> Path | None:

@@ -16,6 +16,7 @@ import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from pathlib import Path
 from typing import Any, Iterable
 
 from fastapi import HTTPException, status
@@ -44,7 +45,7 @@ from app.core.pdf_fonts import (
     pdf_table_paragraph_rows,
     register_pdf_fonts,
 )
-from app.core.storage import find_existing_upload
+from app.core.storage import find_existing_upload, project_stored_file, upload_read_roots
 from app.core.validation.messages import translate
 from app.modules.property_dev.models import (
     Block,
@@ -569,6 +570,25 @@ def compute_development_pnl_money(
         "deposits_forfeited_by_currency": _money_str_map(forfeited),
         "deposits_forfeited_unconverted_by_currency": _money_str_map(forfeited_unconv),
     }
+
+
+def _project_upload(raw: str, project_id: uuid.UUID | None, *, shared: tuple[str, ...] = ()) -> Path | None:
+    """The stored upload ``raw`` names, only when it is a file of ``project_id``.
+
+    ``shared`` is an upload folder that holds this kind of file for every project.
+    """
+    rel = raw.strip().lstrip("/").removeprefix("uploads/")
+    if not rel or project_id is None:
+        return None
+    own = project_stored_file(rel, project_id)
+    if own is not None or not shared:
+        return own
+    candidate = find_existing_upload(rel)
+    if candidate is None:
+        return None
+    resolved = candidate.resolve()
+    folders = [root.joinpath(*shared).resolve() for root in upload_read_roots()]
+    return resolved if any(resolved.is_relative_to(folder) for folder in folders) else None
 
 
 async def _load_project_currency_meta(session: AsyncSession, project_id: uuid.UUID) -> Any:
@@ -3254,6 +3274,8 @@ class PropertyDevService:
                 manifest.append(f"  {leaf}  - NOT GENERATED ({exc.__class__.__name__})")
         manifest.append("")
 
+        project_id = await _svc_resolve_development_project_id(self, handover_id=handover_id)
+
         # ── Delivered documents (local uploads only) ───────────────────
         documents: list[tuple[str, bytes]] = []
         manifest.append("DOCUMENTS")
@@ -3270,15 +3292,9 @@ class PropertyDevService:
                 # External reference - listed, never fetched in-request.
                 manifest.append(f"  {label} [{d.doc_type}] - external: {url}")
                 continue
-            # Local upload path. Resolved under the platform upload roots,
-            # which rejects traversal and probes the legacy
-            # working-directory-relative tree, so a document uploaded before
-            # the roots were anchored is still carried into the package rather
-            # than silently listed as missing.
-            rel = url.lstrip("/")
-            if rel.startswith("uploads/"):
-                rel = rel[len("uploads/") :]
-            candidate = find_existing_upload(rel)
+            # Local upload path, typed by a user: only a file of this project
+            # may enter the package, under the current or the legacy roots.
+            candidate = _project_upload(url, project_id)
             if candidate is None:
                 manifest.append(f"  {label} [{d.doc_type}] - file missing: {url}")
                 continue
@@ -3301,10 +3317,7 @@ class PropertyDevService:
         for snag in snags:
             paths = snag.photos or []
             for raw in paths:
-                rel = str(raw or "").lstrip("/")
-                if rel.startswith("uploads/"):
-                    rel = rel[len("uploads/") :]
-                candidate = find_existing_upload(rel)
+                candidate = _project_upload(str(raw or ""), project_id, shared=("snag", "photos"))
                 if candidate is None:
                     continue
                 try:

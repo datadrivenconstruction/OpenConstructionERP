@@ -122,3 +122,40 @@ async def test_an_editor_keeps_the_rest_and_writes_no_award_by_it(ctx) -> None:
     assert (requested.status_code, result.status_code, carried.status_code) == (200, 200, 200), carried.text
     assert ctx.bond.release_status == "release_requested"
     assert await ctx.svc.list_awards(ctx.sol.id) == []
+
+
+@pytest.mark.asyncio
+async def test_a_solicitation_filed_under_a_project_is_closed_to_outsiders(ctx) -> None:
+    async with _as(ctx, "manager") as owner:
+        ctx.sol.project_id = uuid.UUID(owner.project_id)
+        await ctx.session.flush()
+        for path in (f"/s/{ctx.sol.id}/", f"/s/bonds/{ctx.bond.id}/", f"/s/estimates/{ctx.estimate.id}/"):
+            assert (await owner.get(path)).status_code == 200, path
+        assert (await owner.get("/s/")).json()["total"] == 1
+    async with _as(ctx, "manager") as outsider:
+        for path in (
+            f"/s/{ctx.sol.id}/",
+            f"/s/{ctx.sol.id}/offers/",
+            f"/s/{ctx.sol.id}/results/",
+            f"/s/bonds/{ctx.bond.id}/",
+            f"/s/bonds/{ctx.bond.id}/estimating-cost/",
+            f"/s/estimates/{ctx.estimate.id}/",
+        ):
+            assert (await outsider.get(path)).status_code == 404, path
+        patch = await outsider.patch(f"/s/{ctx.sol.id}/", json={"title": "Taken"})
+        approve = await outsider.post(f"/s/estimates/{ctx.estimate.id}/approve/")
+        bond = await outsider.post(
+            "/s/bonds/", json={"solicitation_id": str(ctx.sol.id), "reference": "BB-2", "currency": "USD"}
+        )
+        assert [r.status_code for r in (patch, approve, bond)] == [404, 404, 404]
+        assert (await outsider.get("/s/")).json()["total"] == 0
+        assert (await outsider.get("/s/bonds/")).json()["total"] == 0
+        assert (await outsider.get("/s/capacity/")).json()["unassigned_bonds"] == []
+    assert ctx.sol.title == "Bridge" and ctx.estimate.status == "draft"
+
+
+@pytest.mark.asyncio
+async def test_a_solicitation_without_a_project_stays_company_level(ctx) -> None:
+    async with _as(ctx, "manager") as anyone:
+        assert (await anyone.get(f"/s/{ctx.sol.id}/")).status_code == 200
+        assert (await anyone.get("/s/bonds/")).json()["total"] == 1

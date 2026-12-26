@@ -1883,6 +1883,47 @@ def is_within_project_scope(path: Path, project_id: object, *, extra_roots: list
     return False
 
 
+def project_stored_file(raw: str | Path | None, project_id: object, *, primary_root: Path | None = None) -> Path | None:
+    """Return the existing file a row of ``project_id`` names, or ``None`` when it may not be touched.
+
+    The one gate for code that reads, serves or deletes a file by a path kept in
+    a row: a stored path is only as trustworthy as every route that ever wrote it.
+
+    Args:
+        raw: Stored path. A relative one is looked up under the upload roots and the data roots.
+        project_id: The project the row belongs to.
+        primary_root: The module's own upload root, as for :func:`upload_read_roots`.
+
+    Returns:
+        The resolved regular file inside the project's scope, else ``None``.
+    """
+    if not raw or "\x00" in str(raw):
+        return None
+    uploads = upload_read_roots(primary_root)
+    extra = [*uploads, *(root.parent for root in uploads)]
+    stored = Path(raw)
+    candidates = [stored] if stored.is_absolute() else [root / stored for root in [*extra, *safe_data_roots()]]
+    for candidate in candidates:
+        try:
+            resolved = candidate.resolve()
+            if is_within_project_scope(resolved, project_id, extra_roots=extra) and resolved.is_file():
+                return resolved
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def is_project_storage_key(key: str | None, project_id: object) -> bool:
+    """Return True iff ``key`` is a relative storage key below a directory named after ``project_id``."""
+    if not key or "\x00" in key or ":" in key:
+        return False
+    text = key.replace("\\", "/")
+    parts = text.split("/")
+    if text.startswith("/") or ".." in parts:
+        return False
+    return str(project_id).lower() in (part.lower() for part in parts[:-1])
+
+
 def build_storage_backend(settings: Settings) -> StorageBackend:
     """Build a backend from ``settings`` without consulting any cache.
 

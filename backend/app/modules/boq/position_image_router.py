@@ -151,6 +151,7 @@ async def select_position_image(
 ) -> PositionResponse:
     service = _service(session)
     position = await _position(service, session, position_id, user_id, payload)
+    await images.require_usable_image(session, data.image_document_id, user_id, current=position.image_document_id)
     return await _apply(service, position, user_id, data.image_document_id, data.version, "position_image_set")
 
 
@@ -199,7 +200,7 @@ async def get_position_image(
     position = await _position(service, session, position_id, user_id, payload)
     if position.image_document_id is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Position has no image")
-    blobs = await images.load_blobs(session, {position.image_document_id}, thumb=size == "thumbnail")
+    blobs = await images.load_blobs(session, {position.image_document_id}, thumb=size == "thumbnail", user_id=user_id)
     return _image_response(blobs.get(position.image_document_id))
 
 
@@ -222,6 +223,8 @@ async def get_boq_image(
     if doc is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not available")
     await verify_project_access(doc.project_id, user_id, session)
+    if not await images.may_use_image(session, doc, user_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not available")
     if images.IMAGE_TAG not in (doc.tags or []):
         from app.modules.boq.models import Position
 

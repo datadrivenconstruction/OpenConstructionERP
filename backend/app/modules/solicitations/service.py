@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Container
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -140,6 +141,50 @@ class SolicitationsService:
         self.session.add(row)
         await self.session.flush()
         return row
+
+    async def check_access(self, path_ids: dict[str, Any], user_id: str) -> None:
+        """404 unless the user may open the project the addressed record is filed under.
+
+        ``path_ids`` are the ids in the URL. Unknown and malformed ones are left to the route.
+        """
+        from app.dependencies import verify_project_access  # noqa: PLC0415
+
+        async def row(model: Any, name: str) -> Any:
+            try:
+                return await self.session.get(model, uuid.UUID(str(path_ids[name])))
+            except (KeyError, ValueError):
+                return None
+
+        found: set[uuid.UUID] = set()
+        for model, name in ((PursuitBond, "bond_id"), (SolicitationOffer, "offer_id")):
+            if (record := await row(model, name)) is not None:
+                found.add(record.solicitation_id)
+        estimate = await row(SolicitationEstimate, "estimate_id")
+        line = await row(SolicitationEstimateLine, "line_id")
+        if line is not None:
+            estimate = await self.session.get(SolicitationEstimate, line.estimate_id)
+        if estimate is not None:
+            found.add(estimate.solicitation_id)
+        if (direct := await row(Solicitation, "solicitation_id")) is not None:
+            found.add(direct.id)
+        for solicitation_id in found:
+            solicitation = await self.session.get(Solicitation, solicitation_id)
+            project_id = await self._existing_project(solicitation) if solicitation else None
+            if project_id is not None:
+                await verify_project_access(project_id, user_id, self.session)
+
+    async def hidden_from(self, user_id: str) -> set[uuid.UUID]:
+        """Solicitations filed under a project the user may not open; lists leave them out."""
+        from app.dependencies import accessible_project_ids  # noqa: PLC0415
+        from app.modules.projects.models import Project  # noqa: PLC0415
+
+        allowed = await accessible_project_ids(self.session, user_id)
+        if allowed is None:
+            return set()
+        filed = await self.session.execute(
+            select(Solicitation.id, Solicitation.project_id).join(Project, Project.id == Solicitation.project_id)
+        )
+        return {sid for sid, project_id in filed.all() if project_id not in allowed}
 
     async def list_solicitations(self, status_filter: str | None = None) -> list[Solicitation]:
         stmt = select(Solicitation).order_by(Solicitation.created_at.desc())
@@ -528,8 +573,12 @@ class SolicitationsService:
         return warnings
 
     async def capacity(
-        self, as_of: date | None = None, stale_after_days: int = logic.STALE_CONFIRMATION_DAYS
+        self,
+        as_of: date | None = None,
+        stale_after_days: int = logic.STALE_CONFIRMATION_DAYS,
+        hidden: Container[uuid.UUID] = (),
     ) -> dict[str, Any]:
+        """Program totals over every bond; ``hidden`` solicitations keep their single bonds out of the list."""
         today = as_of or _today()
         programs = await self.list_programs()
         bonds = await self.list_bonds()
@@ -542,7 +591,7 @@ class SolicitationsService:
         unassigned = [
             await self.bond_out(b, today)
             for b in bonds
-            if b.program_id is None and b.release_status != "released_confirmed"
+            if b.program_id is None and b.release_status != "released_confirmed" and b.solicitation_id not in hidden
         ]
         return {"as_of": today, "programs": out, "unassigned_bonds": unassigned}
 
@@ -782,7 +831,9 @@ class SolicitationsService:
             for r in await evaluate(snapshot, target_id=str(solicitation_id))
         ]
 
-    async def rate_benchmarks(self, description: str, unit: str, currency: str) -> list[dict[str, Any]]:
+    async def rate_benchmarks(
+        self, description: str, unit: str, currency: str, hidden: Container[uuid.UUID] = ()
+    ) -> list[dict[str, Any]]:
         stmt = (
             select(SolicitationOfferLine, SolicitationOffer, Solicitation)
             .join(SolicitationOffer, SolicitationOffer.id == SolicitationOfferLine.offer_id)
@@ -803,6 +854,7 @@ class SolicitationsService:
                 "source_page": line.source_page,
             }
             for line, offer, sol in (await self.session.execute(stmt)).all()
+            if sol.id not in hidden
         ]
         return logic.rate_benchmarks(lines, description, unit, currency.upper())
 

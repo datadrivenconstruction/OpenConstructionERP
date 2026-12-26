@@ -227,7 +227,6 @@ class BIMModelCreate(BaseModel):
     status: str = Field(default="processing", max_length=50)
     bounding_box: dict[str, Any] | None = None
     original_file_id: str | None = Field(default=None, max_length=36)
-    canonical_file_path: str | None = Field(default=None, max_length=500)
     parent_model_id: UUID | None = None
     # The ``metadata`` blob accepts an optional ``units`` sub-key
     # following the ``BIMUnitsMetadata`` schema above - see audit C2.
@@ -265,7 +264,6 @@ class BIMModelUpdate(BaseModel):
     storey_count: int | None = None
     bounding_box: dict[str, Any] | None = None
     original_file_id: str | None = Field(default=None, max_length=36)
-    canonical_file_path: str | None = Field(default=None, max_length=500)
     parent_model_id: UUID | None = None
     error_message: str | None = None
     metadata: dict[str, Any] | None = None

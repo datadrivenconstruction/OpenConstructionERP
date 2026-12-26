@@ -159,11 +159,11 @@ async def slo_redirect(slug: str, request: Request, settings: SettingsDep, svc: 
         raise saml_error(400, "malformed", "No SAML message.")
     idp = await svc.enabled_idp(slug)
     try:
-        p.verify_redirect_signature(request.url.query, svc.idp_config(idp))
-        xml = p.inflate_b64(params["SAMLRequest"])
+        message, relay_state = p.verify_redirect_signature(request.url.query, svc.idp_config(idp))
+        xml = p.inflate_b64(message)
     except p.SamlError as exc:
         raise saml_error(400, exc.code, str(exc)) from exc
-    return await _handle_logout_request(svc, slug, xml, params.get("RelayState"))
+    return await _handle_logout_request(svc, slug, xml, relay_state)
 
 
 @router.post("/{slug}/slo/", response_model=None)

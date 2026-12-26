@@ -37,7 +37,7 @@ from app.core.regional_format import (
     sheet_date_pattern,
 )
 from app.core.register_context import load_project_country
-from app.core.storage import find_existing_upload, module_uploads_dir
+from app.core.storage import module_uploads_dir, project_stored_file
 from app.modules.issues.linkage import resolve_file_version_id
 from app.modules.punchlist.models import PunchItem
 from app.modules.punchlist.repository import PunchListRepository
@@ -1218,7 +1218,7 @@ def evidence_caption(record: Mapping[str, Any]) -> str:
     return " | ".join(parts)
 
 
-def _resolve_photo_path(rel_or_abs: str) -> Path | None:
+def _resolve_photo_path(rel_or_abs: str, project_id: uuid.UUID) -> Path | None:
     """Resolve a stored photo path to a readable file or return None.
 
     Photos are persisted as relative paths like ``punchlist/photos/<uuid>.jpg``
@@ -1226,18 +1226,12 @@ def _resolve_photo_path(rel_or_abs: str) -> Path | None:
     relative entry is resolved against the active data-dir root first and then
     the working-directory-relative tree earlier releases wrote to, so a project
     whose photos predate the anchoring still renders them.
-    Defensive: any error => return None so the PDF builder simply skips the
-    thumbnail without breaking export.
+    A path outside the item's own project resolves to None, so an export skips
+    the photo instead of embedding someone else's file.
     """
-    if not rel_or_abs:
+    if not isinstance(rel_or_abs, str):
         return None
-    try:
-        p = Path(rel_or_abs)
-        if p.is_absolute():
-            return p if p.is_file() else None
-        return find_existing_upload(p, _PHOTOS_BASE)
-    except Exception:  # noqa: BLE001
-        return None
+    return project_stored_file(rel_or_abs, project_id, primary_root=_PHOTOS_BASE)
 
 
 def _pdf_snapshot(item: PunchItem) -> SimpleNamespace:
@@ -1467,7 +1461,7 @@ def _build_reportlab_pdf(
         if legacy_photo:
             photos.insert(0, legacy_photo)
         for raw in photos[:1]:
-            disk_path = _resolve_photo_path(raw)
+            disk_path = _resolve_photo_path(raw, item.project_id)
             if disk_path is None:
                 continue
             try:

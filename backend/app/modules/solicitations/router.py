@@ -3,7 +3,8 @@
 """Solicitations API, mounted at /api/v1/solicitations.
 
 Company-level: solicitations, surety programs and bid bonds exist before any project, so access is by
-permission, not by project membership.
+permission. Once a solicitation is filed under a project, it and its bonds, offers and estimates are open
+only to people who can open that project.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import uuid
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.solicitations import logic
@@ -52,7 +53,13 @@ from app.modules.solicitations.schemas import (
 )
 from app.modules.solicitations.service import SolicitationsService, _problem
 
-router = APIRouter(tags=["solicitations"])
+
+async def _filed_project_access(request: Request, session: SessionDep, user_id: CurrentUserId) -> None:
+    await SolicitationsService(session).check_access(dict(request.path_params), user_id)
+
+
+# On the router, so a route added later is covered as well.
+router = APIRouter(tags=["solicitations"], dependencies=[Depends(_filed_project_access)])
 
 _READ = Depends(RequirePermission("solicitations.read"))
 _CREATE = Depends(RequirePermission("solicitations.create"))
@@ -71,11 +78,12 @@ Svc = Depends(_svc)
 
 @router.get("/capacity/", dependencies=[_READ])
 async def capacity(
+    user_id: CurrentUserId,
     as_of: date | None = None,
     stale_after_days: int = Query(default=90, ge=1, le=3650),
     svc: SolicitationsService = Svc,
 ) -> dict[str, Any]:
-    return await svc.capacity(as_of, stale_after_days)
+    return await svc.capacity(as_of, stale_after_days, await svc.hidden_from(user_id))
 
 
 @router.get("/surety-programs/", response_model=Page[ProgramOut], dependencies=[_READ])
@@ -99,17 +107,20 @@ async def update_program(program_id: uuid.UUID, data: ProgramUpdate, svc: Solici
 
 @router.get("/bonds/", response_model=Page[BondOut], dependencies=[_READ])
 async def list_bonds(
+    user_id: CurrentUserId,
     solicitation_id: uuid.UUID | None = None,
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=200, ge=1, le=1000),
     svc: SolicitationsService = Svc,
 ):
-    rows = [await svc.bond_out(b) for b in await svc.list_bonds(solicitation_id)]
+    hidden = await svc.hidden_from(user_id)
+    rows = [await svc.bond_out(b) for b in await svc.list_bonds(solicitation_id) if b.solicitation_id not in hidden]
     return paginate(rows, offset, limit)
 
 
 @router.post("/bonds/", response_model=BondOut, status_code=201, dependencies=[_CREATE])
 async def create_bond(data: BondCreate, user_id: CurrentUserId, svc: SolicitationsService = Svc):
+    await svc.check_access({"solicitation_id": data.solicitation_id}, user_id)
     return await svc.bond_out(await svc.create_bond(data, user_id))
 
 
@@ -155,6 +166,7 @@ async def estimating_cost(bond_id: uuid.UUID, svc: SolicitationsService = Svc) -
 
 @router.get("/rate-benchmarks/", dependencies=[_READ])
 async def rate_benchmarks(
+    user_id: CurrentUserId,
     description: str = Query(min_length=1, max_length=500),
     unit: str = Query(min_length=1, max_length=20),
     currency: str = Query(min_length=3, max_length=3),
@@ -163,7 +175,8 @@ async def rate_benchmarks(
     svc: SolicitationsService = Svc,
 ) -> dict[str, Any]:
     """Verified, comparable prices from earlier offers, with their source; benchmarks, not quotes."""
-    return paginate(await svc.rate_benchmarks(description, unit, currency), offset, limit)
+    hidden = await svc.hidden_from(user_id)
+    return paginate(await svc.rate_benchmarks(description, unit, currency, hidden), offset, limit)
 
 
 @router.patch("/offers/{offer_id}/", response_model=OfferOut, dependencies=[_UPDATE])
@@ -252,12 +265,14 @@ async def promote_estimate(
 
 @router.get("/", response_model=Page[SolicitationOut], dependencies=[_READ])
 async def list_solicitations(
+    user_id: CurrentUserId,
     status: str | None = Query(default=None, max_length=20),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=200, ge=1, le=1000),
     svc: SolicitationsService = Svc,
 ):
-    return paginate(await svc.list_solicitations(status), offset, limit)
+    hidden = await svc.hidden_from(user_id)
+    return paginate([s for s in await svc.list_solicitations(status) if s.id not in hidden], offset, limit)
 
 
 @router.post("/", response_model=SolicitationOut, status_code=201, dependencies=[_CREATE])

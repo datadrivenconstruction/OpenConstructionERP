@@ -457,8 +457,17 @@ class WebhookLeadsService:
             allowed_source_ids=allowed,
         )
 
+    async def _require_project(self, project_id: Any, user_id: str | None) -> None:
+        """404 unless the caller may open the project a source is about to write into."""
+        if project_id is None or user_id is None:
+            return
+        from app.dependencies import verify_project_access
+
+        await verify_project_access(uuid.UUID(str(project_id)), user_id, self.session)
+
     async def create_source(self, data: WebhookSourceCreate, user_id: str | None = None) -> tuple[WebhookSource, str]:
         """Create a source, returning the model + the one-time plaintext secret."""
+        await self._require_project(data.project_id, user_id)
         existing = await self.source_repo.get_by_slug(data.slug)
         if existing is not None:
             raise HTTPException(
@@ -514,6 +523,8 @@ class WebhookLeadsService:
     ) -> WebhookSource:
         source = await self.get_source(source_id, user_id=user_id)
         fields = data.model_dump(exclude_unset=True)
+        if "project_id" in fields and str(fields["project_id"]) != str(source.project_id):
+            await self._require_project(fields["project_id"], user_id)
         if fields:
             await self.source_repo.update_fields(source_id, **fields)
             await self.session.refresh(source)
@@ -961,6 +972,13 @@ class WebhookLeadsService:
         project_id = source_project or mapped_project
         if project_id is None:
             errors.append("project_id: no project on the source and none in the payload")
+        elif source_project is None or source.created_by is not None:
+            # A source writes only where its creator can.
+            from app.dependencies import accessible_project_ids
+
+            allowed = await accessible_project_ids(self.session, _str_or_none(source.created_by))
+            if allowed is not None and project_id not in allowed:
+                errors.append("project_id: this source may not write to that project")
         day = values.pop("date", None)
         if day is None:
             errors.append("date: required value is missing")

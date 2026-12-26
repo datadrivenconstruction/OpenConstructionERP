@@ -269,7 +269,8 @@ async def push(connection_id: uuid.UUID, body: PushRequest, session: SessionDep,
     # record_ids may name documents of any project in the connection's scope when project_id is omitted.
     allowed = await accessible_project_ids(session, user_id)
     if allowed is not None:
-        docs = await svc.documents(conn, project_id=body.project_id, record_ids=set(body.record_ids))
+        # Memo documents included: push posts them too.
+        docs = await svc.documents(conn, project_id=body.project_id, record_ids=set(body.record_ids), include_memo=True)
         if any(d.project_id and uuid.UUID(d.project_id) not in allowed for d in docs):
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Document not found")
     counts = await svc.push(conn, project_id=body.project_id, record_ids=set(body.record_ids))

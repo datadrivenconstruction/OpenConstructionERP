@@ -2544,13 +2544,13 @@ async def upload_cad_file(
                 await service.update_model(
                     pending_model.id,
                     BIMModelUpdate(
-                        canonical_file_path=saved_cad_key,
                         error_message=(
                             f"{ext.upper().lstrip('.')} converter not installed - "
                             f"install it from the BIM converter banner, then "
                             f"click Re-process on this model."
                         ),
                     ),
+                    canonical_file_path=saved_cad_key,
                 )
 
                 logger.info(

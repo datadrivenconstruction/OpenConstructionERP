@@ -31,7 +31,6 @@ class TrashSoftDeleteRequest(BaseModel):
     kind: TrashKindLiteral
     original_id: str = Field(min_length=1, max_length=64)
     canonical_name: str = Field(default="", max_length=255)
-    payload: dict[str, Any] | None = None
     retention_days: int = Field(default=30, ge=1, le=365)
 
 

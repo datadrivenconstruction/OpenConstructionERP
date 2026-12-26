@@ -958,7 +958,6 @@ class BIMHubService:
             status=data.status,
             bounding_box=data.bounding_box,
             original_file_id=data.original_file_id,
-            canonical_file_path=data.canonical_file_path,
             parent_model_id=data.parent_model_id,
             created_by=user_id,
             metadata_={key: value for key, value in data.metadata.items() if key != RECEIPTS_KEY},
@@ -1522,8 +1521,14 @@ class BIMHubService:
         self,
         model_id: uuid.UUID,
         data: BIMModelUpdate,
+        *,
+        canonical_file_path: str | None = None,
     ) -> BIMModel:
-        """Update a BIM model's fields."""
+        """Update a BIM model's fields.
+
+        ``canonical_file_path`` names a stored file, so only the server passes it: the
+        request schemas do not carry it.
+        """
         from app.modules.bim_hub.quantity_previews import RECEIPTS_KEY
 
         model = await self.get_model(model_id)  # 404 check
@@ -1538,6 +1543,8 @@ class BIMHubService:
             fields["metadata_"] = (
                 {**(getattr(model, "metadata_", None) or {}), **_incoming} if isinstance(_incoming, dict) else _incoming
             )
+        if canonical_file_path is not None:
+            fields["canonical_file_path"] = canonical_file_path
 
         if not fields:
             return await self.get_model(model_id)

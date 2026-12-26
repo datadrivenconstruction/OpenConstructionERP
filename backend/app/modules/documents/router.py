@@ -188,29 +188,14 @@ async def _require_folder_access(session: Any, doc: Any, user_id: Any, *, write:
     Runs after ``verify_project_access``. A caller that check admits through a route the
     folder service does not count as membership is refused only where the folder is restricted.
     """
-    from app.modules.documents.folder_permissions_service import (
-        can_write,
-        folder_access_for,
-        kind_and_path_for_document,
-        restricted_scopes_for_project,
-    )
+    from app.modules.documents.folder_permissions_service import may_open_document
 
-    not_found = translate("errors.document_not_found", locale=get_locale())
-    kind, path = kind_and_path_for_document(doc.category)
-    role = await folder_access_for(
-        session,
-        project_id=doc.project_id,
-        user_id=uuid.UUID(str(user_id)),
-        scope_kind=kind,
-        scope_path=path,
-    )
-    if role is None:
-        restricted = await restricted_scopes_for_project(session, doc.project_id)
-        if (kind, path) in restricted or (path is not None and (kind, None) in restricted):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=not_found)
-        role = "editor"
-    if write and role != "owner" and not can_write(role):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=not_found)
+    if not await may_open_document(
+        session, project_id=doc.project_id, category=doc.category, user_id=user_id, write=write
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=translate("errors.document_not_found", locale=get_locale())
+        )
 
 
 def _doc_to_response(doc: object) -> DocumentResponse:

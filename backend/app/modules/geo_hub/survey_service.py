@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
 from app.core.i18n import get_locale
+from app.core.storage import is_project_storage_key
 from app.modules.geo_hub import survey_logic as logic
 from app.modules.geo_hub.geotiff_sniff import GeoTiffError, GeoTiffMeta, sniff_geotiff
 from app.modules.geo_hub.models import SurveyCapture, SurveyObservation
@@ -367,7 +368,11 @@ class SurveyService:
         await self.session.delete(cap)
         await self.session.flush()
         if overlay is not None and not await self.captures.count_for_overlay(overlay.id):
-            keys = {k for k in (overlay.source_blob_url, overlay.raster_blob_url) if k}
+            keys = {
+                k
+                for k in (overlay.source_blob_url, overlay.raster_blob_url)
+                if is_project_storage_key(k, overlay.project_id)
+            }
             await self.geo.raster_overlays.delete(overlay.id)
             from app.core.storage import get_storage_backend
 

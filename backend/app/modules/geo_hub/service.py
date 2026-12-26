@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import event_bus
 from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
+from app.core.storage import is_project_storage_key
 from app.core.validation.messages import translate
 from app.modules.geo_hub.geojson_io import (
     kml_looks_like_kml,
@@ -1397,6 +1398,12 @@ class GeoHubService:
             payload,
             not_found_detail=translate("errors.project_not_found", locale=get_locale()),
         )
+        for key in (data.source_blob_url, data.raster_blob_url):
+            if key and not is_project_storage_key(key, data.project_id):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="overlay_blob_not_in_project",
+                )
         corners = data.corners_geojson or await self._default_corners_for_project(
             data.project_id,
         )
@@ -1500,7 +1507,7 @@ class GeoHubService:
         ids: list[uuid.UUID] = []
         for r in rows:
             for key in (r.source_blob_url, r.raster_blob_url):
-                if not key:
+                if not is_project_storage_key(key, r.project_id):
                     continue
                 try:
                     await backend.delete(key)
@@ -1686,7 +1693,7 @@ class GeoHubService:
         )
 
         canonical: dict[str, Any] = {}
-        if bim_model.canonical_file_path:
+        if is_project_storage_key(bim_model.canonical_file_path, bim_model.project_id):
             try:
                 from app.core.storage import get_storage_backend
 
@@ -1741,7 +1748,7 @@ class GeoHubService:
     ) -> bytes:
         """IDOR-checked PNG fetch used by ``GET …/raster.png``."""
         obj = await self.get_raster_overlay(overlay_id, payload=payload)
-        if not obj.raster_blob_url:
+        if not is_project_storage_key(obj.raster_blob_url, obj.project_id):
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="raster_missing",
@@ -2101,7 +2108,7 @@ class GeoHubService:
         # a decode error on every placement is wasteful, so we skip straight to
         # the DB-backed element rows in that case.
         canon_path = (bim_model.canonical_file_path or "").lower()
-        if canon_path.endswith(".json"):
+        if canon_path.endswith(".json") and is_project_storage_key(bim_model.canonical_file_path, bim_model.project_id):
             try:
                 from app.core.storage import get_storage_backend
 

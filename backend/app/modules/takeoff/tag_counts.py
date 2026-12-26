@@ -85,10 +85,16 @@ def compile_tag_pattern(pattern: str | None, *, regex: bool) -> re.Pattern[str]:
         raise ValueError("pattern_too_long")
     if not regex:
         return re.compile(r"(?<![\w-])" + re.escape(text) + r"(?![\w-])", re.IGNORECASE)
+    from app.modules.validation.rules.bim_element_rule import _is_pattern_safe
+
     try:
-        return re.compile(text)
+        compiled = re.compile(text)
     except re.error as exc:
         raise ValueError("invalid_pattern") from exc
+    # A nested repeat can hold a worker for hours on one long word.
+    if not _is_pattern_safe(text):
+        raise ValueError("invalid_pattern")
+    return compiled
 
 
 def _normalise_tag(tag: str) -> str:
