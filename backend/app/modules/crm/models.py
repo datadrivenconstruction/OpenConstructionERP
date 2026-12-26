@@ -152,6 +152,10 @@ class Account(Base):
         server_default="general_contractor",
         index=True,
     )
+    # What kind of client this is and the market it builds in (validators.ACCOUNT_TYPES /
+    # MARKET_SEGMENTS). NULL means nobody has said yet.
+    account_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    market_segment: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
     def __repr__(self) -> str:
         return f"<Account {self.name} ({self.status})>"

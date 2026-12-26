@@ -1648,6 +1648,11 @@ class ProjectService:
         from sqlalchemy import delete as sa_delete
         from sqlalchemy import select as sa_select
 
+        # Company-wide, so it goes even when no demo project is left.
+        from app.modules.crm.sample_data import remove_sample_crm
+
+        await remove_sample_crm(self.session)
+
         rows = (await self.session.execute(sa_select(Project))).scalars().all()
         demo_pks = [p.id for p in rows if isinstance(p.metadata_, dict) and p.metadata_.get("demo_id")]
         if not demo_pks:

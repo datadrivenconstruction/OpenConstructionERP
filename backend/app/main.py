@@ -4311,9 +4311,12 @@ def create_app() -> FastAPI:
                 reason="purged",
             )
             await _delete_demo_projects(session, targets)
+            from app.modules.crm.sample_data import remove_sample_crm
+
+            sample_crm = await remove_sample_crm(session)
             await session.commit()
 
-        return {"deleted_projects": len(targets)}
+        return {"deleted_projects": len(targets), "deleted_accounts": sample_crm["accounts"]}
 
     @app.get("/api/system/validation-rules", tags=["System"])
     async def list_validation_rules(

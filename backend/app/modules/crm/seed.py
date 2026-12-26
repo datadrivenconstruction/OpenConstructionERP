@@ -89,6 +89,20 @@ _SIZE_ROLE = {
 }
 
 
+# The market segment each sample sector stands for, and the kinds of client that build in it.
+_SEGMENT_OF = {
+    "Residential": "residential",
+    "Commercial": "commercial",
+    "Healthcare": "healthcare",
+    "Education": "education",
+    "Infrastructure": "transport_infrastructure",
+    "Industrial": "manufacturing",
+    "Hospitality": "hospitality",
+    "Retail": "retail",
+}
+_PUBLIC_SEGMENTS = {"healthcare", "education", "transport_infrastructure"}
+
+
 _COUNTRIES = (
     "DE",
     "AT",
@@ -233,6 +247,8 @@ async def seed_crm_demo(session: AsyncSession) -> dict[str, int]:
             description=f"{industry.lower()} client account, {country}",
             status="active",
             tags=[],
+            account_type="public_authority" if _SEGMENT_OF[industry] in _PUBLIC_SEGMENTS else "private_company",
+            market_segment=_SEGMENT_OF[industry],
         )
         session.add(account)
         account_objs.append(account)
