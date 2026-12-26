@@ -24,6 +24,7 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 from app.core.line_tax import to_decimal
+from app.core.tax_components import einvoice_refusal
 from app.modules.china_pack.config import CN_TAX
 
 DOCUMENT_FORMAT = "cn_shudianpiao_json"
@@ -166,6 +167,8 @@ async def load_fapiao_data(session: Any, invoice_id: uuid.UUID) -> dict[str, Any
     invoice = (await session.execute(select(Invoice).where(Invoice.id == invoice_id))).scalar_one_or_none()
     if invoice is None:
         raise LookupError("invoice not found")
+    if refusal := einvoice_refusal(getattr(invoice, "tax_components", None)):
+        raise FapiaoDataError(refusal)
     rows = (
         (
             await session.execute(

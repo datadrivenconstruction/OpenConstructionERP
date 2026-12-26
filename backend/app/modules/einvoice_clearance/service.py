@@ -38,6 +38,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.tax_components import einvoice_refusal
 from app.core.validation.engine import RuleResult, Severity
 from app.modules.einvoice_clearance import repository
 from app.modules.einvoice_clearance.adapters import (
@@ -160,6 +161,8 @@ async def build_payload_from_invoice(
     invoice = (await session.execute(select(Invoice).where(Invoice.id == invoice_id))).scalar_one_or_none()
     if invoice is None:
         raise ClearanceError(f"Invoice {invoice_id} was not found, so there is nothing to prepare.")
+    if refusal := einvoice_refusal(getattr(invoice, "tax_components", None)):
+        raise ClearanceError(refusal)
 
     invoice_dict: dict[str, Any] = {
         "invoice_number": invoice.invoice_number,

@@ -35,6 +35,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import decrypt_secret, encrypt_secret
+from app.core.tax_components import einvoice_refusal
 from app.modules.einvoice_zatca import builder, c14n, checks, csr, data, signing
 from app.modules.einvoice_zatca.client import Credentials, FatooraClient, FatooraError
 from app.modules.einvoice_zatca.codes import (
@@ -688,6 +689,8 @@ async def build_from_invoice(
     invoice = (await session.execute(select(Invoice).where(Invoice.id == invoice_id))).scalar_one_or_none()
     if invoice is None:
         raise ClearanceError(f"Invoice {invoice_id} was not found, so there is nothing to prepare.")
+    if refusal := einvoice_refusal(getattr(invoice, "tax_components", None)):
+        raise ClearanceError(refusal)
     rows = (
         (
             await session.execute(

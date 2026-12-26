@@ -131,6 +131,8 @@ class LayoutContext:
         project_id: Owning project, for access checks and the project override.
         filename: Download name.
         empty: What an absent value prints as.
+        breakdowns: ``(label, display)`` rows a totals row prints instead of one sum, per field
+            path: the separate taxes behind ``doc.total_vat``.
     """
 
     locale: str
@@ -148,6 +150,7 @@ class LayoutContext:
     project_id: Any = None
     filename: str = "document.pdf"
     empty: str = "-"
+    breakdowns: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
 
 
 #: ``(session, record id, locale) -> LayoutContext``; raises ``LookupError`` when the record is gone.

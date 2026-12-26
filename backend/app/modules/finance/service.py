@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import event_bus
 from app.core.i18n import t as i18n_t
 from app.core.money import money_quantum
+from app.core.tax_components import is_multi
 from app.modules.finance import gaap
 from app.modules.finance.account_statement import STATEMENT_STATUSES, AccountStatement, build_statement
 from app.modules.finance.ageing import (
@@ -39,6 +40,7 @@ from app.modules.finance.commitment import (
     po_line_owners,
     po_line_statement,
 )
+from app.modules.finance.invoice_taxes import checked_invoice_taxes, components_changed, without_line_vat
 from app.modules.finance.models import (
     EVM_SNAPSHOT_SOURCE_SCHEDULE_PROGRESS,
     EVMSnapshot,
@@ -340,6 +342,10 @@ def _issued_invoice_changes(invoice: Any, fields: dict[str, Any], new_lines: Seq
             amount for amount in old_amounts if amount is not None
         ) != sorted(amount for amount in new_amounts if amount is not None):
             changed.append("line_items")
+    if fields.get("tax_components") is not None and components_changed(
+        getattr(invoice, "tax_components", None), fields["tax_components"]
+    ):
+        changed.append("tax_components")
     return changed
 
 
@@ -696,6 +702,8 @@ async def reapply_vat_rate_to_draft_invoices(
     )
     changed = 0
     for invoice in invoices:
+        if is_multi(getattr(invoice, "tax_components", None)):
+            continue  # its taxes were chosen by name and are not the project's single rate
         lines = (
             (await session.execute(select(InvoiceLineItem).where(InvoiceLineItem.invoice_id == invoice.id)))
             .scalars()
@@ -915,6 +923,18 @@ class FinanceService:
         # separator, and because the server rebuilt the number on every write,
         # the database looked right and nothing anywhere reported the client.
         asserted_total = data.amount_total if "amount_total" in data.model_fields_set else None
+        tax_rows: list[dict[str, str]] = []
+        if is_multi(data.tax_components):
+            tax_rows, tax_sum = checked_invoice_taxes(
+                [c.model_dump() for c in data.tax_components],
+                direction=data.invoice_direction,
+                subtotal=_parse_decimal(data.amount_subtotal, "amount_subtotal"),
+                currency=data.currency_code,
+                asserted_tax=_parse_decimal(data.tax_amount, "tax_amount")
+                if "tax_amount" in data.model_fields_set
+                else None,
+            )
+            data = data.model_copy(update={"tax_amount": str(tax_sum), "line_items": without_line_vat(data.line_items)})
         _refuse_inconsistent_amounts(
             subtotal=data.amount_subtotal,
             tax=data.tax_amount,
@@ -977,6 +997,7 @@ class FinanceService:
             currency_code=data.currency_code,
             amount_subtotal=data.amount_subtotal,
             tax_amount=data.tax_amount,
+            tax_components=tax_rows,
             retention_amount=data.retention_amount,
             amount_total=computed_total,
             tax_config_id=data.tax_config_id,
@@ -993,12 +1014,16 @@ class FinanceService:
         # Create line items
         await resolve_position_cost_lines(self.session, data.line_items)
         await _resolve_contract_lines(self.session, invoice.project_id, data.line_items)
-        default_vat = _default_vat_matching_tax(
-            data.line_items,
-            # Weighed only when the tax is stated and the lines are held to make
-            # up the document: a captured scan's lines need not add up to it.
-            data.tax_amount if enforce_line_sum and "tax_amount" in data.model_fields_set else None,
-            await self._default_vat_rate(invoice.project_id, invoice.invoice_date, data.line_items),
+        default_vat = (
+            None
+            if tax_rows
+            else _default_vat_matching_tax(
+                data.line_items,
+                # Weighed only when the tax is stated and the lines are held to make
+                # up the document: a captured scan's lines need not add up to it.
+                data.tax_amount if enforce_line_sum and "tax_amount" in data.model_fields_set else None,
+                await self._default_vat_rate(invoice.project_id, invoice.invoice_date, data.line_items),
+            )
         )
         for idx, item_data in enumerate(data.line_items):
             await self.line_items.create(_line_item_from(invoice.id, item_data, idx, default_vat))
@@ -1197,6 +1222,13 @@ class FinanceService:
                     ),
                 )
 
+        several_taxes = self._named_taxes_after(invoice, fields)
+        if several_taxes and data.line_items is not None:
+            data = data.model_copy(update={"line_items": without_line_vat(data.line_items)})
+        elif several_taxes and "tax_components" in fields:
+            for line in getattr(invoice, "line_items", None) or []:
+                line.vat_rate = line.vat_category = None
+
         # The figures this write leaves the invoice with, whether they come
         # from the patch or from the row it lands on.
         new_subtotal = str(fields.get("amount_subtotal") or invoice.amount_subtotal)
@@ -1354,14 +1386,18 @@ class FinanceService:
                     data.line_items,
                 )
             await self.line_items.delete_by_invoice(invoice_id)
-            default_vat = _default_vat_matching_tax(
-                data.line_items,
-                new_tax,
-                await self._default_vat_rate(
-                    invoice.project_id,
-                    fields.get("invoice_date") or getattr(invoice, "invoice_date", None),
+            default_vat = (
+                None
+                if several_taxes
+                else _default_vat_matching_tax(
                     data.line_items,
-                ),
+                    new_tax,
+                    await self._default_vat_rate(
+                        invoice.project_id,
+                        fields.get("invoice_date") or getattr(invoice, "invoice_date", None),
+                        data.line_items,
+                    ),
+                )
             )
             for idx, item_data in enumerate(data.line_items):
                 await self.line_items.create(_line_item_from(invoice_id, item_data, idx, default_vat))
@@ -1410,6 +1446,36 @@ class FinanceService:
             )
         logger.info("Invoice updated: %s", invoice_id)
         return updated
+
+    @staticmethod
+    def _named_taxes_after(invoice: Invoice, fields: dict[str, Any]) -> bool:
+        """Settle ``tax_components`` and ``tax_amount`` in a patch; whether several taxes apply after it.
+
+        An invoice with several taxes has them recomputed whenever its subtotal, currency or taxes
+        move, so the stored amounts always belong to the stored subtotal.
+        """
+        if fields.get("tax_components", ...) is None:
+            del fields["tax_components"]
+        stored = getattr(invoice, "tax_components", None) or []
+        wanted = fields.get("tax_components", stored)
+        if not is_multi(wanted):
+            return False
+        moved = {"tax_components", "amount_subtotal", "tax_amount", "currency_code", "invoice_direction"} & set(fields)
+        if moved:
+            asserted = fields.get("tax_amount")
+            rows, total = checked_invoice_taxes(
+                wanted,
+                direction=fields.get("invoice_direction") or invoice.invoice_direction,
+                subtotal=_parse_decimal(
+                    str(fields.get("amount_subtotal") or invoice.amount_subtotal), "amount_subtotal"
+                ),
+                currency=fields.get("currency_code") or invoice.currency_code,
+                asserted_tax=None if asserted is None else _parse_decimal(str(asserted), "tax_amount"),
+            )
+            fields["tax_components"] = rows
+            if total != _safe_decimal(invoice.tax_amount) or asserted is not None:
+                fields["tax_amount"] = str(total)
+        return True
 
     async def _check_payment_release(self, invoice: Invoice) -> None:
         """Run procurement's payment release rules before a payable invoice on an order is released.

@@ -46,6 +46,7 @@ from app.core.register_export import (
     person_name,
     printed_currency,
 )
+from app.modules.finance.invoice_taxes import tax_rows
 from app.modules.finance.pdf_translations import (
     CATALOGUE,
     DEFAULT_PDF_LOCALE,
@@ -337,6 +338,12 @@ def invoice_context(
         project_id=getattr(invoice, "project_id", None),
         filename=invoice_pdf_filename(getattr(invoice, "invoice_number", None)),
         empty=EMPTY,
+        breakdowns={
+            "doc.total_vat": [
+                (f"{label} {format_quantity(rate, style, least=0, most=4)} %", _money(tax))
+                for label, rate, tax in tax_rows(invoice)
+            ]
+        },
     )
 
 
