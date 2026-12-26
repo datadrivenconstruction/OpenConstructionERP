@@ -88,6 +88,10 @@ class Invoice(Base):
     # on SQLite for dev-DB compatibility. Python always sees ``Decimal``.
     amount_subtotal: Mapped[Decimal] = mapped_column(MoneyType(), nullable=False, default=Decimal("0"))
     tax_amount: Mapped[Decimal] = mapped_column(MoneyType(), nullable=False, default=Decimal("0"))
+    # Two or more named sales taxes, each with its amount; empty when the tax is the VAT of the lines.
+    tax_components: Mapped[list] = mapped_column(  # type: ignore[assignment]
+        JSON, nullable=False, default=list, server_default="[]"
+    )
     retention_amount: Mapped[Decimal] = mapped_column(MoneyType(), nullable=False, default=Decimal("0"))
     amount_total: Mapped[Decimal] = mapped_column(MoneyType(), nullable=False, default=Decimal("0"))
     tax_config_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
