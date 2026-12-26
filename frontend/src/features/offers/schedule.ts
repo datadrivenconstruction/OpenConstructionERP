@@ -15,6 +15,15 @@ export interface ScheduleRow {
   value: string;
   due: { type: string; [key: string]: unknown };
   lag_days: number;
+  /** Which figure was typed: a percentage follows the net, an amount stays fixed. */
+  basis?: 'percent' | 'value' | null;
+  /** The description per document language, from a company template. */
+  names?: Record<string, string> | null;
+}
+
+export interface CompanySchedule {
+  name: string;
+  rows: ScheduleRow[];
 }
 
 export type BarState = 'ok' | 'left' | 'over';
@@ -81,6 +90,7 @@ export function syncRows(
   const out = rows.map((r) => ({ ...r }));
   const row = edited ? out[edited.index] : undefined;
   if (edited && row) {
+    row.basis = edited.field;
     if (edited.field === 'percent') row.value = amountOf(net, row.percent, places);
     else row.percent = percentOf(net, row.value);
   }
@@ -94,7 +104,7 @@ export function takeTheRest(rows: ScheduleRow[], net: string, places: number): S
   let paid = 0n;
   for (let i = 0; i < last; i += 1) paid += toUnits(rows[i]?.value);
   const rest = toUnits(net) - paid;
-  const row: ScheduleRow = { ...(rows[last] as ScheduleRow), value: fromUnits(rest, places) };
+  const row: ScheduleRow = { ...(rows[last] as ScheduleRow), value: fromUnits(rest, places), basis: 'percent' };
   row.percent = percentOf(net, row.value);
   return [...rows.slice(0, last), row];
 }
@@ -110,6 +120,30 @@ export function scheduleBar(rows: ScheduleRow[], net: string, currency: string):
   if (fromUnits(diff, places) === fromUnits(0n, places)) return { state: 'ok', percent: roundedPct, amount: fromUnits(0n, places) };
   if (diff < 0n) return { state: 'left', percent: roundedPct, amount: fromUnits(-diff, places) };
   return { state: 'over', percent: roundedPct, amount: fromUnits(diff, places) };
+}
+
+/** A description in the document language, falling back to the base language, English, then what is there. */
+export function nameIn(row: Pick<ScheduleRow, 'name' | 'names'>, locale: string): string {
+  const names = row.names ?? {};
+  return names[locale] || names[locale.split('-')[0] ?? ''] || names.en || row.name;
+}
+
+/** A company template applied to an offer of `net`, its descriptions in the document language. */
+export function rowsFromCompany(template: CompanySchedule, net: string, currency: string, locale: string): ScheduleRow[] {
+  const places = minorDigits(currency);
+  const rows = template.rows.map((r) => ({
+    ...r,
+    name: nameIn(r, locale),
+    value: amountOf(net, r.percent, places),
+    basis: 'percent' as const,
+  }));
+  return takeTheRest(rows, net, places);
+}
+
+/** The percentages of a template added up, without padded zeros. */
+export function percentSum(rows: Pick<ScheduleRow, 'percent'>[]): string {
+  const text = fromUnits(rows.reduce((sum, r) => sum + toUnits(r.percent), 0n), 4);
+  return text.replace(/\.?0+$/, '');
 }
 
 /** The standard splits offered in the template menu. */
@@ -135,6 +169,7 @@ export function rowsFromTemplate(key: string, net: string, currency: string): Sc
     kind: s.kind,
     percent: s.percent,
     value: amountOf(net, s.percent, places),
+    basis: 'percent',
     due: { type: s.due },
     lag_days: 0,
   }));
