@@ -34,7 +34,7 @@ from app.core.register_export import (
     build_register_xlsx,
     country_date_format,
 )
-from app.core.weather_units import unit_system_of
+from app.core.weather_units import unit_system_of, weather_system_of
 
 __all__ = [
     "PDF_MEDIA_TYPE",
@@ -100,6 +100,7 @@ async def load_project_header(session: AsyncSession, project_id: uuid.UUID) -> P
         currency=(row.currency or "").strip().upper(),
         country=(row.country_code or "").strip().upper() or None,
         unit_system=unit_system_of(row.metadata_),
+        weather_units=weather_system_of(row.metadata_),
     )
 
 

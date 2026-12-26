@@ -196,6 +196,7 @@ class ProjectHeader:
         currency: ISO 4217 code, upper-cased; empty when none is set.
         country: ISO 3166-1 alpha-2 of the project's country, when recorded.
         unit_system: ``"metric"`` or ``"imperial"``, the project's display units.
+        weather_units: The same for weather readings, which a project may set apart from its units.
     """
 
     name: str = ""
@@ -203,6 +204,7 @@ class ProjectHeader:
     currency: str = ""
     country: str | None = None
     unit_system: str = "metric"
+    weather_units: str = "metric"
 
     @property
     def label(self) -> str:

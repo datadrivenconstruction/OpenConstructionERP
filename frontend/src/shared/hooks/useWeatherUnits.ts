@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { projectsApi } from '@/features/projects/api';
 import { projectUnitSystem, useProjectUnitSystem } from '@/features/projects/ProjectUnitSystemCard';
+import { projectWeatherUnits } from '@/features/projects/projectWeatherUnits';
+import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
 import {
   formatWeather,
   weatherNumber,
@@ -54,6 +56,28 @@ export function useApplyProjectUnits(projectId?: string | null): void {
     staleTime: 60_000,
   });
   useProjectUnitSystem(project);
+}
+
+/**
+ * Weather formatting for one project: its own weather setting first, then what
+ * `fallback` says (the project's units, or the reader's display preference).
+ */
+export function useProjectWeather(projectId?: string | null, fallback: 'project' | 'preference' = 'project') {
+  const preference = usePreferencesStore((s) => s.measurementSystem);
+  const { data: project } = useQuery({
+    queryKey: ['project', projectId],
+    queryFn: () => projectsApi.get(projectId as string),
+    enabled: !!projectId,
+    staleTime: 60_000,
+  });
+  const units = fallback === 'project' ? projectUnitSystem(project) : null;
+  const system: UnitSystem = projectWeatherUnits(project) ?? units ?? preference;
+  return useMemo(() => unitsFor(system), [system]);
+}
+
+/** Weather formatting for the project that is open. */
+export function useActiveProjectWeather() {
+  return useProjectWeather(useActiveProjectId(), 'preference');
 }
 
 /** Weather formatting bound to the active (project) unit system. */
