@@ -224,6 +224,64 @@
         "legal_notice": { "en": "Under the Mechanics Lien Law, a contractor, subcontractor, laborer or supplier who is not paid for work or materials may place a lien on your property. Ask for the full notice before you sign." }
       },
       "verified": false
+    },
+    "CA": {
+      "markets": [
+        "CA"
+      ],
+      "name": "Canada",
+      "currency": "CAD",
+      "validity_days": 30,
+      "validity_source": "Neutral default, not a statute",
+      "titles": {
+        "en": "Offer",
+        "fr-CA": "Soumission"
+      },
+      "document_locales": {
+        "fr": "fr-CA"
+      },
+      "labels": {
+        "fr-CA": {
+          "offer_number": "Soumission n°",
+          "offer_item": "Article",
+          "offer_description": "Description",
+          "offer_amount": "Avant taxes",
+          "offer_gross": "Total taxes incluses",
+          "offer_net_total": "Sous-total avant taxes",
+          "offer_tax_on": "{label} {rate} % sur {base}",
+          "offer_reference": "Votre référence",
+          "offer_reverse_charge": "Taxes à déclarer par l'acquéreur"
+        }
+      },
+      "document_texts": {
+        "intro": {
+          "fr-CA": "Merci de votre demande. Nous vous soumettons notre prix pour les travaux décrits ci-dessous pour {project_name}."
+        },
+        "payment_terms": {
+          "fr-CA": "Paiement dans les {payment_days} jours suivant la date de la facture, sans déduction."
+        },
+        "validity": {
+          "fr-CA": "Cette soumission est valide jusqu'au {valid_until}."
+        },
+        "conditions": {
+          "fr-CA": "Les prix sont fermes pour les travaux énumérés. Tout travail hors de cette portée fait l'objet d'un prix distinct."
+        },
+        "closing": {
+          "fr-CA": "Au plaisir de travailler avec vous."
+        }
+      },
+      "tax": {
+        "rates": [],
+        "registry": true,
+        "reverse_charge": null,
+        "consumer_gross": false
+      },
+      "consumer": {
+        "gross_total": false,
+        "cancellation_notice": null
+      },
+      "rules": [],
+      "verified": false
     }
   }
 }

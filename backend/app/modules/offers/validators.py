@@ -19,6 +19,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from app.core import tax_components as taxes_mod
 from app.core.validation.engine import (
     RuleCategory,
     RuleResult,
@@ -227,8 +228,41 @@ def _tax_rate_known(offer: dict[str, Any], pack: dict[str, Any], facts: dict[str
     on = _parse(offer.get("issue_date")) or date.today()
     if pack_mod.tax_rates(pack, on):
         return []
+    if pack_mod.uses_registry(pack) and (pricing.dec(offer.get("tax_rate")) != 0 or offer.get("tax_components")):
+        return []
     country, day = facts.get("country") or pack.get("key"), on.isoformat()
     return [("tax", f"No tax rate for {country} on {day} in the pack.", {"country": country, "date": day})]
+
+
+def _tax_components_valid(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
+    rows = offer.get("tax_components") or []
+    if not taxes_mod.is_multi(rows) or offer.get("tax_mode") != "standard":
+        return []
+    labels = [str(r.get("label") or "").strip().casefold() for r in rows]
+    if not all(labels) or len(set(labels)) != len(labels):
+        return [("tax", "Every tax on the offer needs its own name.", {})]
+    groups = (offer.get("totals") or {}).get("tax_groups") or []
+    net, currency = _money((offer.get("totals") or {}).get("net")), offer.get("currency")
+    want = [
+        pricing.money_str(c["tax"], currency)
+        for c in taxes_mod.charge(net, rows, lambda amount: pricing.quantize(amount, currency))
+    ]
+    if [pricing.money_str(_money(g.get("tax")), currency) for g in groups] == want:
+        return []
+    return [("tax", "The tax amounts do not match the taxes of the offer.", {"expected": want})]
+
+
+def _draft_tax_current(offer: dict[str, Any], _pack: dict[str, Any], facts: dict[str, Any]) -> list[Finding]:
+    if offer.get("status") != "draft" or not facts.get("tax_changed"):
+        return []
+    now = " + ".join(f"{t.get('label') or ''} {t.get('rate')}%".strip() for t in facts.get("project_taxes") or [])
+    return [("tax", f"The project now charges {now}. Update the offer or keep its own tax.", {"project_taxes": now})]
+
+
+def _draft_boq_current(offer: dict[str, Any], _pack: dict[str, Any], facts: dict[str, Any]) -> list[Finding]:
+    if offer.get("status") != "draft" or not facts.get("boq_changed"):
+        return []
+    return [("items", "The BOQ changed after this draft was priced. Update the offer to take the changes over.", {})]
 
 
 def _reverse_charge_tax_id(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
@@ -428,6 +462,27 @@ _SPEC: tuple[tuple[str, str, Severity, RuleCategory, Check], ...] = (
     ),
     ("offer.single_currency", "One currency per offer", Severity.ERROR, RuleCategory.CONSISTENCY, _single_currency),
     ("offer.tax_rate_known", "Tax rate known to the pack", Severity.WARNING, RuleCategory.COMPLIANCE, _tax_rate_known),
+    (
+        "offer.tax_components_valid",
+        "Every tax is named and computed on the net",
+        Severity.ERROR,
+        RuleCategory.CONSISTENCY,
+        _tax_components_valid,
+    ),
+    (
+        "offer.draft_tax_current",
+        "Draft charges the project's taxes",
+        Severity.WARNING,
+        RuleCategory.CONSISTENCY,
+        _draft_tax_current,
+    ),
+    (
+        "offer.draft_boq_current",
+        "Draft is priced from the current BOQ",
+        Severity.WARNING,
+        RuleCategory.CONSISTENCY,
+        _draft_boq_current,
+    ),
     (
         "offer.reverse_charge_tax_id",
         "Reverse charge has a VAT id",

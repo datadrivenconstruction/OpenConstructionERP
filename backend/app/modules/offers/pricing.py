@@ -15,6 +15,8 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
+from app.core import tax_components as taxes
+
 ZERO = Decimal("0")
 HUNDRED = Decimal("100")
 
@@ -325,12 +327,16 @@ def totals(
     currency: str,
     tax_mode: str = "standard",
     estimate_net: Decimal | None = None,
+    tax_components: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Section subtotals, net, tax per rate, gross and the 'not included' block.
 
     Net is the sum of the printed line totals of the counted roles. Tax is rounded once per rate on
     the sum of the net lines at that rate (EN 16931-1 BR-CO-17). Under ``reverse_charge`` and
     ``exempt`` every rate is zero.
+
+    With two or more ``tax_components`` each named tax is charged on the whole net and rounded on
+    its own, and its group carries the tax's ``label`` and ``code``.
     """
     net = ZERO
     by_section: dict[str, Decimal] = {}
@@ -363,6 +369,10 @@ def totals(
         tax = quantize(base * Decimal(rate_key) / HUNDRED, currency)
         tax_total += tax
         tax_groups.append({"rate": rate_key, "base": money_str(base, currency), "tax": money_str(tax, currency)})
+    if tax_mode == "standard" and taxes.is_multi(tax_components):
+        charged = taxes.charge(net, tax_components, lambda amount: quantize(amount, currency))
+        tax_total = sum((c["tax"] for c in charged), ZERO)
+        tax_groups = [{**c, "base": money_str(net, currency), "tax": money_str(c["tax"], currency)} for c in charged]
     if not tax_groups:
         tax_groups = [{"rate": "0", "base": money_str(ZERO, currency), "tax": money_str(ZERO, currency)}]
     gap = ZERO if estimate_net is None else net - estimate_net
@@ -401,7 +411,9 @@ def schedule(
     count = len(rows)
     for i, row in enumerate(rows):
         last = i == count - 1
-        fixed = dec(row.get("value"), Decimal("NaN")) if row.get("value") not in (None, "") else None
+        # A row typed as a percentage follows the net; its stored amount is only what it last came to.
+        by_percent = row.get("basis") == "percent"
+        fixed = dec(row.get("value"), Decimal("NaN")) if row.get("value") not in (None, "") and not by_percent else None
         if fixed is not None and not fixed.is_nan():
             amount = quantize(fixed, currency)
         elif last:
@@ -437,6 +449,17 @@ def schedule(
     return out
 
 
+def follow_net(rows: Sequence[Mapping[str, Any]], resolved: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Draft rows entered as percentages with the amounts the current net gives them."""
+    out = [dict(r) for r in rows]
+    for row, now in zip(out, resolved, strict=True):
+        if row.get("basis") == "percent":
+            row["value"] = now["net"]
+            if now["takes_rest"]:
+                row["percent"] = now["percent"]
+    return out
+
+
 def before_acceptance_percent(rows: Iterable[Mapping[str, Any]]) -> Decimal:
     """Sum of the percent due before acceptance: every row except the final one."""
     return sum((dec(r.get("percent")) for r in rows if r.get("kind") != "final"), ZERO)
@@ -454,6 +477,7 @@ def compose(
     tax_rate: Decimal = ZERO,
     instalments: Sequence[Mapping[str, Any]] = (),
     estimate_net: Decimal | None = None,
+    tax_components: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Lines, totals and resolved schedule of an offer in one pass: what an offer record stores."""
     rate = tax_rate if tax_mode == "standard" else ZERO
@@ -467,7 +491,13 @@ def compose(
         rounding_label=rounding_label,
         estimate_net=estimate_net,
     )
-    summed = totals(built["lines"], currency=currency, tax_mode=tax_mode, estimate_net=built["estimate_net"])
+    summed = totals(
+        built["lines"],
+        currency=currency,
+        tax_mode=tax_mode,
+        estimate_net=built["estimate_net"],
+        tax_components=tax_components,
+    )
     resolved = schedule(instalments, net=dec(summed["net"]), tax_total=dec(summed["tax_total"]), currency=currency)
     return {
         "lines": built["lines"],
@@ -484,6 +514,7 @@ def accepted_figures(
     *,
     currency: str,
     tax_mode: str = "standard",
+    tax_components: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """The figures an acceptance awards: optional items the customer ticked become base lines first.
 
@@ -506,7 +537,7 @@ def accepted_figures(
             elif ordinal in replaced and row.get("role") in COUNTED_ROLES:
                 row["role"] = "optional"
         out.append(row)
-    summed = totals(out, currency=currency, tax_mode=tax_mode)
+    summed = totals(out, currency=currency, tax_mode=tax_mode, tax_components=tax_components)
     resolved = schedule(instalments, net=dec(summed["net"]), tax_total=dec(summed["tax_total"]), currency=currency)
     return {"lines": out, "totals": summed, "schedule": resolved}
 
