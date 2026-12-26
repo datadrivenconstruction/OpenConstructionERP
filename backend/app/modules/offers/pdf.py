@@ -14,6 +14,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
+from app.modules.offers import pack as pack_mod
 from app.modules.offers import pricing
 
 MM = 72.0 / 25.4
@@ -75,14 +76,16 @@ _DEFAULTS = {
 }
 
 
-def _labels(locale: str) -> dict[str, str]:
+def _labels(locale: str, pack: dict[str, Any] | None = None) -> dict[str, str]:
+    """Printed labels of a document language; a market's regional wording wins over the general one."""
     try:
         from app.modules.boq.pdf_export import _get_pdf_labels
 
         found = _get_pdf_labels(locale or "en")
     except Exception:  # noqa: BLE001 - labels fall back to English rather than losing the document
         found = {}
-    return {**_DEFAULTS, **{k: v for k, v in found.items() if k.startswith("offer_")}}
+    regional = pack_mod.labels_for(pack, locale) if pack else {}
+    return {**_DEFAULTS, **{k: v for k, v in {**found, **regional}.items() if k.startswith("offer_")}}
 
 
 def email_or_url_lines(text: str, font: str, size: float, width: float) -> list[str]:
@@ -193,7 +196,7 @@ def render_offer(
     from app.modules.boq.pdf_export import position_thumbnail
 
     locale = str(data.get("locale") or "en")
-    labels = _labels(locale)
+    labels = _labels(locale, data.get("pack"))
     rtl = is_rtl(locale)
     pack = data.get("pack") or {}
     currency = str(data.get("currency") or "")
@@ -471,7 +474,10 @@ def render_offer(
     else:
         for grp in totals.get("tax_groups") or []:
             text = labels["offer_tax_on"].format(
-                label=tax_label, rate=grp.get("rate"), base=_fmt_money(grp.get("base"), locale)
+                # A named tax prints its rate as the reader writes it; the single rate prints as before.
+                label=grp.get("label") or tax_label,
+                rate=_fmt_percent(grp.get("rate"), locale) if grp.get("label") else grp.get("rate"),
+                base=_fmt_money(grp.get("base"), locale),
             )
             summary_rows.append([_para(text, cell), _para(f"{_fmt_money(grp.get('tax'), locale)} {currency}", cell_r)])
     summary_rows.append(
