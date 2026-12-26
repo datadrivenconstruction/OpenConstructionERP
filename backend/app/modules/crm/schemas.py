@@ -6,13 +6,18 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
 
 from app.core.decimal_types import Decimal18_2, FiniteDecimal
-from app.modules.crm.validators import LEAD_SOURCE_PATTERN, normalize_currency
+from app.modules.crm.validators import (
+    LEAD_SOURCE_PATTERN,
+    check_account_type,
+    check_market_segment,
+    normalize_currency,
+)
 
 # Upper bound for money fields - mirrors changeorders/full_evm/risk/punchlist.
 # Far above any realistic deal value yet within Decimal/Numeric(18,2) limits so
@@ -108,6 +113,10 @@ class WinLossReasonResponse(BaseModel):
 # ── Account ───────────────────────────────────────────────────────────────
 
 
+AccountType = Annotated[str | None, AfterValidator(check_account_type)]
+MarketSegment = Annotated[str | None, AfterValidator(check_market_segment)]
+
+
 class AccountCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -121,6 +130,8 @@ class AccountCreate(BaseModel):
     status: str = Field(default="active", pattern=r"^(active|dormant|lost)$")
     owner_user_id: UUID | None = None
     tags: list[str] = Field(default_factory=list)
+    account_type: AccountType = None
+    market_segment: MarketSegment = None
 
 
 class AccountUpdate(BaseModel):
@@ -136,6 +147,8 @@ class AccountUpdate(BaseModel):
     status: str | None = Field(default=None, pattern=r"^(active|dormant|lost)$")
     owner_user_id: UUID | None = None
     tags: list[str] | None = None
+    account_type: AccountType = None
+    market_segment: MarketSegment = None
 
 
 class AccountResponse(BaseModel):
@@ -152,8 +165,39 @@ class AccountResponse(BaseModel):
     status: str
     owner_user_id: UUID | None
     tags: list[str]
+    account_type: str | None = None
+    market_segment: str | None = None
     created_at: datetime
     updated_at: datetime
+
+
+class AccountBulkDelete(BaseModel):
+    ids: list[UUID] = Field(..., min_length=1, max_length=200)
+
+
+class AccountHolder(BaseModel):
+    kind: str
+    count: int
+
+
+class AccountDeleteRefusal(BaseModel):
+    id: UUID
+    name: str
+    holders: list[AccountHolder]
+
+
+class AccountBulkDeleteResult(BaseModel):
+    """What a bulk delete did: gone, and kept with what still uses it."""
+
+    deleted: list[UUID]
+    refused: list[AccountDeleteRefusal]
+
+
+class SampleAccountsResult(BaseModel):
+    """Seeded sample accounts found (or removed), and those kept because real records use them."""
+
+    accounts: int
+    kept: int
 
 
 # ── Lead ──────────────────────────────────────────────────────────────────

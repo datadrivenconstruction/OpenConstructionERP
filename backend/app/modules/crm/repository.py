@@ -96,6 +96,24 @@ class AccountRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
+    async def list_by_ids(self, account_ids: list[uuid.UUID]) -> list[Account]:
+        stmt = select(Account).where(Account.id.in_(account_ids)).order_by(Account.name.asc())
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def holders(self, account_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, int]]:
+        """Records using each account, by kind; an account nothing uses is absent."""
+        out: dict[uuid.UUID, dict[str, int]] = {}
+        for kind, column in (
+            ("opportunity", Opportunity.account_id),
+            ("lead", Lead.account_id),
+            ("account", Account.parent_account_id),
+            ("activity", CrmActivity.account_id),
+        ):
+            stmt = select(column, func.count()).where(column.in_(account_ids)).group_by(column)
+            for account_id, count in (await self.session.execute(stmt)).all():
+                out.setdefault(account_id, {})[kind] = int(count)
+        return out
+
     async def list_by_owner(self, owner_user_id: uuid.UUID) -> list[Account]:
         stmt = select(Account).where(Account.owner_user_id == owner_user_id)
         result = await self.session.execute(stmt)

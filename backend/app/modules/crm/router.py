@@ -20,9 +20,12 @@ from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
     RequirePermission,
+    RequireRole,
     SessionDep,
 )
 from app.modules.crm.schemas import (
+    AccountBulkDelete,
+    AccountBulkDeleteResult,
     AccountContactLinkCreate,
     AccountContactListResponse,
     AccountContactResponse,
@@ -53,6 +56,7 @@ from app.modules.crm.schemas import (
     PipelineStageResponse,
     PipelineStageUpdate,
     RevenueByMonthResponse,
+    SampleAccountsResult,
     StageHistoryResponse,
     WinLossAnalyticsResponse,
     WinLossReasonCreate,
@@ -143,6 +147,32 @@ async def create_account(
 # in registration order, so a later ``/accounts/tree`` would otherwise be
 # captured by ``{account_id}`` and 422 on UUID coercion of the literal
 # "tree".
+@router.post("/accounts/bulk-delete/", response_model=AccountBulkDeleteResult)
+async def bulk_delete_accounts(
+    data: AccountBulkDelete,
+    _perm: None = Depends(RequirePermission("crm.delete")),
+    service: CrmService = Depends(_get_service),
+) -> AccountBulkDeleteResult:
+    """Delete the selected accounts nothing uses; the rest come back with what uses them."""
+    return AccountBulkDeleteResult.model_validate(await service.delete_accounts(data.ids))
+
+
+@router.get("/accounts/samples/", response_model=SampleAccountsResult, dependencies=[Depends(RequireRole("admin"))])
+async def count_sample_accounts(session: SessionDep) -> SampleAccountsResult:
+    """How many seeded sample accounts a removal would take, and how many it would keep."""
+    from app.modules.crm.sample_data import remove_sample_crm
+
+    return SampleAccountsResult.model_validate(await remove_sample_crm(session, apply=False))
+
+
+@router.delete("/accounts/samples/", response_model=SampleAccountsResult, dependencies=[Depends(RequireRole("admin"))])
+async def delete_sample_accounts(session: SessionDep) -> SampleAccountsResult:
+    """Remove the seeded sample accounts with their sample deals, leads and activities."""
+    from app.modules.crm.sample_data import remove_sample_crm
+
+    return SampleAccountsResult.model_validate(await remove_sample_crm(session))
+
+
 @router.get("/accounts/tree")
 async def account_tree(
     root_id: uuid.UUID | None = Query(default=None),

@@ -224,6 +224,14 @@ def _describe_lead_holders(holders: dict[str, int]) -> str:
     return f"{', '.join(parts[:-1])} and {parts[-1]}"
 
 
+_ACCOUNT_HOLDER_LABELS: dict[str, tuple[str, str]] = {
+    "opportunity": ("deal", "deals"),
+    "lead": ("lead", "leads"),
+    "account": ("sub-account", "sub-accounts"),
+    "activity": ("logged activity", "logged activities"),
+}
+
+
 def allowed_lead_transitions(current: str) -> set[str]:
     """Return the set of valid status transitions from ``current``."""
     return set(_LEAD_TRANSITIONS.get(current, set()))
@@ -682,6 +690,8 @@ class CrmService:
             status=data.status,
             owner_user_id=data.owner_user_id,
             tags=list(data.tags or []),
+            account_type=data.account_type,
+            market_segment=data.market_segment,
         )
         await self.account_repo.create(account)
         logger.info("CRM account created: %s", account.id)
@@ -702,8 +712,62 @@ class CrmService:
         return account
 
     async def delete_account(self, account_id: uuid.UUID) -> None:
+        """Delete an account nothing uses.
+
+        Deals and activities cascade with their account, so an unguarded delete would erase them.
+
+        Raises:
+            HTTPException: 404 if the account does not exist, 409 naming every holder by kind and count.
+        """
         await self.get_account(account_id)
+        holders = (await self.account_repo.holders([account_id])).get(account_id)
+        if holders:
+            described = ", ".join(
+                f"{count} {_ACCOUNT_HOLDER_LABELS[kind][0 if count == 1 else 1]}" for kind, count in holders.items()
+            )
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "account_has_dependents",
+                    "rule": "crm.account_in_use",
+                    "message": f"This account is in use ({described}) and cannot be deleted.",
+                    "remediation": "Move or delete these records first, or set the account to dormant.",
+                    "holders": [{"kind": kind, "count": count} for kind, count in holders.items()],
+                },
+            )
         await self.account_repo.delete(account_id)
+        logger.info("CRM account deleted: %s", account_id)
+
+    async def delete_accounts(self, account_ids: list[uuid.UUID]) -> dict[str, Any]:
+        """Delete the accounts nothing uses and report the others with what uses them.
+
+        A parent selected together with its sub-accounts goes once those are gone. Unknown ids are
+        skipped: someone else deleted them already.
+        """
+        remaining = {a.id: a.name for a in await self.account_repo.list_by_ids(account_ids)}
+        deleted: list[uuid.UUID] = []
+        holders: dict[uuid.UUID, dict[str, int]] = {}
+        while remaining:
+            holders = await self.account_repo.holders(list(remaining))
+            free = [aid for aid in remaining if not holders.get(aid)]
+            if not free:
+                break
+            for aid in free:
+                await self.account_repo.delete(aid)
+                del remaining[aid]
+            deleted.extend(free)
+        logger.info("CRM bulk delete: %d deleted, %d kept", len(deleted), len(remaining))
+        return {
+            "deleted": deleted,
+            "refused": [
+                {
+                    "id": aid,
+                    "name": name,
+                    "holders": [{"kind": kind, "count": count} for kind, count in holders[aid].items()],
+                }
+                for aid, name in remaining.items()
+            ],
+        }
 
     # ── Leads ────────────────────────────────────────────────────────────
 
