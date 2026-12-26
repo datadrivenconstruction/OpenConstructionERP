@@ -30,7 +30,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException, UploadFile, status
 from pydantic import ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit_log import get_activity_for_entity, log_activity
@@ -41,6 +41,7 @@ from app.core.file_signature import (
 from app.core.file_signature import (
     require as require_signature,
 )
+from app.core.money import money_quantum
 from app.core.storage import get_storage_backend
 from app.core.upload_streaming import stream_upload_to_temp
 from app.modules.finance import invoice_capture_logic as logic
@@ -56,6 +57,7 @@ from app.modules.finance.schemas import (
     InvoiceUpdate,
     JournalEntryCreate,
     JournalLineInput,
+    SignedInvoiceLineItemCreate,
 )
 from app.modules.finance.service import FinanceService
 
@@ -216,12 +218,16 @@ class InvoiceCaptureService:
             metadata_=_source_metadata(source, sender),
         )
         self._apply_fields(row, fields)
+        if fields.get("is_credit_note"):
+            row.metadata_ = {**(row.metadata_ or {}), "is_credit_note": True}
         if fields.get("line_items"):
             row.line_items = list(fields["line_items"])
-        await self._fill_currency(row, user_id)
         self.session.add(row)
         await self.session.flush()
+        # The order names the supplier, whose currency comes before the project's.
         await self._resolve_po_reference(row)
+        await self._fill_currency(row, user_id)
+        await self.session.flush()
 
         await self._log(
             row,
@@ -232,26 +238,83 @@ class InvoiceCaptureService:
         )
         return row
 
-    async def _fill_currency(self, row: CapturedInvoice, user_id: str | None) -> None:
-        """A document without a currency takes the project's, else the tenant market's; never a fixed one."""
-        if (row.currency_code or "").strip():
-            row.currency_code = row.currency_code.strip().upper()
-            return
-        from app.core.tenant_currency import resolve_default_currency
+    async def _fill_currency(self, row: CapturedInvoice, user_id: str | None, *, read_from: str = "document") -> None:
+        """Keep the currency the document (or user) gave; else assume the supplier's, project's or company's.
 
-        actor: str | uuid.UUID | None = user_id
-        if not actor:
-            # Mailbox intake runs without a user: the project owner stands for the tenant.
-            from app.modules.projects.models import Project
+        The source is kept in ``metadata_["currency"]`` so an assumed currency is shown as such until a
+        person confirms it. Nothing fitting leaves it blank, never a fixed default.
+        """
+        code = (row.currency_code or "").strip().upper()
+        source: str | None = read_from
+        if not code:
+            candidates = await self._currency_candidates(row, user_id)
+            code, source = logic.pick_assumed_currency(candidates, logic.currency_hint(row.extracted_text or ""))
+        self._set_currency(row, code, source)
 
-            actor = await self.session.scalar(select(Project.owner_id).where(Project.id == row.project_id))
-        code = await resolve_default_currency(
-            self.session,
-            project_id=row.project_id,
-            payload={"sub": str(actor)} if actor else None,
-            user_id=actor,
-        )
-        row.currency_code = code or ""
+    @staticmethod
+    def _set_currency(row: CapturedInvoice, code: str, source: str | None) -> None:
+        row.currency_code = code
+        meta = {k: v for k, v in (row.metadata_ or {}).items() if k != "currency"}
+        if code and source:
+            meta["currency"] = {"source": source}
+        row.metadata_ = meta
+
+    @staticmethod
+    def _currency_is_open(row: CapturedInvoice) -> bool:
+        """True while the currency is blank or only assumed, so better evidence may still replace it."""
+        source = ((row.metadata_ or {}).get("currency") or {}).get("source")
+        return not (row.currency_code or "").strip() or source in logic.ASSUMED_CURRENCY_SOURCES
+
+    async def _currency_candidates(self, row: CapturedInvoice, user_id: str | None) -> list[tuple[str, str | None]]:
+        from app.core.tenant_currency import project_currency, tenant_currency
+        from app.modules.projects.models import Project
+
+        # Mailbox intake runs without a user: the project owner stands for the company.
+        owner = await self.session.scalar(select(Project.owner_id).where(Project.id == row.project_id))
+        actor = user_id or owner
+        assigned = default = None
+        try:
+            from app.modules.legal_entities.lookup import entity_currencies
+        except ImportError:
+            logger.debug("legal_entities not installed; company currency comes from the market profile")
+        else:
+            assigned, default = await entity_currencies(self.session, row.project_id)
+        market = await tenant_currency(self.session, {"sub": str(actor)}, actor) if actor else None
+        return [
+            ("supplier", await self._supplier_currency(row, owner or actor)),
+            ("project", await project_currency(self.session, row.project_id)),
+            ("company", assigned),
+            ("company", market),
+            ("company", default),
+        ]
+
+    async def _supplier_currency(self, row: CapturedInvoice, owner_id: Any) -> str | None:
+        """Currency on the supplier's contact: the linked one, else the one contact its tax ID or name fits."""
+        from app.modules.contacts.models import Contact
+
+        if row.supplier_contact_id:
+            try:
+                contact = await self.session.get(Contact, uuid.UUID(str(row.supplier_contact_id)))
+            except ValueError:
+                contact = None
+            return contact.currency_code if contact is not None else None
+        name = " ".join((row.supplier_name or "").split()).lower()
+        tax_id = "".join((row.supplier_tax_id or "").split()).upper()
+        if owner_id is None or not (name or tax_id):
+            return None
+        own = or_(Contact.tenant_id == str(owner_id), Contact.created_by == str(owner_id))
+        tests = []
+        if tax_id:
+            tests.append(func.upper(func.replace(Contact.vat_number, " ", "")) == tax_id)
+        if name:
+            tests.append(or_(func.lower(Contact.company_name) == name, func.lower(Contact.legal_name) == name))
+        for test in tests:
+            stmt = select(Contact.currency_code).where(own, Contact.is_active.is_(True), test).limit(20)
+            found = {(c or "").strip().upper() for c in (await self.session.execute(stmt)).scalars()} - {""}
+            if found:
+                # Two contacts that disagree say nothing about this invoice.
+                return found.pop() if len(found) == 1 else None
+        return None
 
     async def find_by_hash(self, project_id: uuid.UUID, sha256: str) -> CapturedInvoice | None:
         stmt = (
@@ -343,10 +406,11 @@ class InvoiceCaptureService:
         row.po_reference = (data.po_reference or "").strip() or None
         if data.supplier_contact_id:
             await self._own_contact(data.supplier_contact_id, user_id)
-        await self._fill_currency(row, user_id)
         self.session.add(row)
         await self.session.flush()
         await self._resolve_po_reference(row)
+        await self._fill_currency(row, user_id, read_from="user")
+        await self.session.flush()
         await self._log(row, action="captured", to_status="captured", actor_id=user_id, metadata={"engine": "manual"})
         return row
 
@@ -393,6 +457,8 @@ class InvoiceCaptureService:
             fields["po_reference"] = parsed.order_reference
         if parsed.lines:
             fields["line_items"] = parsed.lines
+        if parsed.is_credit_note:
+            fields["is_credit_note"] = True
         summary = (
             f"{parsed.syntax.upper()} e-invoice {parsed.invoice_number} from {parsed.supplier_name}"
             f" ({parsed.supplier_endpoint or 'no endpoint'})"
@@ -411,6 +477,10 @@ class InvoiceCaptureService:
             return row
         # Only fill blanks - never overwrite a value the human already reviewed.
         before = self._snapshot(row)
+        read_currency = str(fields.pop("currency_code", "") or "").strip().upper()
+        hint = logic.currency_hint(text)
+        if self._currency_is_open(row) and len(read_currency) == 3 and (hint is None or read_currency in hint):
+            self._set_currency(row, read_currency, "document")
         self._apply_fields(row, fields, only_if_blank=True)
         merged_conf = dict(row.field_confidence or {})
         for k, v in conf.items():
@@ -492,7 +562,6 @@ class InvoiceCaptureService:
             "invoice_number",
             "invoice_date",
             "due_date",
-            "currency_code",
         ):
             if field_name in patch and patch[field_name] is not None:
                 setattr(row, field_name, patch[field_name])
@@ -500,11 +569,16 @@ class InvoiceCaptureService:
             row.category = patch["category"]
         if "supplier_contact_id" in patch:
             await self._set_supplier_contact(row, patch["supplier_contact_id"], patch, user_id)
+        await self._update_currency(row, patch, user_id)
         for money_field in ("amount_net", "amount_tax", "amount_gross"):
             if money_field in patch and patch[money_field] is not None:
                 setattr(row, money_field, logic.to_decimal(patch[money_field]))
         if "line_items" in patch and patch["line_items"] is not None:
-            row.line_items = [dict(li) for li in patch["line_items"]]
+            # JSON column: the project id goes in as text.
+            row.line_items = [
+                {k: str(v) if isinstance(v, uuid.UUID) else v for k, v in li.items() if v is not None}
+                for li in patch["line_items"]
+            ]
         if "po_reference" in patch and patch["po_reference"] is not None:
             row.po_reference = patch["po_reference"].strip() or None
             if row.purchase_order_id is None:
@@ -512,6 +586,17 @@ class InvoiceCaptureService:
         await self.session.flush()
         await self._log(row, action="updated", actor_id=user_id, before=before, after=self._snapshot(row))
         return row
+
+    async def _update_currency(self, row: CapturedInvoice, patch: dict, user_id: str | None) -> None:
+        """A changed or confirmed currency is the user's; a newly picked supplier refreshes an assumed one."""
+        current = (row.currency_code or "").strip().upper()
+        given = patch.get("currency_code")
+        code = current if given is None else given.strip().upper()
+        if code != current or (code and patch.get("currency_confirmed")):
+            self._set_currency(row, code, "user")
+        elif patch.get("supplier_contact_id") and self._currency_is_open(row):
+            row.currency_code = ""
+            await self._fill_currency(row, user_id)
 
     async def _own_contact(self, contact_id: str, user_id: str | None) -> Contact:
         """The contact, when the user may open it in Contacts; one answer for "missing" and "not yours"."""
@@ -604,6 +689,12 @@ class InvoiceCaptureService:
         )
         self._raise_on_errors(findings)
         match_codes = sorted({f.code for f in findings if f.code.startswith("po_match:")})
+        if match_codes and not match_reason:
+            raise _po_err(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "match_reason_required",
+                "Say why this invoice is accepted although it does not match its order.",
+            )
         if match_codes:
             # Reassign, not mutate: a JSON column does not track in-place edits.
             row.metadata_ = {
@@ -615,9 +706,7 @@ class InvoiceCaptureService:
         row.approver_id = uuid.UUID(user_id) if user_id else None
         row.approved_at = _utcnow_iso()
         if row.posted_invoice_id is None and row.doc_kind == "invoice":
-            booking_project = row.booking_project_id or row.project_id
-            cost_lines = await self._resolve_cost_lines(row, booking_project, logic.to_decimal(row.amount_net))
-            await self._create_linked_invoice(row, user_id, cost_lines, f"AP-CAP-{row.id}")
+            await self._create_linked_invoices(row, user_id)
         await self.session.flush()
         await self._log(
             row,
@@ -662,14 +751,57 @@ class InvoiceCaptureService:
         await self._log(row, action="reopened", from_status=prior, to_status="captured", actor_id=user_id)
         return row
 
-    async def _linked_invoice(self, row: CapturedInvoice) -> Any | None:
-        """The payable invoice this capture created, ``None`` when there is none yet."""
-        if row.posted_invoice_id is None:
+    async def _linked_invoice(self, row: CapturedInvoice, invoice_id: uuid.UUID | None = None) -> Any | None:
+        """The payable invoice this capture created (or one of a split), ``None`` when there is none yet."""
+        invoice_id = invoice_id or row.posted_invoice_id
+        if invoice_id is None:
             return None
         try:
-            return await self.finance.get_invoice(row.posted_invoice_id)
+            return await self.finance.get_invoice(invoice_id)
         except HTTPException:
             return None
+
+    @staticmethod
+    def _split_refs(row: CapturedInvoice) -> dict[str, uuid.UUID]:
+        """Project to invoice of a document split over several projects; empty when it was booked whole."""
+        refs = (row.metadata_ or {}).get("split_invoices") or []
+        return {str(r["project_id"]): uuid.UUID(str(r["invoice_id"])) for r in refs}
+
+    def _shares(self, row: CapturedInvoice) -> list[logic.ProjectShare]:
+        """The document per project, the order's own project (or the booking project) first."""
+        shares = logic.project_shares(
+            row.line_items or [],
+            default_project=str(row.booking_project_id or row.project_id),
+            net=logic.to_decimal(row.amount_net),
+            tax=logic.to_decimal(row.amount_tax),
+            quantum=money_quantum(row.currency_code or ""),
+        )
+        own = str(row.project_id)
+        return sorted(shares, key=lambda s: s.project_id != own)
+
+    @staticmethod
+    def _transaction_ref(row: CapturedInvoice, position: int) -> str:
+        """The journal reference; each further project of a split has its own entry."""
+        return f"AP-CAP-{row.id}" + (f"-{position + 1}" if position else "")
+
+    async def _create_linked_invoices(self, row: CapturedInvoice, user_id: str | None) -> None:
+        """One payable per project, each with only its own lines and its part of the tax."""
+        shares = self._shares(row)
+        created: list[tuple[str, Any]] = []
+        for position, share in enumerate(shares):
+            project = uuid.UUID(share.project_id)
+            only = share if len(shares) > 1 or logic.has_allocation(row.line_items or []) else None
+            cost_lines = await self._resolve_cost_lines(row, project, share.net, share=only)
+            linked = await self._create_linked_invoice(
+                row, user_id, cost_lines, self._transaction_ref(row, position), share=only
+            )
+            created.append((share.project_id, linked))
+        row.posted_invoice_id = created[0][1].id
+        if len(created) > 1:
+            row.metadata_ = {
+                **(row.metadata_ or {}),
+                "split_invoices": [{"project_id": p, "invoice_id": str(inv.id)} for p, inv in created],
+            }
 
     async def _create_linked_invoice(
         self,
@@ -677,12 +809,18 @@ class InvoiceCaptureService:
         user_id: str | None,
         cost_lines: list[tuple[int | None, uuid.UUID | None, Decimal]],
         transaction_ref: str,
+        *,
+        share: logic.ProjectShare | None = None,
     ) -> Any:
         """Create the payable Invoice of an approved capture, so it shows in the Invoices list."""
-        net = logic.to_decimal(row.amount_net)
-        tax = logic.to_decimal(row.amount_tax)
+        net = share.net if share else logic.to_decimal(row.amount_net)
+        tax = share.tax if share else logic.to_decimal(row.amount_tax)
         gross = logic.to_decimal(row.amount_gross)
-        booking_project = row.booking_project_id or row.project_id
+        booking_project = uuid.UUID(share.project_id) if share else row.booking_project_id or row.project_id
+        if share and (net, tax) != (logic.to_decimal(row.amount_net), logic.to_decimal(row.amount_tax)):
+            gross = net + tax
+        # The order belongs to the document's own project; another project's share does not bill it.
+        bills_order = share is None or booking_project == row.project_id
         document_ids = await self._register_document(row, booking_project, user_id)
         try:
             data = InvoiceCreate(
@@ -698,9 +836,9 @@ class InvoiceCaptureService:
                 amount_total=logic.money_str(gross),
                 status="approved",
                 category=row.category,
-                purchase_order_id=row.purchase_order_id,
+                purchase_order_id=row.purchase_order_id if bills_order else None,
                 document_ids=document_ids,
-                line_items=self._invoice_line_items(row, cost_lines),
+                line_items=self._invoice_line_items(row, cost_lines, share=share),
                 metadata={
                     "captured_invoice_id": str(row.id),
                     "gl_transaction_ref": transaction_ref,
@@ -727,6 +865,7 @@ class InvoiceCaptureService:
             # Net, tax and gross are checked against each other on the way in
             # by ``logic.validate_amounts``.
             enforce_line_sum=False,
+            override_reason=((row.metadata_ or {}).get("po_match_ack") or {}).get("reason"),
         )
         row.posted_invoice_id = linked.id
         return linked
@@ -764,17 +903,19 @@ class InvoiceCaptureService:
 
     async def _withdraw_invoice(self, row: CapturedInvoice, user_id: str | None) -> None:
         """Cancel the invoice an approval created when the capture leaves ``approved``."""
-        linked = await self._linked_invoice(row)
-        if linked is None:
-            return
-        if linked.status != "approved" or list(getattr(linked, "payments", None) or []):
+        ids = list(self._split_refs(row).values()) or [row.posted_invoice_id]
+        invoices = [inv for i in ids if i is not None and (inv := await self._linked_invoice(row, i)) is not None]
+        # All or none: a split is taken back only while no project has started paying its part.
+        if any(inv.status != "approved" or list(getattr(inv, "payments", None) or []) for inv in invoices):
             raise _po_err(
                 status.HTTP_409_CONFLICT,
                 "invoice_already_in_payment",
                 "The invoice made from this capture has moved on in Finance and can no longer be withdrawn.",
             )
-        await self.finance.update_invoice(linked.id, InvoiceUpdate(status="cancelled"), actor_id=user_id)
+        for invoice_id in [inv.id for inv in invoices]:
+            await self.finance.update_invoice(invoice_id, InvoiceUpdate(status="cancelled"), actor_id=user_id)
         row.posted_invoice_id = None
+        row.metadata_ = {k: v for k, v in (row.metadata_ or {}).items() if k != "split_invoices"}
 
     # ── Post to the general ledger + seal the archive ─────────────────────────
 
@@ -788,49 +929,45 @@ class InvoiceCaptureService:
         findings = await self._validate(row, require_booking=True, require_approval=True, enforce_match_ack=True)
         self._raise_on_errors(findings)
 
-        net = logic.to_decimal(row.amount_net)
-        tax = logic.to_decimal(row.amount_tax)
-        gross = logic.to_decimal(row.amount_gross)
-        booking_project = row.booking_project_id or row.project_id
         description = f"Supplier invoice {row.invoice_number or '(no number)'} - {row.supplier_name or 'supplier'}"
-        transaction_ref = f"AP-CAP-{row.id}"
-
-        lines = logic.build_journal_lines(
-            net=net,
-            tax=tax,
-            expense_account=row.booking_expense_account or "",
-            payable_account=row.booking_payable_account or "",
-            tax_account=row.booking_tax_account,
-            description=description,
-        )
-
-        # Reuse the one double-entry GL path (balances + idempotency enforced there).
-        await self.finance.post_journal_entry(
-            JournalEntryCreate(
-                project_id=booking_project,
-                transaction_ref=transaction_ref,
-                lines=[JournalLineInput(**ln) for ln in lines],
-                description=description,
-                currency_code=row.currency_code or "",
-                source_type=ENTITY_TYPE,
-                source_id=str(row.id),
-                idempotency_key=f"capture-post:{row.id}",
-            )
-        )
-
-        cost_lines = await self._resolve_cost_lines(row, booking_project, net)
+        transaction_ref = self._transaction_ref(row, 0)
+        shares = self._shares(row)
+        allocated = logic.has_allocation(row.line_items or [])
+        for position, share in enumerate(shares):
+            await self._post_share_journal(row, share, position, description)
 
         # The payable Invoice normally exists since approval; older approved rows get it here.
-        linked = await self._linked_invoice(row)
-        if linked is None:
-            linked = await self._create_linked_invoice(row, user_id, cost_lines, transaction_ref)
-        actuals = await self._post_actuals(row, linked.id, booking_project, cost_lines)
+        if await self._linked_invoice(row) is None:
+            await self._create_linked_invoices(row, user_id)
+        refs = self._split_refs(row)
+        per_project: list[dict[str, Any]] = []
+        for share in shares:
+            project = uuid.UUID(share.project_id)
+            linked = await self._linked_invoice(row, refs.get(share.project_id))
+            if linked is None:
+                raise _po_err(
+                    status.HTTP_409_CONFLICT,
+                    "linked_invoice_missing",
+                    "The payable of this document no longer exists. Move it back to draft and approve it again.",
+                )
+            await self._attach_original(row, linked, project, user_id)
+            only = share if allocated else None
+            cost_lines = await self._resolve_cost_lines(row, project, share.net, share=only)
+            per_project.append(await self._post_actuals(row, linked.id, project, cost_lines))
+        actuals = per_project[0]
+        if len(per_project) > 1:
+            actuals = {
+                "posted": sum(int(r.get("posted") or 0) for r in per_project),
+                "uncoded": sum(int(r.get("uncoded") or 0) for r in per_project),
+                "projects": [{"project_id": s.project_id, **r} for s, r in zip(shares, per_project, strict=True)],
+            }
+            row.metadata_ = {**(row.metadata_ or {}), "cost_actuals": actuals}
+        linked_id = row.posted_invoice_id
 
         sealed_at = _utcnow_iso()
         row.status = "posted"
         row.posted_at = sealed_at
         row.posted_transaction_ref = transaction_ref
-        row.posted_invoice_id = linked.id
         row.archive_sealed_at = sealed_at
         row.retention_until = _retention_until_iso()
         row.archive_hash = self._archive_hash(row, transaction_ref)
@@ -844,7 +981,7 @@ class InvoiceCaptureService:
             actor_id=user_id,
             metadata={
                 "transaction_ref": transaction_ref,
-                "linked_invoice_id": str(linked.id),
+                "linked_invoice_id": str(linked_id),
                 "archive_hash": row.archive_hash,
                 "retention_until": row.retention_until,
                 "cost_actuals": actuals,
@@ -852,21 +989,68 @@ class InvoiceCaptureService:
         )
         return row
 
+    async def _post_share_journal(
+        self, row: CapturedInvoice, share: logic.ProjectShare, position: int, description: str
+    ) -> None:
+        """Post one project's double entry, its net spread over the accounts of its lines."""
+        items = row.line_items or []
+        header = row.booking_expense_account or ""
+        by_account = None
+        if logic.has_allocation(items):
+            by_account = [
+                (str(items[i].get("ledger_account_code") or header), logic.to_decimal(items[i].get("amount")))
+                for i in share.indices
+            ]
+        lines = logic.build_journal_lines(
+            net=share.net,
+            tax=share.tax,
+            expense_account=header,
+            payable_account=row.booking_payable_account or "",
+            tax_account=row.booking_tax_account,
+            description=description,
+            by_account=by_account,
+            quantum=money_quantum(row.currency_code or ""),
+        )
+        # Reuse the one double-entry GL path (balances + idempotency enforced there).
+        await self.finance.post_journal_entry(
+            JournalEntryCreate(
+                project_id=uuid.UUID(share.project_id),
+                transaction_ref=self._transaction_ref(row, position),
+                lines=[JournalLineInput(**ln) for ln in lines],
+                description=description,
+                currency_code=row.currency_code or "",
+                source_type=ENTITY_TYPE,
+                source_id=str(row.id),
+                idempotency_key=f"capture-post:{row.id}" + (f":{position + 1}" if position else ""),
+            )
+        )
+
+    async def _attach_original(
+        self, row: CapturedInvoice, linked: Any, project_id: uuid.UUID, user_id: str | None
+    ) -> None:
+        """Give an invoice made while the document store was unavailable its original after all."""
+        if not row.storage_key or getattr(linked, "document_ids", None):
+            return
+        document_ids = await self._register_document(row, project_id, user_id)
+        if document_ids:
+            await self.finance.invoices.update(linked.id, document_ids=[str(d) for d in document_ids])
+
     # ── Cost control: actuals on the cost line ────────────────────────────────
 
     async def _resolve_cost_lines(
-        self, row: CapturedInvoice, project_id: uuid.UUID, net: Decimal
+        self, row: CapturedInvoice, project_id: uuid.UUID, net: Decimal, *, share: logic.ProjectShare | None = None
     ) -> list[tuple[int | None, uuid.UUID | None, Decimal]]:
         """Pair each posted amount with the cost line its code names, as (line index, cost line, amount).
 
         Draft lines are used one by one only when they add up to the net; otherwise the whole net goes to
         the booking cost code (index ``None``), so cost control and the ledger always carry the same figure.
         """
-        lines = [dict(li) for li in (row.line_items or [])]
+        indices = share.indices if share else list(range(len(row.line_items or [])))
+        lines = [dict(row.line_items[i]) for i in indices]
         amounts = [logic.to_decimal(li.get("amount")) for li in lines]
         per_line = bool(lines) and abs(sum(amounts, Decimal("0")) - net) <= logic.AMOUNT_TOLERANCE
         if not per_line:
-            lines, amounts = [{"cost_code": row.booking_cost_code}], [net]
+            indices, lines, amounts = [0], [{"cost_code": row.booking_cost_code}], [net]
         codes = {str(li.get("cost_code") or row.booking_cost_code or "").strip() for li in lines} - {""}
         by_code: dict[str, uuid.UUID] = {}
         if codes:
@@ -882,7 +1066,7 @@ class InvoiceCaptureService:
                 )
                 by_code = {code: cid for code, cid in found.all()}
         out: list[tuple[int | None, uuid.UUID | None, Decimal]] = []
-        for idx, (li, amount) in enumerate(zip(lines, amounts, strict=True)):
+        for idx, li, amount in zip(indices, lines, amounts, strict=True):
             code = str(li.get("cost_code") or row.booking_cost_code or "").strip()
             out.append((idx if per_line else None, by_code.get(code), amount))
         return out
@@ -913,10 +1097,12 @@ class InvoiceCaptureService:
         spine = CostSpineService(self.session)
         posted = uncoded = 0
         errors: list[str] = []
-        for idx, (_line, cost_line_id, amount) in enumerate(cost_lines):
+        for position, (line, cost_line_id, amount) in enumerate(cost_lines):
             if amount == 0:
                 continue
-            ref = f"{row.id}:{idx}"
+            # The line's place in the document, so the parts of a split never share a reference.
+            ref = f"{row.id}:{position if line is None else line}"
+            cost_type = row.line_items[line].get("cost_type") if line is not None and row.line_items else None
             base_amount, missing = _convert_to_base({currency: amount}, base_currency=base, fx_rates_map=fx_map)
             if missing and base:
                 # A foreign amount summed as base units would corrupt the line's actuals.
@@ -927,7 +1113,7 @@ class InvoiceCaptureService:
                     await spine.post_actual_to_budget_line(
                         project_id=project_id,
                         cost_line_id=cost_line_id,
-                        cost_category=None,
+                        cost_category=cost_type or None,
                         amount_base=base_amount,
                         currency=currency,
                         source_kind="inbox_invoice",
@@ -949,18 +1135,25 @@ class InvoiceCaptureService:
         self,
         row: CapturedInvoice,
         cost_lines: list[tuple[int | None, uuid.UUID | None, Decimal]] | None = None,
+        *,
+        share: logic.ProjectShare | None = None,
     ) -> list[InvoiceLineItemCreate]:
         line_ids = {idx: cid for idx, cid, _ in (cost_lines or []) if idx is not None}
         items: list[InvoiceLineItemCreate] = []
         for idx, li in enumerate(row.line_items or []):
+            if share is not None and idx not in share.indices:
+                continue
             items.append(
-                InvoiceLineItemCreate(
+                SignedInvoiceLineItemCreate(
                     description=str(li.get("description") or "Invoice line")[:500],
                     quantity=logic.money_str(li.get("quantity", "1")),
                     unit_rate=logic.money_str(li.get("unit_rate", "0")),
                     amount=logic.money_str(li.get("amount", "0")),
                     cost_category=(str(li["cost_code"])[:100] if li.get("cost_code") else None),
                     cost_line_id=line_ids.get(idx),
+                    # A line without its own account is booked to the invoice's expense account.
+                    ledger_account_code=li.get("ledger_account_code") or row.booking_expense_account or None,
+                    cost_type=li.get("cost_type") or None,
                 )
             )
         if not items:
@@ -971,6 +1164,7 @@ class InvoiceCaptureService:
                     quantity="1",
                     unit_rate=logic.money_str(row.amount_net),
                     amount=logic.money_str(row.amount_net),
+                    ledger_account_code=row.booking_expense_account or None,
                 )
             )
         return items
@@ -992,7 +1186,19 @@ class InvoiceCaptureService:
             payable_account=row.booking_payable_account,
             cost_code=row.booking_cost_code,
             transaction_ref=transaction_ref,
+            allocation=self._allocation_seal(row),
         )
+
+    @staticmethod
+    def _allocation_seal(row: CapturedInvoice) -> list[dict] | None:
+        """The split as the seal covers it: where each line went and how much."""
+        items = row.line_items or []
+        if not logic.has_allocation(items):
+            return None
+        keys = ("project_id", "cost_code", "cost_type", "ledger_account_code")
+        return [
+            {**{k: str(li.get(k) or "") for k in keys}, "amount": logic.money_str(li.get("amount"))} for li in items
+        ]
 
     async def verify_archive(self, capture_id: uuid.UUID) -> dict[str, Any]:
         row = await self.get(capture_id)
@@ -1095,9 +1301,27 @@ class InvoiceCaptureService:
             )
         )
         findings.extend(logic.negative_line_findings(row.line_items or []))
+        findings.extend(logic.credit_note_findings(row.metadata_, blocking=require_booking and not require_approval))
+        findings.extend(
+            logic.currency_findings(
+                row.currency_code or "",
+                (row.metadata_ or {}).get("currency"),
+                # An approved row is read-only: it is told, not blocked, at posting.
+                required=require_booking and not require_approval,
+            )
+        )
         cost_code = override_booking.cost_code if override_booking else row.booking_cost_code
         project = (override_booking.booking_project_id if override_booking else None) or row.booking_project_id
         findings.extend(await self._cost_code_findings(cost_code, project or row.project_id))
+        findings.extend(
+            await self._split_findings(
+                row,
+                project or row.project_id,
+                accounts=[a for a in (expense, payable, tax_acct) if a],
+                payable=payable,
+                gating=require_booking and not require_approval,
+            )
+        )
         match = logic.match_report_findings(match_results)
         findings.extend(match)
         if enforce_match_ack:
@@ -1128,6 +1352,63 @@ class InvoiceCaptureService:
                 field="cost_code",
             )
         ]
+
+    async def _split_findings(
+        self, row: CapturedInvoice, project: uuid.UUID, *, accounts: list[str], payable: str | None, gating: bool
+    ) -> list[logic.Finding]:
+        """The rules of a document split over lines: exact sum, known accounts, coded lines."""
+        items = row.line_items or []
+        if row.status in ("approved", "posted") or not logic.is_split(items):
+            return []
+        findings = logic.split_findings(items, default_project=str(project), net=logic.to_decimal(row.amount_net))
+        if not logic.has_allocation(items):
+            return findings
+        by_project: dict[str, set[str]] = {}
+        for number, li in enumerate(items, start=1):
+            target = str(li.get("project_id") or project)
+            account = str(li.get("ledger_account_code") or "")
+            wanted = by_project.setdefault(target, set())
+            if gating and target != str(project):
+                wanted.update(accounts)
+            if account:
+                wanted.add(account)
+            else:
+                findings.append(
+                    logic.Finding(
+                        "warning",
+                        "line_without_account",
+                        f"Line {number} has no ledger account; it goes to the expense account of the invoice.",
+                        f"line_items[{number}]",
+                        params={"line": number},
+                    )
+                )
+            if payable and account == payable:
+                findings.append(
+                    logic.Finding(
+                        "error",
+                        "line_account_is_payable",
+                        f"Line {number} uses the payable account {account}; choose an expense account.",
+                        f"line_items[{number}]",
+                        params={"line": number, "account": account},
+                    )
+                )
+            if li.get("cost_code"):
+                findings.extend(await self._cost_code_findings(str(li["cost_code"]), uuid.UUID(target)))
+        for target, codes in by_project.items():
+            if not codes:
+                continue
+            missing = sorted(codes - set(await self.finance._chart_lookup(uuid.UUID(target))))
+            if missing:
+                findings.append(
+                    logic.Finding(
+                        "error",
+                        "account_not_in_project",
+                        f"Not in the chart of accounts of the project it is booked to: {', '.join(missing)}",
+                        "line_items",
+                        params={"accounts": ", ".join(missing), "project_id": target},
+                    )
+                )
+        return findings
 
     # ── Order link ──────────────────────────────────────────────────────────────
 
@@ -1160,10 +1441,16 @@ class InvoiceCaptureService:
             "vendor_contact_id": po.vendor_contact_id,
             "currency_code": po.currency_code,
         }
+        # Only the part booked to the order's own project bills the order.
+        items = row.line_items or []
+        own = next((s for s in self._shares(row) if s.project_id == str(row.project_id)), None)
+        split = logic.has_allocation(items)
+        if split and own is None:
+            return summary, []
         report = await procurement.check_invoice_against_po(
             po.id,
-            invoice_net=format(logic.to_decimal(row.amount_net), "f"),
-            lines=[dict(li) for li in (row.line_items or [])],
+            invoice_net=format(own.net if split and own else logic.to_decimal(row.amount_net), "f"),
+            lines=[dict(items[i]) for i in own.indices] if split and own else [dict(li) for li in items],
             exclude_invoice_id=row.posted_invoice_id,
             invoice_ref=row.invoice_number or None,
         )
@@ -1300,6 +1587,7 @@ class InvoiceCaptureService:
             "amount_net": logic.money_str(row.amount_net),
             "amount_tax": logic.money_str(row.amount_tax),
             "amount_gross": logic.money_str(row.amount_gross),
+            "currency_code": row.currency_code,
             "expense_account": row.booking_expense_account,
             "payable_account": row.booking_payable_account,
         }

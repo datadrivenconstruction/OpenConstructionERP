@@ -76,6 +76,9 @@ class _Session:
                 setattr(row, col.key, arg({}) if callable(arg) else arg)
         self.rows.append(row)
 
+    async def get(self, _model: Any, _pk: Any) -> Any:
+        return None
+
     async def flush(self) -> None:
         return None
 

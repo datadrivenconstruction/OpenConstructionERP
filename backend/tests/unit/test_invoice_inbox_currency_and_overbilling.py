@@ -58,6 +58,7 @@ async def test_an_unusable_field_at_approval_is_a_coded_422_not_a_500() -> None:
         due_date=None,
         currency_code="USD",
         amount_net=Decimal("10"),
+        booking_expense_account="5000",
         amount_tax=Decimal("0"),
         amount_gross=Decimal("10"),
         category=None,

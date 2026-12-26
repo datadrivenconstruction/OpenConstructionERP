@@ -27,7 +27,10 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass, field
-from decimal import Decimal, InvalidOperation
+from dataclasses import field as dc_field
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+
+from app.modules.finance.po_link import is_credit_note
 
 # Amounts must tie out within this absolute tolerance (rounding noise across
 # OCR / multi-line VAT). Two cents covers per-line half-cent rounding.
@@ -35,6 +38,9 @@ AMOUNT_TOLERANCE = Decimal("0.02")
 
 # Default GoBD-style retention: 10 years from posting.
 DEFAULT_RETENTION_YEARS = 10
+
+# Where a currency came from when the document did not name one.
+ASSUMED_CURRENCY_SOURCES = ("supplier", "project", "company")
 
 
 # ── Findings (validation result records) ─────────────────────────────────────
@@ -48,6 +54,8 @@ class Finding:
     code: str
     message: str
     field: str | None = None
+    # Values for the translated text; the UI looks the finding up by ``code``.
+    params: dict = dc_field(default_factory=dict, compare=False)
 
     @property
     def is_error(self) -> bool:
@@ -231,18 +239,169 @@ def extract_fields_from_text(text: str) -> tuple[dict, dict[str, float]]:
 
 
 _ISO_CURRENCY_RE = re.compile(r"(?<![A-Z])([A-Z]{3})(?![A-Z])")
-# Symbols that name one currency; a bare "$" or "kr" names several and is left to the fallback.
-_CURRENCY_SYMBOLS = {"€": "EUR", "£": "GBP", "US$": "USD", "₹": "INR", "₽": "RUB", "₺": "TRY", "zł": "PLN", "R$": "BRL"}
+# Symbols that name one currency; a bare "$", "kr" or "\u00a5" names several and is only a hint.
+_CURRENCY_SYMBOLS = {
+    "€": "EUR",
+    "£": "GBP",
+    "US$": "USD",
+    "CA$": "CAD",
+    "C$": "CAD",
+    "AU$": "AUD",
+    "A$": "AUD",
+    "NZ$": "NZD",
+    "HK$": "HKD",
+    "S$": "SGD",
+    "NT$": "TWD",
+    "R$": "BRL",
+    "₹": "INR",
+    "₽": "RUB",
+    "₺": "TRY",
+    "₩": "KRW",
+    "₪": "ILS",
+    "₴": "UAH",
+    "zł": "PLN",
+}
+_SHARED_SYMBOLS: dict[str, frozenset[str]] = {
+    "$": frozenset(
+        [
+            "USD",
+            "CAD",
+            "AUD",
+            "NZD",
+            "SGD",
+            "HKD",
+            "TWD",
+            "MXN",
+            "CLP",
+            "COP",
+            "ARS",
+            "UYU",
+            "DOP",
+            "BBD",
+            "BSD",
+            "BZD",
+            "BMD",
+            "JMD",
+            "TTD",
+            "XCD",
+            "GYD",
+            "KYD",
+            "NAD",
+            "FJD",
+            "LRD",
+        ]
+    ),
+    "kr": frozenset({"SEK", "NOK", "DKK", "ISK"}),
+    "¥": frozenset({"JPY", "CNY"}),
+}
+# Codes that are also words on an invoice ("TOTAL FOR ALL", "TOP COAT"): they count beside a full amount only.
+_WORD_LIKE_CODES = frozenset({"ALL", "TOP", "TRY", "CUP", "PEN", "GEL", "MOP", "MAD", "COP", "LAK", "SOS", "BAM"})
+_SYMBOL_ALTERNATION = "|".join(
+    re.escape(s) for s in sorted([*_CURRENCY_SYMBOLS, *_SHARED_SYMBOLS], key=len, reverse=True)
+)
+_GAP = r"[ \t\u00a0\u202f]{0,3}"
+_SYMBOL_BEFORE_RE = re.compile(rf"(?<![A-Za-z])({_SYMBOL_ALTERNATION})\.?{_GAP}-?\d")
+_SYMBOL_AFTER_RE = re.compile(rf"\d{_GAP}({_SYMBOL_ALTERNATION})(?![A-Za-z])")
+_ISO_BEFORE_RE = re.compile(rf"(?<![A-Z])([A-Z]{{3}}){_GAP}-?(?=\d)")
+_ISO_AFTER_RE = re.compile(rf"\d{_GAP}([A-Z]{{3}})(?![A-Za-z])")
+_WORD_AFTER_RE = re.compile(rf"\d[.,]\d{{2}}{_GAP}([A-Z]{{3}})(?![A-Za-z])")
+_CURRENCY_LABEL_RE = re.compile(
+    r"(?i:currency|w[äa]hrung|devise|moneda|valuta|moeda|waluta|amounts?\s+in|betr[äa]ge\s+in)"
+    r"[ \t:()]{0,4}([A-Z]{3})(?![A-Za-z])"
+)
+
+
+def _known_currencies() -> set[str]:
+    from app.core.i18n_data import COUNTRY_DEFAULTS
+
+    return {str(v.get("currency") or "").upper() for v in COUNTRY_DEFAULTS.values()} - {""}
+
+
+def _amount_evidence(text: str) -> tuple[set[str], set[str]]:
+    """Currency codes and shared symbols written beside an amount or a currency label."""
+    known = _known_currencies()
+    codes = set(_CURRENCY_LABEL_RE.findall(text)) & known
+    beside = {*_ISO_BEFORE_RE.findall(text), *_ISO_AFTER_RE.findall(text)} - _WORD_LIKE_CODES
+    beside |= set(_WORD_AFTER_RE.findall(text)) & _WORD_LIKE_CODES
+    codes |= beside & known
+    symbols = {*_SYMBOL_BEFORE_RE.findall(text), *_SYMBOL_AFTER_RE.findall(text)}
+    codes |= {_CURRENCY_SYMBOLS[s] for s in symbols if s in _CURRENCY_SYMBOLS}
+    return codes, symbols & _SHARED_SYMBOLS.keys()
+
+
+def currency_hint(text: str) -> frozenset[str] | None:
+    """The currencies a shared symbol beside the amounts allows (``$`` -> dollars), ``None`` without one."""
+    _codes, shared = _amount_evidence(text or "")
+    return _SHARED_SYMBOLS[next(iter(shared))] if len(shared) == 1 else None
 
 
 def detect_currency(text: str) -> str | None:
-    """The one currency a document names (ISO code or unambiguous symbol), ``None`` when absent or mixed."""
-    from app.core.i18n_data import COUNTRY_DEFAULTS
+    """The one currency a document names, ``None`` when absent or mixed.
 
-    known = {str(v.get("currency") or "").upper() for v in COUNTRY_DEFAULTS.values()} - {""}
-    found = {code for code in _ISO_CURRENCY_RE.findall(text or "") if code in known}
-    found |= {code for sym, code in _CURRENCY_SYMBOLS.items() if sym in (text or "")}
-    return found.pop() if len(found) == 1 else None
+    What stands beside the amounts decides: a code or symbol elsewhere (bank details, a footer) never
+    overrules it. ``$ 124.59`` with a stray "EUR" on the page is therefore not a euro invoice.
+    """
+    text = text or ""
+    codes, shared = _amount_evidence(text)
+    allowed = _SHARED_SYMBOLS[next(iter(shared))] if len(shared) == 1 else None
+    if len(shared) > 1 or len(codes) > 1:
+        return None
+    if codes:
+        code = next(iter(codes))
+        return code if allowed is None or code in allowed else None
+    anywhere = {c for c in _ISO_CURRENCY_RE.findall(text) if c in _known_currencies() - _WORD_LIKE_CODES}
+    anywhere |= {code for sym, code in _CURRENCY_SYMBOLS.items() if "$" not in sym and sym in text}
+    if allowed is not None:
+        anywhere &= allowed
+    return anywhere.pop() if len(anywhere) == 1 else None
+
+
+def pick_assumed_currency(
+    candidates: list[tuple[str, str | None]], hint: frozenset[str] | None
+) -> tuple[str, str | None]:
+    """First usable ``(source, code)`` candidate as ``(code, source)``; ``("", None)`` when none fits.
+
+    ``hint`` rules out a candidate the document contradicts: a euro project does not make a ``$`` invoice euro.
+    """
+    for source, raw in candidates:
+        code = (raw or "").strip().upper()
+        if len(code) == 3 and code.isalpha() and (hint is None or code in hint):
+            return code, source
+    return "", None
+
+
+def credit_note_findings(metadata: dict | None, *, blocking: bool) -> list[Finding]:
+    """A credit note read from an e-invoice must not be booked as an amount owed."""
+    if not is_credit_note(metadata):
+        return []
+    return [
+        Finding(
+            "error" if blocking else "warning",
+            "credit_note_document",
+            "This document is a credit note. Approving it here would book it as an amount you owe.",
+            "amount_gross",
+        )
+    ]
+
+
+def currency_findings(currency: str, provenance: dict | None, *, required: bool = False) -> list[Finding]:
+    """Say when the currency was not read from the document, so a person confirms it."""
+    code = (currency or "").strip().upper()
+    if not code:
+        severity = "error" if required else "warning"
+        return [Finding(severity, "currency_missing", "Choose the currency of this invoice.", "currency_code")]
+    source = str((provenance or {}).get("source") or "")
+    if source not in ASSUMED_CURRENCY_SOURCES:
+        return []
+    return [
+        Finding(
+            "warning",
+            "currency_assumed",
+            f"The document states no clear currency. {code} was taken from the {source}; confirm it.",
+            "currency_code",
+            {"currency": code, "source": source},
+        )
+    ]
 
 
 def _normalize_date(raw: str) -> str | None:
@@ -397,6 +556,92 @@ def propose_booking(
     return proposal
 
 
+#: Line fields that send part of a document somewhere of its own.
+_ALLOCATION_KEYS = ("project_id", "cost_type", "ledger_account_code")
+
+
+def has_allocation(line_items: list[dict]) -> bool:
+    """Whether any line is coded to its own project, cost type or ledger account."""
+    return any(li.get(key) for li in line_items for key in _ALLOCATION_KEYS)
+
+
+def is_split(line_items: list[dict]) -> bool:
+    """Whether a person coded the lines, so together they must be the whole invoice."""
+    return has_allocation(line_items) or any(li.get("cost_code") for li in line_items)
+
+
+@dataclass
+class ProjectShare:
+    """What one project gets of a document: line indices, net and its part of the tax."""
+
+    project_id: str
+    indices: list[int]
+    net: Decimal
+    tax: Decimal = Decimal("0")
+
+
+def allocate(total: Decimal, weights: list[Decimal], quantum: Decimal) -> list[Decimal]:
+    """Split ``total`` by positive weights, rounded to ``quantum``; the largest weight takes the remainder."""
+    base = [max(w, Decimal("0")) for w in weights]
+    weight_sum = sum(base, Decimal("0"))
+    if not base:
+        return []
+    biggest = base.index(max(base))
+    if weight_sum == 0:
+        return [total if i == biggest else Decimal("0") for i in range(len(base))]
+    parts = [(total * w / weight_sum).quantize(quantum, rounding=ROUND_HALF_UP) for w in base]
+    parts[biggest] += total - sum(parts, Decimal("0"))
+    return parts
+
+
+def project_shares(
+    line_items: list[dict], *, default_project: str, net: Decimal, tax: Decimal, quantum: Decimal = Decimal("0.01")
+) -> list[ProjectShare]:
+    """The document's net and tax per project, in line order. An unsplit document is one share."""
+    if not has_allocation(line_items):
+        return [ProjectShare(default_project, list(range(len(line_items))), net, tax)]
+    shares: dict[str, ProjectShare] = {}
+    for idx, li in enumerate(line_items):
+        project = str(li.get("project_id") or default_project)
+        share = shares.setdefault(project, ProjectShare(project, [], Decimal("0")))
+        share.indices.append(idx)
+        share.net += to_decimal(li.get("amount"))
+    out = list(shares.values())
+    for share, part in zip(out, allocate(tax, [s.net for s in out], quantum), strict=True):
+        share.tax = part
+    return out
+
+
+def split_findings(line_items: list[dict], *, default_project: str, net: Decimal) -> list[Finding]:
+    """A split must add up to the invoice's net exactly, and every project must owe something."""
+    if not is_split(line_items):
+        return []
+    total = sum((to_decimal(li.get("amount")) for li in line_items), Decimal("0"))
+    if total != net:
+        diff = net - total
+        return [
+            Finding(
+                "error",
+                "split_sum",
+                f"The lines add up to {money_str(total)}, the invoice is {money_str(net)} net; "
+                f"{money_str(diff)} is not allocated.",
+                "line_items",
+                params={"total": money_str(total), "net": money_str(net), "difference": money_str(diff)},
+            )
+        ]
+    shares = project_shares(line_items, default_project=default_project, net=net, tax=Decimal("0"))
+    if len(shares) > 1 and any(s.net <= 0 for s in shares):
+        return [
+            Finding(
+                "error",
+                "split_share_not_positive",
+                "The lines of one project add up to zero or less; book that credit together with other lines.",
+                "line_items",
+            )
+        ]
+    return []
+
+
 def build_journal_lines(
     *,
     net: Decimal,
@@ -405,6 +650,8 @@ def build_journal_lines(
     payable_account: str,
     tax_account: str | None,
     description: str,
+    by_account: list[tuple[str, Decimal]] | None = None,
+    quantum: Decimal = Decimal("0.01"),
 ) -> list[dict]:
     """Build balanced double-entry lines for a payable invoice.
 
@@ -412,21 +659,34 @@ def build_journal_lines(
     When the invoice carries tax but no tax account is chosen, the tax folds
     into the expense debit (expense = net + tax) so the entry still balances -
     this mirrors the "the tax will fold into the expense" validation warning.
+    ``by_account`` splits the net over several expense accounts, one line per
+    account; an account whose lines net to a refund is credited.
     Returns line dicts shaped for ``JournalLineInput`` (account_code / debit /
     credit / description), money as strings. The caller feeds these to
     ``FinanceService.post_journal_entry`` which re-checks the balance.
     """
+    totals: dict[str, Decimal] = {}
+    for account, amount in by_account or [(expense_account, net)]:
+        totals[account] = totals.get(account, Decimal("0")) + amount
     has_tax_leg = tax > 0 and bool(tax_account)
-    expense_debit = net if has_tax_leg else net + tax
+    if not has_tax_leg and tax:
+        for account, part in zip(totals, allocate(tax, list(totals.values()), quantum), strict=True):
+            totals[account] += part
+    # The ledger holds one row per account and entry, so tax on an expense account joins that row.
+    own_tax_leg = has_tax_leg and tax_account not in totals
+    if has_tax_leg and not own_tax_leg:
+        totals[str(tax_account)] += tax
     lines: list[dict] = [
         {
-            "account_code": expense_account,
-            "debit": money_str(expense_debit),
-            "credit": "0",
+            "account_code": account,
+            "debit": money_str(amount) if amount > 0 else "0",
+            "credit": money_str(-amount) if amount < 0 else "0",
             "description": description,
         }
+        for account, amount in totals.items()
+        if amount != 0
     ]
-    if has_tax_leg:
+    if own_tax_leg:
         lines.append(
             {
                 "account_code": tax_account,
@@ -724,7 +984,10 @@ def has_errors(findings: list[Finding]) -> bool:
 
 
 def findings_to_dicts(findings: list[Finding]) -> list[dict]:
-    return [{"severity": f.severity, "code": f.code, "message": f.message, "field": f.field} for f in findings]
+    return [
+        {"severity": f.severity, "code": f.code, "message": f.message, "field": f.field, "params": f.params}
+        for f in findings
+    ]
 
 
 # ── Tamper-evident archive seal ──────────────────────────────────────────────
@@ -750,6 +1013,7 @@ def compute_archive_hash(
     payable_account: str | None,
     cost_code: str | None,
     transaction_ref: str | None,
+    allocation: list[dict] | None = None,
 ) -> str:
     """Deterministic seal over the original document hash + confirmed booking.
 
@@ -772,5 +1036,8 @@ def compute_archive_hash(
         "cost_code": cost_code or "",
         "transaction_ref": transaction_ref or "",
     }
+    if allocation:
+        # Only a split document has this, so records sealed before it still verify.
+        payload["allocation"] = allocation
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

@@ -1682,3 +1682,44 @@ class RequisitionFeedPage(BaseModel):
     next_cursor: str | None = None
     settled_before: datetime
     has_more: bool = False
+
+
+class POInvoiceRow(BaseModel):
+    """One supplier invoice booked against a purchase order. Credit notes carry negative amounts."""
+
+    id: UUID
+    invoice_number: str
+    invoice_date: str | None = None
+    status: str
+    currency_code: str
+    net: str
+    tax: str
+    gross: str
+    is_credit_note: bool = False
+    counted: bool
+    #: Why the invoice is left out of the total: draft | cancelled | other_currency.
+    not_counted_reason: str | None = None
+    override_reason: str | None = Field(default=None, description="Why it was approved above the order value.")
+
+
+class POForeignInvoiceTotal(BaseModel):
+    """Invoices in a currency other than the order's: totalled on their own, never converted."""
+
+    currency_code: str
+    net: str
+    count: int
+
+
+class POInvoicesResponse(BaseModel):
+    """What was ordered, invoiced and is left, net of tax, in the order's currency."""
+
+    po_id: UUID
+    currency_code: str
+    ordered_net: str
+    approved_changes_net: str
+    revised_net: str
+    invoiced_net: str
+    remaining_net: str
+    over_by_net: str
+    other_currencies: list[POForeignInvoiceTotal] = Field(default_factory=list)
+    items: list[POInvoiceRow] = Field(default_factory=list)

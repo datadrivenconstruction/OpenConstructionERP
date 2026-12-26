@@ -187,6 +187,9 @@ class InvoiceRepository:
             .where(Invoice.invoice_direction == direction)
             .where(Invoice.invoice_number == invoice_number)
         )
+        if direction == "payable":
+            # A withdrawn supplier invoice frees the supplier's number; our own numbers are never reused.
+            stmt = stmt.where(Invoice.status != "cancelled")
         return bool((await self.session.execute(stmt)).scalar_one())
 
     async def aggregate_for_dashboard(

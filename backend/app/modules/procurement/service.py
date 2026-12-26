@@ -2098,6 +2098,7 @@ class ProcurementService:
         are left to the amount check.
         """
         from app.modules.finance.cost_position import INVOICED_STATUSES
+        from app.modules.finance.po_link import is_credit_note, signed_net
 
         po = await self.get_po(po_id)
         currency = (po.currency_code or "").strip().upper()
@@ -2118,7 +2119,10 @@ class ProcurementService:
             # A blank currency is the order's own (an invoice entered without one); a foreign one cannot be summed.
             if (inv.currency_code or "").strip().upper() not in {currency, ""}:
                 continue
-            invoiced_before_net += _to_decimal(inv.amount_subtotal)
+            meta = getattr(inv, "metadata_", None)
+            invoiced_before_net += signed_net(inv.amount_subtotal, meta)
+            if is_credit_note(meta):
+                continue  # it gives money back, not goods
             for line in inv.line_items or []:
                 item = _item_for(line.description)
                 if item is not None:
@@ -2180,6 +2184,76 @@ class ProcurementService:
                 }
                 for idx, item in enumerate(items)
             ],
+        }
+
+    async def order_invoices(self, po: PurchaseOrder) -> dict[str, Any]:
+        """The invoices booked against an order, with what they leave open on it (net, order currency).
+
+        Every linked invoice is listed; one that is a draft, cancelled or in another currency says so and
+        stays out of the total. Uses the same counting as the approval rule, so the two cannot disagree.
+        """
+        currency = (po.currency_code or "").strip().upper()
+        base = {"po_id": po.id, "currency_code": currency}
+        try:
+            from app.modules.finance.commitment import load_commitment
+            from app.modules.finance.cost_position import INVOICED_STATUSES
+            from app.modules.finance.po_link import is_credit_note, signed_net
+            from app.modules.finance.service import COMMITMENT_OVERRIDE_KEY
+        except ImportError:  # pragma: no cover - finance is optional for procurement
+            net = _to_decimal(po.amount_subtotal)
+            figures = {"ordered_net": net, "revised_net": net, "remaining_net": net}
+            zeros = dict.fromkeys(("approved_changes_net", "invoiced_net", "over_by_net"), "0")
+            return {**base, **zeros, **{k: str(v) for k, v in figures.items()}}
+
+        invoices = await self.po_repo.linked_payable_invoices(po.id, po.project_id)
+        commitment = await load_commitment(self.session, purchase_order_id=po.id, invoices=invoices)
+        items: list[dict[str, Any]] = []
+        foreign: dict[str, tuple[Decimal, int]] = {}
+        for inv in sorted(invoices, key=lambda i: (str(i.invoice_date or ""), str(i.invoice_number or ""))):
+            meta = inv.metadata_ if isinstance(inv.metadata_, dict) else {}
+            own = (inv.currency_code or "").strip().upper() or currency
+            net = signed_net(inv.amount_subtotal, meta)
+            reason = None
+            if inv.status == "draft":
+                reason = "draft"
+            elif inv.status not in INVOICED_STATUSES:
+                reason = "cancelled"
+            elif currency and own != currency:
+                reason = "other_currency"
+                total, count = foreign.get(own, (Decimal("0"), 0))
+                foreign[own] = (total + net, count + 1)
+            override = meta.get(COMMITMENT_OVERRIDE_KEY)
+            items.append(
+                {
+                    "id": inv.id,
+                    "invoice_number": inv.invoice_number or "",
+                    "invoice_date": str(inv.invoice_date or "")[:10] or None,
+                    "status": inv.status,
+                    "currency_code": own,
+                    "net": str(net),
+                    "tax": str(signed_net(inv.tax_amount, meta)),
+                    "gross": str(signed_net(inv.amount_total, meta)),
+                    "is_credit_note": is_credit_note(meta),
+                    "counted": reason is None,
+                    "not_counted_reason": reason,
+                    "override_reason": override.get("reason") if isinstance(override, dict) else None,
+                }
+            )
+        if commitment is None:  # the order was just loaded, so only a concurrent delete gets here
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Purchase order not found")
+        return {
+            **base,
+            "ordered_net": str(commitment.original),
+            "approved_changes_net": str(commitment.approved_changes),
+            "revised_net": str(commitment.revised),
+            "invoiced_net": str(commitment.invoiced),
+            "remaining_net": str(commitment.remaining),
+            "over_by_net": str(max(-commitment.remaining, Decimal("0"))),
+            "other_currencies": [
+                {"currency_code": code, "net": str(total), "count": count}
+                for code, (total, count) in sorted(foreign.items())
+            ],
+            "items": items,
         }
 
     async def check_invoice_against_po(

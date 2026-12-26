@@ -15,8 +15,8 @@ The figures are net of VAT and in the commitment's own currency:
   agreement, the approved subcontract changes, which approval already added to
   the agreement value.
 * ``invoiced``: every other payable linked to it that the dashboard counts as
-  invoiced, in the commitment's currency. Invoices in another currency are
-  counted, not converted.
+  invoiced, in the commitment's currency; a credit note lowers it. Invoices in
+  another currency are counted, not converted.
 * ``remaining`` = ``original + approved_changes - invoiced``.
 """
 
@@ -32,7 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.changeorders.allocations import allocated_to, allocations_of
-from app.modules.finance.po_link import invoice_po_link
+from app.modules.finance.po_link import invoice_po_link, is_credit_note, signed_net
 
 KIND_PURCHASE_ORDER = "purchase_order"
 KIND_SUBCONTRACT = "subcontract"
@@ -345,10 +345,14 @@ async def load_commitment(
     for inv in rows:
         if inv.id == exclude_invoice_id or inv.status not in INVOICED_STATUSES or not _links_to(inv, commitment):
             continue
-        if commitment.currency_code and _currency(inv.currency_code) != commitment.currency_code:
+        # A blank currency is the commitment's own; a foreign amount is counted, never added.
+        if commitment.currency_code and _currency(inv.currency_code) not in {commitment.currency_code, ""}:
             commitment.invoices_in_other_currency += 1
             continue
-        commitment.invoiced += _dec(inv.amount_subtotal)
+        commitment.invoiced += signed_net(inv.amount_subtotal, inv.metadata_)
+        if is_credit_note(inv.metadata_):
+            # It names no order line and holds nothing back: only the order's total moves.
+            continue
         commitment.retained += _dec(inv.retention_amount)
         commitment.invoice_ids.append(inv.id)
         paid_here = _ZERO

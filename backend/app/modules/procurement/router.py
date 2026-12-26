@@ -66,6 +66,7 @@ from app.modules.procurement.schemas import (
     POCreate,
     POInvoiceCreatedResponse,
     POInvoiceCreateRequest,
+    POInvoicesResponse,
     POItemRequirementsUpdate,
     POListResponse,
     POMatchStatusResponse,
@@ -934,6 +935,23 @@ async def get_po_match_status(
     await verify_project_access(po.project_id, str(user_id), session)
     payload = await service.get_match_status(po_id)
     return POMatchStatusResponse.model_validate(payload)
+
+
+@router.get(
+    "/{po_id}/invoices/",
+    response_model=POInvoicesResponse,
+    dependencies=[Depends(RequirePermission("procurement.read")), Depends(RequirePermission("finance.read"))],
+)
+async def list_order_invoices(
+    po_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: ProcurementService = Depends(_get_service),
+) -> POInvoicesResponse:
+    """The supplier invoices booked against an order, with invoiced total and remaining amount, net of tax."""
+    po = await service.get_po(po_id)
+    await verify_project_access(po.project_id, str(user_id), session)
+    return POInvoicesResponse.model_validate(await service.order_invoices(po))
 
 
 @router.post(
