@@ -9,9 +9,10 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.modules.offers.pricing import LINE_ROLES, MARKUP_PRESENTATIONS, TAX_MODES
+from app.core.tax_components import TaxComponentIn, check_components
+from app.modules.offers.pricing import LINE_ROLES, MARKUP_PRESENTATIONS, TAX_MODES, dec
 
 TextKind = Literal["intro", "payment_terms", "validity", "conditions", "warranty", "closing", "legal_notice"]
 Status = Literal["draft", "sent", "accepted", "declined", "expired", "superseded"]
@@ -29,6 +30,21 @@ class InstalmentIn(BaseModel):
     due: dict[str, Any] = Field(default_factory=lambda: {"type": "signing"})
     lag_days: int = Field(default=0, ge=0, le=3650)
     payment_terms_days: int | None = Field(default=None, ge=0, le=365)
+    basis: Literal["percent", "value"] | None = Field(
+        default=None, description="Which figure was typed. A percentage follows the net; an amount stays fixed."
+    )
+    names: dict[str, str] | None = Field(
+        default=None, description="The description in several document languages, from a company template."
+    )
+
+    @field_validator("names")
+    @classmethod
+    def _names(cls, v: dict[str, str] | None) -> dict[str, str] | None:
+        if v is None:
+            return None
+        if len(v) > 60 or any(len(k) > 10 or len(text) > 200 for k, text in v.items()):
+            raise ValueError("an instalment description is too long")
+        return {k: text.strip() for k, text in v.items() if text.strip()}
 
 
 class TextEntryIn(BaseModel):
@@ -61,6 +77,9 @@ class OfferUpdate(BaseModel):
     title: str | None = Field(default=None, max_length=120)
     tax_mode: str | None = None
     tax_rate: str | None = Field(default=None, pattern=r"^\d{1,3}(\.\d{1,4})?$")
+    tax_components: list[TaxComponentIn] | None = Field(
+        default=None, description="The named sales taxes, each on the net. One entry is an ordinary single rate."
+    )
     markup_presentation: str | None = None
     site_same_as_billing: bool | None = None
     options: dict[str, Any] | None = None
@@ -68,6 +87,12 @@ class OfferUpdate(BaseModel):
     instalments: list[InstalmentIn] | None = None
     retention_percent: str | None = Field(default=None, pattern=r"^\d{1,3}(\.\d{1,4})?$")
     advance_security: bool | None = None
+
+    @field_validator("tax_components")
+    @classmethod
+    def _components(cls, v: list[TaxComponentIn] | None) -> list[TaxComponentIn] | None:
+        check_components(v or [])
+        return v
 
     @field_validator("tax_mode")
     @classmethod
@@ -106,6 +131,7 @@ class OfferResponse(BaseModel):
     tax_mode: str
     tax_rate: str
     tax_label: str
+    tax_components: list[dict[str, Any]] = Field(default_factory=list)
     issue_date: date
     validity_days: int | None
     valid_until: date | None
@@ -131,6 +157,19 @@ class OfferResponse(BaseModel):
     updated_at: datetime
     stale: bool = False
     editable: bool = True
+    #: Draft only: what moved in the project since the draft last took it over.
+    boq_changed: bool = False
+    tax_changed: bool = False
+    #: Draft only: the taxes the project charges now, and those of its market when they differ.
+    project_taxes: list[dict[str, str]] = Field(default_factory=list)
+    market_taxes: list[dict[str, str]] = Field(default_factory=list)
+
+
+class RefreshRequest(BaseModel):
+    """What a draft takes over from the project. ``taxes='keep'`` accepts the difference instead."""
+
+    boq: bool = False
+    taxes: Literal["apply", "keep"] | None = None
 
 
 class OfferSummary(BaseModel):
@@ -212,8 +251,28 @@ class ContextResponse(BaseModel):
 
 
 class ScheduleTemplateIn(BaseModel):
-    name: str = Field(min_length=1, max_length=60)
-    rows: list[InstalmentIn]
+    """A company payment schedule. Percentages only, so it fits an offer of any size."""
+
+    name: str = Field(min_length=1, max_length=40)
+    rows: list[InstalmentIn] = Field(min_length=1, max_length=24)
+
+    @field_validator("name")
+    @classmethod
+    def _trim(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("name the payment schedule")
+        return v.strip()
+
+    @model_validator(mode="after")
+    def _adds_up(self) -> ScheduleTemplateIn:
+        if any(dec(r.percent) <= 0 for r in self.rows):
+            raise ValueError(f"every instalment of '{self.name}' needs a percentage above zero")
+        total = sum((dec(r.percent) for r in self.rows), dec("0"))
+        if total != 100:
+            raise ValueError(f"the instalments of '{self.name}' add up to {total}%, not 100%")
+        for row in self.rows:
+            row.value, row.basis = None, "percent"
+        return self
 
 
 class SettingsOut(BaseModel):
@@ -235,6 +294,14 @@ class SettingsUpdate(BaseModel):
     markup_presentation: str | None = None
     schedule_templates: list[ScheduleTemplateIn] | None = None
     default_schedule: str | None = Field(default=None, max_length=40)
+
+    @field_validator("schedule_templates")
+    @classmethod
+    def _unique_names(cls, v: list[ScheduleTemplateIn] | None) -> list[ScheduleTemplateIn] | None:
+        names = [t.name.casefold() for t in v or []]
+        if len(set(names)) != len(names):
+            raise ValueError("each payment schedule needs its own name")
+        return v
 
     @field_validator("number_pattern")
     @classmethod

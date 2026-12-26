@@ -9,6 +9,7 @@ Every block is research marked ``verified=false``; rules built on it warn and ne
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
 from functools import lru_cache
@@ -60,9 +61,35 @@ def pack_key(country_code: str | None, subdivision_code: str | None = None) -> s
 
 def pack_for(country_code: str | None, subdivision_code: str | None = None) -> dict[str, Any]:
     """The block for a project; the neutral default when the market has none."""
-    key = pack_key(country_code, subdivision_code)
-    block = _data()["packs"][key] if key else _data()["_default"]
-    return {**block, "key": key}
+    return pack_by_key(pack_key(country_code, subdivision_code))
+
+
+def pack_by_key(key: str | None) -> dict[str, Any]:
+    """A block by its key, which is how an issued offer keeps the market data it was sent with.
+
+    A pack without its own ``texts`` uses the neutral ones, and then ``texts_key`` is ``None`` so the
+    company library is not filled with a second copy of them.
+    """
+    packs = _data()["packs"]
+    block = packs[key] if key in packs else _data()["_default"]
+    known = key if key in packs else None
+    texts = {} if "texts" in block else {"texts": _data()["_default"].get("texts") or {}}
+    return {**block, **texts, "key": known, "texts_key": known if "texts" in block else None}
+
+
+def document_locale(pack: dict[str, Any], locale: str | None) -> str:
+    """The regional document language a market writes in place of ``locale`` (``fr`` -> ``fr-CA``)."""
+    return (pack.get("document_locales") or {}).get(_lang(locale)) or locale or "en"
+
+
+def document_languages(pack: dict[str, Any], languages: Iterable[str]) -> list[str]:
+    """The languages an offer can be written in, a market's regional variant replacing the general one."""
+    return sorted({document_locale(pack, lang) for lang in languages})
+
+
+def labels_for(pack: dict[str, Any], locale: str | None) -> dict[str, str]:
+    """The market's own printed labels for exactly this document language, empty for any other."""
+    return (pack.get("labels") or {}).get((locale or "").replace("_", "-")) or {}
 
 
 def _lang(locale: str | None) -> str:
@@ -74,6 +101,8 @@ def pick_language(variants: dict[str, str] | None, locale: str | None) -> str:
     if not variants:
         return ""
     lang = _lang(locale)
+    if variants.get(str(locale or "")):
+        return variants[str(locale)]
     if variants.get(lang):
         return variants[lang]
     if variants.get("en"):
@@ -85,12 +114,22 @@ def title_for(pack: dict[str, Any], locale: str | None, *, alternate: bool = Fal
     """Document title in the document language ('Angebot', 'Devis', 'Quotation', 'Proposal')."""
     titles = (pack.get("alternate_title") if alternate else None) or pack.get("titles") or {"en": "Offer"}
     lang = _lang(locale)
-    if not titles.get(lang):
+    if not titles.get(lang) and not titles.get(str(locale or "")):
         # A market pack names its own languages only; any other takes the neutral word, not English.
         neutral = (_data()["_default"].get("titles") or {}).get(lang)
         if neutral:
             return neutral
     return pick_language(titles, locale) or "Offer"
+
+
+def is_default_title(pack: dict[str, Any], title: str, locale: str | None) -> bool:
+    """Whether nobody wrote this title: it is the pack's or the neutral word for the language."""
+    return title in {title_for(pack, locale), title_for(pack_by_key(None), locale)}
+
+
+def regional_text(pack: dict[str, Any], kind: str, locale: str | None) -> str:
+    """The pack's text for exactly this regional document language, empty when it has none."""
+    return str(((pack.get("document_texts") or {}).get(kind) or {}).get(str(locale or "")) or "")
 
 
 def default_text(pack: dict[str, Any], kind: str, locale: str | None) -> str:
@@ -122,6 +161,11 @@ def tax_label(pack: dict[str, Any], rate: Decimal) -> str:
     return ""
 
 
+def uses_registry(pack: dict[str, Any]) -> bool:
+    """Whether the market's rates live in the tax registry instead of this pack."""
+    return bool((pack.get("tax") or {}).get("registry"))
+
+
 def reverse_charge(pack: dict[str, Any]) -> dict[str, Any] | None:
     return (pack.get("tax") or {}).get("reverse_charge")
 
@@ -131,7 +175,7 @@ def tax_modes(pack: dict[str, Any]) -> list[str]:
     modes = ["standard"]
     if reverse_charge(pack):
         modes.append("reverse_charge")
-    if tax_rates(pack):
+    if tax_rates(pack) or uses_registry(pack):
         modes.append("exempt")
     return modes
 

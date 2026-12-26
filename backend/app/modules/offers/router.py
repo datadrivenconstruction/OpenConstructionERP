@@ -31,6 +31,7 @@ from app.modules.offers.schemas import (
     OfferUpdate,
     PositionRoleIn,
     PreviewResponse,
+    RefreshRequest,
     SettingsOut,
     SettingsUpdate,
     TextBlockIn,
@@ -248,6 +249,22 @@ async def download_pdf(
             "Content-Language": pdf_language(offer.locale),
         },
     )
+
+
+@router.post("/{offer_id}/refresh", response_model=OfferResponse, dependencies=[_WRITE])
+async def refresh_offer(
+    offer_id: uuid.UUID, data: RefreshRequest, session: SessionDep, user_id: CurrentUserId
+) -> OfferResponse:
+    """Take the current estimate and the project's current taxes over into a draft."""
+    service, _ = await _load(session, user_id, offer_id)
+    return await service.response(await service.refresh(offer_id, data))
+
+
+@router.post("/{offer_id}/texts/reload", response_model=OfferResponse, dependencies=[_WRITE])
+async def reload_offer_texts(offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> OfferResponse:
+    """Replace every text and the title of a draft with the defaults of its document language."""
+    service, _ = await _load(session, user_id, offer_id)
+    return await service.response(await service.reload_texts(offer_id))
 
 
 @router.post("/{offer_id}/texts/{kind}/reset", response_model=OfferResponse, dependencies=[_WRITE])
