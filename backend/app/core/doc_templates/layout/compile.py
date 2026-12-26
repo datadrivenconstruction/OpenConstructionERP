@@ -183,6 +183,9 @@ class _Compiler:
                 continue
             if entry.get("field"):
                 path = entry["field"]
+                if self.ctx.breakdowns.get(path):
+                    rows.extend([label, value] for label, value in self.ctx.breakdowns[path])
+                    continue
                 value = self.ctx.values.get(path, "") or self.ctx.empty
                 default = self.label(f"field:{path}", path)
             else:
