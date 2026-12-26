@@ -151,6 +151,7 @@ async def _invoice_document(session: Any, record_id: str, lang: str) -> RecordDo
     from sqlalchemy.orm import selectinload
 
     from app.core.party_names import resolve_party_details, resolve_party_names
+    from app.modules.finance.invoice_taxes import tax_rows
     from app.modules.finance.models import Invoice
     from app.modules.finance.pdf_translations import tr
 
@@ -223,7 +224,10 @@ async def _invoice_document(session: Any, record_id: str, lang: str) -> RecordDo
     )
     totals = [
         (tr(lang, "subtotal"), values["doc.total_net"]),
-        (tr(lang, "tax"), values["doc.total_vat"]),
+        *(
+            [(f"{label} {_qty(rate, lang)} %", _money(tax, cur, lang)) for label, rate, tax in tax_rows(inv)]
+            or [(tr(lang, "tax"), values["doc.total_vat"])]
+        ),
         (tr(lang, "total_gross"), values["doc.total_gross"]),
     ]
     return RecordDocument(

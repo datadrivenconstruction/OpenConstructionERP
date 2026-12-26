@@ -20,6 +20,7 @@ import uuid
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.core.tax_components import einvoice_refusal
 from app.modules.einvoice_ksef import fa3, split_payment
 
 # EN 16931 VAT category codes as the finance lines carry them, to FA(3) rate codes
@@ -321,6 +322,8 @@ async def build_from_invoice(
     invoice = (await session.execute(select(Invoice).where(Invoice.id == invoice_id))).scalar_one_or_none()
     if invoice is None:
         raise ClearanceError(f"Invoice {invoice_id} was not found, so there is nothing to prepare.")
+    if refusal := einvoice_refusal(getattr(invoice, "tax_components", None)):
+        raise ClearanceError(refusal)
     rows = (
         (
             await session.execute(
