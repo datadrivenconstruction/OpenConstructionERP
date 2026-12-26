@@ -173,6 +173,10 @@ class InvoiceLineItem(Base):
     contract_line_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     # The purchase order line this supplier invoice line bills.
     po_line_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    # The chart account this line is booked to; NULL means nobody has chosen one yet.
+    ledger_account_code: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # One of app.core.cost_types.COST_TYPES.
+    cost_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
     # Relationship

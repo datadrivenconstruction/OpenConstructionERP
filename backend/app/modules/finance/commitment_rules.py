@@ -5,8 +5,9 @@
 * ``invoice_posting.within_commitment`` - ERROR. An invoice linked to a
   purchase order or subcontract agreement bills no more than is still open on
   it: the commitment plus its approved changes, less what the other invoices on
-  it already billed, net of VAT, within the order's invoice tolerance. The only
-  way past it is an approved change that raises the commitment.
+  it already billed, net of VAT, within the order's invoice tolerance. The way
+  past it is an approved change that raises the commitment, or an approver
+  stating why the overrun is accepted (``OVERRIDABLE_RULES``).
 * ``invoice_posting.commitment_currency`` - ERROR. The invoice is in the
   commitment's currency; an amount in another currency cannot be weighed
   against it, and no rate is guessed.
@@ -39,6 +40,9 @@ from app.core.validation.messages import DEFAULT_LOCALE, translate
 
 RULE_SET = "invoice_posting"
 PAYLOAD_KEY = "invoice_posting"
+
+#: Rules an approver may pass with a stated reason; every other ERROR stays final.
+OVERRIDABLE_RULES = frozenset({"invoice_posting.within_commitment", "invoice_posting.po_line_within_balance"})
 
 _ZERO = Decimal("0")
 _CENT = Decimal("0.01")
@@ -100,6 +104,8 @@ def check_within_commitment(payload: dict[str, Any]) -> list[Finding]:
     commitment = _commitment(payload)
     if not _payable(payload) or commitment is None or not _same_currency(payload, commitment):
         return []
+    if payload.get("is_credit_note"):
+        return []
     currency = str(commitment.get("currency_code") or "")
     revised = _dec(commitment.get("original")) + _dec(commitment.get("approved_changes"))
     remaining = revised - _dec(commitment.get("invoiced"))
@@ -148,7 +154,9 @@ def check_commitment_currency(payload: dict[str, Any]) -> list[Finding]:
 def check_commitment_retention(payload: dict[str, Any]) -> list[Finding]:
     """Where the commitment agrees retention, the invoice holds back at least its share."""
     commitment = _commitment(payload)
-    if not _payable(payload) or commitment is None or commitment.get("retain_on_receipt"):
+    if not _payable(payload) or commitment is None or payload.get("is_credit_note"):
+        return []
+    if commitment.get("retain_on_receipt"):
         return []
     percent = _dec(commitment.get("retention_percent"))
     if percent <= 0:
@@ -245,6 +253,8 @@ def check_po_lines_within_balance(payload: dict[str, Any]) -> list[Finding]:
     commitment = _commitment(payload)
     lines = payload.get("po_lines") or []
     if not _payable(payload) or commitment is None or not lines or not _same_currency(payload, commitment):
+        return []
+    if payload.get("is_credit_note"):
         return []
     currency = str(commitment.get("currency_code") or "")
     over = [(line, _dec(line.get("total")) - _dec(line.get("scheduled"))) for line in lines]

@@ -30,7 +30,12 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, Up
 from app.core.content_disposition import attachment_disposition
 from app.core.rate_limiter import approval_limiter
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep
-from app.modules.finance.invoice_capture_logic import BookingProposal, Finding, findings_to_dicts
+from app.modules.finance.invoice_capture_logic import (
+    ASSUMED_CURRENCY_SOURCES,
+    BookingProposal,
+    Finding,
+    findings_to_dicts,
+)
 from app.modules.finance.invoice_capture_models import CapturedInvoice
 from app.modules.finance.invoice_capture_schemas import (
     ApproveInput,
@@ -48,6 +53,7 @@ from app.modules.finance.invoice_capture_schemas import (
     PurchaseOrderLink,
     QueryInput,
     RejectInput,
+    SplitInvoiceRef,
 )
 from app.modules.finance.invoice_capture_service import MAX_UPLOAD_BYTES, InvoiceCaptureService
 from app.modules.finance.invoice_mailbox_schemas import (
@@ -77,6 +83,19 @@ async def _require_capture_access(session: SessionDep, capture_id: uuid.UUID, us
     return row
 
 
+async def _require_booking_access(
+    session: SessionDep, user_id: str | None, line_items: list | None, booking_project_id: uuid.UUID | None = None
+) -> None:
+    """Confirm the caller can reach every project the document books to (404 on deny)."""
+    targets = {str(booking_project_id)} if booking_project_id else set()
+    for line in line_items or []:
+        project = line.get("project_id") if isinstance(line, dict) else line.project_id
+        if project:
+            targets.add(str(project))
+    for project in sorted(targets):
+        await _require_project_access(session, uuid.UUID(project), user_id)
+
+
 def _to_response(
     row: CapturedInvoice,
     *,
@@ -88,6 +107,9 @@ def _to_response(
     meta = row.metadata_ or {}
     resp.source = str(meta.get("source") or "upload")
     resp.source_sender = meta.get("sender") or None
+    resp.currency_source = (meta.get("currency") or {}).get("source")
+    resp.split_invoices = [SplitInvoiceRef(**ref) for ref in meta.get("split_invoices") or []]
+    resp.currency_assumed = resp.currency_source in ASSUMED_CURRENCY_SOURCES
     if validation is not None:
         resp.validation = [_finding_to_schema(f) for f in validation]
     if proposal is not None:
@@ -98,7 +120,7 @@ def _to_response(
 def _finding_to_schema(f: Finding):
     from app.modules.finance.invoice_capture_schemas import ValidationFinding
 
-    return ValidationFinding(severity=f.severity, code=f.code, message=f.message, field=f.field)
+    return ValidationFinding(severity=f.severity, code=f.code, message=f.message, field=f.field, params=f.params)
 
 
 async def _detailed_response(service: InvoiceCaptureService, row: CapturedInvoice) -> CaptureResponse:
@@ -321,6 +343,7 @@ async def update_capture(
     service: InvoiceCaptureService = Depends(_get_capture_service),
 ) -> CaptureResponse:
     await _require_capture_access(session, capture_id, user_id)
+    await _require_booking_access(session, user_id, data.line_items)
     row = await service.update(capture_id, data, user_id)
     return await _detailed_response(service, row)
 
@@ -381,7 +404,8 @@ async def code_capture(
     _perm: None = Depends(RequirePermission("finance.capture.create")),
     service: InvoiceCaptureService = Depends(_get_capture_service),
 ) -> CaptureResponse:
-    await _require_capture_access(session, capture_id, user_id)
+    current = await _require_capture_access(session, capture_id, user_id)
+    await _require_booking_access(session, user_id, current.line_items, booking.booking_project_id)
     row = await service.code(capture_id, booking, user_id)
     return await _detailed_response(service, row)
 
@@ -404,7 +428,8 @@ async def approve_capture(
     allowed, _ = approval_limiter.is_allowed(str(user_id))
     if not allowed:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Rate limit exceeded. Try again later.")
-    await _require_capture_access(session, capture_id, user_id)
+    current = await _require_capture_access(session, capture_id, user_id)
+    await _require_booking_access(session, user_id, current.line_items, current.booking_project_id)
     row = await service.approve(
         capture_id,
         user_id,
@@ -448,7 +473,10 @@ async def reject_capture(
     _perm: None = Depends(RequirePermission("finance.approve")),
     service: InvoiceCaptureService = Depends(_get_capture_service),
 ) -> CaptureResponse:
-    await _require_capture_access(session, capture_id, user_id)
+    current = await _require_capture_access(session, capture_id, user_id)
+    if current.status == "approved":
+        # Rejecting takes back the payables already created in those projects.
+        await _require_booking_access(session, user_id, current.line_items, current.booking_project_id)
     row = await service.reject(capture_id, data.reason, user_id)
     return await _detailed_response(service, row)
 
@@ -508,7 +536,8 @@ async def post_capture(
     allowed, _ = approval_limiter.is_allowed(str(user_id))
     if not allowed:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Rate limit exceeded. Try again later.")
-    await _require_capture_access(session, capture_id, user_id)
+    current = await _require_capture_access(session, capture_id, user_id)
+    await _require_booking_access(session, user_id, current.line_items, current.booking_project_id)
     row = await service.post(capture_id, user_id)
     return await _detailed_response(service, row)
 

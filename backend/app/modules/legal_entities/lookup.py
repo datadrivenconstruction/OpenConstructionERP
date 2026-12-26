@@ -41,6 +41,16 @@ async def assigned_entity_code(session: AsyncSession, project_id: uuid.UUID) -> 
     return entity.code if entity is not None else None
 
 
+async def entity_currencies(session: AsyncSession, project_id: uuid.UUID) -> tuple[str | None, str | None]:
+    """Functional currency of the entity the project names, and of the default entity (each None when unset)."""
+    assigned = await _assigned(session, project_id)
+    default = await LegalEntityRepository(session).get_default()
+    return (
+        assigned.functional_currency if assigned is not None else None,
+        default.functional_currency if default is not None else None,
+    )
+
+
 async def entity_country(session: AsyncSession, project_id: uuid.UUID) -> str | None:
     """The country of the project's entity, the default entity's when it names none."""
     entity = await _assigned(session, project_id)

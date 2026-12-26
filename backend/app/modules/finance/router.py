@@ -114,6 +114,7 @@ from app.modules.finance.schemas import (
     EVMSnapshotCreate,
     EVMSnapshotResponse,
     IncomeStatementResponse,
+    InvoiceApproveInput,
     InvoiceCreate,
     InvoiceListResponse,
     InvoicePostingCheckRequest,
@@ -3091,6 +3092,7 @@ async def approve_invoice(
     invoice_id: uuid.UUID,
     user_id: CurrentUserId,
     session: SessionDep,
+    data: InvoiceApproveInput | None = None,
     _perm: None = Depends(RequirePermission("finance.approve")),
     service: FinanceService = Depends(_get_service),
 ) -> InvoiceResponse:
@@ -3107,6 +3109,7 @@ async def approve_invoice(
     invoice = await service.approve_invoice(
         invoice_id,
         actor_id=str(user_id) if user_id else None,
+        override_reason=data.override_reason if data else None,
     )
     names = await _fetch_counterparty_names(session, [invoice.contact_id])
     await _add_people_names(session, names, [invoice])
