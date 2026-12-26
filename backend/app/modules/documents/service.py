@@ -1182,10 +1182,12 @@ class DocumentService:
         ``chunks`` from a remote backend). ``source_ref`` makes it idempotent: a second call for the same
         reference in the same project returns the first document.
         """
+        safe_name = _sanitize_filename(name or "untitled")
+        # Documents are stored under the sanitized name, so that is the one to look up.
         existing = (
             (
                 await self.session.execute(
-                    select(Document).where(Document.project_id == project_id, Document.name == name)
+                    select(Document).where(Document.project_id == project_id, Document.name == safe_name)
                 )
             )
             .scalars()
@@ -1194,7 +1196,6 @@ class DocumentService:
         for doc in existing:
             if (doc.metadata_ or {}).get("source_ref") == source_ref:
                 return doc
-        safe_name = _sanitize_filename(name or "untitled")
         if _blocked_extension_segment(safe_name) is not None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
