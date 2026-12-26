@@ -36,6 +36,12 @@ def unit_system_of(metadata: Any) -> UnitSystem:
     return "imperial" if value == "imperial" else "metric"
 
 
+def weather_system_of(metadata: Any) -> UnitSystem:
+    """The system a project reads weather in: its own ``weather_units``, else its unit system."""
+    value = metadata.get("weather_units") if isinstance(metadata, dict) else None
+    return value if value in ("metric", "imperial") else unit_system_of(metadata)
+
+
 def unit_label(measure: Measure, system: str) -> str:
     """The unit symbol of ``measure`` in ``system``."""
     metric, imperial = _LABELS[measure]

@@ -111,7 +111,7 @@ import {
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildFieldReportsInsights } from './fieldReportsInsights';
 import { fmtList, getIntlLocale } from '@/shared/lib/formatters';
-import { useWeatherUnits } from '@/shared/hooks/useWeatherUnits';
+import { useActiveProjectWeather } from '@/shared/hooks/useWeatherUnits';
 
 declare global {
   interface Window {
@@ -219,7 +219,7 @@ export function FieldReportsPage() {
   const addToast = useToastStore((s) => s.addToast);
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
   const activeProjectName = useProjectContextStore((s) => s.activeProjectName);
-  const wxPage = useWeatherUnits();
+  const wxPage = useActiveProjectWeather();
 
   const projectId = activeProjectId ?? '';
   const { confirm, ...confirmProps } = useConfirm();
@@ -1452,7 +1452,7 @@ function ReportModal({
 }) {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
-  const wxu = useWeatherUnits();
+  const wxu = useActiveProjectWeather();
   const isImperial = wxu.isImperial;
 
   // A report created mid-session purely so attachments can be added before

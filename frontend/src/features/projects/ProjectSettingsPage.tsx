@@ -45,6 +45,7 @@ import { ProjectSubdivisionCard } from './ProjectSubdivisionCard';
 import { ProjectFolderLinkCard } from './ProjectFolderLinkCard';
 import { ProjectComponentTaxCard } from './ProjectComponentTaxCard';
 import { ProjectUnitSystemCard } from './ProjectUnitSystemCard';
+import { ProjectWeatherUnitsCard } from './ProjectWeatherUnitsCard';
 import { NormPricingCard } from '../norm-pricing/NormPricingCard';
 import { ProjectCompanyCard } from '../legal-entities/ProjectCompanyCard';
 import { CDEOrganisationsCard } from '../cde/CDEOrganisationsCard';
@@ -1232,6 +1233,7 @@ export function ProjectSettingsPage() {
       <MethodologyActiveCard projectId={project.id} />
 
       <ProjectUnitSystemCard project={project} />
+      <ProjectWeatherUnitsCard project={project} />
 
       {/* ── Custom units (#93 item 3) ───────────────────────────────────── */}
       <Card padding="lg">

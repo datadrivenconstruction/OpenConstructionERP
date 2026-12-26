@@ -151,6 +151,8 @@ def _validate_vat_rate(value: str | None) -> str | None:
 
 
 UNIT_SYSTEMS = ("metric", "imperial")
+#: ``project`` follows the project's own unit system, which is also what an unset value means.
+WEATHER_UNITS = ("project", *UNIT_SYSTEMS)
 
 
 def _validate_custom_units(value: list[str] | None) -> list[str] | None:
@@ -629,6 +631,8 @@ class ProjectUpdate(BaseModel):
         # rewrites stored quantities, so only the two known values are accepted.
         if v and "unit_system" in v and v["unit_system"] not in UNIT_SYSTEMS:
             raise ValueError("metadata.unit_system must be 'metric' or 'imperial'")
+        if v and "weather_units" in v and v["weather_units"] not in WEATHER_UNITS:
+            raise ValueError("metadata.weather_units must be 'project', 'metric' or 'imperial'")
         return v
 
     # Phase 12 expansion fields
