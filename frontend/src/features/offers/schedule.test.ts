@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rowsFromTemplate, scheduleBar, syncRows, takeTheRest, type ScheduleRow } from './schedule';
+import { percentSum, rowsFromCompany, rowsFromTemplate, scheduleBar, syncRows, takeTheRest, type ScheduleRow } from './schedule';
 
 const row = (percent: string, value = '0', kind: ScheduleRow['kind'] = 'progress'): ScheduleRow => ({
   code: '1',
@@ -41,5 +41,33 @@ describe('schedule arithmetic', () => {
 
   it('keeps zero-decimal currencies whole', () => {
     expect(rowsFromTemplate('50_50', '1001', 'JPY').map((r) => r.value)).toEqual(['501', '500']);
+  });
+});
+
+describe('company payment schedules', () => {
+  const template = {
+    name: 'Large works',
+    rows: [
+      { code: '1', name: 'Deposit', kind: 'deposit', percent: '33.33', value: '0', due: { type: 'signing' }, lag_days: 0, names: { en: 'Deposit', fr: 'Acompte' } },
+      { code: '2', name: 'Balance', kind: 'final', percent: '66.67', value: '0', due: { type: 'acceptance' }, lag_days: 0, names: { en: 'Balance' } },
+    ] as ScheduleRow[],
+  };
+
+  it('describes the rows in the document language and adds up to the net', () => {
+    const rows = rowsFromCompany(template, '100.01', 'CAD', 'fr-CA');
+    expect(rows.map((r) => r.name)).toEqual(['Acompte', 'Balance']);
+    expect(rows.map((r) => r.value)).toEqual(['33.33', '66.68']);
+    expect(rows.every((r) => r.basis === 'percent')).toBe(true);
+  });
+
+  it('adds percentages up without padded zeros', () => {
+    expect(percentSum(template.rows)).toBe('100');
+    expect(percentSum([{ percent: '12.5' }, { percent: '30' }])).toBe('42.5');
+    expect(percentSum([])).toBe('0');
+  });
+
+  it('remembers which figure was typed', () => {
+    const rows = rowsFromCompany(template, '100.00', 'CAD', 'en');
+    expect(syncRows(rows, '100.00', 2, { index: 0, field: 'value' })[0]?.basis).toBe('value');
   });
 });

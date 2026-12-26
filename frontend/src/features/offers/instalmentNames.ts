@@ -12,8 +12,8 @@ export async function instalmentNames(locale: string): Promise<Record<ScheduleRo
   };
 }
 
-/** Rows that still carry the old language's default name take the new one; typed names stay. */
+/** Rows that still carry the old language's default name take the new one; typed names stay, and the server renames company template rows. */
 export async function renameDefaultInstalments(rows: ScheduleRow[], from: string, to: string): Promise<ScheduleRow[]> {
   const [before, after] = await Promise.all([instalmentNames(from), instalmentNames(to)]);
-  return rows.map((r) => (r.name === before[r.kind] ? { ...r, name: after[r.kind] } : r));
+  return rows.map((r) => (!r.names && r.name === before[r.kind] ? { ...r, name: after[r.kind] } : r));
 }

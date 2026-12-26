@@ -26,6 +26,7 @@ import {
   useOfferAction,
   useOfferContext,
   useMarkupPreview,
+  useOfferSettings,
   useOfferValidation,
   usePatchOffer,
   type Offer,
@@ -37,6 +38,7 @@ import {
 } from './api';
 import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { renameDefaultInstalments } from './instalmentNames';
+import { DraftChanges, OfferTaxes, ReloadTexts } from './OfferDraftChanges';
 import { ProposalLifecycle } from './ProposalLifecycle';
 import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 
@@ -109,6 +111,7 @@ export function OfferPage() {
   const offer = offerQ.data;
   const valQ = useOfferValidation(offerId, offer?.updated_at);
   const patch = usePatchOffer(offerId ?? '');
+  const settingsQ = useOfferSettings();
   const send = useOfferAction(offerId ?? '', 'send');
   const revise = useOfferAction(offerId ?? '', 'revise');
   const decline = useOfferAction(offerId ?? '', 'decline');
@@ -216,6 +219,7 @@ export function OfferPage() {
       />
 
       {offer.status === 'draft' && <DraftNotice />}
+      {offer.status === 'draft' && <DraftChanges offer={offer} />}
       <IssueConfirm
         open={issuing}
         number={`${offer.number} ${offer.revision}`}
@@ -345,11 +349,13 @@ export function OfferPage() {
               currency={offer.currency}
               readOnly={readOnly}
               documentLocale={offer.locale}
+              templates={settingsQ.data?.schedule_templates}
               onChange={(rows) => save({ instalments: rows })}
             />
           </SectionCard>
 
           <SectionCard id="texts" title={t('offers.section.texts', { defaultValue: 'Texts' })} findings={bySection('texts')}>
+            {!readOnly && <ReloadTexts offer={offer} />}
             <div className="space-y-4">
               {TEXT_KINDS.map((kind) => (
                 <TextCard key={`${offer.id}-${kind}`} offer={offer} kind={kind} readOnly={readOnly} onSave={save} />
@@ -378,7 +384,7 @@ export function OfferPage() {
             }
           />
         )}
-        <OfferPreview offerId={offer.id} includeImages={includeImages} version={`${offer.totals.gross}|${JSON.stringify(offer.texts)}|${offer.status}|${offer.number}|${offer.valid_until}|${offer.locale}|${offer.instalments.length}`} />
+        <OfferPreview offerId={offer.id} includeImages={includeImages} version={`${offer.totals.gross}|${JSON.stringify(offer.texts)}|${offer.status}|${offer.number}|${offer.valid_until}|${offer.locale}|${offer.title}|${JSON.stringify(offer.totals.tax_groups)}|${JSON.stringify(offer.instalments)}`} />
       </div>
     </div>
   );
@@ -457,6 +463,7 @@ function DetailsFields({ offer, readOnly, languages, onSave }: { offer: Offer; r
           ))}
         </select>
       </label>
+      <OfferTaxes offer={offer} readOnly={readOnly} onSave={onSave} />
       <label className="text-sm sm:col-span-2">
         {t('offers.your_reference', { defaultValue: 'Customer reference' })}
         <input className={inputCls} value={reference} disabled={readOnly} onChange={(e) => setReference(e.target.value)} onBlur={() => reference !== offer.reference && onSave({ reference })} />
