@@ -78,12 +78,15 @@ import {
   editorLinesFromInvoice,
   invoiceTotals as linesTotals,
   lineNet,
+  namedTaxTotals,
   linesToPayload,
   newEditorLine,
   vatChoices,
   type InvoiceEditorLine,
   type TaxConfigRow,
 } from './invoiceLines';
+import { SalesTaxesEditor } from '@/shared/ui/SalesTaxesEditor';
+import { taxesText, type SalesTax } from '@/shared/lib/salesTaxes';
 import { invalidateFinanceFigures } from './financeQueryKeys';
 import { settleAndMarkPaid } from './markInvoicePaid';
 import { budgetCategoryLabel, wbsLabel, type WbsNode } from './budgetLabels';
@@ -207,6 +210,8 @@ interface Invoice {
   // same fields the create form exposes.
   amount_subtotal?: string | null;
   tax_amount?: string | null;
+  /** Two or more named sales taxes of an outgoing invoice; empty on an ordinary one. */
+  tax_components?: SalesTax[] | null;
   amount_total?: string | null;
   // Retainage held back from payment, Decimal-as-string.
   retention_amount?: string | null;
@@ -2148,7 +2153,7 @@ function BudgetsTab({ projectId }: { projectId: string }) {
  * mounting the whole Finance page around it.
  */
 export function InvoicesTab({ projectId }: { projectId: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const invoiceLayout = useLayoutCustomizer(
     'finance.invoice',
     t('finance.invoice_document', { defaultValue: 'Invoice' }),
@@ -2217,6 +2222,8 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
     // Set once a line is edited. An unedited invoice keeps its stored lines
     // and figures on save instead of having them rewritten from the editor.
     lines_dirty: false,
+    // Two or more named taxes on an outgoing invoice; empty means VAT per line.
+    sales_taxes: [] as SalesTax[],
     currency: '',
     description: '',
     // BT-10, the Buyer reference / Leitweg-ID. Invoice data by the standard:
@@ -2286,6 +2293,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
         defaultVat,
       ),
       lines_dirty: false,
+      sales_taxes: (inv.tax_components ?? []).map(({ code, label, rate }) => ({ code, label, rate })),
       // Never hardcode EUR — fall back to the project's resolved currency so
       // an editor on a BRL/USD/etc. project keeps that currency (task #217).
       currency: inv.currency_code || inv.currency || projectCurrency || '',
@@ -2331,8 +2339,37 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
     }
   }, [invoiceModalOpen]);
 
+  // The named taxes of the project's market, for an outgoing invoice. Empty where one VAT rate applies.
+  const { data: marketTaxes } = useQuery({
+    queryKey: ['finance-sales-taxes', projectId, invoiceForm.invoice_date, i18n.language],
+    queryFn: () =>
+      apiGet<{ taxes: SalesTax[] }>(
+        `/v1/finance/sales-taxes/?project_id=${projectId}&locale=${encodeURIComponent(i18n.language)}${invoiceForm.invoice_date ? `&on=${invoiceForm.invoice_date}` : ''}`,
+      ),
+    enabled: !!projectId && invoiceModalOpen && invoiceForm.direction === 'receivable',
+    staleTime: 5 * 60_000,
+  });
+  const suggestedTaxes = marketTaxes?.taxes ?? [];
+  const [taxesReady, setTaxesReady] = useState(true);
+  /** Taxes that apply to what is being saved; a supplier invoice never lists any. */
+  const namedTaxes = (form: typeof invoiceForm) => (form.direction === 'receivable' ? form.sales_taxes : []);
+  const formTotals = (form: typeof invoiceForm) =>
+    namedTaxes(form).length > 1
+      ? namedTaxTotals(form.lines, form.sales_taxes, form.currency || projectCurrency || '')
+      : linesTotals(form.lines);
+  // Changing the taxes changes the invoice's money, so the lines and figures travel with them.
+  const setSalesTaxes = (next: SalesTax[]) =>
+    setInvoiceForm((f) => ({
+      ...f,
+      sales_taxes: next.length > 1 ? next : [],
+      lines_dirty: true,
+      // Back to VAT per line: a lone remaining tax becomes the rate of every line.
+      lines: next.length > 1 ? f.lines : f.lines.map((l) => ({ ...l, vat_rate: next[0]?.rate ?? defaultVat ?? '', vat_touched: true })),
+    }));
+  const severalTaxes = namedTaxes(invoiceForm).length > 1;
+
   const canSubmitInvoice =
-    !!invoiceForm.invoice_date && linesTotals(invoiceForm.lines).total > 0;
+    (!severalTaxes || taxesReady) && !!invoiceForm.invoice_date && linesTotals(invoiceForm.lines).total > 0;
 
   const validateInvoice = (): boolean => {
     const e: Record<string, string> = {};
@@ -2366,7 +2403,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
 
   const createInvoiceMut = useMutation({
     mutationFn: (data: typeof invoiceForm) => {
-      const { subtotal: sub, tax, total } = linesTotals(data.lines);
+      const { subtotal: sub, tax, total } = formTotals(data);
       return apiPost('/v1/finance/', {
         project_id: projectId,
         invoice_number: data.invoice_number.trim() || undefined,
@@ -2388,6 +2425,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
         // the server refuses a set of them that does not add up to the
         // subtotal it is being asked to store.
         line_items: linesToPayload(data.lines, lineFallbackDescription(data)),
+        tax_components: namedTaxes(data),
         metadata: metadataForSave(null, data),
         purchase_order_id:
           data.direction === 'payable' && data.purchase_order_id ? data.purchase_order_id : undefined,
@@ -2401,7 +2439,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
     onSuccess: () => {
       void invalidateFinanceFigures(queryClient);
       setShowCreate(false);
-      setInvoiceForm({ direction: 'payable', counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, currency: projectCurrency, description: '', buyer_reference: '', ...EMPTY_KIND_FORM, status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '', category: '', document_ids: [] });
+      setInvoiceForm({ direction: 'payable', counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, sales_taxes: [], currency: projectCurrency, description: '', buyer_reference: '', ...EMPTY_KIND_FORM, status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '', category: '', document_ids: [] });
       addToast({ type: 'success', title: t('finance.invoice_created', { defaultValue: 'Invoice created successfully' }) });
     },
     onError: (e: Error) =>
@@ -2421,13 +2459,15 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
       // stored lines and figures as they are: a claim-born or imported
       // invoice keeps its own breakdown, and an approved one is not refused
       // for amounts this form merely re-derived.
-      const { subtotal: sub, tax, total } = linesTotals(data.form.lines);
-      const moneyPatch = data.form.lines_dirty
+      const { subtotal: sub, tax, total } = formTotals(data.form);
+      const taxesDropped = data.form.sales_taxes.length > 1 && data.form.direction !== 'receivable';
+      const moneyPatch = data.form.lines_dirty || taxesDropped
         ? {
             amount_subtotal: fmtNumberForInput(sub),
             tax_amount: fmtNumberForInput(tax),
             amount_total: fmtNumberForInput(total),
             line_items: linesToPayload(data.form.lines, lineFallbackDescription(data.form)),
+            tax_components: namedTaxes(data.form),
           }
         : {};
       // Compared against the stored status directly. The form no longer
@@ -2679,7 +2719,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
             size="sm"
             icon={<Plus size={14} />}
             onClick={() => {
-              setInvoiceForm({ direction: subTab, counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, currency: projectCurrency, description: '', buyer_reference: '', ...EMPTY_KIND_FORM, status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '', category: '', document_ids: [] });
+              setInvoiceForm({ direction: subTab, counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, sales_taxes: [], currency: projectCurrency, description: '', buyer_reference: '', ...EMPTY_KIND_FORM, status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '', category: '', document_ids: [] });
               setInvoiceErrors({});
               setShowCreate(true);
             }}
@@ -2761,7 +2801,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                   ? {
                       label: t('finance.new_invoice', { defaultValue: 'New Invoice' }),
                       onClick: () => {
-                        setInvoiceForm({ direction: subTab, counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, currency: projectCurrency, description: '', buyer_reference: '', ...EMPTY_KIND_FORM, status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '', category: '', document_ids: [] });
+                        setInvoiceForm({ direction: subTab, counterparty: '', contact_id: '', invoice_date: todayStr, due_date: '', invoice_number: '', lines: [newEditorLine(defaultVat)], lines_dirty: false, sales_taxes: [], currency: projectCurrency, description: '', buyer_reference: '', ...EMPTY_KIND_FORM, status: 'draft', purchase_order_id: '', subcontract_agreement_id: '', scheduled_payment_date: '', category: '', document_ids: [] });
                         setInvoiceErrors({});
                         setShowCreate(true);
                       },
@@ -3649,7 +3689,28 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                 poLineOptions={
                   invoiceForm.direction === 'payable' && invoiceForm.purchase_order_id ? poLineChoices : undefined
                 }
+                salesTaxes={namedTaxes(invoiceForm)}
               />
+              {invoiceForm.direction === 'receivable' && !severalTaxes && suggestedTaxes.length > 1 && (
+                <button
+                  type="button"
+                  className="mt-2 text-xs font-medium text-oe-blue hover:underline"
+                  onClick={() => setSalesTaxes(suggestedTaxes)}
+                >
+                  {t('taxes.use', { taxes: taxesText(suggestedTaxes), defaultValue: 'Use {{taxes}}' })}
+                </button>
+              )}
+              {severalTaxes && (
+                <div className="mt-3 max-w-md space-y-2" role="group" aria-label={t('taxes.title', { defaultValue: 'Taxes' })}>
+                  <SalesTaxesEditor taxes={invoiceForm.sales_taxes} onCommit={setSalesTaxes} onComplete={setTaxesReady} />
+                  <button type="button" className="text-xs text-content-secondary underline" onClick={() => setSalesTaxes([])}>
+                    {t('taxes.per_line', { defaultValue: 'One VAT rate per line instead' })}
+                  </button>
+                  <p className="text-xs text-content-tertiary">
+                    {t('taxes.no_einvoice', { defaultValue: 'An invoice with several taxes cannot be sent as an electronic invoice.' })}
+                  </p>
+                </div>
+              )}
             </div>
           </WideModalSection>
 

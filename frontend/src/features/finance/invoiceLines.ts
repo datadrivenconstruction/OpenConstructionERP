@@ -10,6 +10,9 @@
  * the cent per line, which is how a VAT invoice is itemised.
  */
 
+import { minorDigits } from '@/features/offers/schedule';
+import { taxAmount, type SalesTax } from '@/shared/lib/salesTaxes';
+
 /** One row of the line editor, held as the strings the inputs show. */
 export interface InvoiceEditorLine {
   key: string;
@@ -51,6 +54,11 @@ export interface StoredInvoiceLine {
   contract_line_id?: string | null;
   po_line_id?: string | null;
   sort_order?: number | null;
+}
+
+/** One named tax of an outgoing invoice with its amount. */
+export interface ChargedTax extends SalesTax {
+  tax: string;
 }
 
 let seq = 0;
@@ -118,6 +126,22 @@ export function invoiceTotals(lines: InvoiceEditorLine[]): { subtotal: number; t
   subtotal = roundCents(subtotal);
   tax = roundCents(tax);
   return { subtotal, tax, total: roundCents(subtotal + tax) };
+}
+
+/**
+ * The totals of an invoice with several named taxes: each on the subtotal,
+ * rounded alone. The lines' own VAT rates do not count then.
+ */
+export function namedTaxTotals(
+  lines: InvoiceEditorLine[],
+  taxes: SalesTax[],
+  currency: string,
+): { subtotal: number; tax: number; total: number; charged: ChargedTax[] } {
+  const places = minorDigits(currency);
+  const { subtotal } = invoiceTotals(lines);
+  const charged = taxes.map((tax) => ({ ...tax, tax: taxAmount(canonical(subtotal), tax.rate, places) }));
+  const tax = roundCents(charged.reduce((sum, row) => sum + Number(row.tax), 0));
+  return { subtotal, tax, total: roundCents(subtotal + tax), charged };
 }
 
 /** Apply an edit to one field; quantity and rate re-derive the net amount. */

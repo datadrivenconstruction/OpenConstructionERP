@@ -36,6 +36,7 @@ const harness = vi.hoisted(() => ({
   payments: [] as Record<string, unknown>[],
   country: null as string | null,
   taxRows: [] as Record<string, unknown>[],
+  salesTaxes: [] as { code: string; label: string; rate: string }[],
 }));
 
 vi.mock('react-i18next', () => ({
@@ -68,6 +69,7 @@ vi.mock('@tanstack/react-query', () => ({
     let raw: unknown = { items: [], total: 0, currency: 'EUR' };
     if (head === 'project') raw = { id: 'proj-1', country_code: harness.country };
     else if (head === 'i18n-tax-configs') raw = { items: harness.taxRows, total: harness.taxRows.length };
+    else if (head === 'finance-sales-taxes') raw = { taxes: harness.salesTaxes };
     else if (head === 'finance-invoices') raw = { items: harness.invoices, total: harness.invoices.length };
     return {
       data: opts?.select ? opts.select(raw) : raw,
@@ -193,6 +195,7 @@ beforeEach(() => {
   harness.payments = [];
   harness.country = null;
   harness.taxRows = [];
+  harness.salesTaxes = [];
 });
 
 afterEach(() => {
@@ -406,5 +409,56 @@ describe('Mark Paid writes the payment before it closes the invoice', () => {
       currency_code: 'EUR',
       idempotency_key: 'markpaid:inv-9',
     });
+  });
+});
+
+describe('an outgoing invoice with several named taxes', () => {
+  const GST_QST = [
+    { code: 'gst', label: 'GST', rate: '5' },
+    { code: 'qst', label: 'QST', rate: '9.975' },
+  ];
+  const stored = {
+    id: 'inv-9', project_id: 'proj-1', invoice_number: 'INV-009', invoice_direction: 'receivable', counterparty_name: 'Owner',
+    amount: 1149.75, amount_subtotal: '1000.00', tax_amount: '149.75', amount_total: '1149.75', currency_code: 'CAD',
+    status: 'draft', invoice_date: '2026-06-01', due_date: '2026-06-30', tax_components: GST_QST,
+    line_items: [{ id: 'l1', description: 'Works', quantity: '1', unit: 'ls', unit_rate: '1000', amount: '1000.00', vat_rate: null }],
+  };
+  async function edit(invoice: Record<string, unknown>) {
+    harness.invoices = [invoice];
+    renderTab();
+    const user = userEvent.setup();
+    await user.click((await screen.findAllByRole('button', { name: /receivable/i }))[0] as HTMLElement);
+    await user.click((await screen.findAllByRole('button', { name: /^edit/i }))[0] as HTMLElement);
+    return user;
+  }
+  const savedBody = () => harness.patched[harness.patched.length - 1]?.body as Record<string, unknown>;
+
+  it('shows each tax on its own row and sends nothing about money when untouched', async () => {
+    const user = await edit(stored);
+    expect(screen.getAllByTestId('invoice-total-named-tax')).toHaveLength(2);
+    expect(screen.queryByLabelText('VAT %')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^save/i }));
+    await waitFor(() => expect(harness.patched).toHaveLength(1));
+    expect(savedBody()).not.toHaveProperty('tax_components');
+    expect(savedBody()).not.toHaveProperty('amount_total');
+  });
+
+  it('charges the market taxes on the subtotal, each rounded alone', async () => {
+    harness.salesTaxes = GST_QST;
+    const user = await edit({ ...stored, tax_components: [], amount_subtotal: '100.10', tax_amount: '0', amount_total: '100.10',
+      line_items: [{ ...stored.line_items[0], unit_rate: '100.10', amount: '100.10', vat_rate: '0' }] });
+    await user.click(screen.getByRole('button', { name: 'Use GST 5% + QST 9.975%' }));
+    await user.click(screen.getByRole('button', { name: /^save/i }));
+    await waitFor(() => expect(harness.patched).toHaveLength(1));
+    // 5.005 -> 5.01 and 9.984975 -> 9.98
+    expect(savedBody()).toMatchObject({ tax_components: GST_QST, tax_amount: '14.99', amount_total: '115.09' });
+  });
+
+  it('goes back to VAT per line and clears the named taxes', async () => {
+    const user = await edit(stored);
+    await user.click(screen.getByRole('button', { name: 'One VAT rate per line instead' }));
+    await user.click(screen.getByRole('button', { name: /^save/i }));
+    await waitFor(() => expect(harness.patched).toHaveLength(1));
+    expect(savedBody()).toMatchObject({ tax_components: [], amount_subtotal: '1000.00' });
   });
 });
