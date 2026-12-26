@@ -61,6 +61,11 @@ class Offer(Base):
     tax_mode: Mapped[str] = mapped_column(String(20), nullable=False, default="standard", server_default="standard")
     tax_rate: Mapped[str] = mapped_column(String(12), nullable=False, default="0", server_default="0")
     tax_label: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default="")
+    # Two or more named taxes, or empty for the single rate above. With several, ``tax_rate`` is their
+    # sum for information and never the basis of the tax.
+    tax_components: Mapped[list] = mapped_column(  # type: ignore[assignment]
+        JSON, nullable=False, default=list, server_default="[]"
+    )
 
     issue_date: Mapped[date] = mapped_column(Date, nullable=False)
     validity_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
