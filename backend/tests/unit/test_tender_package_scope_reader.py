@@ -32,6 +32,9 @@ class _Pos:
         self.parent_id = parent
         self.ordinal = ordinal
         self.description = description
+        self.unit = "m2" if parent else "section"
+        self.quantity = "1" if parent else "0"
+        self.unit_rate = "0"
 
 
 _ROHBAU = _Pos(1, None, "01", "Rohbau")

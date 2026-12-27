@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import { fmtList } from '@/shared/lib/formatters';
 
 const SOURCE_EN: Record<string, string> = {
   web: 'Web',
@@ -62,9 +63,9 @@ const HOLDER_EN: Record<string, string> = {
 
 /** What keeps an account from being deleted, e.g. "Deals: 2, Leads: 1". */
 export function holdersLabel(t: TFunction, holders: { kind: string; count: number }[]): string {
-  return holders
-    .map((h) => `${t(`crm.holder_${h.kind}`, { defaultValue: HOLDER_EN[h.kind] ?? h.kind })}: ${h.count}`)
-    .join(', ');
+  return fmtList(
+    holders.map((h) => `${t(`crm.holder_${h.kind}`, { defaultValue: HOLDER_EN[h.kind] ?? h.kind })}: ${h.count}`),
+  );
 }
 
 /** Translated name of a lead / deal source; unknown codes show humanised. */

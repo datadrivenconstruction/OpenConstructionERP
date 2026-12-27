@@ -1174,6 +1174,9 @@
       "notifications.deadline.variations.escalated.body": "{project}-এর ভ্যারিয়েশন {reference} \"{title}\" এখনও খোলা। নির্ধারিত তারিখ ছিল {due_date_display}, বিলম্বের দিন: {days_overdue}, এবং এটি আপনার কাছে উন্নীত করা হয়েছে।",
       "notifications.deadline.variations.approaching.title": "শেষ তারিখ ঘনিয়ে এসেছে: ভ্যারিয়েশন {reference}",
       "notifications.deadline.variations.approaching.body": "{project}-এর ভ্যারিয়েশন {reference} \"{title}\"-এর নির্ধারিত তারিখ {due_date_display}। সিদ্ধান্ত প্রয়োজন।",
+      "notifications.tendering.bid_received.title": "দরপ্রস্তাব পাওয়া গেছে: {package}",
+      "notifications.tendering.bid_received.body": "{company} {project} প্রকল্পে {package}-এর জন্য দরপ্রস্তাব জমা দিয়েছে।",
+      "notifications.tendering.bid_received_sealed.body": "{project} প্রকল্পে {package}-এর জন্য একটি সিলবদ্ধ দরপ্রস্তাব পাওয়া গেছে।",
       "notifications.variation.submitted.title": "ভ্যারিয়েশন সিদ্ধান্তের অপেক্ষায়: {code}",
       "notifications.variation.submitted.body": "{project}-এর ভ্যারিয়েশন {code} \"{title}\" দাখিল করা হয়েছে এবং সিদ্ধান্তের অপেক্ষায় আছে।",
       "notifications.variation.approved.title": "ভ্যারিয়েশন অনুমোদিত: {code}",
@@ -2149,6 +2152,13 @@
         "generated": "তৈরি হয়েছে {timestamp}",
         "no_data": "(কোনো ডেটা নেই)",
         "no_rows": "(কোনো সারি নেই)"
+      }
+    },
+    "changeorders": {
+      "labels": {
+        "status": {
+          "approved_outside": "বাইরে অনুমোদিত"
+        }
       }
     }
   },

@@ -60,7 +60,7 @@ WRITERS = (
     "app/modules/moc/service.py",
 )
 
-_ACTION_LITERAL = re.compile(r"""action=["'](?P<verb>[a-z_]+)["']""")
+_ACTION_LITERAL = re.compile(r"""\baction(?:: str = |=)["'](?P<verb>[a-z_]+)["']""")
 _HANDOFF_CALL = re.compile(r"\blog_ownership_handoff\s*\(")
 
 

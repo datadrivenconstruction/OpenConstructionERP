@@ -41,7 +41,7 @@ function scaled(text: string): { units: bigint; places: number } {
 /** `rate` percent of a non-negative decimal `net`, rounded half up to `places` decimals. */
 export function taxAmount(net: string, rate: string, places: number): string {
   const wire = wireRate(rate);
-  if (wire === null || !/^\d+(\.\d+)?$/.test(net)) return (0).toFixed(places);
+  if (wire === null || !/^\d+(\.\d+)?$/.test(net)) return places > 0 ? `0.${'0'.repeat(places)}` : '0';
   const base = scaled(net);
   const pct = scaled(wire);
   const divisor = 10n ** BigInt(base.places + pct.places + 2);

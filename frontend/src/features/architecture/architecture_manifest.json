@@ -30699,6 +30699,7 @@
         "resource_scaling.py",
         "resource_scaling_service.py",
         "restructure.py",
+        "revision_lines.py",
         "revisions.py",
         "revit_categories.py",
         "risk_contingency.py",
@@ -51920,6 +51921,7 @@
         "data_paths.py",
         "events.py",
         "export_routes.py",
+        "external_approval.py",
         "intl.py",
         "layouts.py",
         "manifest.py",
@@ -52390,6 +52392,13 @@
         },
         {
           "method": "POST",
+          "path": "/{order_id}/record-external-approval/",
+          "handler": "record_external_approval",
+          "response_model": "ChangeOrderResponse",
+          "request_schema": "ExternalApprovalRequest"
+        },
+        {
+          "method": "POST",
           "path": "/{order_id}/reject/",
           "handler": "reject_order",
           "response_model": "ChangeOrderResponse",
@@ -52649,6 +52658,107 @@
           ]
         },
         {
+          "class_name": "ExternalApprovalRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "An approval given outside the platform, as the evidence states it.\n\nThe date and the party are optional here on purpose: the rule set reports a\nmissing one in the caller's language.",
+          "fields": [
+            {
+              "name": "approved_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "effective_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "reference",
+              "type": "str"
+            },
+            {
+              "name": "party",
+              "type": "str"
+            },
+            {
+              "name": "evidence_document_ids",
+              "type": "list[UUID]"
+            },
+            {
+              "name": "no_evidence_reason",
+              "type": "str"
+            },
+            {
+              "name": "confirm_closed_period",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "boq_id",
+              "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ExternalApproval",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The outside approval of a recorded change order, with who recorded it and when.",
+          "fields": [
+            {
+              "name": "approved_on",
+              "type": "date"
+            },
+            {
+              "name": "effective_on",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "reference",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "party",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "documents",
+              "type": "list[dict[str, str]]"
+            },
+            {
+              "name": "no_evidence_reason",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "recorded_by",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "recorded_by_name",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "recorded_at",
+              "type": "datetime | None",
+              "default": "None"
+            },
+            {
+              "name": "confirmed_closed_periods",
+              "type": "list[dict[str, str]]"
+            }
+          ]
+        },
+        {
           "class_name": "ChangeOrderItemResponse",
           "bases": [
             "BaseModel"
@@ -52815,6 +52925,11 @@
             {
               "name": "rejected_at",
               "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "external_approval",
+              "type": "ExternalApproval | None",
               "default": "None"
             },
             {
@@ -53306,6 +53421,11 @@
               "default": "0"
             },
             {
+              "name": "positions_applied",
+              "type": "int",
+              "default": "0"
+            },
+            {
               "name": "target_boq_name",
               "type": "str | None",
               "default": "None"
@@ -53322,7 +53442,7 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Full what-if impact projection for a change order.\n\n``fx_converted`` is about the change order's own cost. ``baseline_fx_missing``\nis about the project budget it is being compared against: any currency listed\nthere is counted in its own units inside every figure below, so the comparison\nis between one converted number and one blended one.",
+          "docstring": "Full what-if impact projection for a change order.\n\n``fx_converted`` is about the change order's own cost. ``baseline_fx_missing``\nis about the project budget it is being compared against: any currency listed\nthere is counted in its own units inside every figure below, so the comparison\nis between one converted number and one blended one.\n\n``already_applied`` is true once the CO is approved: the current budget then\ncontains it, ``approved_cost_base`` / ``approved_days`` are its recorded\nimpact, and every before/after pair shows only what would come on top.",
           "fields": [
             {
               "name": "order_id",
@@ -53360,6 +53480,21 @@
               "name": "fx_converted",
               "type": "bool",
               "default": "True"
+            },
+            {
+              "name": "already_applied",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "approved_cost_base",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "approved_days",
+              "type": "int | None",
+              "default": "None"
             },
             {
               "name": "baseline_fx_missing",
@@ -53529,16 +53664,20 @@
         }
       ],
       "import_dependencies": [
+        "accounting_sync",
         "ai",
         "boq",
+        "contracts",
         "costmodel",
         "doc_templates",
+        "documents",
         "finance",
         "ncr",
         "procurement",
         "projects",
         "rfi",
         "teams",
+        "users",
         "variations"
       ]
     },
@@ -71047,6 +71186,7 @@
       "files": [
         "__init__.py",
         "certificate_taxes.py",
+        "certification.py",
         "claim_context.py",
         "compliance_packs.py",
         "country_defaults.py",
@@ -71710,6 +71850,24 @@
               "nullable": true
             },
             {
+              "name": "submitted_gross_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "submitted_retention_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "submitted_net_due",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
               "name": "metadata_",
               "annotation": "Mapped[dict]",
               "sql_type": "JSON",
@@ -71774,6 +71932,36 @@
               "annotation": "Mapped[Decimal]",
               "sql_type": "Numeric",
               "nullable": false
+            },
+            {
+              "name": "assessed_recorded_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            },
+            {
+              "name": "certified_recorded_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            },
+            {
+              "name": "submitted_qty",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "submitted_value",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "submitted_pct",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
             },
             {
               "name": "prior_completed_value",
@@ -73216,7 +73404,7 @@
           "path": "/progress-claims/{claim_id}/certify",
           "handler": "certify_claim",
           "response_model": "ProgressClaimResponse",
-          "request_schema": "None"
+          "request_schema": "ProgressClaimCertify | None"
         },
         {
           "method": "POST",
@@ -75729,6 +75917,21 @@
               "default": "None"
             },
             {
+              "name": "submitted_gross_amount",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "submitted_retention_amount",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "submitted_net_due",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
               "name": "metadata",
               "type": "dict[str, Any]"
             },
@@ -75870,6 +76073,24 @@
           ]
         },
         {
+          "class_name": "ProgressClaimCertify",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What the certificate rests on.\n\n``lines`` needs a certified quantity recorded on every measured line;\n``submitted_quantities`` records the submitted quantity on each line nobody\nvalued; ``amount`` certifies the amount without quantities. Where the\nlines make the gross, a certified quantity below the submitted one certifies\nless, and that needs ``reduction_reason``.",
+          "fields": [
+            {
+              "name": "valuation_basis",
+              "type": "Literal['lines', 'submitted_quantities', 'amount']",
+              "default": "'lines'"
+            },
+            {
+              "name": "reduction_reason",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
           "class_name": "ProgressClaimLineResponse",
           "bases": [
             "BaseModel"
@@ -75935,6 +76156,31 @@
             {
               "name": "certified_qty",
               "type": "Decimal"
+            },
+            {
+              "name": "assessed_recorded",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "certified_recorded",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "submitted_qty",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "submitted_value",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "submitted_pct",
+              "type": "Decimal | None",
+              "default": "None"
             },
             {
               "name": "created_at",
@@ -76825,6 +77071,16 @@
             {
               "name": "certified_amount",
               "type": "FiniteDecimal | None",
+              "default": "None"
+            },
+            {
+              "name": "submitted_amount",
+              "type": "FiniteDecimal | None",
+              "default": "None"
+            },
+            {
+              "name": "reduction_reason",
+              "type": "str | None",
               "default": "None"
             }
           ]
@@ -84881,7 +85137,7 @@
           "method": "GET",
           "path": "/company-accounts/",
           "handler": "list_company_accounts",
-          "response_model": "list[CompanyAccountResponse]"
+          "response_model": "CompanyAccountListResponse"
         },
         {
           "method": "POST",
@@ -85556,7 +85812,7 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "How many positions of a bill have no budget line yet (what \"Sync new positions\" would add).",
+          "docstring": "What \"Sync new positions\" would do for a bill. Section headers are not counted.",
           "fields": [
             {
               "name": "boq_id",
@@ -85565,17 +85821,37 @@
             {
               "name": "positions",
               "type": "int",
-              "description": "Positions in the bill."
+              "description": "Priced positions in the bill."
             },
             {
               "name": "wired",
               "type": "int",
-              "description": "Positions that already have a budget line."
+              "description": "Positions that already have a budget line of their own."
             },
             {
               "name": "unwired",
               "type": "int",
-              "description": "Positions without a budget line."
+              "description": "Positions the sync would add a budget line for."
+            },
+            {
+              "name": "carried",
+              "type": "int",
+              "description": "Positions copied from another revision whose original already has a budget line."
+            },
+            {
+              "name": "carried_changed",
+              "type": "int",
+              "description": "Carried positions whose total differs from the budgeted original."
+            },
+            {
+              "name": "unmatched",
+              "type": "int",
+              "description": "Positions that may repeat budgeted work; the sync is refused while there are any."
+            },
+            {
+              "name": "budgeted_revision",
+              "type": "str",
+              "description": "Name of the revision that holds the budget lines."
             }
           ]
         },
@@ -86398,6 +86674,23 @@
           ]
         },
         {
+          "class_name": "CompanyAccountListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The company accounts and how many there are.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[CompanyAccountResponse]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            }
+          ]
+        },
+        {
           "class_name": "CompanyAccountProjectFigures",
           "bases": [
             "BaseModel"
@@ -86429,19 +86722,19 @@
             },
             {
               "name": "estimate",
-              "type": "Decimal"
+              "type": "FiniteDecimal"
             },
             {
               "name": "budget",
-              "type": "Decimal"
+              "type": "FiniteDecimal"
             },
             {
               "name": "committed",
-              "type": "Decimal"
+              "type": "FiniteDecimal"
             },
             {
               "name": "actual",
-              "type": "Decimal"
+              "type": "FiniteDecimal"
             }
           ]
         },
@@ -103622,6 +103915,7 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "applicability.py",
         "focus.py",
         "graph.py",
         "live.py",
@@ -103821,6 +104115,16 @@
               "name": "reason",
               "type": "str | None",
               "default": "None"
+            },
+            {
+              "name": "need",
+              "type": "str | None",
+              "description": "met|missing|not_yet_due|not_applicable|unknown (could not be checked); null without a rule"
+            },
+            {
+              "name": "missing_count",
+              "type": "int | None",
+              "description": "Records that need this path now and lack it"
             }
           ]
         },
@@ -104188,6 +104492,11 @@
               "description": "i18n key of the plain sentence for this gap"
             },
             {
+              "name": "missing_count",
+              "type": "int | None",
+              "description": "Records that need this path now and lack it"
+            },
+            {
               "name": "upstream",
               "type": "str",
               "description": "Module the data comes from"
@@ -104196,6 +104505,27 @@
               "name": "downstream",
               "type": "str",
               "description": "Module that has to act; the Fix link opens it"
+            }
+          ]
+        },
+        {
+          "class_name": "UncheckedItem",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A critical path nobody could read this time: no gap, and no all-clear either.",
+          "fields": [
+            {
+              "name": "path_id",
+              "type": "str"
+            },
+            {
+              "name": "upstream",
+              "type": "str"
+            },
+            {
+              "name": "downstream",
+              "type": "str"
             }
           ]
         },
@@ -104227,6 +104557,11 @@
             {
               "name": "health",
               "type": "list[HealthItem]"
+            },
+            {
+              "name": "unchecked",
+              "type": "list[UncheckedItem]",
+              "description": "Critical paths that could not be read"
             },
             {
               "name": "phases",
@@ -104612,8 +104947,11 @@
         }
       ],
       "import_dependencies": [
+        "bid_management",
+        "changeorders",
         "contacts",
         "contracts",
+        "finance",
         "procurement",
         "projects",
         "subcontractors",
@@ -167410,6 +167748,7 @@
         "manifest.py",
         "models.py",
         "permissions.py",
+        "repairs.py",
         "repository.py",
         "router.py",
         "schemas.py",
@@ -210567,6 +210906,12 @@
           "response_model": "OfferResponse"
         },
         {
+          "method": "DELETE",
+          "path": "/{offer_id}",
+          "handler": "discard_offer",
+          "response_model": "OfferResponse"
+        },
+        {
           "method": "POST",
           "path": "/{offer_id}/decline",
           "handler": "decline_offer",
@@ -210980,6 +211325,11 @@
               "name": "editable",
               "type": "bool",
               "default": "True"
+            },
+            {
+              "name": "discardable",
+              "type": "bool",
+              "default": "False"
             },
             {
               "name": "boq_changed",
@@ -288805,6 +289155,14 @@
             {
               "name": "already_sent",
               "type": "list[str]"
+            },
+            {
+              "name": "not_allowed",
+              "type": "list[str]"
+            },
+            {
+              "name": "in_progress",
+              "type": "list[str]"
             }
           ]
         },
@@ -294529,6 +294887,8 @@
       "files": [
         "__init__.py",
         "activity_move.py",
+        "approved_changes.py",
+        "approved_changes_router.py",
         "autolink.py",
         "baseline_boq_link.py",
         "baseline_revisions.py",
@@ -298146,6 +298506,111 @@
           ]
         },
         {
+          "class_name": "ApprovedChangeHandling",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Who marked an approved change as handled, when, and why.",
+          "fields": [
+            {
+              "name": "by",
+              "type": "str"
+            },
+            {
+              "name": "by_name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "at",
+              "type": "str"
+            },
+            {
+              "name": "note",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ApprovedChange",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "An approved change order with a time impact, as the planner sees it.",
+          "fields": [
+            {
+              "name": "change_order_id",
+              "type": "UUID"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "days",
+              "type": "int"
+            },
+            {
+              "name": "approved_at",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "handling",
+              "type": "ApprovedChangeHandling | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ApprovedChangesResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Approved changes of the project against one schedule.\n\n``working`` is false for a schedule nobody revises (baseline, what-if,\ncompleted, frozen, archived); its lists are empty. ``working_schedules``\ncounts the schedules of the project that show the same list.",
+          "fields": [
+            {
+              "name": "working",
+              "type": "bool"
+            },
+            {
+              "name": "working_schedules",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "awaiting",
+              "type": "list[ApprovedChange]"
+            },
+            {
+              "name": "handled",
+              "type": "list[ApprovedChange]"
+            }
+          ]
+        },
+        {
+          "class_name": "ApprovedChangesHandledRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Mark approved changes as handled, with one optional note for all of them.",
+          "fields": [
+            {
+              "name": "change_order_ids",
+              "type": "list[UUID]"
+            },
+            {
+              "name": "note",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
           "class_name": "BaselineCaptureRequest",
           "bases": [
             "BaseModel"
@@ -298801,6 +299266,7 @@
         "assemblies",
         "bim_hub",
         "boq",
+        "changeorders",
         "collaboration_locks",
         "contacts",
         "contracts",
@@ -373142,16 +373608,20 @@
       "variations"
     ],
     "changeorders": [
+      "accounting_sync",
       "ai",
       "boq",
+      "contracts",
       "costmodel",
       "doc_templates",
+      "documents",
       "finance",
       "ncr",
       "procurement",
       "projects",
       "rfi",
       "teams",
+      "users",
       "variations"
     ],
     "china_pack": [
@@ -373492,8 +373962,11 @@
       "users"
     ],
     "dataflow": [
+      "bid_management",
+      "changeorders",
       "contacts",
       "contracts",
+      "finance",
       "procurement",
       "projects",
       "subcontractors",
@@ -374831,6 +375304,7 @@
       "assemblies",
       "bim_hub",
       "boq",
+      "changeorders",
       "collaboration_locks",
       "contacts",
       "contracts",
