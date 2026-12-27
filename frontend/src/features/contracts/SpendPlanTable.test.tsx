@@ -22,7 +22,9 @@ function show() {
   );
 }
 
-beforeEach(() => get.mockReset());
+beforeEach(() => {
+  get.mockReset();
+});
 
 describe('SpendPlanTable', () => {
   it('lists the months and what has no dates', async () => {
