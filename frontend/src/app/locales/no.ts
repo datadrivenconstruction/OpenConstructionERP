@@ -37227,6 +37227,8 @@ const resource = {
     "project.settings.weather_units.title": "Værenheter",
     "project.settings.weather_units.project": "Som prosjektet",
     "project.settings.weather_units.subtitle": "Temperatur, vind og regn i værvarsel, byggedagbok og feltrapporter.",
+    "project.settings.weather_units.metric": "°C, km/t, mm",
+    "project.settings.weather_units.imperial": "°F, mph, tommer",
     "projects.dash_field_report": "Feltrapport",
     "projects.dash_finance_link": "Økonomi",
     "projects.dash_forecast": "Prognose",

@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "ไม่พบบัญชีของบริษัท",
+    "company_account_code_exists": "รหัสบัญชีบริษัท '{code}' มีอยู่แล้ว",
+    "company_account_inactive": "บัญชีบริษัทนี้ไม่ได้ใช้งานแล้ว",
+    "not_in_project_chart": "ไม่มีในผังบัญชีของโครงการนี้: {codes}",
+    "default_payment_schedule_unknown": "ตารางชำระเงินเริ่มต้นไม่ใช่หนึ่งในแม่แบบ",
+    "rfq_email_not_out": "ส่งอีเมลได้เฉพาะคำขอใบเสนอราคาที่ออกแล้วเท่านั้น",
+    "cost_line_not_in_project": "รายการต้นทุนไม่ได้อยู่ในโครงการนี้",
+    "package_resources_or_positions": "เลือกทรัพยากรหรือรายการอย่างใดอย่างหนึ่งสำหรับหนึ่งแพ็กเกจ",
     "resource_not_found": "ไม่พบทรัพยากร",
     "project_not_found": "ไม่พบโครงการ",
     "vendor_not_found": "ไม่พบผู้ขาย",

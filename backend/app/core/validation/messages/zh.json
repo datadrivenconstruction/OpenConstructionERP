@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "未找到公司账户",
+    "company_account_code_exists": "公司账户代码“{code}”已存在。",
+    "company_account_inactive": "该公司账户已停用",
+    "not_in_project_chart": "不在本项目的会计科目表中：{codes}",
+    "default_payment_schedule_unknown": "默认付款计划不在模板之中",
+    "rfq_email_not_out": "只有已发出的询价单才能通过电子邮件发送",
+    "cost_line_not_in_project": "该成本科目不属于本项目",
+    "package_resources_or_positions": "一个标包只能选择资源或清单项目中的一种",
     "resource_not_found": "未找到资源。",
     "project_not_found": "未找到项目。",
     "vendor_not_found": "未找到供应商。",

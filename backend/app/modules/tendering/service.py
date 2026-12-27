@@ -20,9 +20,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.event_effects import tender_award_key
 from app.core.events import event_bus, publish_after_commit
-from app.core.i18n import t
+from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
 from app.core.unit_conversion import display_unit_for
+from app.core.validation.messages import translate
 
 _logger_ev = __import__("logging").getLogger(__name__ + ".events")
 
@@ -476,7 +477,7 @@ class TenderingService:
             if data.section_ids or picked_ids:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                    detail="Pick either resources or positions for one package",
+                    detail=translate("errors.package_resources_or_positions", locale=get_locale()),
                 )
             wanted = set(data.resource_keys)
             picked_ids, resource_scope, found = package_scope_for(all_positions, wanted)

@@ -43864,6 +43864,8 @@ const resource = {
     "project.settings.weather_units.title": "Μονάδες καιρού",
     "project.settings.weather_units.project": "Όπως στο έργο",
     "project.settings.weather_units.subtitle": "Θερμοκρασία, άνεμος και βροχή στην πρόγνωση, στο ημερολόγιο έργου και στις αναφορές πεδίου.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, ίντσες",
     "reports.section_evm": "Απόδοση EVM",
     "reports.section_cost_breakdown_desc": "Κατανομή κόστους κατά υλικά, εργατικά, εξοπλισμό",
     "reports.section_budget_desc": "Ανάλυση προγραμματισμένου, δεσμευμένου, πραγματικού και απόκλισης",

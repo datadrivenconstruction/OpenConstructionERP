@@ -45064,6 +45064,8 @@ const resource = {
     "project.settings.weather_units.title": "मौसम की इकाइयां",
     "project.settings.weather_units.project": "परियोजना के समान",
     "project.settings.weather_units.subtitle": "पूर्वानुमान, साइट डायरी और फ़ील्ड रिपोर्ट में तापमान, हवा और बारिश।",
+    "project.settings.weather_units.metric": "°C, किमी/घंटा, मिमी",
+    "project.settings.weather_units.imperial": "°F, मील/घंटा, इंच",
   "reports.section_evm": "EVM प्रदर्शन",
   "reports.section_cost_breakdown_desc": "सामग्री, श्रम, उपकरण के अनुसार लागत वितरण",
   "reports.section_budget_desc": "नियोजित, प्रतिबद्ध, वास्तविक और विचरण विश्लेषण",

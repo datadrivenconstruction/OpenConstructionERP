@@ -43862,6 +43862,8 @@ const resource = {
     "project.settings.weather_units.title": "আবহাওয়ার একক",
     "project.settings.weather_units.project": "প্রকল্পের মতো",
     "project.settings.weather_units.subtitle": "পূর্বাভাস, সাইট ডায়েরি ও মাঠ প্রতিবেদনে তাপমাত্রা, বাতাস ও বৃষ্টি।",
+    "project.settings.weather_units.metric": "°C, কিমি/ঘণ্টা, মিমি",
+    "project.settings.weather_units.imperial": "°F, মাইল/ঘণ্টা, ইঞ্চি",
     "reports.section_evm": "EVM পারফরম্যান্স",
     "reports.section_cost_breakdown_desc": "মেটেরিয়াল, শ্রম, সরঞ্জাম অনুযায়ী খরচ বণ্টন",
     "reports.section_budget_desc": "পরিকল্পিত, প্রতিশ্রুত, প্রকৃত ও ভ্যারিয়েন্স বিশ্লেষণ",

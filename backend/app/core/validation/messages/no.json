@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Fant ikke firmakontoen",
+    "company_account_code_exists": "Firmaets kontokode «{code}» finnes allerede.",
+    "company_account_inactive": "Denne firmakontoen er ikke lenger i bruk",
+    "not_in_project_chart": "Finnes ikke i prosjektets kontoplan: {codes}",
+    "default_payment_schedule_unknown": "Standard betalingsplan er ikke en av malene",
+    "rfq_email_not_out": "Bare en utsendt tilbudsforespørsel kan sendes på e-post",
+    "cost_line_not_in_project": "Kostnadslinjen tilhører ikke dette prosjektet",
+    "package_resources_or_positions": "Velg enten ressurser eller poster for én pakke",
     "resource_not_found": "Ressursen ble ikke funnet",
     "project_not_found": "Prosjektet ble ikke funnet",
     "vendor_not_found": "Leverandøren ble ikke funnet",

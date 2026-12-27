@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Akun perusahaan tidak ditemukan",
+    "company_account_code_exists": "Kode akun perusahaan '{code}' sudah ada.",
+    "company_account_inactive": "Akun perusahaan ini sudah tidak dipakai",
+    "not_in_project_chart": "Tidak ada dalam bagan akun proyek ini: {codes}",
+    "default_payment_schedule_unknown": "Jadwal pembayaran bawaan bukan salah satu templat",
+    "rfq_email_not_out": "Hanya permintaan penawaran yang sudah diterbitkan yang dapat dikirim lewat email",
+    "cost_line_not_in_project": "Baris biaya bukan milik proyek ini",
+    "package_resources_or_positions": "Pilih sumber daya atau butir pekerjaan untuk satu paket",
     "resource_not_found": "Sumber daya tidak ditemukan",
     "project_not_found": "Proyek tidak ditemukan",
     "vendor_not_found": "Pemasok tidak ditemukan",

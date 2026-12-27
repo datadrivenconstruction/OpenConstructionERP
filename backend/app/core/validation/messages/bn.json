@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "কোম্পানির হিসাব পাওয়া যায়নি",
+    "company_account_code_exists": "কোম্পানির হিসাব কোড '{code}' ইতিমধ্যে আছে।",
+    "company_account_inactive": "এই কোম্পানি হিসাবটি আর ব্যবহৃত হয় না",
+    "not_in_project_chart": "এই প্রকল্পের হিসাব তালিকায় নেই: {codes}",
+    "default_payment_schedule_unknown": "ডিফল্ট পরিশোধ সূচি কোনো টেমপ্লেটের মধ্যে নেই",
+    "rfq_email_not_out": "কেবল জারি করা RFQ ই-মেইলে পাঠানো যায়",
+    "cost_line_not_in_project": "খরচ লাইনটি এই প্রকল্পের নয়",
+    "package_resources_or_positions": "একটি প্যাকেজের জন্য হয় রিসোর্স নয় আইটেম বেছে নিন",
     "resource_not_found": "সম্পদ পাওয়া যায়নি",
     "project_not_found": "প্রকল্প পাওয়া যায়নি",
     "vendor_not_found": "সরবরাহকারী পাওয়া যায়নি",

@@ -43,8 +43,8 @@ export function ProjectWeatherUnitsCard({ project }: { project: Project }) {
   const title = t('project.settings.weather_units.title', { defaultValue: 'Weather units' });
   const options: { value: Choice; label: string }[] = [
     { value: 'project', label: t('project.settings.weather_units.project', { defaultValue: 'Same as the project' }) },
-    { value: 'metric', label: '°C, km/h, mm' },
-    { value: 'imperial', label: '°F, mph, in' },
+    { value: 'metric', label: t('project.settings.weather_units.metric', { defaultValue: '°C, km/h, mm' }) },
+    { value: 'imperial', label: t('project.settings.weather_units.imperial', { defaultValue: '°F, mph, in' }) },
   ];
 
   return (

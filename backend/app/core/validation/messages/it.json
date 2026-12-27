@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Conto aziendale non trovato",
+    "company_account_code_exists": "Il codice conto aziendale «{code}» esiste già.",
+    "company_account_inactive": "Questo conto aziendale non è più in uso",
+    "not_in_project_chart": "Non presente nel piano dei conti di questo progetto: {codes}",
+    "default_payment_schedule_unknown": "Il piano di pagamento predefinito non è uno dei modelli",
+    "rfq_email_not_out": "È possibile inviare per e-mail solo una richiesta di offerta già emessa",
+    "cost_line_not_in_project": "La voce di costo non appartiene a questo progetto",
+    "package_resources_or_positions": "Per un pacchetto scegliere le risorse oppure le voci",
     "resource_not_found": "Risorsa non trovata",
     "project_not_found": "Progetto non trovato",
     "vendor_not_found": "Fornitore non trovato",

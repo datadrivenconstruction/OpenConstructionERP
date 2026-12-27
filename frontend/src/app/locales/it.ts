@@ -45255,6 +45255,8 @@ const resource = {
     "project.settings.weather_units.title": "Unità meteo",
     "project.settings.weather_units.project": "Come il progetto",
     "project.settings.weather_units.subtitle": "Temperatura, vento e pioggia nelle previsioni, nel giornale dei lavori e nei rapporti di cantiere.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
   "reports.section_cost_breakdown_desc": "Distribuzione dei costi per materiali, manodopera, attrezzature",
   "reports.section_budget_desc": "Analisi di pianificato, impegnato, effettivo e scostamento",
   "reports.section_summary_desc": "Panoramica del progetto, metriche chiave, totale complessivo",

@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "חשבון החברה לא נמצא",
+    "company_account_code_exists": "קוד חשבון החברה \"{code}\" כבר קיים.",
+    "company_account_inactive": "חשבון חברה זה אינו בשימוש עוד",
+    "not_in_project_chart": "לא נמצא בתרשים החשבונות של פרויקט זה: {codes}",
+    "default_payment_schedule_unknown": "לוח התשלומים המוגדר כברירת מחדל אינו אחת התבניות",
+    "rfq_email_not_out": "ניתן לשלוח בדוא\"ל רק בקשה להצעת מחיר שכבר הופצה",
+    "cost_line_not_in_project": "שורת העלות אינה שייכת לפרויקט זה",
+    "package_resources_or_positions": "בחרו משאבים או סעיפים לחבילה אחת",
     "resource_not_found": "המשאב לא נמצא",
     "project_not_found": "הפרויקט לא נמצא",
     "vendor_not_found": "הספק לא נמצא",

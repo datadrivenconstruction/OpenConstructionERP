@@ -37761,6 +37761,8 @@ const resource = {
     "project.settings.weather_units.title": "Hava durumu birimleri",
     "project.settings.weather_units.project": "Projeyle aynı",
     "project.settings.weather_units.subtitle": "Tahmin, şantiye günlüğü ve saha raporlarındaki sıcaklık, rüzgâr ve yağmur.",
+    "project.settings.weather_units.metric": "°C, km/sa, mm",
+    "project.settings.weather_units.imperial": "°F, mph, inç",
     "projects.dash_field_report": "Saha Raporu",
     "projects.dash_finance_link": "Finans",
     "projects.dash_forecast": "Tahmin",

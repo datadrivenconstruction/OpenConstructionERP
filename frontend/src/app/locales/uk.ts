@@ -45570,6 +45570,8 @@ const resource = {
     "project.settings.weather_units.title": "Одиниці погоди",
     "project.settings.weather_units.project": "Як у проєкті",
     "project.settings.weather_units.subtitle": "Температура, вітер і дощ у прогнозі, журналі робіт і польових звітах.",
+    "project.settings.weather_units.metric": "°C, км/год, мм",
+    "project.settings.weather_units.imperial": "°F, миль/год, дюйм",
     "punch.asset_tag": "Мітка або ідентифікатор активу",
     "punch.all_areas": "Усі ділянки",
     "punch.all_assets": "Усі активи",

@@ -44960,6 +44960,8 @@ const resource = {
     "project.settings.weather_units.title": "Ob-havo birliklari",
     "project.settings.weather_units.project": "Loyihadagidek",
     "project.settings.weather_units.subtitle": "Prognoz, qurilish kundaligi va dala hisobotlaridagi harorat, shamol va yomgʻir.",
+    "project.settings.weather_units.metric": "°C, km/soat, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
     "reports.section_changeorders_desc": "Tasdiqlangan, kutilayotgan, jami xarajat/jadval taʼsiri",
     "reports.section_risk_desc": "Top 5 xavf, jami taʼsir, yumshatish holati",
     "reports.section_schedule_desc": "Jami faoliyatlar, tanqidiy yoʻl, muhim bosqichlar",

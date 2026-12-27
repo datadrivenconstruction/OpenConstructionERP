@@ -31,6 +31,7 @@ from app.core.fsm.registry import RFQ_FSM
 from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
 from app.core.validation.engine import ValidationReport, validation_engine
+from app.core.validation.messages import translate
 from app.modules.rfq_bidding.boq_resources import (
     MAX_TRACKED_POSITIONS,
     BoqResourceOption,
@@ -251,7 +252,7 @@ class RFQService:
         if set(rows.scalars().all()) != wanted:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="The cost line does not belong to this project",
+                detail=translate("errors.cost_line_not_in_project", locale=get_locale()),
             )
 
     @staticmethod

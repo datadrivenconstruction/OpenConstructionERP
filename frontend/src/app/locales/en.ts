@@ -34794,6 +34794,8 @@ const resource = {
     "project.settings.weather_units.title": "Weather units",
     "project.settings.weather_units.project": "Same as the project",
     "project.settings.weather_units.subtitle": "Temperature, wind and rain in the forecast, site diary and field reports.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
     "project.folder_link": "Project folder",
     "projects.stats_boqs_per_project": "{{avg}} per project",
     "projects.stats_avg": "Avg Project Size",

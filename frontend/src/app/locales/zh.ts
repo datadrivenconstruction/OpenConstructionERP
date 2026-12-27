@@ -37245,6 +37245,8 @@ const resource = {
     "project.settings.weather_units.title": "天气单位",
     "project.settings.weather_units.project": "与项目相同",
     "project.settings.weather_units.subtitle": "天气预报、施工日志和现场报告中的温度、风和降雨。",
+    "project.settings.weather_units.metric": "°C、km/h、mm",
+    "project.settings.weather_units.imperial": "°F、mph、英寸",
     "projects.dash_field_report": "现场报告",
     "projects.dash_finance_link": "财务",
     "projects.dash_forecast": "预测",

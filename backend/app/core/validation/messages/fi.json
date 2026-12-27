@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Yritystiliä ei löytynyt",
+    "company_account_code_exists": "Yritystilin koodi ”{code}” on jo olemassa.",
+    "company_account_inactive": "Tämä yritystili ei ole enää käytössä",
+    "not_in_project_chart": "Ei tämän hankkeen tilikartassa: {codes}",
+    "default_payment_schedule_unknown": "Oletusmaksuaikataulu ei ole mikään malleista",
+    "rfq_email_not_out": "Vain lähetetyn tarjouspyynnön voi lähettää sähköpostilla",
+    "cost_line_not_in_project": "Kustannusrivi ei kuulu tähän hankkeeseen",
+    "package_resources_or_positions": "Valitse yhteen pakettiin joko resursseja tai nimikkeitä",
     "resource_not_found": "Resurssia ei löytynyt",
     "project_not_found": "Hanketta ei löytynyt",
     "vendor_not_found": "Toimittajaa ei löytynyt",

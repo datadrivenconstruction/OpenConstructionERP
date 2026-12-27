@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Compte d'entreprise introuvable",
+    "company_account_code_exists": "Le code de compte d'entreprise « {code} » existe déjà.",
+    "company_account_inactive": "Ce compte d'entreprise n'est plus utilisé",
+    "not_in_project_chart": "Absent du plan comptable de ce projet : {codes}",
+    "default_payment_schedule_unknown": "L'échéancier par défaut ne fait pas partie des modèles",
+    "rfq_email_not_out": "Seule une demande de prix déjà lancée peut être envoyée par e-mail",
+    "cost_line_not_in_project": "La ligne de coût n'appartient pas à ce projet",
+    "package_resources_or_positions": "Choisissez soit des ressources, soit des postes pour un même lot",
     "resource_not_found": "Ressource introuvable",
     "project_not_found": "Projet introuvable",
     "vendor_not_found": "Fournisseur introuvable",

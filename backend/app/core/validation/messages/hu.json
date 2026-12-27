@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "A vállalati számla nem található",
+    "company_account_code_exists": "A(z) „{code}” vállalati számlakód már létezik.",
+    "company_account_inactive": "Ez a vállalati számla már nincs használatban",
+    "not_in_project_chart": "Nincs benne a projekt számlatükrében: {codes}",
+    "default_payment_schedule_unknown": "Az alapértelmezett fizetési ütemterv nem szerepel a sablonok között",
+    "rfq_email_not_out": "E-mailben csak kiküldött ajánlatkérés küldhető",
+    "cost_line_not_in_project": "A költségsor nem ehhez a projekthez tartozik",
+    "package_resources_or_positions": "Egy csomaghoz vagy erőforrásokat, vagy tételeket válasszon",
     "resource_not_found": "Az erőforrás nem található",
     "project_not_found": "A projekt nem található",
     "vendor_not_found": "A szállító nem található",

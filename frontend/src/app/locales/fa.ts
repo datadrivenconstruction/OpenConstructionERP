@@ -43923,6 +43923,8 @@ const resource = {
     "project.settings.weather_units.title": "واحدهای آب‌وهوا",
     "project.settings.weather_units.project": "مانند پروژه",
     "project.settings.weather_units.subtitle": "دما، باد و باران در پیش‌بینی، دفتر روزانهٔ کارگاه و گزارش‌های میدانی.",
+    "project.settings.weather_units.metric": "°C، کیلومتر/ساعت، میلی‌متر",
+    "project.settings.weather_units.imperial": "°F، مایل/ساعت، اینچ",
     "reports.section_evm": "عملکرد EVM",
     "reports.section_cost_breakdown_desc": "توزیع هزینه بر اساس مصالح، نیروی کار، تجهیزات",
     "reports.section_budget_desc": "تحلیل برنامه‌ریزی‌شده، متعهدشده، واقعی و انحراف",

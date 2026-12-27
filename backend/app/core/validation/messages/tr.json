@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Şirket hesabı bulunamadı",
+    "company_account_code_exists": "'{code}' şirket hesap kodu zaten mevcut.",
+    "company_account_inactive": "Bu şirket hesabı artık kullanılmıyor",
+    "not_in_project_chart": "Bu projenin hesap planında yok: {codes}",
+    "default_payment_schedule_unknown": "Varsayılan ödeme planı şablonlardan biri değil",
+    "rfq_email_not_out": "Yalnızca gönderime çıkmış bir teklif talebi e-postayla gönderilebilir",
+    "cost_line_not_in_project": "Maliyet satırı bu projeye ait değil",
+    "package_resources_or_positions": "Bir paket için ya kaynakları ya da pozları seçin",
     "resource_not_found": "Kaynak bulunamadı",
     "project_not_found": "Proje bulunamadı",
     "vendor_not_found": "Tedarikçi bulunamadı",

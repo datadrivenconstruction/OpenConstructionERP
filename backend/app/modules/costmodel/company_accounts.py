@@ -19,6 +19,8 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.costmodel.models import CompanyCostAccount, ControlAccount
 from app.modules.costmodel.schemas import (
     CompanyAccountCreate,
@@ -66,14 +68,18 @@ class CompanyAccountService:
     async def get(self, account_id: uuid.UUID) -> CompanyCostAccount:
         account = await self.session.get(CompanyCostAccount, account_id)
         if account is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company account not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=translate("errors.company_account_not_found", locale=get_locale()),
+            )
         return account
 
     async def create(self, data: CompanyAccountCreate) -> CompanyCostAccount:
         taken = await self.session.execute(select(CompanyCostAccount.id).where(CompanyCostAccount.code == data.code))
         if taken.scalar_one_or_none() is not None:
             raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT, detail=f"Company account code '{data.code}' already exists."
+                status_code=status.HTTP_409_CONFLICT,
+                detail=translate("errors.company_account_code_exists", locale=get_locale(), code=data.code),
             )
         account = CompanyCostAccount(code=data.code, title=data.title, is_active=True)
         self.session.add(account)
@@ -98,7 +104,10 @@ class CompanyAccountService:
         """
         company = await self.get(account_id)
         if not company.is_active:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This company account is no longer in use")
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=translate("errors.company_account_inactive", locale=get_locale()),
+            )
         existing = await self.spine.account_repo.get_by_project_code(project_id, company.code)
         if existing is None:
             created = await self.spine.create_account(

@@ -19,9 +19,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
+from app.core.i18n import get_locale
 from app.core.i18n import t as i18n_t
 from app.core.money import money_quantum
 from app.core.tax_components import is_multi
+from app.core.validation.messages import translate
 from app.modules.finance import gaap
 from app.modules.finance.account_statement import STATEMENT_STATUSES, AccountStatement, build_statement
 from app.modules.finance.ageing import (
@@ -1163,7 +1165,7 @@ class FinanceService:
         if missing:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=f"Not in the chart of accounts of this project: {', '.join(missing)}",
+                detail=translate("errors.not_in_project_chart", locale=get_locale(), codes=", ".join(missing)),
             )
 
     async def _require_project_documents(self, project_id: uuid.UUID, document_ids: Sequence[Any]) -> None:

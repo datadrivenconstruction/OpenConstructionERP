@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "کمپنی اکاؤنٹ نہیں ملا",
+    "company_account_code_exists": "کمپنی اکاؤنٹ کوڈ '{code}' پہلے سے موجود ہے۔",
+    "company_account_inactive": "یہ کمپنی اکاؤنٹ اب استعمال میں نہیں",
+    "not_in_project_chart": "اس پروجیکٹ کے چارٹ آف اکاؤنٹس میں نہیں: {codes}",
+    "default_payment_schedule_unknown": "طے شدہ ادائیگی شیڈول کسی بھی سانچے میں شامل نہیں",
+    "rfq_email_not_out": "صرف جاری شدہ RFQ ہی ای میل کی جا سکتی ہے",
+    "cost_line_not_in_project": "لاگت لائن اس پروجیکٹ سے تعلق نہیں رکھتی",
+    "package_resources_or_positions": "ایک پیکیج کے لیے یا تو وسائل منتخب کریں یا آئٹمز",
     "resource_not_found": "وسیلہ نہیں ملا",
     "project_not_found": "منصوبہ نہیں ملا",
     "vendor_not_found": "سپلائر نہیں ملا",

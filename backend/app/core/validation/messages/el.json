@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Ο εταιρικός λογαριασμός δεν βρέθηκε",
+    "company_account_code_exists": "Ο κωδικός εταιρικού λογαριασμού «{code}» υπάρχει ήδη.",
+    "company_account_inactive": "Αυτός ο εταιρικός λογαριασμός δεν χρησιμοποιείται πλέον",
+    "not_in_project_chart": "Δεν υπάρχει στο λογιστικό σχέδιο αυτού του έργου: {codes}",
+    "default_payment_schedule_unknown": "Το προεπιλεγμένο πρόγραμμα πληρωμών δεν είναι κάποιο από τα πρότυπα",
+    "rfq_email_not_out": "Μόνο ένα αίτημα προσφοράς που έχει εκδοθεί μπορεί να σταλεί με e-mail",
+    "cost_line_not_in_project": "Η γραμμή κόστους δεν ανήκει σε αυτό το έργο",
+    "package_resources_or_positions": "Επιλέξτε είτε πόρους είτε άρθρα για ένα πακέτο",
     "resource_not_found": "Ο πόρος δεν βρέθηκε",
     "project_not_found": "Το έργο δεν βρέθηκε",
     "vendor_not_found": "Ο προμηθευτής δεν βρέθηκε",

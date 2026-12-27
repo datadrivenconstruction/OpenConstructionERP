@@ -45225,6 +45225,8 @@ const resource = {
     "project.settings.weather_units.title": "Jedinice za vrijeme",
     "project.settings.weather_units.project": "Kao u projektu",
     "project.settings.weather_units.subtitle": "Temperatura, vjetar i kiša u prognozi, građevinskom dnevniku i terenskim izvješćima.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
     "signing.field_cert_subject": "Predmet certifikata",
     "signing.hint_optional": "Neobavezni opisni metapodaci.",
     "signing.field_cert_valid_until": "Certifikat vrijedi do",

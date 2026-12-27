@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Không tìm thấy tài khoản công ty",
+    "company_account_code_exists": "Mã tài khoản công ty '{code}' đã tồn tại.",
+    "company_account_inactive": "Tài khoản công ty này không còn được dùng",
+    "not_in_project_chart": "Không có trong hệ thống tài khoản của dự án này: {codes}",
+    "default_payment_schedule_unknown": "Lịch thanh toán mặc định không thuộc các mẫu",
+    "rfq_email_not_out": "Chỉ có thể gửi email yêu cầu báo giá đã phát hành",
+    "cost_line_not_in_project": "Dòng chi phí không thuộc dự án này",
+    "package_resources_or_positions": "Chỉ chọn nguồn lực hoặc hạng mục cho một gói",
     "resource_not_found": "Không tìm thấy nguồn lực",
     "project_not_found": "Không tìm thấy dự án",
     "vendor_not_found": "Không tìm thấy nhà cung cấp",

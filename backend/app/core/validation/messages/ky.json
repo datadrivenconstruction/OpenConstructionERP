@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Компаниянын эсеби табылган жок",
+    "company_account_code_exists": "«{code}» компания эсебинин коду мурунтан бар.",
+    "company_account_inactive": "Бул компания эсеби мындан ары колдонулбайт",
+    "not_in_project_chart": "Бул долбоордун эсептер планында жок: {codes}",
+    "default_payment_schedule_unknown": "Демейки төлөм графиги калыптардын бирине да кирбейт",
+    "rfq_email_not_out": "Жөнөтүлгөн баа сурамын гана электрондук почта менен жиберүүгө болот",
+    "cost_line_not_in_project": "Чыгым беренеси бул долбоорго тиешелүү эмес",
+    "package_resources_or_positions": "Бир пакет үчүн же ресурстарды, же позицияларды тандаңыз",
     "resource_not_found": "Ресурс табылган жок",
     "project_not_found": "Долбоор табылган жок",
     "vendor_not_found": "Жеткирүүчү табылган жок",

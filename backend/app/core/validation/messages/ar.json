@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "لم يُعثر على حساب الشركة",
+    "company_account_code_exists": "رمز حساب الشركة «{code}» موجود بالفعل.",
+    "company_account_inactive": "لم يعد حساب الشركة هذا مستخدمًا",
+    "not_in_project_chart": "غير موجود في دليل حسابات هذا المشروع: {codes}",
+    "default_payment_schedule_unknown": "جدول الدفعات الافتراضي ليس أحد القوالب",
+    "rfq_email_not_out": "لا يمكن إرسال سوى طلب عرض أسعار صادر بالبريد الإلكتروني",
+    "cost_line_not_in_project": "بند التكلفة لا يتبع هذا المشروع",
+    "package_resources_or_positions": "اختر إما الموارد أو البنود لحزمة واحدة",
     "resource_not_found": "لم يُعثر على المورد الفني",
     "project_not_found": "لم يُعثر على المشروع",
     "vendor_not_found": "لم يُعثر على المورّد",

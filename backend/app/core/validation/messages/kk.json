@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Компания шоты табылмады",
+    "company_account_code_exists": "«{code}» компания шотының коды бұрыннан бар.",
+    "company_account_inactive": "Бұл компания шоты енді қолданылмайды",
+    "not_in_project_chart": "Осы жобаның шоттар жоспарында жоқ: {codes}",
+    "default_payment_schedule_unknown": "Әдепкі төлем кестесі үлгілердің ешқайсысына жатпайды",
+    "rfq_email_not_out": "Тек жіберілген баға сұрауын электрондық поштамен жолдауға болады",
+    "cost_line_not_in_project": "Шығын бабы осы жобаға жатпайды",
+    "package_resources_or_positions": "Бір пакет үшін не ресурстарды, не позицияларды таңдаңыз",
     "resource_not_found": "Ресурс табылмады",
     "project_not_found": "Жоба табылмады",
     "vendor_not_found": "Жеткізуші табылмады",
