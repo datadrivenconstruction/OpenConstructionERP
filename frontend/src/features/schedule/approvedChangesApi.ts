@@ -22,10 +22,11 @@ export interface ApprovedChanges {
   handled: ApprovedChange[];
 }
 
-const path = (scheduleId: string) => `/v1/schedule/schedules/${encodeURIComponent(scheduleId)}/approved-changes`;
-
 export const approvedChangesApi = {
-  list: (scheduleId: string) => apiGet<ApprovedChanges>(path(scheduleId)),
+  list: (scheduleId: string) => apiGet<ApprovedChanges>(`/v1/schedule/schedules/${encodeURIComponent(scheduleId)}/approved-changes`),
   markHandled: (scheduleId: string, changeOrderIds: string[], note?: string) =>
-    apiPost<ApprovedChanges>(`${path(scheduleId)}/handled`, { change_order_ids: changeOrderIds, note: note || null }),
+    apiPost<ApprovedChanges>(`/v1/schedule/schedules/${encodeURIComponent(scheduleId)}/approved-changes/handled`, {
+      change_order_ids: changeOrderIds,
+      note: note || null,
+    }),
 };

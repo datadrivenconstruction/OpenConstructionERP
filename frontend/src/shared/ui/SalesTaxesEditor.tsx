@@ -25,7 +25,8 @@ export function SalesTaxesEditor({
   disabled?: boolean;
   /** Whether a further tax may be added; false where the market prints one rate. */
   canAdd?: boolean;
-  onCommit: (taxes: SalesTax[]) => void;
+  /** Saves the taxes; resolving to false says it failed, so the same values can be sent again. */
+  onCommit: (taxes: SalesTax[]) => void | Promise<boolean>;
   /** Told whether what is typed could be saved, for a form with its own save button. */
   onComplete?: (complete: boolean) => void;
 }) {
@@ -47,7 +48,9 @@ export function SalesTaxesEditor({
     const text = JSON.stringify(clean);
     if (text === sent.current) return;
     sent.current = text;
-    onCommit(clean);
+    void onCommit(clean)?.then((ok) => {
+      if (!ok && sent.current === text) sent.current = saved;
+    });
   };
   const edit = (index: number, patch: Partial<SalesTax>) =>
     setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));

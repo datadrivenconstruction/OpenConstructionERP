@@ -181,6 +181,12 @@ async def seed_crm_demo(session: AsyncSession) -> dict[str, int]:
         logger.info("CRM seed: accounts already exist, skipping demo seed.")
         return counts
 
+    from app.modules.crm.sample_data import samples_were_removed
+
+    if await samples_were_removed(session):
+        logger.info("CRM seed: the sample accounts were removed on purpose, skipping demo seed.")
+        return counts
+
     # ── Pipeline stages ──────────────────────────────────────────────────
     stage_objs: list[PipelineStage] = []
     for code, name, order, prob, is_final, is_won, is_lost, color in _STAGES:

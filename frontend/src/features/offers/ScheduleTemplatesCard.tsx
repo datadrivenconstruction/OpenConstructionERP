@@ -54,12 +54,14 @@ export function ScheduleTemplatesCard() {
   const [templates, setTemplates] = useState<CompanySchedule[]>([]);
   const [standard, setStandard] = useState<number>(-1);
   const [lang, setLang] = useState(i18n.language || 'en');
+  // Keyed by content: saving another card refetches the settings and must not discard what is typed here.
+  const stored = q.data ? JSON.stringify([q.data.schedule_templates ?? [], q.data.default_schedule]) : null;
   useEffect(() => {
-    if (!q.data) return;
-    const saved = q.data.schedule_templates ?? [];
+    if (stored === null) return;
+    const [saved, usual] = JSON.parse(stored) as [CompanySchedule[], string | null];
     setTemplates(saved);
-    setStandard(saved.findIndex((tpl) => tpl.name === q.data.default_schedule));
-  }, [q.data]);
+    setStandard(saved.findIndex((tpl) => tpl.name === usual));
+  }, [stored]);
 
   const change = (index: number, next: CompanySchedule) => setTemplates(templates.map((tpl, i) => (i === index ? next : tpl)));
   const editRow = (index: number, row: number, patch: Partial<ScheduleRow>) => {

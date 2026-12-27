@@ -34,6 +34,7 @@ Customer offers, outgoing invoices, received invoices, tenders and cost accounts
 - Approving a change order with a time impact no longer moves the finish date of the schedule. The planner gets a notification and a list of approved changes on the schedule page, and marks each one when it is worked in.
 - A progress claim is certified only when its certified quantities are recorded and carry the billed amount. The certifier can accept the submitted quantities or certify by amount in one step, and the choice is kept in the audit log. API clients that certify without a body get a 422 on a claim nobody valued.
 - A certified quantity below the submitted one certifies the claim for less. Retention, taxes, documents and the invoice follow the certified amount, the submitted figures stay visible, a reason is required, and the rest can be claimed next time.
+- When a line of a received invoice carries a cost code, the split lines must add up to the net amount before the invoice can be approved.
 
 ### Fixed
 

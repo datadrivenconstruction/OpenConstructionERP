@@ -123,6 +123,7 @@ def main() -> int:
     bash = shutil.which("bash") or "bash"
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "BASE_SHA": base_sha()}
     env["PYTHON"] = sys.executable
+    env.setdefault("RUNNER_TEMP", tempfile.gettempdir())
     if site := wmi_bypass_dir():
         env["PYTHONPATH"] = os.pathsep.join(filter(None, [site, env.get("PYTHONPATH")]))
     failed = 0

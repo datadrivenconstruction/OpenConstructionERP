@@ -93,9 +93,14 @@ def _reduced_value(line: Any, sov: Any, *, certified: Decimal, quantum: Decimal)
     rates = _rates(sov)
     if not rates:
         return None
-    rate = next((r for r in rates if _prices_to(submitted, value, [r], quantum)), rates[0])
-    reduced = (certified * rate).quantize(quantum, rounding=ROUND_HALF_UP)
-    # A bill below the contract rate must not come out higher for a smaller quantity.
+    rate = next((r for r in rates if _prices_to(submitted, value, [r], quantum)), None)
+    if rate is None:
+        # Billed at no contract rate: its own price per unit, but never more than the contract pays.
+        share = value * certified / submitted
+        reduced = min(share, certified * rates[0], key=abs)
+    else:
+        reduced = certified * rate
+    reduced = reduced.quantize(quantum, rounding=ROUND_HALF_UP)
     return reduced if reduced * value >= 0 and abs(reduced) <= abs(value) else None
 
 

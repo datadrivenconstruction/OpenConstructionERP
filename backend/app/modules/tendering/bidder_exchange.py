@@ -185,6 +185,7 @@ class BidderExchangeService:
         content: bytes,
         mime_type: str,
         bid_id: uuid.UUID | None = None,
+        replacing: int = 0,
     ) -> TenderBidFile:
         count = (
             await self.session.execute(
@@ -195,7 +196,7 @@ class BidderExchangeService:
                 )
             )
         ).scalar_one()
-        if int(count) >= MAX_FILES_PER_BIDDER:
+        if int(count) - replacing >= MAX_FILES_PER_BIDDER:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="too_many_files")
         name = safe_file_name(file_name, "offer")
         path, document_id = await store_and_file(
@@ -254,7 +255,15 @@ class BidderExchangeService:
         replaced = await self._files_of(invitation, kind) if kind in SINGLE_FILE_KINDS else []
         if replaced and invitation.submitted_at is not None:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="bid_already_submitted")
-        row = await self._record(invitation, package, kind=kind, file_name=file_name, content=content, mime_type=mime)
+        row = await self._record(
+            invitation,
+            package,
+            kind=kind,
+            file_name=file_name,
+            content=content,
+            mime_type=mime,
+            replacing=len(replaced),
+        )
         if kind == "insurance":
             await self._register_certificate(invitation, package, row, until)
         # After the register points at the new certificate, so the old row takes nothing with it.

@@ -118,6 +118,10 @@ async def test_sample_removal_takes_every_seeded_row_and_no_user_account(session
     assert (await _count(session, Lead), await _count(session, CrmActivity)) == (0, 0)
     assert await remove_sample_crm(session) == {"accounts": 0, "kept": 0}
 
+    # The next start seeds demo data again, but not what somebody removed.
+    assert (await seed_crm_demo(session))["accounts"] == 0
+    assert await remove_sample_crm(session, apply=False) == {"accounts": 0, "kept": 0}
+
 
 async def test_a_sample_account_somebody_works_with_is_kept(session: AsyncSession) -> None:
     await seed_crm_demo(session)

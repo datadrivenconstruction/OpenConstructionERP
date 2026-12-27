@@ -37,6 +37,20 @@ describe('SalesTaxesEditor', () => {
     expect(onCommit).toHaveBeenCalledWith([GST, QST]);
   });
 
+  it('sends the same rate again after a save that failed, and not after one that worked', async () => {
+    const onCommit = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    render(<SalesTaxesEditor taxes={[GST]} onCommit={onCommit} />);
+    const rate = screen.getByLabelText('Rate, %');
+    fireEvent.change(rate, { target: { value: '7' } });
+    fireEvent.blur(rate);
+    await Promise.resolve();
+    fireEvent.blur(rate);
+    expect(onCommit).toHaveBeenCalledTimes(2);
+    await Promise.resolve();
+    fireEvent.blur(rate);
+    expect(onCommit).toHaveBeenCalledTimes(2);
+  });
+
   it('is read-only on an issued document', () => {
     render(<SalesTaxesEditor taxes={[GST, QST]} disabled onCommit={vi.fn()} />);
     expect(screen.queryByRole('button')).toBeNull();

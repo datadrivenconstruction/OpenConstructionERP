@@ -20,6 +20,8 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.schedule.models import Schedule
 from app.modules.schedule.repository import ScheduleRepository
 from app.modules.schedule.schemas import (
@@ -131,7 +133,7 @@ class ApprovedChangesService:
         repo = ScheduleRepository(self.session)
         schedule = await repo.get_for_update(schedule_id)
         if schedule is None:
-            raise HTTPException(status_code=404, detail="Schedule not found")
+            raise HTTPException(status_code=404, detail=translate("errors.resource_not_found", locale=get_locale()))
         current = await self.overview(schedule)
         if not current.working:
             raise coded_http_error(
@@ -140,7 +142,7 @@ class ApprovedChangesService:
         awaiting = {row.change_order_id for row in current.awaiting}
         known = awaiting | {row.change_order_id for row in current.handled}
         if any(cid not in known for cid in change_order_ids):
-            raise HTTPException(status_code=404, detail="Change order not found")
+            raise HTTPException(status_code=404, detail=translate("errors.resource_not_found", locale=get_locale()))
 
         mark = {"by": user_id, "at": datetime.now(UTC).isoformat(timespec="seconds"), "note": note or None}
         fresh = {str(cid): mark for cid in change_order_ids if cid in awaiting}

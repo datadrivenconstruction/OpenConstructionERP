@@ -149,6 +149,20 @@ async def test_a_second_offer_replaces_the_first_and_attachments_add_up(db_sessi
 
 
 @pytest.mark.asyncio
+async def test_a_full_list_still_lets_the_offer_be_replaced(db_session, monkeypatch) -> None:
+    monkeypatch.setattr("app.modules.tendering.bidder_exchange.MAX_FILES_PER_BIDDER", 2)
+    _package, _owner, token, _ = await _seed(db_session)
+    exchange = BidderExchangeService(db_session)
+    await exchange.upload(token, "offer_pdf", "one.pdf", PDF)
+    await exchange.upload(token, "attachment", "a.pdf", PDF)
+    view = await exchange.upload(token, "offer_pdf", "two.pdf", PDF_TWO)
+    assert sorted(f.file_name for f in view.files) == ["a.pdf", "two.pdf"]
+    with pytest.raises(HTTPException) as refused:
+        await exchange.upload(token, "attachment", "b.pdf", PDF)
+    assert refused.value.detail == "too_many_files"
+
+
+@pytest.mark.asyncio
 async def test_a_firm_never_sees_or_removes_the_file_of_another(db_session) -> None:
     package, _owner, token, other = await _seed(db_session)
     foreign_package, _o, foreign_token, _t = await _seed(db_session)
