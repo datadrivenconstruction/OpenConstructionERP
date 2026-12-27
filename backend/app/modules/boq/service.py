@@ -308,6 +308,7 @@ async def _safe_audit(
 # move. The table itself lives in a module the methodology catalogue can import.
 from app.modules.boq.activity_text import activity_description
 from app.modules.boq.base_date import ACCEPTED_SHAPES, price_base_day, tax_point
+from app.modules.boq.budget_basis import is_section_row
 from app.modules.boq.gaeb_common import is_excluded_from_total
 from app.modules.boq.markup_templates import (
     CONSTRUCTION_TIER_COUNTRIES,
@@ -638,8 +639,7 @@ def _is_section(position: Position) -> bool:
     Sections can exist at any depth (top-level or nested under another section).
     This enables multi-level BOQ hierarchies (3-4+ levels).
     """
-    unit = (position.unit or "").strip().lower()
-    return unit in SECTION_UNITS and _to_decimal(position.quantity) == 0 and _to_decimal(position.unit_rate) == 0
+    return is_section_row(position)
 
 
 @dataclass

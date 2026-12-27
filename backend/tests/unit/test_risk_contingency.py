@@ -68,6 +68,32 @@ def test_risk_inputs_skip_sections():
     assert [p.ordinal for p in rc.risk_inputs(rows)] == ["01.001"]
 
 
+def test_risk_inputs_skip_a_native_section_carrying_its_subtotal_and_keep_signed_lines():
+    def row(ordinal: str, unit: str, qty: str, rate: str, total: str, **meta: str) -> SimpleNamespace:
+        return SimpleNamespace(
+            ordinal=ordinal,
+            description=ordinal,
+            unit=unit,
+            quantity=Decimal(qty),
+            unit_rate=Decimal(rate),
+            total=Decimal(total),
+            metadata=meta,
+        )
+
+    rows = [
+        row("01", "section", "0", "0", "1000"),
+        row("01.01", " Section ", "0", "0", "1000"),
+        row("01.01.001", "m2", "10", "100", "1000"),
+        row("CO-1", "section", "0", "0", "150"),
+        row("CO-1.001", "m2", "3", "100", "300"),
+        row("CO-1.002", "m2", "-1.5", "100", "-150"),
+        row("02", "m2", "1", "999", "999", gaeb_provis="WithoutTotal"),
+    ]
+    inputs = rc.risk_inputs(rows)
+    assert [p.ordinal for p in inputs] == ["01.01.001", "CO-1.001", "CO-1.002"]
+    assert sum(p.base for p in inputs) == 1150.0
+
+
 def test_reapply_keeps_previous_and_undo_steps_back_then_removes():
     first = {"percentile": 80, "amount": "1000.00", "name": "Risk P80"}
     meta = rc.next_metadata(None, first, None)

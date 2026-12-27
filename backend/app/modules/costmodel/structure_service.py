@@ -46,6 +46,7 @@ from app.core.code_lists import (
     same_code,
 )
 from app.core.code_lists import get_code_list as get_shared_code_list
+from app.modules.boq.budget_basis import is_section_row
 from app.modules.costmodel.inheritance import SOURCE_CONTRACT_LINE
 from app.modules.costmodel.models import ControlAccount, CostCodeList, CostLine, LineAllocation, PositionAllocation
 from app.modules.costmodel.repository import ControlAccountRepository, _amount_in_base
@@ -755,7 +756,7 @@ class CostStructureService:
     ) -> PositionAllocationOut:
         """Write a position's whole vector: one line, or shares over several."""
         pos, project_id = await self._position_and_project(position_id)
-        if not pos.unit:
+        if is_section_row(pos):
             raise _problem(status.HTTP_400_BAD_REQUEST, "not_costed", "A section row carries no cost")
         try:
             fractions_of(request.mode, [r.share for r in request.rows], pos.quantity)
@@ -1043,7 +1044,7 @@ class CostStructureService:
 
         out: list[PositionAllocationOut] = []
         for p in positions:
-            if not p.unit:
+            if is_section_row(p):
                 continue
             total, qty = _dec(p.total), _dec(p.quantity)
             rows = sorted(

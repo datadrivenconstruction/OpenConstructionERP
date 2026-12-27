@@ -118,6 +118,7 @@ from app.modules.boq import cost_risk_engine as cre
 from app.modules.boq.abc_report import AbcReport, build_abc_report
 from app.modules.boq.ai_provenance import AI_MARK_TOKEN, ai_mark_text, ai_origin
 from app.modules.boq.branch_router import branch_router
+from app.modules.boq.budget_basis import is_priced_leaf, is_section_row
 from app.modules.boq.change_review_router import change_review_router
 from app.modules.boq.copilot_schemas import (
     CopilotApplyRequest,
@@ -10990,7 +10991,7 @@ async def get_abc_report(
         [
             {"id": p.id, "ordinal": p.ordinal, "description": p.description, "unit": p.unit, "total": p.total}
             for p in boq_data.positions or []
-            if (p.unit or "").strip().lower() != "section"
+            if is_priced_leaf(p)
         ]
     )
 
@@ -11358,8 +11359,7 @@ async def enrich_resources(
     total_positions = 0
 
     for pos in boq_data.positions:
-        # Skip sections (positions with children / no unit)
-        if not pos.unit:
+        if is_section_row(pos):
             continue
         total_positions += 1
 
@@ -11529,8 +11529,8 @@ async def enrich_co2(
     total = 0
 
     for pos in boq_data.positions:
-        if not pos.unit:
-            continue  # Skip section headers
+        if is_section_row(pos):
+            continue
         total += 1
 
         # Same Pydantic-vs-ORM duality as enrich-resources above.
@@ -11661,8 +11661,8 @@ async def get_sustainability(
     total_positions = 0
 
     for pos in boq_data.positions:
-        if not pos.unit:
-            continue  # Skip section headers
+        if is_section_row(pos):
+            continue
         total_positions += 1
         qty = float(pos.quantity) if pos.quantity else 0.0
 
@@ -12228,8 +12228,8 @@ async def get_sensitivity(
     await _verify_boq_owner(session, boq_id, _user_id, payload)
     boq_data = await service.get_boq_with_positions(boq_id)
 
-    # Filter to non-section positions (positions that have a unit)
-    items = [p for p in boq_data.positions if p.unit and p.unit.strip() != ""]
+    # Priced leaves only: a section header may carry the subtotal of its children.
+    items = [p for p in boq_data.positions if is_priced_leaf(p)]
 
     # BUG-B-011: PositionResponse.total is now an exact Decimal. This
     # sensitivity model multiplies by a float factor, so work in float
@@ -12399,8 +12399,8 @@ async def get_cost_risk(
     await _verify_boq_owner(session, boq_id, _user_id, payload)
     boq_data = await service.get_boq_with_positions(boq_id)
 
-    # Filter to non-section positions (positions that have a unit)
-    items = [p for p in boq_data.positions if p.unit and p.unit.strip() != ""]
+    # Priced leaves only: a section header may carry the subtotal of its children.
+    items = [p for p in boq_data.positions if is_priced_leaf(p)]
     # BUG-B-011: PositionResponse.total is now an exact Decimal; this
     # Monte-Carlo model runs in float (the exact value is preserved in
     # storage / JSON response - a stochastic risk band does not need
