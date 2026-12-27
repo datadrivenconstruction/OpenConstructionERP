@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Son fiyat üzerindeki oranların toplamı %{percent}. %100'den itibaren hiçbir fiyat bunları karşılayamaz.",
+      "suggestion": "Bir oranı düşürün veya bu satırlardan birini doğrudan maliyet üzerinden hesaplayın."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\", {date} tarihine kadar geçerli olan {card} tablosunun {version} numaralı sürümünü kullanıyor.",
+      "suggestion": "Oran tablolarını açın ve şu anda geçerli olan sürümü kullanın."
+    },
     "contingency_not_on_profit": {
       "fail": "\"{markup}\" risk payı, \"{profit}\" kâr kalemini zaten içeren bir matrah üzerinden hesaplanıyor; böylece risk için ayrılan tutara kâr marjı uygulanıyor",
       "suggestion": "Piyasanın standart yöntemi riski bilinçli olarak genel gider ve kârdan sonra konumlandırmıyorsa bu kalemi doğrudan maliyete uygulayın"

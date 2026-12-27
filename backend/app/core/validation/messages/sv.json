@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Satserna på slutpriset blir tillsammans {percent} %. Från 100 % kan inget pris täcka dem.",
+      "suggestion": "Sänk en sats eller beräkna en av raderna på direkt kostnad."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" använder taxetabellen {card}, version {version}, som gällde till {date}.",
+      "suggestion": "Öppna taxetabellerna och använd den version som gäller nu."
+    },
     "contingency_not_on_profit": {
       "fail": "Riskpåslaget \"{markup}\" beräknas på ett underlag som redan innehåller vinstpåslaget \"{profit}\", så en marginal läggs på pengar som avsatts för risk",
       "suggestion": "Beräkna denna rad på direkt kostnad, om inte marknadens standardmetod avsiktligt placerar risk efter omkostnader och vinst"

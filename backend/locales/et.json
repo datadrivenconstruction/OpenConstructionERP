@@ -60,6 +60,15 @@
     "no_projects": "Projekte pole veel"
   },
   "boq": {
+    "final_price_too_high": "Lõpphinna määrad on kokku {percent}%. Alates 100%-st ei kata neid ükski hind.",
+    "final_price_amount_not_positive": "Ümardus, miinimum ja mahaarvamine peavad olema nullist suuremad summad.",
+    "rate_card_not_found": "Seda määrade tabelit või rida enam pole.",
+    "rate_card_state": "Selle tabeli olek on muutunud. Laadi loend uuesti.",
+    "rate_card_source_needed": "Märgi määrade allikas enne tabeli ülevaatamist.",
+    "rate_card_same_day": "Versioon {version} kehtib juba samast päevast. Vali teine alguskuupäev.",
+    "rate_card_not_in_force": "See ei ole tabeli ülevaadatud versioon, mis kehtib {date}.",
+    "rate_card_currency": "Tabel on valuutas {card}, eelarve valuutas {bill}. Astmete piirid ei kehti teises valuutas.",
+    "final_price_line_rules": "Lõpphinnalt saab arvutada ainult protsenti või määrade tabelit kogu eelarvele. Maksud lisatakse selle alla.",
     "title": "Mahutabel",
     "position": "Positsioon",
     "ordinal": "Järjekorranumber",

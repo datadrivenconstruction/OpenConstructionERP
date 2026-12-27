@@ -60,6 +60,15 @@
     "no_projects": "Noch keine Projekte"
   },
   "boq": {
+    "final_price_too_high": "Die Sätze auf den Endpreis ergeben zusammen {percent} %. Ab 100 % kann kein Preis sie decken.",
+    "final_price_amount_not_positive": "Rundung, Mindestbetrag und Abzug müssen Beträge über null sein.",
+    "rate_card_not_found": "Diese Tarifstaffel oder Zeile gibt es nicht mehr.",
+    "rate_card_state": "Der Status dieser Tarifstaffel hat sich geändert. Laden Sie die Liste neu.",
+    "rate_card_source_needed": "Nennen Sie die Quelle der Sätze, bevor die Staffel geprüft wird.",
+    "rate_card_same_day": "Version {version} gilt bereits ab demselben Tag. Wählen Sie ein anderes Startdatum.",
+    "rate_card_not_in_force": "Dies ist nicht die geprüfte Version der Tarifstaffel, die am {date} gilt.",
+    "rate_card_currency": "Die Tarifstaffel ist in {card}, das Leistungsverzeichnis in {bill}. Stufengrenzen gelten nicht in einer anderen Währung.",
+    "final_price_line_rules": "Auf den Endpreis lassen sich nur ein Prozentsatz oder eine Tarifstaffel für das ganze Leistungsverzeichnis berechnen. Steuern kommen darunter hinzu.",
     "title": "Leistungsverzeichnis",
     "position": "Position",
     "ordinal": "Ordnungszahl",

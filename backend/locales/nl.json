@@ -60,6 +60,15 @@
     "no_projects": "Nog geen projecten"
   },
   "boq": {
+    "final_price_too_high": "De percentages over de eindprijs komen samen op {percent}%. Vanaf 100% kan geen prijs ze dekken.",
+    "final_price_amount_not_positive": "Afronding, minimum en aftrek moeten bedragen boven nul zijn.",
+    "rate_card_not_found": "Deze tarieftabel of regel bestaat niet meer.",
+    "rate_card_state": "De status van deze tarieftabel is gewijzigd. Laad de lijst opnieuw.",
+    "rate_card_source_needed": "Vermeld de bron van de tarieven voordat de tabel wordt gecontroleerd.",
+    "rate_card_same_day": "Versie {version} geldt al vanaf dezelfde dag. Kies een andere begindatum.",
+    "rate_card_not_in_force": "Dit is niet de gecontroleerde versie van de tarieftabel die geldt op {date}.",
+    "rate_card_currency": "De tarieftabel is in {card}, de begroting in {bill}. Staffelgrenzen gelden niet in een andere valuta.",
+    "final_price_line_rules": "Alleen een percentage of een tarieftabel voor de hele begroting kan over de eindprijs worden berekend. Belastingen komen daaronder.",
     "title": "Hoeveelhedenstaat",
     "position": "Post",
     "ordinal": "Volgnummer",

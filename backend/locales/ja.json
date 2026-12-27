@@ -60,6 +60,15 @@
     "no_projects": "プロジェクトなし"
   },
   "boq": {
+    "final_price_too_high": "最終価格に対する率の合計は {percent}% です。100%以上では成り立つ価格がありません。",
+    "final_price_amount_not_positive": "端数処理、最低料金、控除額は0より大きい金額にしてください。",
+    "rate_card_not_found": "この料率表または行はもう存在しません。",
+    "rate_card_state": "この料率表の状態が変わりました。一覧を再読み込みしてください。",
+    "rate_card_source_needed": "料率表を確認する前に、料率の出典を記入してください。",
+    "rate_card_same_day": "バージョン {version} が同じ日から有効です。別の開始日を選んでください。",
+    "rate_card_not_in_force": "これは {date} に有効な確認済みバージョンではありません。",
+    "rate_card_currency": "料率表は {card}、見積は {bill} です。段階の上限は別の通貨では使えません。",
+    "final_price_line_rules": "最終価格に対して計算できるのは、見積全体にかかる率または料率表だけです。税はその後に加算されます。",
     "title": "数量調書",
     "position": "項目",
     "ordinal": "番号",

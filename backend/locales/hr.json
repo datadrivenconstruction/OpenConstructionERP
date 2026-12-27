@@ -46,6 +46,15 @@
     "zoom_to_fit": "Prilagodi pogledu"
   },
   "boq": {
+    "final_price_too_high": "Stope na konačnu cijenu zajedno iznose {percent}%. Od 100% nadalje nijedna ih cijena ne može pokriti.",
+    "final_price_amount_not_positive": "Zaokruživanje, minimum i odbitak moraju biti iznosi veći od nule.",
+    "rate_card_not_found": "Ovaj cjenik stopa ili stavka više ne postoji.",
+    "rate_card_state": "Status ovog cjenika se promijenio. Ponovno učitajte popis.",
+    "rate_card_source_needed": "Navedite izvor stopa prije provjere cjenika.",
+    "rate_card_same_day": "Verzija {version} već vrijedi od istog dana. Odaberite drugi početni datum.",
+    "rate_card_not_in_force": "Ovo nije provjerena verzija cjenika koja vrijedi na dan {date}.",
+    "rate_card_currency": "Cjenik je u {card}, a troškovnik u {bill}. Granice razreda ne vrijede u drugoj valuti.",
+    "final_price_line_rules": "Na konačnu cijenu može se računati samo postotak ili cjenik stopa za cijeli troškovnik. Porezi se dodaju ispod nje.",
     "add_markups": "Dodaj marže",
     "add_position": "Dodaj stavku",
     "add_section": "Dodaj odjeljak",

@@ -60,6 +60,15 @@
     "no_projects": "暂无项目"
   },
   "boq": {
+    "final_price_too_high": "按最终价格计取的费率合计为 {percent}%。达到 100% 时没有任何价格能够覆盖。",
+    "final_price_amount_not_positive": "取整、最低收费和扣除额必须大于零。",
+    "rate_card_not_found": "该费率表或该行已不存在。",
+    "rate_card_state": "该费率表的状态已改变。请刷新列表。",
+    "rate_card_source_needed": "审核费率表之前请注明费率来源。",
+    "rate_card_same_day": "版本 {version} 已从同一天起生效。请选择其他开始日期。",
+    "rate_card_not_in_force": "这不是在 {date} 有效的已审核版本。",
+    "rate_card_currency": "费率表币种为 {card}，清单币种为 {bill}。档位上限不能用于其他币种。",
+    "final_price_line_rules": "只有针对整份清单的百分比或费率表才能按最终价格计算。税金在其后另加。",
     "title": "工程量清单",
     "position": "清单项",
     "ordinal": "序号",

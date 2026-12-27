@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "A végső árra számított kulcsok összege {percent}%. 100%-tól egyetlen ár sem fedezi őket.",
+      "suggestion": "Csökkentsen egy kulcsot, vagy számítsa az egyik tételt a közvetlen költségre."
+    },
+    "rate_card_current": {
+      "fail": "A(z) „{markup}” a(z) {card} díjtábla {version}. verzióját használja, amely eddig volt érvényes: {date}.",
+      "suggestion": "Nyissa meg a díjtáblákat, és használja a most érvényes verziót."
+    },
     "contingency_not_on_profit": {
       "fail": "A(z) „{markup}” kockázati tartalék alapja már tartalmazza a(z) „{profit}” nyereségtételt, így a kockázatra félretett összegre is árrés kerül",
       "suggestion": "Ezt a tételt a közvetlen költségre alkalmazza, kivéve, ha a piacon szokásos módszer szándékosan az általános költségek és a nyereség után számolja a kockázatot"

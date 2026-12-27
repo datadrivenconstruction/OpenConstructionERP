@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Lopullisesta hinnasta laskettavat prosentit ovat yhteensä {percent} %. Mikään hinta ei kata niitä 100 prosentista alkaen.",
+      "suggestion": "Pienennä prosenttia tai laske jokin näistä riveistä suorista kustannuksista."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" käyttää asteikkoa {card}, versio {version}, joka oli voimassa {date} asti.",
+      "suggestion": "Avaa hinta-asteikot ja käytä nyt voimassa olevaa versiota."
+    },
     "contingency_not_on_profit": {
       "fail": "Riskivaraus ”{markup}” lasketaan pohjasta, joka sisältää jo voittorivin ”{profit}”, joten riskeihin varatulle rahalle lisätään kate",
       "suggestion": "Kohdista tämä rivi välittömiin kustannuksiin, ellei markkinan vakiomenetelmä sijoita riskiä tarkoituksella yleiskulujen ja voiton jälkeen"

@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "最終価格に対する率の合計は {percent}% です。100%以上では成り立つ価格がありません。",
+      "suggestion": "率を下げるか、いずれかの行を直接費に対して計算してください。"
+    },
+    "rate_card_current": {
+      "fail": "「{markup}」が使っている料率表 {card} バージョン {version} の有効期限は {date} でした。",
+      "suggestion": "料率表を開き、現在有効なバージョンを使ってください。"
+    },
     "contingency_not_on_profit": {
       "fail": "予備費「{markup}」の計算基礎に利益項目「{profit}」が既に含まれているため、リスクに備えた資金にも利益率が適用されています",
       "suggestion": "市場の標準方式でリスク費を一般管理費と利益の後に計上する場合を除き、この項目は直接工事費を基礎として計算してください"

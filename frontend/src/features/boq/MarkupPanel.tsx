@@ -3,12 +3,14 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { RateCardDialog } from './RateCardDialog';
+import { canSettle, cardAmount, isFinalPrice, isTaxOnTop } from './finalPrice';
 import { boqApi, type Markup, type CreateMarkupData, type UpdateMarkupData } from './api';
 import { fmtWithCurrency } from './boqHelpers';
 import { markupRegionLabel, type MarkupRegion } from './markupRegionLabel';
 import { toNum } from '@/shared/lib/money';
 import { levyAdjusted } from './markupLevy';
-import { hasActiveScopedLine, scopedMarkupAmounts, type MarkupScope } from './scopedMarkups';
+import { moneyStepOf, needsWholeBill, wholeBillAmounts, type MarkupScope } from './scopedMarkups';
 import { grossProfit, markupForTargetGp } from './grossProfit';
 import { parseDecimalInput } from '@/shared/lib/parseDecimal';
 import { useToastStore } from '@/stores/useToastStore';
@@ -21,6 +23,7 @@ import {
   Trash2,
   Globe,
   GripVertical,
+  Layers,
 } from 'lucide-react';
 
 /**
@@ -143,6 +146,10 @@ export function bandedAmount(base: number, metadata: unknown): number {
   if (!metadata || typeof metadata !== 'object') return 0;
   const raw = (metadata as Record<string, unknown>).bands;
   if (!Array.isArray(raw)) return 0;
+  const { rounding_step: step, minimum_amount: minimum } = metadata as Record<string, unknown>;
+  if (step || minimum) {
+    return cardAmount(base, { markup_type: 'banded', metadata: metadata as Record<string, unknown> });
+  }
 
   // Bands arrive as JSON of unknown shape, so numbers are read defensively
   // rather than through ``toNum``, which is typed for wire money fields.
@@ -245,6 +252,8 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
   const [editState, setEditState] = useState<EditState | null>(null);
   const [showRegionMenu, setShowRegionMenu] = useState(false);
   const [targetGp, setTargetGp] = useState('');
+  // The dialog adds a line, or replaces the rates of the line it was opened from.
+  const [rateCardsFor, setRateCardsFor] = useState<Markup | 'new' | null>(null);
   const { confirm, ...confirmProps } = useConfirm();
   const regions = useMemo(() => regionsForCountry(REGIONS, countryCode), [countryCode]);
 
@@ -358,15 +367,17 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
   // footer in ``BOQEditorPage`` (``markupTotals`` filters ``category !== 'tax'``).
   const { calcMap, grandTotal, calculated } = useMemo(() => {
     const list = Array.isArray(markups) ? markups : [];
-    if (scope && hasActiveScopedLine(list)) {
-      // Section-scoped lines: priced bucket by bucket, as the server does.
-      const amounts = scopedMarkupAmounts(list, directCost, scope);
+    if (needsWholeBill(list, scope)) {
+      // Section-scoped lines and charges on the final price: priced as the server does.
+      const step = moneyStepOf(currencyCode);
+      const amounts = wholeBillAmounts(list, directCost, scope && { ...scope, moneyStep: step }, taxInclusiveCost);
+      const countsAll = list.some(isFinalPrice);
       let total = directCost;
       const scoped = list
         .filter((m) => m && m.is_active !== false)
         .map((m) => {
           const amount = amounts.get(m.id) ?? 0;
-          if ((m.metadata ?? {}).not_compounded !== true) total += amount;
+          if (countsAll || (m.metadata ?? {}).not_compounded !== true) total += amount;
           return { id: m.id, amount };
         });
       return { calcMap: new Map(scoped.map((c) => [c.id, c.amount])), grandTotal: total, calculated: scoped };
@@ -412,7 +423,11 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
         return { id: m.id, amount };
       });
     return { calcMap: new Map(calculated.map((c) => [c.id, c.amount])), grandTotal: running, calculated };
-  }, [markups, directCost, taxInclusiveCost, scope]);
+  }, [markups, directCost, taxInclusiveCost, scope, currencyCode]);
+
+  const hasFinalPrice = markups.some(isFinalPrice);
+  const finalPriceSolvable = !hasFinalPrice || canSettle(markups);
+  const finalPrice = markups.reduce((rest, m) => (isTaxOnTop(m) ? rest - (calcMap.get(m.id) ?? 0) : rest), grandTotal);
 
   const gp = useMemo(() => {
     const byId = new Map((Array.isArray(markups) ? markups : []).map((m) => [m.id, m]));
@@ -556,6 +571,70 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
     return '—';
   };
 
+  /** The tiers of a line's own rate card, one per row, for the hover text. */
+  const bandsText = (markup: Markup): string => {
+    const bands = (markup.metadata as { bands?: Array<{ up_to?: string | number | null; percentage?: string | number }> })?.bands;
+    return (Array.isArray(bands) ? bands : [])
+      .map((band) => {
+        const limit = band.up_to
+          ? `${t('boq.rate_card_up_to', { defaultValue: 'Up to' })} ${fmt.format(toNum(band.up_to))}`
+          : t('boq.rate_card_no_limit', { defaultValue: 'No limit' });
+        return `${limit}: ${band.percentage ?? 0}%`;
+      })
+      .join('\n');
+  };
+
+  /** What a line is charged on. A tax or a section line cannot be part of the final price. */
+  const baseSelect = (markup: Markup) => {
+    if (markup.markup_type === 'fixed') return <span className="text-content-tertiary">—</span>;
+    const canBeFinal =
+      markup.apply_to === 'final_price' ||
+      ((markup.markup_type === 'percentage' || markup.markup_type === 'banded') &&
+        markup.category !== 'tax' &&
+        markup.category !== 'tender_adjustment' &&
+        !markup.scope_position_id);
+    return (
+      <select
+        value={markup.apply_to === 'subtotal' ? 'cumulative' : markup.apply_to}
+        onChange={(e) => updateMutation.mutate({ markupId: markup.id, data: { apply_to: e.target.value } })}
+        disabled={readOnly || updateMutation.isPending}
+        aria-label={t('boq.markup_base', { defaultValue: 'Calculated on' })}
+        title={canBeFinal ? undefined : finalPriceRule}
+        className="oe-select-sm"
+        data-testid="markup-base"
+      >
+        <option value="direct_cost">{t('boq.direct_cost', { defaultValue: 'Direct Cost' })}</option>
+        <option value="cumulative">{t('methodology.preview.col_running', { defaultValue: 'Running total' })}</option>
+        <option value="final_price" disabled={!canBeFinal}>
+          {t('boq.markup_base_final', { defaultValue: 'Final price, itself included' })}
+        </option>
+      </select>
+    );
+  };
+  const finalPriceRule = t('boq.markup_base_final_rule', {
+    defaultValue:
+      'Only a percentage or a rate card for the whole bill can be charged on the final price. Taxes are added below it.',
+  });
+
+  const rateCardOf = (markup: Markup) => {
+    const card = markup.metadata?.rate_card as Record<string, unknown> | undefined;
+    if (!card?.name) return null;
+    return (
+      <span
+        className="block text-2xs text-content-tertiary truncate"
+        title={[card.issuer, card.source, card.valid_from, card.valid_to].filter(Boolean).join(' · ')}
+        data-testid="markup-rate-card"
+      >
+        {t('boq.rate_card_from', {
+          defaultValue: 'Rates from {{name}}, version {{version}}',
+          name: String(card.name),
+          version: String(card.version ?? ''),
+        })}
+        {card.source ? ` · ${String(card.source)}` : ''}
+      </span>
+    );
+  };
+
   return (
     <div id="boq-markups-panel" className="mt-4 rounded-xl border border-border-light bg-surface-elevated shadow-xs scroll-mt-28">
       {/* Header */}
@@ -690,6 +769,13 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
                 <Plus size={14} className="shrink-0" />
                 <span>{t('boq.add_markup', { defaultValue: 'Add Markup' })}</span>
               </button>
+              <button
+                onClick={() => setRateCardsFor('new')}
+                className="flex items-center gap-1.5 text-xs text-content-secondary hover:text-content-primary transition-colors rounded-md px-2 py-1.5 hover:bg-surface-secondary whitespace-nowrap"
+              >
+                <Layers size={14} className="shrink-0" />
+                <span>{t('boq.rate_cards', { defaultValue: 'Rate cards' })}</span>
+              </button>
               {sections && sections.length > 0 && (
                 <select
                   onChange={(e) => {
@@ -732,6 +818,28 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
               </div>
             )}
 
+          {hasFinalPrice && (
+            <div
+              data-testid="final-price-note"
+              className={clsx(
+                'px-5 py-2 text-xs border-t border-border-light',
+                finalPriceSolvable
+                  ? 'text-content-secondary bg-surface-secondary/30'
+                  : 'text-semantic-error bg-semantic-error-bg',
+              )}
+            >
+              {finalPriceSolvable
+                ? t('boq.final_price_note', {
+                    defaultValue:
+                      'Charges on the final price are part of that price, so they are solved together. Final price: {{amount}}',
+                    amount: fmtWithCurrency(finalPrice, locale, currencyCode),
+                  })
+                : t('boq.final_price_unsolvable', {
+                    defaultValue: 'The rates on the final price reach 100% together, so no price can cover them. Lower a rate.',
+                  })}
+            </div>
+          )}
+
           {/* Markup table */}
           {markups.length > 0 ? (
             <div className="overflow-x-auto">
@@ -741,6 +849,7 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
                     <th className="w-6" />
                     <th>{t('boq.markup_name', { defaultValue: 'Name' })}</th>
                     <th>{t('boq.markup_category', { defaultValue: 'Category' })}</th>
+                    <th>{t('boq.markup_base', { defaultValue: 'Calculated on' })}</th>
                     <th className="text-right w-20">{t('boq.markup_percentage', { defaultValue: '%' })}</th>
                     <th className="text-right w-32">{t('boq.markup_amount', { defaultValue: 'Amount' })}</th>
                     <th className="text-center w-16">{t('boq.markup_active', { defaultValue: 'Active' })}</th>
@@ -819,6 +928,7 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
                               )}
                             </span>
                           )}
+                          {rateCardOf(markup)}
                         </td>
 
                         {/* Category badge */}
@@ -852,6 +962,8 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
                           )}
                         </td>
 
+                        <td>{baseSelect(markup)}</td>
+
                         {/* Percentage. Only a percentage line has one to edit:
                             a fixed line carries an amount, a banded line a rate
                             card, and an escalation line a factor the index
@@ -877,6 +989,15 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
                             >
                               {`${fmt.format(markup.percentage)}%`}
                             </span>
+                          ) : markup.markup_type === 'banded' ? (
+                            <button
+                              type="button"
+                              onClick={() => setRateCardsFor(markup)}
+                              title={bandsText(markup)}
+                              className="tabular-nums text-content-secondary hover:text-oe-blue transition-colors"
+                            >
+                              {rateLabel(markup)}
+                            </button>
                           ) : (
                             <span className="tabular-nums text-content-secondary">{rateLabel(markup)}</span>
                           )}
@@ -994,6 +1115,16 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
         </div>
       )}
       <ConfirmDialog {...confirmProps} />
+      {rateCardsFor && (
+        <RateCardDialog
+          boqId={boqId}
+          currency={currencyCode}
+          line={rateCardsFor === 'new' ? undefined : rateCardsFor}
+          readOnly={readOnly}
+          onClose={() => setRateCardsFor(null)}
+          onApplied={invalidate}
+        />
+      )}
     </div>
   );
 }

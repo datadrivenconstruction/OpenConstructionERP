@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Tổng các tỷ lệ trên giá cuối cùng là {percent}%. Từ 100% trở lên không giá nào bù được.",
+      "suggestion": "Giảm một tỷ lệ hoặc tính một trong các dòng này trên chi phí trực tiếp."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" dùng biểu phí {card}, phiên bản {version}, có hiệu lực đến {date}.",
+      "suggestion": "Mở biểu phí và dùng phiên bản đang có hiệu lực."
+    },
     "contingency_not_on_profit": {
       "fail": "Dự phòng \"{markup}\" được tính trên cơ sở đã bao gồm dòng lợi nhuận \"{profit}\", nên phần tiền dành cho rủi ro cũng bị tính thêm lợi nhuận",
       "suggestion": "Áp dụng dòng này cho chi phí trực tiếp, trừ khi phương pháp tiêu chuẩn của thị trường chủ ý đặt dự phòng rủi ro sau chi phí chung và lợi nhuận"

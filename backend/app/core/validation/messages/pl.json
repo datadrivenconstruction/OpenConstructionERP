@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Stawki od ceny końcowej dają razem {percent}%. Od 100% żadna cena ich nie pokryje.",
+      "suggestion": "Obniż stawkę albo licz jedną z tych pozycji od kosztu bezpośredniego."
+    },
+    "rate_card_current": {
+      "fail": "„{markup}” używa tabeli {card}, wersja {version}, ważnej do {date}.",
+      "suggestion": "Otwórz tabele stawek i użyj wersji obowiązującej teraz."
+    },
     "contingency_not_on_profit": {
       "fail": "Rezerwa na ryzyko „{markup}” jest naliczana od podstawy zawierającej już pozycję zysku „{profit}”, więc marża obejmuje środki przeznaczone na ryzyko",
       "suggestion": "Nalicz tę pozycję od kosztów bezpośrednich, chyba że przyjęta na rynku metoda celowo umieszcza ryzyko po kosztach ogólnych i zysku"

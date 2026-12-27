@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "De percentages over de eindprijs komen samen op {percent}%. Vanaf 100% kan geen prijs ze dekken.",
+      "suggestion": "Verlaag een percentage of bereken een van deze regels over de directe kosten."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" gebruikt tarieftabel {card}, versie {version}, die geldig was tot {date}.",
+      "suggestion": "Open de tarieftabellen en gebruik de versie die nu geldig is."
+    },
     "contingency_not_on_profit": {
       "fail": "De risicopost \"{markup}\" wordt berekend over een grondslag waarin de winstpost \"{profit}\" al is opgenomen; daardoor wordt ook marge berekend over het voor risico gereserveerde bedrag",
       "suggestion": "Bereken deze post over de directe kosten, tenzij de gebruikelijke marktmethode risico bewust na algemene kosten en winst plaatst"

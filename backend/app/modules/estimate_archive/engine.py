@@ -132,6 +132,8 @@ def build_payload(
             "is_active": bool(m.get("is_active", True)),
             "scope_ordinal": m.get("scope_ordinal") or None,
             "overrides_key": key_of.get(m.get("overrides_id")) if m.get("overrides_id") is not None else None,
+            # Only a line that needs it has the key, so every other seal keeps its fingerprint.
+            **({"pricing": m["pricing"]} if m.get("pricing") else {}),
         }
         for m in ordered
     ]
@@ -186,9 +188,15 @@ def payload_totals(payload: Mapping[str, Any]) -> dict[str, Decimal]:
     positions = [p for p in payload.get("positions") or [] if is_priced(p)]
     direct = sum((dec(p.get("total")) for p in positions), _ZERO)
     stack = [_ns(m) for m in payload.get("markups") or [] if not m.get("scope_ordinal")]
+    from app.core.currency_registry import money_quantum
     from app.modules.boq.service import _calculate_markup_amounts
 
-    amounts = _calculate_markup_amounts(direct, stack)  # type: ignore[arg-type]
+    currency = str((payload.get("estimate") or {}).get("currency") or "")
+    amounts = _calculate_markup_amounts(
+        direct,
+        stack,  # type: ignore[arg-type]
+        money_step=money_quantum(currency) if currency else _CENT,
+    )
     markup_total = sum((a for _m, a in amounts), _ZERO)
     return {
         "direct_cost": round2(direct),
@@ -231,7 +239,8 @@ def _ns(m: Mapping[str, Any], *, for_rate: bool = False) -> SimpleNamespace:
         is_active=bool(m.get("is_active", True)),
         scope_position_id=m.get("scope_ordinal") or None,
         overrides_id=m.get("overrides_key") or None,
-        metadata_={},
+        # Rounding, minimum and tiers are quoted on the whole price, not on one unit.
+        metadata_={} if for_rate else dict(m.get("pricing") or {}),
     )
 
 
@@ -258,7 +267,8 @@ def apply_stack(net: Decimal, stack: list[SimpleNamespace]) -> tuple[Decimal, li
     """Run the bill cascade on a net unit cost; returns the rate and each step."""
     from app.modules.boq.service import _calculate_markup_amounts
 
-    amounts = _calculate_markup_amounts(net, stack)  # type: ignore[arg-type]
+    # A unit rate is small, so its lines keep their digits until the rate itself is rounded.
+    amounts = _calculate_markup_amounts(net, stack, money_step=_CENT**3)  # type: ignore[arg-type]
     steps = [
         {
             "key": str(m.id or ""),

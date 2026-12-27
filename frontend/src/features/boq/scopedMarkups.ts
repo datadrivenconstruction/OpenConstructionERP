@@ -10,9 +10,10 @@
  * the sum over the buckets it applies in. A scoped line therefore takes its
  * share of its own section's direct cost, not of the whole bill's.
  */
-import { toNum } from '@/shared/lib/money';
+import { currencyFractionDigits, toNum } from '@/shared/lib/money';
 import { isSection, type Markup, type Position } from './api';
 import { isExcludedFromTotal, resourceAwareTotalInBase } from './boqHelpers';
+import { isFinalPrice, isTaxOnTop, roundMoney, settleFinalPrice, settlementOrder } from './finalPrice';
 import { bandedAmount } from './MarkupPanel';
 
 export interface MarkupScope {
@@ -20,6 +21,14 @@ export interface MarkupScope {
   leaves: Array<{ id: string; amount: number; taxInclusive: boolean }>;
   /** Parent of every position of the bill, sections included. */
   parentOf: Map<string, string | null>;
+  /** Smallest unit of the bill's currency, for charges on the final price. */
+  moneyStep?: string;
+}
+
+/** Smallest unit of a currency as decimal text, e.g. "0.01". */
+export function moneyStepOf(currency: string | undefined | null): string {
+  const digits = currencyFractionDigits(currency);
+  return digits ? `0.${'0'.repeat(digits - 1)}1` : '1';
 }
 
 type ScopePosition = Pick<Position, 'id' | 'parent_id' | 'unit' | 'total' | 'quantity' | 'unit_rate' | 'metadata'>;
@@ -42,11 +51,33 @@ export function markupScopeOf(
       taxInclusive: (p.metadata as Record<string, unknown> | null | undefined)?.tax_inclusive === true,
     });
   }
-  return { leaves, parentOf };
+  return { leaves, parentOf, moneyStep: moneyStepOf(baseCurrency) };
 }
 
 export function hasActiveScopedLine(markups: ReadonlyArray<Markup>): boolean {
   return markups.some((m) => m.is_active !== false && Boolean(m.scope_position_id));
+}
+
+/** Whether the bill has to be priced here, with its sections and its final price, not line after line. */
+export function needsWholeBill(markups: ReadonlyArray<Markup>, scope?: MarkupScope): boolean {
+  return markups.some(isFinalPrice) || (scope !== undefined && hasActiveScopedLine(markups));
+}
+
+/** Amount of each line of such a bill; a caller without the positions prices the bill as one piece. */
+export function wholeBillAmounts(
+  markups: Markup[],
+  directCost: number,
+  scope?: MarkupScope,
+  taxInclusiveCost = 0,
+): Map<string, number> {
+  const whole: MarkupScope = scope ?? {
+    leaves: [
+      { id: 'taxed', amount: taxInclusiveCost, taxInclusive: true },
+      { id: 'untaxed', amount: directCost - taxInclusiveCost, taxInclusive: false },
+    ],
+    parentOf: new Map(),
+  };
+  return scopedMarkupAmounts(markups, directCost, whole);
 }
 
 const isActive = (m: Markup) => m.is_active !== false;
@@ -67,12 +98,19 @@ function cascade(
   basesOut?: Map<Markup, number>,
   fixedShares?: Map<Markup, number>,
   bandedTotals?: Map<Markup, [number, number]>,
+  settled?: Map<Markup, number>,
 ): Array<[Markup, number]> {
   let running = 0;
   const out: Array<[Markup, number]> = [];
-  for (const m of stack) {
+  for (const m of settled ? settlementOrder(stack) : stack) {
     if (!isActive(m)) {
       out.push([m, 0]);
+      continue;
+    }
+    if (settled?.has(m)) {
+      const share = fixedShares?.get(m) ?? settled.get(m)!;
+      if ((m.metadata ?? {}).not_compounded !== true) running += share;
+      out.push([m, share]);
       continue;
     }
     const cumulative = m.apply_to === 'cumulative' || m.apply_to === 'subtotal';
@@ -129,7 +167,20 @@ function effectiveStack(billWide: Markup[], byScope: Map<string, Markup[]>, chai
 }
 
 /** Amount each markup line earns, keyed by markup id, honouring section scopes as the server does. */
-export function scopedMarkupAmounts(markups: Markup[], directCost: number, scope: MarkupScope): Map<string, number> {
+export function scopedMarkupAmounts(
+  markups: Markup[],
+  directCost: number,
+  scope: MarkupScope,
+  settled?: Map<Markup, number>,
+): Map<string, number> {
+  const group = markups.filter(isFinalPrice);
+  if (group.length && !settled) {
+    // First the price without these charges, then the charges, settled once for the whole bill.
+    const first = scopedMarkupAmounts(markups, directCost, scope, new Map(group.map((m) => [m, 0])));
+    const before = markups.reduce((s, m) => (isTaxOnTop(m) ? s : s + (first.get(m.id) ?? 0)), directCost);
+    const solved = settleFinalPrice(before, group, scope.moneyStep);
+    return scopedMarkupAmounts(markups, directCost, scope, new Map(group.map((m, i) => [m, Number(solved?.amounts[i] ?? 0)])));
+  }
   const scopeIds = new Set(markups.filter((m) => isActive(m) && m.scope_position_id).map((m) => m.scope_position_id!));
   const billWide = markups.filter((m) => !m.scope_position_id);
   const byScope = new Map<string, Markup[]>();
@@ -157,7 +208,7 @@ export function scopedMarkupAmounts(markups: Markup[], directCost: number, scope
 
   const billBases = new Map<Markup, number>();
   const allInclusive = [...buckets.values()].reduce((s, b) => s + b.inclusive, 0);
-  cascade(directCost, billWide, allInclusive, undefined, billBases);
+  cascade(directCost, billWide, allInclusive, undefined, billBases, undefined, undefined, settled);
 
   const stacks = new Map<string, Markup[]>();
   const costUnder = new Map<Markup, number>();
@@ -166,7 +217,7 @@ export function scopedMarkupAmounts(markups: Markup[], directCost: number, scope
     const stack = effectiveStack(billWide, byScope, bucket.chain);
     stacks.set(key, stack);
     for (const m of stack) {
-      if (!isActive(m) || !isFixed(m)) continue;
+      if (!isActive(m) || !(isFixed(m) || settled?.has(m))) continue;
       costUnder.set(m, (costUnder.get(m) ?? 0) + bucket.cost);
       if (!firstBucket.has(m)) firstBucket.set(m, key);
     }
@@ -178,7 +229,7 @@ export function scopedMarkupAmounts(markups: Markup[], directCost: number, scope
     for (const m of stacks.get(key)!) {
       const under = costUnder.get(m);
       if (under === undefined) continue;
-      const lump = toNum(m.fixed_amount);
+      const lump = settled?.get(m) ?? toNum(m.fixed_amount);
       shares.set(m, under !== 0 ? (lump * bucket.cost) / under : firstBucket.get(m) === key ? lump : 0);
     }
     sharesBy.set(key, shares);
@@ -187,7 +238,7 @@ export function scopedMarkupAmounts(markups: Markup[], directCost: number, scope
   // A banded line applies its rate card once, to its whole base (bill or section), not per bucket.
   // Each pass fixes the base of the next banded line in the stack, so it settles in n + 1.
   const banded = new Set<Markup>();
-  for (const stack of stacks.values()) for (const m of stack) if (isActive(m) && m.markup_type === 'banded') banded.add(m);
+  for (const stack of stacks.values()) for (const m of stack) if (isActive(m) && m.markup_type === 'banded' && !settled?.has(m)) banded.add(m);
   let bandedTotals = new Map<Markup, [number, number]>();
   let earned = new Map<Markup, number>();
   for (let pass = 0; pass < banded.size + 2; pass++) {
@@ -197,18 +248,23 @@ export function scopedMarkupAmounts(markups: Markup[], directCost: number, scope
       const bases = new Map<Markup, number>();
       const stack = stacks.get(key)!;
       const shares = sharesBy.get(key);
-      for (const [m, amount] of cascade(bucket.cost, stack, bucket.inclusive, billBases, bases, shares, bandedTotals)) {
+      for (const [m, amount] of cascade(bucket.cost, stack, bucket.inclusive, billBases, bases, shares, bandedTotals, settled)) {
         earned.set(m, (earned.get(m) ?? 0) + amount);
       }
       for (const m of banded) if (bases.has(m)) baseSum.set(m, (baseSum.get(m) ?? 0) + bases.get(m)!);
     }
-    const settled = new Map<Markup, [number, number]>();
-    for (const [m, base] of baseSum) settled.set(m, [bandedAmount(base, m.metadata), base]);
+    const charged = new Map<Markup, [number, number]>();
+    for (const [m, base] of baseSum) charged.set(m, [bandedAmount(base, m.metadata), base]);
     const same =
-      settled.size === bandedTotals.size &&
-      [...settled].every(([m, [a, b]]) => bandedTotals.get(m)?.[0] === a && bandedTotals.get(m)?.[1] === b);
+      charged.size === bandedTotals.size &&
+      [...charged].every(([m, [a, b]]) => bandedTotals.get(m)?.[0] === a && bandedTotals.get(m)?.[1] === b);
     if (same) break;
-    bandedTotals = settled;
+    bandedTotals = charged;
+  }
+  if (settled) {
+    // Every line is rounded, so the final price is the sum of the printed lines. A settled
+    // charge was divided over the buckets above; the line itself reports the settled figure.
+    earned.forEach((amount, m) => earned.set(m, settled.get(m) ?? roundMoney(amount, scope.moneyStep)));
   }
   return new Map(markups.map((m) => [m.id, earned.get(m) ?? 0]));
 }

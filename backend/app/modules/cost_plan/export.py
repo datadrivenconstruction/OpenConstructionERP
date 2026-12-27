@@ -63,6 +63,7 @@ _LABELS: dict[str, dict[str, str]] = {
         "grand_total": "Cost plan total",
         "basis_direct": "{pct}% on direct cost",
         "basis_running": "{pct}% on running subtotal",
+        "basis_final": "{pct}% on the final price",
         "basis_lump": "Lump sum",
         "basis_banded": "Banded scale",
         "basis_escalation": "Index escalation",
@@ -106,6 +107,7 @@ _LABELS: dict[str, dict[str, str]] = {
         "grand_total": "Summe Kostenplan",
         "basis_direct": "{pct}% auf direkte Kosten",
         "basis_running": "{pct}% auf laufende Zwischensumme",
+        "basis_final": "{pct}% auf den Endpreis",
         "basis_lump": "Pauschale",
         "basis_banded": "Staffel",
         "basis_escalation": "Indexgleitung",
@@ -149,6 +151,7 @@ _LABELS: dict[str, dict[str, str]] = {
         "grand_total": "Итого по плану затрат",
         "basis_direct": "{pct}% от прямых затрат",
         "basis_running": "{pct}% от нарастающего итога",
+        "basis_final": "{pct}% от итоговой цены",
         "basis_lump": "Фиксированная сумма",
         "basis_banded": "Ступенчатая шкала",
         "basis_escalation": "Индексация",
@@ -286,6 +289,8 @@ def _basis(line: MarkupRow, locale: str) -> str:
     elif kind == "percentage":
         compounding = (line.apply_to or "").lower() in ("cumulative", "subtotal")
         key = "basis_running" if compounding else "basis_direct"
+        if (line.apply_to or "").lower() == "final_price":
+            key = "basis_final"
         text = label(locale, key, pct=_plain_pct(line.percentage))
     elif kind == "banded":
         text = label(locale, "basis_banded")

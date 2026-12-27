@@ -60,6 +60,15 @@
     "no_projects": "No projects yet"
   },
   "boq": {
+    "final_price_too_high": "The rates on the final price come to {percent}% together. From 100% on no price can cover them.",
+    "final_price_amount_not_positive": "Rounding, minimum and deduction must be amounts above zero.",
+    "rate_card_not_found": "This rate card or line no longer exists.",
+    "rate_card_state": "The status of this rate card has changed. Reload the list.",
+    "rate_card_source_needed": "Name the source of the rates before the card is reviewed.",
+    "rate_card_same_day": "Version {version} is already valid from the same day. Choose another start date.",
+    "rate_card_not_in_force": "This is not the reviewed version of the rate card valid on {date}.",
+    "rate_card_currency": "The rate card is in {card}, the bill in {bill}. Tier limits cannot be used in another currency.",
+    "final_price_line_rules": "Only a percentage or a rate card for the whole bill can be charged on the final price. Taxes are added below it.",
     "title": "Bill of Quantities",
     "position": "Position",
     "ordinal": "Ordinal",

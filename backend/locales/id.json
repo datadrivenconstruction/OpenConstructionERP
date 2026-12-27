@@ -60,6 +60,15 @@
     "no_projects": "Belum ada proyek"
   },
   "boq": {
+    "final_price_too_high": "Tarif atas harga akhir berjumlah {percent}%. Mulai 100% tidak ada harga yang dapat menutupnya.",
+    "final_price_amount_not_positive": "Pembulatan, minimum, dan potongan harus lebih besar dari nol.",
+    "rate_card_not_found": "Tabel tarif atau baris ini sudah tidak ada.",
+    "rate_card_state": "Status tabel tarif ini telah berubah. Muat ulang daftar.",
+    "rate_card_source_needed": "Sebutkan sumber tarif sebelum tabel ditinjau.",
+    "rate_card_same_day": "Versi {version} sudah berlaku sejak hari yang sama. Pilih tanggal mulai lain.",
+    "rate_card_not_in_force": "Ini bukan versi tabel yang sudah ditinjau dan berlaku pada {date}.",
+    "rate_card_currency": "Tabel dalam {card}, RAB dalam {bill}. Batas jenjang tidak berlaku dalam mata uang lain.",
+    "final_price_line_rules": "Hanya persentase atau tabel tarif untuk seluruh RAB yang dapat dihitung dari harga akhir. Pajak ditambahkan di bawahnya.",
     "title": "Daftar Kuantitas (BOQ)",
     "position": "Posisi",
     "ordinal": "Urutan",

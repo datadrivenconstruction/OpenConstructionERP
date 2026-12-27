@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Tarif atas harga akhir berjumlah {percent}%. Mulai 100% tidak ada harga yang dapat menutupnya.",
+      "suggestion": "Turunkan tarif, atau hitung salah satu baris ini dari biaya langsung."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" memakai tabel tarif {card}, versi {version}, yang berlaku hingga {date}.",
+      "suggestion": "Buka tabel tarif dan pakai versi yang berlaku sekarang."
+    },
     "contingency_not_on_profit": {
       "fail": "Cadangan risiko \"{markup}\" dihitung dari dasar yang sudah memuat baris laba \"{profit}\", sehingga margin dibebankan pada dana yang disisihkan untuk risiko",
       "suggestion": "Terapkan baris ini pada biaya langsung, kecuali metode standar pasar memang menempatkan risiko setelah biaya umum dan laba"

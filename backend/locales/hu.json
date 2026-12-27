@@ -60,6 +60,15 @@
     "no_projects": "Még nincs projekt"
   },
   "boq": {
+    "final_price_too_high": "A végső árra számított kulcsok összege {percent}%. 100%-tól egyetlen ár sem fedezi őket.",
+    "final_price_amount_not_positive": "A kerekítés, a minimum és a levonás csak nullánál nagyobb összeg lehet.",
+    "rate_card_not_found": "Ez a díjtábla vagy tétel már nem létezik.",
+    "rate_card_state": "A díjtábla állapota megváltozott. Töltse be újra a listát.",
+    "rate_card_source_needed": "Adja meg a díjak forrását a díjtábla ellenőrzése előtt.",
+    "rate_card_same_day": "A(z) {version}. verzió már ugyanettől a naptól érvényes. Válasszon másik kezdőnapot.",
+    "rate_card_not_in_force": "Ez nem a díjtábla {date} napján érvényes, ellenőrzött verziója.",
+    "rate_card_currency": "A díjtábla pénzneme {card}, a költségvetésé {bill}. A sávhatárok más pénznemben nem érvényesek.",
+    "final_price_line_rules": "A végső árra csak százalék vagy az egész költségvetésre szóló díjtábla számítható. Az adók alatta adódnak hozzá.",
     "title": "Tételes költségvetés",
     "position": "Tétel",
     "ordinal": "Sorszám",

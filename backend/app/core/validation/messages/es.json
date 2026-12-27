@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Las tasas sobre el precio final suman {percent} %. A partir del 100 % ningún precio puede cubrirlas.",
+      "suggestion": "Baje una tasa o calcule una de estas líneas sobre el costo directo."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" usa la tabla {card}, versión {version}, vigente hasta el {date}.",
+      "suggestion": "Abra las tablas de tarifas y use la versión vigente ahora."
+    },
     "contingency_not_on_profit": {
       "fail": "La contingencia \"{markup}\" se calcula sobre una base que ya incluye la línea de beneficio \"{profit}\", de modo que se cobra margen sobre dinero reservado para riesgo",
       "suggestion": "Aplique esta línea al coste directo, salvo que el método de cálculo habitual del mercado sitúe deliberadamente el riesgo después de gastos generales y beneficio"

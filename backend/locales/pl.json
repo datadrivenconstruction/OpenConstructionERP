@@ -60,6 +60,15 @@
     "no_projects": "Brak projektów"
   },
   "boq": {
+    "final_price_too_high": "Stawki od ceny końcowej dają razem {percent}%. Od 100% żadna cena ich nie pokryje.",
+    "final_price_amount_not_positive": "Zaokrąglenie, minimum i odliczenie muszą być kwotami większymi od zera.",
+    "rate_card_not_found": "Ta tabela stawek lub pozycja już nie istnieje.",
+    "rate_card_state": "Status tej tabeli stawek się zmienił. Odśwież listę.",
+    "rate_card_source_needed": "Podaj źródło stawek przed sprawdzeniem tabeli.",
+    "rate_card_same_day": "Wersja {version} obowiązuje już od tego samego dnia. Wybierz inną datę początkową.",
+    "rate_card_not_in_force": "To nie jest sprawdzona wersja tabeli obowiązująca w dniu {date}.",
+    "rate_card_currency": "Tabela jest w {card}, a kosztorys w {bill}. Progów nie można stosować w innej walucie.",
+    "final_price_line_rules": "Od ceny końcowej można liczyć tylko procent lub tabelę stawek dla całego kosztorysu. Podatki są doliczane poniżej.",
     "title": "Kosztorys",
     "position": "Pozycja",
     "ordinal": "Numer porządkowy",

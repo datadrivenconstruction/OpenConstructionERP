@@ -60,6 +60,15 @@
     "no_projects": "프로젝트가 없습니다"
   },
   "boq": {
+    "final_price_too_high": "최종 가격에 대한 요율 합계가 {percent}%입니다. 100%부터는 충당할 수 있는 가격이 없습니다.",
+    "final_price_amount_not_positive": "반올림, 최소 금액, 공제액은 0보다 커야 합니다.",
+    "rate_card_not_found": "이 요율표나 항목이 더 이상 없습니다.",
+    "rate_card_state": "이 요율표의 상태가 바뀌었습니다. 목록을 새로 고치세요.",
+    "rate_card_source_needed": "요율표를 검토하기 전에 요율의 출처를 입력하세요.",
+    "rate_card_same_day": "버전 {version}이 이미 같은 날부터 유효합니다. 다른 시작일을 선택하세요.",
+    "rate_card_not_in_force": "{date}에 유효한 검토 완료 버전이 아닙니다.",
+    "rate_card_currency": "요율표는 {card}, 내역서는 {bill}입니다. 구간 상한은 다른 통화에 사용할 수 없습니다.",
+    "final_price_line_rules": "최종 가격에는 내역서 전체에 대한 백분율이나 요율표만 적용할 수 있습니다. 세금은 그 아래에 더해집니다.",
     "title": "물량산출서",
     "position": "항목",
     "ordinal": "순번",

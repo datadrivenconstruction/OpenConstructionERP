@@ -60,6 +60,15 @@
     "no_projects": "Ingen projekter endnu"
   },
   "boq": {
+    "final_price_too_high": "Satserne af slutprisen giver tilsammen {percent} %. Fra 100 % kan ingen pris dække dem.",
+    "final_price_amount_not_positive": "Afrunding, minimum og fradrag skal være beløb over nul.",
+    "rate_card_not_found": "Denne takstskala eller linje findes ikke længere.",
+    "rate_card_state": "Takstskalaens status er ændret. Genindlæs listen.",
+    "rate_card_source_needed": "Angiv kilden til satserne, før skalaen gennemgås.",
+    "rate_card_same_day": "Version {version} gælder allerede fra samme dag. Vælg en anden startdato.",
+    "rate_card_not_in_force": "Dette er ikke den gennemgåede version af skalaen, der gælder den {date}.",
+    "rate_card_currency": "Takstskalaen er i {card}, tilbuddet i {bill}. Trinenes grænser gælder ikke i en anden valuta.",
+    "final_price_line_rules": "Kun en procentsats eller en takstskala for hele tilbuddet kan beregnes af slutprisen. Skatter lægges til nedenunder.",
     "title": "Tilbudsliste",
     "position": "Post",
     "ordinal": "Positionsnummer",

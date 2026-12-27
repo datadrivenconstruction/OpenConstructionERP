@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Cotele la prețul final însumează {percent}%. De la 100% niciun preț nu le poate acoperi.",
+      "suggestion": "Reduceți o cotă sau calculați una dintre linii la costul direct."
+    },
+    "rate_card_current": {
+      "fail": "„{markup}” folosește tabelul {card}, versiunea {version}, valabil până la {date}.",
+      "suggestion": "Deschideți tabelele de cote și folosiți versiunea valabilă acum."
+    },
     "contingency_not_on_profit": {
       "fail": "Rezerva de risc „{markup}” se calculează pe o bază care include deja linia de profit „{profit}”, astfel încât se aplică o marjă banilor rezervați pentru risc",
       "suggestion": "Aplicați această linie la costul direct, cu excepția cazului în care metoda standard a pieței plasează deliberat riscul după cheltuielile indirecte și profit"

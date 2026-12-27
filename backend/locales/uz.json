@@ -77,6 +77,15 @@
     "no_projects": "Hozircha loyihalar yoʻq"
   },
   "boq": {
+    "final_price_too_high": "Yakuniy narxga hisoblangan stavkalar jami {percent}%. 100% dan boshlab buni hech qanday narx qoplay olmaydi.",
+    "final_price_amount_not_positive": "Yaxlitlash, eng kam summa va chegirma noldan katta boʻlishi kerak.",
+    "rate_card_not_found": "Bu jadval yoki qator endi mavjud emas.",
+    "rate_card_state": "Bu jadval holati oʻzgardi. Roʻyxatni qayta yuklang.",
+    "rate_card_source_needed": "Jadvalni tekshirishdan oldin stavkalar manbasini koʻrsating.",
+    "rate_card_same_day": "{version}-versiya shu kundan boshlab allaqachon amalda. Boshqa boshlanish sanasini tanlang.",
+    "rate_card_not_in_force": "Bu {date} sanasida amalda boʻlgan tekshirilgan versiya emas.",
+    "rate_card_currency": "Jadval {card} valyutasida, smeta {bill} valyutasida. Pogʻona chegaralari boshqa valyutada qoʻllanmaydi.",
+    "final_price_line_rules": "Yakuniy narxga faqat butun smeta boʻyicha foiz yoki stavkalar jadvali hisoblanadi. Soliqlar uning ostiga qoʻshiladi.",
     "title": "Ish hajmlari qaydnomasi",
     "position": "Pozitsiya",
     "ordinal": "Tartib raqami",

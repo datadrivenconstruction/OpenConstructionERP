@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.modules.boq.final_price import pricing_metadata
 from app.modules.boq.user_templates import money_text, to_decimal
 
 
@@ -57,6 +58,13 @@ class TemplateMarkupBody(BaseModel):
     percentage: str = "0"
     fixed_amount: str = "0"
     apply_to: str = Field(default="direct_cost", max_length=50)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("metadata", mode="after")
+    @classmethod
+    def _pricing_only(cls, value: dict[str, Any]) -> dict[str, Any]:
+        # Rate tiers, rounding and minimum; nothing else belongs in a template.
+        return pricing_metadata(value)
 
     @field_validator("percentage", "fixed_amount", mode="before")
     @classmethod
