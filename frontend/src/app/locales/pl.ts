@@ -75870,6 +75870,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Kontrole według zestawu reguł GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Dane Chin: metody VAT, odniesienia do norm.",
     "menu_studio.template.cn_general_contractor": "Generalny wykonawca, Chiny",
+    "menu_studio.move_to_bottom": "Przenieś ten przycisk na dół menu",
+    "menu_studio.move_to_top": "Przenieś ten przycisk na górę menu",
     // 4D task types
     "bim.4d_looks_title": "Wygląd typów zadań",
     "bim.4d_look_visible": "Widoczne",

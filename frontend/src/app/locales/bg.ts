@@ -74208,6 +74208,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Проверки по правилата на GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Данни за Китай: методи за ДДС, препратки към норми.",
     "menu_studio.template.cn_general_contractor": "Генерален изпълнител, Китай",
+    "menu_studio.move_to_bottom": "Преместване на този бутон в долната част на менюто",
+    "menu_studio.move_to_top": "Преместване на този бутон в горната част на менюто",
     // 4D task types
     "bim.4d_looks_title": "Вид на типовете задачи",
     "bim.4d_look_visible": "Видим",

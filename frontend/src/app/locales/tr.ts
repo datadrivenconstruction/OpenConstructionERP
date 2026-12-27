@@ -75081,6 +75081,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500 kural kümesine karşı kontroller.",
     "menu_studio.reason.cn_china_pack": "Çin verileri: KDV yöntemleri, kota referansları.",
     "menu_studio.template.cn_general_contractor": "Ana yüklenici, Çin",
+    "menu_studio.move_to_bottom": "Bu düğmeyi menünün altına taşı",
+    "menu_studio.move_to_top": "Bu düğmeyi menünün üstüne taşı",
     // 4D task types
     "bim.4d_looks_title": "Görev türlerinin görünümü",
     "bim.4d_look_visible": "Görünür",

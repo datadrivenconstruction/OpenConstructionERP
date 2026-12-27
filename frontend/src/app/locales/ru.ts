@@ -77789,6 +77789,8 @@ const resource = {
     "menu_studio.too_many": "Строк в меню: {{n}}. До 30 строк найти нужное быстрее. Сузьте меню ролевым видом или уберите редкие в Другие модули.",
     "menu_studio.use_template": "Использовать шаблон {{name}}",
     "menu_studio.view_as": "Смотреть как",
+    "menu_studio.move_to_bottom": "Переместить эту кнопку вниз меню",
+    "menu_studio.move_to_top": "Переместить эту кнопку вверх меню",
     // 4D task types
     "bim.4d_looks_title": "Внешний вид типов работ",
     "bim.4d_look_visible": "Виден",

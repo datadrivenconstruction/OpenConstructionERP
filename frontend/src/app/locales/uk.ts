@@ -76405,6 +76405,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Перевірки за набором правил GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Дані Китаю: методи ПДВ, посилання на квоти.",
     "menu_studio.template.cn_general_contractor": "Генпідрядник, Китай",
+    "menu_studio.move_to_bottom": "Перемістити цю кнопку вниз меню",
+    "menu_studio.move_to_top": "Перемістити цю кнопку вгору меню",
     // 4D task types
     "bim.4d_looks_title": "Вигляд типів робіт",
     "bim.4d_look_visible": "Видно",

@@ -76681,6 +76681,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "依據 GB/T 50500 規則集的檢查。",
     "menu_studio.reason.cn_china_pack": "中國資料：增值稅方法、定額引用。",
     "menu_studio.template.cn_general_contractor": "總承建商，中國",
+    "menu_studio.move_to_bottom": "將此按鈕移到選單底部",
+    "menu_studio.move_to_top": "將此按鈕移到選單頂部",
     // 4D task types
     "bim.4d_looks_title": "任務類型外觀",
     "bim.4d_look_visible": "可見",

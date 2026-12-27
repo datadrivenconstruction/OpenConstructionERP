@@ -75439,6 +75439,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500 qoidalar toʻplami boʻyicha tekshiruvlar.",
     "menu_studio.reason.cn_china_pack": "Xitoy maʼlumotlari: QQS usullari, kvota havolalari.",
     "menu_studio.template.cn_general_contractor": "Bosh pudratchi, Xitoy",
+    "menu_studio.move_to_bottom": "Bu tugmani menyu pastiga ko‘chirish",
+    "menu_studio.move_to_top": "Bu tugmani menyu tepasiga ko‘chirish",
     "ai_badge.generated": "SI yaratgan",
     "ai_badge.suggested": "SI taklifi",
     "ai_badge.tooltip": "SI tizimi yaratgan. Ishonishdan oldin tekshiring.",

@@ -74526,6 +74526,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500 дүрмийн багцаар шалгах.",
     "menu_studio.reason.cn_china_pack": "Хятадын өгөгдөл: НӨАТ-ын аргууд, квотын лавлагаа.",
     "menu_studio.template.cn_general_contractor": "Ерөнхий гүйцэтгэгч, Хятад",
+    "menu_studio.move_to_bottom": "Энэ товчийг цэсний доод хэсэгт зөөх",
+    "menu_studio.move_to_top": "Энэ товчийг цэсний дээд хэсэгт зөөх",
     "ai_badge.generated": "ХО-оор үүсгэсэн",
     "ai_badge.suggested": "ХО-ийн санал",
     "ai_badge.tooltip": "Хиймэл оюун системээр үүсгэсэн. Найдахаасаа өмнө шалгана уу.",

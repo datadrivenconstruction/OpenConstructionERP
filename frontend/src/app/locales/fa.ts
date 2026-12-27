@@ -74467,6 +74467,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "بررسی بر اساس مجموعه قواعد GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "دادهٔ چین: روش‌های مالیات بر ارزش افزوده، ارجاع‌های سهمیه.",
     "menu_studio.template.cn_general_contractor": "پیمانکار عمومی، چین",
+    "menu_studio.move_to_bottom": "انتقال این دکمه به پایین منو",
+    "menu_studio.move_to_top": "انتقال این دکمه به بالای منو",
     "ai_badge.generated": "تولیدشده با هوش مصنوعی",
     "ai_badge.suggested": "پیشنهاد هوش مصنوعی",
     "ai_badge.tooltip": "توسط یک سامانه هوش مصنوعی تولید شده است. پیش از اتکا به آن بررسی کنید.",

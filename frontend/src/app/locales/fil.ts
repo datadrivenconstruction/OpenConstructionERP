@@ -74471,6 +74471,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Mga pagsusuri laban sa rule set ng GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Data ng China: mga paraan ng VAT, mga sanggunian ng quota.",
     "menu_studio.template.cn_general_contractor": "Pangkalahatang kontratista, China",
+    "menu_studio.move_to_bottom": "Ilipat ang button na ito sa ibaba ng menu",
+    "menu_studio.move_to_top": "Ilipat ang button na ito sa itaas ng menu",
     "ai_badge.generated": "Gawa ng AI",
     "ai_badge.suggested": "Mungkahi ng AI",
     "ai_badge.tooltip": "Ginawa ng isang AI system. Suriin bago umasa rito.",

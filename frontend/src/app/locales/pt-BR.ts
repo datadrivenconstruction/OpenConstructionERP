@@ -66986,6 +66986,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Verificações segundo o conjunto de regras GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Dados da China: métodos de IVA, referências de quotas.",
     "menu_studio.template.cn_general_contractor": "Empreiteiro geral, China",
+    "menu_studio.move_to_bottom": "Mover este botão para o fim do menu",
+    "menu_studio.move_to_top": "Mover este botão para o topo do menu",
     "ai_badge.generated": "Gerado por IA",
     "ai_badge.suggested": "Sugestão da IA",
     "ai_badge.tooltip": "Produzido por um sistema de IA. Verifique antes de confiar nele.",

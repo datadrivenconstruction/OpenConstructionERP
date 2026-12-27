@@ -76765,6 +76765,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Ellenőrzések a GB/T 50500 szabálykészlet szerint.",
     "menu_studio.reason.cn_china_pack": "Kína adatai: áfa-módszerek, normahivatkozások.",
     "menu_studio.template.cn_general_contractor": "Generálkivitelező, Kína",
+    "menu_studio.move_to_bottom": "A gomb áthelyezése a menü aljára",
+    "menu_studio.move_to_top": "A gomb áthelyezése a menü tetejére",
     // 4D task types
     "bim.4d_looks_title": "Feladattípusok megjelenése",
     "bim.4d_look_visible": "Látható",

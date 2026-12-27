@@ -68520,6 +68520,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Checks against the GB/T 50500 rule set.",
     "menu_studio.reason.cn_china_pack": "China regional data: VAT methods, quota references.",
     "menu_studio.template.cn_general_contractor": "General contractor, China",
+    "menu_studio.move_to_bottom": "Move this button to the bottom of the menu",
+    "menu_studio.move_to_top": "Move this button to the top of the menu",
     // 4D task types
     "bim.4d_looks_title": "Task type appearance",
     "bim.4d_look_visible": "Visible",

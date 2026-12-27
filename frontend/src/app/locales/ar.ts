@@ -77522,6 +77522,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "فحوصات وفق قواعد GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "بيانات الصين: طرق ضريبة القيمة المضافة ومراجع الحصص.",
     "menu_studio.template.cn_general_contractor": "مقاول عام، الصين",
+    "menu_studio.move_to_bottom": "نقل هذا الزر إلى أسفل القائمة",
+    "menu_studio.move_to_top": "نقل هذا الزر إلى أعلى القائمة",
     // 4D task types
     "bim.4d_looks_title": "مظهر أنواع المهام",
     "bim.4d_look_visible": "مرئي",

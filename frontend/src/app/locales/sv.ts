@@ -74823,6 +74823,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Kontroller mot regeluppsättningen GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Kinesiska data: momsmetoder, normhänvisningar.",
     "menu_studio.template.cn_general_contractor": "Totalentreprenör, Kina",
+    "menu_studio.move_to_bottom": "Flytta knappen längst ned i menyn",
+    "menu_studio.move_to_top": "Flytta knappen högst upp i menyn",
     // 4D task types
     "bim.4d_looks_title": "Utseende för uppgiftstyper",
     "bim.4d_look_visible": "Synlig",

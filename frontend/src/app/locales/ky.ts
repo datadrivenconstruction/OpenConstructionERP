@@ -74624,6 +74624,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500 эреже топтому боюнча текшерүүлөр.",
     "menu_studio.reason.cn_china_pack": "Кытай маалыматтары: КНС ыкмалары, квота шилтемелери.",
     "menu_studio.template.cn_general_contractor": "Башкы подрядчы, Кытай",
+    "menu_studio.move_to_bottom": "Бул баскычты менюнун ылдыйына жылдыруу",
+    "menu_studio.move_to_top": "Бул баскычты менюнун өйдөсүнө жылдыруу",
     "ai_badge.generated": "ЖИ түзгөн",
     "ai_badge.suggested": "ЖИ сунушу",
     "ai_badge.tooltip": "ЖИ тутуму түзгөн. Ишенгенге чейин текшериңиз.",

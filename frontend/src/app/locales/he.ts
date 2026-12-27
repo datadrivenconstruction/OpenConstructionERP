@@ -74870,6 +74870,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "בדיקות מול ערכת הכללים של GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "נתוני סין: שיטות מע\"מ, הפניות מכסה.",
     "menu_studio.template.cn_general_contractor": "קבלן ראשי, סין",
+    "menu_studio.move_to_bottom": "העברת הכפתור לתחתית התפריט",
+    "menu_studio.move_to_top": "העברת הכפתור לראש התפריט",
     "ai_badge.generated": "נוצר על ידי בינה מלאכותית",
     "ai_badge.suggested": "הצעה של בינה מלאכותית",
     "ai_badge.tooltip": "הופק על ידי מערכת בינה מלאכותית. בדקו אותו לפני שאתם נסמכים עליו.",

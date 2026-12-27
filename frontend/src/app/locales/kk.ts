@@ -74468,6 +74468,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500 ереже жиыны бойынша тексерулер.",
     "menu_studio.reason.cn_china_pack": "Қытай деректері: ҚҚС әдістері, квота сілтемелері.",
     "menu_studio.template.cn_general_contractor": "Бас мердігер, Қытай",
+    "menu_studio.move_to_bottom": "Бұл түймені мәзірдің төменгі жағына жылжыту",
+    "menu_studio.move_to_top": "Бұл түймені мәзірдің жоғарғы жағына жылжыту",
     "ai_badge.generated": "ЖИ жасаған",
     "ai_badge.suggested": "ЖИ ұсынысы",
     "ai_badge.tooltip": "ЖИ жүйесі жасады. Сенер алдында тексеріңіз.",

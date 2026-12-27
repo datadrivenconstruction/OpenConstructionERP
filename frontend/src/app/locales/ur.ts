@@ -74473,6 +74473,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500 قواعد کے سیٹ کے خلاف جانچ۔",
     "menu_studio.reason.cn_china_pack": "چین کا ڈیٹا: VAT کے طریقے، کوٹہ حوالے۔",
     "menu_studio.template.cn_general_contractor": "جنرل کنٹریکٹر، چین",
+    "menu_studio.move_to_bottom": "اس بٹن کو مینو کے نیچے منتقل کریں",
+    "menu_studio.move_to_top": "اس بٹن کو مینو کے اوپر منتقل کریں",
     "ai_badge.generated": "اے آئی سے تیار کردہ",
     "ai_badge.suggested": "اے آئی کی تجویز",
     "ai_badge.tooltip": "اے آئی نظام نے تیار کیا۔ بھروسا کرنے سے پہلے جانچ لیں۔",

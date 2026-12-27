@@ -73910,6 +73910,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Pemeriksaan terhadap aturan GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Data Tiongkok: metode PPN, rujukan kuota.",
     "menu_studio.template.cn_general_contractor": "Kontraktor umum, Tiongkok",
+    "menu_studio.move_to_bottom": "Pindahkan tombol ini ke bagian bawah menu",
+    "menu_studio.move_to_top": "Pindahkan tombol ini ke bagian atas menu",
     // 4D task types
     "bim.4d_looks_title": "Tampilan jenis tugas",
     "bim.4d_look_visible": "Terlihat",

@@ -74511,6 +74511,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500 नियम सेट के विरुद्ध जाँच।",
     "menu_studio.reason.cn_china_pack": "चीन डेटा: VAT विधियाँ, कोटा संदर्भ।",
     "menu_studio.template.cn_general_contractor": "सामान्य ठेकेदार, चीन",
+    "menu_studio.move_to_bottom": "इस बटन को मेन्यू के नीचे ले जाएँ",
+    "menu_studio.move_to_top": "इस बटन को मेन्यू के ऊपर ले जाएँ",
     "ai_badge.generated": "एआई द्वारा बनाया गया",
     "ai_badge.suggested": "एआई का सुझाव",
     "ai_badge.tooltip": "एआई प्रणाली ने बनाया है। भरोसा करने से पहले जाँच लें।",

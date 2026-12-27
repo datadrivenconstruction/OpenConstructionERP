@@ -74214,6 +74214,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Tarkistukset GB/T 50500 -sääntöjoukkoa vastaan.",
     "menu_studio.reason.cn_china_pack": "Kiinan tiedot: arvonlisäveron menetelmät, normiviitteet.",
     "menu_studio.template.cn_general_contractor": "Pääurakoitsija, Kiina",
+    "menu_studio.move_to_bottom": "Siirrä tämä painike valikon alaosaan",
+    "menu_studio.move_to_top": "Siirrä tämä painike valikon yläosaan",
     // 4D task types
     "bim.4d_looks_title": "Tehtävätyyppien ulkoasu",
     "bim.4d_look_visible": "Näkyvä",
