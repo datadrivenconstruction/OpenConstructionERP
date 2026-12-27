@@ -58,6 +58,22 @@ async def test_service_seed_covers_a_project_installed_later(pg_session) -> None
     assert await _count(pg_session, ServiceContract) == total
 
 
+async def test_service_numbers_continue_after_the_highest_one(pg_session) -> None:
+    projects = [await _project_id(pg_session) for _ in range(3)]
+    await seed_service_demo(pg_session, projects[:2])
+    contracts = list(
+        (await pg_session.execute(select(ServiceContract).order_by(ServiceContract.contract_number))).scalars()
+    )
+    # Fewer rows than the highest number, as after a deleted contract.
+    contracts[0].contract_number = "SC-90"
+    await pg_session.flush()
+
+    await seed_service_demo(pg_session, projects[2:])
+
+    numbers = select(ServiceContract.contract_number).where(ServiceContract.project_id == projects[2])
+    assert (await pg_session.execute(numbers)).scalars().all() == ["SC-91"]
+
+
 async def test_hse_seed_covers_a_project_installed_later(pg_session) -> None:
     first, second = await _project_id(pg_session), await _project_id(pg_session)
 
