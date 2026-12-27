@@ -49,6 +49,7 @@ import {
 import { CostBenchmark } from './CostBenchmark';
 import { CostSpinePanel } from './CostSpinePanel';
 import { CostStructurePanel } from './CostStructurePanel';
+import { CompanyAccountsPanel } from './CompanyAccountsPanel';
 import { ContractExposurePanel } from './ContractExposurePanel';
 import { CostTypeGridPanel } from './CostTypeGridPanel';
 import { CashFlowForecastPanel } from './CashFlowForecastPanel';
@@ -2703,6 +2704,7 @@ function FiveDDashboard({ project }: { project: Project }) {
         <div className="space-y-4">
           <CostStructurePanel projectId={project.id} currency={currency} />
           <CostSpinePanel projectId={project.id} currency={currency} />
+          <CompanyAccountsPanel projectId={project.id} />
         </div>
       </div>
     </div>
