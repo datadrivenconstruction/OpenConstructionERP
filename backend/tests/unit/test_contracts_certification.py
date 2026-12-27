@@ -45,9 +45,10 @@ def _claim(gross: str = "500", basis: str | None = None) -> Any:
     [
         (_line(certified="5"), None, [BASIS_SUBMITTED, BASIS_AMOUNT]),
         (_line(), NOT_RECORDED, [BASIS_SUBMITTED, BASIS_AMOUNT]),
-        # An explicit zero is a decision against the amount, not a gap to fill.
-        (_line(certified="0"), QUANTITY_DIFFERS, []),
-        (_line(certified="4"), QUANTITY_DIFFERS, []),
+        # An explicit zero is a decision, not a gap to fill: it certifies less, never the amount.
+        (_line(certified="0"), None, [BASIS_SUBMITTED]),
+        (_line(certified="4"), None, [BASIS_SUBMITTED]),
+        (_line(certified="6"), QUANTITY_DIFFERS, []),
         # The submission itself does not price to its amount.
         (_line(value="600", certified="5"), AMOUNT_DIFFERS, [BASIS_AMOUNT]),
         (_line(value="600"), NOT_RECORDED, [BASIS_AMOUNT]),
@@ -79,11 +80,23 @@ def test_one_line(line: Any, finding: str | None, choices: list[str]) -> None:
 )
 def test_a_lower_quantity_reduces_a_measured_claim(line: Any, value: str | None) -> None:
     claim = _claim(str(line.period_completed_value))
-    review = review_certification(claim, [line], SOV, reducible=True)
+    review = review_certification(claim, [line], SOV)
     assert [amount for _line_, amount in review.reduced] == ([] if value is None else [D(value)])
     assert review.passed is (value is not None)
     # Certifying the amount would contradict the quantity, on any contract.
-    assert not review_certification(claim, [line], SOV, basis=BASIS_AMOUNT, reducible=True).passed
+    assert not review_certification(claim, [line], SOV, basis=BASIS_AMOUNT).passed
+
+
+@pytest.mark.parametrize(("certified", "value"), [("0.6", "6000"), ("0", "0"), ("0.8", None), ("0.9", None)])
+def test_a_lump_sum_billed_by_value_alone_is_reduced_by_its_share(certified: str, value: str | None) -> None:
+    sov = {"A": SimpleNamespace(unit_rate=D("10000"), quantity=D("1"), total_value=D("10000"))}
+    line = _line(qty="0", value="8000", certified=certified)
+    review = review_certification(_claim("8000"), [line], sov)
+    assert [amount for _line_, amount in review.reduced] == ([] if value is None else [D(value)])
+    # 0.8 is what 8 000 of 10 000 comes to; more than that is refused.
+    assert review.passed is (certified != "0.9")
+    # A zero may only mean "no quantity here", so its amount can still be certified.
+    assert (BASIS_AMOUNT in open_choices(_claim("8000"), [line], sov)) is (certified in ("0", "0.8"))
 
 
 def test_accepting_takes_only_the_lines_nobody_valued() -> None:

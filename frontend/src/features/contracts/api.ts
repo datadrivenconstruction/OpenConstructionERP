@@ -790,6 +790,7 @@ export interface ClaimReduction {
     line_id: string;
     label: string;
     unit: string;
+    /** Empty on a line billed by value alone. */
     submitted_qty: string;
     certified_qty: string;
     submitted: string;

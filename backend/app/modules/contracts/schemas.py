@@ -926,9 +926,9 @@ class ProgressClaimCertify(BaseModel):
 
     ``lines`` needs a certified quantity recorded on every measured line;
     ``submitted_quantities`` records the submitted quantity on each line nobody
-    valued; ``amount`` certifies the amount without quantities. On a measured
-    contract a certified quantity below the submitted one certifies less, and
-    that needs ``reduction_reason``.
+    valued; ``amount`` certifies the amount without quantities. Where the
+    lines make the gross, a certified quantity below the submitted one certifies
+    less, and that needs ``reduction_reason``.
     """
 
     valuation_basis: Literal["lines", "submitted_quantities", "amount"] = "lines"
