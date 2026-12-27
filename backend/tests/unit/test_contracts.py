@@ -882,6 +882,7 @@ async def test_transition_claim_certified_emits_event_and_stamps_certifier() -> 
         contract_id=uuid.uuid4(),
         claim_number="PC-0001",
         net_due=Decimal("9500"),
+        submitted_net_due=None,
         status="approved",
         currency="EUR",
         gross_basis=None,
