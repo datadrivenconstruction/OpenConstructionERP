@@ -26,7 +26,9 @@ from sqlalchemy import Date, DateTime, Uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import get_locale
 from app.core.storage import project_stored_file
+from app.core.validation.messages import translate
 from app.database import GUID
 from app.modules.file_trash.models import FileTrash
 from app.modules.file_trash.repository import FileTrashRepository
@@ -385,7 +387,7 @@ class FileTrashService:
         if foreign:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="This item points outside its project and cannot be restored",
+                detail=translate("errors.resource_not_found", locale=get_locale()),
             )
 
     async def purge(self, trash_id: uuid.UUID, *, confirm_token: str) -> None:

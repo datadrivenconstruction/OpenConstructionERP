@@ -17,6 +17,8 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -108,7 +110,7 @@ async def _require_folder_write(
     from app.modules.documents.folder_permissions_service import may_open_document
 
     if not await may_open_document(session, project_id=project_id, category=category, user_id=user_id, write=True):
-        raise HTTPException(status_code=404, detail="Document not found")
+        raise HTTPException(status_code=404, detail=translate("errors.document_not_found", locale=get_locale()))
 
 
 @router.post(

@@ -18,6 +18,8 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.dependencies import CurrentUserId, CurrentUserPayload, RequirePermission, SessionDep
 from app.modules.boq import position_images as images
 from app.modules.boq.schemas import PositionResponse, PositionUpdate
@@ -175,7 +177,9 @@ async def remove_position_image(
 
 def _image_response(blob: images.ImageBlob | None) -> Response:
     if blob is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not available")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=translate("errors.resource_not_found", locale=get_locale())
+        )
     return Response(
         content=blob.data,
         media_type=blob.mime,
@@ -221,14 +225,21 @@ async def get_boq_image(
 
     doc = await session.get(Document, document_id)
     if doc is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not available")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=translate("errors.resource_not_found", locale=get_locale())
+        )
     await verify_project_access(doc.project_id, user_id, session)
     if not await images.may_use_image(session, doc, user_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not available")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=translate("errors.resource_not_found", locale=get_locale())
+        )
     if images.IMAGE_TAG not in (doc.tags or []):
         from app.modules.boq.models import Position
 
         used = await session.execute(select(Position.id).where(Position.image_document_id == doc.id).limit(1))
         if used.first() is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not available")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=translate("errors.resource_not_found", locale=get_locale()),
+            )
     return _image_response(images.read_blob(doc, thumb=size == "thumbnail"))

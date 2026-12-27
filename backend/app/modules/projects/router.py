@@ -23,7 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.background import BackgroundTask
 
 from app.core.content_disposition import attachment_disposition
+from app.core.i18n import get_locale
 from app.core.upload_streaming import read_upload_bounded
+from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -3392,7 +3394,7 @@ async def post_email_link(
     if found_row is None or not target_project_id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="File not found",
+            detail=translate("errors.resource_not_found", locale=get_locale()),
         )
 
     # Project access gate: owner OR any project team member may share a
@@ -3428,7 +3430,10 @@ async def post_email_link(
         if not await may_open_document(
             session, project_id=found_row.project_id, category=found_row.category, user_id=user_id
         ):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=translate("errors.resource_not_found", locale=get_locale()),
+            )
 
     # Build token: base64url(payload).hmac
     expiry = int(time.time()) + ttl_hours * 3600
