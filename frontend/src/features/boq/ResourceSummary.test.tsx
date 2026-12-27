@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { ResourceSummary } from './ResourceSummary';
 
 const state = vi.hoisted(() => ({ resources: [] as unknown[], options: undefined as unknown }));
@@ -52,5 +53,16 @@ describe('resources already out for prices', () => {
     const links = screen.getAllByRole('link', { name: /Shell/ });
     expect(links).toHaveLength(1);
     expect(links[0]!.getAttribute('href')).toBe('/tendering?package=t1');
+  });
+
+  it.each([['editor', true], ['viewer', false]] as const)('lets a %s request prices: %s', (role, shown) => {
+    useAuthStore.setState({ userRole: role });
+    render(
+      <MemoryRouter>
+        <ResourceSummary boqId="test" projectId="p1" locale="en-US" currency="EUR" />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Resource Summary/ }));
+    expect(screen.queryByTestId('rs-request') !== null).toBe(shown);
   });
 });
