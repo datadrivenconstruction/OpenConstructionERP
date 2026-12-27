@@ -47260,7 +47260,7 @@ const resource = {
     "rfq_bidding.line_new_unit": "نئی لائن کی اکائی",
     "rfq_bidding.line_new_quantity": "نئی لائن کی مقدار",
     "rfq_bidding.line_add": "لائن شامل کریں",
-    "rfq_bidding.email_not_configured": "کوئی ای میل نہیں بھیجی گئی: میل سرور ترتیب نہیں دیا گیا۔ درخواست خود فروشندگان تک پہنچائیں۔",
+    "rfq_bidding.email_not_configured": "کوئی ای میل نہیں بھیجی گئی: میل سرور ترتیب نہیں دیا گیا۔ درخواست خود وینڈرز تک پہنچائیں۔",
     "rfq_bidding.email_result": "بھیجی گئی ای میلز: {{sent}}۔ پہلے بھیجی گئیں: {{earlier}}۔ ناکام: {{failed}}۔ بغیر پتے کے: {{missing}}۔",
     "rfq_bidding.evaluation_method": "درجہ بندی",
     "rfq_bidding.technical_weight": "تکنیکی وزن، %",

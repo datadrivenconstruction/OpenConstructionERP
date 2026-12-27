@@ -56608,7 +56608,7 @@ const resource = {
     "bid_portal.files.one_each": "Bir teklif PDF'i ve bir sigorta belgesi; yeni dosya eskisinin yerine geçer. Diğer her şey ek olarak yüklenir.",
     "bid_portal.files.need_offer": "Teklif PDF'inizi yükleyin: götürü bedel için gereklidir.",
     "bid_portal.files.need_insurance": "Sigorta belgenizi yükleyin.",
-    "bid_portal.files.kind_superseded": "Değiştirildi",
+    "bid_portal.files.kind_superseded": "Yerine yenisi geldi",
     "bid_portal.x84.upload": "Fiyatlı X84 yükle",
     "bid_portal.x84.fits": "Her kalem keşifle uyumlu. Kalem: {{count}}, fiyatlı: {{priced}}.",
     "bid_portal.x84.mismatch": "Keşifle uyuşmayan kalemler: {{count}}. Dosyayı düzeltip yeniden yükleyin.",

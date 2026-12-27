@@ -44323,7 +44323,7 @@ const resource = {
     "changeorders.impact_applied_amount": "Valor aprovado",
     "changeorders.impact_applied_days": "Dias adicionais aprovados: {{n}}.",
     "changeorders.impact_applied_boq": "Já está em {{boq}}. Itens: {{n}}.",
-    "changeorders.impact_applied_boq_none": "Esta ordem de alteração não tem itens em nenhum planilha de quantidades.",
+    "changeorders.impact_applied_boq_none": "Esta ordem de alteração não tem itens em nenhuma planilha de quantidades.",
     "changeorders.impact_applied_whatif": "Simulação: os valores mostram a diferença em relação ao valor aprovado de {{amount}}. Nada é salvo.",
     "changeorders.external_action": "Registrar como aprovado externamente",
     "changeorders.external_intro": "Para uma alteração aprovada antes de ser lançada aqui. Ela mantém a data original e aparece como aprovada externamente. O valor é somado uma única vez ao valor do contrato e ao orçamento, portanto não registre uma alteração já incluída nos seus valores iniciais.",
@@ -67526,7 +67526,7 @@ const resource = {
     "taxes.use": "Usar {{taxes}}",
     "taxes.invalid": "Dê a cada imposto um nome próprio e uma alíquota de 0 a 100.",
     "taxes.per_line": "Usar uma alíquota por linha",
-    "taxes.no_einvoice": "Uma fatura com vários impostos não pode ser enviada como nota eletrônica.",
+    "taxes.no_einvoice": "Uma fatura com vários impostos não pode ser enviada como fatura eletrônica.",
   }
 } as { translation: Record<string, string> };
 

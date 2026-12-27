@@ -3436,7 +3436,7 @@
     "credit_line_exists": "این خط اعتباری از قبل وجود دارد"
   },
   "offer": {
-    "customer_missing": "برای این پیشنهاد قیمت کارفرمایی تعیین نشده است. یک مخاطب انتخاب کنید.",
+    "customer_missing": "پیشنهاد کارفرما ندارد. یک مخاطب انتخاب کنید.",
     "billing_address_missing": "کارفرما نشانی صورتحساب ندارد.",
     "site_address_missing": "پروژه نشانی کارگاه ندارد.",
     "number_taken": "شماره پیشنهاد {number} قبلاً استفاده شده است.",
@@ -3495,7 +3495,7 @@
   },
   "tendering_addenda": {
     "acknowledged_at_closing": {
-      "fail": "الحاقیه {revision} تأیید دریافت نشده است، شرکت‌های باقی‌مانده: {count}",
+      "fail": "تعداد شرکت‌هایی که دریافت الحاقیه {revision} را تأیید نکرده‌اند: {count}",
       "suggestion": "تأیید دریافت را بگیرید یا پیشنهاد را نامنطبق تلقی کنید"
     },
     "bid_on_current_revision": {

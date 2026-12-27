@@ -33658,7 +33658,7 @@ const resource = {
     "finance.inbox.finding_currency_missing": "请选择此发票的币种。",
     "finance.inbox.finding_line_account_is_payable": "第 {{line}} 行使用了应付账款科目 {{account}}。请选择费用科目。",
     "finance.inbox.finding_line_without_account": "第 {{line}} 行没有总账科目，将计入发票的费用科目。",
-    "finance.inbox.finding_split_share_not_positive": "某个项目的各行合计为零或更低。请将该退款与其他行一起入账。",
+    "finance.inbox.finding_split_share_not_positive": "某个项目的各行合计为零或更低。请将该贷项金额与其他行一起入账。",
     "finance.inbox.finding_split_sum": "各行合计 {{total}}，发票净额 {{net}}。未分配：{{difference}}。",
     "finance.inbox.currency_assumed": "假定",
     "finance.inbox.event_ai_enriched": "由AI补全缺失内容",

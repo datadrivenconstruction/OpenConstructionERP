@@ -34630,7 +34630,7 @@ const resource = {
     "finance.inbox.finding_line_without_account": "Wiersz {{line}} nie ma konta księgowego. Trafi na konto kosztów faktury.",
     "finance.inbox.finding_split_share_not_positive": "Suma wierszy jednego projektu wynosi zero lub mniej. Zaksięguj ten zwrot razem z innymi wierszami.",
     "finance.inbox.finding_split_sum": "Suma wierszy to {{total}}, a faktura opiewa na {{net}} netto. Nieprzydzielone: {{difference}}.",
-    "finance.inbox.currency_assumed": "Założona",
+    "finance.inbox.currency_assumed": "Przyjęta",
     "finance.inbox.event_ai_enriched": "Luki uzupełnione przez AI",
     "finance.inbox.event_updated": "Edytowano",
     "finance.inbox.event_reopened": "Ponownie otwarte",

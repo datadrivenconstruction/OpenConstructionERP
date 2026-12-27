@@ -63532,7 +63532,7 @@ const resource = {
     "procurement.po_credit_note": "Kreditnota",
     "procurement.po_invoice_gross": "Brutto",
     "procurement.po_invoice_net": "Netto",
-    "procurement.po_invoice_tax": "Skatt",
+    "procurement.po_invoice_tax": "MVA",
     "procurement.po_ordered_label": "Bestilt",
     "portal.deliveries.submitted": "Leveransen er sendt til byggeplassen for bekreftelse",
     "portal.deliveries.no_orders": "Ingen innkjøpsordrer er delt med deg",

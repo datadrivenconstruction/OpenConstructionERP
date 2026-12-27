@@ -3456,7 +3456,7 @@
     "tax_amounts_mismatch": "Vergi tutarları teklifin vergileriyle uyuşmuyor.",
     "project_tax_changed": "Proje artık {taxes} uyguluyor. Teklifi güncelleyin veya teklifin kendi vergisini koruyun.",
     "boq_changed": "Bu taslak fiyatlandırıldıktan sonra keşif değişti. Değişiklikleri almak için teklifi güncelleyin.",
-    "reverse_charge_vat_id": "Reverse charge için müşterinin KDV numarası gerekir.",
+    "reverse_charge_vat_id": "Sorumlu sıfatıyla beyan (reverse charge) için müşterinin KDV numarası gerekir.",
     "consumer_gross": "Müşteri tüketici: KDV dahil toplamı gösterin (ülke paketi kuralı).",
     "boq_changed_after_send": "{revision} revizyonu gönderildikten sonra keşif değişti. Yeni bir revizyon düzenleyin.",
     "schedule_total_mismatch": "Taksitlerin toplamı {sum}, teklifin net tutarı {net}.",

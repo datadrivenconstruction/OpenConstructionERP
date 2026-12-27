@@ -2539,7 +2539,7 @@
       "notifications.issues.guest_response.title": "Vanjski odgovor na problem",
       "notifications.issues.guest_response.body": "{guest} ({company}) odgovorio/la je na „{title}“.",
       "notifications.schedule.change_awaiting_planning.title": "Odobrena izmjena čeka planiranje: {code}",
-      "notifications.schedule.change_awaiting_planning.body": "Radni nalog za izmjenu {code} \"{title}\" je odobren. Utjecaj na rok u danima: {days}. Prilagodite zahvaćene aktivnosti u vremenskom planu; nijedan datum nije pomaknut."
+      "notifications.schedule.change_awaiting_planning.body": "Nalog za izmjenu {code} \"{title}\" je odobren. Utjecaj na rok u danima: {days}. Prilagodite zahvaćene aktivnosti u vremenskom planu; nijedan datum nije pomaknut."
     },
     "schedule_headers": {
       "headers": {

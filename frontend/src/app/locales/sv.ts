@@ -64147,7 +64147,7 @@ const resource = {
     "procurement.po_credit_note": "Kreditnota",
     "procurement.po_invoice_gross": "Brutto",
     "procurement.po_invoice_net": "Netto",
-    "procurement.po_invoice_tax": "Skatt",
+    "procurement.po_invoice_tax": "Moms",
     "procurement.po_ordered_label": "Beställd",
     "portal.deliveries.submitted": "Leveransen har skickats till byggplatsen för bekräftelse",
     "portal.deliveries.no_orders": "Inga inköpsorder har delats med dig",

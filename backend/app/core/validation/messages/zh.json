@@ -1091,9 +1091,9 @@
     }
   },
   "errors": {
-    "company_account_not_found": "未找到公司账户",
-    "company_account_code_exists": "公司账户代码“{code}”已存在。",
-    "company_account_inactive": "该公司账户已停用",
+    "company_account_not_found": "未找到公司科目",
+    "company_account_code_exists": "公司科目代码“{code}”已存在。",
+    "company_account_inactive": "该公司科目已停用",
     "not_in_project_chart": "不在本项目的会计科目表中：{codes}",
     "offer_superseded": "此报价已被更新的修订版取代。请使用最新修订版。",
     "offer_not_a_draft_revision": "只能放弃早先报价的修订草稿。",
@@ -2922,7 +2922,7 @@
     },
     "bill_changed_since_import": {
       "fail": "工程量清单与导入文件 {file} 不一致，差异处数: {count}: {lines}；授标文件 (X86) 将被拒绝",
-      "suggestion": "请撤销对项目编号、单位、工程量或项目描述的改动，或与发件方商定新清单后重新导入"
+      "suggestion": "请撤销对项目编号、单位、工程量或项目描述的改动，或与清单发布方商定新清单后重新导入"
     },
     "decline_has_reason": {
       "fail": "{company} 未说明原因即谢绝投标",
