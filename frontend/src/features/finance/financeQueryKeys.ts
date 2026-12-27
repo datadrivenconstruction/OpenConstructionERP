@@ -9,13 +9,19 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
  * and the statements all read the same records under different keys
  * (`['finance', 'dashboard', id]`, `['finance-invoices', id, tab]`,
  * `['finance-stmt-cashflow', ...]`), and a purchase order's invoiced figure
- * lives under `['procurement-po', id]`. Matching on the head of the key keeps
+ * lives under `['procurement-po', id]` and its invoice list under
+ * `['procurement-order-invoices', id]`. Matching on the head of the key keeps
  * a new tab from being forgotten the day it is added.
  */
 export function isFinanceFigureKey(queryKey: QueryKey): boolean {
   const head = queryKey[0];
   if (typeof head !== 'string') return false;
-  return head === 'finance' || head.startsWith('finance-') || head === 'procurement-po';
+  return (
+    head === 'finance' ||
+    head.startsWith('finance-') ||
+    head === 'procurement-po' ||
+    head === 'procurement-order-invoices'
+  );
 }
 
 /**

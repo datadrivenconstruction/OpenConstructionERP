@@ -10,6 +10,7 @@ describe('finance figures invalidation', () => {
     expect(isFinanceFigureKey(['finance-invoices', 'p', 'payable'])).toBe(true);
     expect(isFinanceFigureKey(['finance-budgets', 'p'])).toBe(true);
     expect(isFinanceFigureKey(['procurement-po', 'p'])).toBe(true);
+    expect(isFinanceFigureKey(['procurement-order-invoices', 'po'])).toBe(true);
     expect(isFinanceFigureKey(['project', 'p'])).toBe(false);
     expect(isFinanceFigureKey(['financeX'])).toBe(false);
     expect(isFinanceFigureKey([{ scope: 'finance' }])).toBe(false);

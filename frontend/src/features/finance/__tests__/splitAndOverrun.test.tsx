@@ -50,6 +50,22 @@ describe('split of one document', () => {
     });
   });
 
+  it('counts lines that were changed back as saved', async () => {
+    const onDirty = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CaptureSplitEditor
+          items={BILL} net="80.05" currency="USD" projectId="p1" editable saving={false} onSave={vi.fn()} onDirtyChange={onDirty}
+        />
+      </QueryClientProvider>,
+    );
+    const net = screen.getAllByLabelText('Net')[0]!;
+    fireEvent.change(net, { target: { value: '90' } });
+    await waitFor(() => expect(onDirty).toHaveBeenLastCalledWith(true));
+    fireEvent.change(net, { target: { value: '100.1' } });
+    await waitFor(() => expect(onDirty).toHaveBeenLastCalledWith(false));
+  });
+
   it('saves only once the lines add up, and the added line takes the rest', async () => {
     const onSave = vi.fn();
     render(

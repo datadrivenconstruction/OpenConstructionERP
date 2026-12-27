@@ -40,6 +40,7 @@ function open() {
       <RecordExternalApprovalDialog orderId="co-1" projectId="p-1" boqs={[]} onClose={onClose} />
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const send = () => screen.getByRole('button', { name: 'Record as approved outside' });
@@ -64,6 +65,19 @@ describe('RecordExternalApprovalDialog', () => {
   it('says before the click that the author alone needs a document', () => {
     open();
     expect(screen.getByText(/recorded by someone other than the person who created or submitted/)).toBeInTheDocument();
+  });
+
+  it('makes the register totals and the schedule list stale', async () => {
+    record.mockResolvedValueOnce({});
+    const client = open();
+    const keys = [['changeorders-summary', 'p-1'], ['schedule', 'approved-changes', 's-1']];
+    keys.forEach((key) => client.setQueryData(key, {}));
+    fireEvent.change(screen.getByLabelText(/Original approval date/), { target: { value: '2026-03-10' } });
+    fireEvent.change(screen.getByLabelText(/Approved by/), { target: { value: 'Town council' } });
+    fireEvent.change(screen.getByLabelText(/Reason why there is no document/), { target: { value: 'Lost' } });
+    fireEvent.click(send());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    keys.forEach((key) => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
 
   it('shows the certified period and sends again only once it is confirmed', async () => {

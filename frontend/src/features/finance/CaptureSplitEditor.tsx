@@ -65,10 +65,16 @@ export function isZero(value: string | null): boolean {
   return value != null && /^-?0*(\.0*)?$/.test(value);
 }
 
+/** Whether two amounts are the same number, so that 100 and 100.00 are not a change. */
+function equalAmounts(a: string, b: string): boolean {
+  return isDecimalString(a) && isDecimalString(b) && isZero(subtractDecimalStrings(a, b));
+}
+
 export function splitPayload(lines: readonly SplitLine[]): Record<string, unknown>[] {
   return lines.map((l) => {
-    const amount = l.amount.trim() || '0';
-    const same = l.read && l.read.amount === amount;
+    const typed = l.amount.trim() || '0';
+    const same = l.read && (l.read.amount === typed || equalAmounts(l.read.amount, typed));
+    const amount = same ? l.read?.amount : typed;
     return {
       description: l.description.trim(),
       quantity: same ? l.read?.quantity : '1',
@@ -110,17 +116,12 @@ export function CaptureSplitEditor({
   const { t } = useTranslation();
   const stored = JSON.stringify(items ?? []);
   const [lines, setLines] = useState<SplitLine[]>(() => toSplitLines(items));
-  const [dirty, setDirty] = useState(false);
-  useEffect(() => {
-    setLines(toSplitLines(JSON.parse(stored) as Record<string, unknown>[]));
-    setDirty(false);
-  }, [stored]);
+  useEffect(() => setLines(toSplitLines(JSON.parse(stored) as Record<string, unknown>[])), [stored]);
+  // Compared with what is stored: lines changed back are not a change left to save.
+  const dirty = JSON.stringify(splitPayload(lines)) !== JSON.stringify(splitPayload(toSplitLines(items)));
   useEffect(() => onDirtyChange?.(dirty), [dirty, onDirtyChange]);
 
-  const change = (next: SplitLine[]) => {
-    setLines(next);
-    setDirty(true);
-  };
+  const change = (next: SplitLine[]) => setLines(next);
   const patch = (key: number, part: Partial<SplitLine>) =>
     change(lines.map((l) => (l.key === key ? { ...l, ...part } : l)));
 

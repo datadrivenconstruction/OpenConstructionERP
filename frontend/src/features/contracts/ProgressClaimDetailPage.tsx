@@ -180,7 +180,11 @@ export function ProgressClaimDetailPage() {
 
   // Everything the claim's lines feed, the stored totals among them. Named in
   // one place so a screen that writes a line cannot keep figures from before it.
-  const invalidate = () => invalidateClaimAfterLineWrite(qc, claimId as string);
+  const invalidate = () => {
+    invalidateClaimAfterLineWrite(qc, claimId as string);
+    qc.invalidateQueries({ queryKey: ['contracts', 'dashboard'] });
+    qc.invalidateQueries({ queryKey: ['contracts', 'claim-history'] });
+  };
 
   const onTransitionError = (err: unknown) => {
     // A refused Submit is when the report matters most, and the claim may

@@ -79,7 +79,9 @@ export function RecordExternalApprovalDialog({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['changeorder', orderId] });
       queryClient.invalidateQueries({ queryKey: ['changeorders'] });
+      queryClient.invalidateQueries({ queryKey: ['changeorders-summary'] });
       queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['schedule', 'approved-changes'] });
       addToast({ type: 'success', title: t('changeorders.external_done', { defaultValue: 'Outside approval recorded' }) });
       onClose();
     },

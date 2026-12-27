@@ -20,7 +20,7 @@
 // satisfy the admin case. Only the pair pins the actual rule.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -239,21 +239,21 @@ function chain(approverAtCursor: string): ApprovalRow[] {
 
 /* ── Harness ───────────────────────────────────────────────────────────── */
 
-function setTransport(boqs: unknown[]): void {
+function setTransport(boqs: unknown[], order: object = ORDER): void {
   apiGetMock.mockImplementation((url: string) => {
     if (url.startsWith('/v1/boq/boqs/')) return Promise.resolve(boqs);
     // The list, read through fetchProjectList, not the project detail.
     if (url.startsWith('/v1/projects/?')) {
       return Promise.resolve([{ id: 'proj-1', name: 'Riverside', currency: 'EUR' }]);
     }
-    if (url.startsWith('/v1/changeorders/co-1')) return Promise.resolve(ORDER);
+    if (url.startsWith('/v1/changeorders/co-1')) return Promise.resolve(order);
     return Promise.resolve([]);
   });
 }
 
 function renderDetail() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  render(
     <QueryClientProvider client={client}>
       {/* ?highlight= opens the register straight on the record, which is how
           the Variations page deep-links into it. */}
@@ -262,6 +262,7 @@ function renderDetail() {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 /** The picker, found by the accessible name it is labelled with. */
@@ -341,5 +342,41 @@ describe('the bill picker on an ambiguous project', () => {
     await detailIsUp();
 
     expect(picker()).toBeNull();
+  });
+});
+
+describe('what an approval makes stale', () => {
+  // The page itself reads the summary, so it is watched through the call, not the cache state.
+  const SCHEDULE_LIST = ['schedule', 'approved-changes'];
+
+  beforeEach(() => {
+    auth.userRole = 'admin';
+    auth.accessToken = tokenFor(ME);
+    apiGetMock.mockReset();
+    getApprovalsMock.mockReset();
+  });
+
+  afterEach(() => cleanup());
+
+  it('refreshes the totals and the schedule list after a single-step approval', async () => {
+    getApprovalsMock.mockResolvedValue([]);
+    setTransport(ONE_UNLOCKED, { ...ORDER, current_approval_step: null });
+    const invalidate = vi.spyOn(renderDetail(), 'invalidateQueries');
+    await detailIsUp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['changeorders-summary'] }));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: SCHEDULE_LIST });
+  });
+
+  it('refreshes them after a chain step too', async () => {
+    getApprovalsMock.mockResolvedValue(chain(ME));
+    setTransport(ONE_UNLOCKED);
+    const invalidate = vi.spyOn(renderDetail(), 'invalidateQueries');
+    await detailIsUp();
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['changeorders-summary'] }));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: SCHEDULE_LIST });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['contracts'] });
   });
 });
