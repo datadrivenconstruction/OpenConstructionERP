@@ -135,6 +135,7 @@ import {
 } from './api';
 import { ContractPaymentTermsCard } from './ContractPaymentTermsEditor';
 import { HakedisTermsCard } from './hakedis';
+import { invalidateClaimAfterLineWrite } from './claimQueries';
 import { useCertifyClaim } from './useCertifyClaim';
 import {
   DefaultHint,
@@ -1493,11 +1494,18 @@ function ClaimRow({
   const userRole = useAuthStore((s) => s.userRole);
   const canManageClaim = userRole === 'admin' || userRole === 'manager';
 
+  // A status step changes the claim's own page and what its contract shows as held, paid and billed.
+  const refresh = () => {
+    invalidateClaimAfterLineWrite(qc, claim.id);
+    qc.invalidateQueries({ queryKey: ['contracts', 'dashboard', claim.contract_id] });
+    qc.invalidateQueries({ queryKey: ['contracts', 'claim-history', claim.contract_id] });
+  };
+
   const mut = (fn: (id: string) => Promise<ProgressClaimItem>, okMsg: string) =>
     useMutation({
       mutationFn: () => fn(claim.id),
       onSuccess: () => {
-        qc.invalidateQueries({ queryKey: ['contracts', 'claims'] });
+        refresh();
         addToast({ type: 'success', title: okMsg });
       },
       onError: (err) =>
@@ -1510,7 +1518,7 @@ function ClaimRow({
   const certification = useCertifyClaim({
     claimId: claim.id,
     onCertified: () => {
-      qc.invalidateQueries({ queryKey: ['contracts', 'claims'] });
+      refresh();
       addToast({ type: 'success', title: t('contracts.claim_certified', { defaultValue: 'Claim certified' }) });
     },
     onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),

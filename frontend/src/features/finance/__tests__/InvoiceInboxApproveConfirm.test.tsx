@@ -39,6 +39,7 @@ vi.mock('../InvoiceInboxOrderLink', () => ({
   hasOrderMismatch: (v?: Array<{ code: string }>) => (v ?? []).some((f) => f.code.startsWith('po_match:')),
 }));
 
+import { useToastStore } from '@/stores/useToastStore';
 import { InvoiceInboxTab } from '../InvoiceInboxTab';
 
 function capture(validation: Array<Record<string, unknown>> = []) {
@@ -86,6 +87,7 @@ function capture(validation: Array<Record<string, unknown>> = []) {
 function mount(validation: Array<Record<string, unknown>> = []) {
   const row = capture(validation);
   api.apiGet.mockImplementation(async (url: string) => {
+    if (url.includes('/v1/projects')) return [];
     if (url.includes('/audit')) return { items: [], total: 0 };
     if (url.includes('/gaap/accounts')) return { items: [], total: 0 };
     if (url.includes('/finance/inbox/c1')) return row;
@@ -98,6 +100,7 @@ function mount(validation: Array<Record<string, unknown>> = []) {
       <InvoiceInboxTab projectId="p1" />
     </QueryClientProvider>,
   );
+  return client;
 }
 
 async function openReview() {
@@ -125,6 +128,27 @@ describe('invoice inbox approve', () => {
         acknowledge_match: false,
         match_reason: null,
       }),
+    );
+  });
+
+  it('refuses while the split lines are not saved', async () => {
+    mount();
+    const approve = await openReview();
+    fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+    await screen.findByTestId('split-line');
+    fireEvent.click(approve);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(useToastStore.getState().toasts.map((toast) => toast.title)).toContain('Save the lines first.');
+    expect(api.apiPost).not.toHaveBeenCalled();
+  });
+
+  it('makes the invoiced figures of the order stale once approved', async () => {
+    const client = mount();
+    client.setQueryData(['procurement-order-invoices', 'po-1'], { invoiced_net: '0.00' });
+    fireEvent.click(await openReview());
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(client.getQueryState(['procurement-order-invoices', 'po-1'])?.isInvalidated).toBe(true),
     );
   });
 

@@ -39,6 +39,7 @@ import { InvoiceInboxOrderLink, hasOrderMismatch } from './InvoiceInboxOrderLink
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { findingText, type CaptureFinding } from './captureFindings';
 import { CaptureSplitEditor } from './CaptureSplitEditor';
+import { invalidateFinanceFigures } from './financeQueryKeys';
 import { openDocumentWithAuth } from './openDocument';
 import { InvoiceMailboxSettings } from './InvoiceMailboxSettings';
 import { InvoiceCategorySelect } from './InvoiceClassification';
@@ -223,12 +224,8 @@ export function InvoiceInboxTab({ projectId }: { projectId: string }) {
   const captures = listQuery.data?.items ?? [];
   const accounts = accountsQuery.data?.items ?? [];
 
-  const invalidateAll = () => {
-    queryClient.invalidateQueries({ queryKey: ['finance-invoice-inbox', projectId] });
-    if (selectedId) queryClient.invalidateQueries({ queryKey: ['finance-invoice-inbox-item', selectedId] });
-    queryClient.invalidateQueries({ queryKey: ['finance-invoices', projectId] });
-    queryClient.invalidateQueries({ queryKey: ['finance', 'dashboard', projectId] });
-  };
+  // Approving books payables, which also moves the invoiced figures of the linked order.
+  const invalidateAll = () => void invalidateFinanceFigures(queryClient);
 
   const uploadOne = async (file: File, source: CaptureSource): Promise<Capture> => {
     const fd = new FormData();
@@ -756,15 +753,18 @@ function CaptureDetail({
     });
   };
 
+  /** The server books the stored lines, so edited ones have to be saved first. */
+  const splitIsSaved = () => {
+    if (!splitDirty) return true;
+    addToast({
+      type: 'warning',
+      title: t('finance.split_save_first', { defaultValue: 'Save the lines first.' }),
+    });
+    return false;
+  };
+
   const doCode = () => {
-    if (!booking) return;
-    if (splitDirty) {
-      addToast({
-        type: 'warning',
-        title: t('finance.split_save_first', { defaultValue: 'Save the lines first.' }),
-      });
-      return;
-    }
+    if (!booking || !splitIsSaved()) return;
     if (!booking.expense_account || !booking.payable_account) {
       addToast({
         type: 'warning',
@@ -834,7 +834,9 @@ function CaptureDetail({
         )}
         {status === 'coded' && (
           <Button
-            onClick={() => setConfirmApprove(true)}
+            onClick={() => {
+              if (splitIsSaved()) setConfirmApprove(true);
+            }}
             data-testid="inbox-approve"
             disabled={actionMut.isPending || (mismatch && (!ackMatch || !ackReason.trim()))}
           >

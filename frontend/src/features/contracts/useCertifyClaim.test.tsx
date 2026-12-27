@@ -46,6 +46,23 @@ function start() {
   fireEvent.click(screen.getByText('go'));
 }
 
+function reductionRefusal(message = 'Below the submitted one on: A-01.') {
+  const figures = { submitted: '1000', certified: '600', difference: '-400' };
+  return new ApiError(422, 'Unprocessable', {
+    detail: {
+      error: 'certified_valuation_open',
+      findings: [{ code: 'reduction_reason_required', message }],
+      choices: [],
+      reduction: {
+        basis: 'submitted_quantities',
+        currency: 'EUR',
+        lines: [{ line_id: 'l1', label: 'A-01', unit: 'm3', submitted_qty: '10', certified_qty: '6', ...figures }],
+        totals: { gross_amount: figures, retention_amount: figures, net_due: figures },
+      },
+    },
+  });
+}
+
 describe('useCertifyClaim', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -85,22 +102,7 @@ describe('useCertifyClaim', () => {
   });
 
   it('shows submitted, certified and difference, and asks why before it certifies less', async () => {
-    const figures = { submitted: '1000', certified: '600', difference: '-400' };
-    certifyClaim.mockRejectedValueOnce(
-      new ApiError(422, 'Unprocessable', {
-        detail: {
-          error: 'certified_valuation_open',
-          findings: [{ code: 'reduction_reason_required', message: 'Below the submitted one on: A-01.' }],
-          choices: [],
-          reduction: {
-            basis: 'submitted_quantities',
-            currency: 'EUR',
-            lines: [{ line_id: 'l1', label: 'A-01', unit: 'm3', submitted_qty: '10', certified_qty: '6', ...figures }],
-            totals: { gross_amount: figures, retention_amount: figures, net_due: figures },
-          },
-        },
-      }),
-    );
+    certifyClaim.mockRejectedValueOnce(reductionRefusal());
     certifyClaim.mockResolvedValueOnce({} as never);
     start();
     const table = await screen.findByTestId('certify-reduction-table');
@@ -114,6 +116,44 @@ describe('useCertifyClaim', () => {
     fireEvent.click(confirm);
     await waitFor(() => expect(onCertified).toHaveBeenCalledTimes(1));
     expect(certifyClaim).toHaveBeenLastCalledWith('c1', 'submitted_quantities', 'Rework on axis B');
+  });
+
+  it.each([
+    {
+      name: 'another error',
+      failure: new ApiError(500, 'Server error', { detail: 'down' }),
+      answered: () => expect(onError).toHaveBeenCalledTimes(1),
+    },
+    {
+      name: 'a repeated refusal',
+      failure: reductionRefusal('Still below.'),
+      answered: () => expect(screen.queryByText('Still below.')).not.toBeNull(),
+    },
+  ])('keeps the dialog and the typed reason after $name', async ({ failure, answered }) => {
+    certifyClaim.mockRejectedValueOnce(reductionRefusal());
+    certifyClaim.mockRejectedValueOnce(failure);
+    certifyClaim.mockResolvedValueOnce({} as never);
+    start();
+    fireEvent.change(await screen.findByLabelText('Reason for the reduction'), { target: { value: 'Rework' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Certify the reduced amount' }));
+    await waitFor(answered);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Certify the reduced amount' })).toHaveProperty('disabled', false),
+    );
+    expect(screen.getByLabelText('Reason for the reduction')).toHaveProperty('value', 'Rework');
+    fireEvent.click(screen.getByRole('button', { name: 'Certify the reduced amount' }));
+    await waitFor(() => expect(onCertified).toHaveBeenCalledTimes(1));
+    expect(certifyClaim).toHaveBeenLastCalledWith('c1', 'submitted_quantities', 'Rework');
+  });
+
+  it('starts with an empty reason after the dialog was closed', async () => {
+    certifyClaim.mockRejectedValue(reductionRefusal());
+    start();
+    fireEvent.change(await screen.findByLabelText('Reason for the reduction'), { target: { value: 'Rework' } });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('certify-basis-dialog')).toBeNull());
+    fireEvent.click(screen.getByText('go'));
+    expect(await screen.findByLabelText('Reason for the reduction')).toHaveProperty('value', '');
   });
 
   it('passes any other refusal on', async () => {

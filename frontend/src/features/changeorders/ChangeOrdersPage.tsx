@@ -1584,9 +1584,11 @@ function DetailView({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['changeorder', orderId] });
       queryClient.invalidateQueries({ queryKey: ['changeorders'] });
+      queryClient.invalidateQueries({ queryKey: ['changeorders-summary'] });
       // Approval may revise a linked contract's total via the backend
       // subscriber - refresh contract views so the bumped value shows.
       queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['schedule', 'approved-changes'] });
       addToast({ type: 'success', title: t('changeorders.approved', { defaultValue: 'Change order approved' }) });
     },
     onError: (err: Error) => {
@@ -1736,6 +1738,10 @@ function DetailView({
         queryKey: ['changeorder-approvals', orderId],
       });
       queryClient.invalidateQueries({ queryKey: ['changeorders'] });
+      queryClient.invalidateQueries({ queryKey: ['changeorders-summary'] });
+      // The last step approves the order, with the same effects as the single-step path.
+      queryClient.invalidateQueries({ queryKey: ['contracts'] });
+      queryClient.invalidateQueries({ queryKey: ['schedule', 'approved-changes'] });
       addToast({
         type: 'success',
         title:

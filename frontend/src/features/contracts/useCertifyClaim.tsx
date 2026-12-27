@@ -117,9 +117,9 @@ export function useCertifyClaim({
     },
     onError: (err) => {
       const valuation = openValuationOf(err);
-      setReason('');
-      setOpen(valuation);
-      if (!valuation) onError(err);
+      // The dialog and the typed reason stay, so the certifier can try again.
+      if (valuation) setOpen(valuation);
+      else onError(err);
     },
   });
 
@@ -200,5 +200,10 @@ export function useCertifyClaim({
     </WideModal>
   );
 
-  return { certify: () => mutation.mutate({}), isPending: mutation.isPending, dialog };
+  const certify = () => {
+    setReason('');
+    mutation.mutate({});
+  };
+
+  return { certify, isPending: mutation.isPending, dialog };
 }
