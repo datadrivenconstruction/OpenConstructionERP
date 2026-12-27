@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [Unreleased]
+
+### Added
+
+- A BOQ markup can be charged on the final price, itself included, as bond premiums and turnover levies often are. All such lines are solved together, each with its own rounding, minimum and deduction, and VAT is added on top. The markup panel shows the final price they add up to.
+- Rate cards for tiered charges such as a surety's bond rates. A card has a source, a currency and a validity, is reviewed before use, and can get a new version. A bill keeps the card, version and source it was priced from.
+- The BOQ check warns when the rates on the final price reach 100% together, and when a rate card used on the bill has ended.
+
+### Fixed
+
+- A markup with rate tiers keeps them when a bill is saved as a template and used again.
+
 ## [21.2.0] - 2026-12-28
 
 Customer offers, outgoing invoices, received invoices, tenders and cost accounts get the details that daily commercial work needs.

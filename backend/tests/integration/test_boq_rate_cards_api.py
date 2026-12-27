@@ -26,7 +26,7 @@ from app.main import create_app
 TARIFF = json.loads((Path(__file__).parents[1] / "fixtures" / "final_price_vectors.json").read_text("utf-8"))["tariff"]
 
 
-@pytest_asyncio.fixture
+@pytest_asyncio.fixture(scope="module")
 async def client():
     app = create_app()
 
@@ -136,6 +136,28 @@ async def test_from_card_to_one_total_everywhere(client: AsyncClient) -> None:
         "Revenue tax": Decimal("5366.31"),
     }
     assert {Decimal(m["base"]) for m in bill["markups"]} == {Decimal("1073262.43")}
+
+    # A template carries the tiers, and names the card only while they are the card's.
+    made = await client.post(
+        "/api/v1/boq/boqs/templates/from-boq/", json={"boq_id": boq_id, "include_markups": True}, headers=auth
+    )
+    assert made.status_code == 201, made.text
+    template = made.json()
+
+    async def from_template() -> dict[str, object]:
+        body = {"template_id": template["id"], "project_id": bill["project_id"]}
+        copy = await client.post("/api/v1/boq/boqs/from-template/", json=body, headers=auth)
+        assert copy.status_code == 201, copy.text
+        rows = (await client.get(f"/api/v1/boq/boqs/{copy.json()['id']}/structured/", headers=auth)).json()["markups"]
+        return next(m["metadata"] for m in rows if m["name"] == "Performance bond")
+
+    assert (await from_template())["rate_card"]["card_id"] == card["id"]
+    template["markups"][0]["metadata"]["bands"][0]["percentage"] = "9"
+    saved = await client.put(f"/api/v1/boq/boqs/templates/{template['id']}/", json=template, headers=auth)
+    assert saved.status_code == 200, saved.text
+    altered = await from_template()
+    assert altered["bands"][0]["percentage"] == "9"
+    assert "rate_card" not in altered
 
     # Changing the rates by hand drops the source; sending one does not forge it.
     patched = await client.patch(

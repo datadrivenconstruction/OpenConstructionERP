@@ -2159,6 +2159,13 @@
         "no_data": "(কোনো ডেটা নেই)",
         "no_rows": "(কোনো সারি নেই)"
       }
+    },
+    "changeorders": {
+      "labels": {
+        "status": {
+          "approved_outside": "বাইরে অনুমোদিত"
+        }
+      }
     }
   },
   "property_dev": {
