@@ -1036,6 +1036,7 @@ function DataPackagesTab() {
         title: t('marketplace.demos_cleared', { defaultValue: 'Demo data cleared' }),
         message: t('marketplace.demos_cleared_message', { defaultValue: '{{count}} demo project(s) removed.', count: result.deleted_projects }),
       });
+      queryClient.invalidateQueries({ queryKey: ['crm'] });
       queryClient.invalidateQueries({ queryKey: ['demo-status'] });
       queryClient.invalidateQueries({ queryKey: ['marketplace'] });
       invalidateProjectLists(queryClient);
