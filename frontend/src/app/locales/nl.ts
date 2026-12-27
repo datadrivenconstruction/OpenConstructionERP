@@ -33763,7 +33763,7 @@ const resource = {
     "finance.inbox.finding_line_without_account": "Regel {{line}} heeft geen grootboekrekening. Deze gaat naar de kostenrekening van de factuur.",
     "finance.inbox.finding_split_share_not_positive": "De regels van één project komen uit op nul of minder. Boek dat tegoed samen met andere regels.",
     "finance.inbox.finding_split_sum": "De regels tellen op tot {{total}}, de factuur is {{net}} netto. Niet toegewezen: {{difference}}.",
-    "finance.inbox.currency_assumed": "Aangenomen",
+    "finance.inbox.currency_assumed": "Verondersteld",
     "finance.inbox.event_ai_enriched": "Hiaten aangevuld door AI",
     "finance.inbox.event_updated": "Bewerkt",
     "finance.inbox.event_reopened": "Heropend",
@@ -75933,7 +75933,7 @@ const resource = {
     "taxes.add": "Belasting toevoegen",
     "taxes.use": "{{taxes}} gebruiken",
     "taxes.invalid": "Geef elke belasting een eigen naam en een tarief van 0 tot 100.",
-    "taxes.per_line": "Toch één btw-tarief per regel",
+    "taxes.per_line": "In plaats daarvan één btw-tarief per regel",
     "taxes.no_einvoice": "Een factuur met meerdere belastingen kan niet als e-factuur worden verzonden.",
   }
 } as { translation: Record<string, string> };

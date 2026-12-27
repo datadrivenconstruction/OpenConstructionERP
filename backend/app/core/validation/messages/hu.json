@@ -2925,9 +2925,9 @@
       "suggestion": "Vonja vissza a tételszámok, egységek, mennyiségek vagy szövegek módosításait, vagy egyeztessen új költségvetést a kiadóval, és importálja újra"
     },
     "decline_has_reason": {
-      "fail": "{company} indoklás nélkül lemondta",
-      "fail_unnamed": "Egy cég indoklás nélkül lemondta",
-      "suggestion": "Kérdezze meg a céget a lemondás okáról, hogy a következő csomag ajánlatot adó cégekhez kerüljön"
+      "fail": "{company} indoklás nélkül visszalépett",
+      "fail_unnamed": "Egy cég indoklás nélkül visszalépett",
+      "suggestion": "Kérdezze meg a céget a visszalépés okáról, hogy a következő csomag ajánlatot adó cégekhez kerüljön"
     }
   },
   "de": {

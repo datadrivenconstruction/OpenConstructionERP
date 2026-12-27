@@ -33424,7 +33424,7 @@ const resource = {
     "finance.inbox.currency_from_project": "proyek",
     "finance.inbox.currency_from_supplier": "kontak pemasok",
     "finance.inbox.finding_account_not_in_project": "Tidak ada di bagan akun proyek yang dibukukan: {{accounts}}",
-    "finance.inbox.finding_credit_note_document": "Dokumen ini adalah nota kredit. Menyetujuinya di sini akan membukukannya sebagai jumlah yang Anda utang.",
+    "finance.inbox.finding_credit_note_document": "Dokumen ini adalah nota kredit. Menyetujuinya di sini akan membukukannya sebagai jumlah yang harus Anda bayar.",
     "finance.inbox.finding_currency_assumed": "Dokumen tidak menyebut mata uang yang jelas. Mata uang anggapan: {{currency}}. Sumber: {{source}}. Harap konfirmasi.",
     "finance.inbox.finding_currency_missing": "Pilih mata uang faktur ini.",
     "finance.inbox.finding_line_account_is_payable": "Baris {{line}} memakai akun utang {{account}}. Pilih akun beban.",
@@ -51458,7 +51458,7 @@ const resource = {
     "crm.acct_not_set": "Belum diatur",
     "crm.acct_select": "Pilih {{name}}",
     "crm.acct_select_all": "Pilih semua",
-    "crm.acct_type_municipality": "Pemerintah daerah",
+    "crm.acct_type_municipality": "Pemerintah kota",
     "crm.acct_type_other": "Lainnya",
     "crm.acct_type_public_authority": "Otoritas publik",
     "crm.holder_lead": "Prospek",
@@ -74752,7 +74752,7 @@ const resource = {
     "taxes.add": "Tambah pajak",
     "taxes.use": "Gunakan {{taxes}}",
     "taxes.invalid": "Beri setiap pajak nama sendiri dan tarif dari 0 sampai 100.",
-    "taxes.per_line": "Gunakan satu tarif PPN per baris",
+    "taxes.per_line": "Sebagai gantinya, gunakan satu tarif PPN per baris",
     "taxes.no_einvoice": "Faktur dengan beberapa pajak tidak dapat dikirim sebagai faktur elektronik.",
   }
 } as { translation: Record<string, string> };

@@ -1116,7 +1116,7 @@
     "offer_superseded": "Una revisión más reciente ha sustituido esta oferta. Utilice la última revisión.",
     "offer_not_a_draft_revision": "Solo se puede descartar un borrador de revisión de una oferta anterior.",
     "default_payment_schedule_unknown": "El calendario de pagos predeterminado no es una de las plantillas",
-    "rfq_email_not_out": "Solo se puede enviar por correo una solicitud de oferta que ya esté emitida",
+    "rfq_email_not_out": "Solo se puede enviar por correo una solicitud de cotización que ya esté emitida",
     "cost_line_not_in_project": "La línea de coste no pertenece a este proyecto",
     "package_resources_or_positions": "Elija recursos o partidas para un paquete, no ambos",
     "resource_not_found": "Recurso no encontrado",

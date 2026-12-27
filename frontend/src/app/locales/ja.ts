@@ -33520,7 +33520,7 @@ const resource = {
     "finance.inbox.finding_currency_missing": "この請求書の通貨を選択してください。",
     "finance.inbox.finding_line_account_is_payable": "{{line}} 行目は買掛金勘定 {{account}} を使用しています。費用勘定を選択してください。",
     "finance.inbox.finding_line_without_account": "{{line}} 行目に勘定科目がありません。請求書の費用勘定に計上されます。",
-    "finance.inbox.finding_split_share_not_positive": "あるプロジェクトの明細合計がゼロ以下です。この返金は他の明細と一緒に計上してください。",
+    "finance.inbox.finding_split_share_not_positive": "あるプロジェクトの明細合計がゼロ以下です。このマイナス分（貸方金額）は他の明細と一緒に計上してください。",
     "finance.inbox.finding_split_sum": "明細合計は {{total}}、請求書の税抜額は {{net}} です。未配分: {{difference}}。",
     "finance.inbox.currency_assumed": "仮定",
     "finance.inbox.event_ai_enriched": "AIによる補完",

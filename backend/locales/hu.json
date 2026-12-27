@@ -2539,7 +2539,7 @@
       "notifications.issues.guest_response.title": "Külső válasz egy problémára",
       "notifications.issues.guest_response.body": "{guest} ({company}) választ írt ide: „{title}”.",
       "notifications.schedule.change_awaiting_planning.title": "Jóváhagyott módosítás tervezésre vár: {code}",
-      "notifications.schedule.change_awaiting_planning.body": "A(z) {code} \"{title}\" módosítási megrendelés jóváhagyva. Időhatás napokban: {days}. Dolgozza át az érintett tevékenységeket az ütemtervben; egyetlen dátum sem változott."
+      "notifications.schedule.change_awaiting_planning.body": "A(z) {code} \"{title}\" változtatási megrendelés jóváhagyva. Időhatás napokban: {days}. Dolgozza át az érintett tevékenységeket az ütemtervben; egyetlen dátum sem változott."
     },
     "schedule_headers": {
       "headers": {

@@ -33669,7 +33669,7 @@ const resource = {
     "finance.inbox.finding_currency_missing": "請選擇此發票的貨幣。",
     "finance.inbox.finding_line_account_is_payable": "第 {{line}} 行使用了應付賬款科目 {{account}}。請選擇費用科目。",
     "finance.inbox.finding_line_without_account": "第 {{line}} 行沒有總賬科目，將計入發票的費用科目。",
-    "finance.inbox.finding_split_share_not_positive": "某個項目的各行合計為零或更低。請將該退款與其他行一併入賬。",
+    "finance.inbox.finding_split_share_not_positive": "某個項目的各行合計為零或更低。請將該貸項金額與其他行一併入賬。",
     "finance.inbox.finding_split_sum": "各行合計 {{total}}，發票淨額 {{net}}。未分配：{{difference}}。",
     "finance.inbox.currency_assumed": "假定",
     "finance.inbox.event_ai_enriched": "由AI補全缺失內容",

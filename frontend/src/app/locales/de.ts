@@ -33896,7 +33896,7 @@ const resource = {
     "finance.inbox.finding_line_without_account": "Zeile {{line}} hat kein Sachkonto. Sie wird auf das Aufwandskonto der Rechnung gebucht.",
     "finance.inbox.finding_split_share_not_positive": "Die Zeilen eines Projekts ergeben null oder weniger. Buchen Sie diese Gutschrift zusammen mit anderen Zeilen.",
     "finance.inbox.finding_split_sum": "Die Zeilen ergeben {{total}}, die Rechnung beträgt {{net}} netto. Nicht zugeordnet: {{difference}}.",
-    "finance.inbox.currency_assumed": "Angenommen",
+    "finance.inbox.currency_assumed": "Vermutet",
     "finance.inbox.event_ai_enriched": "Lücken durch KI ergänzt",
     "finance.inbox.event_updated": "Bearbeitet",
     "finance.inbox.event_reopened": "Wieder geöffnet",

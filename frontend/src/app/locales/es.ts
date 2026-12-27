@@ -33985,7 +33985,7 @@ const resource = {
     "finance.inbox.finding_split_sum": "Las líneas suman {{total}} y la factura es de {{net}} neto. Sin asignar: {{difference}}.",
     "finance.inbox.currency_assumed": "Supuesta",
     "finance.inbox.event_ai_enriched": "Huecos completados por IA",
-    "finance.inbox.event_updated": "Editado",
+    "finance.inbox.event_updated": "Editada",
     "finance.inbox.event_reopened": "Reabierta",
     "finance.inbox.event_po_linked": "Vinculada a una orden de compra",
     "finance.inbox.event_po_unlinked": "Vínculo con orden de compra eliminado",

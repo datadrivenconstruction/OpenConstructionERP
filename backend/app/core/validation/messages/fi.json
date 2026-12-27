@@ -3512,9 +3512,9 @@
       "suggestion": "Pidennä määräaikaa samassa tai uudessa lisäkirjeessä"
     },
     "bid_bond_covers_validity": {
-      "fail": "Tarjousvakuus {reference} päättyy {expiry}, tarjous on voimassa {until} asti",
-      "fail_no_expiry": "Tarjousvakuudella {reference} ei ole päättymispäivää, tarjous on voimassa {until} asti",
-      "suggestion": "Pyydä tarjoajaa pidentämään tarjousvakuutta"
+      "fail": "Tarjoustakuu {reference} päättyy {expiry}, tarjous on voimassa {until} asti",
+      "fail_no_expiry": "Tarjoustakuulla {reference} ei ole päättymispäivää, tarjous on voimassa {until} asti",
+      "suggestion": "Pyydä tarjoajaa pidentämään tarjoustakuuta"
     }
   },
   "tendering_parties": {

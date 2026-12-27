@@ -2922,7 +2922,7 @@
     },
     "bill_changed_since_import": {
       "fail": "Le devis quantitatif diffère du fichier importé {file}, écarts : {count} : {lines} ; le fichier d'attribution (X86) est refusé",
-      "suggestion": "Annulez les modifications des numéros de poste, unités, quantités ou textes, ou convenez d'un nouveau devis avec l'émetteur et réimportez-le"
+      "suggestion": "Annulez les modifications des numéros de poste, unités, quantités ou textes, ou convenez d'un nouveau devis quantitatif avec l'émetteur et réimportez-le"
     },
     "decline_has_reason": {
       "fail": "{company} a décliné sans donner de motif",

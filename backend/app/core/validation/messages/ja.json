@@ -2921,8 +2921,8 @@
       "suggestion": "この地域に対応する会社なら残すか、半径を広げてください。"
     },
     "bill_changed_since_import": {
-      "fail": "数量書が取り込んだファイル {file} と異なります。相違件数: {count}: {lines}。発注ファイル (X86) は拒否されます",
-      "suggestion": "項目番号、単位、数量、文言の変更を元に戻すか、発行者と新しい数量書に合意して取り込み直してください"
+      "fail": "内訳書が取り込んだファイル {file} と異なります。相違件数: {count}: {lines}。発注ファイル (X86) は拒否されます",
+      "suggestion": "項目番号、単位、数量、文言の変更を元に戻すか、発行者と新しい内訳書に合意して取り込み直してください"
     },
     "decline_has_reason": {
       "fail": "{company} は理由を示さず辞退しました",
@@ -3499,7 +3499,7 @@
       "suggestion": "受領確認を取得するか、その入札を不適合として扱ってください"
     },
     "bid_on_current_revision": {
-      "fail": "入札は数量書の改訂 {priced} で積算されています。最新は {current} です",
+      "fail": "入札は内訳書の改訂 {priced} で積算されています。最新は {current} です",
       "suggestion": "変更された項目を最新の改訂で再積算するよう入札者に依頼してください"
     },
     "question_answered_in_time": {
@@ -3527,7 +3527,7 @@
   "tendering_contents": {
     "has_lines": {
       "fail": "パッケージに値入れする項目がありません",
-      "suggestion": "パッケージを数量書にリンクするか、対象とする章を選択してください"
+      "suggestion": "パッケージを内訳書にリンクするか、対象とする章を選択してください"
     },
     "override_near_computed": {
       "fail": "入力した予算が項目の合計と 25% を超えて異なります",
@@ -3539,7 +3539,7 @@
     },
     "scope_can_split": {
       "fail": "項目 {line} には原価構成要素がないため、全額が予算計上されます",
-      "suggestion": "数量書で項目の資源を追加するか、パッケージ予算を手入力してください"
+      "suggestion": "内訳書で項目の資源を追加するか、パッケージ予算を手入力してください"
     }
   },
   "award": {
@@ -3579,7 +3579,7 @@
   "tendering_plan": {
     "every_trade_packaged": {
       "fail": "章 {ordinal} {description} はどの入札パッケージにも含まれていません",
-      "suggestion": "数量書をパッケージに分割するか、章を既存のパッケージに追加してください"
+      "suggestion": "内訳書をパッケージに分割するか、章を既存のパッケージに追加してください"
     },
     "no_line_in_two_packages": {
       "fail": "複数の入札パッケージに含まれる項目: {count}",
@@ -3587,7 +3587,7 @@
     },
     "award_within_budget": {
       "fail": "{name} の発注額は対象項目の予算を {pct}% 上回っています",
-      "suggestion": "発注単価を数量書と照合するか、超過を承認してください"
+      "suggestion": "発注単価を内訳書と照合するか、超過を承認してください"
     }
   },
   "tendering_price_mirror": {

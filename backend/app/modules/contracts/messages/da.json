@@ -43,7 +43,7 @@
       "claim_number_taken": "Nummer {number} bruges allerede på denne kontrakt. Vælg et andet nummer, eller lad feltet stå tomt for automatisk nummerering."
     },
     "certification": {
-      "not_recorded": "Der er ikke registreret en godkendt mængde for: {lines}. Accepter de indsendte mængder, registrer dine egne, eller attester efter beløb.",
+      "not_recorded": "Der er ikke registreret en attesteret mængde for: {lines}. Accepter de indsendte mængder, registrer dine egne, eller attester efter beløb.",
       "quantity_differs": "Den attesterede mængde er ikke den indsendte for: {lines}. Det fakturerede beløb kan ikke attesteres på det grundlag.",
       "amount_differs": "Den attesterede mængde til kontraktprisen giver ikke det fakturerede beløb for: {lines}. Attester efter beløb, hvis beløbet er rigtigt.",
       "gross_differs": "Det fakturerede beløb er ikke summen af fakturaens linjer. Attester efter beløb, hvis beløbet er rigtigt.",

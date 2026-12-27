@@ -3440,7 +3440,7 @@
     "billing_address_missing": "Khách hàng chưa có địa chỉ xuất hóa đơn.",
     "site_address_missing": "Dự án chưa có địa chỉ công trường.",
     "number_taken": "Số báo giá {number} đã được sử dụng.",
-    "validity_missing": "Báo giá chưa có ngày hiệu lực.",
+    "validity_missing": "Báo giá chưa có thời hạn hiệu lực.",
     "validity_before_issue": "Ngày hết hiệu lực phải sau ngày phát hành.",
     "payment_terms_missing": "Báo giá chưa có điều khoản thanh toán.",
     "unknown_placeholder": "Văn bản \"{block}\" dùng phần giữ chỗ không xác định {{{placeholder}}}.",

@@ -51561,7 +51561,7 @@ const resource = {
     "crm.acct_not_set": "Chưa đặt",
     "crm.acct_select": "Chọn {{name}}",
     "crm.acct_select_all": "Chọn tất cả",
-    "crm.acct_type_municipality": "Chính quyền địa phương",
+    "crm.acct_type_municipality": "Chính quyền thành phố",
     "crm.acct_type_other": "Khác",
     "crm.acct_type_public_authority": "Cơ quan nhà nước",
     "crm.holder_lead": "Khách hàng tiềm năng",
@@ -74761,7 +74761,7 @@ const resource = {
     "taxes.add": "Thêm thuế",
     "taxes.use": "Dùng {{taxes}}",
     "taxes.invalid": "Hãy đặt cho mỗi loại thuế một tên riêng và thuế suất từ 0 đến 100.",
-    "taxes.per_line": "Dùng một thuế suất VAT cho mỗi dòng",
+    "taxes.per_line": "Thay vào đó, dùng một thuế suất VAT cho mỗi dòng",
     "taxes.no_einvoice": "Hóa đơn có nhiều loại thuế không thể gửi dưới dạng hóa đơn điện tử.",
   }
 } as { translation: Record<string, string> };
