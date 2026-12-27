@@ -1072,7 +1072,8 @@
           "submitted": "Topshirildi",
           "approved": "Tasdiqlandi",
           "rejected": "Rad etildi",
-          "executed": "Bajarildi"
+          "executed": "Bajarildi",
+          "approved_outside": "Tizimdan tashqarida tasdiqlangan"
         },
         "reason": {
           "client_request": "Buyurtmachi talabi",

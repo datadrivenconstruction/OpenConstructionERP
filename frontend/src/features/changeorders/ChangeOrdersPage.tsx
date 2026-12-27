@@ -72,6 +72,7 @@ import { ImpactSimulator, type SavedScenario } from './ImpactSimulator';
 import { changeOrderSource } from './changeOrderSource';
 import { useAiEnabled } from '@/shared/hooks/useAiEnabled';
 import { AIDraftModal } from './AIDraftModal';
+import { RecordExternalApprovalDialog } from './RecordExternalApprovalDialog';
 import { changeordersGuide } from './changeordersGuide';
 import {
   advanceApproval,
@@ -82,6 +83,7 @@ import {
   isWritebackRefusal,
   startApprovalChain,
   type ApprovalRow,
+  type ExternalApproval,
   type StandalonePreflightRow,
 } from './api';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
@@ -153,6 +155,8 @@ interface ChangeOrder {
   submitted_at: string | null;
   approved_at: string | null;
   rejected_at: string | null;
+  /** Set when the order was approved outside the platform and only recorded here. */
+  external_approval?: ExternalApproval | null;
   // Backend emits cost_impact as a canonical decimal string (see schemas.py
   // ChangeOrderResponse.cost_impact:str). Coerce with Number(...) at use.
   cost_impact: string;
@@ -1532,6 +1536,7 @@ function DetailView({
   const [showAddItem, setShowAddItem] = useState(false);
   const [editingItem, setEditingItem] = useState<ChangeOrderItem | null>(null);
   const [showChainBuilder, setShowChainBuilder] = useState(false);
+  const [showExternal, setShowExternal] = useState(false);
 
   // Only admins and managers can approve/reject change orders (backend
   // `changeorders.approve`). Everyone sees the buttons; below manager they are
@@ -1650,7 +1655,7 @@ function DetailView({
     queryKey: ['changeorder-target-boqs', order?.project_id],
     queryFn: () => apiGet<BoqListItem[]>(`/v1/boq/boqs/?project_id=${order?.project_id}`),
     select: (d): BoqListItem[] => normalizeListResponse(d),
-    enabled: Boolean(order?.project_id) && order?.status === 'submitted',
+    enabled: Boolean(order?.project_id) && (order?.status === 'submitted' || showExternal),
   });
   // A locked bill takes no writes, so it is not a candidate - the same filter
   // the backend applies, for the same reason.
@@ -1961,6 +1966,9 @@ function DetailView({
                   the prior visual size so nothing shifts. */}
               <h1 className="text-xl font-semibold text-content-primary">{order.code}</h1>
               <Badge variant={STATUS_COLORS[order.status] || 'neutral'} icon={STATUS_ICON[order.status]}>{translateStatus(order.status, t)}</Badge>
+              {order.external_approval && (
+                <Badge variant="warning">{t('changeorders.external_badge', { defaultValue: 'Approved outside' })}</Badge>
+              )}
             </div>
             <h2 className="mt-1 text-lg text-content-secondary">{designRecordName(t, order.title)}</h2>
             {order.description && (
@@ -1994,6 +2002,11 @@ function DetailView({
               }} disabled={submitMut.isPending}>
                 <Send size={14} className="mr-1.5" />
                 {t('changeorders.submit', { defaultValue: 'Submit' })}
+              </Button>
+            )}
+            {order.status === 'draft' && (
+              <Button variant="secondary" size="sm" disabledReason={approveReason} onClick={() => setShowExternal(true)}>
+                {t('changeorders.external_action', { defaultValue: 'Record as approved outside' })}
               </Button>
             )}
             {/* Several unlocked bills on the project means the approval has a
@@ -2191,10 +2204,16 @@ function DetailView({
           {order.approved_at && (
             <Card className="p-4">
               <p className="text-xs text-content-tertiary uppercase tracking-wide">
-                {t('changeorders.approved_at', { defaultValue: 'Approved' })}
+                {order.external_approval
+                  ? t('changeorders.external_badge', { defaultValue: 'Approved outside' })
+                  : t('changeorders.approved_at', { defaultValue: 'Approved' })}
               </p>
               <p className="mt-1 text-sm font-medium text-content-primary">{formatDate(order.approved_at)}</p>
-              <PartyLine raw={order.approved_by} name={order.approved_by_name} />
+              {order.external_approval ? (
+                <p className="mt-0.5 text-xs text-content-tertiary">{order.external_approval.party}</p>
+              ) : (
+                <PartyLine raw={order.approved_by} name={order.approved_by_name} />
+              )}
             </Card>
           )}
           {order.rejected_at && (
@@ -2207,6 +2226,35 @@ function DetailView({
             </Card>
           )}
         </div>
+      )}
+
+      {order.external_approval && (
+        <Card className="mb-6 p-4" data-testid="co-external-approval">
+          <p className="text-sm font-medium text-content-primary">
+            {t('changeorders.external_recorded', {
+              defaultValue: 'Approved outside, recorded by {{name}} on {{date}}',
+              name: order.external_approval.recorded_by_name || t('common.unknown', { defaultValue: 'Unknown' }),
+              date: formatDate(order.external_approval.recorded_at),
+            })}
+          </p>
+          <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+            {[
+              [t('changeorders.external_approved_on', { defaultValue: 'Original approval date' }), formatDate(order.external_approval.approved_on)],
+              [t('changeorders.external_effective_on', { defaultValue: 'Effective date' }), order.external_approval.effective_on ? formatDate(order.external_approval.effective_on) : ''],
+              [t('changeorders.external_party', { defaultValue: 'Approved by (person or authority)' }), order.external_approval.party],
+              [t('changeorders.external_reference', { defaultValue: 'External reference' }), order.external_approval.reference],
+              [t('changeorders.external_evidence', { defaultValue: 'Evidence documents' }), order.external_approval.documents.map((d) => d.name).join(', ')],
+              [t('changeorders.external_no_evidence', { defaultValue: 'Reason why there is no document' }), order.external_approval.no_evidence_reason],
+            ]
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-xs text-content-tertiary">{label}</dt>
+                  <dd className="break-words text-content-primary">{value}</dd>
+                </div>
+              ))}
+          </dl>
+        </Card>
       )}
 
       <ChangeOrderAllocations
@@ -2446,6 +2494,15 @@ function DetailView({
             }
           />
         </div>
+      )}
+
+      {showExternal && order.status === 'draft' && (
+        <RecordExternalApprovalDialog
+          orderId={order.id}
+          projectId={order.project_id}
+          boqs={targetBoqs}
+          onClose={() => setShowExternal(false)}
+        />
       )}
 
       {showChainBuilder && (
@@ -3068,6 +3125,11 @@ export function ChangeOrdersPage() {
                       </td>
                       <td>
                         <Badge variant={STATUS_COLORS[order.status] || 'neutral'} icon={STATUS_ICON[order.status]}>{translateStatus(order.status, t)}</Badge>
+                        {order.external_approval && (
+                          <span className="mt-0.5 block text-2xs text-content-tertiary">
+                            {t('changeorders.external_badge', { defaultValue: 'Approved outside' })}
+                          </span>
+                        )}
                       </td>
                       <td className="text-content-secondary">
                         {t(`changeorders.reason_${order.reason_category}`, {

@@ -1087,7 +1087,8 @@
           "executed": "Đã thực hiện",
           "rejected": "Từ chối",
           "submitted": "Đã trình",
-          "approved": "Đã duyệt"
+          "approved": "Đã duyệt",
+          "approved_outside": "Đã duyệt bên ngoài"
         }
       },
       "strings": {

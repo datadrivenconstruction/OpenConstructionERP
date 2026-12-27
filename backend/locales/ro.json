@@ -1055,7 +1055,8 @@
           "submitted": "Depus",
           "approved": "Aprobat",
           "rejected": "Respins",
-          "executed": "Executat"
+          "executed": "Executat",
+          "approved_outside": "Aprobat în afara sistemului"
         },
         "reason": {
           "client_request": "Solicitarea beneficiarului",

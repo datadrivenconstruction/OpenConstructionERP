@@ -1062,7 +1062,8 @@
           "submitted": "مقدَّم",
           "approved": "معتمد",
           "rejected": "مرفوض",
-          "executed": "منفَّذ"
+          "executed": "منفَّذ",
+          "approved_outside": "معتمد خارج النظام"
         },
         "reason": {
           "client_request": "طلب العميل",

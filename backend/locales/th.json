@@ -1087,7 +1087,8 @@
           "executed": "ดำเนินการแล้ว",
           "rejected": "ไม่อนุมัติ",
           "submitted": "ส่งแล้ว",
-          "approved": "อนุมัติ"
+          "approved": "อนุมัติ",
+          "approved_outside": "อนุมัติจากภายนอก"
         }
       },
       "strings": {

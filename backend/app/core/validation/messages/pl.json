@@ -3161,6 +3161,35 @@
       "suggestion": "Rozdziel tę zmianę: podaj kwotę dla każdego zamówienia lub podwykonawstwa"
     }
   },
+  "co_external": {
+    "suggestion": "Popraw dane zatwierdzenia zewnętrznego i zapisz je ponownie.",
+    "date_missing": {
+      "fail": "Podaj datę zatwierdzenia zmiany."
+    },
+    "date_future": {
+      "fail": "Pierwotna data zatwierdzenia {date} jest w przyszłości."
+    },
+    "effective_earlier": {
+      "fail": "Data wejścia w życie {effective} jest wcześniejsza niż data zatwierdzenia {approved}."
+    },
+    "party_missing": {
+      "fail": "Podaj osobę lub organ, który zatwierdził zmianę."
+    },
+    "evidence_missing": {
+      "fail": "Dołącz co najmniej jeden dokument potwierdzający lub napisz, dlaczego go nie ma."
+    },
+    "own_order": {
+      "fail": "Bez dokumentu potwierdzającego musi to zapisać inna osoba niż ta, która utworzyła lub złożyła zlecenie zmiany. Jeśli autor jest nieznany, dokument jest wymagany.",
+      "suggestion": "Dołącz dokument lub poproś współpracownika o zapisanie."
+    },
+    "document_unknown": {
+      "fail": "Dokument potwierdzający nie należy do tego projektu."
+    },
+    "period_closed": {
+      "fail": "Data zatwierdzenia {date} przypada na okresy już poświadczone lub zamknięte: {periods}.",
+      "suggestion": "Raporty za te okresy będą odtąd zawierać tę zmianę. Przed potwierdzeniem uzgodnij to z osobą poświadczającą lub księgowością."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Pozycja {ordinal}: {left_out} z {total} elementów sekcji nadrzędnej nie ma {variables}, więc są pomijane w jej ilości",

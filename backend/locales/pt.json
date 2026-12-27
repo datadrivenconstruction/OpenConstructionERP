@@ -1055,7 +1055,8 @@
           "submitted": "Apresentada",
           "approved": "Aprovada",
           "rejected": "Rejeitada",
-          "executed": "Executada"
+          "executed": "Executada",
+          "approved_outside": "Aprovado externamente"
         },
         "reason": {
           "client_request": "Pedido do dono de obra",

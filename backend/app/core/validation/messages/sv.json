@@ -3161,6 +3161,35 @@
       "suggestion": "Fördela den här ändringen: ange beloppet för varje beställning eller underentreprenad"
     }
   },
+  "co_external": {
+    "suggestion": "Rätta uppgifterna om det externa godkännandet och registrera det igen.",
+    "date_missing": {
+      "fail": "Ange datumet då ändringen godkändes."
+    },
+    "date_future": {
+      "fail": "Det ursprungliga godkännandedatumet {date} ligger i framtiden."
+    },
+    "effective_earlier": {
+      "fail": "Giltighetsdatumet {effective} ligger före godkännandedatumet {approved}."
+    },
+    "party_missing": {
+      "fail": "Ange den person eller myndighet som godkände ändringen."
+    },
+    "evidence_missing": {
+      "fail": "Bifoga minst ett dokument som underlag eller skriv varför det inte finns något."
+    },
+    "own_order": {
+      "fail": "Utan underlag måste detta registreras av någon annan än den som skapade eller skickade in ändringen. Om skaparen är okänd krävs ett dokument.",
+      "suggestion": "Bifoga dokumentet eller be en kollega registrera det."
+    },
+    "document_unknown": {
+      "fail": "Ett dokument hör inte till det här projektet."
+    },
+    "period_closed": {
+      "fail": "Godkännandedatumet {date} ligger i perioder som redan är attesterade eller stängda: {periods}.",
+      "suggestion": "Rapporter för dessa perioder kommer från och med nu att innehålla ändringen. Stäm av med den som attesterar eller med ekonomi innan du bekräftar."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Post {ordinal}: {left_out} av {total} element i den överordnade sektionen saknar {variables} och utelämnas ur mängden",

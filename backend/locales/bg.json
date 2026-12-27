@@ -1055,7 +1055,8 @@
           "submitted": "Внесено",
           "approved": "Одобрено",
           "rejected": "Отхвърлено",
-          "executed": "Изпълнено"
+          "executed": "Изпълнено",
+          "approved_outside": "Одобрено извън системата"
         },
         "reason": {
           "client_request": "Искане на възложителя",

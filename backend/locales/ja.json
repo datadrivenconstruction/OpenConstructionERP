@@ -1087,7 +1087,8 @@
           "executed": "実施済",
           "rejected": "却下",
           "submitted": "提出済",
-          "approved": "承認"
+          "approved": "承認",
+          "approved_outside": "システム外で承認済み"
         }
       },
       "strings": {

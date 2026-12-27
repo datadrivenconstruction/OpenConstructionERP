@@ -1055,7 +1055,8 @@
           "submitted": "Benyújtva",
           "approved": "Jóváhagyva",
           "rejected": "Elutasítva",
-          "executed": "Végrehajtva"
+          "executed": "Végrehajtva",
+          "approved_outside": "Külsőleg jóváhagyva"
         },
         "reason": {
           "client_request": "Megrendelői kérés",

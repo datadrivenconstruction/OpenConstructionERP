@@ -1038,7 +1038,8 @@
           "submitted": "Подан",
           "approved": "Утверждён",
           "rejected": "Отклонён",
-          "executed": "Исполнен"
+          "executed": "Исполнен",
+          "approved_outside": "Утверждено вне системы"
         },
         "reason": {
           "client_request": "Запрос заказчика",

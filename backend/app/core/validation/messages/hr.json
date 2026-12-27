@@ -3161,6 +3161,35 @@
       "suggestion": "Raspodijelite ovu izmjenu: unesite iznos za svaku narudžbu ili podizvođenje"
     }
   },
+  "co_external": {
+    "suggestion": "Ispravite podatke o vanjskom odobrenju i ponovno ga zabilježite.",
+    "date_missing": {
+      "fail": "Unesite datum kada je izmjena odobrena."
+    },
+    "date_future": {
+      "fail": "Izvorni datum odobrenja {date} je u budućnosti."
+    },
+    "effective_earlier": {
+      "fail": "Datum stupanja na snagu {effective} je prije datuma odobrenja {approved}."
+    },
+    "party_missing": {
+      "fail": "Navedite osobu ili tijelo koje je odobrilo izmjenu."
+    },
+    "evidence_missing": {
+      "fail": "Priložite barem jedan dokazni dokument ili napišite zašto ga nema."
+    },
+    "own_order": {
+      "fail": "Bez dokaznog dokumenta to mora zabilježiti netko drugi, a ne osoba koja je izradila ili podnijela promjenu. Ako je autor nepoznat, dokument je obavezan.",
+      "suggestion": "Priložite dokument ili zamolite kolegu da to zabilježi."
+    },
+    "document_unknown": {
+      "fail": "Dokazni dokument ne pripada ovom projektu."
+    },
+    "period_closed": {
+      "fail": "Datum odobrenja {date} pada u razdoblja koja su već ovjerena ili zatvorena: {periods}.",
+      "suggestion": "Izvještaji za ta razdoblja odsad će uključivati ovu izmjenu. Prije potvrde provjerite to s ovjeriteljem ili računovodstvom."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Stavka {ordinal}: {left_out} od {total} elemenata nadređenog odjeljka nema {variables}, pa su izostavljeni iz njezine količine",

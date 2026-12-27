@@ -3161,6 +3161,35 @@
       "suggestion": "Ossza fel ezt a módosítást: adja meg az összeget rendelésenként vagy alvállalkozásonként"
     }
   },
+  "co_external": {
+    "suggestion": "Javítsa a külső jóváhagyás adatait, és rögzítse újra.",
+    "date_missing": {
+      "fail": "Adja meg a változás jóváhagyásának dátumát."
+    },
+    "date_future": {
+      "fail": "Az eredeti jóváhagyás dátuma ({date}) a jövőben van."
+    },
+    "effective_earlier": {
+      "fail": "A hatálybalépés dátuma ({effective}) korábbi, mint a jóváhagyás dátuma ({approved})."
+    },
+    "party_missing": {
+      "fail": "Nevezze meg a változást jóváhagyó személyt vagy hatóságot."
+    },
+    "evidence_missing": {
+      "fail": "Csatoljon legalább egy igazoló dokumentumot, vagy írja le, miért nincs."
+    },
+    "own_order": {
+      "fail": "Igazoló dokumentum nélkül ezt más személynek kell rögzítenie, mint aki a változtatást létrehozta vagy benyújtotta. Ha a létrehozó ismeretlen, a dokumentum kötelező.",
+      "suggestion": "Csatolja a dokumentumot, vagy kérjen meg egy kollégát a rögzítésre."
+    },
+    "document_unknown": {
+      "fail": "Egy igazoló dokumentum nem ehhez a projekthez tartozik."
+    },
+    "period_closed": {
+      "fail": "A jóváhagyás dátuma ({date}) már igazolt vagy lezárt időszakokba esik: {periods}.",
+      "suggestion": "Ezeknek az időszakoknak a jelentései mostantól tartalmazzák ezt a változást. Megerősítés előtt egyeztessen az igazolóval vagy a könyveléssel."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "{ordinal}. tétel: a felette lévő szakasz {total} eleméből {left_out} elemnél hiányzik: {variables}, ezért ezek kimaradnak a mennyiségből",

@@ -1062,7 +1062,8 @@
           "submitted": "Submitted",
           "approved": "Approved",
           "rejected": "Rejected",
-          "executed": "Executed"
+          "executed": "Executed",
+          "approved_outside": "Approved outside"
         },
         "reason": {
           "client_request": "Client request",

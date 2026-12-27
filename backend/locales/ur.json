@@ -1062,7 +1062,8 @@
           "submitted": "جمع شدہ",
           "approved": "منظور شدہ",
           "rejected": "مسترد",
-          "executed": "تکمیل شدہ"
+          "executed": "تکمیل شدہ",
+          "approved_outside": "نظام سے باہر منظور شدہ"
         },
         "reason": {
           "client_request": "کلائنٹ کی درخواست",

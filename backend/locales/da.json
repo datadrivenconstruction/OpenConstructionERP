@@ -1055,7 +1055,8 @@
           "submitted": "Indsendt",
           "approved": "Godkendt",
           "rejected": "Afvist",
-          "executed": "Gennemført"
+          "executed": "Gennemført",
+          "approved_outside": "Godkendt uden for systemet"
         },
         "reason": {
           "client_request": "Bygherrens ønske",

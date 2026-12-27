@@ -12,18 +12,27 @@ Stateless service layer. Handles:
 import logging
 import re
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from types import SimpleNamespace
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency_registry import money_quantum
 from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import with_response_language
 from app.core.json_merge import merge_metadata
+from app.modules.changeorders.external_approval import (
+    EXTERNAL_APPROVAL_KEY,
+    closed_periods,
+    is_own_order,
+    project_documents,
+    today_for_user,
+    without_external_approval,
+)
 from app.modules.changeorders.intl import REASON_CATEGORIES
 from app.modules.changeorders.models import (
     ChangeOrder,
@@ -36,6 +45,7 @@ from app.modules.changeorders.schemas import (
     ChangeOrderItemCreate,
     ChangeOrderItemUpdate,
     ChangeOrderUpdate,
+    ExternalApprovalRequest,
     SimulateImpactResponse,
 )
 
@@ -138,12 +148,13 @@ async def _safe_audit(
     *,
     actor_id: str | uuid.UUID | None,
     order_id: uuid.UUID,
-    from_status: str,
+    from_status: str | None,
     to_status: str,
+    action: str = "status_changed",
     reason: str | None = None,
     metadata: dict | None = None,
 ) -> None:
-    """Write an ActivityLog row for a CO status transition.
+    """Write an ActivityLog row for the creation or a status transition of a CO.
 
     Wrapped in try/except so an audit-log failure (e.g. a partially
     migrated DB without ``oe_activity_log``) never rolls back the
@@ -159,7 +170,7 @@ async def _safe_audit(
             actor_id=actor_id,
             entity_type="change_order",
             entity_id=str(order_id),
-            action="status_changed",
+            action=action,
             from_status=from_status,
             to_status=to_status,
             reason=reason,
@@ -721,6 +732,7 @@ class ChangeOrderService:
         *,
         target_status: str | None = None,
         cost_impact: Any = None,
+        external_approval: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
         """Gate a stored order (and its stored items) at a status change."""
         items = [self._item_rule_row(i) for i in await self.repo.list_items_for_order(order.id)]
@@ -737,12 +749,17 @@ class ChangeOrderService:
             "linked_po_ids": getattr(order, "linked_po_ids", None),
             "commitment_allocations": getattr(order, "commitment_allocations", None),
         }
+        if external_approval is not None:
+            header[EXTERNAL_APPROVAL_KEY] = external_approval
         return await self._enforce_rules(order.id, header, items, operation)
 
     # ── Create ────────────────────────────────────────────────────────────
 
-    async def create_order(self, data: ChangeOrderCreate) -> ChangeOrder:
+    async def create_order(self, data: ChangeOrderCreate, user_id: str | None = None) -> ChangeOrder:
         """Create a new change order with auto-generated code.
+
+        ``user_id`` is logged as its author; without it the signed-in user of the
+        request is.
 
         BUG-354 race condition: ``count + 1`` is not atomic - two concurrent
         creates could both read ``count=4`` and both emit ``CO-005``. We
@@ -814,7 +831,7 @@ class ChangeOrderService:
                 schedule_impact_days=data.schedule_impact_days,
                 currency=currency,
                 cost_impact=initial_cost_impact,
-                metadata_=data.metadata,
+                metadata_=without_external_approval(data.metadata),
             )
             try:
                 async with self.session.begin_nested():
@@ -825,6 +842,14 @@ class ChangeOrderService:
                 last_exc = exc
                 continue
             await self._warn_standalone_overlap(order)
+            await _safe_audit(
+                self.session,
+                actor_id=user_id,
+                order_id=order.id,
+                from_status=None,
+                to_status="draft",
+                action="created",
+            )
             # Write the warning now, inside the async context. Left pending, it
             # was flushed by the first lazy attribute access after create,
             # which runs synchronously and fails outside the greenlet.
@@ -1430,7 +1455,7 @@ class ChangeOrderService:
         if "metadata" in fields:
             _incoming = fields.pop("metadata")
             fields["metadata_"] = (
-                merge_metadata(getattr(order, "metadata_", None), _incoming)
+                merge_metadata(getattr(order, "metadata_", None), without_external_approval(_incoming))
                 if isinstance(_incoming, dict)
                 else _incoming
             )
@@ -1694,6 +1719,7 @@ class ChangeOrderService:
         *,
         boq_id: uuid.UUID | None = None,
         _from_chain: bool = False,
+        _external: dict[str, Any] | None = None,
     ) -> ChangeOrder:
         """Approve a submitted change order.
 
@@ -1714,6 +1740,10 @@ class ChangeOrderService:
         the approval - the project budget, the budget delta row, the bill
         section, the event the contracts subscriber reads - is built from that
         one figure, so the whole approval speaks with one number.
+
+        ``_external`` is set by :meth:`record_external_approval` only, which has
+        checked it: the approval was given outside, so nobody here is its
+        approver and it is dated on its original day. Every effect is the same.
         """
         from decimal import Decimal, InvalidOperation
 
@@ -1748,11 +1778,12 @@ class ChangeOrderService:
         # acting user is a designated approver - keep the chain path
         # free of the self-approval check so a submitter can legally be
         # an approver later in the chain.
-        if not _from_chain:
-            await self._assert_not_self_approval(order, user_id, "approve")
-        self._validate_transition(order.status, "approved")
-        warnings = await self._gate_order(order, "approved", target_status="approved")
-        order.validation_warnings = warnings  # type: ignore[attr-defined]
+        if _external is None:
+            if not _from_chain:
+                await self._assert_not_self_approval(order, user_id, "approve")
+            self._validate_transition(order.status, "approved")
+            warnings = await self._gate_order(order, "approved", target_status="approved")
+            order.validation_warnings = warnings  # type: ignore[attr-defined]
         # Ask the bill question before anything moves. Everything below this
         # line writes - status, audit row, budget, delta row, event - and the
         # BOQ section is written last, so a target that cannot be resolved has
@@ -1822,12 +1853,17 @@ class ChangeOrderService:
             "approved_by": user_id,
             "approved_at": now,
         }
+        if _external is not None:
+            _md = {**_md, EXTERNAL_APPROVAL_KEY: _external}
+            written.update(approved_by=None, approved_at=_external["approved_on"], metadata_=_md)
         audit_metadata: dict[str, Any] = {
             "code": code_s,
             "cost_impact": str(cost_impact_s),
             "currency": currency_s,
             "via_chain": _from_chain,
         }
+        if _external is not None:
+            audit_metadata[EXTERNAL_APPROVAL_KEY] = _external
         if mirror_resynced is not None:
             written["cost_impact"] = cost_impact_s
             audit_metadata["mirror_amount_resynced"] = mirror_resynced
@@ -1845,6 +1881,11 @@ class ChangeOrderService:
             order_id=order_id,
             from_status=from_status_snapshot,
             to_status="approved",
+            reason=(
+                None
+                if _external is None
+                else f"Approved outside the platform on {_external['approved_on']}, recorded on {now[:10]}"
+            ),
             metadata=audit_metadata,
         )
 
@@ -1953,7 +1994,12 @@ class ChangeOrderService:
                 # money can see that the figure it is being handed is not the
                 # one the record was created with.
                 "mirror_amount_resynced": mirror_resynced,
-                "approved_by": user_id,
+                "approved_by": None if _external else user_id,
+                # The day the change counts from. A subscriber that dates it
+                # reads this, not the clock: an outside approval is older.
+                "approved_on": str(written["approved_at"])[:10],
+                "approved_outside": _external is not None,
+                "recorded_by": user_id,
                 "project_budget_updated": project_updated,
                 "boq_applied": boq_result.get("applied", False),
                 "boq_section_id": boq_result.get("section_id"),
@@ -1986,6 +2032,90 @@ class ChangeOrderService:
             boq_result,
         )
         return fresh or order
+
+    async def record_external_approval(
+        self,
+        order_id: uuid.UUID,
+        data: ExternalApprovalRequest,
+        user_id: str,
+    ) -> ChangeOrder:
+        """Record a draft change order that was already approved outside the platform.
+
+        Only a draft qualifies: once submitted, an order is in the approval
+        workflow and stays under its separation of duties. Without a project
+        document the author or submitter of the order cannot record it alone. The
+        effects are those of :meth:`approve_order`, applied once.
+
+        Raises:
+            HTTPException: 422 when the date, party or evidence breaks a rule or
+                the order is not a draft; 409 ``period_already_certified`` when
+                the original date falls in a certified or closed period and the
+                caller has not confirmed having seen that.
+        """
+        # Locked, so two people recording the same order post its money once.
+        order = (
+            await self.session.execute(
+                select(ChangeOrder)
+                .where(ChangeOrder.id == order_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if order is None:
+            order = await self.get_order(order_id)
+        metadata = order.metadata_ if isinstance(order.metadata_, dict) else {}
+        documents = await project_documents(self.session, order.project_id, data.evidence_document_ids)
+        periods = (
+            await closed_periods(self.session, order.project_id, metadata.get("contract_id"), data.approved_on)
+            if data.approved_on
+            else []
+        )
+        today: date = await today_for_user(self.session, user_id)
+        warnings = await self._gate_order(
+            order,
+            "record_external_approval",
+            target_status="approved",
+            external_approval={
+                "approved_on": data.approved_on,
+                "effective_on": data.effective_on,
+                "party": data.party,
+                "no_evidence_reason": data.no_evidence_reason,
+                "document_count": len(documents),
+                "unknown_document_count": len(set(data.evidence_document_ids)) - len(documents),
+                "own_order": not documents and await is_own_order(self.session, order, user_id),
+                "closed_periods": periods,
+                "today": today,
+            },
+        )
+        if periods and not data.confirm_closed_period:
+            found = next((w for w in warnings if w["rule_id"] == "changeorders.external_period_open"), {})
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "period_already_certified",
+                    "message": found.get("message") or "",
+                    "suggestion": found.get("suggestion") or "",
+                    "periods": periods,
+                },
+            )
+        approved = await self.approve_order(
+            order_id,
+            user_id,
+            boq_id=data.boq_id,
+            _external={
+                "approved_on": data.approved_on.isoformat(),  # type: ignore[union-attr]
+                "effective_on": data.effective_on.isoformat() if data.effective_on else None,
+                "reference": data.reference,
+                "party": data.party,
+                "documents": documents,
+                "no_evidence_reason": "" if documents else data.no_evidence_reason,
+                "recorded_by": str(user_id),
+                "recorded_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                "confirmed_closed_periods": periods,
+            },
+        )
+        approved.validation_warnings = warnings  # type: ignore[attr-defined]
+        return approved
 
     async def _stamp_writeback(
         self,

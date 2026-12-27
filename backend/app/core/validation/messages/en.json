@@ -3219,6 +3219,35 @@
       "suggestion": "Allocate this change order: enter the amount for each order or subcontract"
     }
   },
+  "co_external": {
+    "suggestion": "Correct the details of the outside approval and record it again.",
+    "date_missing": {
+      "fail": "Enter the date on which the change was approved."
+    },
+    "date_future": {
+      "fail": "The original approval date {date} is in the future."
+    },
+    "effective_earlier": {
+      "fail": "The effective date {effective} is before the approval date {approved}."
+    },
+    "party_missing": {
+      "fail": "Name the person or authority that approved the change."
+    },
+    "evidence_missing": {
+      "fail": "Attach at least one evidence document or write why there is none."
+    },
+    "own_order": {
+      "fail": "Without an evidence document, this must be recorded by someone other than the person who created or submitted the change order. If the creator is unknown, a document is required.",
+      "suggestion": "Attach the document or ask a colleague to record it."
+    },
+    "document_unknown": {
+      "fail": "An evidence document does not belong to this project."
+    },
+    "period_closed": {
+      "fail": "The approval date {date} falls in periods that are already certified or closed: {periods}.",
+      "suggestion": "Reports for these periods will include this change from now on. Check this with the certifier or the accountant before you confirm."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Position {ordinal}: {left_out} of {total} elements of the section above lack {variables}, so they are left out of its quantity",

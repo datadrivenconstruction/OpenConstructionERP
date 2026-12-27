@@ -3161,6 +3161,35 @@
       "suggestion": "この変更指示を配分してください：各発注または下請の金額を入力します"
     }
   },
+  "co_external": {
+    "suggestion": "システム外の承認の内容を修正して、もう一度記録してください。",
+    "date_missing": {
+      "fail": "変更が承認された日付を入力してください。"
+    },
+    "date_future": {
+      "fail": "元の承認日 {date} は未来の日付です。"
+    },
+    "effective_earlier": {
+      "fail": "発効日 {effective} が承認日 {approved} より前です。"
+    },
+    "party_missing": {
+      "fail": "変更を承認した個人または機関を入力してください。"
+    },
+    "evidence_missing": {
+      "fail": "証拠書類を少なくとも 1 件添付するか、ない理由を記入してください。"
+    },
+    "own_order": {
+      "fail": "証拠書類がない場合、変更を作成または提出した本人以外の人が記録する必要があります。作成者が不明な場合は書類が必須です。",
+      "suggestion": "書類を添付するか、同僚に記録を依頼してください。"
+    },
+    "document_unknown": {
+      "fail": "証拠書類の中に、このプロジェクトのものではない書類があります。"
+    },
+    "period_closed": {
+      "fail": "承認日 {date} は、すでに査定済みまたは締め済みの期間に含まれます: {periods}。",
+      "suggestion": "これらの期間の報告書には、今後この変更が含まれます。確定する前に査定者または経理担当者に確認してください。"
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "明細 {ordinal}: 上位セクションの要素 {total} 件のうち {left_out} 件に {variables} がないため、数量から除外されています",

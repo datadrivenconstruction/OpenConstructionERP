@@ -1055,7 +1055,8 @@
           "submitted": "Inlämnad",
           "approved": "Godkänd",
           "rejected": "Avslagen",
-          "executed": "Genomförd"
+          "executed": "Genomförd",
+          "approved_outside": "Godkänd utanför systemet"
         },
         "reason": {
           "client_request": "Beställarens önskemål",

@@ -3161,6 +3161,35 @@
       "suggestion": "Jaa tämä muutos: anna summa kullekin tilaukselle tai aliurakalle"
     }
   },
+  "co_external": {
+    "suggestion": "Korjaa muualla annetun hyväksynnän tiedot ja kirjaa se uudelleen.",
+    "date_missing": {
+      "fail": "Anna päivä, jona muutos hyväksyttiin."
+    },
+    "date_future": {
+      "fail": "Alkuperäinen hyväksymispäivä {date} on tulevaisuudessa."
+    },
+    "effective_earlier": {
+      "fail": "Voimaantulopäivä {effective} on ennen hyväksymispäivää {approved}."
+    },
+    "party_missing": {
+      "fail": "Nimeä henkilö tai viranomainen, joka hyväksyi muutoksen."
+    },
+    "evidence_missing": {
+      "fail": "Liitä vähintään yksi todisteasiakirja tai kirjoita, miksi sellaista ei ole."
+    },
+    "own_order": {
+      "fail": "Ilman todisteasiakirjaa kirjauksen tekee joku muu kuin muutoksen luonut tai lähettänyt henkilö. Jos luoja ei ole tiedossa, asiakirja vaaditaan.",
+      "suggestion": "Liitä asiakirja tai pyydä kollegaa tekemään kirjaus."
+    },
+    "document_unknown": {
+      "fail": "Todisteasiakirja ei kuulu tähän projektiin."
+    },
+    "period_closed": {
+      "fail": "Hyväksymispäivä {date} osuu jo vahvistettuihin tai suljettuihin jaksoihin: {periods}.",
+      "suggestion": "Näiden jaksojen raportit sisältävät tämän muutoksen tästä lähtien. Varmista asia vahvistajalta tai kirjanpidosta ennen kuin vahvistat."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Nimike {ordinal}: {left_out}/{total} ylemmän osion elementiltä puuttuu {variables}, joten ne jätetään pois määrästä",

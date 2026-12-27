@@ -1087,7 +1087,8 @@
           "executed": "이행됨",
           "rejected": "반려",
           "submitted": "제출됨",
-          "approved": "승인"
+          "approved": "승인",
+          "approved_outside": "외부에서 승인됨"
         }
       },
       "strings": {

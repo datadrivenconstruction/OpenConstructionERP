@@ -103,6 +103,9 @@ class _StubSession:
     def begin_nested(self) -> _StubSavepoint:
         return _StubSavepoint(self)
 
+    def add(self, _obj: Any) -> None:
+        """Accept the audit row of a new order."""
+
     async def refresh(self, obj: Any) -> None:
         pass
 

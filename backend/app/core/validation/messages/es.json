@@ -3161,6 +3161,35 @@
       "suggestion": "Asigne esta orden de cambio: indique el importe de cada pedido o subcontrato"
     }
   },
+  "co_external": {
+    "suggestion": "Corrija los datos de la aprobación externa y regístrela de nuevo.",
+    "date_missing": {
+      "fail": "Indique la fecha en que se aprobó el cambio."
+    },
+    "date_future": {
+      "fail": "La fecha de aprobación original {date} está en el futuro."
+    },
+    "effective_earlier": {
+      "fail": "La fecha de entrada en vigor {effective} es anterior a la fecha de aprobación {approved}."
+    },
+    "party_missing": {
+      "fail": "Indique la persona o autoridad que aprobó el cambio."
+    },
+    "evidence_missing": {
+      "fail": "Adjunte al menos un documento de prueba o escriba por qué no lo hay."
+    },
+    "own_order": {
+      "fail": "Sin un documento justificativo, debe registrarlo una persona distinta de quien creó o presentó la orden de cambio. Si se desconoce quién la creó, el documento es obligatorio.",
+      "suggestion": "Adjunte el documento o pida a un colega que lo registre."
+    },
+    "document_unknown": {
+      "fail": "Un documento de prueba no pertenece a este proyecto."
+    },
+    "period_closed": {
+      "fail": "La fecha de aprobación {date} cae en periodos ya certificados o cerrados: {periods}.",
+      "suggestion": "Los informes de estos periodos incluirán este cambio a partir de ahora. Consúltelo con quien certifica o con contabilidad antes de confirmar."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Partida {ordinal}: a {left_out} de {total} elementos de la sección superior les falta {variables}, por lo que quedan fuera de su cantidad",

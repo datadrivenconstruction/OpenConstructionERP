@@ -1055,7 +1055,8 @@
           "submitted": "Presentato",
           "approved": "Approvato",
           "rejected": "Respinto",
-          "executed": "Eseguito"
+          "executed": "Eseguito",
+          "approved_outside": "Approvata esternamente"
         },
         "reason": {
           "client_request": "Richiesta del committente",

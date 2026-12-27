@@ -1055,7 +1055,8 @@
           "submitted": "Ingediend",
           "approved": "Goedgekeurd",
           "rejected": "Afgewezen",
-          "executed": "Uitgevoerd"
+          "executed": "Uitgevoerd",
+          "approved_outside": "Extern goedgekeurd"
         },
         "reason": {
           "client_request": "Verzoek opdrachtgever",

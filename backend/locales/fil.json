@@ -1055,7 +1055,8 @@
           "submitted": "Isinumite",
           "approved": "Aprubado",
           "rejected": "Tinanggihan",
-          "executed": "Naisakatuparan"
+          "executed": "Naisakatuparan",
+          "approved_outside": "Inaprubahan sa labas"
         },
         "reason": {
           "client_request": "Hiling ng kliyente",

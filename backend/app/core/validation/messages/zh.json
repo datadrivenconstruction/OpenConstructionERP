@@ -3161,6 +3161,35 @@
       "suggestion": "请分配此变更单：输入每个订单或分包的金额"
     }
   },
+  "co_external": {
+    "suggestion": "请更正系统外批准的信息，然后重新登记。",
+    "date_missing": {
+      "fail": "请输入变更获批的日期。"
+    },
+    "date_future": {
+      "fail": "原始批准日期 {date} 晚于今天。"
+    },
+    "effective_earlier": {
+      "fail": "生效日期 {effective} 早于批准日期 {approved}。"
+    },
+    "party_missing": {
+      "fail": "请填写批准该变更的个人或机构。"
+    },
+    "evidence_missing": {
+      "fail": "请至少附上一份证明文件，或说明没有文件的原因。"
+    },
+    "own_order": {
+      "fail": "没有证明文件时，必须由创建或提交该变更的人以外的人员登记。如果创建人未知，则必须附上文件。",
+      "suggestion": "请附上文件，或请同事登记。"
+    },
+    "document_unknown": {
+      "fail": "有一份证明文件不属于本项目。"
+    },
+    "period_closed": {
+      "fail": "批准日期 {date} 位于已核定或已关闭的期间：{periods}。",
+      "suggestion": "这些期间的报表今后将包含此变更。确认之前，请与核定人或会计核对。"
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "清单项 {ordinal}：上级分部的 {total} 个构件中有 {left_out} 个缺少 {variables}，因此未计入其工程量",

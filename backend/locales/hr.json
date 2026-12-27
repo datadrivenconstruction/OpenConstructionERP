@@ -1055,7 +1055,8 @@
           "submitted": "Predano",
           "approved": "Odobreno",
           "rejected": "Odbijeno",
-          "executed": "Izvršeno"
+          "executed": "Izvršeno",
+          "approved_outside": "Odobreno izvan sustava"
         },
         "reason": {
           "client_request": "Zahtjev naručitelja",

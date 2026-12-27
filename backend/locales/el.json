@@ -1055,7 +1055,8 @@
           "submitted": "Υποβλήθηκε",
           "approved": "Εγκρίθηκε",
           "rejected": "Απορρίφθηκε",
-          "executed": "Εκτελέστηκε"
+          "executed": "Εκτελέστηκε",
+          "approved_outside": "Εγκρίθηκε εκτός συστήματος"
         },
         "reason": {
           "client_request": "Αίτημα κυρίου του έργου",

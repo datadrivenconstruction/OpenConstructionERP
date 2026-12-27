@@ -3161,6 +3161,35 @@
       "suggestion": "Reparta esta ordem de alteração: indique o valor de cada encomenda ou subempreitada"
     }
   },
+  "co_external": {
+    "suggestion": "Corrija os dados da aprovação externa e registe-a novamente.",
+    "date_missing": {
+      "fail": "Indique a data em que a alteração foi aprovada."
+    },
+    "date_future": {
+      "fail": "A data de aprovação original {date} está no futuro."
+    },
+    "effective_earlier": {
+      "fail": "A data de entrada em vigor {effective} é anterior à data de aprovação {approved}."
+    },
+    "party_missing": {
+      "fail": "Indique a pessoa ou autoridade que aprovou a alteração."
+    },
+    "evidence_missing": {
+      "fail": "Anexe pelo menos um documento comprovativo ou escreva por que não existe."
+    },
+    "own_order": {
+      "fail": "Sem um documento comprovativo, o registo tem de ser feito por alguém que não tenha criado nem submetido a ordem de alteração. Se o criador for desconhecido, é obrigatório um documento.",
+      "suggestion": "Anexe o documento ou peça a um colega que faça o registo."
+    },
+    "document_unknown": {
+      "fail": "Um documento comprovativo não pertence a este projeto."
+    },
+    "period_closed": {
+      "fail": "A data de aprovação {date} cai em períodos já certificados ou fechados: {periods}.",
+      "suggestion": "Os relatórios destes períodos passarão a incluir esta alteração. Confirme com quem certifica ou com a contabilidade antes de confirmar."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Item {ordinal}: {left_out} de {total} elementos da seção acima não têm {variables}, por isso ficam fora da sua quantidade",

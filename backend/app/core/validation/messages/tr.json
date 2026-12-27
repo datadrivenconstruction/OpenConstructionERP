@@ -3161,6 +3161,35 @@
       "suggestion": "Bu değişiklik emrini dağıtın: her sipariş veya taşeron için tutarı girin"
     }
   },
+  "co_external": {
+    "suggestion": "Dış onayın bilgilerini düzeltip yeniden kaydedin.",
+    "date_missing": {
+      "fail": "Değişikliğin onaylandığı tarihi girin."
+    },
+    "date_future": {
+      "fail": "Özgün onay tarihi {date} gelecekte."
+    },
+    "effective_earlier": {
+      "fail": "Yürürlük tarihi {effective}, onay tarihinden ({approved}) önce."
+    },
+    "party_missing": {
+      "fail": "Değişikliği onaylayan kişiyi veya kurumu belirtin."
+    },
+    "evidence_missing": {
+      "fail": "En az bir kanıt belgesi ekleyin veya neden olmadığını yazın."
+    },
+    "own_order": {
+      "fail": "Kanıt belgesi yoksa bunu, değişikliği oluşturan veya gönderen kişiden başka biri kaydetmelidir. Oluşturan bilinmiyorsa belge zorunludur.",
+      "suggestion": "Belgeyi ekleyin veya bir meslektaşınızdan kaydetmesini isteyin."
+    },
+    "document_unknown": {
+      "fail": "Bir kanıt belgesi bu projeye ait değil."
+    },
+    "period_closed": {
+      "fail": "Onay tarihi {date}, zaten onaylanmış veya kapatılmış dönemlere denk geliyor: {periods}.",
+      "suggestion": "Bu dönemlerin raporları bundan sonra bu değişikliği içerecek. Onaylamadan önce hakedişi onaylayan kişiyle veya muhasebeyle görüşün."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Kalem {ordinal}: üst bölümün {total} öğesinden {left_out} tanesinde {variables} yok, bu nedenle miktarına dahil edilmiyor",

@@ -3161,6 +3161,35 @@
       "suggestion": "Fordel denne ændring: angiv beløbet for hver ordre eller underentreprise"
     }
   },
+  "co_external": {
+    "suggestion": "Ret oplysningerne om den eksterne godkendelse, og registrer den igen.",
+    "date_missing": {
+      "fail": "Angiv den dato, hvor ændringen blev godkendt."
+    },
+    "date_future": {
+      "fail": "Den oprindelige godkendelsesdato {date} ligger i fremtiden."
+    },
+    "effective_earlier": {
+      "fail": "Ikrafttrædelsesdatoen {effective} ligger før godkendelsesdatoen {approved}."
+    },
+    "party_missing": {
+      "fail": "Angiv den person eller myndighed, der godkendte ændringen."
+    },
+    "evidence_missing": {
+      "fail": "Vedhæft mindst ét dokument som dokumentation, eller skriv, hvorfor der ikke er et."
+    },
+    "own_order": {
+      "fail": "Uden et bilag skal dette registreres af en anden end den, der oprettede eller indsendte ændringen. Hvis opretteren er ukendt, kræves et dokument.",
+      "suggestion": "Vedhæft dokumentet, eller bed en kollega om at registrere det."
+    },
+    "document_unknown": {
+      "fail": "Et dokument hører ikke til dette projekt."
+    },
+    "period_closed": {
+      "fail": "Godkendelsesdatoen {date} falder i perioder, der allerede er attesteret eller lukket: {periods}.",
+      "suggestion": "Rapporter for disse perioder vil fra nu af omfatte denne ændring. Afklar det med den, der attesterer, eller med bogholderiet, før du bekræfter."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Post {ordinal}: {left_out} af {total} elementer i den overordnede sektion mangler {variables} og udelades af mængden",

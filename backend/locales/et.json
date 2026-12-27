@@ -1055,7 +1055,8 @@
           "submitted": "Esitatud",
           "approved": "Kinnitatud",
           "rejected": "Tagasi lükatud",
-          "executed": "Täidetud"
+          "executed": "Täidetud",
+          "approved_outside": "Väljaspool heaks kiidetud"
         },
         "reason": {
           "client_request": "Tellija soov",

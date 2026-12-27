@@ -13,6 +13,7 @@ Endpoints:
     DELETE /{id}/items/{item_id}   - Delete item
     POST   /{id}/submit            - Change status to submitted
     POST   /{id}/approve           - Change status to approved
+    POST   /{id}/record-external-approval - Record an approval given outside
     POST   /{id}/reject            - Change status to rejected
     GET    /summary?project_id=X   - Aggregated stats
 """
@@ -30,6 +31,7 @@ from app.core.party_names import resolve_party_names
 from app.core.rate_limiter import approval_limiter
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.changeorders.allocations import to_json
+from app.modules.changeorders.external_approval import external_approval_of
 from app.modules.changeorders.schemas import (
     AIDraftRequest,
     AIDraftResponse,
@@ -44,6 +46,8 @@ from app.modules.changeorders.schemas import (
     ChangeOrderSummary,
     ChangeOrderUpdate,
     ChangeOrderWithItems,
+    ExternalApproval,
+    ExternalApprovalRequest,
     SimulateImpactRequest,
     SimulateImpactResponse,
     StandalonePreflightResponse,
@@ -84,6 +88,14 @@ def _loaded_items(order: object) -> list:
     return list(getattr(order, "items", None) or [])
 
 
+def _external_response(order: object, names: Mapping[str, str]) -> ExternalApproval | None:
+    """The outside approval on an order, with whoever recorded it named."""
+    found = external_approval_of(order)
+    if found is None:
+        return None
+    return ExternalApproval(**found, recorded_by_name=names.get(str(found.get("recorded_by") or "")))
+
+
 def _order_to_response(order: object, names: Mapping[str, str] | None = None) -> ChangeOrderResponse:
     """Build a ChangeOrderResponse from a ChangeOrder ORM object.
 
@@ -112,6 +124,7 @@ def _order_to_response(order: object, names: Mapping[str, str] | None = None) ->
         submitted_at=order.submitted_at,  # type: ignore[attr-defined]
         approved_at=order.approved_at,  # type: ignore[attr-defined]
         rejected_at=getattr(order, "rejected_at", None),  # type: ignore[attr-defined]
+        external_approval=_external_response(order, _resolved),
         cost_impact=str(order.cost_impact),  # type: ignore[attr-defined]
         schedule_impact_days=order.schedule_impact_days,  # type: ignore[attr-defined]
         currency=order.currency,  # type: ignore[attr-defined]
@@ -152,6 +165,7 @@ def _order_to_with_items(order: object, names: Mapping[str, str] | None = None) 
         submitted_at=order.submitted_at,  # type: ignore[attr-defined]
         approved_at=order.approved_at,  # type: ignore[attr-defined]
         rejected_at=getattr(order, "rejected_at", None),  # type: ignore[attr-defined]
+        external_approval=_external_response(order, _resolved),
         cost_impact=str(order.cost_impact),  # type: ignore[attr-defined]
         schedule_impact_days=order.schedule_impact_days,  # type: ignore[attr-defined]
         currency=order.currency,  # type: ignore[attr-defined]
@@ -188,8 +202,9 @@ def _order_to_with_items(order: object, names: Mapping[str, str] | None = None) 
 
 
 def _party_values(order: object) -> list[str | None]:
-    """The three person columns of one order, in one list."""
+    """The person columns of one order, and who recorded an outside approval."""
     return [
+        (external_approval_of(order) or {}).get("recorded_by"),
         getattr(order, "submitted_by", None),
         getattr(order, "approved_by", None),
         getattr(order, "rejected_by", None),
@@ -303,7 +318,7 @@ async def create_change_order(
             "at": datetime.now(UTC).isoformat(),
         }
     try:
-        order = await service.create_order(data)
+        order = await service.create_order(data, str(user_id))
         return await _order_response(session, order)
     except HTTPException:
         raise
@@ -508,6 +523,33 @@ async def approve_order(
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Rate limit exceeded. Try again later.")
     order = await service.approve_order(order_id, user_id, boq_id=boq_id)
     return await _order_response(session, order)
+
+
+@router.post("/{order_id}/record-external-approval/", response_model=ChangeOrderResponse)
+async def record_external_approval(
+    order_id: uuid.UUID,
+    body: ExternalApprovalRequest,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    _perm: None = Depends(RequirePermission("changeorders.approve")),
+    service: ChangeOrderService = Depends(_get_service),
+) -> ChangeOrderResponse:
+    """Record a draft change order that was already approved outside the platform.
+
+    The order takes the original approval date, names the outside party and keeps
+    who recorded it and when. Its effects are those of an approval, applied once.
+    A date in a certified or closed period answers 409 ``period_already_certified``
+    with the periods; repeat with ``confirm_closed_period`` to record it anyway.
+    """
+    existing = await service.get_order(order_id)
+    await verify_project_access(existing.project_id, str(user_id), session)
+    allowed, _ = approval_limiter.is_allowed(str(user_id))
+    if not allowed:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Rate limit exceeded. Try again later.")
+    order = await service.record_external_approval(order_id, body, str(user_id))
+    response = await _order_response(session, order)
+    response.validation_warnings = list(getattr(order, "validation_warnings", None) or [])
+    return response
 
 
 @router.post("/{order_id}/reject/", response_model=ChangeOrderResponse)

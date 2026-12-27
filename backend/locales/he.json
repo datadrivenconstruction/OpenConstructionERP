@@ -1062,7 +1062,8 @@
           "submitted": "הוגש",
           "approved": "אושר",
           "rejected": "נדחה",
-          "executed": "בוצע"
+          "executed": "בוצע",
+          "approved_outside": "אושר מחוץ למערכת"
         },
         "reason": {
           "client_request": "בקשת לקוח",

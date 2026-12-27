@@ -1055,7 +1055,8 @@
           "submitted": "Подано",
           "approved": "Погоджено",
           "rejected": "Відхилено",
-          "executed": "Виконано"
+          "executed": "Виконано",
+          "approved_outside": "Затверджено поза системою"
         },
         "reason": {
           "client_request": "Запит замовника",

@@ -3161,6 +3161,35 @@
       "suggestion": "Bu oʻzgarishni taqsimlang: har bir buyurtma yoki subpudrat uchun summani kiriting"
     }
   },
+  "co_external": {
+    "suggestion": "Tashqi tasdiq ma'lumotlarini tuzatib, qayta qayd eting.",
+    "date_missing": {
+      "fail": "O'zgarish tasdiqlangan sanani kiriting."
+    },
+    "date_future": {
+      "fail": "Asl tasdiqlash sanasi {date} kelajakda."
+    },
+    "effective_earlier": {
+      "fail": "Kuchga kirish sanasi {effective} tasdiqlash sanasidan {approved} oldin."
+    },
+    "party_missing": {
+      "fail": "O'zgarishni tasdiqlagan shaxs yoki organni ko'rsating."
+    },
+    "evidence_missing": {
+      "fail": "Kamida bitta tasdiqlovchi hujjat ilova qiling yoki nega yo'qligini yozing."
+    },
+    "own_order": {
+      "fail": "Tasdiqlovchi hujjat bo'lmasa, buni o'zgarishni yaratgan yoki topshirgan kishidan boshqa odam qayd etishi kerak. Yaratuvchi noma'lum bo'lsa, hujjat majburiy.",
+      "suggestion": "Hujjatni ilova qiling yoki hamkasbingizdan qayd etishni so'rang."
+    },
+    "document_unknown": {
+      "fail": "Tasdiqlovchi hujjatlardan biri bu loyihaga tegishli emas."
+    },
+    "period_closed": {
+      "fail": "Tasdiqlash sanasi {date} allaqachon tasdiqlangan yoki yopilgan davrlarga to'g'ri keladi: {periods}.",
+      "suggestion": "Bu davrlar hisobotlari endi bu o'zgarishni o'z ichiga oladi. Tasdiqlashdan oldin dalolatnomalarni tasdiqlovchi yoki buxgalter bilan kelishing."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "{ordinal}-pozitsiya: yuqori bo'limning {total} ta elementidan {left_out} tasida {variables} yo'q, shuning uchun ular miqdorga kiritilmaydi",

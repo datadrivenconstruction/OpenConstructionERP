@@ -3161,6 +3161,35 @@
       "suggestion": "Verdeel deze wijzigingsopdracht: geef het bedrag per bestelling of onderaanneming op"
     }
   },
+  "co_external": {
+    "suggestion": "Corrigeer de gegevens van de externe goedkeuring en leg deze opnieuw vast.",
+    "date_missing": {
+      "fail": "Voer de datum in waarop de wijziging is goedgekeurd."
+    },
+    "date_future": {
+      "fail": "De oorspronkelijke goedkeuringsdatum {date} ligt in de toekomst."
+    },
+    "effective_earlier": {
+      "fail": "De ingangsdatum {effective} ligt voor de goedkeuringsdatum {approved}."
+    },
+    "party_missing": {
+      "fail": "Noem de persoon of instantie die de wijziging heeft goedgekeurd."
+    },
+    "evidence_missing": {
+      "fail": "Voeg minstens één bewijsdocument toe of schrijf waarom er geen is."
+    },
+    "own_order": {
+      "fail": "Zonder bewijsdocument moet iemand anders dit vastleggen dan degene die de wijzigingsopdracht heeft aangemaakt of ingediend. Is de maker onbekend, dan is een document verplicht.",
+      "suggestion": "Voeg het document toe of vraag een collega om dit vast te leggen."
+    },
+    "document_unknown": {
+      "fail": "Een bewijsdocument hoort niet bij dit project."
+    },
+    "period_closed": {
+      "fail": "De goedkeuringsdatum {date} valt in perioden die al gecertificeerd of afgesloten zijn: {periods}.",
+      "suggestion": "Rapporten over deze perioden bevatten deze wijziging vanaf nu. Stem dit af met de certificeerder of de boekhouder voordat u bevestigt."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Post {ordinal}: {left_out} van {total} elementen van de bovenliggende sectie missen {variables} en tellen niet mee in de hoeveelheid",
