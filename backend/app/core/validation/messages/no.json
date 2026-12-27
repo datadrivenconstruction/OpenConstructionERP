@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Kunne ikke opprette budsjettlinjer. Økonomimodulen er kanskje ikke tilgjengelig.",
     "boq_bulk_items_required": "Listen 'items' er påkrevd og kan ikke være tom",
     "boq_classification_unavailable": "Klassifiseringstjenesten er utilgjengelig",
+    "budget_sync_revision_unmatched": "«{revision}» har allerede et budsjett og hører til samme kalkyle. Poster her uten entydig treff: {count}. Ingenting legges til, slik at ikke noe arbeid telles to ganger.",
     "boq_budget_no_positions": "Mengdebeskrivelsen har ingen poster: ingenting å budsjettere.",
     "boq_fix_unit_rate_required": "En ikke-negativ parameter 'unit_rate' er påkrevd",
     "levy_code_taken": "Det finnes allerede en avgift med denne koden i katalogen.",

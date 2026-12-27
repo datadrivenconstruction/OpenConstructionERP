@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Falha ao criar as linhas de orçamento. O módulo Finanças pode não estar disponível.",
     "boq_bulk_items_required": "A lista 'items' é obrigatória e não pode estar vazia",
     "boq_classification_unavailable": "Serviço de classificação indisponível",
+    "budget_sync_revision_unmatched": "\"{revision}\" já tem um orçamento e pertence à mesma estimativa. Itens aqui sem correspondência clara: {count}. Nada é adicionado, para que nenhum trabalho seja contado duas vezes.",
     "boq_budget_no_positions": "O mapa de quantidades não tem posições: nada a orçamentar.",
     "boq_fix_unit_rate_required": "É necessário um parâmetro 'unit_rate' não negativo",
     "levy_code_taken": "Já existe no catálogo um encargo com este código.",

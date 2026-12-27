@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Échec de la création des lignes de budget. Le module Finance est peut-être indisponible.",
     "boq_bulk_items_required": "La liste « items » est requise et ne doit pas être vide",
     "boq_classification_unavailable": "Service de classification indisponible",
+    "budget_sync_revision_unmatched": "« {revision} » a déjà un budget et appartient à la même estimation. Postes ici sans correspondance claire : {count}. Rien n'est ajouté, afin qu'aucun travail ne soit compté deux fois.",
     "boq_budget_no_positions": "Le métré ne contient aucun poste : rien à budgétiser.",
     "boq_fix_unit_rate_required": "Un paramètre « unit_rate » non négatif est requis",
     "levy_code_taken": "Un prélèvement avec ce code existe déjà dans le catalogue.",

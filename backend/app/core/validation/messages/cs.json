@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Nepodařilo se vytvořit řádky rozpočtu. Modul financí možná není dostupný.",
     "boq_bulk_items_required": "Seznam 'items' je povinný a nesmí být prázdný",
     "boq_classification_unavailable": "Služba klasifikace není dostupná",
+    "budget_sync_revision_unmatched": "„{revision}“ již má rozpočet a patří ke stejné kalkulaci. Položky zde bez jednoznačné shody: {count}. Nic se nepřidává, aby se žádná práce nezapočítala dvakrát.",
     "boq_budget_no_positions": "Výkaz výměr nemá žádné položky: není co rozpočtovat.",
     "boq_fix_unit_rate_required": "Je vyžadován nezáporný parametr 'unit_rate'",
     "levy_code_taken": "Poplatek s tímto kódem už v katalogu je.",

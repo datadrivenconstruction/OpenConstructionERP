@@ -308,6 +308,7 @@ async def _safe_audit(
 # move. The table itself lives in a module the methodology catalogue can import.
 from app.modules.boq.activity_text import activity_description
 from app.modules.boq.base_date import ACCEPTED_SHAPES, price_base_day, tax_point
+from app.modules.boq.branch_diff import LINEAGE_KEY, lineage_of
 from app.modules.boq.budget_basis import is_section_row
 from app.modules.boq.gaeb_common import is_excluded_from_total
 from app.modules.boq.markup_templates import (
@@ -7947,6 +7948,10 @@ class BOQService:
         # Issue #593: linked occurrences live in one bill, so the copy gets
         # groups of its own with the same members.
         peer_groups: dict[uuid.UUID, uuid.UUID] = {}
+        # Each copy names the line it descends from (``branch_diff.LINEAGE_KEY``),
+        # so a revision can be told apart from new work. Of two source lines with
+        # the same origin only the first keeps it; the second is a line of its own.
+        lineage_used: set[str] = set()
         for pos in positions:
             pos_id = pos.id
             pos_peer_group: uuid.UUID | None = None
@@ -7967,6 +7972,11 @@ class BOQService:
             # its BIM links resolve against the same model as the baseline.
             pos_cad_model_id = getattr(pos, "cad_model_id", None)
             pos_metadata = dict(pos.metadata_) if pos.metadata_ else {}
+            pos_lineage = lineage_of(pos_metadata, pos_id)
+            if pos_lineage in lineage_used:
+                pos_lineage = str(pos_id)
+            lineage_used.add(pos_lineage)
+            pos_metadata[LINEAGE_KEY] = pos_lineage
             pos_sort_order = pos.sort_order
             # Preserve the reusable code (Issue #127) so a duplicated BOQ -
             # the canonical baseline→revision path via create-revision -

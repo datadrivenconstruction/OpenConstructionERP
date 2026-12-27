@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Gagal membuat baris anggaran. Modul keuangan mungkin tidak tersedia.",
     "boq_bulk_items_required": "Daftar 'items' wajib ada dan tidak boleh kosong",
     "boq_classification_unavailable": "Layanan klasifikasi tidak tersedia",
+    "budget_sync_revision_unmatched": "\"{revision}\" sudah memiliki anggaran dan termasuk estimasi yang sama. Item di sini tanpa kecocokan yang jelas: {count}. Tidak ada yang ditambahkan agar tidak ada pekerjaan yang dihitung dua kali.",
     "boq_budget_no_positions": "Daftar kuantitas tidak memiliki item: tidak ada yang dianggarkan.",
     "boq_fix_unit_rate_required": "Parameter 'unit_rate' yang tidak negatif diperlukan",
     "levy_code_taken": "Pungutan dengan kode ini sudah ada di katalog.",

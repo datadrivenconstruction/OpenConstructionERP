@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Hindi nagawa ang mga linya ng budget. Maaaring hindi available ang finance module.",
     "boq_bulk_items_required": "Kailangan ang listahang 'items' at hindi dapat walang laman",
     "boq_classification_unavailable": "Hindi available ang serbisyo ng klasipikasyon",
+    "budget_sync_revision_unmatched": "May badyet na ang \"{revision}\" at kabilang ito sa parehong estimate. Mga item dito na walang malinaw na katugma: {count}. Walang idaragdag para walang trabahong mabilang nang dalawang beses.",
     "boq_budget_no_positions": "Walang item ang bill of quantities: walang ibu-budget.",
     "boq_fix_unit_rate_required": "Kailangan ang parameter na 'unit_rate' na hindi negatibo",
     "levy_code_taken": "May singil na may ganitong code na sa katalogo.",

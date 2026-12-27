@@ -186,12 +186,22 @@ class BudgetLineUpdate(BaseModel):
 
 
 class BudgetSyncStatus(BaseModel):
-    """How many positions of a bill have no budget line yet (what "Sync new positions" would add)."""
+    """What "Sync new positions" would do for a bill. Section headers are not counted."""
 
     boq_id: UUID
-    positions: int = Field(..., ge=0, description="Positions in the bill.")
-    wired: int = Field(..., ge=0, description="Positions that already have a budget line.")
-    unwired: int = Field(..., ge=0, description="Positions without a budget line.")
+    positions: int = Field(..., ge=0, description="Priced positions in the bill.")
+    wired: int = Field(..., ge=0, description="Positions that already have a budget line of their own.")
+    unwired: int = Field(..., ge=0, description="Positions the sync would add a budget line for.")
+    carried: int = Field(
+        default=0, ge=0, description="Positions copied from another revision whose original already has a budget line."
+    )
+    carried_changed: int = Field(
+        default=0, ge=0, description="Carried positions whose total differs from the budgeted original."
+    )
+    unmatched: int = Field(
+        default=0, ge=0, description="Positions that may repeat budgeted work; the sync is refused while there are any."
+    )
+    budgeted_revision: str = Field(default="", description="Name of the revision that holds the budget lines.")
 
 
 class BudgetLineResponse(BaseModel):

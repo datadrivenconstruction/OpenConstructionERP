@@ -30,11 +30,15 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.boq.models import BOQ
+from app.modules.boq.branch_diff import LINEAGE_KEY
+from app.modules.boq.budget_basis import is_section_row
+from app.modules.boq.models import BOQ, Position
 from app.modules.boq.repository import BOQRepository
+from app.modules.boq.revision_lines import LineageLines, RevisionBill, RevisionLine, resolve_lineage
 from app.modules.boq.schemas import BOQRevisionEntry, BOQRevisionLineage
 
-#: ``metadata_`` key of a numbered revision: ``{"number": int, "root_id": str}``.
+#: ``metadata_`` key of a numbered revision: ``{"number": int, "root_id": str, "lines_linked": True}``.
+#: ``lines_linked`` says every copied position carries its origin; older revisions lack it.
 REVISION_KEY = "revision"
 
 #: Safety cap on a lineage walk; a real chain is a handful of bills.
@@ -73,6 +77,22 @@ def stored_number(metadata: Any) -> int | None:
     block = metadata.get(REVISION_KEY) if isinstance(metadata, dict) else None
     number = block.get("number") if isinstance(block, dict) else None
     return number if isinstance(number, int) and not isinstance(number, bool) and number >= 0 else None
+
+
+def _revision_block(metadata: Any) -> dict[str, Any]:
+    block = metadata.get(REVISION_KEY) if isinstance(metadata, dict) else None
+    return block if isinstance(block, dict) else {}
+
+
+def _stored_root(metadata: Any) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(str(_revision_block(metadata).get("root_id")))
+    except ValueError:
+        return None
+
+
+def _lines_linked(metadata: Any) -> bool:
+    return _revision_block(metadata).get("lines_linked") is True
 
 
 def next_revision_number(numbers: Sequence[int | None]) -> int:
@@ -167,6 +187,94 @@ class RevisionService:
         )
         return members
 
+    async def _family(self, boq_id: uuid.UUID) -> list[tuple[Any, uuid.UUID | None]]:
+        """Every formal revision of the bill's lineage with the bill it was raised from.
+
+        Unlike :meth:`_members`, a revision whose source bill was deleted still
+        belongs here: its stored ``root_id`` ties it to the first bill.
+        """
+        root = await self._root(boq_id)
+        if root is None:
+            return []
+        first_id = _stored_root(root.metadata_)
+        if first_id is not None and first_id != root.id and not is_alternative(root.branch_of_id, root.metadata_):
+            first = await self._header(first_id)
+            if first is not None and first.project_id == root.project_id:
+                root = first
+        family = {row.id: row for row in await self._members(root)}
+        stmt = select(*_HEADER).where(
+            BOQ.project_id == root.project_id,
+            BOQ.metadata_[(REVISION_KEY, "root_id")].as_string() == str(root.id),
+        )
+        for row in (await self.session.execute(stmt)).all():
+            if not is_alternative(row.branch_of_id, row.metadata_):
+                family.setdefault(row.id, row)
+        return [
+            (
+                row,
+                None if row.id == root.id else row.parent_estimate_id if row.parent_estimate_id in family else root.id,
+            )
+            for row in family.values()
+        ]
+
+    async def lineage_bill_ids(self, boq_id: uuid.UUID) -> list[uuid.UUID]:
+        """Ids of every formal revision of the bill's lineage, the bill itself included."""
+        return [row.id for row, _ in await self._family(boq_id)]
+
+    async def lineage_lines(self, boq_id: uuid.UUID) -> LineageLines | None:
+        """The leaf positions of the whole lineage, matched across revisions.
+
+        None when the bill stands alone: no formal revision before or after it.
+        """
+        family = await self._family(boq_id)
+        if len(family) < 2:
+            return None
+        stmt = (
+            select(
+                Position.id,
+                Position.boq_id,
+                Position.ordinal,
+                Position.description,
+                Position.unit,
+                Position.quantity,
+                Position.unit_rate,
+                Position.total,
+                Position.reference_code,
+                Position.metadata_[LINEAGE_KEY].as_string().label("origin"),
+                Position.metadata_["change_order_id"].as_string().label("change_order_id"),
+            )
+            .where(Position.boq_id.in_([row.id for row, _ in family]))
+            .order_by(Position.boq_id, Position.sort_order, Position.ordinal)
+        )
+        lines: dict[uuid.UUID, list[RevisionLine]] = {}
+        for p in (await self.session.execute(stmt)).all():
+            if is_section_row(p):
+                continue
+            lines.setdefault(p.boq_id, []).append(
+                RevisionLine(
+                    id=p.id,
+                    ordinal=p.ordinal or "",
+                    description=p.description or "",
+                    unit=p.unit or "",
+                    total=p.total,
+                    origin=(p.origin or "").strip(),
+                    reference_code=(p.reference_code or "").strip(),
+                    from_change_order=bool(p.change_order_id),
+                )
+            )
+        return resolve_lineage(
+            [
+                RevisionBill(
+                    id=row.id,
+                    name=row.name or "",
+                    parent_id=parent_id,
+                    lines=tuple(lines.get(row.id, ())),
+                    lines_linked=_lines_linked(row.metadata_),
+                )
+                for row, parent_id in family
+            ]
+        )
+
     @staticmethod
     def _numbers(members: list[Any], root_id: uuid.UUID) -> list[tuple[int, bool]]:
         """``(number, derived)`` per member, in the members' order."""
@@ -251,7 +359,7 @@ class RevisionService:
         numbers = [n for n, _ in self._numbers([m for m in members if m.id != new_id], root.id)]
         number = next_revision_number(numbers)
         metadata = dict(new_boq.metadata_) if isinstance(new_boq.metadata_, dict) else {}
-        metadata[REVISION_KEY] = {"number": number, "root_id": str(root.id)}
+        metadata[REVISION_KEY] = {"number": number, "root_id": str(root.id), "lines_linked": True}
         await service.boq_repo.update_fields(
             new_id,
             name=revision_name(source.name, number),

@@ -59,6 +59,19 @@ export function BudgetSyncCard({ projectId, boqs, selectedBoqId, onSelectBoq, di
 
   if (!boqId) return null;
   const unwired = status?.unwired ?? 0;
+  const carried = status?.carried ?? 0;
+  const carriedChanged = status?.carried_changed ?? 0;
+  const unmatched = status?.unmatched ?? 0;
+  const revision = status?.budgeted_revision ?? '';
+  const blockedReason =
+    unmatched > 0
+      ? t('costmodel.sync_blocked_revision', {
+          defaultValue:
+            '"{{name}}" already has a budget and belongs to the same estimate. Positions here without a clear match: {{n}}. Nothing is added, so that no work is counted twice.',
+          name: revision,
+          n: unmatched,
+        })
+      : undefined;
 
   return (
     <Card padding="md">
@@ -68,7 +81,7 @@ export function BudgetSyncCard({ projectId, boqs, selectedBoqId, onSelectBoq, di
             {t('costmodel.sync_title', { defaultValue: 'Sync new positions from bid schedule' })}
           </h3>
           <p className="mt-1 text-xs text-content-tertiary">
-            {unwired > 0
+            {unwired > 0 && !blockedReason
               ? t('costmodel.sync_hint_unwired', {
                   defaultValue: 'Positions without a budget line: {{count}}.',
                   count: unwired,
@@ -78,6 +91,25 @@ export function BudgetSyncCard({ projectId, boqs, selectedBoqId, onSelectBoq, di
                     'Adds budget lines for positions that have none. Existing lines are never changed or removed.',
                 })}
           </p>
+          {carried > 0 && (
+            <p className="mt-1 text-xs text-content-tertiary">
+              {t('costmodel.sync_hint_carried', {
+                defaultValue: 'Already budgeted in "{{name}}" and not added again: {{n}}.',
+                name: revision,
+                n: carried,
+              })}
+              {carriedChanged > 0 && (
+                <>
+                  {' '}
+                  {t('costmodel.sync_hint_carried_changed', {
+                    defaultValue: 'With a different total here: {{n}}. Their budget lines stay unchanged.',
+                    n: carriedChanged,
+                  })}
+                </>
+              )}
+            </p>
+          )}
+          {blockedReason && <p className="mt-1 text-xs text-warning-strong">{blockedReason}</p>}
         </div>
         <div className="flex items-center gap-2">
           {boqs.length > 1 && (
@@ -95,11 +127,11 @@ export function BudgetSyncCard({ projectId, boqs, selectedBoqId, onSelectBoq, di
             </select>
           )}
           <Button
-            variant={unwired > 0 ? 'primary' : 'secondary'}
+            variant={unwired > 0 && !blockedReason ? 'primary' : 'secondary'}
             size="md"
             icon={<RefreshCw size={16} />}
             loading={sync.isPending}
-            disabledReason={disabledReason}
+            disabledReason={disabledReason ?? blockedReason}
             onClick={() => sync.mutate()}
           >
             {t('costmodel.sync_cta', { defaultValue: 'Sync new positions' })}

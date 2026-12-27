@@ -1195,6 +1195,7 @@
     "boq_budget_failed": "No se pudieron crear las líneas de presupuesto. Puede que el módulo de finanzas no esté disponible.",
     "boq_bulk_items_required": "La lista 'items' es obligatoria y no debe estar vacía",
     "boq_classification_unavailable": "Servicio de clasificación no disponible",
+    "budget_sync_revision_unmatched": "«{revision}» ya tiene un presupuesto y pertenece a la misma estimación. Partidas aquí sin correspondencia clara: {count}. No se añade nada, para que ningún trabajo se cuente dos veces.",
     "boq_budget_no_positions": "El presupuesto no tiene partidas: nada que presupuestar.",
     "boq_fix_unit_rate_required": "Se requiere un parámetro 'unit_rate' no negativo",
     "levy_code_taken": "Ya existe en el catálogo un cargo con este código.",

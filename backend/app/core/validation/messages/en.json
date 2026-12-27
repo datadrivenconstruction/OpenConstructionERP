@@ -1156,6 +1156,7 @@
     "boq_budget_failed": "Failed to create budget lines. Finance module may not be available.",
     "boq_bulk_items_required": "'items' list is required and must not be empty",
     "boq_classification_unavailable": "Classification service unavailable",
+    "budget_sync_revision_unmatched": "\"{revision}\" already has a budget and belongs to the same estimate. Positions here without a clear match: {count}. Nothing is added, so that no work is counted twice.",
     "boq_budget_no_positions": "BOQ has no positions - nothing to budget.",
     "boq_fix_unit_rate_required": "A non-negative 'unit_rate' param is required",
     "session_not_found": "Session not found",

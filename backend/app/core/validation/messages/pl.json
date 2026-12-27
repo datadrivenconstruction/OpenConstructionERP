@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Nie udało się utworzyć linii budżetu. Moduł finansów może być niedostępny.",
     "boq_bulk_items_required": "Lista 'items' jest wymagana i nie może być pusta",
     "boq_classification_unavailable": "Usługa klasyfikacji niedostępna",
+    "budget_sync_revision_unmatched": "„{revision}” ma już budżet i należy do tego samego kosztorysu. Pozycje tutaj bez jednoznacznego dopasowania: {count}. Nic nie jest dodawane, aby żadna praca nie została policzona dwa razy.",
     "boq_budget_no_positions": "Przedmiar nie ma pozycji: nie ma czego budżetować.",
     "boq_fix_unit_rate_required": "Wymagany jest nieujemny parametr 'unit_rate'",
     "levy_code_taken": "Opłata z tym kodem jest już w katalogu.",

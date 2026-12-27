@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Det gick inte att skapa budgetrader. Ekonomimodulen kanske inte är tillgänglig.",
     "boq_bulk_items_required": "Listan 'items' krävs och får inte vara tom",
     "boq_classification_unavailable": "Klassificeringstjänsten är inte tillgänglig",
+    "budget_sync_revision_unmatched": "”{revision}” har redan en budget och hör till samma kalkyl. Poster här utan tydlig matchning: {count}. Inget läggs till, så att inget arbete räknas två gånger.",
     "boq_budget_no_positions": "Mängdförteckningen har inga poster: inget att budgetera.",
     "boq_fix_unit_rate_required": "En icke-negativ parameter 'unit_rate' krävs",
     "levy_code_taken": "En avgift med den här koden finns redan i katalogen.",

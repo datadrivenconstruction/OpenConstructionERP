@@ -1138,6 +1138,7 @@
     "boq_budget_failed": "Budgetzeilen konnten nicht angelegt werden. Das Finanzmodul ist möglicherweise nicht verfügbar.",
     "boq_bulk_items_required": "Die Liste 'items' ist erforderlich und darf nicht leer sein",
     "boq_classification_unavailable": "Klassifizierungsdienst nicht verfügbar",
+    "budget_sync_revision_unmatched": "„{revision}“ hat bereits ein Budget und gehört zur selben Kalkulation. Positionen hier ohne eindeutige Zuordnung: {count}. Es wird nichts hinzugefügt, damit keine Leistung doppelt zählt.",
     "boq_budget_no_positions": "Das Leistungsverzeichnis hat keine Positionen - nichts zu budgetieren.",
     "boq_fix_unit_rate_required": "Ein nicht negativer Parameter 'unit_rate' ist erforderlich",
     "session_not_found": "Sitzung nicht gefunden",

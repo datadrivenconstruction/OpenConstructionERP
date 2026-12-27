@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "予算行を作成できませんでした。財務モジュールが利用できない可能性があります。",
     "boq_bulk_items_required": "'items' リストは必須で、空にできません",
     "boq_classification_unavailable": "分類サービスは利用できません",
+    "budget_sync_revision_unmatched": "「{revision}」にはすでに予算があり、同じ見積に属しています。明確に対応付けできない項目: {count}。作業の二重計上を防ぐため、何も追加されません。",
     "boq_budget_no_positions": "数量表に項目がありません。予算化するものがありません。",
     "boq_fix_unit_rate_required": "負でない 'unit_rate' パラメータが必要です",
     "levy_code_taken": "このコードの賦課金はすでにカタログにあります。",

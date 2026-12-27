@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Izrada proračunskih redaka nije uspjela. Financijski modul možda nije dostupan.",
     "boq_bulk_items_required": "Popis 'items' je obavezan i ne smije biti prazan",
     "boq_classification_unavailable": "Usluga klasifikacije nije dostupna",
+    "budget_sync_revision_unmatched": "„{revision}“ već ima proračun i pripada istoj procjeni. Stavke ovdje bez jasnog podudaranja: {count}. Ništa se ne dodaje kako se nijedan rad ne bi brojio dvaput.",
     "boq_budget_no_positions": "Troškovnik nema stavki: nema što budžetirati.",
     "boq_fix_unit_rate_required": "Obavezan je nenegativan parametar 'unit_rate'",
     "levy_code_taken": "Naknada s ovom šifrom već je u katalogu.",
