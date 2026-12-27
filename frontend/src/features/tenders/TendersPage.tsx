@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Gavel, Inbox, Plus, Clock, Award } from 'lucide-react';
+import { Gavel, Inbox, ListTree, Plus, Clock, Award } from 'lucide-react';
 import { Badge, Breadcrumb, Button, Card, EmptyState, ErrorState, KpiBand, SkeletonTable, TabBar } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
@@ -72,9 +72,14 @@ export function TendersPage() {
         })}
         actions={
           projectId ? (
-            <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate('/tenders/new')}>
-              {t('tenders.create', { defaultValue: 'Create a trade package' })}
-            </Button>
+            <>
+              <Button variant="secondary" icon={<ListTree size={16} />} onClick={() => navigate('/tenders/workspace')}>
+                {t('rfq_workspace.title', { defaultValue: 'Requests from the BOQ' })}
+              </Button>
+              <Button variant="primary" icon={<Plus size={16} />} onClick={() => navigate('/tenders/new')}>
+                {t('tenders.create', { defaultValue: 'Create a trade package' })}
+              </Button>
+            </>
           ) : null
         }
       />

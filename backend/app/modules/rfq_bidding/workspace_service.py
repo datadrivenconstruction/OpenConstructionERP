@@ -1,0 +1,481 @@
+# DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
+# Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+"""The request workspace: several RFQs and tender packages built from one bill in one step."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from collections.abc import Iterable
+from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.i18n import get_locale
+from app.core.validation.engine import validation_engine
+from app.modules.rfq_bidding.boq_resources import MAX_TRACKED_POSITIONS
+from app.modules.rfq_bidding.models import RFQ, RFQLine
+from app.modules.rfq_bidding.request_workspace import (
+    LINE_QUANTUM,
+    Bill,
+    Coverage,
+    Excess,
+    Ledger,
+    RequestRef,
+    build_bill,
+    coverage,
+    excesses,
+    scale_portions,
+)
+from app.modules.rfq_bidding.schemas import RFQCreate
+from app.modules.rfq_bidding.service import RFQService
+from app.modules.rfq_bidding.workspace_schemas import (
+    CoverageResponse,
+    CreatedRequest,
+    DraftRequest,
+    ExcessResponse,
+    RequestRefResponse,
+    WorkspaceComponent,
+    WorkspaceNode,
+    WorkspaceResponse,
+    WorkspaceSave,
+    WorkspaceSaveResponse,
+)
+from app.modules.rfq_bidding.workspace_validators import RFQ_WORKSPACE_RULE_SET
+from app.modules.tendering.package_contents import (
+    SCOPE_KEY,
+    SCOPE_KINDS,
+    line_components,
+    read_scope,
+    scope_to_metadata,
+)
+
+logger = logging.getLogger(__name__)
+
+#: ``metadata.source`` of an RFQ line made here; ``portions`` holds what it takes from each bill line.
+LINE_SOURCE = "boq_workspace"
+PORTIONS_KEY = "portions"
+_MAX_REPORTED = 100
+_UNIT_CHARS = 20
+
+
+def _refuse(code: str, http_status: int = status.HTTP_422_UNPROCESSABLE_CONTENT, **details: Any) -> HTTPException:
+    return HTTPException(status_code=http_status, detail={"code": code, **details})
+
+
+def _stored_portions(raw: Any) -> dict[str, Decimal]:
+    """The readable portions of a stored RFQ line."""
+    out: dict[str, Decimal] = {}
+    if isinstance(raw, dict):
+        for pid, value in raw.items():
+            try:
+                quantity = Decimal(str(value))
+            except InvalidOperation:
+                continue
+            if quantity.is_finite() and quantity >= 0:
+                out[str(pid)] = quantity
+    return out
+
+
+def _plain(value: Decimal) -> str:
+    return format(value, "f")
+
+
+def record_rfq_line(ledger: Ledger, bill: Bill, request: RequestRef, meta: dict, unit: str, quantity: Decimal) -> None:
+    """Add one stored RFQ line to the ledger.
+
+    A line made from the resource summary names a resource of the whole bill; a
+    line made in the workspace also records what it takes from each bill line.
+    When the buyer changed the quantity in the RFQ editor, the change is spread
+    over those bill lines; a changed unit is not comparable, so the recorded
+    portions stand.
+    """
+    key = str(meta["resource_key"]) if meta.get("resource_key") else None
+    portions = _stored_portions(meta.get(PORTIONS_KEY))
+    source_unit = str(meta.get("unit") or "")
+    if not portions:
+        if key is None:
+            return
+        for line in bill.lines.values():
+            component = line.components.get(key)
+            if component is not None:
+                portions[line.id] = component.quantity
+                source_unit = component.unit[:_UNIT_CHARS]
+    if not portions:
+        return
+    same_unit = unit.strip().lower() == source_unit.strip().lower()
+    for pid, portion in scale_portions(portions, quantity if same_unit else None).items():
+        ledger.add(request, pid, key, portion)
+
+
+def record_package(ledger: Ledger, bill: Bill, request: RequestRef, positions: Iterable[Any], metadata: Any) -> None:
+    """Add a tender package to the ledger: its lines at the quantities of the bill, minus the resources left out."""
+    from app.modules.rfq_bidding.resource_usage import _key_of
+
+    scope = read_scope(metadata)
+    for position in positions:
+        line = bill.lines.get(str(position.id))
+        if line is None or not line.requestable:
+            continue
+        kept = {_key_of(c) for c in line_components(position, scope) if c.included}
+        if not line.components or kept >= set(line.components):
+            ledger.add(request, line.id, None, line.quantity)
+            continue
+        for key in line.components:
+            if key in kept:
+                ledger.add(request, line.id, key, line.components[key].quantity)
+
+
+class RequestWorkspaceService:
+    """Reads the bill with its requests, and creates the drafts of the workspace."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def _load(self, boq_id: uuid.UUID) -> tuple[Bill, Ledger, list[RequestRef]]:
+        from app.modules.boq.repository import PositionRepository
+        from app.modules.tendering.models import TenderPackage
+        from app.modules.tendering.service import _positions_in_scope
+
+        positions = await PositionRepository(self.session).list_all_for_boq(boq_id)
+        bill = build_bill(positions)
+        ledger = Ledger()
+        requests: list[RequestRef] = []
+
+        rows = await self.session.execute(
+            select(RFQLine.metadata_, RFQLine.unit, RFQLine.quantity, RFQ.id, RFQ.rfq_number, RFQ.title, RFQ.status)
+            .join(RFQ, RFQ.id == RFQLine.rfq_id)
+            .where(RFQLine.metadata_["boq_id"].as_string() == str(boq_id), RFQ.status != "cancelled")
+            .order_by(RFQ.created_at, RFQ.id, RFQLine.line_no)
+        )
+        for meta, unit, quantity, rfq_id, number, title, state in rows.all():
+            request = RequestRef("rfq", str(rfq_id), f"{number} {title}", state)
+            if not requests or requests[-1] != request:
+                requests.append(request)
+            record_rfq_line(ledger, bill, request, dict(meta or {}), unit or "", quantity)
+
+        packages = await self.session.execute(
+            select(TenderPackage).where(TenderPackage.boq_id == boq_id).order_by(TenderPackage.created_at)
+        )
+        for package in packages.scalars().all():
+            meta = dict(package.metadata_ or {})
+            if meta.get("cancelled_at"):
+                continue
+            request = RequestRef("tender_package", str(package.id), package.name, package.status)
+            requests.append(request)
+            record_package(ledger, bill, request, _positions_in_scope(positions, meta), meta)
+        return bill, ledger, requests
+
+    async def _boq(self, boq_id: uuid.UUID, *, lock: bool = False) -> tuple[str, uuid.UUID]:
+        from app.modules.boq.models import BOQ
+
+        stmt = select(BOQ.name, BOQ.project_id).where(BOQ.id == boq_id)
+        row = (await self.session.execute(stmt.with_for_update() if lock else stmt)).first()
+        if row is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BOQ not found")
+        return row[0], row[1]
+
+    async def _currency(self, project_id: uuid.UUID) -> str:
+        from app.modules.projects.models import Project
+
+        raw = (
+            await self.session.execute(select(Project.currency).where(Project.id == project_id))
+        ).scalar_one_or_none()
+        return (raw or "").strip().upper()
+
+    async def read(self, boq_id: uuid.UUID) -> WorkspaceResponse:
+        """The bill as a tree, what is requested of it and by whom."""
+        name, project_id = await self._boq(boq_id)
+        bill, ledger, requests = await self._load(boq_id)
+        index = {request: i for i, request in enumerate(requests)}
+
+        def by(refs: list[RequestRef]) -> list[int]:
+            return sorted({index[ref] for ref in refs})
+
+        nodes: list[WorkspaceNode] = []
+        for node in bill.nodes:
+            out = WorkspaceNode(
+                id=node.id,
+                parent_id=node.parent_id,
+                ordinal=node.ordinal,
+                description=node.description,
+                is_line=node.is_line,
+            )
+            if node.is_line:
+                out.unit, out.quantity, out.total = node.unit, node.quantity, node.total
+                out.requestable = node.requestable
+                whole = ledger.whole.get(node.id)
+                if whole is not None:
+                    out.requested, out.requested_by = whole.quantity, by(whole.by)
+                components: list[WorkspaceComponent] = []
+                for c in node.components.values():
+                    asked = ledger.parts.get((node.id, c.key))
+                    components.append(
+                        WorkspaceComponent(
+                            key=c.key,
+                            name=c.name,
+                            code=c.code,
+                            category=c.category,
+                            unit=c.unit,
+                            norm=c.norm,
+                            quantity=c.quantity,
+                            cost=c.cost,
+                            requested=asked.quantity if asked else None,
+                            requested_by=by(asked.by) if asked else None,
+                        )
+                    )
+                out.components = components or None
+            nodes.append(out)
+
+        summary = coverage(bill, ledger)
+        return WorkspaceResponse(
+            boq_id=boq_id,
+            boq_name=name,
+            project_id=project_id,
+            currency=await self._currency(project_id),
+            requests=[RequestRefResponse.model_validate(r) for r in requests],
+            nodes=nodes,
+            coverage=CoverageResponse.model_validate(summary),
+            validation=await self._validate(boq_id, project_id, summary, excesses(bill, ledger)),
+        )
+
+    async def _validate(
+        self, boq_id: uuid.UUID, project_id: uuid.UUID, summary: Coverage, over: list[Excess]
+    ) -> dict[str, Any]:
+        """Run the workspace rules over the figures the page shows."""
+        report = await validation_engine.validate(
+            data={
+                "coverage": CoverageResponse.model_validate(summary).model_dump(mode="json"),
+                "excesses": [ExcessResponse.model_validate(e).model_dump(mode="json") for e in over[:_MAX_REPORTED]],
+            },
+            rule_sets=[RFQ_WORKSPACE_RULE_SET],
+            target_type="boq",
+            target_id=str(boq_id),
+            project_id=str(project_id),
+            metadata={"locale": get_locale(), "operation": "read"},
+        )
+        return RFQService._report_to_dict(report)
+
+    async def save(self, boq_id: uuid.UUID, data: WorkspaceSave, user_id: str | None) -> WorkspaceSaveResponse:
+        """Create every draft, or none of them.
+
+        The bill is locked for the save, so two buyers saving at the same moment
+        see each other's quantities. Quantities beyond the bill are refused with
+        409 and a list, unless the buyer accepted them.
+        """
+        _, project_id = await self._boq(boq_id, lock=True)
+        bill, ledger, _ = await self._load(boq_id)
+        self._check_scope(bill, data.drafts)
+        over = self._excess_of_drafts(bill, ledger, data.drafts)
+        if over and not data.accept_excess:
+            raise _refuse(
+                "requested_twice",
+                status.HTTP_409_CONFLICT,
+                total=len(over),
+                items=[ExcessResponse.model_validate(e).model_dump(mode="json") for e in over[:_MAX_REPORTED]],
+            )
+
+        project_currency = await self._currency(project_id)
+        if any(d.kind == "rfq" and not (d.currency_code or project_currency) for d in data.drafts):
+            raise _refuse("currency_missing")
+        cost_lines = await self._cost_lines(project_id, bill, data.drafts)
+
+        created: dict[str, CreatedRequest] = {}
+        # Packages last: each one announces itself on the event bus, which a rollback cannot take back.
+        ordered = sorted(data.drafts, key=lambda d: d.kind != "rfq")
+        async with self.session.begin_nested():
+            boq_data = None
+            for draft in ordered:
+                note = self._excess_note(draft, over, user_id)
+                if draft.kind == "rfq":
+                    currency = draft.currency_code or project_currency
+                    record_id = await self._create_rfq(
+                        boq_id, project_id, currency, draft, bill, cost_lines, note, user_id
+                    )
+                else:
+                    if boq_data is None:
+                        from app.modules.boq.service import BOQService
+
+                        boq_data = await BOQService(self.session).get_boq_with_positions(boq_id)
+                    record_id = await self._create_package(boq_id, project_id, draft, bill, boq_data, note, user_id)
+                created[draft.client_id] = CreatedRequest(
+                    client_id=draft.client_id, kind=draft.kind, id=record_id, title=draft.title
+                )
+        logger.info("Request workspace: %d draft(s) created from BOQ %s", len(created), boq_id)
+        return WorkspaceSaveResponse(
+            created=[created[d.client_id] for d in data.drafts],
+            coverage=CoverageResponse.model_validate(coverage(bill, ledger)),
+        )
+
+    @staticmethod
+    def _check_scope(bill: Bill, drafts: list[DraftRequest]) -> None:
+        """Refuse a draft over rows the bill no longer holds, naming the drafts to look at."""
+        stale: dict[str, int] = {}
+        for draft in drafts:
+            for line in draft.lines:
+                for portion in line.portions:
+                    row = bill.lines.get(str(portion.position_id))
+                    known = row is not None and row.requestable
+                    if not known or (line.resource_key is not None and line.resource_key not in row.components):  # type: ignore[union-attr]
+                        stale[draft.client_id] = stale.get(draft.client_id, 0) + 1
+        if stale:
+            raise _refuse("bill_changed", drafts=stale)
+
+    @staticmethod
+    def _excess_of_drafts(bill: Bill, ledger: Ledger, drafts: list[DraftRequest]) -> list[Excess]:
+        """Add the drafts to the ledger and list what they make the bill be asked for too often."""
+        touched: set[str] = set()
+        for draft in drafts:
+            request = RequestRef(draft.kind, draft.client_id, draft.title, "new")
+            for line in draft.lines:
+                portions = {str(p.position_id): p.quantity for p in line.portions}
+                touched.update(portions)
+                if draft.kind == "tender_package":
+                    # A package always takes the quantity of the bill.
+                    for pid in portions:
+                        row = bill.lines[pid]
+                        full = row.components[line.resource_key].quantity if line.resource_key else row.quantity
+                        ledger.add(request, pid, line.resource_key, full)
+                    continue
+                for pid, quantity in scale_portions(portions, line.quantity).items():
+                    ledger.add(request, pid, line.resource_key, quantity)
+        ids = {draft.client_id for draft in drafts}
+        return [e for e in excesses(bill, ledger, only=touched) if any(r.id in ids for r in e.requests)]
+
+    @staticmethod
+    def _excess_note(draft: DraftRequest, over: list[Excess], user_id: str | None) -> dict[str, Any]:
+        """The record that a buyer accepted quantities requested twice, kept on the request itself."""
+        count = sum(1 for e in over if any(r.id == draft.client_id for r in e.requests))
+        if not count:
+            return {}
+        return {"accepted_excess": {"by": user_id, "at": datetime.now(UTC).isoformat(), "quantities": count}}
+
+    async def _cost_lines(self, project_id: uuid.UUID, bill: Bill, drafts: list[DraftRequest]) -> set[uuid.UUID]:
+        """The cost lines of the requested bill lines that exist in this project."""
+        from app.modules.costmodel.models import CostLine
+
+        wanted = {
+            row.cost_line_id
+            for draft in drafts
+            if draft.kind == "rfq"
+            for line in draft.lines
+            for portion in line.portions
+            if (row := bill.lines[str(portion.position_id)]).cost_line_id is not None
+        }
+        if not wanted:
+            return set()
+        rows = await self.session.execute(select(CostLine.id).where(CostLine.project_id == project_id))
+        return wanted & set(rows.scalars().all())
+
+    async def _create_rfq(
+        self,
+        boq_id: uuid.UUID,
+        project_id: uuid.UUID,
+        currency: str,
+        draft: DraftRequest,
+        bill: Bill,
+        cost_lines: set[uuid.UUID],
+        note: dict[str, Any],
+        user_id: str | None,
+    ) -> uuid.UUID:
+        rfq = await RFQService(self.session).create_rfq(
+            RFQCreate(
+                project_id=project_id,
+                title=draft.title,
+                submission_deadline=draft.deadline,
+                currency_code=currency,
+                issued_to_contacts=draft.contact_ids,
+            ),
+            user_id=user_id,
+        )
+        for number, line in enumerate(draft.lines, start=1):
+            portions = {str(p.position_id): p.quantity for p in line.portions}
+            rows = [bill.lines[pid] for pid in portions]
+            if line.resource_key is None:
+                code, text, unit = rows[0].ordinal, rows[0].description or rows[0].ordinal, rows[0].unit
+            else:
+                component = rows[0].components[line.resource_key]
+                code, text, unit = component.code, component.name, component.unit
+            quantity = line.quantity if line.quantity is not None else sum(portions.values(), Decimal("0"))
+            meta: dict[str, Any] = {
+                "source": LINE_SOURCE,
+                "boq_id": str(boq_id),
+                "unit": unit[:_UNIT_CHARS],
+                "position_ids": list(portions)[:MAX_TRACKED_POSITIONS],
+                PORTIONS_KEY: {pid: _plain(q) for pid, q in portions.items()},
+            }
+            if line.resource_key is not None:
+                meta["resource_key"] = line.resource_key
+                meta["category"] = rows[0].components[line.resource_key].category
+            # The money goes on the cost line of the bill lines, when they agree on one.
+            accounts = {row.cost_line_id for row in rows}
+            account = accounts.pop() if len(accounts) == 1 else None
+            rfq.lines.append(
+                RFQLine(
+                    line_no=number,
+                    code=(code or "")[:50] or None,
+                    description=text or "-",
+                    unit=unit[:_UNIT_CHARS],
+                    quantity=quantity.quantize(LINE_QUANTUM),
+                    is_optional=False,
+                    cost_line_id=account if account in cost_lines else None,
+                    metadata_=meta,
+                )
+            )
+        if note:
+            rfq.metadata_ = {**(rfq.metadata_ or {}), **note}
+        await self.session.flush()
+        return rfq.id
+
+    async def _create_package(
+        self,
+        boq_id: uuid.UUID,
+        project_id: uuid.UUID,
+        draft: DraftRequest,
+        bill: Bill,
+        boq_data: Any,
+        note: dict[str, Any],
+        user_id: str | None,
+    ) -> uuid.UUID:
+        from app.modules.rfq_bidding.resource_usage import _key_of
+        from app.modules.tendering.schemas import CreatePackageFromBOQData
+        from app.modules.tendering.service import TenderingService
+
+        whole: set[str] = set()
+        picked: dict[str, set[str]] = {}
+        for line in draft.lines:
+            for portion in line.portions:
+                pid = str(portion.position_id)
+                if line.resource_key is None:
+                    whole.add(pid)
+                else:
+                    picked.setdefault(pid, set()).add(line.resource_key)
+        excluded: dict[str, list[str]] = {}
+        kinds: set[str] = set(SCOPE_KINDS) if whole else set()
+        for position in boq_data.positions:
+            pid = str(position.id)
+            if pid in whole or pid not in picked:
+                continue
+            for component in line_components(position, None):
+                if _key_of(component) in picked[pid]:
+                    kinds.add(component.kind)
+                else:
+                    excluded.setdefault(pid, []).append(component.key)
+        scope = scope_to_metadata(kinds, excluded)
+        package = await TenderingService(self.session).create_package_from_boq(
+            CreatePackageFromBOQData(
+                project_id=project_id,
+                boq_id=boq_id,
+                position_ids=[uuid.UUID(line_id) for line_id in bill.lines if line_id in whole or line_id in picked],
+                package_name=draft.title,
+                deadline=draft.deadline,
+                metadata={**note, **({SCOPE_KEY: scope} if scope else {})},
+            ),
+            actor_id=user_id,
+            boq_data=boq_data,
+        )
+        return package.id

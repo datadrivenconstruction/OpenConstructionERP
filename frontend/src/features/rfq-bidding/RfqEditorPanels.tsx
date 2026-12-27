@@ -157,7 +157,11 @@ function LineRow({
   const [unit, setUnit] = useState(line.unit);
   const [quantity, setQuantity] = useState(String(line.quantity));
   const [costLineId, setCostLineId] = useState(line.cost_line_id ?? '');
+  const [code, setCode] = useState(line.code ?? '');
+  const [optional, setOptional] = useState(line.is_optional);
   const dirty =
+    code.trim() !== (line.code ?? '') ||
+    optional !== line.is_optional ||
     description !== line.description ||
     unit !== line.unit ||
     quantity !== String(line.quantity) ||
@@ -177,6 +181,8 @@ function LineRow({
         unit: unit.trim(),
         quantity,
         ...(costLineId !== (line.cost_line_id ?? '') ? { cost_line_id: costLineId || null } : {}),
+        ...(code.trim() !== (line.code ?? '') ? { code: code.trim() || null } : {}),
+        ...(optional !== line.is_optional ? { is_optional: optional } : {}),
       }),
     onSuccess: onChanged,
     onError: fail,
@@ -187,40 +193,68 @@ function LineRow({
     onError: fail,
   });
 
+  const canSave = dirty && !!description.trim() && !!unit.trim() && !save.isPending;
+
   return (
-    <div className="flex items-center gap-2" data-testid="rfq-line-row">
-      <span className="w-6 text-xs text-content-tertiary">{line.line_no}</span>
-      <input
-        className="oe-input flex-1"
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        aria-label={t('rfq_bidding.line_description', { defaultValue: 'Description' })}
-      />
-      <input
-        className="oe-input w-16"
-        value={unit}
-        onChange={(e) => setUnit(e.target.value)}
-        aria-label={t('rfq_bidding.line_unit', { defaultValue: 'Unit' })}
-      />
-      <input
-        className="oe-input w-24"
-        inputMode="decimal"
-        value={quantity}
-        onChange={(e) => setQuantity(e.target.value)}
-        aria-label={t('rfq_bidding.line_quantity', { defaultValue: 'Quantity' })}
-      />
-      <CostLinePicker
-        projectId={projectId}
-        value={costLineId}
-        onChange={setCostLineId}
-        allowEmpty
-        placeholder={t('boq.cost_allocation.kind_line', { defaultValue: 'Cost line' })}
-        className="w-44"
-        data-testid="rfq-line-cost-line"
-      />
+    <div
+      className="flex items-start gap-2 rounded-lg border border-border-light p-2"
+      data-testid="rfq-line-row"
+      // The Save of the dialog does not know the lines: a row stores itself once it is left.
+      onBlur={(e) => {
+        const to = e.relatedTarget;
+        if (to instanceof Node && e.currentTarget.contains(to)) return;
+        if (canSave && !remove.isPending) save.mutate();
+      }}
+    >
+      <span className="w-6 pt-2 text-xs text-content-tertiary">{line.line_no}</span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <textarea
+          className="oe-textarea min-h-0 w-full"
+          rows={Math.min(Math.max(Math.ceil(description.length / 70), 1), 5)}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          aria-label={t('rfq_bidding.line_description', { defaultValue: 'Description' })}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            className="oe-input w-28"
+            value={code}
+            maxLength={50}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder={t('common.code', { defaultValue: 'Code' })}
+            aria-label={t('common.code', { defaultValue: 'Code' })}
+          />
+          <input
+            className="oe-input w-28 text-end tabular-nums"
+            inputMode="decimal"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
+            aria-label={t('rfq_bidding.line_quantity', { defaultValue: 'Quantity' })}
+          />
+          <input
+            className="oe-input w-20"
+            value={unit}
+            onChange={(e) => setUnit(e.target.value)}
+            aria-label={t('rfq_bidding.line_unit', { defaultValue: 'Unit' })}
+          />
+          <CostLinePicker
+            projectId={projectId}
+            value={costLineId}
+            onChange={setCostLineId}
+            allowEmpty
+            placeholder={t('boq.cost_allocation.kind_line', { defaultValue: 'Cost line' })}
+            className="w-56"
+            data-testid="rfq-line-cost-line"
+          />
+          <label className="flex items-center gap-1.5 text-xs text-content-secondary">
+            <input type="checkbox" checked={optional} onChange={(e) => setOptional(e.target.checked)} />
+            {t('closeout.insights.optional', { defaultValue: 'Optional' })}
+          </label>
+        </div>
+      </div>
       <button
         type="button"
-        disabled={!dirty || !description.trim() || !unit.trim() || save.isPending}
+        disabled={!canSave}
         onClick={() => save.mutate()}
         className="rounded-lg border border-border-light p-1.5 text-content-secondary hover:bg-surface-secondary disabled:opacity-40"
         title={t('rfq_bidding.line_save', { defaultValue: 'Save line' })}
@@ -297,7 +331,13 @@ export function RfqLinesEditor({ rfq, t }: { rfq: RFQ; t: Translate }) {
               <div key={l.id} className="flex gap-2 text-sm text-content-primary">
                 <span className="w-6 text-xs text-content-tertiary">{l.line_no}</span>
                 <span className="flex-1">
+                  {l.code && <span className="me-2 text-content-tertiary">{l.code}</span>}
                   {l.description}
+                  {l.is_optional && (
+                    <span className="ms-2 text-xs text-content-tertiary">
+                      ({t('closeout.insights.optional', { defaultValue: 'Optional' })})
+                    </span>
+                  )}
                   {costLineLabel(l.cost_line_id) && (
                     <span className="block text-xs text-content-tertiary">{costLineLabel(l.cost_line_id)}</span>
                   )}

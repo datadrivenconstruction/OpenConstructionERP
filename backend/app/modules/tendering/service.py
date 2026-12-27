@@ -413,6 +413,7 @@ class TenderingService:
         data: CreatePackageFromBOQData,
         *,
         actor_id: str | None = None,
+        boq_data: Any = None,
     ) -> TenderPackage:
         """Create a tender package pre-seeded from selected BOQ sections.
 
@@ -429,6 +430,9 @@ class TenderingService:
         not available it is omitted from the metadata rather than defaulted to a
         wrong value.
 
+        ``boq_data`` is the bill as ``get_boq_with_positions`` returns it, for a
+        caller that raises several packages over one bill.
+
         Raises 400 if ``boq_id`` references a BOQ that cannot be read.
         """
         # Load BOQ positions the same way existing comparison/leveling code does.
@@ -436,7 +440,8 @@ class TenderingService:
 
         boq_service = BOQService(self.session)
         try:
-            boq_data = await boq_service.get_boq_with_positions(data.boq_id)
+            if boq_data is None or boq_data.id != data.boq_id:
+                boq_data = await boq_service.get_boq_with_positions(data.boq_id)
             all_positions = boq_data.positions
         except HTTPException as exc:
             raise HTTPException(

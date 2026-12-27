@@ -6,7 +6,7 @@
 // editable after the RFQ is out.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, within, cleanup, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -174,7 +174,7 @@ describe('RFQ editor', () => {
     );
 
     const row = screen.getByTestId('rfq-line-row');
-    fireEvent.change(row.querySelector('input')!, { target: { value: 'Ductwork, level 1' } });
+    fireEvent.change(within(row).getByLabelText('Description'), { target: { value: 'Ductwork, level 1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save line' }));
     await waitFor(() =>
       expect(mocks.updateScopeLine).toHaveBeenCalledWith('a', 'l1', {
@@ -186,6 +186,29 @@ describe('RFQ editor', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete line' }));
     await waitFor(() => expect(mocks.deleteScopeLine).toHaveBeenCalledWith('a', 'l1'));
+  });
+
+  it('stores the code and the optional flag of a line when the row is left', async () => {
+    serve('draft');
+    await openEditor();
+    const row = within(screen.getByTestId('rfq-line-row'));
+    const code = row.getByLabelText('Code');
+    fireEvent.change(code, { target: { value: 'D-10' } });
+    fireEvent.click(row.getByLabelText('Optional'));
+    fireEvent.blur(code, { relatedTarget: row.getByLabelText('Unit') });
+    expect(mocks.updateScopeLine).not.toHaveBeenCalled();
+
+    fireEvent.blur(code, { relatedTarget: screen.getByRole('button', { name: 'Save' }) });
+    await waitFor(() =>
+      expect(mocks.updateScopeLine).toHaveBeenCalledWith('a', 'l1', {
+        description: 'Ductwork 1',
+        unit: 'm2',
+        quantity: '10',
+        code: 'D-10',
+        is_optional: true,
+      }),
+    );
+    expect(mocks.updateScopeLine).toHaveBeenCalledTimes(1);
   });
 
   it('shows the lines read-only once the RFQ is out, invitees still editable', async () => {

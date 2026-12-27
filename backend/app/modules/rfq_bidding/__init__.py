@@ -18,6 +18,8 @@ async def on_startup() -> None:
     """
     from app.modules.rfq_bidding.permissions import register_rfq_permissions
     from app.modules.rfq_bidding.validators import register_rfq_validation_rules
+    from app.modules.rfq_bidding.workspace_validators import register_workspace_validation_rules
 
     register_rfq_permissions()
     register_rfq_validation_rules()
+    register_workspace_validation_rules()

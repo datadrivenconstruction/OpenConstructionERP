@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [Unreleased]
+
+### Added
+
+- A page for requests from the BOQ, opened from Tenders. The BOQ is a tree on the left, and sections, positions or resources are dragged or added into several requests for quotation and tender packages, which are created together. The page shows how much of the BOQ is out for prices and warns about quantities requested twice.
+- The resource summary has a tab per kind of resource, and prices can be requested from each of them, labour, equipment and subcontract work included. The statement can be saved from the page.
+
+### Changed
+
+- The lines of a draft request for quotation show their full description, and their code and optional flag can be edited.
+
+### Fixed
+
+- Changes to a line of a request for quotation are stored when the line is left. Before, saving the dialog discarded them.
+
 ## [21.2.0] - 2026-12-28
 
 Customer offers, outgoing invoices, received invoices, tenders and cost accounts get the details that daily commercial work needs.

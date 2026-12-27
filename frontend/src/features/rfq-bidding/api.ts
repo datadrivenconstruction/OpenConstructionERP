@@ -165,7 +165,8 @@ export interface ScopeLineCreatePayload {
   description: string;
   unit: string;
   quantity?: string | number;
-  code?: string;
+  /** `null` clears it. */
+  code?: string | null;
   is_optional?: boolean;
   /** Cost line of the RFQ's project the money goes on; `null` clears it. */
   cost_line_id?: string | null;

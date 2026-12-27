@@ -2,7 +2,8 @@
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 """Which RFQ or tender package already asks for a BOQ resource.
 
-An RFQ line made from a resource carries its key. A tender package asks for a
+An RFQ line made from a resource carries its key; one made from a whole bill
+line asks for every resource of that line. A tender package asks for a
 resource when it holds a line using it and its scope covers that component, so
 a package raised over whole sections marks their resources as well.
 """
@@ -64,19 +65,27 @@ async def load_usage(session: AsyncSession, boq_id: uuid.UUID) -> dict[str, list
         .join(RFQ, RFQ.id == RFQLine.rfq_id)
         .where(RFQLine.metadata_["boq_id"].as_string() == str(boq_id), RFQ.status != "cancelled")
     )
+    whole_lines: list[tuple[set[str], uuid.UUID, str, str]] = []
     for meta, rfq_id, number, title, state in rows.all():
         key = (meta or {}).get("resource_key")
         if key:
             mark(str(key), "rfq", rfq_id, f"{number} {title}", state)
+        elif isinstance((meta or {}).get("portions"), dict):
+            whole_lines.append((set(meta["portions"]), rfq_id, f"{number} {title}", state))
 
     packages = (await session.execute(select(TenderPackage).where(TenderPackage.boq_id == boq_id))).scalars().all()
     packages = [p for p in packages if not (p.metadata_ or {}).get("cancelled_at")]
-    if packages:
+    if packages or whole_lines:
         positions = list(
             (await session.execute(select(Position).where(Position.boq_id == boq_id).order_by(Position.sort_order)))
             .scalars()
             .all()
         )
+        by_id = {str(position.id): position for position in positions}
+        for position_ids, rfq_id, title, state in whole_lines:
+            for position_id in position_ids & by_id.keys():
+                for component in line_components(by_id[position_id], None):
+                    mark(_key_of(component), "rfq", rfq_id, title, state)
         for package in packages:
             scope = read_scope(package.metadata_)
             for position in _positions_in_scope(positions, dict(package.metadata_ or {})):

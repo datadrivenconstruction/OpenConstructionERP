@@ -71,8 +71,10 @@ from app.modules.rfq_bidding.schemas import (
     RFQUpdate,
 )
 from app.modules.rfq_bidding.service import RFQService
+from app.modules.rfq_bidding.workspace_router import workspace_router
 
 router = APIRouter(tags=["rfq_bidding"], route_class=LegacyRFQRoute)
+router.include_router(workspace_router)
 
 
 def _get_service(session: SessionDep) -> RFQService:
