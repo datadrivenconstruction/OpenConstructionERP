@@ -2249,7 +2249,7 @@ function DetailView({
               [t('changeorders.external_effective_on', { defaultValue: 'Effective date' }), order.external_approval.effective_on ? formatDate(order.external_approval.effective_on) : ''],
               [t('changeorders.external_party', { defaultValue: 'Approved by (person or authority)' }), order.external_approval.party],
               [t('changeorders.external_reference', { defaultValue: 'External reference' }), order.external_approval.reference],
-              [t('changeorders.external_evidence', { defaultValue: 'Evidence documents' }), order.external_approval.documents.map((d) => d.name).join(', ')],
+              [t('changeorders.external_evidence', { defaultValue: 'Evidence documents' }), fmtList(order.external_approval.documents.map((d) => d.name))],
               [t('changeorders.external_no_evidence', { defaultValue: 'Reason why there is no document' }), order.external_approval.no_evidence_reason],
             ]
               .filter(([, value]) => value)

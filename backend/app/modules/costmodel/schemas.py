@@ -685,10 +685,10 @@ class CompanyAccountProjectFigures(BaseModel):
     currency: str = ""
     mixed_currency: bool = False
     cost_lines: int = 0
-    estimate: Decimal = Decimal("0")
-    budget: Decimal = Decimal("0")
-    committed: Decimal = Decimal("0")
-    actual: Decimal = Decimal("0")
+    estimate: FiniteDecimal = Decimal("0")
+    budget: FiniteDecimal = Decimal("0")
+    committed: FiniteDecimal = Decimal("0")
+    actual: FiniteDecimal = Decimal("0")
 
     @field_serializer("estimate", "budget", "committed", "actual", when_used="json")
     def _ser_money(self, v: Decimal) -> str | None:

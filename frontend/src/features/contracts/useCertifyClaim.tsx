@@ -15,7 +15,7 @@ import { Button } from '@/shared/ui';
 import { WideModal } from '@/shared/ui/WideModal';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { ApiError } from '@/shared/lib/api';
-import { getIntlLocale } from '@/shared/lib/formatters';
+import { fmtQuantity } from '@/shared/lib/formatters';
 import { certifyClaim, type CertifyBasis, type ClaimReduction } from './api';
 import { apiErrorCode } from './billingModeErrors';
 
@@ -46,7 +46,7 @@ function ReductionTable({ reduction }: { reduction: ClaimReduction }) {
   const { t } = useTranslation();
   const money = (amount: string) => <MoneyDisplay amount={Number(amount)} currency={reduction.currency} />;
   const qty = (value: string, unit: string) =>
-    value && `${Number(value).toLocaleString(getIntlLocale(), { maximumFractionDigits: 4 })} ${unit}`.trim();
+    value && `${fmtQuantity(value, 4)} ${unit}`.trim();
   const totals = [
     ['gross_amount', t('contracts.gross', { defaultValue: 'Gross' })],
     ['retention_amount', t('contracts.retention', { defaultValue: 'Retention' })],

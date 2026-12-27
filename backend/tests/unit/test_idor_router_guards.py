@@ -650,6 +650,7 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
         "execute_order",
         "get_approvals",
         "publish_scenario",
+        "record_external_approval",
         "reject_order",
         "simulate_impact",
         "start_approval_chain",
@@ -1699,6 +1700,10 @@ _NOT_ROUTER_GATED: dict[str, str] = {
     "tendering.bid_portal_upload_file": (
         "Public by design, stores an offer file for the one invitation the token resolves to; extension, "
         "signature, size and per-firm count are checked."
+    ),
+    "tendering.bid_portal_remove_file": (
+        "Public by design, removes a file the one invitation the token resolves to uploaded itself, only until it "
+        "submits; any other id 404."
     ),
     "tendering.bid_portal_decline": (
         "Public by design, records a decline on the one invitation the token resolves to; refused once submitted."

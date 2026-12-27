@@ -12,6 +12,7 @@ import { Button, Badge, ConfirmDialog, EmptyState } from '@/shared/ui';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { roleAtLeast, useRoleReason } from '@/shared/lib/permissionReason';
 import { getErrorMessage } from '@/shared/lib/api';
+import { fmtList } from '@/shared/lib/formatters';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { fetchContacts, type Contact } from '@/features/contacts/api';
@@ -301,10 +302,7 @@ export function AccountsView({ accounts }: { accounts: Account[] }) {
         defaultValue:
           'To be deleted: {{names}}. Accounts used by deals, leads, sub-accounts or logged activities are kept. Linked contacts stay in the contacts register. This cannot be undone.',
         names:
-          targets
-            .slice(0, 5)
-            .map((a) => a.name)
-            .join(', ') + (targets.length > 5 ? ` (+${targets.length - 5})` : ''),
+          fmtList(targets.slice(0, 5).map((a) => a.name)) + (targets.length > 5 ? ` (+${targets.length - 5})` : ''),
       }),
       confirmLabel: t('crm.acct_delete', { defaultValue: 'Delete account' }),
     });
