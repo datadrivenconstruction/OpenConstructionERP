@@ -12,6 +12,7 @@ import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useRoleGate } from '@/shared/lib/useRoleGate';
 import { Field } from './Field';
@@ -112,6 +113,13 @@ export function SubmissionTab({ row }: { row: Solicitation }) {
             </span>
           )}
         </p>
+      )}
+      {list.isError && (
+        <ErrorState
+          compact
+          title={t('common.unable_to_load', { defaultValue: 'Unable to load this section. Please try again.' })}
+          onRetry={() => void list.refetch()}
+        />
       )}
       {list.data && items.length === 0 && (
         <EmptyState

@@ -95,6 +95,13 @@ describe('SubmissionTab', () => {
     expect(table.textContent).toContain('Prepared and checked by the same person');
   });
 
+  it('says that the checklist could not be loaded instead of calling it empty', async () => {
+    vi.spyOn(solicitationsApi, 'checklist').mockRejectedValue(new Error('down'));
+    renderTab();
+    expect(await screen.findByText('Unable to load this section. Please try again.')).toBeTruthy();
+    expect(screen.queryByText('No checklist items yet')).toBeNull();
+  });
+
   it('asks for a reason before an item is marked as not applicable', async () => {
     const update = vi.spyOn(solicitationsApi, 'updateRequirement').mockResolvedValue(item({}));
     renderTab();

@@ -241,7 +241,7 @@ async def test_an_outcome_given_by_a_solicitation_is_not_contradicted_here() -> 
     _with_entry(svc, entry)
     with pytest.raises(HTTPException) as exc:
         await svc.set_outcome(_card(decision="bid"), OutcomeRequest(outcome="won"), "u1")
-    assert exc.value.detail["code"] == "outcome_from_solicitation"
+    assert exc.value.detail["code"] == "win_loss.from_solicitation"
     await svc.decide(_card(decision="bid"), DecideRequest(decision="no_bid", reason="Entered late"), "u1")
     assert (entry.outcome, entry.version) == ("lost", 1)
 

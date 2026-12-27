@@ -239,7 +239,7 @@ class BidNoBidService:
         outcome, note = body.outcome or "pending", body.note.strip()
         entry = await self._entry(card.tender_id)
         if entry is not None and entry.solicitation_id is not None and entry.outcome != outcome:
-            raise _conflict("outcome_from_solicitation", "The outcome comes from the solicitation. Change it there.")
+            raise _conflict("win_loss.from_solicitation", "This value comes from the solicitation. Change it there.")
         if entry is None:
             tender = await self.tender(card.tender_id)
             entry = BidOutcome(
