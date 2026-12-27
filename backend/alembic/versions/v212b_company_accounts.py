@@ -3,7 +3,7 @@
 """company-wide cost accounts that project accounts are linked to
 
 Revision ID: v212b_company_accounts
-Revises: vmfa03_webauthn_challenges
+Revises: v212a_named_sales_taxes
 Create Date: 2026-12-26
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "v212b_company_accounts"
-down_revision: str | Sequence[str] | None = "vmfa03_webauthn_challenges"
+down_revision: str | Sequence[str] | None = "v212a_named_sales_taxes"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

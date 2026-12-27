@@ -6,7 +6,7 @@ Every column is nullable: an existing row simply has none yet, and nothing is
 guessed for it.
 
 Revision ID: v212c_line_accounts_crm_types
-Revises: vmfa03_webauthn_challenges
+Revises: v212b_company_accounts
 Create Date: 2026-12-26
 """
 
@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "v212c_line_accounts_crm_types"
-down_revision: str | Sequence[str] | None = "vmfa03_webauthn_challenges"
+down_revision: str | Sequence[str] | None = "v212b_company_accounts"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
