@@ -30,7 +30,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.document_catalogue import english_section, is_rtl, merge_missing, section
 from app.core.document_locale import normalize_document_locale, translate
 from app.core.i18n import get_locale
-from app.core.rate_limiter import RateLimiter
 from app.core.validation.messages import translate as message
 from app.modules.offers import pricing
 from app.modules.offers.models import Offer, OfferDelivery
@@ -50,8 +49,8 @@ REPEAT_GUARD = timedelta(minutes=1)
 #: The transport gives up long before this, so an attempt still open afterwards never reported back.
 UNCONFIRMED_AFTER = timedelta(minutes=5)
 
-#: Holds the hourly cap when requests arrive at once; the count in the database holds it across processes.
-_sender_limiter = RateLimiter(max_requests=MAX_PER_USER_HOUR, window_seconds=3600)
+#: Why a mail did not leave; anything the transport adds later reads as ``refused``.
+REASONS = frozenset({"recipient", "unreachable", "settings", "refused"})
 
 _TABLES: dict[str, dict[str, str]] = {
     "en": {
@@ -64,6 +63,12 @@ _TABLES: dict[str, dict[str, str]] = {
 merge_missing(_TABLES, CATALOGUE)
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
+
+
+def _refusal(status_code: int, code: str) -> HTTPException:
+    return HTTPException(
+        status_code=status_code, detail={"error": code, "message": message(f"errors.{code}", locale=get_locale())}
+    )
 
 
 def _one_line(text: Any) -> str:
@@ -118,6 +123,9 @@ def delivery_out(row: OfferDelivery) -> DeliveryOut:
     out = DeliveryOut.model_validate(row)
     if out.status == "sending" and datetime.now(UTC) - out.requested_at > UNCONFIRMED_AFTER:
         out.status = "unconfirmed"
+    if out.status == "failed":
+        code = row.reason if row.reason in REASONS else "refused"
+        out.reason = message(f"errors.offer_mail_reason_{code}", locale=get_locale())
     return out
 
 
@@ -134,13 +142,23 @@ class OfferMailService:
 
         return email_service.email_delivery_enabled(get_settings())
 
-    async def _reply_to(self, user_id: str) -> str | None:
-        """The sender's own mailbox, so the customer's answer reaches a person."""
-        from app.core.demo_accounts import is_non_mailbox_login
+    async def _sender_address(self, user_id: str) -> str:
         from app.modules.users.models import User
 
         user = await self.session.get(User, uuid.UUID(str(user_id)))
-        address = (user.email or "").strip() if user is not None else ""
+        return (user.email or "").strip() if user is not None else ""
+
+    async def _is_demo(self, user_id: str) -> bool:
+        """A demo login is open to anybody without a password, so it must not reach other people's mailboxes."""
+        from app.core.demo_accounts import is_demo_account
+
+        return is_demo_account(await self._sender_address(user_id))
+
+    async def _reply_to(self, user_id: str) -> str | None:
+        """The sender's own mailbox, so the customer's answer reaches a person."""
+        from app.core.demo_accounts import is_non_mailbox_login
+
+        address = await self._sender_address(user_id)
         if not address or _CONTROL.search(address) or is_non_mailbox_login(address):
             return None
         return address
@@ -157,6 +175,7 @@ class OfferMailService:
         subject, text = compose_letter(offer, project.name, company)
         return OfferEmailDraft(
             configured=self._configured(),
+            refusal=message("errors.offer_mail_demo", locale=get_locale()) if await self._is_demo(user_id) else "",
             to=_one_line((offer.customer or {}).get("email")),
             subject=subject,
             message=text,
@@ -183,15 +202,20 @@ class OfferMailService:
         from app.core import email as email_package
         from app.core.email import EmailAttachment, EmailMessage
 
+        if await self._is_demo(user_id):
+            raise _refusal(403, "offer_mail_demo")
+        recipient = data.address()
+        if recipient is None:
+            raise _refusal(422, "offer_mail_address")
         offer = await self.offers.get(offer_id)
         await self.session.refresh(offer, with_for_update=True)
-        await self._assert_sendable(offer, data, user_id)
+        await self._assert_sendable(offer, data, recipient, user_id)
         if offer.status == "draft":
             await self.offers.send(offer.id)
         pdf, _pages = await self.offers.render(offer, user_id=user_id, include_images=data.include_images)
         delivery = OfferDelivery(
             offer_id=offer.id,
-            recipient=str(data.to),
+            recipient=recipient,
             subject=data.subject,
             message=data.message,
             status="sending",
@@ -201,7 +225,7 @@ class OfferMailService:
         )
         self.session.add(delivery)
         mail = EmailMessage(
-            to=str(data.to),
+            to=recipient,
             subject=data.subject,
             html_body=letter_html(offer, data),
             reply_to=await self._reply_to(user_id),
@@ -212,12 +236,13 @@ class OfferMailService:
 
         try:
             result = await email_package.get_email_service().send(mail)
-            ok, reason = bool(result.ok), str(getattr(result, "reason", "") or "")
-        except Exception:  # noqa: BLE001 - the attempt is on record, so its failure has to be as well
+            status = "sent" if result.ok else "unconfirmed" if result.uncertain else "failed"
+            reason = result.code if status == "failed" else ""
+        except Exception:  # noqa: BLE001 - nobody can say whether the mail left, and the record has to say so
             logger.exception("Offer %s: the mail transport failed", offer_id)
-            ok, reason = False, "unexpected error"
-        delivery.status = "sent" if ok else "failed"
-        delivery.reason = "" if ok else _one_line(reason)[:300]
+            status, reason = "unconfirmed", ""
+        delivery.status = status
+        delivery.reason = reason[:20]
         delivery.finished_at = datetime.now(UTC)
         await self.session.commit()
         await self.session.refresh(offer)
@@ -225,7 +250,7 @@ class OfferMailService:
         logger.info("Offer %s e-mailed: status=%s", offer_id, delivery.status)
         return offer, delivery
 
-    async def _assert_sendable(self, offer: Offer, data: OfferEmailIn, user_id: str) -> None:
+    async def _assert_sendable(self, offer: Offer, data: OfferEmailIn, recipient: str, user_id: str) -> None:
         self.offers.refuse_superseded(offer)
         if offer.status not in ("draft", "sent", "accepted") or (offer.status == "draft" and not data.issue):
             raise _conflict("offer_not_issued", message("errors.offer_mail_needs_issued", locale=get_locale()))
@@ -235,24 +260,15 @@ class OfferMailService:
             # Issuing takes the new prices over, and nobody has seen them on this offer yet.
             raise _conflict("offer_boq_changed", message("offer.boq_changed", locale=get_locale()))
         now = datetime.now(UTC)
-        for earlier in await self.repo.deliveries(offer.id, limit=MAX_PER_OFFER_DAY):
+        for earlier in await self.repo.deliveries(offer.id):
             if (
-                earlier.recipient.lower() == str(data.to).lower()
+                earlier.recipient.lower() == recipient.lower()
                 and earlier.status != "failed"
                 and now - earlier.requested_at < REPEAT_GUARD
             ):
                 raise _conflict("offer_mail_just_sent", message("errors.offer_mail_just_sent", locale=get_locale()))
+        await self.repo.hold_sender(str(user_id))
         per_offer = await self.repo.deliveries_since(now - timedelta(days=1), offer_id=offer.id)
         per_user = await self.repo.deliveries_since(now - timedelta(hours=1), sent_by=str(user_id))
-        if (
-            per_offer >= MAX_PER_OFFER_DAY
-            or per_user >= MAX_PER_USER_HOUR
-            or not _sender_limiter.is_allowed(str(user_id))[0]
-        ):
-            raise HTTPException(
-                status_code=429,
-                detail={
-                    "error": "offer_mail_limit",
-                    "message": message("errors.offer_mail_limit", locale=get_locale()),
-                },
-            )
+        if per_offer >= MAX_PER_OFFER_DAY or per_user >= MAX_PER_USER_HOUR:
+            raise _refusal(429, "offer_mail_limit")

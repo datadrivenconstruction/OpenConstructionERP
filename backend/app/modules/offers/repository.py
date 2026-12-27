@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -89,10 +89,21 @@ class OfferRepository:
         )
         return list((await self.session.execute(stmt)).scalars().all())
 
+    async def hold_sender(self, sent_by: str) -> None:
+        """Let one person's sends take turns until commit, so the hourly cap also holds across offers."""
+        await self.session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtext('offers_mail'), hashtext(:who))"), {"who": sent_by}
+        )
+
     async def deliveries_since(
         self, since: datetime, *, offer_id: uuid.UUID | None = None, sent_by: str | None = None
     ) -> int:
-        stmt = select(func.count()).select_from(OfferDelivery).where(OfferDelivery.requested_at >= since)
+        """How many mails left, or may have left. One that certainly did not leave reached nobody."""
+        stmt = (
+            select(func.count())
+            .select_from(OfferDelivery)
+            .where(OfferDelivery.requested_at >= since, OfferDelivery.status != "failed")
+        )
         if offer_id is not None:
             stmt = stmt.where(OfferDelivery.offer_id == offer_id)
         if sent_by is not None:

@@ -30,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import smtplib
+from collections.abc import Callable
 from email.mime.application import MIMEApplication
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
@@ -58,6 +59,25 @@ def sender_addresses(configured: str) -> tuple[str, str]:
     if not address:
         return configured, configured
     return formataddr((name or BRAND_NAME, address)), address
+
+
+def _watch_handover(server: smtplib.SMTP) -> Callable[[], bool]:
+    """Tell whether the message was handed over and the server has not answered yet.
+
+    Reply 354 to DATA invites the message; the next reply says whether it was taken. A connection that breaks
+    between the two leaves it open, and smtplib raises the same exception as for a break before DATA.
+    """
+    waiting = False
+    read = server.getreply
+
+    def getreply() -> tuple[int, bytes]:
+        nonlocal waiting
+        reply = read()
+        waiting = reply[0] == 354
+        return reply
+
+    server.getreply = getreply  # type: ignore[method-assign]
+    return lambda: waiting
 
 
 class SmtpEmailBackend(EmailBackend):
@@ -93,7 +113,7 @@ class SmtpEmailBackend(EmailBackend):
         blocker = self._unsupported_port_combination()
         if blocker:
             logger.error("[email:smtp] not sending to %s - %s", message.to, blocker)
-            return DeliveryResult.failure(self.name, reason=blocker)
+            return DeliveryResult.failure(self.name, reason=blocker, code="settings")
 
         if not self._configured():
             # Surface the gap loudly - silent failure made this endpoint
@@ -103,13 +123,15 @@ class SmtpEmailBackend(EmailBackend):
                 "[email:smtp] dropping message to %s - SMTP not configured (set SMTP_HOST to enable the smtp backend)",
                 message.to,
             )
-            return DeliveryResult.failure(self.name, reason="smtp not configured")
+            return DeliveryResult.failure(self.name, reason="smtp not configured", code="settings")
 
         if is_reserved_mail_domain(message.to):
             # .invalid, .test, example.com and the like hold no mailbox, so the
             # relay could only bounce or defer it against our sending account.
             logger.warning("[email:smtp] not sending to %s - recipient domain is reserved", message.to)
-            return DeliveryResult.failure(self.name, reason="recipient domain is reserved, not deliverable")
+            return DeliveryResult.failure(
+                self.name, reason="recipient domain is reserved, not deliverable", code="recipient"
+            )
 
         try:
             return await asyncio.to_thread(self._send_sync, message)
@@ -164,9 +186,11 @@ class SmtpEmailBackend(EmailBackend):
         for k, v in message.headers.items():
             mime[k] = v
 
+        handed_over: Callable[[], bool] = lambda: False  # noqa: E731
         try:
             server = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15)
             try:
+                handed_over = _watch_handover(server)
                 server.ehlo()
                 if settings.smtp_tls:
                     server.starttls()
@@ -189,10 +213,10 @@ class SmtpEmailBackend(EmailBackend):
             return DeliveryResult.success(self.name)
         except smtplib.SMTPAuthenticationError as exc:
             logger.error("[email:smtp] auth failed for %s: %s", settings.smtp_user, exc)
-            return DeliveryResult.failure(self.name, reason="auth failed")
+            return DeliveryResult.failure(self.name, reason="auth failed", code="settings")
         except smtplib.SMTPRecipientsRefused as exc:
             logger.warning("[email:smtp] recipient refused %s: %s", message.to, exc)
-            return DeliveryResult.failure(self.name, reason="recipient refused")
+            return DeliveryResult.failure(self.name, reason="recipient refused", code="recipient")
         except smtplib.SMTPNotSupportedError as exc:
             # Almost always STARTTLS asked of a server that does not offer it.
             logger.error(
@@ -205,6 +229,7 @@ class SmtpEmailBackend(EmailBackend):
             return DeliveryResult.failure(
                 self.name,
                 reason="server does not support STARTTLS on this port - check SMTP_PORT and SMTP_TLS",
+                code="settings",
             )
         except smtplib.SMTPServerDisconnected as exc:
             # A silent socket: a firewall dropping egress and a server that
@@ -219,6 +244,8 @@ class SmtpEmailBackend(EmailBackend):
             return DeliveryResult.failure(
                 self.name,
                 reason="server disconnected or timed out - check SMTP_PORT and outbound firewall",
+                code="unreachable",
+                uncertain=handed_over(),
             )
         except smtplib.SMTPSenderRefused as exc:
             # The server rejected the envelope sender, and two unrelated causes
@@ -241,7 +268,7 @@ class SmtpEmailBackend(EmailBackend):
                 exc.smtp_code,
                 hint,
             )
-            return DeliveryResult.failure(self.name, reason=reason)
+            return DeliveryResult.failure(self.name, reason=reason, code="settings")
         except smtplib.SMTPException as exc:
             logger.exception("[email:smtp] smtp error delivering to %s: %s", message.to, exc)
             return DeliveryResult.failure(self.name, reason=f"smtp error: {type(exc).__name__}")
@@ -259,4 +286,6 @@ class SmtpEmailBackend(EmailBackend):
             return DeliveryResult.failure(
                 self.name,
                 reason=f"cannot reach {settings.smtp_host}:{settings.smtp_port} - check SMTP_HOST and SMTP_PORT",
+                code="unreachable",
+                uncertain=handed_over(),
             )

@@ -10,7 +10,7 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, TypeAdapter, field_validator, model_validator
 
 from app.core.tax_components import TaxComponentIn, check_components
 from app.modules.offers.pricing import LINE_ROLES, MARKUP_PRESENTATIONS, TAX_MODES, dec
@@ -221,6 +221,7 @@ class ValidationOut(BaseModel):
 
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+_ADDRESS = TypeAdapter(EmailStr)
 
 
 class EmailWording(BaseModel):
@@ -245,16 +246,18 @@ class EmailWording(BaseModel):
 class OfferEmailIn(EmailWording):
     """One mail to one mailbox; there is no way to name several."""
 
-    to: EmailStr = Field(max_length=320)
+    to: str = Field(max_length=320, description="One bare address; anything else is refused in the caller's language.")
     issue: bool = Field(default=False, description="Confirms that sending a draft issues and freezes it.")
     include_images: bool = True
 
-    @field_validator("to", mode="before")
-    @classmethod
-    def _bare_address(cls, v: Any) -> Any:
-        if isinstance(v, str) and (_CONTROL.search(v) or any(c in v for c in '<>,;"')):
-            raise ValueError("give one bare e-mail address")
-        return v
+    def address(self) -> str | None:
+        """``to`` when it is exactly one bare mailbox."""
+        if _CONTROL.search(self.to) or any(c in self.to for c in '<>,;"'):
+            return None
+        try:
+            return str(_ADDRESS.validate_python(self.to))
+        except ValueError:
+            return None
 
 
 class EmailPreviewOut(BaseModel):
@@ -276,6 +279,8 @@ class DeliveryOut(BaseModel):
 
 class OfferEmailDraft(BaseModel):
     configured: bool
+    #: Why this user may not send at all, in their language; empty when they may.
+    refusal: str = ""
     to: str
     subject: str
     message: str

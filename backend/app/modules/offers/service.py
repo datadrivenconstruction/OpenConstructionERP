@@ -538,6 +538,11 @@ class OfferService:
         before = offer.customer or {}
         if snapshot == before:
             return
+        # The offer may have been issued since it was read, and then keeps what it was sent with.
+        await self.session.refresh(offer, with_for_update=True)
+        if offer.status != "draft":
+            return
+        before = offer.customer or {}
         # A customer kind somebody chose by hand stays; the derived one follows the contact.
         if offer.customer_kind == self._kind_of(before.get("party_kind"), pack):
             offer.customer_kind = kind
@@ -690,8 +695,7 @@ class OfferService:
 
     async def refresh(self, offer_id: uuid.UUID, data: RefreshRequest) -> Offer:
         """Take the current estimate and, when asked, the project's current taxes over into a draft."""
-        offer = await self.get(offer_id)
-        self._assert_editable(offer)
+        offer = await self.lock_draft(offer_id)
         if data.taxes:
             project = await self._project(offer.project_id)
             pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
@@ -737,9 +741,18 @@ class OfferService:
                 f"Offer {offer.number} {offer.revision} is {offer.status}. Create a revision to change it.",
             )
 
-    async def update(self, offer_id: uuid.UUID, data: OfferUpdate) -> Offer:
+    async def lock_draft(self, offer_id: uuid.UUID) -> Offer:
+        """The offer as it is now, held until commit. Refused once it is issued.
+
+        A request may have read ``draft`` before another one issued the offer, or before a parallel save changed it.
+        """
         offer = await self.get(offer_id)
+        await self.session.refresh(offer, with_for_update=True)
         self._assert_editable(offer)
+        return offer
+
+    async def update(self, offer_id: uuid.UUID, data: OfferUpdate) -> Offer:
+        offer = await self.lock_draft(offer_id)
         patch = data.model_dump(exclude_unset=True, mode="python")
         previous_locale = offer.locale
         named_taxes = patch.pop("tax_components", None)
@@ -839,8 +852,7 @@ class OfferService:
 
         A text saved for all offers of this project in this language is itself a default and is what comes back.
         """
-        offer = await self.get(offer_id)
-        self._assert_editable(offer)
+        offer = await self.lock_draft(offer_id)
         project = await self._project(offer.project_id)
         pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
         offer.title = pack_mod.title_for(pack, offer.locale)
@@ -853,8 +865,7 @@ class OfferService:
 
     async def reset_text(self, offer_id: uuid.UUID, kind: str) -> Offer:
         """Drop the project override for ``kind`` and put the company text back on this offer."""
-        offer = await self.get(offer_id)
-        self._assert_editable(offer)
+        offer = await self.lock_draft(offer_id)
         if library.custom_id(kind) is not None:
             fresh = (await self._library_custom(offer.project_id, [kind])).get(kind)
             if fresh is None:
@@ -953,10 +964,7 @@ class OfferService:
 
     async def apply_text_changes(self, offer_id: uuid.UUID, wanted: dict[str, str]) -> Offer:
         """Take the named library texts over into a draft, exactly as they were shown."""
-        offer = await self.get(offer_id)
-        # Issuing the offer at the same moment must not be overtaken by a text change.
-        await self.session.refresh(offer, with_for_update=True)
-        self._assert_editable(offer)
+        offer = await self.lock_draft(offer_id)
         now = await self._library_now(offer)
         open_changes = {c["kind"]: c["digest"] for c in library.library_changes(offer.texts or {}, now)[0]}
         if any(open_changes.get(kind) != shown for kind, shown in wanted.items()):
@@ -1150,9 +1158,7 @@ class OfferService:
     # -- lifecycle ---------------------------------------------------------------------------
 
     async def send(self, offer_id: uuid.UUID) -> Offer:
-        offer = await self.get(offer_id)
-        await self.session.refresh(offer, with_for_update=True)
-        self._assert_editable(offer)
+        offer = await self.lock_draft(offer_id)
         await self._reprice(offer)
         report = await self.validate(offer)
         if not report.can_send:
@@ -1185,6 +1191,8 @@ class OfferService:
 
     async def revise(self, offer_id: uuid.UUID, user_id: str | None) -> Offer:
         src = await self.get(offer_id)
+        # Two clicks, or a click and an e-mail on its way, take turns.
+        await self.session.refresh(src, with_for_update=True)
         if src.status == "draft":
             raise _conflict("offer_is_draft", "The offer is still a draft. Edit it directly.")
         revisions = await self.repo.revisions(src.group_id)

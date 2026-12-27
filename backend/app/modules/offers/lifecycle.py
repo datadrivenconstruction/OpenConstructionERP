@@ -132,8 +132,7 @@ class LifecycleService:
     # -- R26: the client proposal --------------------------------------------------------------
     async def set_section_scopes(self, offer_id: uuid.UUID, scopes: dict[str, str]) -> Offer:
         """Store the scope text printed under each section heading; only a draft can change."""
-        offer = await self.offers.get(offer_id)
-        self.offers._assert_editable(offer)  # noqa: SLF001
+        offer = await self.offers.lock_draft(offer_id)
         known = {str(ln.get("ordinal")) for ln in offer.lines or [] if ln.get("kind") == "section"}
         clean = {k: v.strip() for k, v in scopes.items() if k in known and v and v.strip()}
         offer.metadata_ = {**(offer.metadata_ or {}), "section_scopes": clean}

@@ -12,7 +12,7 @@ const apiPost = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/lib/api', async (original) => ({ ...(await original<typeof import('@/shared/lib/api')>()), apiGet, apiPost }));
 
 const DRAFT: OfferEmailDraft = {
-  configured: true, to: 'bau@muster.test', subject: 'Angebot 7 A', message: 'Guten Tag', reply_to: 'me@firm.test',
+  configured: true, refusal: '', to: 'bau@muster.test', subject: 'Angebot 7 A', message: 'Guten Tag', reply_to: 'me@firm.test',
   filename: '7-A.pdf', rtl: false, deliveries: [],
 };
 const offer = (over: Partial<Offer> = {}) => ({ id: 'o1', number: '7', revision: 'A', status: 'draft', ...over }) as unknown as Offer;
@@ -63,6 +63,23 @@ describe('e-mailing an offer', () => {
     expect(screen.queryByTestId('offer-email-issues')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^send$/i }));
     expect((await screen.findByRole('alert')).textContent).toContain('mailbox unknown');
+  });
+
+  it('asks to check with the recipient when the mail may have arrived', async () => {
+    answer('unconfirmed');
+    await open(offer({ status: 'sent' }));
+    await screen.findByDisplayValue('bau@muster.test');
+    fireEvent.click(screen.getByRole('button', { name: /^send$/i }));
+    const said = (await screen.findByRole('alert')).textContent;
+    expect(said).toMatch(/not confirmed/i);
+    expect(said).not.toMatch(/was not sent/i);
+  });
+
+  it('is switched off with the reason for a user who may not send', async () => {
+    apiGet.mockResolvedValue({ ...DRAFT, refusal: 'Demo accounts cannot send e-mail.' });
+    show(<EmailAction offer={offer()} canSend includeImages />);
+    expect(await screen.findByText('Demo accounts cannot send e-mail.')).toBeTruthy();
+    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('shows the letter in a frame that may run nothing', async () => {

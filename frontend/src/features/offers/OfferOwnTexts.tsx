@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Text blocks a user adds to an offer, and company texts that changed after a draft took them over. */
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
@@ -20,6 +20,7 @@ import {
   type TextEntry,
 } from './api';
 import { PlaceholderChips } from './offerParts';
+import { useServerField } from './useServerField';
 
 const inputCls = 'oe-input w-full';
 const PREFIX = 'custom:';
@@ -108,20 +109,19 @@ export function OwnTexts({ offer, readOnly, onSave }: { offer: Offer; readOnly: 
 
 function OwnTextCard({ offer, textKey, entry, readOnly, onSave }: { offer: Offer; textKey: string; entry: TextEntry; readOnly: boolean; onSave: (p: OfferPatch) => void }) {
   const { t } = useTranslation();
-  const [title, setTitle] = useState(entry.title ?? '');
-  const [body, setBody] = useState(entry.body);
+  const [title, setTitle, releaseTitle] = useServerField(entry.title ?? '');
+  const [body, setBody, releaseBody] = useServerField(entry.body);
   const area = useRef<HTMLTextAreaElement>(null);
   const reset = useResetOfferText(offer.id);
   const position = entry.position ?? 'conditions';
-  useEffect(() => {
-    setTitle(entry.title ?? '');
-    setBody(entry.body);
-  }, [entry.title, entry.body]);
 
   const save = (over: { position?: StandardTextKind } = {}) =>
     onSave({ texts: { [textKey]: { source: 'offer', body, block_id: null, title: title.trim() || (entry.title ?? ''), position, ...over } } });
   const commit = () => {
-    if (!title.trim()) setTitle(entry.title ?? '');
+    setTitle(title.trim() || (entry.title ?? ''));
+    // Unchanged text follows the server again.
+    if ((title.trim() || entry.title) === entry.title) releaseTitle();
+    if (body === entry.body) releaseBody();
     if (body !== entry.body || (title.trim() && title.trim() !== entry.title)) save();
   };
 
@@ -140,7 +140,11 @@ function OwnTextCard({ offer, textKey, entry, readOnly, onSave }: { offer: Offer
         <PositionSelect value={position} disabled={readOnly} onChange={(v) => save({ position: v })} />
         <Badge size="sm">{t(`offers.texts.source.${entry.source}`, { defaultValue: entry.source })}</Badge>
         {!readOnly && entry.source === 'offer' && entry.block_id && (
-          <button type="button" className="text-xs underline" onClick={() => reset.mutate(textKey)}>
+          <button type="button" className="text-xs underline" onClick={() => {
+              releaseTitle();
+              releaseBody();
+              reset.mutate(textKey);
+            }}>
             {t('offers.texts.reset', { defaultValue: 'Reset to company text' })}
           </button>
         )}

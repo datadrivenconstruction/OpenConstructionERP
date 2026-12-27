@@ -9,15 +9,17 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
-from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core import email as email_package
 from app.core.email import service as email_service
+from app.core.email.base import DeliveryResult
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.boq.models import Position
 from app.modules.contacts.models import Contact
 from app.modules.offers import offer_email
@@ -34,22 +36,25 @@ from tests.modules.offers.test_draft_follows_its_client_and_a_revision_supersede
 )
 
 MAILBOX = "bau@muster.example.com"
+REFUSED = DeliveryResult.failure("recorder", reason="cannot reach mail.internal:587", code="unreachable")
+LOST = DeliveryResult.failure("recorder", reason="server disconnected", code="unreachable", uncertain=True)
 
 
 class _Recorder:
     """Stands in for the mail transport and notes what the database said when it was called."""
 
-    def __init__(self, session, *, ok: bool = True, crash: bool = False) -> None:
-        self.session, self.ok, self.crash = session, ok, crash
+    def __init__(self, session, *, result: DeliveryResult | None = None, crash: bool = False) -> None:
+        self.session, self.crash = session, crash
+        self.result = result or DeliveryResult.success("recorder")
         self.messages: list = []
         self.status_at_call: list[str] = []
 
-    async def send(self, message) -> SimpleNamespace:
+    async def send(self, message) -> DeliveryResult:
         self.messages.append(message)
         self.status_at_call += list((await self.session.execute(select(OfferDelivery.status))).scalars())
         if self.crash:
             raise RuntimeError("socket closed")
-        return SimpleNamespace(ok=self.ok, backend="recorder", reason="" if self.ok else "mailbox\r\nunknown")
+        return self.result
 
 
 def _mail(monkeypatch, session, *, configured: bool = True, **how) -> _Recorder:
@@ -57,11 +62,6 @@ def _mail(monkeypatch, session, *, configured: bool = True, **how) -> _Recorder:
     monkeypatch.setattr(email_service, "email_delivery_enabled", lambda _settings: configured)
     monkeypatch.setattr(email_package, "get_email_service", lambda: recorder)
     return recorder
-
-
-@pytest.fixture(autouse=True)
-def _fresh_limiter(monkeypatch) -> None:
-    monkeypatch.setattr(offer_email, "_sender_limiter", offer_email.RateLimiter(max_requests=30, window_seconds=3600))
 
 
 def _letter(**kw) -> OfferEmailIn:
@@ -97,16 +97,84 @@ async def test_sending_a_draft_issues_it_attaches_the_pdf_and_is_recorded(db_ses
     assert len(delivery.pdf_sha256) == 64
 
 
-@pytest.mark.parametrize("how", [{"ok": False}, {"crash": True}])
-async def test_a_failure_is_on_record_and_can_be_tried_again(db_session, monkeypatch, how) -> None:  # noqa: F811
+@pytest.mark.parametrize("how", [{"result": LOST}, {"crash": True}])
+async def test_a_mail_that_may_have_arrived_is_not_called_undelivered(db_session, monkeypatch, how) -> None:  # noqa: F811
     _service, user, _project, _boq, _contact, offer = await _ready(db_session)
     _mail(monkeypatch, db_session, **how)
+    _sent, delivery = await OfferMailService(db_session).send(offer.id, _letter(), str(user.id))
+    assert (delivery.status, delivery_out(delivery).status) == ("unconfirmed", "unconfirmed")
+
+    recorder = _mail(monkeypatch, db_session)
+    assert await _refused(db_session, offer, user, _letter(issue=False)) == (409, "offer_mail_just_sent")
+    assert recorder.messages == []
+
+
+async def test_failed_attempts_do_not_use_up_the_limits(db_session, monkeypatch) -> None:  # noqa: F811
+    _service, user, _project, _boq, _contact, offer = await _ready(db_session)
+    _mail(monkeypatch, db_session, result=REFUSED)
+    monkeypatch.setattr(offer_email, "MAX_PER_OFFER_DAY", 2)
+    monkeypatch.setattr(offer_email, "MAX_PER_USER_HOUR", 2)
+    mails = OfferMailService(db_session)
+    for _attempt in range(3):
+        await mails.send(offer.id, _letter(), str(user.id))
+    _mail(monkeypatch, db_session)
+    assert (await mails.send(offer.id, _letter(), str(user.id)))[1].status == "sent"
+
+
+async def test_a_demo_login_cannot_send_and_is_told_so(db_session, monkeypatch) -> None:  # noqa: F811
+    _service, user, _project, _boq, _contact, offer = await _ready(db_session)
+    recorder = _mail(monkeypatch, db_session)
+    mails = OfferMailService(db_session)
+    assert (await mails.draft(offer, str(user.id))).refusal == ""
+    monkeypatch.setattr("app.core.demo_accounts.DEMO_ACCOUNT_EMAILS", frozenset({user.email}))
+    assert (await mails.draft(offer, str(user.id))).refusal
+    assert await _refused(db_session, offer, user, _letter()) == (403, "offer_mail_demo")
+    assert recorder.messages == []
+    assert offer.status == "draft"
+
+
+async def _behind_the_back(session, offer, **values) -> None:
+    """Change the row the way another request does: this session still holds what it read before."""
+    await session.flush()
+    await session.execute(
+        update(Offer).where(Offer.id == offer.id).values(**values).execution_options(synchronize_session=False)
+    )
+
+
+async def test_an_autosave_cannot_change_an_offer_issued_meanwhile(db_session) -> None:  # noqa: F811
+    service, _user_, _project, _boq, contact, offer = await _ready(db_session)
+    before = offer.texts["intro"]["body"]
+    await _behind_the_back(db_session, offer, status="sent")
+    assert offer.status == "draft"
+    # The client moved in the same moment; that must not reach the issued offer either.
+    contact.company_name = "Renamed GmbH"
+    with pytest.raises(HTTPException) as refused:
+        await service.update(offer.id, OfferUpdate(texts={"intro": {"body": "late"}}))
+    assert refused.value.detail["error"] == "offer_frozen"
+    await db_session.refresh(offer)
+    assert offer.texts["intro"]["body"] == before
+    assert offer.customer["name"] == "Muster GmbH"
+
+
+async def test_two_saves_at_once_keep_both_texts(db_session) -> None:  # noqa: F811
+    service, _user_, _project, _boq, _contact, offer = await _ready(db_session)
+    other = {**offer.texts, "closing": {"source": "offer", "body": "from the other tab", "block_id": None}}
+    await _behind_the_back(db_session, offer, texts=other)
+    saved = await service.update(offer.id, OfferUpdate(texts={"intro": {"body": "from this tab"}}))
+    assert saved.texts["closing"]["body"] == "from the other tab"
+    assert saved.texts["intro"]["body"] == "from this tab"
+
+
+async def test_a_failure_is_on_record_and_can_be_tried_again(db_session, monkeypatch) -> None:  # noqa: F811
+    _service, user, _project, _boq, _contact, offer = await _ready(db_session)
+    _mail(monkeypatch, db_session, result=REFUSED)
     mails = OfferMailService(db_session)
 
     sent, delivery = await mails.send(offer.id, _letter(), str(user.id))
     assert (sent.status, delivery.status) == ("sent", "failed")
-    assert delivery.reason
-    assert "\n" not in delivery.reason
+    shown = delivery_out(delivery).reason
+    assert shown == translate("errors.offer_mail_reason_unreachable", locale=get_locale())
+    assert "mail.internal" not in shown + delivery.reason
 
     _mail(monkeypatch, db_session)
     _offer, again = await mails.send(offer.id, _letter(issue=False), str(user.id))
@@ -179,11 +247,6 @@ async def test_one_person_cannot_mail_without_limit_across_offers(db_session, mo
 @pytest.mark.parametrize(
     "bad",
     [
-        {"to": "a@muster.example.com\r\nBcc: b@muster.example.com"},
-        {"to": "a@muster.example.com, b@muster.example.com"},
-        {"to": "a@muster.example.com;b@muster.example.com"},
-        {"to": "Name <a@muster.example.com>"},
-        {"to": "not an address"},
         {"to": ["a@muster.example.com", "b@muster.example.com"]},
         {"subject": "Angebot\r\nBcc: b@muster.example.com"},
         {"subject": "Angebot\u2028x"},
@@ -191,10 +254,29 @@ async def test_one_person_cannot_mail_without_limit_across_offers(db_session, mo
         {"message": " \n "},
     ],
 )
-def test_headers_cannot_be_injected_and_one_mail_has_one_recipient(bad) -> None:
-    assert _letter().to == MAILBOX
+def test_a_letter_has_one_recipient_and_one_line_of_subject(bad) -> None:
+    assert _letter().address() == MAILBOX
     with pytest.raises(ValidationError):
         _letter(**bad)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "a@muster.example.com\r\nBcc: b@muster.example.com",
+        "a@muster.example.com, b@muster.example.com",
+        "a@muster.example.com;b@muster.example.com",
+        "Name <a@muster.example.com>",
+        "not an address",
+        "",
+    ],
+)
+async def test_a_wrong_address_is_refused_in_the_senders_language(db_session, monkeypatch, bad) -> None:  # noqa: F811
+    _service, user, _project, _boq, _contact, offer = await _ready(db_session)
+    recorder = _mail(monkeypatch, db_session)
+    assert await _refused(db_session, offer, user, _letter(to=bad)) == (422, "offer_mail_address")
+    assert recorder.messages == []
+    assert offer.status == "draft"
 
 
 async def test_the_proposal_is_in_the_document_language_and_addressed(db_session, monkeypatch) -> None:  # noqa: F811

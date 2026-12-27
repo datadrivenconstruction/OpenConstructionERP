@@ -4,7 +4,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
-import type { Offer, TextEntry } from './api';
+import type { Offer, TextBlock, TextEntry } from './api';
+import { BlockEditor } from './OfferSettingsPanel';
 import { OwnTexts, TextChanges, newTextId, ownTextKey } from './OfferOwnTexts';
 
 const apiGet = vi.hoisted(() => vi.fn());
@@ -57,6 +58,44 @@ describe('own text blocks', () => {
   it('is absent from an issued offer without own blocks', () => {
     show(<OwnTexts offer={offer()} readOnly onSave={vi.fn()} />);
     expect(screen.queryByRole('heading')).toBeNull();
+  });
+});
+
+describe('typing while an earlier save is on its way', () => {
+  const type = (from: string, to: string) => fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } });
+
+  it('keeps the text of an own block when its saved title comes back', () => {
+    const ui = (entry: TextEntry) => (
+      <QueryClientProvider client={client}><OwnTexts offer={offer({ [KEY]: entry })} readOnly={false} onSave={vi.fn()} /></QueryClientProvider>
+    );
+    const client = new QueryClient();
+    const { rerender } = render(ui(own));
+    type('Scaffold', 'Crane');
+    fireEvent.blur(screen.getByDisplayValue('Crane'));
+    type('Included', 'By others');
+    rerender(ui({ ...own, title: 'Crane' }));
+    expect(screen.getByDisplayValue('By others')).toBeTruthy();
+    // The same field, typed in again before the answer to its first save.
+    type('Crane', 'Crane 2');
+    rerender(ui({ ...own, title: 'Crane', body: 'By others' }));
+    expect(screen.getByDisplayValue('Crane 2')).toBeTruthy();
+    // Text nobody is typing follows the server.
+    rerender(ui({ ...own, title: 'Crane', body: 'New from the company' }));
+    expect(screen.getByDisplayValue('New from the company')).toBeTruthy();
+  });
+
+  it('keeps the text of a library block when its saved title comes back', () => {
+    const block = { id: LIBRARY_ID, scope: 'company', kind: 'custom', name: 'Access', language: 'de', body: 'Free', position: 'intro', is_default: false } as TextBlock;
+    const onSave = vi.fn();
+    const ui = (b: TextBlock) => <BlockEditor block={b} onSave={onSave} onDelete={vi.fn()} />;
+    const { rerender } = render(ui(block));
+    type('Access', 'Site access');
+    fireEvent.blur(screen.getByDisplayValue('Site access'));
+    type('Free', 'Kept free');
+    rerender(ui({ ...block, name: 'Site access' }));
+    expect(screen.getByDisplayValue('Kept free')).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'Site access', body: 'Kept free', is_default: true }));
   });
 });
 

@@ -220,6 +220,8 @@ export function useCreateOffer() {
 export function usePatchOffer(id: string) {
   const qc = useQueryClient();
   return useMutation({
+    // One save after another: an earlier answer must not arrive last and show an old text.
+    scope: { id: `offer-save-${id}` },
     mutationFn: (patch: OfferPatch) => apiPatch<Offer>(`/v1/offers/${id}`, patch),
     onSuccess: (offer) => {
       qc.setQueryData(['offers', 'offer', id], offer);
@@ -277,6 +279,7 @@ export function useAcceptOffer(id: string) {
 export function useResetOfferText(id: string) {
   const qc = useQueryClient();
   return useMutation({
+    scope: { id: `offer-save-${id}` },
     mutationFn: (kind: string) => apiPost<Offer>(`/v1/offers/${id}/texts/${kind}/reset`, {}),
     onSuccess: (offer) => qc.setQueryData(['offers', 'offer', id], offer),
   });
@@ -345,6 +348,7 @@ export interface OfferDelivery {
   recipient: string;
   subject: string;
   status: 'sending' | 'sent' | 'failed' | 'unconfirmed';
+  /** Set for `failed`, already in the reader's language. */
   reason: string;
   requested_at: string;
   finished_at: string | null;
@@ -353,6 +357,8 @@ export interface OfferDelivery {
 export interface OfferEmailDraft {
   /** Whether a mail server is set up at all. */
   configured: boolean;
+  /** Why this user may not send at all, in their language; empty when they may. */
+  refusal: string;
   to: string;
   subject: string;
   message: string;
@@ -500,6 +506,7 @@ export function useTextBlocks(projectId?: string, country?: string) {
 export function useSaveTextBlock() {
   const qc = useQueryClient();
   return useMutation({
+    scope: { id: 'offer-text-library' },
     mutationFn: ({ id, ...body }: Partial<TextBlock> & { id?: string; kind: TextKind }) =>
       id ? apiPatch<TextBlock>(`/v1/offers/texts/${id}`, body) : apiPost<TextBlock>(`/v1/offers/texts`, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['offers', 'texts'] }),

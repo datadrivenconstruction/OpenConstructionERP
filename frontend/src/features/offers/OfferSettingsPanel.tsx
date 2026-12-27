@@ -17,6 +17,7 @@ import {
 } from './api';
 import { PlaceholderChips } from './offerParts';
 import { PositionSelect } from './OfferOwnTexts';
+import { useServerField } from './useServerField';
 import { ScheduleTemplatesCard } from './ScheduleTemplatesCard';
 
 const inputCls =
@@ -184,20 +185,19 @@ function KindGroup({ kind, blocks, onSave, onDelete }: { kind: TextKind; blocks:
   );
 }
 
-function BlockEditor({ block, onSave, onDelete }: { block: TextBlock; onSave: (b: Partial<TextBlock> & { kind: TextKind }) => void; onDelete: (id: string) => void }) {
+export function BlockEditor({ block, onSave, onDelete }: { block: TextBlock; onSave: (b: Partial<TextBlock> & { kind: TextKind }) => void; onDelete: (id: string) => void }) {
   const { t } = useTranslation();
-  const [body, setBody] = useState(block.body);
-  const [lang, setLang] = useState(block.language);
-  const [name, setName] = useState(block.name);
-  useEffect(() => {
-    setBody(block.body);
-    setLang(block.language);
-    setName(block.name);
-  }, [block.body, block.language, block.name]);
+  const [body, setBody, releaseBody] = useServerField(block.body);
+  const [lang, setLang, releaseLang] = useServerField(block.language);
+  const [name, setName, releaseName] = useServerField(block.name);
   let area: HTMLTextAreaElement | null = null;
   const commit = () => {
     const title = name.trim() || block.name;
-    if (!name.trim()) setName(block.name);
+    setName(title);
+    // Unchanged text follows the server again.
+    if (title === block.name) releaseName();
+    if (body === block.body) releaseBody();
+    if (lang === block.language) releaseLang();
     if (body !== block.body || lang !== block.language || title !== block.name) onSave({ ...block, name: title, body, language: lang });
   };
   return (
@@ -205,7 +205,7 @@ function BlockEditor({ block, onSave, onDelete }: { block: TextBlock; onSave: (b
       <div className="mb-1 flex items-center gap-2">
         <input className={`${inputCls} w-20`} value={lang} maxLength={10} onChange={(e) => setLang(e.target.value.toLowerCase())} onBlur={commit} aria-label={t('offers.document_language', { defaultValue: 'Document language' })} />
         <label className="flex items-center gap-1 text-xs">
-          <input type="checkbox" checked={block.is_default} onChange={(e) => onSave({ ...block, body, is_default: e.target.checked })} />
+          <input type="checkbox" checked={block.is_default} onChange={(e) => onSave({ ...block, name: name.trim() || block.name, body, language: lang, is_default: e.target.checked })} />
           {t('offers.settings.default_text', { defaultValue: 'Default' })}
         </label>
         <button type="button" className="ml-auto text-xs text-semantic-error underline" onClick={() => onDelete(block.id)}>

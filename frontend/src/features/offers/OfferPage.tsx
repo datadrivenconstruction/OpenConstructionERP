@@ -41,6 +41,7 @@ import { renameDefaultInstalments } from './instalmentNames';
 import { DraftChanges, OfferTaxes, ReloadTexts } from './OfferDraftChanges';
 import { EmailAction, EmailDeliveries } from './OfferEmail';
 import { OwnTexts, TextChanges } from './OfferOwnTexts';
+import { useServerField } from './useServerField';
 import { ProposalLifecycle } from './ProposalLifecycle';
 import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DiscardRevision, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 
@@ -491,15 +492,13 @@ function DetailsFields({ offer, readOnly, languages, onSave }: { offer: Offer; r
 function TextCard({ offer, kind, readOnly, onSave }: { offer: Offer; kind: string; readOnly: boolean; onSave: (p: OfferPatch) => void }) {
   const { t } = useTranslation();
   const entry = offer.texts[kind];
-  const [body, setBody] = useState(entry?.body ?? '');
+  const [body, setBody, releaseBody] = useServerField(entry?.body ?? '');
   const [forProject, setForProject] = useState(entry?.source === 'project');
   const area = useRef<HTMLTextAreaElement>(null);
   const reset = useResetOfferText(offer.id);
-  useEffect(() => {
-    setBody(entry?.body ?? '');
-    setForProject(entry?.source === 'project');
-  }, [entry?.body, entry?.source]);
+  useEffect(() => setForProject(entry?.source === 'project'), [entry?.source]);
   const commit = () => {
+    if (body === (entry?.body ?? '')) releaseBody();
     if (body !== (entry?.body ?? '') || (forProject && entry?.source !== 'project')) {
       onSave({ texts: { [kind]: { source: forProject ? 'project' : 'offer', body, block_id: null } } });
     }
@@ -516,7 +515,7 @@ function TextCard({ offer, kind, readOnly, onSave }: { offer: Offer; kind: strin
         <span className="flex items-center gap-2">
           {entry && <Badge size="sm">{t(`offers.texts.source.${entry.source}`, { defaultValue: entry.source })}</Badge>}
           {!readOnly && entry && entry.source !== 'company' && (
-            <button type="button" className="text-xs underline" onClick={() => reset.mutate(kind)}>
+            <button type="button" className="text-xs underline" onClick={() => { releaseBody(); reset.mutate(kind); }}>
               {t('offers.texts.reset', { defaultValue: 'Reset to company text' })}
             </button>
           )}

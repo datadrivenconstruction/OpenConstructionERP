@@ -3,6 +3,7 @@
 /** E-mail an offer with its PDF attached, and the record of every attempt. Nothing leaves without a click here. */
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Mail, Paperclip } from 'lucide-react';
 import { Skeleton } from '@/shared/ui';
 import { Button } from '@/shared/ui/Button';
@@ -14,15 +15,22 @@ import { fetchEmailPreview, useOfferEmail, useSendOfferEmail, type Offer, type O
 
 const inputCls = 'oe-input w-full';
 
+/** The mail may have arrived: say so before anybody sends a second one. */
+function unconfirmedText(t: TFunction, to: string): string {
+  return t('offers.email.unconfirmed', { to, defaultValue: 'Delivery to {{to}} is not confirmed. Ask the recipient before sending again.' });
+}
+
 export function EmailAction({ offer, canSend, includeImages }: { offer: Offer; canSend: boolean; includeImages: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const refusal = useOfferEmail(offer.id).data?.refusal ?? '';
   if (!['draft', 'sent', 'accepted'].includes(offer.status)) return null;
   return (
     <>
-      <Button variant="secondary" icon={<Mail size={16} />} disabled={offer.status === 'draft' && !canSend} onClick={() => setOpen(true)}>
+      <Button variant="secondary" icon={<Mail size={16} />} disabled={!!refusal || (offer.status === 'draft' && !canSend)} onClick={() => setOpen(true)}>
         {t('offers.email.action', { defaultValue: 'Send by e-mail' })}
       </Button>
+      {refusal && <span data-testid="offer-email-refused" className="text-xs text-content-secondary">{refusal}</span>}
       {open && <EmailDialog offer={offer} includeImages={includeImages} onClose={() => setOpen(false)} />}
     </>
   );
@@ -82,6 +90,10 @@ function EmailForm({ offer, proposal, includeImages, onClose }: { offer: Offer; 
           if (delivery.status === 'sent') {
             addToast({ type: 'success', title: t('offers.email.sent_to', { to: delivery.recipient, defaultValue: 'E-mailed to {{to}}' }) });
             onClose();
+            return;
+          }
+          if (delivery.status !== 'failed') {
+            setProblem(unconfirmedText(t, delivery.recipient));
             return;
           }
           const text = t('offers.email.failed', {
@@ -192,7 +204,7 @@ export function EmailDeliveries({ offerId }: { offerId: string }) {
     const to = row.recipient;
     if (row.status === 'sent') return t('offers.email.sent_to', { to, defaultValue: 'E-mailed to {{to}}' });
     if (row.status === 'failed') return t('offers.email.failed_to', { to, defaultValue: 'Not delivered to {{to}}' });
-    return t('offers.email.unconfirmed', { to, defaultValue: 'Delivery to {{to}} is not confirmed. Ask the recipient before sending again.' });
+    return unconfirmedText(t, to);
   };
   return (
     <ul className="mt-2 space-y-1 text-xs" data-testid="offer-deliveries">

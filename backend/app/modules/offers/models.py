@@ -184,8 +184,9 @@ class OfferDelivery(Base):
     recipient: Mapped[str] = mapped_column(String(320), nullable=False)
     subject: Mapped[str] = mapped_column(String(200), nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
-    status: Mapped[str] = mapped_column(String(10), nullable=False, default="sending", server_default="sending")
-    reason: Mapped[str] = mapped_column(String(300), nullable=False, default="", server_default="")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="sending", server_default="sending")
+    #: A code, worded in the reader's language on the way out; the server log has the transport's own words.
+    reason: Mapped[str] = mapped_column(String(20), nullable=False, default="", server_default="")
     pdf_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     sent_by: Mapped[str] = mapped_column(String(36), nullable=False)
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
