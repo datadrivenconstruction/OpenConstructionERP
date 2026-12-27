@@ -28,15 +28,25 @@ Customer offers, outgoing invoices, received invoices, tenders and cost accounts
 
 - A draft offer has an editable tax, says when the BOQ or the project tax has changed since it was made, and can load the default texts again.
 - The messages of the offer check follow the language of the user.
+- The button that customizes the menu sits above the menu. A small arrow moves it below the menu and back, and the choice is remembered.
+- Approving a change order with a time impact no longer moves the finish date of the schedule. The planner gets a notification and a list of approved changes on the schedule page, and marks each one when it is worked in.
+- A progress claim is certified only when its certified quantities are recorded and carry the billed amount. The certifier can accept the submitted quantities or certify by amount in one step, and the choice is kept in the audit log. API clients that certify without a body get a 422 on a claim nobody valued.
 
 ### Fixed
 
 - A received invoice takes its currency from the document, then from the supplier, the project or the company, and shows when the currency was assumed.
+- Synchronizing the budget with a formal revision of a BOQ adds only new priced lines. Copied lines are recognized, and a revision that cannot be matched reliably is refused before anything is written.
+- Section subtotals are no longer counted as cost lines in the risk, contingency, sensitivity and variance figures.
+- The impact preview of an approved change order no longer adds its cost and days to the forecast a second time.
+- Contract lines return their stored cost line, and contracts return their pay-when-paid and template fields.
+- A payment bond stays a payment bond in the guarantee register and no longer counts as a performance bond. Entries stored with the wrong type are repaired where the linked contract security says so.
+- The chat lists the validation reports of a project, and shortens long lists inside a tool result instead of dropping them.
 
 ### Known limits
 
 - Named taxes apply to the whole subtotal; exempt lines are not supported yet. Invoices made from a progress claim keep one tax rate, and the accounting sync sends one combined rate.
 - E-invoices that are credit notes cannot be approved from the invoice inbox yet.
+- Budget lines that an earlier synchronization created twice are not removed automatically. Check the budget of projects with a formal BOQ revision and delete the extra lines.
 
 ## [21.1.1] - 2026-12-27
 
