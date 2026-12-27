@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  Download,
   History,
   Sparkles,
   Info,
@@ -34,11 +33,13 @@ import {
   API_BASE,
   getAuthToken,
   extractErrorMessageFromBody,
-  downloadWithAuth,
 } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 import { InvoiceInboxOrderLink, hasOrderMismatch } from './InvoiceInboxOrderLink';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
+import { findingText, type CaptureFinding } from './captureFindings';
+import { CaptureSplitEditor } from './CaptureSplitEditor';
+import { openDocumentWithAuth } from './openDocument';
 import { InvoiceMailboxSettings } from './InvoiceMailboxSettings';
 import { InvoiceCategorySelect } from './InvoiceClassification';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
@@ -49,12 +50,7 @@ import { withLabelTarget } from '@/shared/ui/labelTarget';
 
 type CaptureStatus = 'captured' | 'coded' | 'approved' | 'posted' | 'rejected' | 'queried';
 
-interface ValidationFinding {
-  severity: string;
-  code: string;
-  message: string;
-  field: string | null;
-}
+type ValidationFinding = CaptureFinding;
 
 interface BookingProposal {
   expense_account: string | null;
@@ -80,12 +76,14 @@ interface Capture {
   supplier_contact_id: string | null;
   category: string | null;
   posted_invoice_id: string | null;
+  split_invoices?: { project_id: string; invoice_id: string }[];
   po_reference: string | null;
   purchase_order_id: string | null;
   invoice_number: string;
   invoice_date: string;
   due_date: string | null;
   currency_code: string;
+  currency_assumed?: boolean;
   amount_net: string;
   amount_tax: string;
   amount_gross: string;
@@ -598,6 +596,7 @@ function CaptureDetail({
   const [queryNote, setQueryNote] = useState('');
   const [ackMatch, setAckMatch] = useState(false);
   const [ackReason, setAckReason] = useState('');
+  const [splitDirty, setSplitDirty] = useState(false);
   const [confirmApprove, setConfirmApprove] = useState(false);
 
   // Seed the local form once the capture loads or changes identity.
@@ -638,7 +637,8 @@ function CaptureDetail({
 
   const saveMut = useMutation({
     mutationFn: (body: Record<string, unknown>) => apiPatch<Capture>(`/v1/finance/inbox/${captureId}`, body),
-    onSuccess: () => {
+    onSuccess: (row) => {
+      setDraft((d) => (d && row?.currency_code != null ? { ...d, currency_code: row.currency_code } : d));
       refresh();
       addToast({ type: 'success', title: t('finance.inbox.saved', { defaultValue: 'Draft saved' }) });
     },
@@ -755,6 +755,13 @@ function CaptureDetail({
 
   const doCode = () => {
     if (!booking) return;
+    if (splitDirty) {
+      addToast({
+        type: 'warning',
+        title: t('finance.split_save_first', { defaultValue: 'Save the lines first.' }),
+      });
+      return;
+    }
     if (!booking.expense_account || !booking.payable_account) {
       addToast({
         type: 'warning',
@@ -793,15 +800,14 @@ function CaptureDetail({
         {capture?.has_document && (
           <button
             type="button"
-            // The document route reads only the bearer header, which a plain link never sends.
             onClick={() =>
-              downloadWithAuth(`${API_BASE}/v1/finance/inbox/${captureId}/document`, 'invoice').catch((e: Error) =>
+              openDocumentWithAuth(`${API_BASE}/v1/finance/inbox/${captureId}/document`, capture.original_filename || 'invoice').catch((e: Error) =>
                 addToast({ type: 'error', title: t('common.download_failed', { defaultValue: 'Download failed' }), message: e.message }),
               )
             }
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-content-secondary hover:bg-surface-secondary"
           >
-            <Download size={16} />
+            <FileText size={16} />
             {t('finance.inbox.view_original', { defaultValue: 'Original' })}
           </button>
         )}
@@ -894,7 +900,7 @@ function CaptureDetail({
               {errors.map((f) => (
                 <div key={f.code} className="flex items-start gap-2 rounded-lg bg-error/10 px-3 py-2 text-sm text-error">
                   <XCircle size={16} className="mt-0.5 shrink-0" />
-                  <span>{f.message}</span>
+                  <span>{findingText(t, f)}</span>
                 </div>
               ))}
               {warnings.map((f) => (
@@ -903,7 +909,7 @@ function CaptureDetail({
                   className="flex items-start gap-2 rounded-lg bg-warning/10 px-3 py-2 text-sm text-warning-strong"
                 >
                   <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-                  <span>{f.message}</span>
+                  <span>{findingText(t, f)}</span>
                 </div>
               ))}
             </div>
@@ -1014,10 +1020,30 @@ function CaptureDetail({
                 <input
                   className={inputCls}
                   disabled={!editable}
-                  maxLength={10}
+                  maxLength={3}
                   value={draft.currency_code ?? ''}
                   onChange={(e) => setField('currency_code', e.target.value.toUpperCase())}
                 />
+                {capture.currency_assumed && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs" data-testid="inbox-currency-assumed">
+                    <Badge variant="warning" size="sm">
+                      {t('finance.inbox.currency_assumed', { defaultValue: 'Assumed' })}
+                    </Badge>
+                    {editable && (draft.currency_code ?? '') === capture.currency_code && (
+                      <button
+                        type="button"
+                        className="text-oe-blue hover:underline disabled:opacity-60"
+                        disabled={saveMut.isPending}
+                        onClick={() => saveMut.mutate({ currency_confirmed: true })}
+                      >
+                        {t('finance.inbox.currency_confirm', {
+                          defaultValue: 'Confirm {{currency}}',
+                          currency: capture.currency_code,
+                        })}
+                      </button>
+                    )}
+                  </div>
+                )}
               </Field>
               <Field
                 label={t('finance.inbox.net', { defaultValue: 'Net' })}
@@ -1111,6 +1137,17 @@ function CaptureDetail({
               />
             )}
           </section>
+
+          <CaptureSplitEditor
+            items={capture.line_items ?? []}
+            net={draft?.amount_net ?? capture.amount_net}
+            currency={capture.currency_code}
+            projectId={capture.project_id}
+            editable={editable}
+            saving={saveMut.isPending}
+            onSave={(line_items) => saveMut.mutate({ line_items })}
+            onDirtyChange={setSplitDirty}
+          />
 
           {/* Booking */}
           {status !== 'posted' ? (
@@ -1209,6 +1246,11 @@ function CaptureDetail({
               {t('finance.inbox.in_invoices', {
                 defaultValue: 'This invoice is in the Invoices list, ready for payment.',
               })}
+              {(capture.split_invoices?.length ?? 0) > 1 &&
+                ` ${t('finance.split_payables', {
+                  defaultValue: 'Payables created, one per project: {{n}}.',
+                  n: capture.split_invoices?.length,
+                })}`}
             </p>
           )}
 

@@ -38,6 +38,7 @@ import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { OrderInvoicedSummary } from './OrderInvoicedSummary';
+import { OrderInvoicesDialog } from './OrderInvoicesDialog';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { PoInvoiceDialog, type PoInvoiceDetails } from './PoInvoiceDialog';
@@ -763,6 +764,7 @@ function PurchaseOrdersTab({
     { contactId: string; name?: string | null } | null
   >(null);
   // Retainage panel (Gap F) - opened from a PO row's "Retainage" action.
+  const [invoicesOf, setInvoicesOf] = useState<PurchaseOrder | null>(null);
   const [retainagePO, setRetainagePO] = useState<PurchaseOrder | null>(null);
   const [confirmingPO, setConfirmingPO] = useState<PurchaseOrder | null>(null);
   // Removal confirm - opened from a PO row's delete / cancel action. Which of
@@ -2108,6 +2110,16 @@ function PurchaseOrdersTab({
                       currency={po.currency_code}
                     />
                   )}
+                  {!['draft', 'approved'].includes(po.status) && (
+                    <button
+                      type="button"
+                      className="mt-1 text-2xs text-oe-blue hover:underline"
+                      onClick={() => setInvoicesOf(po)}
+                      data-testid={`po-invoices-${po.id}`}
+                    >
+                      {t('procurement.po_invoices_open', { defaultValue: 'Show invoices' })}
+                    </button>
+                  )}
                 </td>
                 <td className="text-center">
                   <div className="flex flex-col items-center gap-1">
@@ -2354,6 +2366,9 @@ function PurchaseOrdersTab({
     <SupplierConfirmationModal po={confirmingPO} projectId={projectId} onClose={() => setConfirmingPO(null)} />
 
     {/* Retainage panel (Gap F) - release withheld retention + audit log */}
+    {invoicesOf && (
+      <OrderInvoicesDialog poId={invoicesOf.id} poNumber={invoicesOf.po_number} onClose={() => setInvoicesOf(null)} />
+    )}
     {retainagePO && (
       <RetainagePanel
         open
