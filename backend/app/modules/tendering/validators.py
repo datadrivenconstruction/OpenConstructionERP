@@ -25,6 +25,7 @@ from app.core.validation.engine import (
     ValidationRule,
     rule_registry,
 )
+from app.core.validation.messages import translate as core_translate
 from app.modules.tendering.messages import translate
 
 SEALED_RULE_SET = "tendering_sealed"
@@ -37,6 +38,11 @@ def _data(context: ValidationContext) -> dict[str, Any]:
 
 def _locale(context: ValidationContext) -> str:
     return str((context.metadata or {}).get("locale") or "en")
+
+
+def _text(context: ValidationContext, key: str, **params: object) -> str:
+    """A message of the shared catalogues in the caller's locale."""
+    return core_translate(key, locale=_locale(context), **params)
 
 
 def _bids(context: ValidationContext) -> list[dict[str, Any]]:
@@ -79,8 +85,8 @@ class SealedDeadlineIsInstant(_SealedRule):
             self._result(
                 ok,
                 "deadline",
-                "The sealed deadline has no clock time or no time zone",
-                "Set the deadline as a date and time with its time zone",
+                _text(context, "tendering_sealed.deadline_is_instant.fail"),
+                _text(context, "tendering_sealed.deadline_is_instant.suggestion"),
             )
         ]
 
@@ -97,8 +103,8 @@ class SealedBidHasReceipt(_SealedRule):
             self._result(
                 bool(b.get("has_receipt")),
                 str(b.get("bid_id", "")),
-                "Bid on a sealed package has no submission receipt",
-                "Remove the bid and ask the firm to submit through its bidder link",
+                _text(context, "tendering_sealed.bid_has_receipt.fail"),
+                _text(context, "tendering_sealed.bid_has_receipt.suggestion"),
             )
             for b in _bids(context)
         ]
@@ -116,8 +122,8 @@ class SealedBidOnTime(_SealedRule):
             self._result(
                 bool(b.get("on_time")),
                 str(b.get("bid_id", "")),
-                "Sealed bid was received at or after the deadline",
-                "Exclude the bid from evaluation",
+                _text(context, "tendering_sealed.bid_on_time.fail"),
+                _text(context, "tendering_sealed.bid_on_time.suggestion"),
             )
             for b in _bids(context)
             if b.get("has_receipt")
@@ -136,8 +142,8 @@ class SealedBidIntact(_SealedRule):
             self._result(
                 bool(b.get("intact")),
                 str(b.get("bid_id", "")),
-                "Stored bid content differs from what the bidder submitted",
-                "Investigate the change in the audit log before evaluating this bid",
+                _text(context, "tendering_sealed.bid_intact.fail"),
+                _text(context, "tendering_sealed.bid_intact.suggestion"),
             )
             for b in _bids(context)
             if b.get("has_receipt")
@@ -159,8 +165,8 @@ class SealedDualOpeningDistinct(_SealedRule):
             self._result(
                 ok,
                 "opening",
-                "The two-person opening was not completed by two different users",
-                "Review the opening in the audit log",
+                _text(context, "tendering_sealed.dual_opening_distinct.fail"),
+                _text(context, "tendering_sealed.dual_opening_distinct.suggestion"),
             )
         ]
 
@@ -318,8 +324,13 @@ class AddendumAcknowledgedAtClosing(_AddendaRule):
             self._result(
                 not a.get("pending_recipient_ids"),
                 str(a.get("id", "")),
-                f"Addendum {a.get('revision_no')} not acknowledged by {len(a.get('pending_recipient_ids') or [])} firm(s)",
-                "Obtain the acknowledgement or treat the bid as non-compliant",
+                _text(
+                    context,
+                    "tendering_addenda.acknowledged_at_closing.fail",
+                    revision=a.get("revision_no"),
+                    count=len(a.get("pending_recipient_ids") or []),
+                ),
+                _text(context, "tendering_addenda.acknowledged_at_closing.suggestion"),
             )
             for a in data.get("addenda") or []
         ]
@@ -335,8 +346,13 @@ class BidPricedCurrentRevision(_AddendaRule):
             self._result(
                 bool(b.get("revision_current")),
                 str(b.get("bid_id", "")),
-                f"Bid priced BOQ revision {b.get('boq_revision_no')}, current is {b.get('current_boq_revision')}",
-                "Ask the bidder to reprice the changed lines on the current revision",
+                _text(
+                    context,
+                    "tendering_addenda.bid_on_current_revision.fail",
+                    priced=b.get("boq_revision_no"),
+                    current=b.get("current_boq_revision"),
+                ),
+                _text(context, "tendering_addenda.bid_on_current_revision.suggestion"),
             )
             for b in _bids(context)
         ]
@@ -356,13 +372,19 @@ class QuestionAnsweredInTime(_AddendaRule):
             if left is None:
                 continue
             late = left < need
+            state = "answered" if q.get("answered") else "unanswered"
             out.append(
                 self._result(
                     not late,
                     str(q.get("id", "")),
-                    f"Question {q.get('number')} {'answered' if q.get('answered') else 'unanswered'} "
-                    f"{left} day(s) before closing, {need} required",
-                    "Answer and publish now, or extend the deadline by addendum",
+                    _text(
+                        context,
+                        f"tendering_addenda.question_answered_in_time.fail_{state}",
+                        number=q.get("number"),
+                        left=left,
+                        required=need,
+                    ),
+                    _text(context, "tendering_addenda.question_answered_in_time.suggestion"),
                 )
             )
         return out
@@ -381,9 +403,14 @@ class AddendumNotTooLate(_AddendaRule):
             self._result(
                 a.get("days_before_closing") is None or int(a["days_before_closing"]) >= need,
                 str(a.get("id", "")),
-                f"Addendum {a.get('revision_no')} issued {a.get('days_before_closing')} day(s) before closing, "
-                f"{need} recommended",
-                "Extend the deadline in the same or a further addendum",
+                _text(
+                    context,
+                    "tendering_addenda.addendum_not_too_late.fail",
+                    revision=a.get("revision_no"),
+                    days=a.get("days_before_closing"),
+                    required=need,
+                ),
+                _text(context, "tendering_addenda.addendum_not_too_late.suggestion"),
             )
             for a in data.get("addenda") or []
         ]
@@ -403,9 +430,15 @@ class BidBondCoversValidity(_AddendaRule):
             self._result(
                 bool(b.get("expiry_date")) and str(b["expiry_date"]) >= str(until),
                 str(b.get("guarantee_id", "")),
-                f"Bid bond {b.get('reference')} expires {b.get('expiry_date') or 'never set'}, "
-                f"bid validity runs to {until}",
-                "Ask the bidder for an extension of the bid bond",
+                _text(
+                    context,
+                    "tendering_addenda.bid_bond_covers_validity."
+                    + ("fail" if b.get("expiry_date") else "fail_no_expiry"),
+                    reference=b.get("reference"),
+                    expiry=b.get("expiry_date"),
+                    until=until,
+                ),
+                _text(context, "tendering_addenda.bid_bond_covers_validity.suggestion"),
             )
             for b in data.get("bonds") or []
         ]
@@ -442,8 +475,12 @@ class BidderHasParty(_SealedRule):
             self._result(
                 bool(b.get("contact_id")),
                 f"{b.get('kind', 'bidder')}:{b.get('id', '')}",
-                f"{b.get('name') or 'A bidder'} is not linked to a party",
-                "Link the bidder to a contact, or confirm the suggested one",
+                _text(
+                    context,
+                    "tendering_parties.bidder_has_party." + ("fail" if b.get("name") else "fail_unnamed"),
+                    name=b.get("name"),
+                ),
+                _text(context, "tendering_parties.bidder_has_party.suggestion"),
             )
             for b in raw
             if isinstance(b, dict)
@@ -498,8 +535,8 @@ class PackageHasLines(_SealedRule):
             self._result(
                 ok,
                 "package",
-                "The package has no lines to price",
-                "Link the package to a BOQ, or choose the sections it covers",
+                _text(context, "tendering_contents.has_lines.fail"),
+                _text(context, "tendering_contents.has_lines.suggestion"),
             )
         ]
 
@@ -521,8 +558,8 @@ class BudgetOverrideNearComputed(_SealedRule):
             self._result(
                 ok,
                 "budget",
-                "The entered budget differs from the sum of the lines by more than 25%",
-                "Check the entered budget, or clear it to use the computed sum",
+                _text(context, "tendering_contents.override_near_computed.fail"),
+                _text(context, "tendering_contents.override_near_computed.suggestion"),
             )
         ]
 
@@ -540,8 +577,8 @@ class ScopeLeavesCostOnLine(_SealedRule):
             self._result(
                 not (line.get("split") and float(line.get("budget_total") or 0) <= 0),
                 f"line:{line.get('id', '')}",
-                f"Line {line.get('ordinal') or line.get('id')} has no component left in the package",
-                "Include at least one component of the line, or take the line out of the package",
+                _text(context, "tendering_contents.scope_leaves_cost.fail", line=line.get("ordinal") or line.get("id")),
+                _text(context, "tendering_contents.scope_leaves_cost.suggestion"),
             )
             for line in _data(context).get("lines") or []
             if isinstance(line, dict) and line.get("split")
@@ -561,8 +598,8 @@ class ScopeCanSplitLine(_SealedRule):
             self._result(
                 False,
                 f"line:{line.get('id', '')}",
-                f"Line {line.get('ordinal') or line.get('id')} has no cost components and is budgeted in full",
-                "Add the line's resources in the BOQ, or enter the package budget by hand",
+                _text(context, "tendering_contents.scope_can_split.fail", line=line.get("ordinal") or line.get("id")),
+                _text(context, "tendering_contents.scope_can_split.suggestion"),
             )
             for line in _data(context).get("lines") or []
             if isinstance(line, dict) and line.get("unsplittable")
@@ -600,8 +637,6 @@ def _findings(context: ValidationContext, rule_id: str) -> list[dict[str, Any]]:
 
 class _GateRule(_SealedRule):
     category = RuleCategory.COMPLIANCE
-    fail_message = ""
-    suggestion_text = "Open the firm in the subcontractor directory and clear the block or file the certificate"
 
     async def validate(self, context: ValidationContext) -> list[RuleResult]:
         gate = _data(context).get("gate") or {}
@@ -610,8 +645,8 @@ class _GateRule(_SealedRule):
             self._result(
                 False,
                 ref,
-                self.fail_message.format(document=f.get("document_type") or f.get("code") or ""),
-                self.suggestion_text,
+                _text(context, f"{self.rule_id}.fail", document=f.get("document_type") or f.get("code") or ""),
+                _text(context, "award.gate.suggestion"),
             )
             for f in _findings(context, self.rule_id)
         ]
@@ -621,14 +656,12 @@ class AwardBidderBlocked(_GateRule):
     rule_id = "award.bidder_blocked"
     name = "Bidder is not blocked"
     description = "A firm the subcontractor directory blocks, or whose prequalification is rejected or suspended."
-    fail_message = "This firm is blocked and cannot be invited or awarded"
 
 
 class AwardEvidenceExpired(_GateRule):
     rule_id = "award.evidence_expired"
     name = "Required certificate is valid"
     description = "A certificate the project's pack requires has expired or was revoked."
-    fail_message = "A required certificate has expired: {document}"
 
 
 class AwardEvidenceMissing(_GateRule):
@@ -636,7 +669,6 @@ class AwardEvidenceMissing(_GateRule):
     name = "Required certificate is on file"
     description = "A certificate the project's pack requires is not on file; payment will be held."
     severity = Severity.WARNING
-    fail_message = "A required certificate is not on file, payment will be held: {document}"
 
 
 class AwardContractSumMismatch(_SealedRule):
@@ -653,8 +685,8 @@ class AwardContractSumMismatch(_SealedRule):
             self._result(
                 actual == expected,
                 f"contract:{contract.get('id')}" if isinstance(contract, dict) else "award",
-                f"Contract sum {actual} differs from final offer minus discount {expected}",
-                "Correct the contract value or the award terms so both name the same figure",
+                _text(context, "award.contract_sum_mismatch.fail", actual=actual, expected=expected),
+                _text(context, "award.contract_sum_mismatch.suggestion"),
             )
         ]
 
@@ -682,8 +714,8 @@ class AwardLumpSumLinesReconcile(_SealedRule):
             self._result(
                 lines == total,
                 ref,
-                f"Contract lines add up to {lines}, not to the agreed lump sum {total}",
-                "Spread the lump sum over the lines again",
+                _text(context, "award.lump_sum_lines_reconcile.fail", lines=lines, total=total),
+                _text(context, "award.lump_sum_lines_reconcile.suggestion"),
             )
         ]
 
@@ -702,8 +734,8 @@ class AwardNoFinalRevision(_SealedRule):
             self._result(
                 False,
                 f"bid:{data.get('bid_id', '')}",
-                "No bid revision is marked final; the latest one is used",
-                "Record the agreed offer as a negotiation round and mark it final",
+                _text(context, "award.no_final_revision.fail"),
+                _text(context, "award.no_final_revision.suggestion"),
             )
         ]
 
@@ -721,8 +753,8 @@ class AwardFinalOfferRequired(_SealedRule):
             self._result(
                 data.get("final_round_no") is not None,
                 f"bid:{data.get('bid_id', '')}",
-                "The bid has negotiation rounds but none is marked as the final offer",
-                "Mark the round the firm agreed to as final",
+                _text(context, "award.final_offer_required.fail"),
+                _text(context, "award.final_offer_required.suggestion"),
             )
         ]
 
@@ -740,8 +772,8 @@ class AwardFinalOfferApproved(_SealedRule):
             self._result(
                 bool(data.get("final_round_approved")),
                 f"bid:{data.get('bid_id', '')}",
-                "The final offer is not approved yet",
-                "Approve the final offer; the approval asks the commitment release matrix",
+                _text(context, "award.final_offer_not_approved.fail"),
+                _text(context, "award.final_offer_not_approved.suggestion"),
             )
         ]
 
@@ -788,10 +820,14 @@ class BillChangedSinceImport(_SealedRule):
             self._result(
                 not diffs,
                 f"source:{source.get('id', '')}",
-                f"The bill differs from the imported file {source.get('file_name') or ''} in {len(diffs)} place(s): "
-                f"{first}; the award file (X86) is refused",
-                "Undo the changes to item numbers, units, quantities or texts, or agree a new bill with the issuer "
-                "and import it again",
+                _text(
+                    context,
+                    "tender.bill_changed_since_import.fail",
+                    file=source.get("file_name") or "",
+                    count=len(diffs),
+                    lines=first,
+                ),
+                _text(context, "tender.bill_changed_since_import.suggestion"),
             )
         ]
 
@@ -841,8 +877,12 @@ class DeclinedBidderHasReason(_SealedRule):
             self._result(
                 bool(str(row.get("decline_reason") or "").strip()),
                 f"invitation:{row.get('id', '')}",
-                f"{row.get('company_name') or 'A firm'} declined without a reason",
-                "Ask the firm why it declined, so the next package goes to firms that will bid",
+                _text(
+                    context,
+                    "tender.decline_has_reason." + ("fail" if row.get("company_name") else "fail_unnamed"),
+                    company=row.get("company_name"),
+                ),
+                _text(context, "tender.decline_has_reason.suggestion"),
             )
             for row in raw
             if isinstance(row, dict) and row.get("status") == "declined"
@@ -903,8 +943,13 @@ class PlanEveryTradePackaged(_SealedRule):
             self._result(
                 r.get("state") != "unpackaged",
                 str(r.get("section_id") or ""),
-                f"Section {r.get('ordinal') or ''} {r.get('description') or ''} is in no tender package".strip(),
-                "Split the bill into packages, or add the section to an existing one",
+                _text(
+                    context,
+                    "tendering_plan.every_trade_packaged.fail",
+                    ordinal=r.get("ordinal") or "",
+                    description=r.get("description") or "",
+                ).strip(),
+                _text(context, "tendering_plan.every_trade_packaged.suggestion"),
             )
             for r in rows
         ]
@@ -921,8 +966,8 @@ class PlanNoLineInTwoPackages(_SealedRule):
             self._result(
                 not overlaps,
                 "bill",
-                f"{len(overlaps)} line(s) are in more than one tender package",
-                "Remove the line from one package, or limit one of them to a cost component",
+                _text(context, "tendering_plan.no_line_in_two_packages.fail", count=len(overlaps)),
+                _text(context, "tendering_plan.no_line_in_two_packages.suggestion"),
             )
         ]
 
@@ -943,8 +988,8 @@ class PlanAwardWithinBudget(_SealedRule):
                 self._result(
                     _dec(pct) <= Decimal("10"),
                     str(pk.get("package_id") or ""),
-                    f"The award of {pk.get('name')} is {pct}% above the budget of its lines",
-                    "Check the awarded prices against the bill, or approve the overrun",
+                    _text(context, "tendering_plan.award_within_budget.fail", name=pk.get("name"), pct=pct),
+                    _text(context, "tendering_plan.award_within_budget.suggestion"),
                 )
             )
         return out
@@ -967,8 +1012,13 @@ class MirrorBidFullyPriced(_SealedRule):
             self._result(
                 not b.get("missing"),
                 str(b.get("bid_id") or ""),
-                f"{b.get('company_name')} left {b.get('missing')} line(s) unpriced",
-                "Ask the bidder for the missing prices before ranking the bids",
+                _text(
+                    context,
+                    "tendering_price_mirror.bid_fully_priced.fail",
+                    company=b.get("company_name"),
+                    count=b.get("missing"),
+                ),
+                _text(context, "tendering_price_mirror.bid_fully_priced.suggestion"),
             )
             for b in _data(context).get("bidders") or []
             if isinstance(b, dict) and b.get("comparable")
@@ -986,8 +1036,14 @@ class MirrorNoOutlierPrices(_SealedRule):
             self._result(
                 not (b.get("high") or b.get("low")),
                 str(b.get("bid_id") or ""),
-                f"{b.get('company_name')} has {int(b.get('high') or 0)} high and {int(b.get('low') or 0)} low outlier price(s)",
-                "Check those lines with the bidder for a misread item, unit or quantity",
+                _text(
+                    context,
+                    "tendering_price_mirror.no_outlier_prices.fail",
+                    company=b.get("company_name"),
+                    high=int(b.get("high") or 0),
+                    low=int(b.get("low") or 0),
+                ),
+                _text(context, "tendering_price_mirror.no_outlier_prices.suggestion"),
             )
             for b in _data(context).get("bidders") or []
             if isinstance(b, dict) and b.get("comparable")

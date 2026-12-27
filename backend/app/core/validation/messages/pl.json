@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Firma jest {distance} km od budowy, poza promieniem wyszukiwania {radius} km",
       "suggestion": "Zostaw firmę, jeśli obsługuje ten rejon, lub zwiększ promień."
+    },
+    "bill_changed_since_import": {
+      "fail": "Przedmiar różni się od zaimportowanego pliku {file}, różnice: {count}: {lines}; plik zlecenia (X86) zostaje odrzucony",
+      "suggestion": "Cofnij zmiany numerów pozycji, jednostek, ilości lub opisów albo uzgodnij nowy przedmiar z jego wystawcą i zaimportuj go ponownie"
+    },
+    "decline_has_reason": {
+      "fail": "{company} odmówiła bez podania powodu",
+      "fail_unnamed": "Firma odmówiła bez podania powodu",
+      "suggestion": "Zapytaj firmę o powód odmowy, aby następny pakiet trafił do firm, które złożą ofertę"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Brakuje numeru licencji (BPC §7030.5).",
     "address_window": "Adres nie mieści się w okienku koperty.",
     "deposit_over_cap": "Zaliczka przekracza ustawowy limit {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Termin składania ofert w zamkniętych kopertach nie ma godziny lub strefy czasowej",
+      "suggestion": "Ustaw termin jako datę i godzinę wraz ze strefą czasową"
+    },
+    "bid_has_receipt": {
+      "fail": "Oferta w pakiecie zamkniętym nie ma potwierdzenia złożenia",
+      "suggestion": "Usuń ofertę i poproś firmę o złożenie jej przez link oferenta"
+    },
+    "bid_on_time": {
+      "fail": "Oferta zamknięta wpłynęła w chwili upływu terminu lub po nim",
+      "suggestion": "Wyłącz ofertę z oceny"
+    },
+    "bid_intact": {
+      "fail": "Zapisana treść oferty różni się od tej, którą złożył oferent",
+      "suggestion": "Sprawdź zmianę w dzienniku audytu przed oceną tej oferty"
+    },
+    "dual_opening_distinct": {
+      "fail": "Otwarcie dwuosobowe nie zostało wykonane przez dwóch różnych użytkowników",
+      "suggestion": "Sprawdź otwarcie w dzienniku audytu"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Zmiana dokumentacji {revision} niepotwierdzona, firmy bez potwierdzenia: {count}",
+      "suggestion": "Uzyskaj potwierdzenie lub uznaj ofertę za niezgodną"
+    },
+    "bid_on_current_revision": {
+      "fail": "Oferta wyceniona na rewizji przedmiaru {priced}, aktualna jest {current}",
+      "suggestion": "Poproś oferenta o ponowną wycenę zmienionych pozycji na aktualnej rewizji"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Na pytanie {number} udzielono odpowiedzi, dni do zamknięcia: {left}, wymagane: {required}",
+      "fail_unanswered": "Pytanie {number} bez odpowiedzi, dni do zamknięcia: {left}, wymagane: {required}",
+      "suggestion": "Odpowiedz i opublikuj teraz albo przedłuż termin zmianą dokumentacji"
+    },
+    "addendum_not_too_late": {
+      "fail": "Zmiana dokumentacji {revision} wydana, dni do zamknięcia: {days}, zalecane: {required}",
+      "suggestion": "Przedłuż termin w tej samej lub kolejnej zmianie dokumentacji"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Wadium {reference} wygasa {expiry}, termin związania ofertą trwa do {until}",
+      "fail_no_expiry": "Wadium {reference} nie ma daty wygaśnięcia, termin związania ofertą trwa do {until}",
+      "suggestion": "Poproś oferenta o przedłużenie wadium"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} nie jest powiązany z żadnym kontaktem",
+      "fail_unnamed": "Oferent nie jest powiązany z żadnym kontaktem",
+      "suggestion": "Powiąż oferenta z kontaktem lub potwierdź proponowany"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Pakiet nie ma pozycji do wyceny",
+      "suggestion": "Powiąż pakiet z kosztorysem lub wybierz działy, które obejmuje"
+    },
+    "override_near_computed": {
+      "fail": "Wprowadzony budżet różni się od sumy pozycji o więcej niż 25 %",
+      "suggestion": "Sprawdź wprowadzony budżet lub usuń go, aby użyć obliczonej sumy"
+    },
+    "scope_leaves_cost": {
+      "fail": "W pozycji {line} nie pozostał w pakiecie żaden składnik",
+      "suggestion": "Uwzględnij co najmniej jeden składnik pozycji lub usuń pozycję z pakietu"
+    },
+    "scope_can_split": {
+      "fail": "Pozycja {line} nie ma składników kosztu i jest budżetowana w całości",
+      "suggestion": "Dodaj zasoby pozycji w przedmiarze lub wpisz budżet pakietu ręcznie"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Ta firma jest zablokowana i nie może być zaproszona ani otrzymać zamówienia"
+    },
+    "evidence_expired": {
+      "fail": "Wymagane zaświadczenie utraciło ważność: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Brak wymaganego zaświadczenia, płatność zostanie wstrzymana: {document}"
+    },
+    "gate": {
+      "suggestion": "Otwórz firmę w katalogu podwykonawców i zdejmij blokadę lub dołącz zaświadczenie"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Kwota umowy {actual} różni się od oferty ostatecznej pomniejszonej o rabat {expected}",
+      "suggestion": "Popraw wartość umowy lub warunki udzielenia tak, aby podawały tę samą kwotę"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Pozycje umowy sumują się do {lines}, a nie do uzgodnionego ryczałtu {total}",
+      "suggestion": "Rozłóż ryczałt ponownie na pozycje"
+    },
+    "no_final_revision": {
+      "fail": "Żadna rewizja oferty nie jest oznaczona jako ostateczna; używana jest najnowsza",
+      "suggestion": "Zapisz uzgodnioną ofertę jako rundę negocjacji i oznacz ją jako ostateczną"
+    },
+    "final_offer_required": {
+      "fail": "Oferta ma rundy negocjacji, ale żadna nie jest oznaczona jako oferta ostateczna",
+      "suggestion": "Oznacz jako ostateczną rundę, na którą zgodziła się firma"
+    },
+    "final_offer_not_approved": {
+      "fail": "Oferta ostateczna nie jest jeszcze zatwierdzona",
+      "suggestion": "Zatwierdź ofertę ostateczną; zatwierdzenie przebiega według macierzy akceptacji zobowiązań"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Dział {ordinal} {description} nie znajduje się w żadnym pakiecie przetargowym",
+      "suggestion": "Podziel przedmiar na pakiety lub dodaj dział do istniejącego"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Pozycje w więcej niż jednym pakiecie przetargowym: {count}",
+      "suggestion": "Usuń pozycję z jednego pakietu lub ogranicz jeden z nich do składnika kosztu"
+    },
+    "award_within_budget": {
+      "fail": "Udzielenie zamówienia {name} przekracza o {pct} % budżet jego pozycji",
+      "suggestion": "Sprawdź przyjęte ceny z przedmiarem lub zatwierdź przekroczenie"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: pozycje bez ceny: {count}",
+      "suggestion": "Poproś oferenta o brakujące ceny przed uszeregowaniem ofert"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: ceny odstające w górę: {high}, w dół: {low}",
+      "suggestion": "Sprawdź z oferentem, czy nie pomylił pozycji, jednostki lub ilości"
+    }
   }
 }

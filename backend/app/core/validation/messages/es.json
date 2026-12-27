@@ -2962,6 +2962,15 @@
     "recipient_outside_radius": {
       "fail": "La empresa está a {distance} km de la obra, fuera del radio de búsqueda de {radius} km",
       "suggestion": "Mantenga la empresa si trabaja en esta zona, o amplíe el radio."
+    },
+    "bill_changed_since_import": {
+      "fail": "El presupuesto difiere del archivo importado {file}, diferencias: {count}: {lines}; se rechaza el archivo de adjudicación (X86)",
+      "suggestion": "Deshaga los cambios en numeración, unidades, mediciones o textos, o acuerde un nuevo presupuesto con el emisor e impórtelo de nuevo"
+    },
+    "decline_has_reason": {
+      "fail": "{company} declinó sin indicar el motivo",
+      "fail_unnamed": "Una empresa declinó sin indicar el motivo",
+      "suggestion": "Pregunte a la empresa por qué declinó, para que el próximo paquete llegue a empresas que vayan a ofertar"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Falta el número de licencia (BPC §7030.5).",
     "address_window": "La dirección no cabe en la ventana del sobre.",
     "deposit_over_cap": "El anticipo supera el límite legal de {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "La fecha límite de la licitación en sobre cerrado no tiene hora o no tiene zona horaria",
+      "suggestion": "Fije la fecha límite con fecha, hora y zona horaria"
+    },
+    "bid_has_receipt": {
+      "fail": "Una oferta de un paquete en sobre cerrado no tiene justificante de presentación",
+      "suggestion": "Elimine la oferta y pida a la empresa que la presente mediante su enlace de licitador"
+    },
+    "bid_on_time": {
+      "fail": "La oferta en sobre cerrado se recibió al vencer el plazo o después",
+      "suggestion": "Excluya la oferta de la evaluación"
+    },
+    "bid_intact": {
+      "fail": "El contenido almacenado de la oferta difiere de lo que presentó el licitador",
+      "suggestion": "Investigue el cambio en el registro de auditoría antes de evaluar esta oferta"
+    },
+    "dual_opening_distinct": {
+      "fail": "La apertura por dos personas no la completaron dos usuarios distintos",
+      "suggestion": "Revise la apertura en el registro de auditoría"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Aclaración {revision} sin acuse de recibo, empresas pendientes: {count}",
+      "suggestion": "Obtenga el acuse de recibo o trate la oferta como no conforme"
+    },
+    "bid_on_current_revision": {
+      "fail": "Oferta valorada sobre la revisión {priced} del presupuesto, la vigente es {current}",
+      "suggestion": "Pida al licitador que vuelva a valorar las partidas modificadas sobre la revisión vigente"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Consulta {number} respondida, días hasta el cierre: {left}, exigidos: {required}",
+      "fail_unanswered": "Consulta {number} sin responder, días hasta el cierre: {left}, exigidos: {required}",
+      "suggestion": "Responda y publique ahora, o amplíe el plazo mediante una aclaración"
+    },
+    "addendum_not_too_late": {
+      "fail": "Aclaración {revision} emitida, días hasta el cierre: {days}, recomendados: {required}",
+      "suggestion": "Amplíe el plazo en la misma aclaración o en otra posterior"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "La garantía de oferta {reference} vence el {expiry}, la validez de la oferta llega hasta {until}",
+      "fail_no_expiry": "La garantía de oferta {reference} no tiene fecha de vencimiento, la validez de la oferta llega hasta {until}",
+      "suggestion": "Pida al licitador una prórroga de la garantía de oferta"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} no está vinculado a ningún contacto",
+      "fail_unnamed": "Un licitador no está vinculado a ningún contacto",
+      "suggestion": "Vincule el licitador a un contacto, o confirme el propuesto"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "El paquete no tiene partidas que valorar",
+      "suggestion": "Vincule el paquete a un presupuesto, o elija los capítulos que abarca"
+    },
+    "override_near_computed": {
+      "fail": "El presupuesto introducido difiere en más de un 25 % de la suma de las partidas",
+      "suggestion": "Revise el presupuesto introducido, o bórrelo para usar la suma calculada"
+    },
+    "scope_leaves_cost": {
+      "fail": "La partida {line} no conserva ningún componente en el paquete",
+      "suggestion": "Incluya al menos un componente de la partida, o saque la partida del paquete"
+    },
+    "scope_can_split": {
+      "fail": "La partida {line} no tiene componentes de coste y se presupuesta completa",
+      "suggestion": "Añada los recursos de la partida en el presupuesto, o introduzca a mano el presupuesto del paquete"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Esta empresa está bloqueada y no puede ser invitada ni adjudicataria"
+    },
+    "evidence_expired": {
+      "fail": "Un certificado obligatorio ha caducado: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Falta un certificado obligatorio, el pago quedará retenido: {document}"
+    },
+    "gate": {
+      "suggestion": "Abra la empresa en el directorio de subcontratistas y levante el bloqueo o archive el certificado"
+    },
+    "contract_sum_mismatch": {
+      "fail": "El importe del contrato {actual} difiere de la oferta final menos el descuento {expected}",
+      "suggestion": "Corrija el valor del contrato o las condiciones de adjudicación para que ambos indiquen la misma cifra"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Las partidas del contrato suman {lines} y no el precio alzado acordado {total}",
+      "suggestion": "Vuelva a repartir el precio alzado entre las partidas"
+    },
+    "no_final_revision": {
+      "fail": "Ninguna revisión de la oferta está marcada como definitiva; se usa la más reciente",
+      "suggestion": "Registre la oferta acordada como ronda de negociación y márquela como definitiva"
+    },
+    "final_offer_required": {
+      "fail": "La oferta tiene rondas de negociación pero ninguna está marcada como oferta final",
+      "suggestion": "Marque como definitiva la ronda que la empresa aceptó"
+    },
+    "final_offer_not_approved": {
+      "fail": "La oferta final aún no está aprobada",
+      "suggestion": "Apruebe la oferta final; la aprobación sigue la matriz de autorización de compromisos"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "El capítulo {ordinal} {description} no está en ningún paquete de licitación",
+      "suggestion": "Divida el presupuesto en paquetes, o añada el capítulo a uno existente"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Partidas incluidas en más de un paquete de licitación: {count}",
+      "suggestion": "Quite la partida de un paquete, o limite uno de ellos a un componente de coste"
+    },
+    "award_within_budget": {
+      "fail": "La adjudicación de {name} supera en un {pct} % el presupuesto de sus partidas",
+      "suggestion": "Compruebe los precios adjudicados con el presupuesto, o apruebe el exceso"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: partidas sin precio: {count}",
+      "suggestion": "Pida al licitador los precios que faltan antes de clasificar las ofertas"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: precios atípicos altos: {high}, bajos: {low}",
+      "suggestion": "Revise con el licitador si leyó mal la partida, la unidad o la medición"
+    }
   }
 }

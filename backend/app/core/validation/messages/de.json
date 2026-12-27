@@ -2962,6 +2962,15 @@
     "recipient_outside_radius": {
       "fail": "Die Firma ist {distance} km von der Baustelle entfernt, außerhalb des Suchradius von {radius} km",
       "suggestion": "Behalten Sie die Firma, wenn sie diese Region bedient, oder vergrößern Sie den Radius."
+    },
+    "bill_changed_since_import": {
+      "fail": "Das Leistungsverzeichnis weicht von der importierten Datei {file} ab, Abweichungen: {count}: {lines}; die Auftragsdatei (X86) wird abgelehnt",
+      "suggestion": "Machen Sie die Änderungen an Ordnungszahlen, Einheiten, Mengen oder Texten rückgängig oder vereinbaren Sie ein neues LV mit dem Herausgeber und importieren Sie es erneut"
+    },
+    "decline_has_reason": {
+      "fail": "{company} hat ohne Begründung abgesagt",
+      "fail_unnamed": "Eine Firma hat ohne Begründung abgesagt",
+      "suggestion": "Fragen Sie die Firma nach dem Grund der Absage, damit das nächste Paket an Firmen geht, die anbieten"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Die Lizenznummer fehlt (BPC §7030.5).",
     "address_window": "Die Anschrift passt nicht in das Fenster des Briefumschlags.",
     "deposit_over_cap": "Die Anzahlung übersteigt die gesetzliche Höchstgrenze von {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Die Frist der verschlossenen Ausschreibung hat keine Uhrzeit oder keine Zeitzone",
+      "suggestion": "Legen Sie die Frist als Datum und Uhrzeit mit Zeitzone fest"
+    },
+    "bid_has_receipt": {
+      "fail": "Zu einem Angebot in einem verschlossenen Paket gibt es keine Eingangsbestätigung",
+      "suggestion": "Entfernen Sie das Angebot und bitten Sie die Firma, über ihren Bieterlink einzureichen"
+    },
+    "bid_on_time": {
+      "fail": "Das verschlossene Angebot ging zum Ablauf der Frist oder danach ein",
+      "suggestion": "Schließen Sie das Angebot von der Wertung aus"
+    },
+    "bid_intact": {
+      "fail": "Der gespeicherte Angebotsinhalt weicht von dem ab, was der Bieter eingereicht hat",
+      "suggestion": "Prüfen Sie die Änderung im Prüfprotokoll, bevor Sie dieses Angebot werten"
+    },
+    "dual_opening_distinct": {
+      "fail": "Die Öffnung im Vier-Augen-Prinzip wurde nicht von zwei verschiedenen Benutzern abgeschlossen",
+      "suggestion": "Prüfen Sie die Öffnung im Prüfprotokoll"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Bieterinformation {revision} nicht bestätigt, ausstehende Firmen: {count}",
+      "suggestion": "Holen Sie die Bestätigung ein oder behandeln Sie das Angebot als nicht konform"
+    },
+    "bid_on_current_revision": {
+      "fail": "Das Angebot wurde auf LV-Revision {priced} kalkuliert, aktuell ist {current}",
+      "suggestion": "Bitten Sie den Bieter, die geänderten Positionen auf der aktuellen Revision neu zu bepreisen"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Frage {number} beantwortet, Tage bis zum Ablauf der Frist: {left}, erforderlich: {required}",
+      "fail_unanswered": "Frage {number} unbeantwortet, Tage bis zum Ablauf der Frist: {left}, erforderlich: {required}",
+      "suggestion": "Jetzt beantworten und veröffentlichen oder die Frist durch eine Bieterinformation verlängern"
+    },
+    "addendum_not_too_late": {
+      "fail": "Bieterinformation {revision} versandt, Tage bis zum Ablauf der Frist: {days}, empfohlen: {required}",
+      "suggestion": "Verlängern Sie die Frist in derselben oder einer weiteren Bieterinformation"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Bietungsbürgschaft {reference} läuft am {expiry} ab, die Angebotsbindefrist reicht bis {until}",
+      "fail_no_expiry": "Bietungsbürgschaft {reference} hat kein Ablaufdatum, die Angebotsbindefrist reicht bis {until}",
+      "suggestion": "Bitten Sie den Bieter um eine Verlängerung der Bietungsbürgschaft"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} ist mit keinem Kontakt verknüpft",
+      "fail_unnamed": "Ein Bieter ist mit keinem Kontakt verknüpft",
+      "suggestion": "Verknüpfen Sie den Bieter mit einem Kontakt oder bestätigen Sie den vorgeschlagenen"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Das Paket hat keine Positionen zum Bepreisen",
+      "suggestion": "Verknüpfen Sie das Paket mit einem Leistungsverzeichnis oder wählen Sie die Abschnitte, die es umfasst"
+    },
+    "override_near_computed": {
+      "fail": "Das eingetragene Budget weicht um mehr als 25 % von der Summe der Positionen ab",
+      "suggestion": "Prüfen Sie das eingetragene Budget oder löschen Sie es, um die berechnete Summe zu verwenden"
+    },
+    "scope_leaves_cost": {
+      "fail": "In Position {line} ist im Paket kein Kostenbestandteil mehr enthalten",
+      "suggestion": "Nehmen Sie mindestens einen Kostenbestandteil der Position auf oder entfernen Sie die Position aus dem Paket"
+    },
+    "scope_can_split": {
+      "fail": "Position {line} hat keine Kostenbestandteile und wird voll budgetiert",
+      "suggestion": "Ergänzen Sie die Ressourcen der Position im Leistungsverzeichnis oder tragen Sie das Paketbudget von Hand ein"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Diese Firma ist gesperrt und kann weder eingeladen noch beauftragt werden"
+    },
+    "evidence_expired": {
+      "fail": "Ein erforderlicher Nachweis ist abgelaufen: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Ein erforderlicher Nachweis liegt nicht vor, die Zahlung wird zurückgehalten: {document}"
+    },
+    "gate": {
+      "suggestion": "Öffnen Sie die Firma im Nachunternehmerverzeichnis und heben Sie die Sperre auf oder legen Sie den Nachweis ab"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Die Auftragssumme {actual} weicht vom letzten Angebot abzüglich Nachlass {expected} ab",
+      "suggestion": "Korrigieren Sie den Vertragswert oder die Vergabekonditionen, sodass beide denselben Betrag nennen"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Die Vertragspositionen ergeben {lines} und nicht die vereinbarte Pauschalsumme {total}",
+      "suggestion": "Verteilen Sie die Pauschalsumme erneut auf die Positionen"
+    },
+    "no_final_revision": {
+      "fail": "Keine Angebotsrevision ist als endgültig markiert; die neueste wird verwendet",
+      "suggestion": "Erfassen Sie das vereinbarte Angebot als Verhandlungsrunde und markieren Sie es als endgültig"
+    },
+    "final_offer_required": {
+      "fail": "Zum Angebot gibt es Verhandlungsrunden, aber keine ist als letztes Angebot markiert",
+      "suggestion": "Markieren Sie die Runde, der die Firma zugestimmt hat, als endgültig"
+    },
+    "final_offer_not_approved": {
+      "fail": "Das letzte Angebot ist noch nicht freigegeben",
+      "suggestion": "Geben Sie das letzte Angebot frei; die Freigabe richtet sich nach der Freigabematrix für Verpflichtungen"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Abschnitt {ordinal} {description} ist in keinem Vergabepaket",
+      "suggestion": "Teilen Sie das Leistungsverzeichnis in Pakete auf oder fügen Sie den Abschnitt einem vorhandenen hinzu"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Positionen in mehr als einem Vergabepaket: {count}",
+      "suggestion": "Entfernen Sie die Position aus einem Paket oder beschränken Sie eines davon auf einen Kostenbestandteil"
+    },
+    "award_within_budget": {
+      "fail": "Der Zuschlag für {name} liegt {pct} % über dem Budget der zugehörigen Positionen",
+      "suggestion": "Prüfen Sie die beauftragten Preise gegen das Leistungsverzeichnis oder genehmigen Sie die Überschreitung"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: Positionen ohne Preis: {count}",
+      "suggestion": "Fordern Sie vom Bieter die fehlenden Preise an, bevor Sie die Angebote einstufen"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: Ausreißerpreise nach oben: {high}, nach unten: {low}",
+      "suggestion": "Klären Sie diese Positionen mit dem Bieter auf falsch gelesene Position, Einheit oder Menge"
+    }
   }
 }

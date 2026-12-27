@@ -15,6 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
+from app.core.i18n import get_locale
 from app.core.validation.engine import ValidationContext, rule_registry
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.bid_management.legacy_adapter import LegacyTenderingRoute
@@ -196,7 +197,7 @@ async def validate_addenda(
     package = await _package(session, package_id, user_id)
     bids = await TenderingService(session).repo.list_bids_for_package(package_id)
     data = await AddendaService(session).validation_data(package, bids)
-    context = ValidationContext(data=data, project_id=str(package.project_id))
+    context = ValidationContext(data=data, project_id=str(package.project_id), metadata={"locale": get_locale()})
     results = []
     for rule in rule_registry.get_rules_for_sets([ADDENDA_RULE_SET]):
         for result in await rule.validate(context):

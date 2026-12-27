@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Perusahaan berjarak {distance} km dari lokasi, di luar radius pencarian {radius} km",
       "suggestion": "Pertahankan perusahaan jika melayani area ini, atau perbesar radius."
+    },
+    "bill_changed_since_import": {
+      "fail": "Daftar kuantitas berbeda dari berkas impor {file}, perbedaan: {count}: {lines}; berkas penunjukan (X86) ditolak",
+      "suggestion": "Batalkan perubahan pada nomor item, satuan, volume, atau uraian, atau sepakati daftar baru dengan penerbit dan impor lagi"
+    },
+    "decline_has_reason": {
+      "fail": "{company} menolak tanpa alasan",
+      "fail_unnamed": "Sebuah perusahaan menolak tanpa alasan",
+      "suggestion": "Tanyakan alasan penolakan, agar paket berikutnya dikirim ke perusahaan yang akan menawar"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Nomor lisensi belum diisi (BPC §7030.5).",
     "address_window": "Alamat tidak muat di jendela amplop.",
     "deposit_over_cap": "Uang muka melebihi batas menurut undang-undang sebesar {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Batas waktu tender tertutup tidak memiliki jam atau zona waktu",
+      "suggestion": "Tetapkan batas waktu berupa tanggal dan jam beserta zona waktunya"
+    },
+    "bid_has_receipt": {
+      "fail": "Sebuah penawaran pada paket tertutup tidak memiliki tanda terima pemasukan",
+      "suggestion": "Hapus penawaran dan minta perusahaan memasukkannya melalui tautan peserta miliknya"
+    },
+    "bid_on_time": {
+      "fail": "Penawaran tertutup diterima pada atau setelah batas waktu",
+      "suggestion": "Keluarkan penawaran dari evaluasi"
+    },
+    "bid_intact": {
+      "fail": "Isi penawaran yang tersimpan berbeda dari yang dimasukkan peserta",
+      "suggestion": "Periksa perubahan pada log audit sebelum mengevaluasi penawaran ini"
+    },
+    "dual_opening_distinct": {
+      "fail": "Pembukaan oleh dua orang tidak diselesaikan oleh dua pengguna yang berbeda",
+      "suggestion": "Tinjau pembukaan pada log audit"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Adendum {revision} belum dikonfirmasi, perusahaan yang belum: {count}",
+      "suggestion": "Dapatkan konfirmasi atau anggap penawaran tidak memenuhi syarat"
+    },
+    "bid_on_current_revision": {
+      "fail": "Penawaran dihargai pada revisi daftar kuantitas {priced}, yang berlaku {current}",
+      "suggestion": "Minta peserta menghargai ulang item yang berubah pada revisi yang berlaku"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Pertanyaan {number} sudah dijawab, hari menuju penutupan: {left}, disyaratkan: {required}",
+      "fail_unanswered": "Pertanyaan {number} belum dijawab, hari menuju penutupan: {left}, disyaratkan: {required}",
+      "suggestion": "Jawab dan publikasikan sekarang, atau perpanjang batas waktu dengan adendum"
+    },
+    "addendum_not_too_late": {
+      "fail": "Adendum {revision} diterbitkan, hari menuju penutupan: {days}, disarankan: {required}",
+      "suggestion": "Perpanjang batas waktu dalam adendum yang sama atau berikutnya"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Jaminan penawaran {reference} berakhir {expiry}, masa berlaku penawaran sampai {until}",
+      "fail_no_expiry": "Jaminan penawaran {reference} tidak memiliki tanggal berakhir, masa berlaku penawaran sampai {until}",
+      "suggestion": "Minta peserta memperpanjang jaminan penawaran"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} tidak ditautkan ke kontak mana pun",
+      "fail_unnamed": "Seorang peserta tidak ditautkan ke kontak mana pun",
+      "suggestion": "Tautkan peserta ke kontak, atau konfirmasi yang disarankan"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Paket tidak memiliki item untuk dihargai",
+      "suggestion": "Tautkan paket ke daftar kuantitas, atau pilih bagian yang dicakupnya"
+    },
+    "override_near_computed": {
+      "fail": "Anggaran yang diisi berbeda lebih dari 25% dari jumlah item",
+      "suggestion": "Periksa anggaran yang diisi, atau kosongkan untuk memakai jumlah hasil hitungan"
+    },
+    "scope_leaves_cost": {
+      "fail": "Item {line} tidak lagi memiliki komponen dalam paket",
+      "suggestion": "Sertakan setidaknya satu komponen item, atau keluarkan item dari paket"
+    },
+    "scope_can_split": {
+      "fail": "Item {line} tidak memiliki komponen biaya dan dianggarkan penuh",
+      "suggestion": "Tambahkan sumber daya item di daftar kuantitas, atau isi anggaran paket secara manual"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Perusahaan ini diblokir dan tidak dapat diundang atau ditunjuk"
+    },
+    "evidence_expired": {
+      "fail": "Sertifikat wajib sudah kedaluwarsa: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Sertifikat wajib tidak ada dalam berkas, pembayaran akan ditahan: {document}"
+    },
+    "gate": {
+      "suggestion": "Buka perusahaan di direktori subkontraktor lalu cabut blokir atau simpan sertifikatnya"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Nilai kontrak {actual} berbeda dari penawaran akhir dikurangi diskon {expected}",
+      "suggestion": "Perbaiki nilai kontrak atau ketentuan penunjukan agar keduanya menyebut angka yang sama"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Item kontrak berjumlah {lines}, bukan harga lumsum yang disepakati {total}",
+      "suggestion": "Sebarkan kembali harga lumsum ke item"
+    },
+    "no_final_revision": {
+      "fail": "Tidak ada revisi penawaran yang ditandai final; yang terbaru dipakai",
+      "suggestion": "Catat penawaran yang disepakati sebagai putaran negosiasi dan tandai final"
+    },
+    "final_offer_required": {
+      "fail": "Penawaran memiliki putaran negosiasi tetapi tidak ada yang ditandai sebagai penawaran akhir",
+      "suggestion": "Tandai sebagai final putaran yang disetujui perusahaan"
+    },
+    "final_offer_not_approved": {
+      "fail": "Penawaran akhir belum disetujui",
+      "suggestion": "Setujui penawaran akhir; persetujuan mengikuti matriks otorisasi komitmen"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Bagian {ordinal} {description} tidak ada dalam paket tender mana pun",
+      "suggestion": "Bagi daftar kuantitas menjadi paket, atau tambahkan bagian ke paket yang ada"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Item yang ada di lebih dari satu paket tender: {count}",
+      "suggestion": "Hapus item dari satu paket, atau batasi salah satunya pada komponen biaya"
+    },
+    "award_within_budget": {
+      "fail": "Penunjukan {name} {pct}% di atas anggaran itemnya",
+      "suggestion": "Periksa harga penunjukan terhadap daftar kuantitas, atau setujui kelebihannya"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: item tanpa harga: {count}",
+      "suggestion": "Minta harga yang kurang dari peserta sebelum memeringkat penawaran"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: harga pencilan tinggi: {high}, rendah: {low}",
+      "suggestion": "Periksa bersama peserta apakah item, satuan, atau volume salah dibaca"
+    }
   }
 }

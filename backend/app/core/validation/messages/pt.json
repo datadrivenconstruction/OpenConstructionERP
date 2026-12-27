@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "A empresa está a {distance} km da obra, fora do raio de pesquisa de {radius} km",
       "suggestion": "Mantenha a empresa se ela atende esta zona, ou aumente o raio."
+    },
+    "bill_changed_since_import": {
+      "fail": "O mapa de quantidades difere do ficheiro importado {file}, diferenças: {count}: {lines}; o ficheiro de adjudicação (X86) é recusado",
+      "suggestion": "Anule as alterações a números de artigo, unidades, quantidades ou textos, ou acorde um novo mapa com o emissor e importe-o novamente"
+    },
+    "decline_has_reason": {
+      "fail": "{company} recusou sem indicar o motivo",
+      "fail_unnamed": "Uma empresa recusou sem indicar o motivo",
+      "suggestion": "Pergunte à empresa por que recusou, para que o próximo pacote vá para empresas que apresentem proposta"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Falta o número da licença (BPC §7030.5).",
     "address_window": "O endereço não cabe na janela do envelope.",
     "deposit_over_cap": "O sinal excede o limite legal de {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "O prazo do concurso em envelope fechado não tem hora ou fuso horário",
+      "suggestion": "Defina o prazo com data, hora e fuso horário"
+    },
+    "bid_has_receipt": {
+      "fail": "Uma proposta de um pacote em envelope fechado não tem recibo de submissão",
+      "suggestion": "Remova a proposta e peça à empresa que a submeta através do seu link de concorrente"
+    },
+    "bid_on_time": {
+      "fail": "A proposta em envelope fechado foi recebida no fim do prazo ou depois",
+      "suggestion": "Exclua a proposta da avaliação"
+    },
+    "bid_intact": {
+      "fail": "O conteúdo guardado da proposta difere do que o concorrente submeteu",
+      "suggestion": "Investigue a alteração no registo de auditoria antes de avaliar esta proposta"
+    },
+    "dual_opening_distinct": {
+      "fail": "A abertura por duas pessoas não foi concluída por dois utilizadores diferentes",
+      "suggestion": "Reveja a abertura no registo de auditoria"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Adenda {revision} sem confirmação de receção, empresas em falta: {count}",
+      "suggestion": "Obtenha a confirmação ou considere a proposta não conforme"
+    },
+    "bid_on_current_revision": {
+      "fail": "Proposta orçamentada sobre a revisão {priced} do mapa de quantidades, a atual é {current}",
+      "suggestion": "Peça ao concorrente que volte a orçamentar os artigos alterados na revisão atual"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Pergunta {number} respondida, dias até ao encerramento: {left}, exigidos: {required}",
+      "fail_unanswered": "Pergunta {number} sem resposta, dias até ao encerramento: {left}, exigidos: {required}",
+      "suggestion": "Responda e publique agora, ou prorrogue o prazo por adenda"
+    },
+    "addendum_not_too_late": {
+      "fail": "Adenda {revision} emitida, dias até ao encerramento: {days}, recomendados: {required}",
+      "suggestion": "Prorrogue o prazo na mesma adenda ou numa posterior"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "A caução da proposta {reference} expira em {expiry}, a validade da proposta vai até {until}",
+      "fail_no_expiry": "A caução da proposta {reference} não tem data de expiração, a validade da proposta vai até {until}",
+      "suggestion": "Peça ao concorrente uma prorrogação da caução da proposta"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} não está ligado a nenhum contacto",
+      "fail_unnamed": "Um concorrente não está ligado a nenhum contacto",
+      "suggestion": "Ligue o concorrente a um contacto, ou confirme o sugerido"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "O pacote não tem artigos a orçamentar",
+      "suggestion": "Ligue o pacote a um mapa de quantidades, ou escolha os capítulos que abrange"
+    },
+    "override_near_computed": {
+      "fail": "O orçamento introduzido difere mais de 25 % da soma dos artigos",
+      "suggestion": "Verifique o orçamento introduzido, ou apague-o para usar a soma calculada"
+    },
+    "scope_leaves_cost": {
+      "fail": "O artigo {line} já não tem nenhum componente no pacote",
+      "suggestion": "Inclua pelo menos um componente do artigo, ou retire o artigo do pacote"
+    },
+    "scope_can_split": {
+      "fail": "O artigo {line} não tem componentes de custo e é orçamentado por inteiro",
+      "suggestion": "Adicione os recursos do artigo no mapa de quantidades, ou introduza manualmente o orçamento do pacote"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Esta empresa está bloqueada e não pode ser convidada nem adjudicatária"
+    },
+    "evidence_expired": {
+      "fail": "Um certificado obrigatório expirou: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Falta um certificado obrigatório, o pagamento será retido: {document}"
+    },
+    "gate": {
+      "suggestion": "Abra a empresa no diretório de subempreiteiros e remova o bloqueio ou arquive o certificado"
+    },
+    "contract_sum_mismatch": {
+      "fail": "O valor do contrato {actual} difere da proposta final menos o desconto {expected}",
+      "suggestion": "Corrija o valor do contrato ou as condições de adjudicação para que indiquem o mesmo montante"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Os artigos do contrato somam {lines} e não o preço global acordado {total}",
+      "suggestion": "Volte a distribuir o preço global pelos artigos"
+    },
+    "no_final_revision": {
+      "fail": "Nenhuma revisão da proposta está marcada como final; é usada a mais recente",
+      "suggestion": "Registe a proposta acordada como ronda de negociação e marque-a como final"
+    },
+    "final_offer_required": {
+      "fail": "A proposta tem rondas de negociação mas nenhuma está marcada como proposta final",
+      "suggestion": "Marque como final a ronda que a empresa aceitou"
+    },
+    "final_offer_not_approved": {
+      "fail": "A proposta final ainda não foi aprovada",
+      "suggestion": "Aprove a proposta final; a aprovação segue a matriz de autorização de compromissos"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "O capítulo {ordinal} {description} não está em nenhum pacote de concurso",
+      "suggestion": "Divida o mapa de quantidades em pacotes, ou junte o capítulo a um existente"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Artigos presentes em mais de um pacote de concurso: {count}",
+      "suggestion": "Retire o artigo de um pacote, ou limite um deles a um componente de custo"
+    },
+    "award_within_budget": {
+      "fail": "A adjudicação de {name} está {pct} % acima do orçamento dos seus artigos",
+      "suggestion": "Verifique os preços adjudicados face ao mapa de quantidades, ou aprove o excesso"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: artigos sem preço: {count}",
+      "suggestion": "Peça ao concorrente os preços em falta antes de ordenar as propostas"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: preços anómalos altos: {high}, baixos: {low}",
+      "suggestion": "Confirme com o concorrente se leu mal o artigo, a unidade ou a quantidade"
+    }
   }
 }

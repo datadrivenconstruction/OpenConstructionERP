@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Firmaet ligger {distance} km fra byggeplassen, utenfor søkeradien på {radius} km",
       "suggestion": "Behold firmaet hvis det dekker området, eller øk radien."
+    },
+    "bill_changed_since_import": {
+      "fail": "Mengdebeskrivelsen avviker fra den importerte filen {file}, avvik: {count}: {lines}; tildelingsfilen (X86) avvises",
+      "suggestion": "Angre endringene i postnumre, enheter, mengder eller tekster, eller avtal en ny beskrivelse med utstederen og importer den på nytt"
+    },
+    "decline_has_reason": {
+      "fail": "{company} takket nei uten begrunnelse",
+      "fail_unnamed": "Et firma takket nei uten begrunnelse",
+      "suggestion": "Spør firmaet hvorfor det takket nei, slik at neste pakke går til firmaer som vil gi tilbud"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Lisensnummeret mangler (BPC §7030.5).",
     "address_window": "Adressen får ikke plass i konvoluttvinduet.",
     "deposit_over_cap": "Forskuddet overstiger det lovbestemte taket på {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Fristen for lukkede tilbud mangler klokkeslett eller tidssone",
+      "suggestion": "Angi fristen som dato og klokkeslett med tidssone"
+    },
+    "bid_has_receipt": {
+      "fail": "Et tilbud i en lukket pakke mangler innleveringskvittering",
+      "suggestion": "Fjern tilbudet og be firmaet levere via sin tilbyderlenke"
+    },
+    "bid_on_time": {
+      "fail": "Det lukkede tilbudet kom inn ved fristens utløp eller senere",
+      "suggestion": "Utelat tilbudet fra evalueringen"
+    },
+    "bid_intact": {
+      "fail": "Det lagrede tilbudsinnholdet avviker fra det tilbyderen leverte",
+      "suggestion": "Undersøk endringen i revisjonsloggen før tilbudet evalueres"
+    },
+    "dual_opening_distinct": {
+      "fail": "Åpningen med to personer ble ikke fullført av to forskjellige brukere",
+      "suggestion": "Gå gjennom åpningen i revisjonsloggen"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Tillegg {revision} ikke bekreftet, firmaer som mangler: {count}",
+      "suggestion": "Innhent bekreftelsen eller behandle tilbudet som ikke kvalifisert"
+    },
+    "bid_on_current_revision": {
+      "fail": "Tilbudet er priset på mengdebeskrivelsens revisjon {priced}, gjeldende er {current}",
+      "suggestion": "Be tilbyderen prise de endrede postene på nytt etter gjeldende revisjon"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Spørsmål {number} besvart, dager til frist: {left}, krav: {required}",
+      "fail_unanswered": "Spørsmål {number} ubesvart, dager til frist: {left}, krav: {required}",
+      "suggestion": "Svar og publiser nå, eller forleng fristen med et tillegg"
+    },
+    "addendum_not_too_late": {
+      "fail": "Tillegg {revision} utsendt, dager til frist: {days}, anbefalt: {required}",
+      "suggestion": "Forleng fristen i samme eller et senere tillegg"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Tilbudsgarantien {reference} utløper {expiry}, tilbudet er bindende til {until}",
+      "fail_no_expiry": "Tilbudsgarantien {reference} har ingen utløpsdato, tilbudet er bindende til {until}",
+      "suggestion": "Be tilbyderen om å forlenge tilbudsgarantien"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} er ikke knyttet til en kontakt",
+      "fail_unnamed": "En tilbyder er ikke knyttet til en kontakt",
+      "suggestion": "Knytt tilbyderen til en kontakt, eller bekreft den foreslåtte"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Pakken har ingen poster å prise",
+      "suggestion": "Knytt pakken til en mengdebeskrivelse, eller velg kapitlene den omfatter"
+    },
+    "override_near_computed": {
+      "fail": "Det angitte budsjettet avviker mer enn 25 % fra summen av postene",
+      "suggestion": "Kontroller det angitte budsjettet, eller tøm det for å bruke beregnet sum"
+    },
+    "scope_leaves_cost": {
+      "fail": "Post {line} har ingen komponent igjen i pakken",
+      "suggestion": "Ta med minst én komponent av posten, eller ta posten ut av pakken"
+    },
+    "scope_can_split": {
+      "fail": "Post {line} har ingen kostnadskomponenter og budsjetteres fullt ut",
+      "suggestion": "Legg til postens ressurser i mengdebeskrivelsen, eller angi pakkebudsjettet manuelt"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Firmaet er sperret og kan verken inviteres eller tildeles kontrakt"
+    },
+    "evidence_expired": {
+      "fail": "En påkrevd attest er utløpt: {document}"
+    },
+    "evidence_missing": {
+      "fail": "En påkrevd attest mangler, betalingen holdes tilbake: {document}"
+    },
+    "gate": {
+      "suggestion": "Åpne firmaet i underentreprenørregisteret og opphev sperren eller arkiver attesten"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Kontraktssummen {actual} avviker fra endelig tilbud minus rabatt {expected}",
+      "suggestion": "Rett kontraktsverdien eller tildelingsvilkårene så begge oppgir samme beløp"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Kontraktspostene summerer til {lines}, ikke til avtalt fastpris {total}",
+      "suggestion": "Fordel fastprisen på postene på nytt"
+    },
+    "no_final_revision": {
+      "fail": "Ingen tilbudsrevisjon er merket som endelig; den nyeste brukes",
+      "suggestion": "Registrer det avtalte tilbudet som en forhandlingsrunde og merk den som endelig"
+    },
+    "final_offer_required": {
+      "fail": "Tilbudet har forhandlingsrunder, men ingen er merket som endelig tilbud",
+      "suggestion": "Merk runden firmaet godtok som endelig"
+    },
+    "final_offer_not_approved": {
+      "fail": "Det endelige tilbudet er ikke godkjent ennå",
+      "suggestion": "Godkjenn det endelige tilbudet; godkjenningen følger fullmaktsmatrisen for forpliktelser"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Kapittel {ordinal} {description} er ikke i noen anbudspakke",
+      "suggestion": "Del mengdebeskrivelsen i pakker, eller legg kapitlet til en eksisterende"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Poster i mer enn én anbudspakke: {count}",
+      "suggestion": "Fjern posten fra en pakke, eller begrens en av dem til en kostnadskomponent"
+    },
+    "award_within_budget": {
+      "fail": "Tildelingen av {name} ligger {pct} % over budsjettet for postene",
+      "suggestion": "Kontroller de aksepterte prisene mot mengdebeskrivelsen, eller godkjenn overskridelsen"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: poster uten pris: {count}",
+      "suggestion": "Be tilbyderen om de manglende prisene før tilbudene rangeres"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: avvikende høye priser: {high}, lave: {low}",
+      "suggestion": "Kontroller med tilbyderen om post, enhet eller mengde er lest feil"
+    }
   }
 }

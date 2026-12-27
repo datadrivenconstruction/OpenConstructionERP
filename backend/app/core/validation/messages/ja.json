@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "会社は現場から {distance} km、検索半径 {radius} km の外にあります",
       "suggestion": "この地域に対応する会社なら残すか、半径を広げてください。"
+    },
+    "bill_changed_since_import": {
+      "fail": "数量書が取り込んだファイル {file} と異なります。相違件数: {count}: {lines}。発注ファイル (X86) は拒否されます",
+      "suggestion": "項目番号、単位、数量、文言の変更を元に戻すか、発行者と新しい数量書に合意して取り込み直してください"
+    },
+    "decline_has_reason": {
+      "fail": "{company} は理由を示さず辞退しました",
+      "fail_unnamed": "理由を示さず辞退した会社があります",
+      "suggestion": "辞退理由を会社に確認し、次のパッケージが応札する会社に届くようにしてください"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "ライセンス番号がありません（BPC §7030.5）。",
     "address_window": "住所が封筒の窓に収まりません。",
     "deposit_over_cap": "前払金が法定上限{cap}を超えています。"
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "封印入札の締切に時刻またはタイムゾーンがありません",
+      "suggestion": "締切はタイムゾーン付きの日付と時刻で設定してください"
+    },
+    "bid_has_receipt": {
+      "fail": "封印パッケージの入札に提出受領書がありません",
+      "suggestion": "入札を削除し、入札者用リンクから提出するよう会社に依頼してください"
+    },
+    "bid_on_time": {
+      "fail": "封印入札が締切時刻以後に受領されました",
+      "suggestion": "この入札を評価から除外してください"
+    },
+    "bid_intact": {
+      "fail": "保存されている入札内容が入札者の提出内容と異なります",
+      "suggestion": "この入札を評価する前に監査ログで変更を調査してください"
+    },
+    "dual_opening_distinct": {
+      "fail": "二者開札が二人の異なるユーザーによって完了されていません",
+      "suggestion": "監査ログで開札を確認してください"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "追加指示書 {revision} の受領確認がありません。未確認の会社数: {count}",
+      "suggestion": "受領確認を取得するか、その入札を不適合として扱ってください"
+    },
+    "bid_on_current_revision": {
+      "fail": "入札は数量書の改訂 {priced} で積算されています。最新は {current} です",
+      "suggestion": "変更された項目を最新の改訂で再積算するよう入札者に依頼してください"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "質問 {number} は回答済みです。締切までの日数: {left}、必要日数: {required}",
+      "fail_unanswered": "質問 {number} は未回答です。締切までの日数: {left}、必要日数: {required}",
+      "suggestion": "今すぐ回答して公開するか、追加指示書で締切を延長してください"
+    },
+    "addendum_not_too_late": {
+      "fail": "追加指示書 {revision} を発行しました。締切までの日数: {days}、推奨日数: {required}",
+      "suggestion": "同じ追加指示書または次の追加指示書で締切を延長してください"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "入札保証 {reference} の期限は {expiry} ですが、入札の有効期間は {until} までです",
+      "fail_no_expiry": "入札保証 {reference} に期限が設定されていません。入札の有効期間は {until} までです",
+      "suggestion": "入札保証の延長を入札者に依頼してください"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} は連絡先にリンクされていません",
+      "fail_unnamed": "連絡先にリンクされていない入札者がいます",
+      "suggestion": "入札者を連絡先にリンクするか、提案された連絡先を確認してください"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "パッケージに値入れする項目がありません",
+      "suggestion": "パッケージを数量書にリンクするか、対象とする章を選択してください"
+    },
+    "override_near_computed": {
+      "fail": "入力した予算が項目の合計と 25% を超えて異なります",
+      "suggestion": "入力した予算を確認するか、削除して計算合計を使用してください"
+    },
+    "scope_leaves_cost": {
+      "fail": "項目 {line} はパッケージ内に構成要素が残っていません",
+      "suggestion": "項目の構成要素を少なくとも一つ含めるか、項目をパッケージから外してください"
+    },
+    "scope_can_split": {
+      "fail": "項目 {line} には原価構成要素がないため、全額が予算計上されます",
+      "suggestion": "数量書で項目の資源を追加するか、パッケージ予算を手入力してください"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "この会社はブロックされているため、招請も発注もできません"
+    },
+    "evidence_expired": {
+      "fail": "必須の証明書の有効期限が切れています: {document}"
+    },
+    "evidence_missing": {
+      "fail": "必須の証明書が未提出のため、支払は保留されます: {document}"
+    },
+    "gate": {
+      "suggestion": "協力会社一覧でこの会社を開き、ブロックを解除するか証明書を登録してください"
+    },
+    "contract_sum_mismatch": {
+      "fail": "契約金額 {actual} が最終提示額から値引きを引いた {expected} と異なります",
+      "suggestion": "契約金額または発注条件を修正し、両方が同じ金額を示すようにしてください"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "契約項目の合計は {lines} で、合意した一式金額 {total} と一致しません",
+      "suggestion": "一式金額を項目に配分し直してください"
+    },
+    "no_final_revision": {
+      "fail": "最終とされた入札改訂がないため、最新のものが使用されます",
+      "suggestion": "合意した提示額を交渉ラウンドとして記録し、最終にしてください"
+    },
+    "final_offer_required": {
+      "fail": "交渉ラウンドがありますが、最終提示として指定されたものがありません",
+      "suggestion": "会社が合意したラウンドを最終に指定してください"
+    },
+    "final_offer_not_approved": {
+      "fail": "最終提示はまだ承認されていません",
+      "suggestion": "最終提示を承認してください。承認は支出負担の承認権限表に従います"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "章 {ordinal} {description} はどの入札パッケージにも含まれていません",
+      "suggestion": "数量書をパッケージに分割するか、章を既存のパッケージに追加してください"
+    },
+    "no_line_in_two_packages": {
+      "fail": "複数の入札パッケージに含まれる項目: {count}",
+      "suggestion": "項目を一方のパッケージから外すか、一方を原価構成要素に限定してください"
+    },
+    "award_within_budget": {
+      "fail": "{name} の発注額は対象項目の予算を {pct}% 上回っています",
+      "suggestion": "発注単価を数量書と照合するか、超過を承認してください"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: 未値入れの項目: {count}",
+      "suggestion": "入札を順位付けする前に、不足している価格を入札者に依頼してください"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: 外れ値 高い価格: {high}、低い価格: {low}",
+      "suggestion": "該当項目について、項目、単位、数量の読み違いがないか入札者に確認してください"
+    }
   }
 }

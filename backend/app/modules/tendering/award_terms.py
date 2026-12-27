@@ -33,6 +33,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy import select
 
+from app.core.i18n import get_locale
 from app.modules.tendering.award_math import (
     LUMP_SUM,
     PRICING_MODES,
@@ -658,7 +659,7 @@ class AwardTermsService:
         if only is None:
             preview.blockers = []
             preview.warnings = []
-        context = ValidationContext(data=payload, project_id=project_id)
+        context = ValidationContext(data=payload, project_id=project_id, metadata={"locale": get_locale()})
         for rule in rule_registry.get_rules_for_sets([AWARD_RULE_SET]):
             if only is not None and rule.rule_id not in only:
                 continue

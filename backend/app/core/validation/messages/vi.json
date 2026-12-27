@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Công ty cách công trường {distance} km, ngoài bán kính tìm kiếm {radius} km",
       "suggestion": "Giữ công ty nếu họ phục vụ khu vực này, hoặc mở rộng bán kính."
+    },
+    "bill_changed_since_import": {
+      "fail": "Bảng tiên lượng khác tệp đã nhập {file}, số khác biệt: {count}: {lines}; tệp giao thầu (X86) bị từ chối",
+      "suggestion": "Hoàn tác thay đổi về số hạng mục, đơn vị, khối lượng hoặc mô tả, hoặc thống nhất bảng mới với bên phát hành và nhập lại"
+    },
+    "decline_has_reason": {
+      "fail": "{company} đã từ chối mà không nêu lý do",
+      "fail_unnamed": "Một công ty đã từ chối mà không nêu lý do",
+      "suggestion": "Hỏi công ty vì sao từ chối, để gói tiếp theo gửi đến các công ty sẽ chào giá"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Thiếu số giấy phép (BPC §7030.5).",
     "address_window": "Địa chỉ không vừa ô cửa sổ phong bì.",
     "deposit_over_cap": "Tiền đặt cọc vượt mức trần theo luật là {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Hạn nộp hồ sơ niêm phong không có giờ hoặc múi giờ",
+      "suggestion": "Đặt hạn nộp gồm ngày, giờ và múi giờ"
+    },
+    "bid_has_receipt": {
+      "fail": "Một hồ sơ dự thầu của gói niêm phong không có biên nhận nộp",
+      "suggestion": "Xóa hồ sơ và đề nghị công ty nộp qua liên kết nhà thầu của họ"
+    },
+    "bid_on_time": {
+      "fail": "Hồ sơ niêm phong được nhận đúng lúc hết hạn hoặc sau đó",
+      "suggestion": "Loại hồ sơ khỏi việc đánh giá"
+    },
+    "bid_intact": {
+      "fail": "Nội dung hồ sơ đã lưu khác với nội dung nhà thầu đã nộp",
+      "suggestion": "Kiểm tra thay đổi trong nhật ký kiểm toán trước khi đánh giá hồ sơ này"
+    },
+    "dual_opening_distinct": {
+      "fail": "Việc mở thầu hai người chưa do hai người dùng khác nhau thực hiện",
+      "suggestion": "Xem lại việc mở thầu trong nhật ký kiểm toán"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Phụ lục làm rõ {revision} chưa được xác nhận, số công ty còn thiếu: {count}",
+      "suggestion": "Lấy xác nhận hoặc coi hồ sơ là không đáp ứng"
+    },
+    "bid_on_current_revision": {
+      "fail": "Hồ sơ được lập giá theo bản sửa đổi {priced} của bảng tiên lượng, bản hiện hành là {current}",
+      "suggestion": "Đề nghị nhà thầu lập giá lại các hạng mục đã thay đổi theo bản hiện hành"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Câu hỏi {number} đã trả lời, số ngày đến hạn đóng: {left}, yêu cầu: {required}",
+      "fail_unanswered": "Câu hỏi {number} chưa trả lời, số ngày đến hạn đóng: {left}, yêu cầu: {required}",
+      "suggestion": "Trả lời và công bố ngay, hoặc gia hạn bằng phụ lục"
+    },
+    "addendum_not_too_late": {
+      "fail": "Phụ lục {revision} đã phát hành, số ngày đến hạn đóng: {days}, khuyến nghị: {required}",
+      "suggestion": "Gia hạn trong cùng phụ lục hoặc phụ lục tiếp theo"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Bảo lãnh dự thầu {reference} hết hạn {expiry}, hiệu lực hồ sơ đến {until}",
+      "fail_no_expiry": "Bảo lãnh dự thầu {reference} không có ngày hết hạn, hiệu lực hồ sơ đến {until}",
+      "suggestion": "Đề nghị nhà thầu gia hạn bảo lãnh dự thầu"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} chưa liên kết với liên hệ nào",
+      "fail_unnamed": "Một nhà thầu chưa liên kết với liên hệ nào",
+      "suggestion": "Liên kết nhà thầu với một liên hệ, hoặc xác nhận liên hệ được đề xuất"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Gói thầu không có hạng mục để chào giá",
+      "suggestion": "Liên kết gói thầu với bảng tiên lượng, hoặc chọn các phần mà gói bao gồm"
+    },
+    "override_near_computed": {
+      "fail": "Ngân sách nhập vào chênh hơn 25% so với tổng các hạng mục",
+      "suggestion": "Kiểm tra ngân sách đã nhập, hoặc xóa để dùng tổng tính toán"
+    },
+    "scope_leaves_cost": {
+      "fail": "Hạng mục {line} không còn thành phần nào trong gói",
+      "suggestion": "Giữ lại ít nhất một thành phần của hạng mục, hoặc đưa hạng mục ra khỏi gói"
+    },
+    "scope_can_split": {
+      "fail": "Hạng mục {line} không có thành phần chi phí và được lập ngân sách toàn bộ",
+      "suggestion": "Thêm nguồn lực của hạng mục trong bảng tiên lượng, hoặc nhập ngân sách gói thủ công"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Công ty này đã bị chặn, không thể mời thầu hoặc giao thầu"
+    },
+    "evidence_expired": {
+      "fail": "Một chứng chỉ bắt buộc đã hết hạn: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Thiếu một chứng chỉ bắt buộc, khoản thanh toán sẽ bị giữ lại: {document}"
+    },
+    "gate": {
+      "suggestion": "Mở công ty trong danh bạ thầu phụ và gỡ chặn hoặc lưu chứng chỉ"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Giá hợp đồng {actual} khác với giá chào cuối trừ chiết khấu {expected}",
+      "suggestion": "Sửa giá trị hợp đồng hoặc điều khoản giao thầu để cả hai ghi cùng một số"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Các hạng mục hợp đồng cộng lại là {lines}, không phải giá khoán đã thỏa thuận {total}",
+      "suggestion": "Phân bổ lại giá khoán cho các hạng mục"
+    },
+    "no_final_revision": {
+      "fail": "Chưa có bản sửa đổi hồ sơ nào được đánh dấu là cuối cùng; dùng bản mới nhất",
+      "suggestion": "Ghi giá đã thỏa thuận thành một vòng đàm phán và đánh dấu là cuối cùng"
+    },
+    "final_offer_required": {
+      "fail": "Hồ sơ có các vòng đàm phán nhưng chưa vòng nào được đánh dấu là giá chào cuối",
+      "suggestion": "Đánh dấu là cuối cùng vòng mà công ty đã đồng ý"
+    },
+    "final_offer_not_approved": {
+      "fail": "Giá chào cuối chưa được phê duyệt",
+      "suggestion": "Phê duyệt giá chào cuối; việc phê duyệt theo ma trận thẩm quyền cam kết chi"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Phần {ordinal} {description} không thuộc gói thầu nào",
+      "suggestion": "Chia bảng tiên lượng thành các gói, hoặc thêm phần này vào gói hiện có"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Hạng mục nằm trong nhiều hơn một gói thầu: {count}",
+      "suggestion": "Bỏ hạng mục khỏi một gói, hoặc giới hạn một gói ở một thành phần chi phí"
+    },
+    "award_within_budget": {
+      "fail": "Việc giao thầu {name} cao hơn {pct}% so với ngân sách các hạng mục",
+      "suggestion": "Đối chiếu giá trúng thầu với bảng tiên lượng, hoặc phê duyệt phần vượt"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: hạng mục chưa có giá: {count}",
+      "suggestion": "Đề nghị nhà thầu bổ sung giá còn thiếu trước khi xếp hạng hồ sơ"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: giá bất thường cao: {high}, thấp: {low}",
+      "suggestion": "Kiểm tra với nhà thầu xem có đọc nhầm hạng mục, đơn vị hoặc khối lượng không"
+    }
   }
 }

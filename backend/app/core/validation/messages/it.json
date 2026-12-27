@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "L'impresa è a {distance} km dal cantiere, fuori dal raggio di ricerca di {radius} km",
       "suggestion": "Tieni l'impresa se opera in questa zona, oppure allarga il raggio."
+    },
+    "bill_changed_since_import": {
+      "fail": "Il computo differisce dal file importato {file}, differenze: {count}: {lines}; il file di aggiudicazione (X86) viene rifiutato",
+      "suggestion": "Annullare le modifiche a numeri di voce, unità, quantità o testi, oppure concordare un nuovo computo con l'emittente e importarlo di nuovo"
+    },
+    "decline_has_reason": {
+      "fail": "{company} ha rinunciato senza indicare il motivo",
+      "fail_unnamed": "Un'impresa ha rinunciato senza indicare il motivo",
+      "suggestion": "Chiedere all'impresa perché ha rinunciato, così il prossimo pacchetto andrà a imprese disposte a offrire"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Manca il numero di licenza (BPC §7030.5).",
     "address_window": "L'indirizzo non entra nella finestra della busta.",
     "deposit_over_cap": "L'acconto supera il limite di legge di {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "La scadenza della gara in busta chiusa non ha un orario o un fuso orario",
+      "suggestion": "Impostare la scadenza con data, ora e fuso orario"
+    },
+    "bid_has_receipt": {
+      "fail": "Un'offerta di un pacchetto in busta chiusa non ha la ricevuta di presentazione",
+      "suggestion": "Rimuovere l'offerta e chiedere all'impresa di presentarla tramite il suo link offerente"
+    },
+    "bid_on_time": {
+      "fail": "L'offerta in busta chiusa è stata ricevuta alla scadenza o dopo",
+      "suggestion": "Escludere l'offerta dalla valutazione"
+    },
+    "bid_intact": {
+      "fail": "Il contenuto salvato dell'offerta è diverso da quello presentato dall'offerente",
+      "suggestion": "Verificare la modifica nel registro di audit prima di valutare questa offerta"
+    },
+    "dual_opening_distinct": {
+      "fail": "L'apertura a due persone non è stata completata da due utenti diversi",
+      "suggestion": "Verificare l'apertura nel registro di audit"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Integrazione {revision} senza conferma di ricezione, imprese in attesa: {count}",
+      "suggestion": "Ottenere la conferma di ricezione o considerare l'offerta non conforme"
+    },
+    "bid_on_current_revision": {
+      "fail": "Offerta quotata sulla revisione {priced} del computo, quella corrente è {current}",
+      "suggestion": "Chiedere all'offerente di riquotare le voci modificate sulla revisione corrente"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Quesito {number} con risposta, giorni alla chiusura: {left}, richiesti: {required}",
+      "fail_unanswered": "Quesito {number} senza risposta, giorni alla chiusura: {left}, richiesti: {required}",
+      "suggestion": "Rispondere e pubblicare ora, oppure prorogare la scadenza con un'integrazione"
+    },
+    "addendum_not_too_late": {
+      "fail": "Integrazione {revision} emessa, giorni alla chiusura: {days}, consigliati: {required}",
+      "suggestion": "Prorogare la scadenza nella stessa integrazione o in una successiva"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "La cauzione provvisoria {reference} scade il {expiry}, l'offerta è valida fino al {until}",
+      "fail_no_expiry": "La cauzione provvisoria {reference} non ha una data di scadenza, l'offerta è valida fino al {until}",
+      "suggestion": "Chiedere all'offerente la proroga della cauzione provvisoria"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} non è collegato a nessun contatto",
+      "fail_unnamed": "Un offerente non è collegato a nessun contatto",
+      "suggestion": "Collegare l'offerente a un contatto o confermare quello proposto"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Il pacchetto non ha voci da quotare",
+      "suggestion": "Collegare il pacchetto a un computo metrico o scegliere i capitoli che comprende"
+    },
+    "override_near_computed": {
+      "fail": "Il budget inserito differisce di oltre il 25 % dalla somma delle voci",
+      "suggestion": "Controllare il budget inserito o cancellarlo per usare la somma calcolata"
+    },
+    "scope_leaves_cost": {
+      "fail": "La voce {line} non ha più componenti nel pacchetto",
+      "suggestion": "Includere almeno un componente della voce o togliere la voce dal pacchetto"
+    },
+    "scope_can_split": {
+      "fail": "La voce {line} non ha componenti di costo ed è a budget per intero",
+      "suggestion": "Aggiungere le risorse della voce nel computo o inserire a mano il budget del pacchetto"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Questa impresa è bloccata e non può essere invitata né aggiudicataria"
+    },
+    "evidence_expired": {
+      "fail": "Un certificato obbligatorio è scaduto: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Un certificato obbligatorio non è agli atti, il pagamento sarà sospeso: {document}"
+    },
+    "gate": {
+      "suggestion": "Aprire l'impresa nell'elenco subappaltatori e rimuovere il blocco o archiviare il certificato"
+    },
+    "contract_sum_mismatch": {
+      "fail": "L'importo contrattuale {actual} differisce dall'offerta finale meno lo sconto {expected}",
+      "suggestion": "Correggere il valore del contratto o le condizioni di aggiudicazione affinché riportino la stessa cifra"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Le voci del contratto sommano {lines} e non l'importo a corpo concordato {total}",
+      "suggestion": "Ripartire di nuovo l'importo a corpo sulle voci"
+    },
+    "no_final_revision": {
+      "fail": "Nessuna revisione dell'offerta è contrassegnata come definitiva; si usa la più recente",
+      "suggestion": "Registrare l'offerta concordata come giro di negoziazione e contrassegnarla come definitiva"
+    },
+    "final_offer_required": {
+      "fail": "L'offerta ha giri di negoziazione ma nessuno è contrassegnato come offerta finale",
+      "suggestion": "Contrassegnare come definitivo il giro accettato dall'impresa"
+    },
+    "final_offer_not_approved": {
+      "fail": "L'offerta finale non è ancora approvata",
+      "suggestion": "Approvare l'offerta finale; l'approvazione segue la matrice di autorizzazione degli impegni"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Il capitolo {ordinal} {description} non è in nessun pacchetto di gara",
+      "suggestion": "Suddividere il computo in pacchetti o aggiungere il capitolo a uno esistente"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Voci presenti in più di un pacchetto di gara: {count}",
+      "suggestion": "Rimuovere la voce da un pacchetto o limitare uno di essi a un componente di costo"
+    },
+    "award_within_budget": {
+      "fail": "L'aggiudicazione di {name} supera del {pct} % il budget delle sue voci",
+      "suggestion": "Controllare i prezzi aggiudicati rispetto al computo o approvare il superamento"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: voci senza prezzo: {count}",
+      "suggestion": "Chiedere all'offerente i prezzi mancanti prima di classificare le offerte"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: prezzi anomali alti: {high}, bassi: {low}",
+      "suggestion": "Verificare con l'offerente un errore di lettura di voce, unità o quantità"
+    }
   }
 }

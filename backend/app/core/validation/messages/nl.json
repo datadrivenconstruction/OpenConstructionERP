@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Het bedrijf ligt {distance} km van de bouwplaats, buiten de zoekstraal van {radius} km",
       "suggestion": "Houd het bedrijf als het in deze regio werkt, of vergroot de straal."
+    },
+    "bill_changed_since_import": {
+      "fail": "De begroting wijkt af van het geïmporteerde bestand {file}, verschillen: {count}: {lines}; het gunningsbestand (X86) wordt geweigerd",
+      "suggestion": "Maak de wijzigingen in postnummers, eenheden, hoeveelheden of teksten ongedaan, of spreek een nieuwe begroting af met de afgever en importeer die opnieuw"
+    },
+    "decline_has_reason": {
+      "fail": "{company} heeft zonder reden afgezegd",
+      "fail_unnamed": "Een bedrijf heeft zonder reden afgezegd",
+      "suggestion": "Vraag het bedrijf waarom het afzegde, zodat het volgende pakket naar bedrijven gaat die wel inschrijven"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Het licentienummer ontbreekt (BPC §7030.5).",
     "address_window": "Het adres past niet in het venster van de envelop.",
     "deposit_over_cap": "De aanbetaling overschrijdt het wettelijke maximum van {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "De gesloten inschrijftermijn heeft geen kloktijd of geen tijdzone",
+      "suggestion": "Stel de termijn in als datum en tijd met tijdzone"
+    },
+    "bid_has_receipt": {
+      "fail": "Een inschrijving op een gesloten pakket heeft geen ontvangstbewijs",
+      "suggestion": "Verwijder de inschrijving en vraag het bedrijf in te dienen via de inschrijverslink"
+    },
+    "bid_on_time": {
+      "fail": "De gesloten inschrijving is op of na de sluitingstermijn ontvangen",
+      "suggestion": "Sluit de inschrijving uit van de beoordeling"
+    },
+    "bid_intact": {
+      "fail": "De opgeslagen inhoud van de inschrijving wijkt af van wat de inschrijver heeft ingediend",
+      "suggestion": "Onderzoek de wijziging in het auditlogboek voordat u deze inschrijving beoordeelt"
+    },
+    "dual_opening_distinct": {
+      "fail": "De opening door twee personen is niet door twee verschillende gebruikers voltooid",
+      "suggestion": "Controleer de opening in het auditlogboek"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Nota van inlichtingen {revision} niet bevestigd, bedrijven nog open: {count}",
+      "suggestion": "Verkrijg de ontvangstbevestiging of behandel de inschrijving als niet conform"
+    },
+    "bid_on_current_revision": {
+      "fail": "Inschrijving geprijsd op revisie {priced} van de begroting, actueel is {current}",
+      "suggestion": "Vraag de inschrijver de gewijzigde posten op de actuele revisie opnieuw te prijzen"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Vraag {number} beantwoord, dagen tot sluiting: {left}, vereist: {required}",
+      "fail_unanswered": "Vraag {number} onbeantwoord, dagen tot sluiting: {left}, vereist: {required}",
+      "suggestion": "Beantwoord en publiceer nu, of verleng de termijn met een nota van inlichtingen"
+    },
+    "addendum_not_too_late": {
+      "fail": "Nota van inlichtingen {revision} uitgegeven, dagen tot sluiting: {days}, aanbevolen: {required}",
+      "suggestion": "Verleng de termijn in dezelfde of een volgende nota van inlichtingen"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Inschrijvingsgarantie {reference} verloopt op {expiry}, de gestanddoeningstermijn loopt tot {until}",
+      "fail_no_expiry": "Inschrijvingsgarantie {reference} heeft geen vervaldatum, de gestanddoeningstermijn loopt tot {until}",
+      "suggestion": "Vraag de inschrijver om verlenging van de inschrijvingsgarantie"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} is niet aan een contact gekoppeld",
+      "fail_unnamed": "Een inschrijver is niet aan een contact gekoppeld",
+      "suggestion": "Koppel de inschrijver aan een contact, of bevestig de voorgestelde"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Het pakket heeft geen posten om te prijzen",
+      "suggestion": "Koppel het pakket aan een begroting, of kies de hoofdstukken die het omvat"
+    },
+    "override_near_computed": {
+      "fail": "Het ingevoerde budget wijkt meer dan 25 % af van de som van de posten",
+      "suggestion": "Controleer het ingevoerde budget, of wis het om de berekende som te gebruiken"
+    },
+    "scope_leaves_cost": {
+      "fail": "Post {line} heeft geen onderdeel meer in het pakket",
+      "suggestion": "Neem minstens één onderdeel van de post op, of haal de post uit het pakket"
+    },
+    "scope_can_split": {
+      "fail": "Post {line} heeft geen kostenonderdelen en wordt volledig begroot",
+      "suggestion": "Voeg de middelen van de post toe in de begroting, of voer het pakketbudget handmatig in"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Dit bedrijf is geblokkeerd en kan niet worden uitgenodigd of gegund"
+    },
+    "evidence_expired": {
+      "fail": "Een verplicht certificaat is verlopen: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Een verplicht certificaat ontbreekt, de betaling wordt aangehouden: {document}"
+    },
+    "gate": {
+      "suggestion": "Open het bedrijf in het onderaannemersregister en hef de blokkade op of archiveer het certificaat"
+    },
+    "contract_sum_mismatch": {
+      "fail": "De contractsom {actual} wijkt af van de definitieve aanbieding minus korting {expected}",
+      "suggestion": "Corrigeer de contractwaarde of de gunningsvoorwaarden zodat beide hetzelfde bedrag noemen"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "De contractposten tellen op tot {lines}, niet tot de afgesproken aanneemsom {total}",
+      "suggestion": "Verdeel de aanneemsom opnieuw over de posten"
+    },
+    "no_final_revision": {
+      "fail": "Geen revisie van de inschrijving is als definitief gemarkeerd; de laatste wordt gebruikt",
+      "suggestion": "Leg de overeengekomen aanbieding vast als onderhandelingsronde en markeer die als definitief"
+    },
+    "final_offer_required": {
+      "fail": "De inschrijving heeft onderhandelingsronden, maar geen is als definitieve aanbieding gemarkeerd",
+      "suggestion": "Markeer de ronde waarmee het bedrijf akkoord ging als definitief"
+    },
+    "final_offer_not_approved": {
+      "fail": "De definitieve aanbieding is nog niet goedgekeurd",
+      "suggestion": "Keur de definitieve aanbieding goed; de goedkeuring volgt de autorisatiematrix voor verplichtingen"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Hoofdstuk {ordinal} {description} zit in geen aanbestedingspakket",
+      "suggestion": "Verdeel de begroting in pakketten, of voeg het hoofdstuk toe aan een bestaand pakket"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Posten in meer dan één aanbestedingspakket: {count}",
+      "suggestion": "Haal de post uit een pakket, of beperk een ervan tot een kostenonderdeel"
+    },
+    "award_within_budget": {
+      "fail": "De gunning van {name} ligt {pct} % boven het budget van de bijbehorende posten",
+      "suggestion": "Controleer de gegunde prijzen tegen de begroting, of keur de overschrijding goed"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: posten zonder prijs: {count}",
+      "suggestion": "Vraag de inschrijver de ontbrekende prijzen voordat u de inschrijvingen rangschikt"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: uitschieters omhoog: {high}, omlaag: {low}",
+      "suggestion": "Controleer met de inschrijver of de post, eenheid of hoeveelheid verkeerd is gelezen"
+    }
   }
 }
