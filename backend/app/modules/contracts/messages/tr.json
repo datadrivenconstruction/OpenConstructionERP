@@ -42,6 +42,12 @@
       "later_claim_already_issued": "{claims} numaralı hakediş bundan sonra geliyor ve çoktan gönderildi. Bu hakediş taslakken hazırlandığı için bu işi zaten talep ediyor. Bu taslağı silin veya dönemini gönderilen son hakedişten sonraya taşıyın",
       "claim_number_taken": "{number} numarası bu sözleşmede zaten kullanılıyor. Başka bir numara seçin veya otomatik numaralandırma için alanı boş bırakın."
     },
+    "certification": {
+      "not_recorded": "Şu kalemler için onaylanan miktar kaydedilmemiş: {lines}. Sunulan miktarları kabul edin, kendi miktarınızı girin veya tutar üzerinden onaylayın.",
+      "quantity_differs": "Onaylanan miktar sunulan miktardan farklı: {lines}. Faturalanan tutar bu miktarla onaylanamaz.",
+      "amount_differs": "Onaylanan miktar sözleşme fiyatıyla faturalanan tutarı vermiyor: {lines}. Tutar doğruysa tutar üzerinden onaylayın.",
+      "gross_differs": "Faturalanan tutar kalemlerin toplamı değil. Tutar doğruysa tutar üzerinden onaylayın."
+    },
     "totals_match_lines": {
       "fail": "{claim} numaralı hakediş {gross} talep ediyor, ancak arkasındaki kalemlerin toplamı {lines_total}: kalemler değiştikten sonra hakediş yeniden hesaplanmamış",
       "suggestion": "Bu hakedişin herhangi bir kalemini kaydedin veya İlerlemeden doldur işlemini yeniden çalıştırın; toplamlar buna göre güncellenir"

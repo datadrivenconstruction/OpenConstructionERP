@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Wniosek {claims} jest późniejszy niż ten i został już wystawiony. Powstał, gdy ten wniosek był w wersji roboczej, więc już uwzględnia tę pracę. Usuń tę wersję roboczą albo przesuń jej okres za ostatni wystawiony wniosek",
       "claim_number_taken": "Numer {number} jest już użyty w tej umowie. Wybierz inny numer lub zostaw pole puste, aby nadać numer automatycznie."
     },
+    "certification": {
+      "not_recorded": "Brak zapisanej ilości poświadczonej dla: {lines}. Przyjmij zgłoszone ilości, wpisz własne albo poświadcz kwotą.",
+      "quantity_differs": "Ilość poświadczona różni się od zgłoszonej dla: {lines}. Na tej podstawie nie można poświadczyć zafakturowanej kwoty.",
+      "amount_differs": "Ilość poświadczona po cenie umownej nie daje zafakturowanej kwoty dla: {lines}. Poświadcz kwotą, jeśli kwota jest prawidłowa.",
+      "gross_differs": "Zafakturowana kwota nie jest sumą pozycji wniosku. Poświadcz kwotą, jeśli kwota jest prawidłowa."
+    },
     "totals_match_lines": {
       "fail": "Wniosek {claim} żąda {gross}, ale pozycje, na których się opiera, sumują się do {lines_total}: wniosek nie został przeliczony po zmianie pozycji",
       "suggestion": "Zapisz dowolną pozycję tego wniosku albo ponownie uruchom Wypełnij z postępu, a sumy zostaną zaktualizowane"

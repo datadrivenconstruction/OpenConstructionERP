@@ -294,7 +294,7 @@ async def test_a_cost_plus_sheet_reads_the_same_once_the_month_before_is_certifi
         AutoGenerateClaimRequest(actual_costs_total=Decimal("50000")),
     )
     await svc.claim_repo.update_fields(first.id, status="approved")
-    first = await svc.transition_claim(first.id, "certified", "certifier")
+    first = await svc.transition_claim(first.id, "certified", "certifier", valuation_basis="submitted_quantities")
     assert Decimal(str(first.completed_stored_to_date)) == Decimal("50000.0000")
     assert Decimal(str(first.retention_held_to_date)) == Decimal("5000.0000")
 
@@ -348,7 +348,7 @@ async def test_a_month_off_the_schedule_reaches_the_sheet_of_the_month_billed_on
         AutoGenerateClaimRequest(actual_costs_total=Decimal("50000")),
     )
     await svc.claim_repo.update_fields(first.id, status="approved")
-    first = await svc.transition_claim(first.id, "certified", "certifier")
+    first = await svc.transition_claim(first.id, "certified", "certifier", valuation_basis="submitted_quantities")
 
     # Billed off the schedule through the endpoint the editor calls, because
     # auto-generation on a cost-plus contract reads actual costs and ignores a
@@ -368,7 +368,7 @@ async def test_a_month_off_the_schedule_reaches_the_sheet_of_the_month_billed_on
     )
     await pg_session.refresh(second)
     await svc.claim_repo.update_fields(second.id, status="approved")
-    second = await svc.transition_claim(second.id, "certified", "certifier")
+    second = await svc.transition_claim(second.id, "certified", "certifier", valuation_basis="amount")
     assert Decimal(str(second.gross_amount)) == Decimal("30000.0000")
 
     app = await svc.build_form_application("aia-application", second.id)
@@ -447,7 +447,7 @@ async def test_a_month_off_the_schedule_reaches_the_sheet_of_the_month_billed_on
     )
     await pg_session.refresh(third)
     await svc.claim_repo.update_fields(third.id, status="approved")
-    third = await svc.transition_claim(third.id, "certified", "certifier")
+    third = await svc.transition_claim(third.id, "certified", "certifier", valuation_basis="amount")
 
     third_app = await svc.build_form_application("aia-application", third.id)
     third_summary = third_app["summary"]

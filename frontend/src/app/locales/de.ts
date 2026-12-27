@@ -65501,6 +65501,9 @@ const resource = {
     "contracts.materials_stored": "Gelagertes Material",
     "contracts.materials_stored_hint": "Auf der Baustelle und noch nicht eingebaut, zum Ende des Zeitraums. Den Bestand in jedem Zeitraum neu eingeben.",
     "contracts.line_over_scheduled": "Leistung und gelagertes Material übersteigen den Positionswert um {{amount}}.",
+    "contracts.certify_basis.title": "Was bescheinigen Sie?",
+    "contracts.certify_basis.accept": "Eingereichte Mengen bescheinigen",
+    "contracts.certify_basis.amount": "Nur nach Betrag bescheinigen",
     // --- /Draft lender preparation ---
     // --- Project handbook ---
     "projectHandbook.open_module": "Öffnen",
@@ -75211,6 +75214,7 @@ const resource = {
     "valuation_grid.total_priced": "Summe der bepreisten Positionen",
     "valuation_grid.note": "Bewertungsvermerk (warum ein kumulierter Stand gesunken ist)",
     "valuation_grid.save_note": "Vermerk speichern",
+    "valuation_grid.not_recorded": "nicht erfasst",
     "permissions.reason.editor_only": "Nur Bearbeiter, Manager oder Administratoren können diese Aktion ausführen.",
     "permissions.reason.manager_only": "Nur Manager oder Administratoren können diese Aktion ausführen.",
     "permissions.reason.admin_only": "Nur Administratoren können diese Aktion ausführen.",

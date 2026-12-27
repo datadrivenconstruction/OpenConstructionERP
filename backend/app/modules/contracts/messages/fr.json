@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Le décompte {claims} vient après celui-ci et a déjà été émis. Il a été établi pendant que ce décompte était en brouillon, il s'applique donc déjà à ces travaux. Supprimez ce brouillon, ou déplacez sa période après le dernier décompte émis",
       "claim_number_taken": "Le numéro {number} est déjà utilisé sur ce contrat. Choisissez un autre numéro ou laissez le champ vide pour une numérotation automatique."
     },
+    "certification": {
+      "not_recorded": "Aucune quantité certifiée n'est enregistrée pour : {lines}. Acceptez les quantités présentées, saisissez les vôtres ou certifiez au montant.",
+      "quantity_differs": "La quantité certifiée n'est pas la quantité présentée pour : {lines}. Le montant facturé ne peut pas être certifié sur cette base.",
+      "amount_differs": "La quantité certifiée au prix du contrat ne donne pas le montant facturé pour : {lines}. Certifiez au montant si le montant est juste.",
+      "gross_differs": "Le montant facturé n'est pas la somme des lignes. Certifiez au montant si le montant est juste."
+    },
     "totals_match_lines": {
       "fail": "Le décompte {claim} réclame {gross}, mais les lignes qui le composent totalisent {lines_total} : le décompte n'a pas été recalculé après la modification de ses lignes",
       "suggestion": "Enregistrez une ligne de ce décompte, ou relancez Remplir depuis l'avancement, et ses totaux suivront"

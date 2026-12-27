@@ -111,7 +111,7 @@ async def _generated(svc, contract, line, number: str, month: int, pct: str):
 
 async def _move(svc, claim, owner_id, *targets: str):
     for target in targets:
-        claim = await svc.transition_claim(claim.id, target, str(owner_id))
+        claim = await svc.transition_claim(claim.id, target, str(owner_id), valuation_basis="submitted_quantities")
     return claim
 
 

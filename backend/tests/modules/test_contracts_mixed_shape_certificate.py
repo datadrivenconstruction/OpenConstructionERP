@@ -169,7 +169,7 @@ async def _with_line(session, job, number: str, month: int, value: str) -> Progr
 async def _certify(session, claim: ProgressClaim) -> None:
     svc = ContractsService(session)
     for target in ("submitted", "approved", "certified"):
-        await svc.transition_claim(claim.id, target, str(OWNER_ID))
+        await svc.transition_claim(claim.id, target, str(OWNER_ID), valuation_basis="amount")
 
 
 async def _certificate(session, claim: ProgressClaim) -> dict:

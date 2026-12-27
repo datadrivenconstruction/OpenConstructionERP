@@ -161,7 +161,7 @@ async def _certify(svc, session, claim, *, engine_worked: bool):
     ]
     assert tripped == [], tripped
     await svc.claim_repo.update_fields(claim.id, status="approved")
-    return await svc.transition_claim(claim.id, "certified", "certifier")
+    return await svc.transition_claim(claim.id, "certified", "certifier", valuation_basis="amount")
 
 
 async def _schedule_month(svc, session, job, month, bills):

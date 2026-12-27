@@ -197,7 +197,9 @@ async def test_a_claim_that_left_draft_keeps_the_claims_it_counted(pg_session) -
 
     # Certification writes its own metadata and keeps the set as well.
     await svc.transition_claim(april.id, "approved")
-    await svc.transition_claim(april.id, "certified", actor_id=str(uuid.uuid4()))
+    await svc.transition_claim(
+        april.id, "certified", actor_id=str(uuid.uuid4()), valuation_basis="submitted_quantities"
+    )
     april = await svc.claim_repo.get_by_id(april.id)
     assert april.metadata_[PRIOR_CLAIM_IDS_KEY] == []
 

@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Krav {claims} kommer etter dette og er allerede sendt. Det ble laget mens dette kravet var et utkast, og gjelder derfor allerede for dette arbeidet. Slett dette utkastet, eller flytt perioden til etter det siste sendte kravet",
       "claim_number_taken": "Nummer {number} brukes allerede på denne kontrakten. Velg et annet nummer, eller la feltet stå tomt for automatisk nummerering."
     },
+    "certification": {
+      "not_recorded": "Ingen attestert mengde er registrert for: {lines}. Godta de innsendte mengdene, registrer dine egne eller attester etter beløp.",
+      "quantity_differs": "Den attesterte mengden er ikke den innsendte for: {lines}. Det fakturerte beløpet kan ikke attesteres på det grunnlaget.",
+      "amount_differs": "Den attesterte mengden til kontraktsprisen gir ikke det fakturerte beløpet for: {lines}. Attester etter beløp hvis beløpet er riktig.",
+      "gross_differs": "Det fakturerte beløpet er ikke summen av linjene. Attester etter beløp hvis beløpet er riktig."
+    },
     "totals_match_lines": {
       "fail": "Krav {claim} ber om {gross}, men linjene bak det summerer til {lines_total}: kravet ble ikke beregnet på nytt etter at linjene endret seg",
       "suggestion": "Lagre en av linjene i dette kravet, eller kjør Fyll inn fra fremdrift på nytt, så følger summene med"

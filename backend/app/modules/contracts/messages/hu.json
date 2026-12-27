@@ -42,6 +42,12 @@
       "later_claim_already_issued": "A(z) {claims} számla ez után következik, és már ki lett állítva. Akkor készült, amikor ez a számla még tervezet volt, így erre a munkára már vonatkozik. Törölje ezt a tervezetet, vagy helyezze az időszakát az utolsó kiállított számla után",
       "claim_number_taken": "A(z) {number} szám már használatban van ennél a szerződésnél. Válasszon másik számot, vagy hagyja üresen az automatikus számozáshoz."
     },
+    "certification": {
+      "not_recorded": "Nincs igazolt mennyiség rögzítve ezeknél: {lines}. Fogadja el a benyújtott mennyiségeket, rögzítse a sajátját, vagy igazoljon összeg szerint.",
+      "quantity_differs": "Az igazolt mennyiség eltér a benyújtottól ezeknél: {lines}. A számlázott összeg ez alapján nem igazolható.",
+      "amount_differs": "Az igazolt mennyiség a szerződéses áron nem adja ki a számlázott összeget ezeknél: {lines}. Ha az összeg helyes, igazoljon összeg szerint.",
+      "gross_differs": "A számlázott összeg nem a tételek összege. Ha az összeg helyes, igazoljon összeg szerint."
+    },
     "totals_match_lines": {
       "fail": "A(z) {claim} számla {gross} összeget követel, de a mögötte álló tételek együtt {lines_total} összeget adnak: a számla a tételeinek módosítása után nem lett újraszámolva",
       "suggestion": "Mentse el ennek a számlának valamelyik tételét, vagy futtassa újra a Kitöltés a készültség alapján műveletet, és az összegei követni fogják"

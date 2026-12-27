@@ -91,7 +91,9 @@ async def test_the_invoice_from_a_certified_claim_holds_its_retention(session) -
         claim.id, AutoGenerateClaimRequest(completion={str(line.id): Decimal("40")})
     )
     for target in ("submitted", "approved", "certified"):
-        claim = await svc.transition_claim(claim.id, target, actor_id=str(OWNER_ID))
+        claim = await svc.transition_claim(
+            claim.id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+        )
 
     invoice = await FinanceService(session).create_receivable_from_claim(claim.id)
 

@@ -42,6 +42,12 @@
       "later_claim_already_issued": "A medição {claims} é posterior a esta e já foi emitida. Foi elaborada enquanto esta medição estava em rascunho, pelo que já aplica este trabalho. Elimine este rascunho ou mova o seu período para depois da última medição emitida",
       "claim_number_taken": "O número {number} já é usado neste contrato. Escolha outro número ou deixe o campo vazio para numerar automaticamente."
     },
+    "certification": {
+      "not_recorded": "Não há quantidade certificada registada para: {lines}. Aceite as quantidades apresentadas, registe as suas ou certifique por valor.",
+      "quantity_differs": "A quantidade certificada não é a apresentada em: {lines}. O valor faturado não pode ser certificado com base nela.",
+      "amount_differs": "A quantidade certificada ao preço do contrato não dá o valor faturado em: {lines}. Certifique por valor se o valor estiver correto.",
+      "gross_differs": "O valor faturado não é a soma das linhas. Certifique por valor se o valor estiver correto."
+    },
     "totals_match_lines": {
       "fail": "A medição {claim} pede {gross}, mas as linhas que a suportam somam {lines_total}: a medição não foi recalculada depois de as suas linhas terem sido alteradas",
       "suggestion": "Grave qualquer linha desta medição, ou volte a executar Preencher a partir do progresso, e os totais são atualizados"

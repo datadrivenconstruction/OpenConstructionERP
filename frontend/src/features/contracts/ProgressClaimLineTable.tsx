@@ -32,6 +32,11 @@ import { invalidateClaimAfterLineWrite } from './claimQueries';
 import { billingModeErrorMessage } from './billingModeErrors';
 import { getIntlLocale, fmtPercent, fmtCurrency } from '@/shared/lib/formatters';
 
+/** The quantity to edit, empty while nobody has recorded one. */
+function recordedQty(line: ProgressClaimLine, stage: 'assessed' | 'certified'): string {
+  return line[`${stage}_recorded`] === false ? '' : String(toNum(line[`${stage}_qty`]));
+}
+
 function toNum(v: number | string | null | undefined): number {
   if (v === null || v === undefined) return 0;
   const n = typeof v === 'string' ? Number(v) : v;
@@ -423,8 +428,8 @@ function ClaimLineRow({
   const [value, setValue] = useState(String(toNum(line.period_completed_value)));
   const [stored, setStored] = useState(String(toNum(line.materials_stored_value)));
   const [qty, setQty] = useState(String(toNum(line.period_completed_qty)));
-  const [assessed, setAssessed] = useState(String(toNum(line.assessed_qty)));
-  const [certified, setCertified] = useState(String(toNum(line.certified_qty)));
+  const [assessed, setAssessed] = useState(recordedQty(line, 'assessed'));
+  const [certified, setCertified] = useState(recordedQty(line, 'certified'));
 
   const saveMut = useMutation({
     mutationFn: async () => {
@@ -442,8 +447,10 @@ function ClaimLineRow({
         });
       }
       const quantities: { assessed_qty?: string; certified_qty?: string } = {};
-      if (canAssess) quantities.assessed_qty = assessed.trim() || '0';
-      if (canCertify) quantities.certified_qty = certified.trim() || '0';
+      // An empty box is a line nobody valued yet, and stays that way: only a
+      // typed zero says zero.
+      if (canAssess && assessed.trim()) quantities.assessed_qty = assessed.trim();
+      if (canCertify && certified.trim()) quantities.certified_qty = certified.trim();
       if (Object.keys(quantities).length > 0) saved = await updateClaimLineQuantities(line.id, quantities);
       return saved;
     },
@@ -466,8 +473,8 @@ function ClaimLineRow({
     setValue(String(toNum(line.period_completed_value)));
     setStored(String(toNum(line.materials_stored_value)));
     setQty(String(toNum(line.period_completed_qty)));
-    setAssessed(String(toNum(line.assessed_qty)));
-    setCertified(String(toNum(line.certified_qty)));
+    setAssessed(recordedQty(line, 'assessed'));
+    setCertified(recordedQty(line, 'certified'));
     setEditing(true);
   };
   const rowEditable = editable || canAssess || canCertify;
@@ -496,6 +503,14 @@ function ClaimLineRow({
     />
   );
   const qtyText = (v: number | string | undefined) => toNum(v).toLocaleString(getIntlLocale());
+  const stageText = (recorded: boolean | undefined, v: number | string | undefined) =>
+    recorded === false ? (
+      <span className="text-xs text-content-tertiary">
+        {t('valuation_grid.not_recorded', { defaultValue: 'not recorded' })}
+      </span>
+    ) : (
+      qtyText(v)
+    );
 
   return (
     <tr className="border-t border-border-light hover:bg-surface-secondary">
@@ -515,12 +530,12 @@ function ClaimLineRow({
       <td className="px-3 py-2 text-right text-content-secondary">
         {editing && canAssess
           ? qtyInput(assessed, setAssessed, t('commercial_control.qty_assessed', { defaultValue: 'Assessed qty' }))
-          : qtyText(line.assessed_qty)}
+          : stageText(line.assessed_recorded, line.assessed_qty)}
       </td>
       <td className="px-3 py-2 text-right text-content-secondary">
         {editing && canCertify
           ? qtyInput(certified, setCertified, t('commercial_control.qty_certified', { defaultValue: 'Certified qty' }))
-          : qtyText(line.certified_qty)}
+          : stageText(line.certified_recorded, line.certified_qty)}
       </td>
       <td className="px-3 py-2 text-right">
         {editing && editable ? (

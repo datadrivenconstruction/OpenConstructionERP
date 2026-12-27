@@ -276,7 +276,9 @@ async def _confirm_taxes(session, claim_id: uuid.UUID) -> None:
 async def _certify(svc: ContractsService, claim_id: uuid.UUID) -> ProgressClaim:
     claim = None
     for target in ("submitted", "approved", "certified"):
-        claim = await svc.transition_claim(claim_id, target, actor_id=str(OWNER_ID))
+        claim = await svc.transition_claim(
+            claim_id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+        )
     return claim
 
 
@@ -427,11 +429,13 @@ async def test_certification_is_refused_until_the_sheet_is_complete_taxed_and_co
     svc = ContractsService(session)
     claim = await _measure(svc, await _claim(session, contract, 1), lines, 1)
     for target in ("submitted", "approved"):
-        await svc.transition_claim(claim.id, target, actor_id=str(OWNER_ID))
+        await svc.transition_claim(claim.id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities")
 
     async def refused() -> set[str]:
         with pytest.raises(HTTPException) as caught:
-            await svc.transition_claim(claim.id, "certified", actor_id=str(OWNER_ID))
+            await svc.transition_claim(
+                claim.id, "certified", actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+            )
         assert caught.value.status_code == 422
         assert caught.value.detail["error"] == "hakedis_not_ready"
         reloaded = await svc.claim_repo.get_by_id(claim.id)
@@ -477,7 +481,9 @@ async def test_certification_is_refused_until_the_sheet_is_complete_taxed_and_co
     assert _amounts(fresh)["stamp_duty"] == q((_period_value(1) - D("60000.00")) * SYNTHETIC_STAMP_PCT / 100)
 
     await _confirm_taxes(session, claim.id)
-    certified = await svc.transition_claim(claim.id, "certified", actor_id=str(OWNER_ID))
+    certified = await svc.transition_claim(
+        claim.id, "certified", actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+    )
     assert certified.status == "certified"
     assert (await svc.hakedis_view(claim.id, locale="tr"))["frozen"] is True
 

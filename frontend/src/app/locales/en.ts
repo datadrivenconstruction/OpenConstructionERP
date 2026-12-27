@@ -57029,6 +57029,9 @@ const resource = {
     "contracts.materials_stored": "Materials stored",
     "contracts.materials_stored_hint": "On site and not yet built in, at the period end. Enter the balance again each period.",
     "contracts.line_over_scheduled": "Work and stored materials exceed the scheduled value by {{amount}}.",
+    "contracts.certify_basis.title": "What are you certifying?",
+    "contracts.certify_basis.accept": "Certify the submitted quantities",
+    "contracts.certify_basis.amount": "Certify by amount only",
     // --- /Draft lender preparation ---
     // --- Project handbook ---
     "projectHandbook.open_module": "Open",
@@ -66764,6 +66767,7 @@ const resource = {
     "valuation_grid.total_priced": "Total of priced lines",
     "valuation_grid.note": "Valuation note (why a running total went down)",
     "valuation_grid.save_note": "Save note",
+    "valuation_grid.not_recorded": "not recorded",
     "permissions.reason.editor_only": "Only an editor, manager or administrator can do this.",
     "permissions.reason.manager_only": "Only a manager or administrator can do this.",
     "permissions.reason.admin_only": "Only an administrator can do this.",

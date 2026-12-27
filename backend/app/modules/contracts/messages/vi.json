@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Đề nghị {claims} nằm sau đề nghị này và đã được phát hành. Nó được lập khi đề nghị này còn là bản nháp, nên đã áp dụng cho công việc này. Hãy xóa bản nháp này hoặc chuyển kỳ của nó sang sau đề nghị đã phát hành cuối cùng",
       "claim_number_taken": "Số {number} đã được dùng trong hợp đồng này. Hãy chọn số khác hoặc để trống để đánh số tự động."
     },
+    "certification": {
+      "not_recorded": "Chưa ghi khối lượng xác nhận cho: {lines}. Hãy chấp nhận khối lượng đã trình, ghi khối lượng của bạn hoặc xác nhận theo số tiền.",
+      "quantity_differs": "Khối lượng xác nhận khác khối lượng đã trình ở: {lines}. Không thể xác nhận số tiền đề nghị trên cơ sở này.",
+      "amount_differs": "Khối lượng xác nhận nhân đơn giá hợp đồng không ra số tiền đề nghị ở: {lines}. Nếu số tiền đúng, hãy xác nhận theo số tiền.",
+      "gross_differs": "Số tiền đề nghị không bằng tổng các hạng mục. Nếu số tiền đúng, hãy xác nhận theo số tiền."
+    },
     "totals_match_lines": {
       "fail": "Đề nghị {claim} yêu cầu {gross}, nhưng các hạng mục bên dưới cộng lại là {lines_total}: đề nghị chưa được tính lại sau khi các hạng mục thay đổi",
       "suggestion": "Lưu bất kỳ hạng mục nào của đề nghị này, hoặc chạy lại Điền từ tiến độ, khi đó tổng sẽ tự cập nhật"

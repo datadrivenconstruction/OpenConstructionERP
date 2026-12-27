@@ -72,6 +72,8 @@ async def build_claim_grid(session: AsyncSession, claim: ProgressClaim) -> dict[
                 submitted_qty=Decimal(str(ln.period_completed_qty)),
                 assessed_qty=Decimal(str(ln.assessed_qty)),
                 certified_qty=Decimal(str(ln.certified_qty)),
+                assessed_recorded=ln.assessed_recorded,
+                certified_recorded=ln.certified_recorded,
                 rate=rate,
                 rate_source="contract_line.unit_rate" if rate is not None else None,
                 submitted_amount=Decimal(str(ln.period_completed_value)),

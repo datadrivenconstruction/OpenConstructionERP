@@ -230,7 +230,9 @@ async def test_certifying_a_claim_freezes_what_the_certificate_said(session) -> 
         Decimal("4000.0000"),
     )
     for target in ("submitted", "approved", "certified"):
-        march = await svc.transition_claim(march.id, target, actor_id=str(OWNER_ID))
+        march = await svc.transition_claim(
+            march.id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+        )
     assert (march.completed_stored_to_date, march.retention_held_to_date) == (
         Decimal("40000.0000"),
         Decimal("4000.0000"),
@@ -270,7 +272,9 @@ async def test_certifying_a_cost_plus_claim_freezes_what_the_certificate_said(se
     )
 
     for target in ("submitted", "approved", "certified"):
-        march = await svc.transition_claim(march.id, target, actor_id=str(OWNER_ID))
+        march = await svc.transition_claim(
+            march.id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+        )
     assert (march.completed_stored_to_date, march.retention_held_to_date) == (
         Decimal("20000.00"),
         Decimal("2000.00"),
@@ -304,7 +308,9 @@ async def test_a_cost_plus_claim_outside_the_aia_countries_still_certifies(sessi
         SimpleNamespace(actual_costs_total=Decimal("20000")),
     )
     for target in ("submitted", "approved", "certified"):
-        march = await svc.transition_claim(march.id, target, actor_id=str(OWNER_ID))
+        march = await svc.transition_claim(
+            march.id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+        )
     assert march.status == "certified"
     assert (march.completed_stored_to_date, march.retention_held_to_date) == (
         Decimal("20000.00"),
@@ -333,7 +339,9 @@ async def test_a_certified_claim_cannot_be_rejected_back_into_draft(session) -> 
         AutoGenerateClaimRequest(completion={str(a.id): Decimal("40")}),
     )
     for target in ("submitted", "approved", "certified"):
-        march = await svc.transition_claim(march.id, target, actor_id=str(OWNER_ID))
+        march = await svc.transition_claim(
+            march.id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+        )
 
     # Certification raises the invoice. Rejecting reversed none of it, and
     # the claim then went back to draft to have its lines rewritten under

@@ -139,7 +139,7 @@ async def test_three_generated_cost_plus_months_do_not_drift(pg_session) -> None
         assert summary["current_payment_due"] == claim.net_due, rows[-1]
 
         for target in ("submitted", "approved", "certified"):
-            await svc.transition_claim(claim.id, target, "netting-test")
+            await svc.transition_claim(claim.id, target, "netting-test", valuation_basis="submitted_quantities")
         running_certified += claim.net_due
 
     total_cost = sum(costs, Decimal("0"))

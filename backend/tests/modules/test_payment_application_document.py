@@ -132,7 +132,7 @@ async def _line(session, job, claim, line, value: str, stored: str = "0"):
 async def _certify(session, job, claim):
     svc = ContractsService(session)
     for target in ("submitted", "approved", "certified"):
-        claim = await svc.transition_claim(claim.id, target, str(job.owner.id))
+        claim = await svc.transition_claim(claim.id, target, str(job.owner.id), valuation_basis="submitted_quantities")
     return claim
 
 

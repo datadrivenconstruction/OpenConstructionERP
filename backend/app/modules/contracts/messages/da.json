@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Faktura {claims} kommer efter denne og er allerede udsendt. Den blev oprettet, mens denne faktura var et udkast, så den dækker allerede det samme arbejde. Slet dette udkast, eller flyt dets periode til efter den sidste udsendte faktura",
       "claim_number_taken": "Nummer {number} bruges allerede på denne kontrakt. Vælg et andet nummer, eller lad feltet stå tomt for automatisk nummerering."
     },
+    "certification": {
+      "not_recorded": "Der er ikke registreret en godkendt mængde for: {lines}. Accepter de indsendte mængder, registrer dine egne, eller attester efter beløb.",
+      "quantity_differs": "Den attesterede mængde er ikke den indsendte for: {lines}. Det fakturerede beløb kan ikke attesteres på det grundlag.",
+      "amount_differs": "Den attesterede mængde til kontraktprisen giver ikke det fakturerede beløb for: {lines}. Attester efter beløb, hvis beløbet er rigtigt.",
+      "gross_differs": "Det fakturerede beløb er ikke summen af fakturaens linjer. Attester efter beløb, hvis beløbet er rigtigt."
+    },
     "totals_match_lines": {
       "fail": "Faktura {claim} kræver {gross}, men linjerne bag den summerer til {lines_total}: fakturaen er ikke genberegnet, efter dens linjer blev ændret",
       "suggestion": "Gem en af linjerne på denne faktura, eller kør Udfyld fra fremskridt igen, så følger totalerne med"

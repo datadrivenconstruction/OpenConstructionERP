@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Laskutuserä {claims} tulee tämän jälkeen, ja se on jo lähetetty. Se laadittiin, kun tämä erä oli luonnoksena, joten se soveltuu jo tähän työhön. Poista tämä luonnos tai siirrä sen jakso viimeisen lähetetyn erän jälkeen",
       "claim_number_taken": "Numero {number} on jo käytössä tässä sopimuksessa. Valitse toinen numero tai jätä kenttä tyhjäksi automaattista numerointia varten."
     },
+    "certification": {
+      "not_recorded": "Vahvistettua määrää ei ole kirjattu riveille: {lines}. Hyväksy ilmoitetut määrät, kirjaa omasi tai vahvista summan perusteella.",
+      "quantity_differs": "Vahvistettu määrä poikkeaa ilmoitetusta riveillä: {lines}. Laskutettua summaa ei voi vahvistaa sen perusteella.",
+      "amount_differs": "Vahvistettu määrä sopimushinnalla ei anna laskutettua summaa riveillä: {lines}. Vahvista summan perusteella, jos summa on oikein.",
+      "gross_differs": "Laskutettu summa ei ole rivien summa. Vahvista summan perusteella, jos summa on oikein."
+    },
     "totals_match_lines": {
       "fail": "Laskutuserä {claim} vaatii {gross}, mutta sen taustalla olevat rivit ovat yhteensä {lines_total}: erää ei laskettu uudelleen rivien muuttumisen jälkeen",
       "suggestion": "Tallenna jokin tämän erän rivi tai suorita Täytä edistymisen mukaan uudelleen, jolloin summat seuraavat rivejä"
