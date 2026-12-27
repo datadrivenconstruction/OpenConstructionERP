@@ -64,8 +64,8 @@ export function fetchScope(projectId: string): Promise<ScopeList> {
   return apiGet<ScopeList>(`/v1/takeoff/scope/?project_id=${projectId}`);
 }
 
-export function searchScopeBoqLines(projectId: string, q: string): Promise<ScopeBoqOption[]> {
-  return apiGet<ScopeBoqOption[]>(`/v1/takeoff/scope/boq-lines/?project_id=${projectId}&q=${encodeURIComponent(q)}`);
+export function searchScopeBoqLines(projectId: string, q: string): Promise<{ items: ScopeBoqOption[]; truncated: boolean }> {
+  return apiGet<{ items: ScopeBoqOption[]; truncated: boolean }>(`/v1/takeoff/scope/boq-lines/?project_id=${projectId}&q=${encodeURIComponent(q)}`);
 }
 
 export function createScopeItem(projectId: string, body: ScopeItemInput): Promise<ScopeList> {

@@ -230,6 +230,23 @@ async def test_state_follows_the_measurements_and_falls_back_to_pending(session:
         await session.delete(opening)
 
 
+async def test_a_deleted_boq_line_does_not_block_an_edit(session: AsyncSession) -> None:
+    user = await _user(session)
+    pid = await _project(session, user)
+    async with _client(session, user) as c:
+        world = await _pipework(session, c, pid)
+        found = await c.get(f"{URL}boq-lines/", params={"project_id": str(pid), "q": "steel"})
+        assert [x["ordinal"] for x in found.json()["items"]] == ["01.020"]
+        url = f"{URL}{_by_title(world['view'])['Steel pipe']['id']}/"
+        gone = str(world["pipe"].id)
+        await session.delete(world["pipe"])
+        await session.flush()
+        r = await c.patch(url, json={"zone": "Level 1", "boq_position_id": gone})
+        assert r.status_code == 200, r.text
+        row = _by_title(r.json())["Steel pipe"]
+        assert (row["zone"], row["boq_lines"]) == ("Level 1", [])
+
+
 async def test_an_exclusion_needs_a_reason(session: AsyncSession) -> None:
     user = await _user(session)
     pid = await _project(session, user)
@@ -305,7 +322,7 @@ async def test_nothing_crosses_a_project_and_a_viewer_only_reads(session: AsyncS
             assert (r.status_code, r.json()["detail"]["code"]) == (404, code)
         item = (await c.post(URL, json=body)).json()["items"][0]
         found = await c.get(f"{URL}boq-lines/", params={"project_id": str(pid), "q": "Secret"})
-        assert found.json() == []
+        assert found.json() == {"items": [], "truncated": False}
     async with _client(session, stranger) as c:
         assert (await c.get(URL, params={"project_id": str(pid)})).status_code in (403, 404)
         assert (await c.patch(f"{URL}{item['id']}/", json={"title": "x"})).status_code in (403, 404)

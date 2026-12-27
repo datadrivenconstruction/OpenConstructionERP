@@ -1195,3 +1195,10 @@ class ScopeBoqOption(BaseModel):
     position_id: UUID
     ordinal: str
     description: str
+
+
+class ScopeBoqOptions(BaseModel):
+    """The first BOQ lines that match a search."""
+
+    items: list[ScopeBoqOption]
+    truncated: bool

@@ -157,7 +157,7 @@ class ScopeService:
             for p in found.scalars()
         }
 
-    async def search_lines(self, project_id: uuid.UUID, query: str) -> list[dict[str, Any]]:
+    async def search_lines(self, project_id: uuid.UUID, query: str) -> dict[str, Any]:
         """BOQ lines of the project whose code or wording contains ``query``, sections left out."""
         stmt = (
             select(Position)
@@ -174,8 +174,14 @@ class ScopeService:
                     Position.description.icontains(text, autoescape=True),
                 )
             )
-        rows = [p for p in (await self.session.execute(stmt)).scalars() if not is_section_row(p)][:MAX_LINES]
-        return [{"position_id": p.id, "ordinal": p.ordinal or "", "description": p.description or ""} for p in rows]
+        rows = [p for p in (await self.session.execute(stmt)).scalars() if not is_section_row(p)]
+        return {
+            "items": [
+                {"position_id": p.id, "ordinal": p.ordinal or "", "description": p.description or ""}
+                for p in rows[:MAX_LINES]
+            ],
+            "truncated": len(rows) > MAX_LINES,
+        }
 
     async def get(self, item_id: uuid.UUID) -> TakeoffScopeItem | None:
         """One item, or None."""
@@ -184,7 +190,7 @@ class ScopeService:
     async def create(self, data: ScopeItemCreate, user_id: str) -> TakeoffScopeItem:
         """Put one item on the list."""
         item = TakeoffScopeItem(**data.model_dump(), created_by=user_id)
-        await self._check(item)
+        await self._check(item, {"package_id", "boq_position_id"})
         self.session.add(item)
         await self.session.flush()
         return item
@@ -192,31 +198,38 @@ class ScopeService:
     async def update(self, item: TakeoffScopeItem, data: ScopeItemUpdate) -> TakeoffScopeItem:
         """Change the fields that were sent, and only those."""
         changes = data.model_dump(exclude_unset=True)
-        nullable = {"package_id", "boq_position_id"}
+        links = {"package_id", "boq_position_id"}
+        # A package or line deleted since must not block an edit of something else.
+        changed = {f for f in links & changes.keys() if changes[f] != getattr(item, f)}
         for field, value in changes.items():
-            if value is None and field not in nullable:
+            if value is None and field not in links:
                 continue
             setattr(item, field, value)
         # A refused change must not reach the database with a later flush.
         with self.session.no_autoflush:
             try:
-                await self._check(item)
+                await self._check(item, changed)
             except HTTPException:
                 self.session.expire(item)
                 raise
         await self.session.flush()
         return item
 
-    async def _check(self, item: TakeoffScopeItem) -> None:
+    async def _check(self, item: TakeoffScopeItem, links: set[str]) -> None:
+        """Refuse an exclusion without a reason, and those of ``links`` that point outside the project."""
         if item.responsibility == scope_math.EXCLUDED and not (item.reason or "").strip():
             raise _refuse("excluded_needs_reason", "An excluded item needs a reason.")
-        if item.package_id is not None:
+        if "package_id" in links and item.package_id is not None:
             package = select(ContractPackage.id).where(
                 ContractPackage.id == item.package_id, ContractPackage.project_id == item.project_id
             )
             if (await self.session.execute(package)).scalar_one_or_none() is None:
                 raise _refuse("package_not_found", "Package not found in this project.", status.HTTP_404_NOT_FOUND)
-        if item.boq_position_id is not None and not await self._lines(item.project_id, {item.boq_position_id}):
+        if (
+            "boq_position_id" in links
+            and item.boq_position_id is not None
+            and not await self._lines(item.project_id, {item.boq_position_id})
+        ):
             raise _refuse("boq_line_not_found", "BOQ line not found in this project.", status.HTTP_404_NOT_FOUND)
 
     async def delete(self, item: TakeoffScopeItem) -> None:

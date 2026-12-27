@@ -305,7 +305,8 @@ function ScopeItemModal({ projectId, item, list, onClose }: { projectId: string;
   const { by } = useScopeLabels();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
-  // A new item usually belongs to the trade of the one before it.
+  const chosen = item?.boq_lines.find((l) => l.position_id === item.boq_position_id);
+  // A new item usually belongs to the trade of the one before it. A package or line deleted since is dropped.
   const [form, setForm] = useState<ScopeItemInput>(() =>
     item
       ? {
@@ -315,13 +316,12 @@ function ScopeItemModal({ projectId, item, list, onClose }: { projectId: string;
           unit: item.unit,
           responsibility: item.responsibility,
           reason: item.reason,
-          package_id: item.package_id,
+          package_id: list.packages.some((p) => p.id === item.package_id) ? item.package_id : null,
           measurement_group: item.measurement_group,
-          boq_position_id: item.boq_position_id,
+          boq_position_id: chosen ? chosen.position_id : null,
         }
       : { ...EMPTY, trade: list.items.at(-1)?.trade ?? '' },
   );
-  const chosen = item?.boq_lines.find((l) => l.position_id === item.boq_position_id);
   const [line, setLine] = useState(chosen ? `${chosen.ordinal} ${chosen.description}` : '');
   const [query, setQuery] = useState('');
   const [q, setQ] = useState('');
@@ -432,7 +432,7 @@ function ScopeItemModal({ projectId, item, list, onClose }: { projectId: string;
               />
               {q ? (
                 <ul className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-border-light">
-                  {(linesQ.data ?? []).map((l) => (
+                  {(linesQ.data?.items ?? []).map((l) => (
                     <li key={l.position_id}>
                       <button
                         type="button"
@@ -448,7 +448,13 @@ function ScopeItemModal({ projectId, item, list, onClose }: { projectId: string;
                       </button>
                     </li>
                   ))}
-                  {linesQ.isSuccess && linesQ.data.length === 0 ? (
+                  {linesQ.isError ? <li className="px-2 py-1 text-sm text-semantic-error">{getErrorMessage(linesQ.error)}</li> : null}
+                  {linesQ.data?.truncated ? (
+                    <li className="px-2 py-1 text-sm text-content-tertiary">
+                      {t('requirementSpec.boq.truncated', { defaultValue: 'Only the first 50 items are shown. Type more to narrow the search.' })}
+                    </li>
+                  ) : null}
+                  {linesQ.isSuccess && linesQ.data.items.length === 0 ? (
                     <li className="px-2 py-1 text-sm text-content-tertiary">{t('boq.no_items_found', { defaultValue: 'No matching items found' })}</li>
                   ) : null}
                 </ul>

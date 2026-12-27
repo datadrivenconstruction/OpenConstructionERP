@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.takeoff.models import TakeoffScopeItem
-from app.modules.takeoff.schemas import ScopeBoqOption, ScopeItemCreate, ScopeItemUpdate, ScopeListResponse
+from app.modules.takeoff.schemas import ScopeBoqOptions, ScopeItemCreate, ScopeItemUpdate, ScopeListResponse
 from app.modules.takeoff.scope_service import ScopeService
 
 router = APIRouter(tags=["takeoff-scope"])
@@ -46,7 +46,7 @@ async def scope_list(
 
 @router.get(
     "/scope/boq-lines/",
-    response_model=list[ScopeBoqOption],
+    response_model=ScopeBoqOptions,
     dependencies=[Depends(RequirePermission("takeoff.read")), Depends(RequirePermission("boq.read"))],
 )
 async def scope_boq_lines(
@@ -55,7 +55,7 @@ async def scope_boq_lines(
     project_id: uuid.UUID = Query(...),
     q: str = Query("", max_length=200),
     service: ScopeService = Depends(_service),
-) -> list[dict[str, Any]]:
+) -> dict[str, Any]:
     """BOQ lines of the project by code or wording, for the line of a scope item."""
     await verify_project_access(project_id, str(user_id), session)
     return await service.search_lines(project_id, q)
