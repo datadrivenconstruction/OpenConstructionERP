@@ -19,6 +19,12 @@ vi.mock('./awardExchange', async (importOriginal) => {
   };
 });
 
+const http = vi.hoisted(() => ({ apiPatch: vi.fn() }));
+vi.mock('@/shared/lib/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/lib/api')>()),
+  apiPatch: http.apiPatch,
+}));
+
 import { AwardExportError, downloadAwardX86, fetchBillSource, listBidFiles, listPackageDocuments } from './awardExchange';
 import type { BillSourceState } from './awardExchange';
 import { ExchangePanel } from './ExchangePanel';
@@ -96,5 +102,19 @@ describe('ExchangePanel', () => {
     await screen.findByTestId('exchange-unchanged');
     fireEvent.click(screen.getByTestId('exchange-x86'));
     await waitFor(() => expect(screen.getByTestId('exchange-refusal').textContent).toContain('Award a bid first'));
+  });
+
+  it('switches the insurance requirement of the package', async () => {
+    vi.mocked(fetchBillSource).mockResolvedValue(source());
+    http.apiPatch.mockResolvedValue({});
+    renderPanel();
+    const box = await screen.findByTestId('exchange-insurance-required');
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    await waitFor(() =>
+      expect(http.apiPatch).toHaveBeenCalledWith('/v1/bid-management/tenders/main-contract/packages/pkg1', {
+        insurance_required: true,
+      }),
+    );
   });
 });

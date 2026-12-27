@@ -1332,6 +1332,22 @@ class SubcontractorService(ProgressBillingMixin):
         await self.certs.create(entity)
         return entity
 
+    async def withdraw_bid_file_certificate(self, bid_file_id: uuid.UUID) -> bool:
+        """Drop the unreviewed certificate a bidder's file raised; False when it was already reviewed."""
+        rows = await self.session.execute(
+            select(Certificate).where(
+                Certificate.cert_type == "insurance",
+                Certificate.metadata_["bid_file_id"].as_string() == str(bid_file_id),
+            )
+        )
+        found = list(rows.scalars().all())
+        if any((entity.metadata_ or {}).get("review") for entity in found):
+            return False
+        for entity in found:
+            await self.session.delete(entity)
+        await self.session.flush()
+        return True
+
     async def record_certificate_from_document(
         self, agreement: SubcontractAgreement, document: SubcontractDocument
     ) -> Certificate:

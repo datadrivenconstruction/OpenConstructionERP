@@ -148,6 +148,7 @@ async def _package(client: AsyncClient, people: dict, bill: dict, *, dual: bool 
     resp = await client.post(
         f"{API}/packages/from-boq/",
         json={
+            "metadata": {"insurance_required": False},
             "project_id": bill["project_id"],
             "boq_id": bill["boq_id"],
             "section_ids": [bill["section"]],
@@ -411,6 +412,7 @@ async def test_mode_rules_deadline_and_existing_bids(client, people, bill):
     resp = await client.post(
         f"{API}/packages/from-boq/",
         json={
+            "metadata": {"insurance_required": False},
             "project_id": bill["project_id"],
             "boq_id": bill["boq_id"],
             "section_ids": [bill["section"]],

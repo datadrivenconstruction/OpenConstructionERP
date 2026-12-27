@@ -324,7 +324,9 @@ async def _safe_publish(name: str, data: dict, source_module: str = "") -> None:
 
 
 from app.modules.tendering import addenda as addenda_logic
+from app.modules.tendering.bid_requirements import INSURANCE_REQUIRED_KEY, with_defaults
 from app.modules.tendering.models import TenderBid, TenderPackage
+from app.modules.tendering.package_contents import SCOPE_KEY
 from app.modules.tendering.repository import TenderingRepository
 from app.modules.tendering.schemas import (
     AddendumAckEntry,
@@ -386,7 +388,7 @@ class TenderingService:
             name=data.name,
             description=data.description,
             deadline=data.deadline,
-            metadata_=data.metadata,
+            metadata_=with_defaults(data.metadata),
         )
         package = await self.repo.create_package(package)
 
@@ -467,6 +469,22 @@ class TenderingService:
         # Individual positions: validated against this bill first, so a stray id
         # cannot pull a line of another bill into the package.
         picked_ids = list(dict.fromkeys(data.position_ids))
+        resource_scope = None
+        if data.resource_keys:
+            from app.modules.rfq_bidding.resource_usage import package_scope_for
+
+            if data.section_ids or picked_ids:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="Pick either resources or positions for one package",
+                )
+            wanted = set(data.resource_keys)
+            picked_ids, resource_scope, found = package_scope_for(all_positions, wanted)
+            if found != wanted:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail={"code": "unknown_resources", "resource_keys": sorted(wanted - found)[:20]},
+                )
         unknown_picks = [str(pid) for pid in picked_ids if pid not in pos_by_id]
         if unknown_picks:
             raise HTTPException(
@@ -555,6 +573,8 @@ class TenderingService:
         }
         if project_currency:
             meta["currency"] = project_currency
+        if resource_scope is not None:
+            meta[SCOPE_KEY] = resource_scope
 
         package = TenderPackage(
             project_id=data.project_id,
@@ -563,7 +583,7 @@ class TenderingService:
             description=data.package_description,
             status="draft",
             deadline=data.deadline or None,
-            metadata_=meta,
+            metadata_=with_defaults(meta),
         )
         package = await self.repo.create_package(package)
         if data.excerpts:
@@ -751,6 +771,9 @@ class TenderingService:
         fields = data.model_dump(exclude_unset=True)
         await SealedTenderService(self.session).guard_package_update(package, fields)
         self._fold_budget_fields(package, fields)
+        needs_insurance = fields.pop("insurance_required", None)
+        if needs_insurance is not None:
+            fields["metadata"] = {**(fields.get("metadata") or {}), INSURANCE_REQUIRED_KEY: needs_insurance}
 
         # Map schema field 'metadata' to model column 'metadata_'. Merge a
         # partial metadata patch into the existing column instead of replacing
@@ -828,7 +851,7 @@ class TenderingService:
         Both decide what the bids are measured against, so they are fixed once
         the package is decided, like the bids' own figures.
         """
-        from app.modules.tendering.package_contents import OVERRIDE_KEY, SCOPE_KEY, scope_to_metadata
+        from app.modules.tendering.package_contents import OVERRIDE_KEY, scope_to_metadata
 
         touched = [k for k in ("budget_override", "resource_scope") if k in fields]
         if not touched:

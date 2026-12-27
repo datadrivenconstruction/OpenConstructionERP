@@ -12,6 +12,10 @@
   firm, filed with the project's documents. An insurance certificate of a firm
   the buyer picked from the subcontractor directory also lands in that firm's
   certificate register, awaiting review.
+* **Replace or remove a file.** One offer PDF and one insurance certificate
+  stand per firm, so a new upload replaces the old one; anything can be taken
+  out until the bid is submitted. A file of an earlier submission is only
+  hidden from the firm, the buyer keeps it.
 * **Decline to bid,** with a reason the buyer reads per firm.
 * **Download request documents** the buyer attached to the package.
 
@@ -39,6 +43,7 @@ from app.modules.tendering.bid_portal import (
     _aware,
     deadline_instant,
 )
+from app.modules.tendering.bid_requirements import SINGLE_FILE_KINDS, SUPERSEDED
 from app.modules.tendering.models import TenderBidFile, TenderBidInvitation, TenderPackage
 from app.modules.tendering.schemas import BidPortalPricesRequest, BidPortalView, X84ImportPreview
 
@@ -184,7 +189,9 @@ class BidderExchangeService:
         count = (
             await self.session.execute(
                 select(func.count(TenderBidFile.id)).where(
-                    TenderBidFile.package_id == package.id, TenderBidFile.recipient_id == invitation.recipient_id
+                    TenderBidFile.package_id == package.id,
+                    TenderBidFile.recipient_id == invitation.recipient_id,
+                    TenderBidFile.kind != SUPERSEDED,
                 )
             )
         ).scalar_one()
@@ -244,10 +251,68 @@ class BidderExchangeService:
         await self._check_upload_window(invitation, package)
         mime = check_upload(kind, file_name, content)
         until = parse_valid_until(valid_until) if kind == "insurance" else None
+        replaced = await self._files_of(invitation, kind) if kind in SINGLE_FILE_KINDS else []
+        if replaced and invitation.submitted_at is not None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="bid_already_submitted")
         row = await self._record(invitation, package, kind=kind, file_name=file_name, content=content, mime_type=mime)
         if kind == "insurance":
             await self._register_certificate(invitation, package, row, until)
+        # After the register points at the new certificate, so the old row takes nothing with it.
+        for old in replaced:
+            await self._drop_file(invitation, old)
         return await self.portal.public_view(token)
+
+    async def _files_of(self, invitation: TenderBidInvitation, kind: str) -> list[TenderBidFile]:
+        rows = await self.session.execute(
+            select(TenderBidFile).where(
+                TenderBidFile.package_id == invitation.package_id,
+                TenderBidFile.recipient_id == invitation.recipient_id,
+                TenderBidFile.kind == kind,
+            )
+        )
+        return list(rows.scalars().all())
+
+    async def remove_file(self, token: str, file_id: uuid.UUID) -> BidPortalView:
+        """Take out a file this firm uploaded, before it submits; 404 for any other file."""
+        invitation = await self.portal._resolve(token, for_update=True)
+        package = await self._package(invitation)
+        await self._check_upload_window(invitation, package)
+        row = await self.session.get(TenderBidFile, file_id)
+        if (
+            row is None
+            or row.package_id != package.id
+            or row.recipient_id != invitation.recipient_id
+            or row.kind not in UPLOAD_KINDS
+        ):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="file_not_found")
+        if invitation.submitted_at is not None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="bid_already_submitted")
+        await self._drop_file(invitation, row)
+        return await self.portal.public_view(token)
+
+    async def _drop_file(self, invitation: TenderBidInvitation, row: TenderBidFile) -> None:
+        """Delete a file with its Documents row, or only hide it when the buyer already relied on it."""
+        from app.modules.documents.models import Document
+        from app.modules.documents.service import DocumentService
+        from app.modules.subcontractors.service import SubcontractorService
+
+        links = await self.portal._invitations_for(invitation.package_id, invitation.recipient_id)
+        uploaded = _aware(row.uploaded_at)
+        submitted = [_aware(link.submitted_at) for link in links if link.submitted_at is not None]
+        keep = any(at is not None and uploaded is not None and at >= uploaded for at in submitted)
+        if row.kind == "insurance" and not keep:
+            keep = not await SubcontractorService(self.session).withdraw_bid_file_certificate(row.id)
+        if keep:
+            row.kind = SUPERSEDED
+            await self.session.flush()
+            return
+        document_id = row.document_id
+        await self.session.delete(row)
+        await self.session.flush()
+        if document_id is not None and await self.session.get(Document, document_id) is not None:
+            # batch: the file leaves the disk only once this transaction commits.
+            await DocumentService(self.session).delete_document(document_id, batch=True)
+        logger.info("Bidder file removed: package=%s recipient=%s", invitation.package_id, invitation.recipient_id)
 
     async def _register_certificate(
         self, invitation: TenderBidInvitation, package: TenderPackage, row: TenderBidFile, valid_until: date | None

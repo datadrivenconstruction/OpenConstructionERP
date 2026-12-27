@@ -34,6 +34,7 @@ import {
   bidPortalLogoUrl,
   fetchBidPortal,
   saveBidDraft,
+  missingBidFiles,
   submitBid,
   type BidPortalErrorCode,
   type BidPricingMode,
@@ -41,7 +42,7 @@ import {
   type BidPortalView,
 } from './api';
 import { TenderInfoSection } from './TenderInfoSection';
-import { BidExchangeSection } from './BidExchangeSection';
+import { BidExchangeSection, MissingFilesText } from './BidExchangeSection';
 
 type PageState =
   | { kind: 'loading' }
@@ -95,6 +96,12 @@ export function BidPortalPage() {
     setServerLineErrors({});
   }, []);
 
+  // An uploaded or removed file must not wipe prices typed but not saved yet.
+  const adoptFiles = useCallback(
+    (view: BidPortalView) => (view.state === 'open' ? setState({ kind: 'ready', view }) : adopt(view)),
+    [adopt],
+  );
+
   useEffect(() => {
     let cancelled = false;
     if (!token) {
@@ -127,6 +134,7 @@ export function BidPortalPage() {
 
   const view = state.kind === 'ready' ? state.view : null;
   const readOnly = !view || view.state !== 'open';
+  const missingFiles = view ? missingBidFiles(view, pricingMode === 'lump_sum') : [];
   const currency = view?.currency ?? '';
 
   const items = useMemo(() => (view ? view.lines.filter((l) => l.kind === 'item') : []), [view]);
@@ -284,7 +292,7 @@ export function BidPortalPage() {
 
       <TenderInfoSection token={token} />
 
-      <BidExchangeSection token={token} view={v} onView={adopt} />
+      <BidExchangeSection token={token} view={v} onView={adoptFiles} />
 
       {v.state === 'submitted' && (
         <div
@@ -585,7 +593,7 @@ export function BidPortalPage() {
                 icon={<Send size={16} aria-hidden className="rtl:-scale-x-100" />}
                 onClick={onSubmit}
                 loading={busy === 'submit'}
-                disabled={busy !== null || (isLump ? !lumpReady : pricedCount === 0) || invalidCount > 0}
+                disabled={busy !== null || (isLump ? !lumpReady : pricedCount === 0) || invalidCount > 0 || missingFiles.length > 0}
                 data-testid="bid-portal-submit"
               >
                 {t('bid_portal.submit', { defaultValue: 'Submit bid' })}
@@ -593,6 +601,7 @@ export function BidPortalPage() {
             </>
           )}
         </div>
+        {!readOnly && <MissingFilesText missing={missingFiles} />}
         {!readOnly && v.draft.saved_at && !dirty && (
           <p className="mt-1 text-2xs text-content-tertiary">
             {t('bid_portal.draft_saved', {
@@ -615,6 +624,8 @@ function ActionErrorText({ code }: { code: BidPortalErrorCode }) {
       return <>{t('bid_portal.error.invalid_prices', { defaultValue: 'Some prices could not be accepted. Check the marked lines.' })}</>;
     case 'nothing_priced':
       return <>{t('bid_portal.error.nothing_priced', { defaultValue: 'Enter at least one price before submitting.' })}</>;
+    case 'files_missing':
+      return <>{t('bid_portal.files.need_insurance', { defaultValue: 'Upload your insurance certificate.' })}</>;
     case 'lump_sum_required':
     case 'lump_sum_invalid':
       return <>{t('bid_portal.error.lump_sum', { defaultValue: 'Enter the lump sum as a number of 0 or more.' })}</>;

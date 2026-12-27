@@ -59,9 +59,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
+from app.core.events import publish_after_commit
 from app.core.rate_limiter import RateLimiter, client_identifier
 from app.modules.contacts.parties import recipient_party
 from app.modules.tendering.addenda import current_boq_revision
+from app.modules.tendering.bid_requirements import SUPERSEDED, insurance_required, require_files
 from app.modules.tendering.intl import _parse_deadline
 from app.modules.tendering.models import TenderBidInvitation, TenderPackage
 from app.modules.tendering.schemas import (
@@ -831,6 +833,7 @@ class BidPortalService:
             unpriced_count=sum(1 for pid in priceable if pid not in prices),
             declined_at=_aware(invitation.declined_at),
             decline_reason=invitation.decline_reason,
+            insurance_required=insurance_required(package.metadata_),
         )
 
     async def enrich(
@@ -848,6 +851,7 @@ class BidPortalService:
                     .where(
                         TenderBidFile.package_id == package.id,
                         TenderBidFile.recipient_id == invitation.recipient_id,
+                        TenderBidFile.kind != SUPERSEDED,
                     )
                     .order_by(TenderBidFile.uploaded_at)
                 )
@@ -1130,6 +1134,13 @@ class BidPortalService:
         lump_sum = checked_lump_sum(body, required=True)
         if not priced and lump_sum is None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="nothing_priced")
+        await require_files(
+            self.session,
+            package_id=package.id,
+            recipient_id=invitation.recipient_id,
+            metadata=package.metadata_ or {},
+            pricing_mode=body.pricing_mode,
+        )
 
         now = datetime.now(UTC)
         line_items, amount, unpriced = price_lines(priceable, priced)
@@ -1221,6 +1232,13 @@ class BidPortalService:
         receipt = None
         if is_sealed:
             receipt = await SealedTenderService(self.session).issue_receipt(bid, invitation.id, now)
+        # After the commit, so the notification reads a bid that is really there.
+        publish_after_commit(
+            self.session,
+            "tendering.bid.received",
+            {"bid_id": str(bid.id), "package_id": str(package.id), "invitation_id": str(invitation.id)},
+            source_module="oe_tendering",
+        )
         logger.info(
             "Bid submitted through bidder link: package=%s recipient=%s priced=%s unpriced=%s",
             package.id,

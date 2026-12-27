@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle, CheckCircle2, FileText, Paperclip, X, FileCode2 } from 'lucide-react';
 
 import { Button } from '@/shared/ui';
+import { apiPatch, getErrorMessage } from '@/shared/lib/api';
 import { fmtList, formatDateValue } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 
@@ -35,6 +36,7 @@ interface ExchangePackage {
   project_id: string;
   status: string;
   boq_id?: string | null;
+  metadata?: Record<string, unknown>;
 }
 
 function shortHash(hash: string): string {
@@ -75,6 +77,13 @@ export function ExchangePanel({ pkg }: { pkg: ExchangePackage }) {
   const detach = useMutation({
     mutationFn: (linkId: string) => detachPackageDocument(pkg.id, linkId),
     onSuccess: refreshDocs,
+  });
+
+  const insurance = useMutation({
+    mutationFn: (required: boolean) =>
+      apiPatch(`/v1/bid-management/tenders/main-contract/packages/${pkg.id}`, { insurance_required: required }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tendering-package', pkg.id] }),
+    onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
   });
 
   const onAward = async () => {
@@ -241,6 +250,22 @@ export function ExchangePanel({ pkg }: { pkg: ExchangePackage }) {
           </div>
         )}
       </div>
+
+      {pkg.status !== 'awarded' && pkg.status !== 'closed' && (
+        <label className="flex items-start gap-2 text-sm text-content-primary">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={pkg.metadata?.insurance_required === true}
+            disabled={insurance.isPending}
+            onChange={(e) => insurance.mutate(e.target.checked)}
+            data-testid="exchange-insurance-required"
+          />
+          <span>
+            {t('tendering.exchange.insurance_required', { defaultValue: 'Bidders must upload an insurance certificate' })}
+          </span>
+        </label>
+      )}
 
       {(filesQ.data ?? []).length > 0 && (
         <div>
