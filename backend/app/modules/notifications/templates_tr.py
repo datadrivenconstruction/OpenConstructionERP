@@ -188,6 +188,9 @@ TEMPLATES_TR: dict[str, str] = {
         "son tarih {due_date_display}. Karar bekleniyor."
     ),
     # Variation requests (lifecycle)
+    "notifications.tendering.bid_received.title": "Teklif alındı: {package}",
+    "notifications.tendering.bid_received.body": "{company}, {project} projesinde {package} için teklif verdi.",
+    "notifications.tendering.bid_received_sealed.body": "{project} projesinde {package} için kapalı teklif alındı.",
     "notifications.variation.submitted.title": "İlave İş karar bekliyor: {code}",
     "notifications.variation.submitted.body": (
         '{project} projesinde {code} numaralı İlave İş "{title}" sunuldu, karar bekleniyor.'

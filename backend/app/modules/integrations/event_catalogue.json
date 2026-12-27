@@ -560,6 +560,7 @@
 "tendering.addendum.published",
 "tendering.award_record.recorded",
 "tendering.bid.created",
+"tendering.bid.received",
 "tendering.bid.updated",
 "tendering.bids.leveled",
 "tendering.boq.revised",

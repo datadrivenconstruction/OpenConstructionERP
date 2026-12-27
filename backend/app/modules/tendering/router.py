@@ -1581,6 +1581,16 @@ async def bid_portal_upload_file(
     return await BidderExchangeService(session).upload(token, kind, file.filename or "", content, valid_until)
 
 
+@router.delete("/bid-portal/{token}/files/{file_id}/", response_model=BidPortalView)
+async def bid_portal_remove_file(
+    token: str, file_id: uuid.UUID, request: Request, response: Response, session: SessionDep
+) -> BidPortalView:
+    """Public: take out a file this link's firm uploaded, until it submits; 404 for any other file."""
+    enforce_rate_limit(request, write=True)
+    _public_headers(response)
+    return await BidderExchangeService(session).remove_file(token, file_id)
+
+
 @router.post("/bid-portal/{token}/decline/", response_model=BidPortalView)
 async def bid_portal_decline(
     token: str,

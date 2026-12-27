@@ -103,6 +103,7 @@ async def _imported_package(client: AsyncClient, staff: dict[str, str], name: st
     package = await client.post(
         "/api/v1/tendering/packages/from-boq/",
         json={
+            "metadata": {"insurance_required": False},
             "project_id": project_id,
             "boq_id": boq_id,
             "package_name": f"{name} package",

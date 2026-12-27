@@ -11,7 +11,7 @@
 
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ban, Download, FileText, FileUp, Paperclip } from 'lucide-react';
+import { Ban, Download, FileText, FileUp, Paperclip, Trash2 } from 'lucide-react';
 
 import { Button } from '@/shared/ui';
 import { fmtList, fmtNumber, formatDateValue } from '@/shared/lib/formatters';
@@ -21,6 +21,8 @@ import {
   bidPortalDocumentUrl,
   checkBidX84,
   declineBid,
+  missingBidFiles,
+  removeBidFile,
   submitBidX84,
   uploadBidFile,
   type BidPortalErrorCode,
@@ -111,6 +113,18 @@ export function BidExchangeSection({
     }
   };
 
+  const onRemove = async (fileId: string) => {
+    setError(null);
+    setBusy('file');
+    try {
+      onView(await removeBidFile(token, fileId));
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const sendDecline = async () => {
     if (!reason.trim()) return;
     setError(null);
@@ -125,6 +139,7 @@ export function BidExchangeSection({
     }
   };
 
+  const x84Missing = missingBidFiles(view, false);
   const bad = x84 ? x84.preview.lines.filter((l) => l.issues.length > 0) : [];
 
   return (
@@ -180,6 +195,11 @@ export function BidExchangeSection({
             {t('bid_portal.files.hint', {
               defaultValue:
                 'Priced the bill in your own program? Upload the GAEB X84 file instead of typing prices. Add your offer letter as PDF and any attachments.',
+            })}
+          </p>
+          <p className="mt-1 text-xs text-content-secondary" data-testid="bid-files-rule">
+            {t('bid_portal.files.one_each', {
+              defaultValue: 'One offer PDF and one insurance certificate; a new file replaces the old one. Everything else goes in as an attachment.',
             })}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -284,8 +304,9 @@ export function BidExchangeSection({
                   })}
                 </p>
               )}
+              <MissingFilesText missing={x84Missing} />
               <div className="flex gap-2">
-                <Button variant="primary" size="sm" disabled={x84.preview.blocking || busy !== null} onClick={() => void sendX84()}>
+                <Button variant="primary" size="sm" disabled={x84.preview.blocking || x84Missing.length > 0 || busy !== null} onClick={() => void sendX84()}>
                   {t('bid_portal.x84.submit', { defaultValue: 'Submit bid from this file' })}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setX84(null)}>
@@ -314,12 +335,38 @@ export function BidExchangeSection({
                 <span className="text-xs">{t(`bid_portal.files.kind_${f.kind}`, { defaultValue: f.kind })}</span>
                 <span className="text-xs">{sizeText(f.file_size)}</span>
                 <span className="text-xs">{formatDateValue(f.uploaded_at, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                {open && f.kind !== 'x84' && (
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1 text-xs text-semantic-error hover:underline disabled:opacity-50"
+                    disabled={busy !== null}
+                    onClick={() => void onRemove(f.id)}
+                    aria-label={`${t('common.remove', { defaultValue: 'Remove' })}: ${f.file_name}`}
+                  >
+                    <Trash2 size={12} aria-hidden />
+                    {t('common.remove', { defaultValue: 'Remove' })}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         </div>
       )}
     </section>
+  );
+}
+
+/** Names the files a bid still needs, next to the submit button it holds back. */
+export function MissingFilesText({ missing }: { missing: Array<'offer_pdf' | 'insurance'> }) {
+  const { t } = useTranslation();
+  if (missing.length === 0) return null;
+  return (
+    <p className="text-sm text-semantic-warning" role="status" data-testid="bid-files-missing">
+      {missing.includes('offer_pdf') &&
+        t('bid_portal.files.need_offer', { defaultValue: 'Upload your offer PDF: a lump sum needs it.' })}{' '}
+      {missing.includes('insurance') &&
+        t('bid_portal.files.need_insurance', { defaultValue: 'Upload your insurance certificate.' })}
+    </p>
   );
 }
 
@@ -334,6 +381,8 @@ function ExchangeErrorText({ code }: { code: BidPortalErrorCode }) {
       return <>{t('bid_portal.files.too_large', { defaultValue: 'The file is larger than 25 MB.' })}</>;
     case 'too_many_files':
       return <>{t('bid_portal.files.too_many', { defaultValue: 'You have sent the most files allowed for this tender.' })}</>;
+    case 'files_missing':
+      return <>{t('bid_portal.files.need_insurance', { defaultValue: 'Upload your insurance certificate.' })}</>;
     case 'declined':
       return <>{t('bid_portal.decline.done', { defaultValue: 'You told the buyer you will not bid.' })}</>;
     case 'already_submitted':

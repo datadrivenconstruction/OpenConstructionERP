@@ -58,7 +58,8 @@ export interface PackageDocument {
 
 export interface BidFile {
   id: string;
-  kind: 'x84' | 'offer_pdf' | 'attachment';
+  /** superseded: of an earlier submission, since replaced or removed by the firm. */
+  kind: 'x84' | 'offer_pdf' | 'attachment' | 'insurance' | 'superseded';
   file_name: string;
   file_size: number;
   sha256: string;
