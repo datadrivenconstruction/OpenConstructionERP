@@ -77328,6 +77328,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Contrôles selon le jeu de règles GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Données de Chine : méthodes de TVA, références de quotas.",
     "menu_studio.template.cn_general_contractor": "Entreprise générale, Chine",
+    "menu_studio.move_to_bottom": "Déplacer ce bouton en bas du menu",
+    "menu_studio.move_to_top": "Déplacer ce bouton en haut du menu",
     // 4D task types
     "bim.4d_looks_title": "Apparence des types de tâche",
     "bim.4d_look_visible": "Visible",

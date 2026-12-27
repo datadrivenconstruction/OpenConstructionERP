@@ -130,3 +130,14 @@ describe('pinned menu rows', () => {
     expect(downs[downs.length - 1]!.disabled).toBe(true);
   });
 });
+
+describe('customize menu button', () => {
+  it('sits above the menu until the user moves it below the module list', () => {
+    renderSidebar();
+    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
+    expect(nav.contains(screen.getByTestId('sidebar-customize-menu'))).toBe(false);
+    fireEvent.click(screen.getByTestId('sidebar-customize-move'));
+    expect(screen.getAllByTestId('sidebar-customize-menu')).toHaveLength(1);
+    expect(nav.contains(screen.getByTestId('sidebar-customize-menu'))).toBe(true);
+  });
+});

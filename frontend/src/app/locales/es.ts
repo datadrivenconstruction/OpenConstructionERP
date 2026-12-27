@@ -77193,6 +77193,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Comprobaciones con el conjunto de reglas GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Datos de China: métodos de IVA, referencias de cuotas.",
     "menu_studio.template.cn_general_contractor": "Contratista general, China",
+    "menu_studio.move_to_bottom": "Mover este botón al final del menú",
+    "menu_studio.move_to_top": "Mover este botón al principio del menú",
     // 4D task types
     "bim.4d_looks_title": "Aspecto de los tipos de tarea",
     "bim.4d_look_visible": "Visible",

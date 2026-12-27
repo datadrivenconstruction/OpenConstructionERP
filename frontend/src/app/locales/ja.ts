@@ -75443,6 +75443,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500ルールセットによるチェック。",
     "menu_studio.reason.cn_china_pack": "中国データ：VAT方式、定額参照。",
     "menu_studio.template.cn_general_contractor": "元請業者、中国",
+    "menu_studio.move_to_bottom": "このボタンをメニューの下に移動",
+    "menu_studio.move_to_top": "このボタンをメニューの上に移動",
     // 4D task types
     "bim.4d_looks_title": "タスク種別の表示",
     "bim.4d_look_visible": "表示",

@@ -74601,6 +74601,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Provjere prema skupu pravila GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Podaci za Kinu: metode PDV-a, reference normi.",
     "menu_studio.template.cn_general_contractor": "Glavni izvođač, Kina",
+    "menu_studio.move_to_bottom": "Premjesti ovaj gumb na dno izbornika",
+    "menu_studio.move_to_top": "Premjesti ovaj gumb na vrh izbornika",
     // 4D task types
     "bim.4d_looks_title": "Izgled vrsta zadataka",
     "bim.4d_look_visible": "Vidljivo",

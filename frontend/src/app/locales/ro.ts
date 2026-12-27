@@ -74600,6 +74600,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Verificări conform setului de reguli GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Date China: metode TVA, trimiteri la norme.",
     "menu_studio.template.cn_general_contractor": "Antreprenor general, China",
+    "menu_studio.move_to_bottom": "Mută acest buton în partea de jos a meniului",
+    "menu_studio.move_to_top": "Mută acest buton în partea de sus a meniului",
     // 4D task types
     "bim.4d_looks_title": "Aspectul tipurilor de activitate",
     "bim.4d_look_visible": "Vizibil",

@@ -75091,6 +75091,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Controles tegen de regelset van GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "China-data: btw-methoden, quotaverwijzingen.",
     "menu_studio.template.cn_general_contractor": "Hoofdaannemer, China",
+    "menu_studio.move_to_bottom": "Deze knop naar de onderkant van het menu verplaatsen",
+    "menu_studio.move_to_top": "Deze knop naar de bovenkant van het menu verplaatsen",
     // 4D task types
     "bim.4d_looks_title": "Weergave van taaktypen",
     "bim.4d_look_visible": "Zichtbaar",

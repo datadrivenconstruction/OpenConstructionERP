@@ -74170,6 +74170,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Έλεγχοι σύμφωνα με το σύνολο κανόνων GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Δεδομένα Κίνας: μέθοδοι ΦΠΑ, παραπομπές ποσοστώσεων.",
     "menu_studio.template.cn_general_contractor": "Γενικός εργολάβος, Κίνα",
+    "menu_studio.move_to_bottom": "Μετακίνηση αυτού του κουμπιού στο κάτω μέρος του μενού",
+    "menu_studio.move_to_top": "Μετακίνηση αυτού του κουμπιού στο επάνω μέρος του μενού",
     // 4D task types
     "bim.4d_looks_title": "Εμφάνιση τύπων εργασίας",
     "bim.4d_look_visible": "Ορατό",

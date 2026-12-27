@@ -74778,6 +74778,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500 নিয়মসেটের বিরুদ্ধে যাচাই।",
     "menu_studio.reason.cn_china_pack": "চীনের ডেটা: VAT পদ্ধতি, কোটা তথ্যসূত্র।",
     "menu_studio.template.cn_general_contractor": "সাধারণ ঠিকাদার, চীন",
+    "menu_studio.move_to_bottom": "এই বোতামটি মেনুর নিচে সরান",
+    "menu_studio.move_to_top": "এই বোতামটি মেনুর উপরে সরান",
     "ai_badge.generated": "এআই দ্বারা তৈরি",
     "ai_badge.suggested": "এআই-এর পরামর্শ",
     "ai_badge.tooltip": "একটি এআই সিস্টেম তৈরি করেছে। ভরসা করার আগে যাচাই করুন।",

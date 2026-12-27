@@ -73919,6 +73919,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Kiểm tra theo bộ quy tắc GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Dữ liệu Trung Quốc: phương pháp VAT, tham chiếu định mức.",
     "menu_studio.template.cn_general_contractor": "Tổng thầu, Trung Quốc",
+    "menu_studio.move_to_bottom": "Chuyển nút này xuống cuối menu",
+    "menu_studio.move_to_top": "Chuyển nút này lên đầu menu",
     // 4D task types
     "bim.4d_looks_title": "Giao diện các loại công việc",
     "bim.4d_look_visible": "Hiển thị",

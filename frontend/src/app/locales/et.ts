@@ -74159,6 +74159,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Kontrollid GB/T 50500 reeglistiku alusel.",
     "menu_studio.reason.cn_china_pack": "Hiina andmed: käibemaksu meetodid, normiviited.",
     "menu_studio.template.cn_general_contractor": "Peatöövõtja, Hiina",
+    "menu_studio.move_to_bottom": "Liiguta see nupp menüü lõppu",
+    "menu_studio.move_to_top": "Liiguta see nupp menüü algusse",
     // 4D task types
     "bim.4d_looks_title": "Ülesandetüüpide ilme",
     "bim.4d_look_visible": "Nähtav",

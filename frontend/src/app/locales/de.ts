@@ -76969,6 +76969,8 @@ const resource = {
     "menu_studio.too_many": "Zeilen in Ihrem Menü: {{n}}. Unter 30 findet man schneller. Grenzen Sie es mit einer Rollenansicht ein oder verschieben Sie Seltenes nach Weitere Module.",
     "menu_studio.use_template": "Vorlage {{name}} verwenden",
     "menu_studio.view_as": "Ansehen als",
+    "menu_studio.move_to_bottom": "Diese Schaltfläche ans Ende des Menüs verschieben",
+    "menu_studio.move_to_top": "Diese Schaltfläche an den Anfang des Menüs verschieben",
     // 4D task types
     "bim.4d_looks_title": "Darstellung der Vorgangstypen",
     "bim.4d_look_visible": "Sichtbar",

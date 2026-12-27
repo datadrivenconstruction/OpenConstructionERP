@@ -41,7 +41,6 @@ import {
   Palette,
   RotateCcw,
   type LucideIcon,
-  SlidersHorizontal,
   AppWindow,
   ExternalLink,
   Link2,
@@ -105,6 +104,7 @@ import { SidebarLayoutsPanel } from './SidebarLayoutsPanel';
 import type { SidebarLayoutData } from './sidebarLayouts';
 import { suggestMenuChanges } from './menuUsage';
 import { NavItemBadge } from './NavItemBadge';
+import { MenuCustomizeButton, useMenuCustomizePlace } from './MenuCustomizeButton';
 import { MenuModeBar, MenuSuggestionCard, RailFlyoutGroup } from './MenuModeBar';
 import { MenuOrganizer } from './MenuOrganizer';
 import { chordForRoute, chordKey, chordRoutes, gChordPref } from '@/shared/lib/gChords';
@@ -1051,6 +1051,16 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   // developer-guide tile). The dialog itself handles community vs
   // bespoke routing.
   const [customModuleOpen, setCustomModuleOpen] = useState(false);
+  const [customizePlace, moveCustomize] = useMenuCustomizePlace();
+  // Dropped in edit mode, where the Save / Cancel bar takes over.
+  const customizeButton = editMode ? null : (
+    <MenuCustomizeButton
+      place={customizePlace}
+      iconified={iconified}
+      onOpen={() => openMenuStudio(companyMenu.canPublish ? 'company' : 'mine')}
+      onMove={moveCustomize}
+    />
+  );
 
   // Persist collapsed state to localStorage
   useEffect(() => {
@@ -1648,6 +1658,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
           onArrange={() => setOrganizerOpen(true)}
         />
       )}
+      {customizePlace === 'top' && customizeButton}
       {menuSuggestion && ALL_NAV_ITEMS[menuSuggestion.route] && (
         <MenuSuggestionCard
           suggestion={menuSuggestion}
@@ -2054,36 +2065,7 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
             )}
           </div>
         </div>
-        {/* Edit-menu shortcut — deliberately the same action as the "Edit menu"
-             tile in the admin grid further down, repeated here directly under
-             the module count. That grid sits below the entire nav list, so on a
-             long menu it is off screen at exactly the moment a user has just
-             scrolled past thirty rows and concluded there are too many. Both
-             entry points call `enterEditMode`, so whichever one is found first
-             behaves identically. Dropped in edit mode, where the Save / Cancel
-             bar has already taken over. */}
-        {!editMode && (
-          <div className={clsx('pt-1.5 pb-0.5', iconified ? 'px-1 flex justify-center' : 'px-3')}>
-            <button
-              type="button"
-              onClick={() => openMenuStudio(companyMenu.canPublish ? 'company' : 'mine')}
-              data-testid="sidebar-customize-menu"
-              title={t('menu_studio.customize', { defaultValue: 'Customize menu' })}
-              aria-label={iconified ? t('menu_studio.customize', { defaultValue: 'Customize menu' }) : undefined}
-              className={clsx(
-                'flex items-center rounded-lg border border-border-light bg-surface-secondary/30 text-content-secondary hover:border-content-tertiary hover:bg-surface-secondary hover:text-content-primary transition-colors',
-                iconified ? 'h-7 w-7 justify-center' : 'w-full justify-center gap-1.5 px-2.5 py-1.5',
-              )}
-            >
-              <SlidersHorizontal size={12} strokeWidth={2} aria-hidden />
-              {!iconified && (
-                <span className="text-2xs font-medium">
-                  {t('menu_studio.customize', { defaultValue: 'Customize menu' })}
-                </span>
-              )}
-            </button>
-          </div>
-        )}
+        {customizePlace === 'bottom' && customizeButton}
         {/* Add-a-module CTA — dashed-border tile with a plus icon. Sits at
              the very end of the main nav groups so it reads as "keep going,
              there's more — build your own". Navigates into the in-app

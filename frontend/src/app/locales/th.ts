@@ -74219,6 +74219,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "การตรวจสอบตามชุดกฎ GB/T 50500",
     "menu_studio.reason.cn_china_pack": "ข้อมูลจีน: วิธี VAT การอ้างอิงโควตา",
     "menu_studio.template.cn_general_contractor": "ผู้รับเหมาหลัก จีน",
+    "menu_studio.move_to_bottom": "ย้ายปุ่มนี้ไปด้านล่างของเมนู",
+    "menu_studio.move_to_top": "ย้ายปุ่มนี้ไปด้านบนของเมนู",
     "ai_badge.generated": "สร้างโดย AI",
     "ai_badge.suggested": "คำแนะนำจาก AI",
     "ai_badge.tooltip": "สร้างโดยระบบ AI โปรดตรวจสอบก่อนนำไปใช้",

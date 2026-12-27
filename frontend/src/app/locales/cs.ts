@@ -75609,6 +75609,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "Kontroly podle pravidel GB/T 50500.",
     "menu_studio.reason.cn_china_pack": "Data Číny: metody DPH, odkazy na normy.",
     "menu_studio.template.cn_general_contractor": "Generální dodavatel, Čína",
+    "menu_studio.move_to_bottom": "Přesunout toto tlačítko na konec nabídky",
+    "menu_studio.move_to_top": "Přesunout toto tlačítko na začátek nabídky",
     // 4D task types
     "bim.4d_looks_title": "Vzhled typů úkolů",
     "bim.4d_look_visible": "Viditelné",

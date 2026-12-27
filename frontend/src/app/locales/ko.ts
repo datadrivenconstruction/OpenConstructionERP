@@ -74527,6 +74527,8 @@ const resource = {
     "menu_studio.reason.cn_validation": "GB/T 50500 규칙 세트에 대한 검사.",
     "menu_studio.reason.cn_china_pack": "중국 데이터: VAT 방식, 정액 참조.",
     "menu_studio.template.cn_general_contractor": "종합건설업체, 중국",
+    "menu_studio.move_to_bottom": "이 버튼을 메뉴 아래로 이동",
+    "menu_studio.move_to_top": "이 버튼을 메뉴 위로 이동",
     // 4D task types
     "bim.4d_looks_title": "작업 유형 표시",
     "bim.4d_look_visible": "표시",
