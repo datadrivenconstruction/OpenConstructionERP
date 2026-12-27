@@ -5730,3 +5730,7 @@ router.include_router(_io_router)
 from app.modules.takeoff.schedules.router import router as _schedules_router  # noqa: E402
 
 router.include_router(_schedules_router)
+
+from app.modules.takeoff.scope_router import router as _scope_router  # noqa: E402
+
+router.include_router(_scope_router)

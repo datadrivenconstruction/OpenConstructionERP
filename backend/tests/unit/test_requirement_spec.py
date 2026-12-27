@@ -269,7 +269,7 @@ def _payload(reqs, targets, **kw):
 def test_rules_are_registered_under_the_rule_set():
     ids = {r.rule_id for r in rule_registry.get_rules_for_sets([RULE_SET])}
     assert ids == {r.rule_id for r in SPEC_RULES}
-    assert len(SPEC_RULES) == 7
+    assert len(SPEC_RULES) == 8
 
 
 def test_conflict_rule_fails_on_conflict_and_passes_without():

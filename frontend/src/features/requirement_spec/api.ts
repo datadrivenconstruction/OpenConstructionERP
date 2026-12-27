@@ -11,6 +11,7 @@
 // compare it with the router. Errors arrive as `detail = {code, message, ...}`
 // with the sentence already in the reader's language.
 
+import { downloadRecordPdf } from '@/shared/lib/documentExport';
 import { ApiError, apiDelete, apiGet, apiPatch, apiPost, fetchWithAuth, getErrorMessage } from '@/shared/lib/api';
 
 export type SourceKind = 'document' | 'model' | 'import' | 'manual';
@@ -202,6 +203,21 @@ export interface VerificationSummary {
   total: number;
 }
 
+/** A BOQ item as the specification sees it: never a rate, a quantity or a total. */
+export interface BoqItem {
+  position_id: string;
+  ordinal: string;
+  description: string;
+  unit: string;
+  boq_name: string;
+}
+
+export interface LinkedBoqItem extends BoqItem {
+  link_source: string;
+  /** False for a link AI proposed that nobody confirmed; it is not printed. */
+  confirmed: boolean;
+}
+
 export interface Article extends ArticleSummary {
   description: string;
   attributes: Record<string, unknown>;
@@ -209,6 +225,8 @@ export interface Article extends ArticleSummary {
   release_state: ReleaseState;
   targets: Target[];
   lines: SpecLine[];
+  /** Linked BOQ items per requirement id; a requirement without links has no entry. */
+  boq_links?: Record<string, LinkedBoqItem[]>;
   findings: Finding[];
   source_findings: Finding[];
   releases: Release[];
@@ -277,6 +295,7 @@ export const reqSpecKeys = {
   verifications: (projectId: string, articleId: string) =>
     ['requirement-spec', projectId, 'verifications', articleId] as const,
   release: (projectId: string, releaseId: string) => ['requirement-spec', projectId, 'release', releaseId] as const,
+  boqItems: (projectId: string, q: string) => ['requirement-spec', projectId, 'boq-items', q] as const,
   resolution: (projectId: string) => ['requirement-spec', projectId, 'resolution'] as const,
 };
 
@@ -357,6 +376,22 @@ export function removeTarget(projectId: string, targetId: string): Promise<void>
   return apiDelete(`/v1/requirement-spec/projects/${projectId}/targets/${targetId}`);
 }
 
+/* ── BOQ items of a requirement ───────────────────────────────────────── */
+
+export function searchBoqItems(projectId: string, q: string): Promise<{ items: BoqItem[]; truncated: boolean }> {
+  return apiGet<{ items: BoqItem[]; truncated: boolean }>(
+    `/v1/requirement-spec/projects/${projectId}/boq-items?q=${encodeURIComponent(q)}`,
+  );
+}
+
+export function linkBoqItem(projectId: string, articleId: string, body: { requirement_id: string; position_id: string }): Promise<Article> {
+  return apiPost<Article, typeof body>(`/v1/requirement-spec/projects/${projectId}/articles/${articleId}/boq-links`, body);
+}
+
+export function unlinkBoqItem(projectId: string, articleId: string, requirementId: string, positionId: string): Promise<void> {
+  return apiDelete(`/v1/requirement-spec/projects/${projectId}/articles/${articleId}/boq-links/${requirementId}/${positionId}`);
+}
+
 /* ── Element resolution ──────────────────────────────────────────────── */
 
 export function getResolution(projectId: string): Promise<ResolutionQueue> {
@@ -385,6 +420,15 @@ export function releaseArticle(projectId: string, articleId: string, note: strin
 
 export function getRelease(projectId: string, releaseId: string): Promise<Release> {
   return apiGet<Release>(`/v1/requirement-spec/projects/${projectId}/releases/${releaseId}`);
+}
+
+/** The printable sheet of one release: its frozen lines, no prices. */
+export function downloadReleaseSheet(projectId: string, release: Release, articleCode: string, locale: string): Promise<void> {
+  return downloadRecordPdf(
+    `/v1/requirement-spec/projects/${projectId}/releases/${release.id}/sheet.pdf`,
+    locale,
+    `specification-${articleCode}-v${release.version_no}`,
+  );
 }
 
 export function listVerifications(projectId: string, articleId: string): Promise<{ items: Verification[] }> {

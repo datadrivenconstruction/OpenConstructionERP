@@ -12,11 +12,16 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 
+from app.core.content_disposition import attachment_disposition
 from app.core.i18n import get_locale
+from app.core.paper_size import resolve_paper_size
+from app.core.regional_format import project_country
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.modules.projects.models import Project
 from app.modules.requirement_spec import rules
+from app.modules.requirement_spec.boq_links import search_items
 from app.modules.requirement_spec.boq_source import read_boq
 from app.modules.requirement_spec.errors import RequirementSpecError
 from app.modules.requirement_spec.feed import KINDS, BadCursor, change_feed
@@ -25,6 +30,7 @@ from app.modules.requirement_spec.messages import translate
 from app.modules.requirement_spec.schemas import (
     ArticleCreate,
     ArticlePatch,
+    BoqItemLink,
     BoqSource,
     ElementQuery,
     ImpactQuery,
@@ -46,7 +52,9 @@ from app.modules.requirement_spec.service import (
     source_dict,
     verification_dict,
 )
+from app.modules.requirement_spec.sheet import render_sheet
 from app.modules.requirement_spec.xlsx_source import MAX_BYTES, read_xlsx
+from app.modules.users.models import User
 
 router = APIRouter(tags=["requirement_spec"])
 
@@ -258,6 +266,54 @@ async def remove_target(
     await _run(svc.remove_target(project_id, target_id, _uid(user_id)))
 
 
+# ── BOQ items of the article's requirements ────────────────────────────────
+
+
+@router.get(
+    "/projects/{project_id}/boq-items",
+    dependencies=[READ, Depends(RequirePermission("boq.read"))],
+)
+async def search_boq_items(
+    project_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    q: str = Query(default="", max_length=200),
+) -> dict[str, Any]:
+    """BOQ items to link a requirement to: code, wording, unit and bill, never rates or quantities."""
+    await _svc(project_id, user_id, session)
+    return await search_items(session, project_id, q)
+
+
+@router.post(
+    "/projects/{project_id}/articles/{article_id}/boq-links",
+    dependencies=[EDIT, Depends(RequirePermission("boq.read"))],
+    status_code=201,
+)
+async def link_boq_item(
+    project_id: uuid.UUID, article_id: uuid.UUID, body: BoqItemLink, session: SessionDep, user_id: CurrentUserId
+) -> dict[str, Any]:
+    svc = await _svc(project_id, user_id, session)
+    await _run(svc.link_boq_item(project_id, article_id, body.requirement_id, body.position_id, _uid(user_id)))
+    return await _run(svc.article_view(project_id, article_id))
+
+
+@router.delete(
+    "/projects/{project_id}/articles/{article_id}/boq-links/{requirement_id}/{position_id}",
+    dependencies=[EDIT],
+    status_code=204,
+)
+async def unlink_boq_item(
+    project_id: uuid.UUID,
+    article_id: uuid.UUID,
+    requirement_id: uuid.UUID,
+    position_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+) -> None:
+    svc = await _svc(project_id, user_id, session)
+    await _run(svc.unlink_boq_item(project_id, article_id, requirement_id, position_id, _uid(user_id)))
+
+
 @router.get("/projects/{project_id}/articles/{article_id}/findings", dependencies=[READ])
 async def article_findings(
     project_id: uuid.UUID, article_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
@@ -339,6 +395,30 @@ async def get_release(
 ) -> dict[str, Any]:
     svc = await _svc(project_id, user_id, session)
     return await _run(svc.release_view(project_id, release_id))
+
+
+@router.get("/projects/{project_id}/releases/{release_id}/sheet.pdf", response_class=Response, dependencies=[READ])
+async def release_sheet_pdf(
+    project_id: uuid.UUID, release_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
+) -> Response:
+    """The specification sheet of one release for a workshop or subcontractor: frozen lines, no prices."""
+    svc = await _svc(project_id, user_id, session)
+    data = await _run(svc.release_sheet(project_id, release_id))
+    project = await session.get(Project, project_id)
+    reader = await session.get(User, _uid(user_id))
+    pdf = render_sheet(
+        data,
+        project_name=project.name if project is not None else "",
+        country=project_country(project),
+        page_size=resolve_paper_size(
+            getattr(reader, "paper_size", None), getattr(project, "country_code", None) if project else None
+        ),
+        locale=get_locale() or "en",
+    )
+    name = f"specification-{data['article_code']}-v{data['version_no']}.pdf"
+    return Response(
+        content=pdf, media_type="application/pdf", headers={"Content-Disposition": attachment_disposition(name)}
+    )
 
 
 @router.get("/projects/{project_id}/articles/{article_id}/verifications", dependencies=[READ])

@@ -61,6 +61,19 @@ def article_findings(
     return out
 
 
+def position_findings(*, article_code: str, lines: Iterable[Mapping[str, Any]], linked: Iterable[str]) -> list[Finding]:
+    """Requirements no BOQ item prices, once the article is linked to the BOQ at all.
+
+    ``linked`` are the ids of the requirements with a confirmed item. An article nobody linked to a bill is
+    not measured by this rule: most specifications are written before there is one.
+    """
+    ids = list(dict.fromkeys(str(line["requirement_id"]) for line in lines))
+    have = {str(i) for i in linked}
+    if not have.intersection(ids):
+        return []
+    return [Finding("requirement_without_position", WARNING, f"{article_code}:{i}") for i in ids if i not in have]
+
+
 def release_findings(*, article_code: str, current_hash: str, released_hash: str | None) -> list[Finding]:
     """A release the specification has moved away from."""
     if released_hash is not None and released_hash != current_hash:

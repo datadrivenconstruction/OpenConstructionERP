@@ -70,6 +70,13 @@ class TargetCreate(BaseModel):
     confidence: float | None = Field(default=None, ge=0, le=1)
 
 
+class BoqItemLink(BaseModel):
+    """Link one requirement of an article to one BOQ item of the same project."""
+
+    requirement_id: uuid.UUID
+    position_id: uuid.UUID
+
+
 class ReleaseCreate(BaseModel):
     note: str = ""
 

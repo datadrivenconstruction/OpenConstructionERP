@@ -1075,3 +1075,123 @@ class QuantityNotesPage(BaseModel):
 class QuantityNotesResponse(BaseModel):
     document_id: str
     pages: list[QuantityNotesPage]
+
+
+# ── Scope list ───────────────────────────────────────────────────────────
+
+
+ScopeResponsibility = Literal["own", "subcontract", "others", "excluded", "unresolved"]
+ScopeStatus = Literal["pending", "measured", "reviewed", "unresolved", "excluded"]
+
+
+class ScopeItemUpdate(BaseModel):
+    """Fields of a scope item to change; a field that is not sent stays."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    trade: str | None = Field(default=None, max_length=120)
+    zone: str | None = Field(default=None, max_length=120)
+    title: str | None = Field(default=None, min_length=1, max_length=500)
+    unit: str | None = Field(default=None, min_length=1, max_length=20)
+    responsibility: ScopeResponsibility | None = None
+    reason: str | None = Field(default=None, max_length=1000)
+    package_id: UUID | None = None
+    measurement_group: str | None = Field(default=None, max_length=100)
+    boq_position_id: UUID | None = None
+
+
+class ScopeItemCreate(BaseModel):
+    """A new item of the scope list."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    project_id: UUID
+    trade: str = Field(default="", max_length=120)
+    zone: str = Field(default="", max_length=120)
+    title: str = Field(..., min_length=1, max_length=500)
+    unit: str = Field(..., min_length=1, max_length=20)
+    responsibility: ScopeResponsibility = "own"
+    reason: str = Field(default="", max_length=1000)
+    package_id: UUID | None = None
+    measurement_group: str = Field(default="", max_length=100)
+    boq_position_id: UUID | None = None
+
+
+class ScopeBoqLine(BaseModel):
+    """A BOQ line of a scope item. Says whether it is priced, never the amount."""
+
+    position_id: UUID
+    ordinal: str
+    description: str
+    priced: bool
+
+
+class ScopeItemOut(BaseModel):
+    """A scope item with what its measurements say."""
+
+    id: UUID
+    trade: str
+    zone: str
+    title: str
+    unit: str
+    responsibility: ScopeResponsibility
+    reason: str
+    package_id: UUID | None
+    measurement_group: str
+    boq_position_id: UUID | None
+    status: ScopeStatus
+    quantity: Decimal | None = Field(description="Sum less openings; null while nothing is measured or units disagree.")
+    measurement_count: int
+    foreign_units: list[str]
+    boq_lines: list[ScopeBoqLine]
+
+
+class ScopeProgress(BaseModel):
+    """Items per state and the share of those in scope that is measured, rounded down."""
+
+    total: int
+    in_scope: int
+    done: int
+    percent: int
+    pending: int
+    measured: int
+    reviewed: int
+    unresolved: int
+    excluded: int
+
+
+class ScopeFinding(BaseModel):
+    """One finding; ``code`` and ``params`` carry the sentence, the screen words it."""
+
+    rule: str
+    severity: Literal["error", "warning"]
+    code: str
+    item_id: UUID
+    params: dict[str, str]
+
+
+class ScopePackage(BaseModel):
+    """A contract package an item can belong to."""
+
+    id: UUID
+    code: str
+    title: str
+
+
+class ScopeListResponse(BaseModel):
+    """The scope list of a project."""
+
+    items: list[ScopeItemOut]
+    progress: ScopeProgress
+    findings: list[ScopeFinding]
+    groups: list[str]
+    packages: list[ScopePackage]
+    basis: Literal["none", "draft", "final"]
+
+
+class ScopeBoqOption(BaseModel):
+    """A BOQ line to pick."""
+
+    position_id: UUID
+    ordinal: str
+    description: str
