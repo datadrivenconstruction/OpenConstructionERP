@@ -83728,6 +83728,7 @@
         "chain_rules.py",
         "chain_service.py",
         "commitment_grid.py",
+        "company_accounts.py",
         "contract_exposure.py",
         "cost_control.py",
         "cost_control_data.py",
@@ -84039,6 +84040,32 @@
           "relationships": []
         },
         {
+          "class_name": "CompanyCostAccount",
+          "tablename": "oe_costmodel_company_account",
+          "docstring": "A cost account the company keeps for all its projects: a code and a title.\n\nProjects take it over as a :class:`ControlAccount` with the same code,\nlinked through ``company_account_id``.",
+          "columns": [
+            {
+              "name": "code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "title",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "is_active",
+              "annotation": "Mapped[bool]",
+              "sql_type": "Boolean",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
           "class_name": "ControlAccount",
           "tablename": "oe_costmodel_control_account",
           "docstring": "A control account in the project Cost Breakdown Structure (CBS).\n\nControl accounts form a tree (``parent_id`` self-reference) that mirrors\nthe chosen classification standard (DIN 276 cost groups, NRM elements,\nMasterFormat divisions, ...). Cost lines hang off the leaves. The account\ncode is unique within a project so the spine generator can upsert\naccounts idempotently while building the tree from BOQ classifications.",
@@ -84058,6 +84085,12 @@
               "nullable": true,
               "is_fk": true,
               "fk_target": "oe_costmodel_control_account.id"
+            },
+            {
+              "name": "company_account_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
             },
             {
               "name": "code",
@@ -84843,6 +84876,38 @@
           "handler": "get_variance",
           "response_model": "VarianceResponse",
           "request_schema": "CostModelService"
+        },
+        {
+          "method": "GET",
+          "path": "/company-accounts/",
+          "handler": "list_company_accounts",
+          "response_model": "list[CompanyAccountResponse]"
+        },
+        {
+          "method": "POST",
+          "path": "/company-accounts/",
+          "handler": "create_company_account",
+          "response_model": "CompanyAccountResponse",
+          "request_schema": "CompanyAccountCreate"
+        },
+        {
+          "method": "PATCH",
+          "path": "/company-accounts/{account_id}",
+          "handler": "update_company_account",
+          "response_model": "CompanyAccountResponse",
+          "request_schema": "CompanyAccountUpdate"
+        },
+        {
+          "method": "GET",
+          "path": "/company-accounts/{account_id}/compare/",
+          "handler": "compare_company_account",
+          "response_model": "CompanyAccountComparison"
+        },
+        {
+          "method": "POST",
+          "path": "/projects/{project_id}/spine/accounts/from-company/{account_id}/",
+          "handler": "use_company_account",
+          "response_model": "ControlAccountResponse"
         },
         {
           "method": "GET",
@@ -86273,6 +86338,136 @@
           ]
         },
         {
+          "class_name": "CompanyAccountCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A cost account for all projects of the company.",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "CompanyAccountUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Rename a company account or stop offering it. The code stays: projects carry it.",
+          "fields": [
+            {
+              "name": "title",
+              "type": "str | None"
+            },
+            {
+              "name": "is_active",
+              "type": "bool | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "CompanyAccountResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A company account.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "is_active",
+              "type": "bool"
+            }
+          ]
+        },
+        {
+          "class_name": "CompanyAccountProjectFigures",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What one project carries on a company account, in the project's currency.",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "UUID"
+            },
+            {
+              "name": "project_name",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "mixed_currency",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "cost_lines",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "estimate",
+              "type": "Decimal"
+            },
+            {
+              "name": "budget",
+              "type": "Decimal"
+            },
+            {
+              "name": "committed",
+              "type": "Decimal"
+            },
+            {
+              "name": "actual",
+              "type": "Decimal"
+            }
+          ]
+        },
+        {
+          "class_name": "CompanyAccountComparison",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A company account side by side in the projects the caller may see.",
+          "fields": [
+            {
+              "name": "account",
+              "type": "CompanyAccountResponse"
+            },
+            {
+              "name": "projects",
+              "type": "list[CompanyAccountProjectFigures]"
+            },
+            {
+              "name": "truncated",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
           "class_name": "ControlAccountCreate",
           "bases": [
             "BaseModel"
@@ -86400,6 +86595,11 @@
             {
               "name": "parent_id",
               "type": "UUID | None"
+            },
+            {
+              "name": "company_account_id",
+              "type": "UUID | None",
+              "default": "None"
             },
             {
               "name": "code",
@@ -90920,6 +91120,7 @@
         "permissions.py",
         "repository.py",
         "router.py",
+        "sample_data.py",
         "schemas.py",
         "seed.py",
         "service.py",
@@ -91138,6 +91339,18 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
+            },
+            {
+              "name": "account_type",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "market_segment",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
             }
           ],
           "relationships": []
@@ -91607,6 +91820,25 @@
           "handler": "create_account",
           "response_model": "AccountResponse",
           "request_schema": "AccountCreate"
+        },
+        {
+          "method": "POST",
+          "path": "/accounts/bulk-delete/",
+          "handler": "bulk_delete_accounts",
+          "response_model": "AccountBulkDeleteResult",
+          "request_schema": "AccountBulkDelete"
+        },
+        {
+          "method": "GET",
+          "path": "/accounts/samples/",
+          "handler": "count_sample_accounts",
+          "response_model": "SampleAccountsResult"
+        },
+        {
+          "method": "DELETE",
+          "path": "/accounts/samples/",
+          "handler": "delete_sample_accounts",
+          "response_model": "SampleAccountsResult"
         },
         {
           "method": "GET",
@@ -92231,6 +92463,16 @@
             {
               "name": "tags",
               "type": "list[str]"
+            },
+            {
+              "name": "account_type",
+              "type": "AccountType",
+              "default": "None"
+            },
+            {
+              "name": "market_segment",
+              "type": "MarketSegment",
+              "default": "None"
             }
           ]
         },
@@ -92282,6 +92524,16 @@
             {
               "name": "tags",
               "type": "list[str] | None",
+              "default": "None"
+            },
+            {
+              "name": "account_type",
+              "type": "AccountType",
+              "default": "None"
+            },
+            {
+              "name": "market_segment",
+              "type": "MarketSegment",
               "default": "None"
             }
           ]
@@ -92338,12 +92590,107 @@
               "type": "list[str]"
             },
             {
+              "name": "account_type",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "market_segment",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
               "name": "created_at",
               "type": "datetime"
             },
             {
               "name": "updated_at",
               "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "AccountBulkDelete",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "ids",
+              "type": "list[UUID]"
+            }
+          ]
+        },
+        {
+          "class_name": "AccountHolder",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "str"
+            },
+            {
+              "name": "count",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "AccountDeleteRefusal",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "holders",
+              "type": "list[AccountHolder]"
+            }
+          ]
+        },
+        {
+          "class_name": "AccountBulkDeleteResult",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What a bulk delete did: gone, and kept with what still uses it.",
+          "fields": [
+            {
+              "name": "deleted",
+              "type": "list[UUID]"
+            },
+            {
+              "name": "refused",
+              "type": "list[AccountDeleteRefusal]"
+            }
+          ]
+        },
+        {
+          "class_name": "SampleAccountsResult",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Seeded sample accounts found (or removed), and those kept because real records use them.",
+          "fields": [
+            {
+              "name": "accounts",
+              "type": "int"
+            },
+            {
+              "name": "kept",
+              "type": "int"
             }
           ]
         },
@@ -149730,6 +150077,7 @@
         "invoice_mailbox_models.py",
         "invoice_mailbox_schemas.py",
         "invoice_mailbox_service.py",
+        "invoice_taxes.py",
         "layouts.py",
         "manifest.py",
         "models.py",
@@ -149895,6 +150243,12 @@
               "nullable": false
             },
             {
+              "name": "tax_components",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
               "name": "retention_amount",
               "annotation": "Mapped[Decimal]",
               "sql_type": "MoneyType",
@@ -150053,6 +150407,18 @@
               "name": "po_line_id",
               "annotation": "Mapped[uuid.UUID | None]",
               "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "ledger_account_code",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "cost_type",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
               "nullable": true
             },
             {
@@ -150514,6 +150880,13 @@
         },
         {
           "method": "GET",
+          "path": "/sales-taxes/",
+          "handler": "suggested_sales_taxes",
+          "response_model": "SalesTaxesResponse",
+          "request_schema": "date | None"
+        },
+        {
+          "method": "GET",
           "path": "/purchase-orders/{po_id}/line-billing/",
           "handler": "purchase_order_line_billing",
           "request_schema": "None"
@@ -150819,7 +151192,7 @@
           "path": "/{invoice_id}/approve/",
           "handler": "approve_invoice",
           "response_model": "InvoiceResponse",
-          "request_schema": "None"
+          "request_schema": "InvoiceApproveInput | None"
         },
         {
           "method": "POST",
@@ -150952,6 +151325,14 @@
               "type": "UUID | None"
             },
             {
+              "name": "ledger_account_code",
+              "type": "str | None"
+            },
+            {
+              "name": "cost_type",
+              "type": "str | None"
+            },
+            {
               "name": "sort_order",
               "type": "int"
             },
@@ -150964,6 +151345,14 @@
               "type": "str | None"
             }
           ]
+        },
+        {
+          "class_name": "SignedInvoiceLineItemCreate",
+          "bases": [
+            "InvoiceLineItemCreate"
+          ],
+          "docstring": "A line of a received invoice, where a discount or a refund on a card bill is a negative line.",
+          "fields": []
         },
         {
           "class_name": "InvoiceCreate",
@@ -151007,6 +151396,11 @@
             {
               "name": "tax_amount",
               "type": "str"
+            },
+            {
+              "name": "tax_components",
+              "type": "list[TaxComponentIn]",
+              "description": "Several named sales taxes on an outgoing invoice, each on the subtotal."
             },
             {
               "name": "retention_amount",
@@ -151065,6 +151459,20 @@
           ]
         },
         {
+          "class_name": "InvoiceApproveInput",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Optional body of the approve call.",
+          "fields": [
+            {
+              "name": "override_reason",
+              "type": "str | None",
+              "description": "Why an invoice above its order or subcontract is accepted; kept on the invoice."
+            }
+          ]
+        },
+        {
           "class_name": "InvoiceUpdate",
           "bases": [
             "BaseModel"
@@ -151098,6 +151506,11 @@
             {
               "name": "tax_amount",
               "type": "str | None"
+            },
+            {
+              "name": "tax_components",
+              "type": "list[TaxComponentIn] | None",
+              "default": "None"
             },
             {
               "name": "retention_amount",
@@ -151219,6 +151632,16 @@
             {
               "name": "po_line_id",
               "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "ledger_account_code",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "cost_type",
+              "type": "str | None",
               "default": "None"
             },
             {
@@ -151374,6 +151797,10 @@
               "default": "'0'"
             },
             {
+              "name": "tax_components",
+              "type": "list[dict[str, Any]]"
+            },
+            {
               "name": "retention_amount",
               "type": "str",
               "default": "'0'"
@@ -151432,6 +151859,19 @@
             {
               "name": "updated_at",
               "type": "datetime"
+            }
+          ]
+        },
+        {
+          "class_name": "SalesTaxesResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Named sales taxes of a project's market, empty where a single VAT rate applies.",
+          "fields": [
+            {
+              "name": "taxes",
+              "type": "list[TaxComponentIn]"
             }
           ]
         },
@@ -151638,6 +152078,11 @@
             {
               "name": "po_lines",
               "type": "list[dict[str, str | None]]"
+            },
+            {
+              "name": "override_allowed",
+              "type": "bool",
+              "default": "False"
             },
             {
               "name": "blocking",
@@ -176096,6 +176541,7 @@
         "manifest.py",
         "models.py",
         "permissions.py",
+        "project_taxes.py",
         "reference_data_update.py",
         "repairs.py",
         "repository.py",
@@ -208394,6 +208840,7 @@
         "_file_approvals_subscribers.py",
         "_site_register_subscribers.py",
         "_site_sensors_subscribers.py",
+        "_tender_subscribers.py",
         "_wave1_subscribers.py",
         "_wave23_subscribers.py",
         "_wave4_subscribers.py",
@@ -209551,6 +209998,7 @@
         "supplier_catalogs",
         "tasks",
         "teams",
+        "tendering",
         "users",
         "validation",
         "variations"
@@ -209706,6 +210154,12 @@
               "name": "tax_label",
               "annotation": "Mapped[str]",
               "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "tax_components",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
               "nullable": false
             },
             {
@@ -210083,6 +210537,19 @@
         },
         {
           "method": "POST",
+          "path": "/{offer_id}/refresh",
+          "handler": "refresh_offer",
+          "response_model": "OfferResponse",
+          "request_schema": "RefreshRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/{offer_id}/texts/reload",
+          "handler": "reload_offer_texts",
+          "response_model": "OfferResponse"
+        },
+        {
+          "method": "POST",
           "path": "/{offer_id}/texts/{kind}/reset",
           "handler": "reset_offer_text",
           "response_model": "OfferResponse"
@@ -210153,6 +210620,16 @@
             {
               "name": "payment_terms_days",
               "type": "int | None"
+            },
+            {
+              "name": "basis",
+              "type": "Literal['percent', 'value'] | None",
+              "description": "Which figure was typed. A percentage follows the net; an amount stays fixed."
+            },
+            {
+              "name": "names",
+              "type": "dict[str, str] | None",
+              "description": "The description in several document languages, from a company template."
             }
           ]
         },
@@ -210275,6 +210752,11 @@
               "type": "str | None"
             },
             {
+              "name": "tax_components",
+              "type": "list[TaxComponentIn] | None",
+              "description": "The named sales taxes, each on the net. One entry is an ordinary single rate."
+            },
+            {
               "name": "markup_presentation",
               "type": "str | None",
               "default": "None"
@@ -210394,6 +210876,10 @@
               "type": "str"
             },
             {
+              "name": "tax_components",
+              "type": "list[dict[str, Any]]"
+            },
+            {
               "name": "issue_date",
               "type": "date"
             },
@@ -210494,6 +210980,43 @@
               "name": "editable",
               "type": "bool",
               "default": "True"
+            },
+            {
+              "name": "boq_changed",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "tax_changed",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "project_taxes",
+              "type": "list[dict[str, str]]"
+            },
+            {
+              "name": "market_taxes",
+              "type": "list[dict[str, str]]"
+            }
+          ]
+        },
+        {
+          "class_name": "RefreshRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What a draft takes over from the project. ``taxes='keep'`` accepts the difference instead.",
+          "fields": [
+            {
+              "name": "boq",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "taxes",
+              "type": "Literal['apply', 'keep'] | None",
+              "default": "None"
             }
           ]
         },
@@ -210789,7 +211312,7 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "",
+          "docstring": "A company payment schedule. Percentages only, so it fits an offer of any size.",
           "fields": [
             {
               "name": "name",
@@ -211035,6 +211558,7 @@
         "doc_templates",
         "estimate_basis",
         "finance",
+        "i18n_foundation",
         "progress",
         "projects",
         "schedule",
@@ -234282,6 +234806,13 @@
           "request_schema": "ProcurementService"
         },
         {
+          "method": "GET",
+          "path": "/{po_id}/invoices/",
+          "handler": "list_order_invoices",
+          "response_model": "POInvoicesResponse",
+          "request_schema": "ProcurementService"
+        },
+        {
           "method": "POST",
           "path": "/{po_id}/invoice-check/",
           "handler": "check_invoice_against_order",
@@ -237682,6 +238213,137 @@
               "name": "has_more",
               "type": "bool",
               "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "POInvoiceRow",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One supplier invoice booked against a purchase order. Credit notes carry negative amounts.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "invoice_number",
+              "type": "str"
+            },
+            {
+              "name": "invoice_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "currency_code",
+              "type": "str"
+            },
+            {
+              "name": "net",
+              "type": "str"
+            },
+            {
+              "name": "tax",
+              "type": "str"
+            },
+            {
+              "name": "gross",
+              "type": "str"
+            },
+            {
+              "name": "is_credit_note",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "counted",
+              "type": "bool"
+            },
+            {
+              "name": "not_counted_reason",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "override_reason",
+              "type": "str | None",
+              "description": "Why it was approved above the order value."
+            }
+          ]
+        },
+        {
+          "class_name": "POForeignInvoiceTotal",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Invoices in a currency other than the order's: totalled on their own, never converted.",
+          "fields": [
+            {
+              "name": "currency_code",
+              "type": "str"
+            },
+            {
+              "name": "net",
+              "type": "str"
+            },
+            {
+              "name": "count",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "POInvoicesResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What was ordered, invoiced and is left, net of tax, in the order's currency.",
+          "fields": [
+            {
+              "name": "po_id",
+              "type": "UUID"
+            },
+            {
+              "name": "currency_code",
+              "type": "str"
+            },
+            {
+              "name": "ordered_net",
+              "type": "str"
+            },
+            {
+              "name": "approved_changes_net",
+              "type": "str"
+            },
+            {
+              "name": "revised_net",
+              "type": "str"
+            },
+            {
+              "name": "invoiced_net",
+              "type": "str"
+            },
+            {
+              "name": "remaining_net",
+              "type": "str"
+            },
+            {
+              "name": "over_by_net",
+              "type": "str"
+            },
+            {
+              "name": "other_currencies",
+              "type": "list[POForeignInvoiceTotal]"
+            },
+            {
+              "name": "items",
+              "type": "list[POInvoiceRow]"
             }
           ]
         }
@@ -252598,6 +253260,7 @@
         "contracts",
         "costmodel",
         "costs",
+        "crm",
         "documents",
         "dwg_takeoff",
         "equipment",
@@ -286584,10 +287247,12 @@
         "comparison.py",
         "constants.py",
         "data_paths.py",
+        "issue_email.py",
         "manifest.py",
         "models.py",
         "permissions.py",
         "repository.py",
+        "resource_usage.py",
         "router.py",
         "schemas.py",
         "seed.py",
@@ -287256,7 +287921,14 @@
           "method": "POST",
           "path": "/{rfq_id}/issue/",
           "handler": "issue_rfq",
-          "response_model": "RFQResponse",
+          "response_model": "RFQIssueResponse",
+          "request_schema": "RFQService"
+        },
+        {
+          "method": "POST",
+          "path": "/{rfq_id}/send-email/",
+          "handler": "send_rfq_email",
+          "response_model": "RFQIssueResponse",
           "request_schema": "RFQService"
         },
         {
@@ -288107,6 +288779,74 @@
           ]
         },
         {
+          "class_name": "RFQEmailResult",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What happened to the e-mails of an RFQ, per contact id.",
+          "fields": [
+            {
+              "name": "configured",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "sent",
+              "type": "list[str]"
+            },
+            {
+              "name": "failed",
+              "type": "list[str]"
+            },
+            {
+              "name": "without_email",
+              "type": "list[str]"
+            },
+            {
+              "name": "already_sent",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "RFQIssueResponse",
+          "bases": [
+            "RFQResponse"
+          ],
+          "docstring": "An issued RFQ and what became of its e-mails.",
+          "fields": [
+            {
+              "name": "email_result",
+              "type": "RFQEmailResult"
+            }
+          ]
+        },
+        {
+          "class_name": "BoqResourceUse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "An RFQ or tender package that already asks for a resource.",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "str"
+            },
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            }
+          ]
+        },
+        {
           "class_name": "BoqResourceOptionResponse",
           "bases": [
             "BaseModel"
@@ -288141,6 +288881,10 @@
             {
               "name": "position_count",
               "type": "int"
+            },
+            {
+              "name": "used_in",
+              "type": "list[BoqResourceUse]"
             }
           ]
         },
@@ -288659,8 +289403,11 @@
         "bid_management",
         "boq",
         "contacts",
+        "costmodel",
         "price_breakdown",
-        "projects"
+        "projects",
+        "tendering",
+        "users"
       ]
     },
     {
@@ -353986,6 +354733,7 @@
         "award_schemas.py",
         "award_terms.py",
         "bid_portal.py",
+        "bid_requirements.py",
         "bid_tools_router.py",
         "bidder_exchange.py",
         "data_paths.py",
@@ -355034,6 +355782,13 @@
           "request_schema": "Request"
         },
         {
+          "method": "DELETE",
+          "path": "/bid-portal/{token}/files/{file_id}/",
+          "handler": "bid_portal_remove_file",
+          "response_model": "BidPortalView",
+          "request_schema": "Request"
+        },
+        {
           "method": "POST",
           "path": "/bid-portal/{token}/decline/",
           "handler": "bid_portal_decline",
@@ -355295,6 +356050,11 @@
             {
               "name": "resource_scope",
               "type": "'ResourceScopeIn | None'",
+              "default": "None"
+            },
+            {
+              "name": "insurance_required",
+              "type": "bool | None",
               "default": "None"
             }
           ]
@@ -356148,6 +356908,10 @@
             {
               "name": "position_ids",
               "type": "list[UUID]"
+            },
+            {
+              "name": "resource_keys",
+              "type": "list[str]"
             },
             {
               "name": "excerpts",
@@ -358153,6 +358917,11 @@
               "type": "list[BidPortalFile]"
             },
             {
+              "name": "insurance_required",
+              "type": "bool",
+              "default": "False"
+            },
+            {
               "name": "documents",
               "type": "list[BidPortalDocument]"
             },
@@ -359071,6 +359840,7 @@
         "notifications",
         "price_breakdown",
         "projects",
+        "rfq_bidding",
         "subcontractors",
         "teams",
         "users"
@@ -373500,6 +374270,7 @@
       "supplier_catalogs",
       "tasks",
       "teams",
+      "tendering",
       "users",
       "validation",
       "variations"
@@ -373513,6 +374284,7 @@
       "doc_templates",
       "estimate_basis",
       "finance",
+      "i18n_foundation",
       "progress",
       "projects",
       "schedule",
@@ -373820,6 +374592,7 @@
       "contracts",
       "costmodel",
       "costs",
+      "crm",
       "documents",
       "dwg_takeoff",
       "equipment",
@@ -374017,9 +374790,11 @@
       "bid_management",
       "boq",
       "contacts",
+      "costmodel",
       "price_breakdown",
       "procurement",
       "projects",
+      "tendering",
       "users"
     ],
     "risk": [
@@ -374331,6 +375106,7 @@
       "notifications",
       "price_breakdown",
       "projects",
+      "rfq_bidding",
       "subcontractors",
       "teams",
       "users"

@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [21.2.0] - 2026-12-28
+
+Customer offers, outgoing invoices, received invoices, tenders and cost accounts get the details that daily commercial work needs.
+
+### Added
+
+- Offers and outgoing invoices carry several named sales taxes, for example GST and QST, each calculated and rounded on its own line. The taxes come from the country and region of the project.
+- Payment schedule templates for the company, with a description per document language. Offer documents are available in Canadian French.
+- A received invoice can be split over projects, cost codes, cost types and ledger accounts. The original file opens from the invoice.
+- Purchase orders show what has been invoiced and what remains. Approving an invoice above the order value needs a reason.
+- Requests for quotation can be e-mailed to chosen contacts. Drafts can be edited in full, and a line can point to a cost line.
+- Prices can be requested straight from the resource summary of a BOQ. Resources that are already out for prices are marked.
+- The bidder link takes one offer PDF and one insurance certificate, and the bidder can remove a file again. Insurance can be required per package, and the team is notified of each offer.
+- Cost accounts can be created from the BOQ. A company list of accounts can be reused and compared across projects.
+- CRM accounts have a type and a market segment, can be deleted one by one or in bulk, and the sample accounts can be removed.
+- Weather units can be set per project.
+
+### Changed
+
+- A draft offer has an editable tax, says when the BOQ or the project tax has changed since it was made, and can load the default texts again.
+- The messages of the offer check follow the language of the user.
+
+### Fixed
+
+- A received invoice takes its currency from the document, then from the supplier, the project or the company, and shows when the currency was assumed.
+
+### Known limits
+
+- Named taxes apply to the whole subtotal; exempt lines are not supported yet. Invoices made from a progress claim keep one tax rate, and the accounting sync sends one combined rate.
+- E-invoices that are credit notes cannot be approved from the invoice inbox yet.
+
 ## [21.1.1] - 2026-12-27
 
 Security release. Files, records and settings of one project can no longer be reached from another through stored paths, shared links, bundles, the bin or integrations. Updating is recommended for every installation.
