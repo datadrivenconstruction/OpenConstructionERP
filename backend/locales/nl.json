@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Er is een issue aan u toegewezen",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Externe reactie op een issue",
-      "notifications.issues.guest_response.body": "{guest} ({company}) heeft gereageerd op „{title}”."
+      "notifications.issues.guest_response.body": "{guest} ({company}) heeft gereageerd op „{title}”.",
+      "notifications.schedule.change_awaiting_planning.title": "Goedgekeurde wijziging nog in te plannen: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Wijzigingsopdracht {code} \"{title}\" is goedgekeurd. Gevolg voor de tijd in dagen: {days}. Pas de betrokken activiteiten in de planning aan; er zijn geen datums verschoven."
     },
     "schedule_headers": {
       "headers": {

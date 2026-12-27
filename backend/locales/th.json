@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "มีปัญหาถูกมอบหมายให้คุณ",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "มีการตอบกลับจากภายนอกในปัญหา",
-      "notifications.issues.guest_response.body": "{guest} ({company}) ตอบกลับใน “{title}”"
+      "notifications.issues.guest_response.body": "{guest} ({company}) ตอบกลับใน “{title}”",
+      "notifications.schedule.change_awaiting_planning.title": "การเปลี่ยนแปลงที่อนุมัติแล้วรอการวางแผน: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "คำสั่งเปลี่ยนแปลง {code} \"{title}\" ได้รับการอนุมัติแล้ว ผลต่อเวลาเป็นวัน: {days} โปรดปรับกิจกรรมที่เกี่ยวข้องในกำหนดการ ไม่มีการเลื่อนวันที่ใด ๆ"
     },
     "schedule_headers": {
       "headers": {

@@ -246,6 +246,11 @@ _TEMPLATES: dict[str, str] = {
     "notifications.changeorder.approved.body": 'Change order {code} "{title}" on {project} was approved.',
     "notifications.changeorder.rejected.title": "Change order rejected: {code}",
     "notifications.changeorder.rejected.body": 'Change order {code} "{title}" on {project} was rejected.',
+    "notifications.schedule.change_awaiting_planning.title": "Approved change awaiting planning: {code}",
+    "notifications.schedule.change_awaiting_planning.body": (
+        'Change order {code} "{title}" is approved. Time impact in days: {days}. '
+        "Revise the affected activities in the schedule; no dates were moved."
+    ),
     # ── Submittal returned with the "approved as noted" review code ───
     "notifications.submittal.approved_as_noted.title": "Submittal approved as noted",
     "notifications.submittal.approved_as_noted.body": "{code} - {title}",
@@ -335,6 +340,7 @@ _TYPE_TO_ICON: dict[str, str] = {
     "variation_approved": "success",
     "variation_rejected": "error",
     "changeorder_awaiting_approval": "warning",
+    "schedule_change_awaiting_planning": "warning",
     "changeorder_approved": "success",
     "changeorder_rejected": "error",
     "submittal_approved_as_noted": "success",

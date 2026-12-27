@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Sebuah isu ditugaskan kepada Anda",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Balasan eksternal pada isu",
-      "notifications.issues.guest_response.body": "{guest} ({company}) membalas di “{title}”."
+      "notifications.issues.guest_response.body": "{guest} ({company}) membalas di “{title}”.",
+      "notifications.schedule.change_awaiting_planning.title": "Perubahan disetujui menunggu perencanaan: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Perintah perubahan {code} \"{title}\" telah disetujui. Dampak waktu dalam hari: {days}. Revisi aktivitas yang terdampak di jadwal; tidak ada tanggal yang digeser."
     },
     "schedule_headers": {
       "headers": {

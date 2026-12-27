@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Przypisano Ci problem",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Zewnętrzna odpowiedź w zgłoszeniu",
-      "notifications.issues.guest_response.body": "{guest} ({company}) odpowiedział(a) w „{title}”."
+      "notifications.issues.guest_response.body": "{guest} ({company}) odpowiedział(a) w „{title}”.",
+      "notifications.schedule.change_awaiting_planning.title": "Zatwierdzona zmiana do zaplanowania: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Zlecenie zmiany {code} \"{title}\" jest zatwierdzone. Wpływ na termin w dniach: {days}. Skoryguj odpowiednie zadania w harmonogramie; żadne daty nie zostały przesunięte."
     },
     "schedule_headers": {
       "headers": {

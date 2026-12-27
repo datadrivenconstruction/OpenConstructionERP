@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Un problema le è stato assegnato",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Risposta esterna su un problema",
-      "notifications.issues.guest_response.body": "{guest} ({company}) ha risposto su «{title}»."
+      "notifications.issues.guest_response.body": "{guest} ({company}) ha risposto su «{title}».",
+      "notifications.schedule.change_awaiting_planning.title": "Modifica approvata da pianificare: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "L'ordine di modifica {code} \"{title}\" è approvato. Impatto sui tempi in giorni: {days}. Rivedi le attività interessate nel programma; nessuna data è stata spostata."
     },
     "schedule_headers": {
       "headers": {

@@ -3072,6 +3072,13 @@ from app.modules.schedule.baseline_router import baseline_router as _baseline_ro
 
 router.include_router(_baseline_router)
 
+# Approved change orders with a time impact, until the planner marks them handled.
+from app.modules.schedule.approved_changes_router import (  # noqa: E402
+    approved_changes_router as _approved_changes_router,
+)
+
+router.include_router(_approved_changes_router)
+
 # Schedule import from a spreadsheet (Excel / CSV): preview with column
 # mapping, then commit as a new schedule or into a draft. Same prefix.
 from app.modules.schedule.tabular_import_router import tabular_import_router as _tabular_import_router  # noqa: E402

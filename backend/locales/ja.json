@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "課題が割り当てられました",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "課題への外部からの返信",
-      "notifications.issues.guest_response.body": "{guest}（{company}）が「{title}」に返信しました。"
+      "notifications.issues.guest_response.body": "{guest}（{company}）が「{title}」に返信しました。",
+      "notifications.schedule.change_awaiting_planning.title": "承認済みの変更が計画待ちです：{code}",
+      "notifications.schedule.change_awaiting_planning.body": "変更指示 {code}「{title}」が承認されました。工期への影響（日数）：{days}。工程表の該当アクティビティを見直してください。日付は変更されていません。"
     },
     "schedule_headers": {
       "headers": {

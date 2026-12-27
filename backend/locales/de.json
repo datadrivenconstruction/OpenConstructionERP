@@ -2513,7 +2513,9 @@
       "notifications.issues.assigned.title": "Ihnen wurde ein Problem zugewiesen",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Externe Antwort zu einem Problem",
-      "notifications.issues.guest_response.body": "{guest} ({company}) hat zu „{title}“ geantwortet."
+      "notifications.issues.guest_response.body": "{guest} ({company}) hat zu „{title}“ geantwortet.",
+      "notifications.schedule.change_awaiting_planning.title": "Genehmigte Änderung noch einzuplanen: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Der Änderungsauftrag {code} \"{title}\" ist genehmigt. Zeitauswirkung in Tagen: {days}. Passen Sie die betroffenen Vorgänge im Terminplan an; es wurden keine Termine verschoben."
     },
     "schedule_headers": {
       "headers": {

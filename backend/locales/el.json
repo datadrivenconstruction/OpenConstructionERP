@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Σας ανατέθηκε ένα ζήτημα",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Εξωτερική απάντηση σε ζήτημα",
-      "notifications.issues.guest_response.body": "Ο/Η {guest} ({company}) απάντησε στο «{title}»."
+      "notifications.issues.guest_response.body": "Ο/Η {guest} ({company}) απάντησε στο «{title}».",
+      "notifications.schedule.change_awaiting_planning.title": "Εγκεκριμένη αλλαγή προς προγραμματισμό: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Η εντολή αλλαγής {code} \"{title}\" εγκρίθηκε. Επίπτωση στον χρόνο σε ημέρες: {days}. Αναθεωρήστε τις σχετικές δραστηριότητες στο χρονοδιάγραμμα· καμία ημερομηνία δεν μετακινήθηκε."
     },
     "schedule_headers": {
       "headers": {

@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Du har fått tildelt en sak",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Ekstern svar på en sak",
-      "notifications.issues.guest_response.body": "{guest} ({company}) svarte på «{title}»."
+      "notifications.issues.guest_response.body": "{guest} ({company}) svarte på «{title}».",
+      "notifications.schedule.change_awaiting_planning.title": "Godkjent endring venter på planlegging: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Endringsordre {code} «{title}» er godkjent. Tidspåvirkning i dager: {days}. Revider de berørte aktivitetene i fremdriftsplanen; ingen datoer er flyttet."
     },
     "schedule_headers": {
       "headers": {

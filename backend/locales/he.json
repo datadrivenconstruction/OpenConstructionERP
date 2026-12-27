@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "הוקצתה לך בעיה",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "תגובה חיצונית לבעיה",
-      "notifications.issues.guest_response.body": "{guest} ({company}) הגיב/ה ב-„{title}“."
+      "notifications.issues.guest_response.body": "{guest} ({company}) הגיב/ה ב-„{title}“.",
+      "notifications.schedule.change_awaiting_planning.title": "שינוי מאושר ממתין לתכנון: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "הוראת שינוי {code} \"{title}\" אושרה. השפעה על הזמן בימים: {days}. עדכנו את הפעילויות המושפעות בלוח הזמנים; שום תאריך לא הוזז."
     },
     "schedule_headers": {
       "headers": {

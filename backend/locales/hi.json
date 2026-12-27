@@ -2551,7 +2551,9 @@
       "notifications.issues.assigned.title": "आपको एक इश्यू सौंपा गया है",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "किसी इश्यू पर बाहरी उत्तर",
-      "notifications.issues.guest_response.body": "{guest} ({company}) ने “{title}” पर उत्तर दिया।"
+      "notifications.issues.guest_response.body": "{guest} ({company}) ने “{title}” पर उत्तर दिया।",
+      "notifications.schedule.change_awaiting_planning.title": "स्वीकृत परिवर्तन नियोजन की प्रतीक्षा में: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "चेंज ऑर्डर {code} \"{title}\" स्वीकृत है। समय पर प्रभाव, दिनों में: {days}। शेड्यूल में प्रभावित गतिविधियों को संशोधित करें; कोई तारीख नहीं बदली गई।"
     },
     "schedule_headers": {
       "headers": {

@@ -2551,7 +2551,9 @@
       "notifications.issues.assigned.title": "Sizga muammo biriktirildi",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Muammoga tashqi javob",
-      "notifications.issues.guest_response.body": "{guest} ({company}) «{title}» bo‘yicha javob berdi."
+      "notifications.issues.guest_response.body": "{guest} ({company}) «{title}» bo‘yicha javob berdi.",
+      "notifications.schedule.change_awaiting_planning.title": "Tasdiqlangan oʻzgarish rejalashtirishni kutmoqda: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Oʻzgartirish buyrugʻi {code} \"{title}\" tasdiqlandi. Muddatga taʼsiri, kunlarda: {days}. Jadvaldagi tegishli ishlarni tuzating; hech qanday sana surilmadi."
     },
     "schedule_headers": {
       "headers": {
