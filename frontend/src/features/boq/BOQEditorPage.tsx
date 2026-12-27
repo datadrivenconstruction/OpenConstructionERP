@@ -6065,6 +6065,7 @@ export function BOQEditorPage() {
       {/* ── Resource Summary ──────────────────────────────────────────── */}
       {boqId && hasPositions && <div className="mt-6" data-testid="boq-resource-summary"><ResourceSummary
         boqId={boqId}
+        projectId={boq.project_id}
         locale={locale}
         currency={currencyCode}
         onScale={boq.is_locked ? undefined : (scope) => {

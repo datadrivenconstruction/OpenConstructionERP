@@ -552,6 +552,34 @@ class RFQResponse(BaseModel):
         return _serialise_decimal(v)
 
 
+class RFQEmailResult(BaseModel):
+    """What happened to the e-mails of an RFQ, per contact id."""
+
+    #: False: this installation has no mail server, so nothing was sent.
+    configured: bool = False
+    sent: list[str] = Field(default_factory=list)
+    failed: list[str] = Field(default_factory=list)
+    #: Chosen contacts that carry no e-mail address, or no longer exist.
+    without_email: list[str] = Field(default_factory=list)
+    already_sent: list[str] = Field(default_factory=list)
+
+
+class RFQIssueResponse(RFQResponse):
+    """An issued RFQ and what became of its e-mails."""
+
+    email_result: RFQEmailResult
+
+
+class BoqResourceUse(BaseModel):
+    """An RFQ or tender package that already asks for a resource."""
+
+    #: rfq | tender_package
+    kind: str
+    id: UUID
+    title: str
+    status: str
+
+
 class BoqResourceOptionResponse(BaseModel):
     """One BOQ resource, summed over the positions using it, offered as a scope line."""
 
@@ -564,6 +592,7 @@ class BoqResourceOptionResponse(BaseModel):
     unit: str
     quantity: Decimal
     position_count: int
+    used_in: list[BoqResourceUse] = Field(default_factory=list)
 
     @field_serializer("quantity", when_used="json")
     def _ser_quantity(self, v: Decimal) -> str | None:

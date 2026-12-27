@@ -30,7 +30,8 @@ vi.mock('@/shared/hooks/useActiveProjectId', () => ({
   useActiveProjectId: () => 'proj-1',
 }));
 
-import { RFQBiddingPage } from '../RFQBiddingPage';
+import { RFQBiddingPage, emailSummary } from '../RFQBiddingPage';
+import { useToastStore } from '@/stores/useToastStore';
 import type { RFQ } from '../api';
 
 function draft(id: string, lines: unknown[]): RFQ {
@@ -110,5 +111,31 @@ describe('Issuing an RFQ', () => {
     const dialog = await screen.findByRole('alertdialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Issue' }));
     await waitFor(() => expect(mocks.issueRFQ).toHaveBeenCalledWith('r-scoped'));
+  });
+
+  it('says plainly that nothing was mailed when no mail server is set up', async () => {
+    mocks.issueRFQ.mockResolvedValue({
+      ...RFQS[0],
+      status: 'published',
+      email_result: { configured: false, sent: [], failed: [], without_email: [], already_sent: [] },
+    });
+    mountPage();
+    fireEvent.click(await issueButtonOf('Draft r-scoped'));
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Issue' }));
+    await waitFor(() => {
+      const toast = useToastStore.getState().toasts.at(-1);
+      expect(toast?.type).toBe('warning');
+      expect(toast?.message).toContain('No e-mail was sent');
+    });
+  });
+
+  it('counts who got the mail, who did not and who has no address', () => {
+    const t = (_k: string, o: Record<string, unknown> = {}) =>
+      String(o.defaultValue).replace(/{{(\w+)}}/g, (_m, name: string) => String(o[name]));
+    const text = emailSummary(
+      { configured: true, sent: ['a', 'b'], failed: ['c'], without_email: ['d'], already_sent: [] },
+      t as Parameters<typeof emailSummary>[1],
+    );
+    expect(text).toBe('E-mails sent: 2. Sent earlier: 0. Failed: 1. Without an address: 1.');
   });
 });

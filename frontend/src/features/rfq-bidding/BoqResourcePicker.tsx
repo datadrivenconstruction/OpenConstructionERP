@@ -5,8 +5,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Loader2, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { fmtNumber } from '@/shared/lib/formatters';
-import { fetchBoqResources, fetchProjectBoqs, type BoqResourceOption } from './api';
+import { fetchBoqResources, fetchProjectBoqs, type BoqResourceOption, type BoqResourceUse } from './api';
 
 type Translate = (k: string, o?: Record<string, unknown>) => string;
 
@@ -17,6 +18,32 @@ export function categoryLabel(category: string, t: Translate): string {
   }
   const fallback = category.charAt(0).toUpperCase() + category.slice(1);
   return t(`boq.resource_type_${category}`, { defaultValue: fallback });
+}
+
+/** Links to the RFQs and tender packages that already ask for a resource. */
+export function ResourceUseLinks({ uses, t }: { uses: readonly BoqResourceUse[] | undefined; t: Translate }) {
+  if (!uses?.length) return null;
+  return (
+    <span className="mt-0.5 flex flex-wrap gap-1" data-testid="resource-use-links">
+      {uses.map((use) => (
+        <Link
+          key={`${use.kind}:${use.id}`}
+          to={
+            use.kind === 'rfq'
+              ? `/rfq-bidding?rfq=${encodeURIComponent(use.id)}`
+              : `/tendering?package=${encodeURIComponent(use.id)}`
+          }
+          title={use.title}
+          className="inline-block max-w-[16rem] truncate rounded bg-oe-blue/10 px-1.5 py-0.5 text-2xs text-oe-blue-text hover:underline"
+        >
+          {use.kind === 'rfq'
+            ? t('commitment.link.rfq', { defaultValue: 'Request for quotation' })
+            : t('commitment.link.tender_package', { defaultValue: 'Tender package' })}
+          {`: ${use.title}`}
+        </Link>
+      ))}
+    </span>
+  );
 }
 
 /**
@@ -30,9 +57,12 @@ export function BoqResourcePicker({
   onBoqChange,
   selected,
   onSelectedChange,
+  fixedBoq = false,
   t,
 }: {
   projectId: string;
+  /** The caller stands on one BOQ already, so do not offer another. */
+  fixedBoq?: boolean;
   boqId: string;
   onBoqChange: (boqId: string) => void;
   selected: Set<string>;
@@ -45,7 +75,7 @@ export function BoqResourcePicker({
   const { data: boqs = [], isLoading: boqsLoading } = useQuery({
     queryKey: ['rfq-bidding', 'boqs', projectId],
     queryFn: () => fetchProjectBoqs(projectId),
-    enabled: !!projectId,
+    enabled: !!projectId && !fixedBoq,
     staleTime: 60_000,
   });
 
@@ -98,7 +128,7 @@ export function BoqResourcePicker({
     );
   }
 
-  if (boqs.length === 0) {
+  if (!fixedBoq && boqs.length === 0) {
     return (
       <p className="text-sm text-content-tertiary">
         {t('rfq_bidding.boq_none', { defaultValue: 'This project has no BOQ yet.' })}
@@ -220,6 +250,7 @@ export function BoqResourcePicker({
                       {' · '}
                       {t('rfq_bidding.boq_used_in', { defaultValue: 'Positions: {{count}}', count: r.position_count })}
                     </span>
+                    <ResourceUseLinks uses={r.used_in} t={t} />
                   </span>
                   <span className="shrink-0 tabular-nums text-content-secondary">
                     {fmtNumber(r.quantity, 2)} {r.unit}
