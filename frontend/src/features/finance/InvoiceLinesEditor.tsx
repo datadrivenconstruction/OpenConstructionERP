@@ -104,7 +104,7 @@ export function InvoiceLinesEditor({
               <th className="w-20 pb-1">{labels.quantity}</th>
               <th className="w-20 pb-1">{labels.unit}</th>
               <th className="w-28 pb-1">{labels.rate}</th>
-              {!named && <th className="w-20 pb-1">{labels.vat}</th>}
+              {!named && <th className="w-24 pb-1">{labels.vat}</th>}
               <th className="w-28 pb-1 text-right">{labels.net}</th>
               <th className="w-8 pb-1" />
             </tr>
