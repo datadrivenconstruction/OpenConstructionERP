@@ -71,7 +71,7 @@ const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-28',
     tag: 'NEW',
     summary:
-      'Several named sales taxes on offers and invoices, received invoices split over projects and cost codes, requests for quotation by e-mail and from the BOQ, bidder documents, company cost accounts and payment schedule templates.',
+      'Several named sales taxes on offers and invoices, received invoices split over projects and cost codes, requests for quotation by e-mail and from the BOQ, bidder documents, company cost accounts and payment schedule templates. Budget, change order, certification and bond figures are corrected.',
   },
   {
     version: '21.1.1',
