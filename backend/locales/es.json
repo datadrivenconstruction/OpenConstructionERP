@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Se le ha asignado una incidencia",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Respuesta externa en una incidencia",
-      "notifications.issues.guest_response.body": "{guest} ({company}) respondió en «{title}»."
+      "notifications.issues.guest_response.body": "{guest} ({company}) respondió en «{title}».",
+      "notifications.schedule.change_awaiting_planning.title": "Cambio aprobado pendiente de planificar: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "La orden de cambio {code} \"{title}\" está aprobada. Impacto en el plazo en días: {days}. Revise las actividades afectadas en el cronograma; no se ha movido ninguna fecha."
     },
     "schedule_headers": {
       "headers": {

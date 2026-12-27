@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Problém byl přiřazen vám",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Externí odpověď k problému",
-      "notifications.issues.guest_response.body": "{guest} ({company}) odpověděl(a) k „{title}“."
+      "notifications.issues.guest_response.body": "{guest} ({company}) odpověděl(a) k „{title}“.",
+      "notifications.schedule.change_awaiting_planning.title": "Schválená změna čeká na naplánování: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Změnová objednávka {code} \"{title}\" je schválena. Dopad na termín ve dnech: {days}. Upravte dotčené činnosti v harmonogramu; žádná data nebyla posunuta."
     },
     "schedule_headers": {
       "headers": {

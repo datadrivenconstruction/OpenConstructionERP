@@ -213,6 +213,11 @@ TEMPLATES_TR: dict[str, str] = {
     "notifications.changeorder.approved.body": (
         '{project} projesinde {code} numaralı Değişiklik Emri "{title}" onaylandı.'
     ),
+    "notifications.schedule.change_awaiting_planning.title": "Onaylanan değişiklik planlama bekliyor: {code}",
+    "notifications.schedule.change_awaiting_planning.body": (
+        'Değişiklik Emri {code} "{title}" onaylandı. Gün olarak süre etkisi: {days}. '
+        "İş programında etkilenen aktiviteleri gözden geçirin; hiçbir tarih değiştirilmedi."
+    ),
     "notifications.changeorder.rejected.title": "Değişiklik Emri reddedildi: {code}",
     "notifications.changeorder.rejected.body": (
         '{project} projesinde {code} numaralı Değişiklik Emri "{title}" reddedildi.'

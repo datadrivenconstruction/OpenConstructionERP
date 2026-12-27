@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "An issue was assigned to you",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "External reply on an issue",
-      "notifications.issues.guest_response.body": "{guest} ({company}) replied on \"{title}\"."
+      "notifications.issues.guest_response.body": "{guest} ({company}) replied on \"{title}\".",
+      "notifications.schedule.change_awaiting_planning.title": "Approved change awaiting planning: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Change order {code} \"{title}\" is approved. Time impact in days: {days}. Revise the affected activities in the schedule; no dates were moved."
     },
     "schedule_headers": {
       "headers": {

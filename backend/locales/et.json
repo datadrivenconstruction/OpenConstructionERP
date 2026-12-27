@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Teile on määratud probleem",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Väline vastus probleemile",
-      "notifications.issues.guest_response.body": "{guest} ({company}) vastas teemale „{title}“."
+      "notifications.issues.guest_response.body": "{guest} ({company}) vastas teemale „{title}“.",
+      "notifications.schedule.change_awaiting_planning.title": "Kinnitatud muudatus ootab planeerimist: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Muudatuskorraldus {code} „{title}“ on kinnitatud. Ajaline mõju päevades: {days}. Vaadake graafikus mõjutatud tegevused üle; kuupäevi ei nihutatud."
     },
     "schedule_headers": {
       "headers": {

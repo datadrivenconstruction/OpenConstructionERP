@@ -21,6 +21,9 @@ from app.core.decimal_types import Decimal18_4, Decimal20_4, FiniteDecimal
 from app.modules.schedule.constraints import normalize_constraint
 from app.modules.schedule.task_types import DEFAULT_TASK_TYPE, TASK_TYPE_PATTERN
 
+#: Schedule metadata key of the approved changes the planner marked as handled.
+HANDLED_CHANGES_KEY = "_approved_changes_handled"
+
 
 def _check_calendar_metadata(metadata: Any) -> None:
     """Refuse a schedule calendar override the CPM engine cannot count.
@@ -165,6 +168,9 @@ class ScheduleCreate(BaseModel):
         _check_calendar_metadata(self.metadata)
         if "_schedule_archive" in self.metadata:
             raise ValueError("Schedule archive history is managed by the server")
+        # Dropped, not refused: a client may send back the metadata it was given.
+        if self.metadata:
+            self.metadata.pop(HANDLED_CHANGES_KEY, None)
         return self
 
 
@@ -189,6 +195,9 @@ class ScheduleUpdate(BaseModel):
         _check_calendar_metadata(self.metadata)
         if self.metadata is not None and "_schedule_archive" in self.metadata:
             raise ValueError("Schedule archive history is managed by the server")
+        # Dropped, not refused: a client may send back the metadata it was given.
+        if self.metadata:
+            self.metadata.pop(HANDLED_CHANGES_KEY, None)
         return self
 
 
@@ -1237,6 +1246,49 @@ class BaselineUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     is_active: bool | None = None
+
+
+class ApprovedChangeHandling(BaseModel):
+    """Who marked an approved change as handled, when, and why."""
+
+    by: str
+    by_name: str = ""
+    at: str
+    note: str | None = None
+
+
+class ApprovedChange(BaseModel):
+    """An approved change order with a time impact, as the planner sees it."""
+
+    change_order_id: UUID
+    code: str
+    title: str
+    days: int
+    approved_at: str | None = None
+    handling: ApprovedChangeHandling | None = None
+
+
+class ApprovedChangesResponse(BaseModel):
+    """Approved changes of the project against one schedule.
+
+    ``working`` is false for a schedule nobody revises (baseline, what-if,
+    completed, frozen, archived); its lists are empty. ``working_schedules``
+    counts the schedules of the project that show the same list.
+    """
+
+    working: bool
+    working_schedules: int = 0
+    awaiting: list[ApprovedChange] = Field(default_factory=list)
+    handled: list[ApprovedChange] = Field(default_factory=list)
+
+
+class ApprovedChangesHandledRequest(BaseModel):
+    """Mark approved changes as handled, with one optional note for all of them."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    change_order_ids: list[UUID] = Field(min_length=1, max_length=500)
+    note: str | None = Field(default=None, max_length=1000)
 
 
 class BaselineCaptureRequest(BaseModel):

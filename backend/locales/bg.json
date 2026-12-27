@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "На вас бе възложен проблем",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Външен отговор по проблем",
-      "notifications.issues.guest_response.body": "{guest} ({company}) отговори в „{title}“."
+      "notifications.issues.guest_response.body": "{guest} ({company}) отговори в „{title}“.",
+      "notifications.schedule.change_awaiting_planning.title": "Одобрена промяна чака планиране: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Заповед за промяна {code} \"{title}\" е одобрена. Влияние върху срока в дни: {days}. Коригирайте засегнатите дейности в графика; никакви дати не са преместени."
     },
     "schedule_headers": {
       "headers": {

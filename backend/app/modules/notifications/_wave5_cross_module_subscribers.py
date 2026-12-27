@@ -11,6 +11,8 @@ Wires real cross-module side-effects emitted by the wave-5 deep-dive:
 * ``carbon.boq_position.assigned`` → notification for project sustainability lead.
 * ``changeorder.approved`` → revise the linked contract's total_value (when
   the CO carries ``metadata.contract_id``).
+* ``changeorder.approved`` → notification for the planner when the CO has a
+  time impact; no schedule date is moved.
 
 ``contracts.claim.certified`` used to raise an invoice here as well. The
 finance module already raises exactly one per claim, linked through
@@ -1076,60 +1078,53 @@ async def _on_qms_ncr_mirrored_from_hse(event: Event) -> None:
         await session.commit()
 
 
-# ── Change orders: CO approved → extend master schedule ────────────────
+# ── Change orders: CO approved → the planner has a change to work in ────
 
 
 async def _on_changeorder_approved_schedule(event: Event) -> None:
-    """``changeorder.approved`` → extend the master schedule end date.
+    """``changeorder.approved`` → tell the planner a time impact awaits planning.
 
-    When a CO carries ``schedule_impact_days > 0``, the project's master
-    schedule end date is pushed forward by that many calendar days (OC-33).
+    No schedule is written. The agreed days do not say which activities move,
+    so the working schedule lists the change until the planner handles it
+    (:mod:`app.modules.schedule.approved_changes`). Told are the project owner
+    and the authors of the working schedules, as far as they can open the
+    project; a project without a working schedule has nothing to plan.
     """
     if not await _can_open_isolated_session():
         return
     data = event.data or {}
-    days = int(data.get("schedule_impact_days") or 0)
-    project_id_raw = data.get("project_id")
-    if days <= 0 or not project_id_raw:
-        return
     try:
-        from datetime import date, timedelta
-        from uuid import UUID
+        order_id = uuid.UUID(str(data.get("change_order_id")))
+        project_id = uuid.UUID(str(data.get("project_id")))
+    except ValueError:
+        return
+    async with async_session_factory() as session:
+        from app.modules.changeorders.models import ChangeOrder
+        from app.modules.notifications._site_register_subscribers import _existing, pick_recipients
+        from app.modules.notifications._tender_subscribers import _with_project_access
+        from app.modules.projects.models import Project
+        from app.modules.schedule.approved_changes import ApprovedChangesService, agreed_days
 
-        from sqlalchemy import select
-
-        pid = UUID(str(project_id_raw))
-        async with async_session_factory() as session:
-            from app.modules.schedule.models import Schedule
-
-            rows = (
-                (
-                    await session.execute(
-                        select(Schedule).where(Schedule.project_id == pid, Schedule.schedule_type == "master")
-                    )
-                )
-                .scalars()
-                .all()
-            )
-            if not rows:
-                return
-            sched = rows[0]
-            if not sched.end_date:
-                return
-            old_end = date.fromisoformat(str(sched.end_date)[:10])
-            new_end = old_end + timedelta(days=days)
-            sched.end_date = new_end.isoformat()
-            await session.commit()
-            logger.info(
-                "CO %s extended master schedule %s end date by %d days: %s -> %s",
-                data.get("change_order_id"),
-                sched.id,
-                days,
-                old_end.isoformat(),
-                new_end.isoformat(),
-            )
-    except Exception:
-        logger.warning("Schedule extension failed for CO %s", data.get("change_order_id"), exc_info=True)
+        order = await session.get(ChangeOrder, order_id)
+        project = await session.get(Project, project_id)
+        if order is None or project is None or order.project_id != project_id:
+            return
+        days = agreed_days(order.approved_time_days, order.time_impact_days, order.schedule_impact_days)
+        schedules = await ApprovedChangesService(session).working_schedules(project_id) if days else []
+        if not schedules:
+            return
+        named = await _existing(session, pick_recipients([project.owner_id, *(s.created_by for s in schedules)]))
+        await NotificationService(session).notify_users(
+            list(await _with_project_access(session, named, project_id)),
+            notification_type="schedule_change_awaiting_planning",
+            title_key="notifications.schedule.change_awaiting_planning.title",
+            body_key="notifications.schedule.change_awaiting_planning.body",
+            body_context={"code": order.code, "title": order.title, "days": str(days)},
+            entity_type="change_order",
+            entity_id=str(order_id),
+            action_url=f"/schedule?project_id={project_id}",
+        )
+        await session.commit()
 
 
 # ── Registration ─────────────────────────────────────────────────────────

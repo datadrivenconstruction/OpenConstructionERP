@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Vi s-a atribuit o problemă",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Răspuns extern la o problemă",
-      "notifications.issues.guest_response.body": "{guest} ({company}) a răspuns la „{title}”."
+      "notifications.issues.guest_response.body": "{guest} ({company}) a răspuns la „{title}”.",
+      "notifications.schedule.change_awaiting_planning.title": "Modificare aprobată de planificat: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Ordinul de modificare {code} \"{title}\" este aprobat. Impact asupra termenului în zile: {days}. Revizuiți activitățile afectate din grafic; nicio dată nu a fost mutată."
     },
     "schedule_headers": {
       "headers": {

@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "May isyung itinalaga sa iyo",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Panlabas na tugon sa isyu",
-      "notifications.issues.guest_response.body": "Tumugon si {guest} ({company}) sa “{title}”."
+      "notifications.issues.guest_response.body": "Tumugon si {guest} ({company}) sa “{title}”.",
+      "notifications.schedule.change_awaiting_planning.title": "Aprubadong pagbabago na dapat iplano: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Aprubado na ang change order {code} \"{title}\". Epekto sa oras, sa araw: {days}. Baguhin ang mga apektadong aktibidad sa iskedyul; walang petsang inusog."
     },
     "schedule_headers": {
       "headers": {

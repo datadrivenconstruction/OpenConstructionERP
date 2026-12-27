@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "En ärende har tilldelats dig",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Externt svar på ett ärende",
-      "notifications.issues.guest_response.body": "{guest} ({company}) svarade i ”{title}”."
+      "notifications.issues.guest_response.body": "{guest} ({company}) svarade i ”{title}”.",
+      "notifications.schedule.change_awaiting_planning.title": "Godkänd ändring väntar på planering: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Ändringsorder {code} ”{title}” är godkänd. Tidspåverkan i dagar: {days}. Revidera de berörda aktiviteterna i tidplanen; inga datum har flyttats."
     },
     "schedule_headers": {
       "headers": {

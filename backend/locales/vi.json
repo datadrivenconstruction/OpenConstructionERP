@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Bạn được giao một vấn đề",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Phản hồi bên ngoài về một vấn đề",
-      "notifications.issues.guest_response.body": "{guest} ({company}) đã trả lời về “{title}”."
+      "notifications.issues.guest_response.body": "{guest} ({company}) đã trả lời về “{title}”.",
+      "notifications.schedule.change_awaiting_planning.title": "Thay đổi đã duyệt chờ lập kế hoạch: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Lệnh thay đổi {code} \"{title}\" đã được phê duyệt. Ảnh hưởng thời gian tính theo ngày: {days}. Hãy điều chỉnh các công việc bị ảnh hưởng trong tiến độ; không có ngày nào bị dời."
     },
     "schedule_headers": {
       "headers": {

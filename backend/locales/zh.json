@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "一个问题已分配给您",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "外部人员回复了问题",
-      "notifications.issues.guest_response.body": "{guest}（{company}）回复了“{title}”。"
+      "notifications.issues.guest_response.body": "{guest}（{company}）回复了“{title}”。",
+      "notifications.schedule.change_awaiting_planning.title": "已批准的变更待纳入计划：{code}",
+      "notifications.schedule.change_awaiting_planning.body": "变更令 {code}“{title}”已获批准。工期影响天数：{days}。请在进度计划中调整受影响的作业；日期未作任何移动。"
     },
     "schedule_headers": {
       "headers": {

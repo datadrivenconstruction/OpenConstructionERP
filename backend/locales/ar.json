@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "تم إسناد مشكلة إليك",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "رد خارجي على مشكلة",
-      "notifications.issues.guest_response.body": "قام {guest} ({company}) بالرد على «{title}»."
+      "notifications.issues.guest_response.body": "قام {guest} ({company}) بالرد على «{title}».",
+      "notifications.schedule.change_awaiting_planning.title": "تغيير معتمد بانتظار التخطيط: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "تم اعتماد أمر التغيير {code} \"{title}\". الأثر الزمني بالأيام: {days}. راجع الأنشطة المتأثرة في الجدول الزمني؛ لم يُنقل أي تاريخ."
     },
     "schedule_headers": {
       "headers": {

@@ -2551,7 +2551,9 @@
       "notifications.issues.assigned.title": "Сизге маселе дайындалды",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Маселеге тышкы жооп",
-      "notifications.issues.guest_response.body": "{guest} ({company}) «{title}» маселесине жооп берди."
+      "notifications.issues.guest_response.body": "{guest} ({company}) «{title}» маселесине жооп берди.",
+      "notifications.schedule.change_awaiting_planning.title": "Бекитилген өзгөртүү пландоону күтүүдө: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Өзгөртүү буйругу {code} «{title}» бекитилди. Мөөнөткө таасири, күн менен: {days}. Графиктеги тиешелүү иштерди оңдоңуз; эч бир күн жылдырылган жок."
     },
     "schedule_headers": {
       "headers": {

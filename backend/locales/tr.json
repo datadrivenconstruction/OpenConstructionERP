@@ -2513,7 +2513,9 @@
       "notifications.issues.assigned.title": "Size bir sorun atandı",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Bir soruna dışarıdan yanıt",
-      "notifications.issues.guest_response.body": "{guest} ({company}) \"{title}\" kaydına yanıt verdi."
+      "notifications.issues.guest_response.body": "{guest} ({company}) \"{title}\" kaydına yanıt verdi.",
+      "notifications.schedule.change_awaiting_planning.title": "Onaylanan değişiklik planlama bekliyor: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Değişiklik Emri {code} \"{title}\" onaylandı. Gün olarak süre etkisi: {days}. İş programında etkilenen aktiviteleri gözden geçirin; hiçbir tarih değiştirilmedi."
     },
     "schedule_headers": {
       "headers": {

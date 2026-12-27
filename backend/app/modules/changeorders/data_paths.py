@@ -63,6 +63,6 @@ DATA_PATHS = DataPaths(
             ),
             label="data_paths.param.approved_amount",
         ),
-        Param("ChangeOrder.approved_time_days", drives=("oe_schedule:end_date",), label="data_paths.param.time_impact"),
+        Param("ChangeOrder.approved_time_days", drives=("oe_schedule:approved_changes",), label="data_paths.param.time_impact"),
     ),
 )

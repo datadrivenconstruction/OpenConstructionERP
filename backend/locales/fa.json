@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "یک موضوع به شما واگذار شد",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "پاسخ بیرونی به یک موضوع",
-      "notifications.issues.guest_response.body": "{guest} ({company}) در «{title}» پاسخ داد."
+      "notifications.issues.guest_response.body": "{guest} ({company}) در «{title}» پاسخ داد.",
+      "notifications.schedule.change_awaiting_planning.title": "تغییر تأییدشده در انتظار برنامه‌ریزی: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "دستور تغییر {code} \"{title}\" تأیید شد. اثر زمانی به روز: {days}. فعالیت‌های مربوط را در برنامه زمان‌بندی بازنگری کنید؛ هیچ تاریخی جابه‌جا نشده است."
     },
     "schedule_headers": {
       "headers": {

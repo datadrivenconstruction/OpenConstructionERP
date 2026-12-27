@@ -64,6 +64,7 @@ import { Snapshot4DView } from './Snapshot4DView';
 import { ScheduleQualityPanel } from './ScheduleQualityPanel';
 import { ScheduleRiskPanel } from './ScheduleRiskPanel';
 import { ScheduleComparePanel } from './ScheduleComparePanel';
+import { ApprovedChangesCard } from './ApprovedChangesCard';
 import { ScheduleBaselineBar } from './ScheduleBaselineBar';
 import { baselineDatesById } from './baselineOverlay';
 import { ScheduleInterchangePanel } from './ScheduleInterchangePanel';
@@ -2094,6 +2095,8 @@ export function ScheduleDetail({
           </button>
         </div>
       )}
+
+      <ApprovedChangesCard scheduleId={schedule.id} canEdit={canEditSchedule} />
 
       {/* Content area: either the populated schedule or the empty state */}
       {hasActivities ? (

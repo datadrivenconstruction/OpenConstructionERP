@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "آپ کو ایک مسئلہ تفویض کیا گیا",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "کسی مسئلے پر بیرونی جواب",
-      "notifications.issues.guest_response.body": "{guest} ({company}) نے “{title}” پر جواب دیا۔"
+      "notifications.issues.guest_response.body": "{guest} ({company}) نے “{title}” پر جواب دیا۔",
+      "notifications.schedule.change_awaiting_planning.title": "منظور شدہ تبدیلی منصوبہ بندی کی منتظر: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "تبدیلی کا حکم {code} \"{title}\" منظور ہو گیا۔ وقت پر اثر، دنوں میں: {days}۔ شیڈول میں متاثرہ سرگرمیوں پر نظر ثانی کریں؛ کوئی تاریخ نہیں بدلی گئی۔"
     },
     "schedule_headers": {
       "headers": {

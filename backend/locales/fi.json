@@ -2534,7 +2534,9 @@
       "notifications.issues.assigned.title": "Sinulle on osoitettu tehtävä",
       "notifications.issues.assigned.body": "{source}: {title}",
       "notifications.issues.guest_response.title": "Ulkopuolinen vastaus tehtävään",
-      "notifications.issues.guest_response.body": "{guest} ({company}) vastasi kohteeseen „{title}“."
+      "notifications.issues.guest_response.body": "{guest} ({company}) vastasi kohteeseen „{title}“.",
+      "notifications.schedule.change_awaiting_planning.title": "Hyväksytty muutos odottaa aikataulutusta: {code}",
+      "notifications.schedule.change_awaiting_planning.body": "Muutostyömääräys {code} ”{title}” on hyväksytty. Aikavaikutus päivinä: {days}. Tarkista aikataulun tehtävät, joihin se vaikuttaa; päivämääriä ei siirretty."
     },
     "schedule_headers": {
       "headers": {
